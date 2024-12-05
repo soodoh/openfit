@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DeleteRoutineModal } from "./DeleteRoutineModal";
 import { EditRoutineModal } from "@/components/routines/EditRoutineModal";
 import { Add, Delete, Edit, MoreVert } from "@mui/icons-material";
@@ -24,6 +24,12 @@ export const EditRoutineActions = ({ workoutId }: { workoutId: number }) => {
   const menuOpen = Boolean(anchorEl);
   const handleClose = () => setModal(null);
 
+  useEffect(() => {
+    if (modal) {
+      setAnchorEl(null);
+    }
+  }, [modal]);
+
   return (
     <>
       <AddDayModal
@@ -44,8 +50,10 @@ export const EditRoutineActions = ({ workoutId }: { workoutId: number }) => {
       />
       <IconButton
         aria-label={`Edit actions for workout ${workoutId}`}
-        id={`edit-actions-${workoutId}`}
-        aria-controls={menuOpen ? `edit-actions-${workoutId}-menu` : undefined}
+        id={`edit-workout-actions-${workoutId}`}
+        aria-controls={
+          menuOpen ? `edit-workout-actions-${workoutId}-menu` : undefined
+        }
         aria-haspopup="true"
         aria-expanded={menuOpen ? "true" : undefined}
         onClick={(event: React.MouseEvent<HTMLElement>) => {
@@ -55,44 +63,29 @@ export const EditRoutineActions = ({ workoutId }: { workoutId: number }) => {
         <MoreVert />
       </IconButton>
       <Menu
-        id={`edit-actions-${workoutId}-menu`}
-        aria-labelledby="edit-actions"
-        open={menuOpen}
-        onClose={() => setAnchorEl(null)}
+        id={`edit-workout-actions-${workoutId}-menu`}
+        aria-labelledby={`edit-workout-actions-${workoutId}`}
+        open={!!anchorEl}
+        onClose={handleClose}
         anchorEl={anchorEl}
         transformOrigin={{ horizontal: "right", vertical: "top" }}
         anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
         disableScrollLock
       >
         <MenuList>
-          <MenuItem
-            onClick={() => {
-              setAnchorEl(null);
-              setModal(Modal.ADD);
-            }}
-          >
+          <MenuItem onClick={() => setModal(Modal.ADD)}>
             <ListItemIcon>
               <Add fontSize="small" />
             </ListItemIcon>
             <ListItemText>Add Day</ListItemText>
           </MenuItem>
-          <MenuItem
-            onClick={() => {
-              setAnchorEl(null);
-              setModal(Modal.EDIT);
-            }}
-          >
+          <MenuItem onClick={() => setModal(Modal.EDIT)}>
             <ListItemIcon>
               <Edit fontSize="small" />
             </ListItemIcon>
             <ListItemText>Edit</ListItemText>
           </MenuItem>
-          <MenuItem
-            onClick={() => {
-              setAnchorEl(null);
-              setModal(Modal.DELETE);
-            }}
-          >
+          <MenuItem onClick={() => setModal(Modal.DELETE)}>
             <ListItemIcon>
               <Delete fontSize="small" />
             </ListItemIcon>
