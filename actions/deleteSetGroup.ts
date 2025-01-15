@@ -10,7 +10,7 @@ export async function deleteSetGroup(setGroupId: number): Promise<boolean> {
   }
 
   try {
-    await prisma.routine.delete({
+    await prisma.workoutSetGroup.delete({
       where: { id: setGroupId },
     });
   } catch (err) {
