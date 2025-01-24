@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { EditDayModal } from "./EditDayModal";
-import { Delete, Edit, MoreVert } from "@mui/icons-material";
+import { Delete, Edit } from "@mui/icons-material";
 import {
   IconButton,
   ListItemIcon,
@@ -19,7 +19,13 @@ enum Modal {
   DELETE = "delete",
 }
 
-export const EditDayMenu = ({ routineDay }: { routineDay: RoutineDay }) => {
+export const EditDayMenu = ({
+  routineDay,
+  icon,
+}: {
+  routineDay: RoutineDay;
+  icon: ReactNode;
+}) => {
   const [modal, setModal] = useState<Modal | null>(null);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const menuOpen = Boolean(anchorEl);
@@ -83,7 +89,7 @@ export const EditDayMenu = ({ routineDay }: { routineDay: RoutineDay }) => {
           setAnchorEl(event.currentTarget);
         }}
       >
-        <MoreVert />
+        {icon}
       </IconButton>
     </>
   );
