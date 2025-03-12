@@ -86,10 +86,10 @@ export const RestTimer = ({
                     size="small"
                     color="default"
                     onClick={() => {
-                      setTotalSeconds(totalSeconds - 10);
+                      setTotalSeconds(Math.max(0, totalSeconds - 10));
                       restart(
                         dayjs()
-                          .add(remainingSeconds - 10, "seconds")
+                          .add(Math.max(0, remainingSeconds - 10), "seconds")
                           .toDate(),
                         isRunning,
                       );
