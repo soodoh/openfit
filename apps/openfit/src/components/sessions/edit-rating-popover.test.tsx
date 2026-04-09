@@ -1,10 +1,23 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
+import {
+	cloneElement,
+	createContext,
+	isValidElement,
+	type ReactNode,
+	useContext,
+} from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkoutSessionWithData } from "@/lib/types";
 import { EditRatingPopover } from "./edit-rating-popover";
 
 const mockUpdateSession = vi.fn();
+
+type PopoverContextValue = {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+};
+
+const PopoverContext = createContext<PopoverContextValue | null>(null);
 
 vi.mock("@/hooks", () => ({
 	useUpdateSession: () => ({
@@ -13,11 +26,33 @@ vi.mock("@/hooks", () => ({
 }));
 
 vi.mock("@/components/ui/popover", () => ({
-	Popover: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-	PopoverTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
-	PopoverContent: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
+	Popover: ({
+		children,
+		open,
+		onOpenChange,
+	}: {
+		children: ReactNode;
+		open: boolean;
+		onOpenChange: (open: boolean) => void;
+	}) => (
+		<PopoverContext.Provider value={{ open, onOpenChange }}>
+			{children}
+		</PopoverContext.Provider>
 	),
+	PopoverTrigger: ({ children }: { children: ReactNode }) => {
+		const context = useContext(PopoverContext);
+		if (!context || !isValidElement(children)) {
+			return <>{children}</>;
+		}
+
+		return cloneElement(children, {
+			onClick: () => context.onOpenChange(true),
+		});
+	},
+	PopoverContent: ({ children }: { children: ReactNode }) => {
+		const context = useContext(PopoverContext);
+		return context?.open ? <div>{children}</div> : null;
+	},
 }));
 
 vi.mock("@/components/ui/button", () => ({
@@ -57,6 +92,7 @@ describe("EditRatingPopover", () => {
 	it("saves a selected rating", async () => {
 		render(<EditRatingPopover session={baseSession} />);
 
+		fireEvent.click(screen.getByRole("button"));
 		fireEvent.click(screen.getByRole("button", { name: "Set rating 4" }));
 		fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -71,6 +107,7 @@ describe("EditRatingPopover", () => {
 	it("can clear an existing rating before saving", async () => {
 		render(<EditRatingPopover session={{ ...baseSession, impression: 5 }} />);
 
+		fireEvent.click(screen.getByRole("button"));
 		fireEvent.click(screen.getByRole("button", { name: "Clear rating" }));
 		fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -80,5 +117,25 @@ describe("EditRatingPopover", () => {
 				impression: undefined,
 			});
 		});
+	});
+
+	it("reopens with the latest rating and clears hover state", () => {
+		const { rerender } = render(
+			<EditRatingPopover session={{ ...baseSession, impression: 2 }} />,
+		);
+
+		fireEvent.click(screen.getByRole("button"));
+		fireEvent.click(screen.getByRole("button", { name: "Set rating 5" }));
+		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+		rerender(<EditRatingPopover session={{ ...baseSession, impression: 4 }} />);
+		fireEvent.click(screen.getByRole("button"));
+
+		expect(
+			screen.getByRole("button", { name: "Clear rating" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Set rating 4" }),
+		).toBeInTheDocument();
 	});
 });
