@@ -30,6 +30,19 @@ vi.mock("@/components/ui/button", () => ({
 	}) => <button {...props}>{children}</button>,
 }));
 
+function expectDateWithinClickWindow(
+	actual: unknown,
+	beforeClickMs: number,
+	afterClickMs: number,
+	offsetSeconds: number,
+) {
+	expect(actual).toBeInstanceOf(Date);
+	const actualMs = (actual as Date).getTime();
+	const offsetMs = offsetSeconds * 1000;
+	expect(actualMs).toBeGreaterThanOrEqual(beforeClickMs + offsetMs);
+	expect(actualMs).toBeLessThanOrEqual(afterClickMs + offsetMs);
+}
+
 describe("RestTimer", () => {
 	beforeEach(() => {
 		vi.useFakeTimers();
@@ -86,17 +99,21 @@ describe("RestTimer", () => {
 			/>,
 		);
 
+		const beforeResetMs = Date.now();
 		await userEvent.click(
 			screen.getByRole("button", { name: "Reset rest timer" }),
 		);
+		const afterResetMs = Date.now();
 		await userEvent.click(
 			screen.getByRole("button", { name: "Skip rest timer" }),
 		);
 
-		expect(restart).toHaveBeenNthCalledWith(
-			1,
-			dayjs("2026-04-08T12:00:00.000Z").add(30, "seconds").toDate(),
-			false,
+		expect(restart).toHaveBeenNthCalledWith(1, expect.any(Date), false);
+		expectDateWithinClickWindow(
+			restart.mock.calls[0]?.[0],
+			beforeResetMs,
+			afterResetMs,
+			30,
 		);
 		expect(setOpen).toHaveBeenCalledWith(false);
 		expect(setTotalSeconds).not.toHaveBeenCalled();
@@ -121,25 +138,35 @@ describe("RestTimer", () => {
 			/>,
 		);
 
+		const beforeDecreaseMs = Date.now();
 		await userEvent.click(
 			screen.getByRole("button", { name: "Decrease rest timer by 10 seconds" }),
 		);
+		const afterDecreaseMs = Date.now();
+
+		const beforeIncreaseMs = Date.now();
 		await userEvent.click(
 			screen.getByRole("button", { name: "Increase rest timer by 10 seconds" }),
 		);
+		const afterIncreaseMs = Date.now();
+
 		await userEvent.click(
 			screen.getByRole("button", { name: "Start rest timer" }),
 		);
 
-		expect(timer.restart).toHaveBeenNthCalledWith(
-			1,
-			dayjs("2026-04-08T12:00:00.000Z").add(30, "seconds").toDate(),
-			false,
+		expect(timer.restart).toHaveBeenNthCalledWith(1, expect.any(Date), false);
+		expectDateWithinClickWindow(
+			timer.restart.mock.calls[0]?.[0],
+			beforeDecreaseMs,
+			afterDecreaseMs,
+			30,
 		);
-		expect(timer.restart).toHaveBeenNthCalledWith(
-			2,
-			dayjs("2026-04-08T12:00:00.000Z").add(50, "seconds").toDate(),
-			false,
+		expect(timer.restart).toHaveBeenNthCalledWith(2, expect.any(Date), false);
+		expectDateWithinClickWindow(
+			timer.restart.mock.calls[1]?.[0],
+			beforeIncreaseMs,
+			afterIncreaseMs,
+			50,
 		);
 		expect(timer.start).toHaveBeenCalledTimes(1);
 	});

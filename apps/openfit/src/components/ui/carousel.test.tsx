@@ -32,6 +32,11 @@ vi.mock("embla-carousel-react", () => ({
 	default: () => [mockCarouselRef, mockApi],
 }));
 
+function CarouselConsumer() {
+	useCarousel();
+	return null;
+}
+
 describe("carousel wrappers", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -138,12 +143,7 @@ describe("carousel wrappers", () => {
 	});
 
 	it("throws when useCarousel is called outside the provider", async () => {
-		function Consumer() {
-			useCarousel();
-			return null;
-		}
-
-		await expect(render(<Consumer />)).rejects.toThrow(
+		await expect(render(<CarouselConsumer />)).rejects.toThrow(
 			"useCarousel must be used within a <Carousel />",
 		);
 	});

@@ -6,6 +6,18 @@ import { render } from "vitest-browser-react";
 import type { RoutineDayWithRoutine } from "@/lib/types";
 import { SelectTemplate } from "./select-template";
 
+function SelectTemplateHarness() {
+	const [value, setValue] = useState<RoutineDayWithRoutine | undefined>();
+	return (
+		<SelectTemplate
+			value={value}
+			onChange={setValue}
+			disabled={false}
+			label="Start from a Routine"
+		/>
+	);
+}
+
 const mockUseRoutineDaySearch = vi.fn();
 
 vi.mock("@/hooks", () => ({
@@ -106,19 +118,7 @@ describe("SelectTemplate", () => {
 	});
 
 	it("updates the selection, shows routine metadata, and can clear the current template", async () => {
-		const Harness = () => {
-			const [value, setValue] = useState<RoutineDayWithRoutine | undefined>();
-			return (
-				<SelectTemplate
-					value={value}
-					onChange={setValue}
-					disabled={false}
-					label="Start from a Routine"
-				/>
-			);
-		};
-
-		const screen = await render(<Harness />);
+		const screen = await render(<SelectTemplateHarness />);
 
 		await expect
 			.element(screen.getByRole("combobox"))
