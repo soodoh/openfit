@@ -8,7 +8,7 @@ This repository is a Turborepo with the following workspaces:
 
 ## Prerequisites
 
-- Node.js 18+
+- Node.js 26+
 - Bun
 
 ## Install
