@@ -6,7 +6,11 @@
 		"useIgnoreFile": true
 	},
 	"files": {
-		"includes": ["**", "!!apps/openfit/src/routeTree.gen.ts"]
+		"includes": [
+			"**",
+			"!!apps/openfit/src/routeTree.gen.ts",
+			"!!.changeset/*.md"
+		]
 	},
 	"assist": {
 		"enabled": true,
