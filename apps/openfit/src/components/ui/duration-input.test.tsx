@@ -60,23 +60,28 @@ describe("parseDurationToSeconds", () => {
 	});
 });
 
+function DurationInputHarness({
+	onChange,
+}: {
+	onChange: (next: string) => void;
+}) {
+	const [value, setValue] = React.useState("");
+	return React.createElement(DurationInput, {
+		value,
+		onChange: (next) => {
+			onChange(next);
+			setValue(next);
+		},
+		"aria-label": "Duration",
+	});
+}
+
 describe("DurationInput", () => {
 	it("emits valid duration strings and ignores invalid input", async () => {
 		const onChange = vi.fn();
-
-		function Harness() {
-			const [value, setValue] = React.useState("");
-			return React.createElement(DurationInput, {
-				value,
-				onChange: (next) => {
-					onChange(next);
-					setValue(next);
-				},
-				"aria-label": "Duration",
-			});
-		}
-
-		const screen = await render(React.createElement(Harness));
+		const screen = await render(
+			React.createElement(DurationInputHarness, { onChange }),
+		);
 
 		await screen.getByLabelText("Duration").fill("12:34");
 		expect(onChange).toHaveBeenCalledWith("12:34");
@@ -90,20 +95,9 @@ describe("DurationInput", () => {
 
 	it("rejects malformed duration input", async () => {
 		const onChange = vi.fn();
-
-		function Harness() {
-			const [value, setValue] = React.useState("");
-			return React.createElement(DurationInput, {
-				value,
-				onChange: (next) => {
-					onChange(next);
-					setValue(next);
-				},
-				"aria-label": "Duration",
-			});
-		}
-
-		const screen = await render(React.createElement(Harness));
+		const screen = await render(
+			React.createElement(DurationInputHarness, { onChange }),
+		);
 
 		for (const nextValue of ["1a:30", "12::30", "1234", "1:60", "1:70"]) {
 			await screen.getByLabelText("Duration").fill(nextValue);
@@ -114,20 +108,9 @@ describe("DurationInput", () => {
 
 	it("rejects overlong minute and second values", async () => {
 		const onChange = vi.fn();
-
-		function Harness() {
-			const [value, setValue] = React.useState("");
-			return React.createElement(DurationInput, {
-				value,
-				onChange: (next) => {
-					onChange(next);
-					setValue(next);
-				},
-				"aria-label": "Duration",
-			});
-		}
-
-		const screen = await render(React.createElement(Harness));
+		const screen = await render(
+			React.createElement(DurationInputHarness, { onChange }),
+		);
 
 		await screen.getByLabelText("Duration").fill("1234:5");
 		await screen.getByLabelText("Duration").fill("12:345");

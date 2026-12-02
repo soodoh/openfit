@@ -33,6 +33,7 @@ export function createTestQueryClient(
 export function createTestQueryWrapper(config: TestQueryClientConfig = {}) {
 	const queryClient = createTestQueryClient(config);
 
+	// biome-ignore lint/correctness/noComponentHookFactories: renderHook wrapper factory binds a per-test QueryClient
 	function Wrapper({ children }: { children: ReactNode }) {
 		return (
 			<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
