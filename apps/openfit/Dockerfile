@@ -25,6 +25,9 @@ FROM oven/bun:1-alpine AS runner
 
 WORKDIR /app
 
+# Install tini for PID 1 signal forwarding and zombie reaping
+RUN apk add --no-cache tini
+
 # Copy Nitro server output
 COPY --from=builder /repo/apps/openfit/.output ./.output
 
@@ -57,4 +60,4 @@ ENV DATABASE_URL=file:/app/data/openfit.db
 
 EXPOSE 3000
 
-ENTRYPOINT ["/app/scripts/docker-entrypoint.sh"]
+ENTRYPOINT ["/sbin/tini", "--", "/app/scripts/docker-entrypoint.sh"]
