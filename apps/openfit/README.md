@@ -8,7 +8,7 @@ For contributors who want to run the full development environment.
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) 18+
+- [Node.js](https://nodejs.org/) 26+
 - [Bun](https://bun.sh/) package manager
 
 ### 1. Clone and Install
