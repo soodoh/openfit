@@ -141,6 +141,23 @@ jobs:
         working-directory: apps/openfit
         run: bun run test:e2e:pr
 
+      - name: Verify graceful container shutdown and restart
+        run: |
+          for cycle in 1 2; do
+            curl --fail --silent --output /dev/null "$E2E_BASE_URL/"
+            curl --fail --silent --output /dev/null "$E2E_BASE_URL/api/health"
+            docker stop --timeout 10 openfit-e2e
+            oom_killed=$(docker inspect --format '{{.State.OOMKilled}}' openfit-e2e)
+            exit_code=$(docker inspect --format '{{.State.ExitCode}}' openfit-e2e)
+            echo "Shutdown cycle ${cycle}: OOMKilled=${oom_killed} ExitCode=${exit_code}"
+            if [[ "$oom_killed" != "false" || "$exit_code" != "0" ]]; then
+              echo "Expected graceful shutdown with exit code 0 (got OOMKilled=${oom_killed}, ExitCode=${exit_code})"
+              exit 1
+            fi
+            docker start openfit-e2e
+            timeout 60 bash -c 'until curl --fail --silent "$E2E_BASE_URL/api/health" && curl --fail --silent --output /dev/null "$E2E_BASE_URL/"; do sleep 2; done'
+          done
+
       - name: Capture Docker logs
         if: failure()
         run: docker logs openfit-e2e > docker-openfit.log 2>&1 || true

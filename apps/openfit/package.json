@@ -26,6 +26,7 @@
 		"lint:fix": "biome check --write .",
 		"test": "vitest",
 		"test:run": "vitest run",
+		"test:shutdown": "bun scripts/verify-shutdown.ts",
 		"test:coverage": "vitest run --coverage --fileParallelism=false",
 		"test:e2e": "playwright test",
 		"test:e2e:pr": "playwright test --project=chromium --project=chromium-no-auth",
