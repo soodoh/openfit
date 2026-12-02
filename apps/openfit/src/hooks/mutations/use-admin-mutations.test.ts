@@ -1,8 +1,7 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
+import { createTestQueryWrapper } from "@/test/query-client";
 import {
 	useAdminCreateExercise,
 	useAdminDeleteExercise,
@@ -14,28 +13,13 @@ import {
 	useUploadFile,
 } from "./use-admin-mutations";
 
-function createQueryClient() {
-	return new QueryClient({
-		defaultOptions: {
-			queries: {
-				retry: false,
-			},
-			mutations: {
-				retry: false,
-			},
+const RETAINED_CACHE_CONFIG = {
+	defaultOptions: {
+		queries: {
+			gcTime: Number.POSITIVE_INFINITY,
 		},
-	});
-}
-
-function createWrapper(queryClient: QueryClient) {
-	return function Wrapper({ children }: { children: ReactNode }) {
-		return createElement(
-			QueryClientProvider,
-			{ client: queryClient },
-			children,
-		);
-	};
-}
+	},
+};
 
 describe("use-admin-mutations", () => {
 	let fetchSpy: ReturnType<typeof vi.spyOn<typeof globalThis, "fetch">>;
@@ -49,12 +33,14 @@ describe("use-admin-mutations", () => {
 	});
 
 	it("updates a user role, returns the updated profile, and invalidates admin users", async () => {
-		const queryClient = createQueryClient();
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
 		queryClient.setQueryData(queryKeys.admin.users(), [
 			{ id: "user-1", role: "USER" },
 		]);
 		const { result } = await renderHook(() => useUpdateUserRole(), {
-			wrapper: createWrapper(queryClient),
+			wrapper,
 		});
 		const response = {
 			id: "user-1",
@@ -86,11 +72,13 @@ describe("use-admin-mutations", () => {
 	});
 
 	it("creates an exercise, returns the id payload, and invalidates admin and public exercise caches", async () => {
-		const queryClient = createQueryClient();
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
 		queryClient.setQueryData(queryKeys.admin.exercises(), []);
 		queryClient.setQueryData(queryKeys.exercises.all, []);
 		const { result } = await renderHook(() => useAdminCreateExercise(), {
-			wrapper: createWrapper(queryClient),
+			wrapper,
 		});
 		const payload = {
 			name: "Barbell Row",
@@ -133,13 +121,15 @@ describe("use-admin-mutations", () => {
 	});
 
 	it("updates an exercise, returns success, and invalidates admin and public exercise caches", async () => {
-		const queryClient = createQueryClient();
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
 		queryClient.setQueryData(queryKeys.admin.exercises(), [
 			{ id: "exercise-1" },
 		]);
 		queryClient.setQueryData(queryKeys.exercises.all, [{ id: "exercise-1" }]);
 		const { result } = await renderHook(() => useAdminUpdateExercise(), {
-			wrapper: createWrapper(queryClient),
+			wrapper,
 		});
 		const payload = {
 			id: "exercise-1",
@@ -194,13 +184,15 @@ describe("use-admin-mutations", () => {
 	});
 
 	it("deletes an exercise and invalidates admin and public exercise caches", async () => {
-		const queryClient = createQueryClient();
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
 		queryClient.setQueryData(queryKeys.admin.exercises(), [
 			{ id: "exercise-1" },
 		]);
 		queryClient.setQueryData(queryKeys.exercises.all, [{ id: "exercise-1" }]);
 		const { result } = await renderHook(() => useAdminDeleteExercise(), {
-			wrapper: createWrapper(queryClient),
+			wrapper,
 		});
 		const response = { success: true };
 		fetchSpy.mockResolvedValueOnce(Response.json(response));
@@ -223,12 +215,14 @@ describe("use-admin-mutations", () => {
 	});
 
 	it("creates, updates, and deletes lookups while invalidating admin and lookup caches", async () => {
-		const queryClient = createQueryClient();
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
 		queryClient.setQueryData(queryKeys.admin.all, []);
 		queryClient.setQueryData(queryKeys.lookups.all, []);
 
 		const createLookup = await renderHook(() => useCreateLookup(), {
-			wrapper: createWrapper(queryClient),
+			wrapper,
 		});
 		const createdLookup = { id: "lookup-1" };
 		fetchSpy.mockResolvedValueOnce(Response.json(createdLookup));
@@ -253,7 +247,7 @@ describe("use-admin-mutations", () => {
 		});
 
 		const updateLookup = await renderHook(() => useUpdateLookup(), {
-			wrapper: createWrapper(queryClient),
+			wrapper,
 		});
 		fetchSpy.mockResolvedValueOnce(Response.json({ success: true }));
 		await expect(
@@ -278,7 +272,7 @@ describe("use-admin-mutations", () => {
 		});
 
 		const deleteLookup = await renderHook(() => useDeleteLookup(), {
-			wrapper: createWrapper(queryClient),
+			wrapper,
 		});
 		fetchSpy.mockResolvedValueOnce(Response.json({ success: true }));
 		await expect(
@@ -305,9 +299,9 @@ describe("use-admin-mutations", () => {
 	});
 
 	it("uploads a file and returns the uploaded path", async () => {
-		const queryClient = createQueryClient();
+		const { wrapper } = createTestQueryWrapper();
 		const { result } = await renderHook(() => useUploadFile(), {
-			wrapper: createWrapper(queryClient),
+			wrapper,
 		});
 		const file = new File(["image-bytes"], "photo.png", {
 			type: "image/png",
@@ -331,9 +325,9 @@ describe("use-admin-mutations", () => {
 	});
 
 	it("propagates upload errors from the server response", async () => {
-		const queryClient = createQueryClient();
+		const { wrapper } = createTestQueryWrapper();
 		const { result } = await renderHook(() => useUploadFile(), {
-			wrapper: createWrapper(queryClient),
+			wrapper,
 		});
 		const file = new File(["broken"], "broken.png", { type: "image/png" });
 		fetchSpy.mockResolvedValueOnce(

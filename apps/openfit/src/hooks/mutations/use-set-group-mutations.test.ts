@@ -1,8 +1,7 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
+import { createTestQueryWrapper } from "@/test/query-client";
 import {
 	useBulkEditSetGroup,
 	useCreateSetGroup,
@@ -12,28 +11,13 @@ import {
 	useUpdateSetGroup,
 } from "./use-set-group-mutations";
 
-function createQueryClient() {
-	return new QueryClient({
-		defaultOptions: {
-			queries: {
-				retry: false,
-			},
-			mutations: {
-				retry: false,
-			},
+const RETAINED_CACHE_CONFIG = {
+	defaultOptions: {
+		queries: {
+			gcTime: Number.POSITIVE_INFINITY,
 		},
-	});
-}
-
-function createWrapper(queryClient: QueryClient) {
-	return function Wrapper({ children }: { children: ReactNode }) {
-		return createElement(
-			QueryClientProvider,
-			{ client: queryClient },
-			children,
-		);
-	};
-}
+	},
+};
 
 describe("use-set-group-mutations", () => {
 	let fetchSpy: ReturnType<typeof vi.spyOn<typeof globalThis, "fetch">>;
@@ -47,11 +31,13 @@ describe("use-set-group-mutations", () => {
 	});
 
 	it("creates a set group, returns the created group, and invalidates session and routine-day caches", async () => {
-		const queryClient = createQueryClient();
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
 		queryClient.setQueryData(queryKeys.sessions.all, []);
 		queryClient.setQueryData(queryKeys.routineDays.all, []);
 		const { result } = await renderHook(() => useCreateSetGroup(), {
-			wrapper: createWrapper(queryClient),
+			wrapper,
 		});
 		const payload = {
 			sessionId: "session-1",
@@ -94,13 +80,15 @@ describe("use-set-group-mutations", () => {
 	});
 
 	it("updates a set group, returns the updated group, and invalidates session and routine-day caches", async () => {
-		const queryClient = createQueryClient();
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
 		queryClient.setQueryData(queryKeys.sessions.all, [{ id: "set-group-1" }]);
 		queryClient.setQueryData(queryKeys.routineDays.all, [
 			{ id: "set-group-1" },
 		]);
 		const { result } = await renderHook(() => useUpdateSetGroup(), {
-			wrapper: createWrapper(queryClient),
+			wrapper,
 		});
 		const payload = {
 			id: "set-group-1",
@@ -142,13 +130,15 @@ describe("use-set-group-mutations", () => {
 	});
 
 	it("deletes a set group and invalidates session and routine-day caches", async () => {
-		const queryClient = createQueryClient();
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
 		queryClient.setQueryData(queryKeys.sessions.all, [{ id: "set-group-1" }]);
 		queryClient.setQueryData(queryKeys.routineDays.all, [
 			{ id: "set-group-1" },
 		]);
 		const { result } = await renderHook(() => useDeleteSetGroup(), {
-			wrapper: createWrapper(queryClient),
+			wrapper,
 		});
 		fetchSpy.mockResolvedValueOnce(Response.json({ success: true }));
 
@@ -170,11 +160,13 @@ describe("use-set-group-mutations", () => {
 	});
 
 	it("reorders set groups and invalidates session and routine-day caches", async () => {
-		const queryClient = createQueryClient();
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
 		queryClient.setQueryData(queryKeys.sessions.all, []);
 		queryClient.setQueryData(queryKeys.routineDays.all, []);
 		const { result } = await renderHook(() => useReorderSetGroups(), {
-			wrapper: createWrapper(queryClient),
+			wrapper,
 		});
 		fetchSpy.mockResolvedValueOnce(Response.json({ success: true }));
 
@@ -203,11 +195,13 @@ describe("use-set-group-mutations", () => {
 	});
 
 	it("replaces the exercise in a set group and invalidates session and routine-day caches", async () => {
-		const queryClient = createQueryClient();
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
 		queryClient.setQueryData(queryKeys.sessions.all, []);
 		queryClient.setQueryData(queryKeys.routineDays.all, []);
 		const { result } = await renderHook(() => useReplaceExercise(), {
-			wrapper: createWrapper(queryClient),
+			wrapper,
 		});
 		fetchSpy.mockResolvedValueOnce(Response.json({ success: true }));
 
@@ -239,11 +233,13 @@ describe("use-set-group-mutations", () => {
 	});
 
 	it("bulk-edits a set group, returns success, and invalidates session and routine-day caches", async () => {
-		const queryClient = createQueryClient();
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
 		queryClient.setQueryData(queryKeys.sessions.all, []);
 		queryClient.setQueryData(queryKeys.routineDays.all, []);
 		const { result } = await renderHook(() => useBulkEditSetGroup(), {
-			wrapper: createWrapper(queryClient),
+			wrapper,
 		});
 		const payload = {
 			id: "set-group-1",
@@ -286,8 +282,9 @@ describe("use-set-group-mutations", () => {
 	});
 
 	it("propagates set-group errors from the server response", async () => {
+		const { wrapper } = createTestQueryWrapper();
 		const { result } = await renderHook(() => useReorderSetGroups(), {
-			wrapper: createWrapper(createQueryClient()),
+			wrapper,
 		});
 		fetchSpy.mockResolvedValueOnce(
 			Response.json({ error: "Unable to reorder" }, { status: 500 }),

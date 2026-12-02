@@ -78,9 +78,11 @@ export async function waitForText(
 	text: string | RegExp,
 	timeout = DEFAULT_CONVEX_TIMEOUT,
 ): Promise<void> {
-	await (typeof text === "string"
-		? expect(page.getByText(text)).toBeVisible({ timeout })
-		: expect(page.locator(`text=${text.source}`)).toBeVisible({ timeout }));
+	const locator =
+		typeof text === "string"
+			? page.getByText(text)
+			: page.locator(`text=${text.source}`);
+	await expect(locator).toBeVisible({ timeout });
 }
 /**
  * Wait for URL to change

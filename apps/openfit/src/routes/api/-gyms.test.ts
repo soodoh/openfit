@@ -391,24 +391,6 @@ describe("GET /api/gyms/:id", () => {
 		expect(mocks.requireOwnedGym).not.toHaveBeenCalled();
 	});
 
-	it("returns the auth response when authentication throws a Response", async () => {
-		const authResponse = Response.json({ error: "Denied" }, { status: 403 });
-		mocks.requireAuth.mockRejectedValue(authResponse);
-
-		const response = await detailHandlers.PATCH({
-			request: new Request("http://localhost/api/gyms/gym_123", {
-				method: "PATCH",
-				body: JSON.stringify({ name: "Updated Gym" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "gym_123" },
-		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Denied" });
-		expect(mocks.requireOwnedGym).not.toHaveBeenCalled();
-	});
-
 	it("returns 404 when the gym does not exist", async () => {
 		mocks.requireOwnedGym.mockResolvedValue({
 			status: 404,
@@ -504,6 +486,24 @@ describe("PATCH /api/gyms/:id", () => {
 		mocks.loadGymWithEquipment.mockResolvedValue(
 			makeGym({ id: "gym_123", equipment: [] }),
 		);
+	});
+
+	it("returns the auth response when authentication throws a Response", async () => {
+		const authResponse = Response.json({ error: "Denied" }, { status: 403 });
+		mocks.requireAuth.mockRejectedValue(authResponse);
+
+		const response = await detailHandlers.PATCH({
+			request: new Request("http://localhost/api/gyms/gym_123", {
+				method: "PATCH",
+				body: JSON.stringify({ name: "Updated Gym" }),
+				headers: { "Content-Type": "application/json" },
+			}),
+			params: { id: "gym_123" },
+		});
+
+		expect(response.status).toBe(403);
+		await expect(response.json()).resolves.toEqual({ error: "Denied" });
+		expect(mocks.requireOwnedGym).not.toHaveBeenCalled();
 	});
 
 	it("returns 403 when updating another user's gym", async () => {

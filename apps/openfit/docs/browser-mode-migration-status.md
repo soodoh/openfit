@@ -5,6 +5,7 @@
 Branch: `feat/vitest-browser-mode`
 
 ### What's Done
+
 - All 97 test files migrated from RTL imports to vitest-browser-react
 - Vitest config with unit-node + unit-browser projects
 - Vitest coverage with global thresholds
@@ -20,18 +21,18 @@ The locator returned by `render()` doesn't support all RTL query methods.
 
 #### Error Categories (by frequency)
 
-| Count | Error | Fix |
-|-------|-------|-----|
-| 26 | `screen.getByPlaceholderText` not a function | Use `screen.getByRole('textbox')` or `page.getByPlaceholder()` |
-| 13 | `(intermediate value).locator` not a function | Wrong API — use `page.locator()` instead |
-| 10 | `screen.getByDisplayValue` not a function | Use `page.locator('input[value="..."]')` |
-| 10 | `screen.getAllByRole` not a function | Use `screen.getByRole(...).all()` |
-| 7 | `dayjs is not a function` | ESM default import issue in browser — use `import dayjs from "dayjs"` with interop |
-| 6 | `screen.getAllByText` not a function | Use `screen.getByText(...).all()` |
-| 6 | `screen.queryByText/queryByRole` not a function | Use `screen.getByText()` with `.not.toBeInTheDocument()` |
-| 3 | `.parentElement`/`.closest` not a function | Locators don't have DOM traversal — use `page.locator()` CSS selectors |
-| 2 | Can't spy on ESM exports | Browser mode limitation — restructure test to avoid spying on module exports |
-| 3 | `userEvent.pointer` not a function | Use `userEvent.click()` or `page.locator().click()` |
+| Count | Error                                           | Fix                                                                                |
+| ----- | ----------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 26    | `screen.getByPlaceholderText` not a function    | Use `screen.getByRole('textbox')` or `page.getByPlaceholder()`                     |
+| 13    | `(intermediate value).locator` not a function   | Wrong API — use `page.locator()` instead                                           |
+| 10    | `screen.getByDisplayValue` not a function       | Use `page.locator('input[value="..."]')`                                           |
+| 10    | `screen.getAllByRole` not a function            | Use `screen.getByRole(...).all()`                                                  |
+| 7     | `dayjs is not a function`                       | ESM default import issue in browser — use `import dayjs from "dayjs"` with interop |
+| 6     | `screen.getAllByText` not a function            | Use `screen.getByText(...).all()`                                                  |
+| 6     | `screen.queryByText/queryByRole` not a function | Use `screen.getByText()` with `.not.toBeInTheDocument()`                           |
+| 3     | `.parentElement`/`.closest` not a function      | Locators don't have DOM traversal — use `page.locator()` CSS selectors             |
+| 2     | Can't spy on ESM exports                        | Browser mode limitation — restructure test to avoid spying on module exports       |
+| 3     | `userEvent.pointer` not a function              | Use `userEvent.click()` or `page.locator().click()`                                |
 
 #### Key API Differences (vitest-browser-react vs RTL)
 

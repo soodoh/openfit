@@ -283,38 +283,55 @@ describe("workout controls", () => {
 		const screen = await render(
 			<WorkoutTimer set={set} onComplete={onComplete} />,
 		);
+		const beforeToggleMs = Date.now();
 		await userEvent.click(
 			screen.getByRole("button", { name: "Toggle workout timer" }),
 		);
+		const afterToggleMs = Date.now();
+
+		const beforeDecreaseMs = Date.now();
 		await userEvent.click(
 			screen.getByRole("button", {
 				name: "Decrease workout timer by 10 seconds",
 			}),
 		);
+		const afterDecreaseMs = Date.now();
+
+		const beforeIncreaseMs = Date.now();
 		await userEvent.click(
 			screen.getByRole("button", {
 				name: "Increase workout timer by 10 seconds",
 			}),
 		);
+		const afterIncreaseMs = Date.now();
+
 		await userEvent.click(
 			screen.getByRole("button", { name: "Start workout timer" }),
 		);
 
-		expect(mockCountdown.restart).toHaveBeenNthCalledWith(
-			1,
-			new Date("2026-04-08T12:00:08.000Z"),
-			false,
-		);
-		expect(mockCountdown.restart).toHaveBeenNthCalledWith(
-			2,
-			new Date("2026-04-08T12:00:35.000Z"),
-			false,
-		);
-		expect(mockCountdown.restart).toHaveBeenNthCalledWith(
-			3,
-			new Date("2026-04-08T12:00:55.000Z"),
-			false,
-		);
+		const expectRestartWithinWindow = (
+			callIndex: number,
+			beforeClickMs: number,
+			afterClickMs: number,
+			offsetSeconds: number,
+		) => {
+			expect(mockCountdown.restart).toHaveBeenNthCalledWith(
+				callIndex + 1,
+				expect.any(Date),
+				false,
+			);
+			const actual = mockCountdown.restart.mock.calls[callIndex]?.[0];
+			expect(actual).toBeInstanceOf(Date);
+			const actualMs = (actual as Date).getTime();
+			const offsetMs = offsetSeconds * 1000;
+			expect(actualMs).toBeGreaterThanOrEqual(beforeClickMs + offsetMs);
+			expect(actualMs).toBeLessThanOrEqual(afterClickMs + offsetMs);
+		};
+
+		expectRestartWithinWindow(0, beforeToggleMs, afterToggleMs, 8);
+		expectRestartWithinWindow(1, beforeDecreaseMs, afterDecreaseMs, 35);
+		expectRestartWithinWindow(2, beforeIncreaseMs, afterIncreaseMs, 55);
+
 		expect(mockCountdown.start).toHaveBeenCalledTimes(2);
 		vi.useRealTimers();
 	});
