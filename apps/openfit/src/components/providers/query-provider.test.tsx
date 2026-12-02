@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
-import { QueryProvider } from "./query-provider";
+import { createQueryClient, QueryProvider } from "./query-provider";
 
 let devtoolsInitialIsOpen: boolean | undefined;
 
@@ -83,5 +83,28 @@ describe("QueryProvider", () => {
 		);
 
 		expect(seenClients.size).toBe(1);
+	});
+
+	it("disables GC timers for server query clients", () => {
+		const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
+		try {
+			const serverClient = createQueryClient(true);
+			expect(serverClient.getDefaultOptions().queries?.gcTime).toBe(
+				Number.POSITIVE_INFINITY,
+			);
+
+			serverClient.getQueryCache().build(serverClient, {
+				queryKey: ["ssr-probe"],
+			});
+			expect(setTimeoutSpy).not.toHaveBeenCalled();
+
+			const browserClient = createQueryClient(false);
+			expect(browserClient.getDefaultOptions().queries?.gcTime).toBe(
+				5 * 60 * 1000,
+			);
+			browserClient.clear();
+		} finally {
+			setTimeoutSpy.mockRestore();
+		}
 	});
 });

@@ -3,31 +3,37 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
+const BROWSER_GC_TIME_MS = 5 * 60 * 1000;
+
+export function createQueryClient(
+	isServer = typeof window === "undefined",
+): QueryClient {
+	return new QueryClient({
+		defaultOptions: {
+			queries: {
+				// Keep data fresh for 1 minute
+				staleTime: 60 * 1000,
+				// Avoid scheduling ref'd GC timers during SSR so per-request clients
+				// do not retain memory or keep the server event loop alive on shutdown.
+				gcTime: isServer ? Number.POSITIVE_INFINITY : BROWSER_GC_TIME_MS,
+				// Retry failed requests 3 times
+				retry: 3,
+				// Don't refetch on window focus in development
+				refetchOnWindowFocus: import.meta.env.PROD,
+			},
+			mutations: {
+				// Retry failed mutations once
+				retry: 1,
+			},
+		},
+	});
+}
+
 type QueryProviderProps = {
 	children: ReactNode;
 };
 export function QueryProvider({ children }: QueryProviderProps) {
-	const [queryClient] = useState(
-		() =>
-			new QueryClient({
-				defaultOptions: {
-					queries: {
-						// Keep data fresh for 1 minute
-						staleTime: 60 * 1000,
-						// Cache data for 5 minutes
-						gcTime: 5 * 60 * 1000,
-						// Retry failed requests 3 times
-						retry: 3,
-						// Don't refetch on window focus in development
-						refetchOnWindowFocus: import.meta.env.PROD,
-					},
-					mutations: {
-						// Retry failed mutations once
-						retry: 1,
-					},
-				},
-			}),
-	);
+	const [queryClient] = useState(() => createQueryClient());
 	return (
 		<QueryClientProvider client={queryClient}>
 			{children}
