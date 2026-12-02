@@ -1,4 +1,5 @@
 #!/bin/sh
+set -e
 # OpenFit Docker Entrypoint
 # Handles database initialization and app startup
 
@@ -9,4 +10,4 @@ echo "OpenFit - Starting up..."
 
 # Start the application
 echo "Starting OpenFit..."
-exec bun run /app/.output/server/index.mjs
+exec bun /app/.output/server/index.mjs
