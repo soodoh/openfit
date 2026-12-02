@@ -11,7 +11,37 @@ const dbPath =
 	path.join(process.cwd(), "data", "openfit.db");
 
 // Lazy initialization for the database connection
+let _sqlite: Database | undefined;
 let _db: BunSQLiteDatabase<typeof schema> | undefined;
+let _shutdownRegistered = false;
+
+export function closeDb(): void {
+	if (_shutdownRegistered) {
+		process.off("beforeExit", closeDb);
+		process.off("exit", closeDb);
+		_shutdownRegistered = false;
+	}
+	const sqlite = _sqlite;
+	_sqlite = undefined;
+	_db = undefined;
+	if (!sqlite) {
+		return;
+	}
+	try {
+		sqlite.close();
+	} catch {
+		// Ignore errors when closing an already-closed connection during exit
+	}
+}
+
+function registerShutdownHooks(): void {
+	if (_shutdownRegistered) {
+		return;
+	}
+	_shutdownRegistered = true;
+	process.once("beforeExit", closeDb);
+	process.once("exit", closeDb);
+}
 
 function getDb(): BunSQLiteDatabase<typeof schema> {
 	if (!_db) {
@@ -21,10 +51,17 @@ function getDb(): BunSQLiteDatabase<typeof schema> {
 			fs.mkdirSync(dbDir, { recursive: true });
 		}
 		const sqlite = new Database(dbPath);
-		sqlite.exec("PRAGMA journal_mode = WAL");
-		sqlite.exec("PRAGMA foreign_keys = ON");
-		sqlite.exec("PRAGMA busy_timeout = 5000"); // Wait up to 5 seconds if database is locked
+		try {
+			sqlite.exec("PRAGMA journal_mode = WAL");
+			sqlite.exec("PRAGMA foreign_keys = ON");
+			sqlite.exec("PRAGMA busy_timeout = 5000"); // Wait up to 5 seconds if database is locked
+		} catch (error) {
+			sqlite.close();
+			throw error;
+		}
+		_sqlite = sqlite;
 		_db = drizzle(sqlite, { schema });
+		registerShutdownHooks();
 	}
 	return _db;
 }
