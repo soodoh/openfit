@@ -2,6 +2,7 @@ import dayjs from "dayjs";
 import duration from "dayjs/plugin/duration";
 import type { ReactNode } from "react";
 import { ThemeSync } from "@/components/providers/theme-sync";
+import { Toaster } from "@/components/ui/toaster";
 import { Header } from "./header";
 
 dayjs.extend(duration);
@@ -15,6 +16,7 @@ export const AppWrapper = ({
 			<ThemeSync />
 			<Header />
 			{children}
+			<Toaster />
 		</div>
 	);
 };

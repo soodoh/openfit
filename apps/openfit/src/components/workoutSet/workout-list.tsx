@@ -34,6 +34,7 @@ import {
 	loadRestTimerState,
 	saveRestTimerState,
 } from "@/lib/rest-timer-storage";
+import { toast } from "@/lib/toast";
 import type { RoutineDayId, SetGroupWithRelations, Units } from "@/lib/types";
 import { ListView } from "@/lib/types";
 import { WorkoutSetGroup } from "./workout-set-group";
@@ -196,9 +197,16 @@ export const WorkoutList = ({
 		const newSetGroups = arrayMove(optimisticSetGroups, oldIndex, newIndex);
 		startTransition(async () => {
 			optimisticUpdateSetGroups(newSetGroups);
-			await reorderSetGroupsMutation.mutateAsync({
-				setGroupIds: newSetGroups.map((setGroup) => setGroup.id),
-			});
+			try {
+				await reorderSetGroupsMutation.mutateAsync({
+					setGroupIds: newSetGroups.map((setGroup) => setGroup.id),
+				});
+			} catch (error) {
+				toast.error({
+					title: "Failed to reorder exercises",
+					description: error instanceof Error ? error.message : undefined,
+				});
+			}
 		});
 	};
 	return (

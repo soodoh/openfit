@@ -15,10 +15,11 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/popover";
-import { useDeleteSet, useUpdateSet } from "@/hooks";
+import { useCreateSet, useDeleteSet, useUpdateSet } from "@/hooks";
 import { formatRestSeconds } from "@/lib/rest-timer-storage";
+import { toast } from "@/lib/toast";
 import type { SetWithRelations, Units } from "@/lib/types";
-import { ListView } from "@/lib/types";
+import { ListView, SetType } from "@/lib/types";
 import { RepUnitMenu } from "./rep-unit-menu";
 import { SetTypeMenu } from "./set-type-menu";
 import { WeightUnitMenu } from "./weight-unit-menu";
@@ -40,6 +41,16 @@ function parseWeightInput(value: string): number {
 	return parsed;
 }
 
+const VALID_SET_TYPES = new Set<string>(Object.values(SetType));
+
+function toSetType(value: string): SetType | undefined {
+	return VALID_SET_TYPES.has(value) ? (value as SetType) : undefined;
+}
+
+function getErrorDescription(error: unknown): string | undefined {
+	return error instanceof Error ? error.message : undefined;
+}
+
 export const WorkoutSetRow = ({
 	view,
 	set,
@@ -56,12 +67,67 @@ export const WorkoutSetRow = ({
 	const { attributes, listeners, setNodeRef, transform, transition } =
 		useSortable({ id: set.id });
 	const isRowDisabled = set.completed && view === ListView.CurrentSession;
+	const createSetMutation = useCreateSet();
 	const updateSetMutation = useUpdateSet();
 	const deleteSetMutation = useDeleteSet();
 	const [restPopoverOpen, setRestPopoverOpen] = useState(false);
 	const [restInput, setRestInput] = useState(() =>
 		set.restTime > 0 ? formatRestSeconds(set.restTime) : "",
 	);
+	const updateSet = (input: Parameters<typeof updateSetMutation.mutate>[0]) => {
+		updateSetMutation.mutate(input, {
+			onError: (error) => {
+				toast.error({
+					title: "Failed to save set",
+					description: getErrorDescription(error),
+				});
+			},
+		});
+	};
+	const handleDelete = () => {
+		const restorePayload = {
+			setGroupId: set.setGroupId,
+			exerciseId: set.exerciseId,
+			type: toSetType(set.type),
+			reps: set.reps,
+			repetitionUnitId: set.repetitionUnitId,
+			weight: set.weight,
+			weightUnitId: set.weightUnitId,
+			restTime: set.restTime,
+		};
+		deleteSetMutation.mutate(set.id, {
+			onSuccess: (result) => {
+				if (result?.setGroupDeleted) {
+					toast.info({
+						title: "Set deleted",
+					});
+					return;
+				}
+				toast.info({
+					title: "Set deleted",
+					action: {
+						label: "Undo",
+						onClick: () => {
+							void createSetMutation
+								.mutateAsync(restorePayload)
+								.catch((error: unknown) => {
+									toast.error({
+										title: "Failed to restore set",
+										description: getErrorDescription(error),
+									});
+								});
+						},
+					},
+				});
+			},
+			onError: (error) => {
+				toast.error({
+					title: "Failed to delete set",
+					description: getErrorDescription(error),
+				});
+			},
+		});
+	};
 	const handleRestPopoverOpenChange = (nextOpen: boolean) => {
 		setRestPopoverOpen(nextOpen);
 		if (nextOpen) {
@@ -69,7 +135,7 @@ export const WorkoutSetRow = ({
 		}
 	};
 	const handleSaveRestTime = (seconds: number) => {
-		updateSetMutation.mutate({
+		updateSet({
 			id: set.id,
 			restTime: Math.max(0, seconds),
 		});
@@ -104,7 +170,7 @@ export const WorkoutSetRow = ({
 						defaultValue={set.reps}
 						className="h-9 px-1.5 sm:px-3 text-sm text-center font-medium flex-1 min-w-11"
 						onBlur={(event) => {
-							updateSetMutation.mutate({
+							updateSet({
 								id: set.id,
 								reps: Number.parseInt(event.target.value, 10) || 0,
 							});
@@ -115,7 +181,7 @@ export const WorkoutSetRow = ({
 						label={set.repetitionUnit?.name ?? "reps"}
 						units={units}
 						onChange={(repUnit) => {
-							updateSetMutation.mutate({
+							updateSet({
 								id: set.id,
 								repetitionUnitId: repUnit.id,
 							});
@@ -133,7 +199,7 @@ export const WorkoutSetRow = ({
 						defaultValue={set.weight}
 						className="h-9 px-1.5 sm:px-3 text-sm text-center font-medium flex-1 min-w-11"
 						onBlur={(event) => {
-							updateSetMutation.mutate({
+							updateSet({
 								id: set.id,
 								weight: parseWeightInput(event.target.value),
 							});
@@ -144,7 +210,7 @@ export const WorkoutSetRow = ({
 						label={set.weightUnit?.name ?? "lbs"}
 						units={units}
 						onChange={(weightUnit) => {
-							updateSetMutation.mutate({
+							updateSet({
 								id: set.id,
 								weightUnitId: weightUnit.id,
 							});
@@ -250,7 +316,7 @@ export const WorkoutSetRow = ({
 						<WorkoutTimer
 							set={set}
 							onComplete={async () => {
-								updateSetMutation.mutate({
+								updateSet({
 									id: set.id,
 									completed: true,
 								});
@@ -266,7 +332,7 @@ export const WorkoutSetRow = ({
 								checked={set.completed}
 								className="h-5 w-5 data-[state=checked]:bg-green-500 data-[state=checked]:border-green-500"
 								onCheckedChange={(checked: boolean) => {
-									updateSetMutation.mutate({
+									updateSet({
 										id: set.id,
 										completed: checked,
 									});
@@ -283,7 +349,7 @@ export const WorkoutSetRow = ({
 				variant="ghost"
 				size="icon"
 				className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0"
-				onClick={() => deleteSetMutation.mutate(set.id)}
+				onClick={handleDelete}
 				aria-label="Delete set"
 			>
 				<Trash2 className="h-4 w-4" />

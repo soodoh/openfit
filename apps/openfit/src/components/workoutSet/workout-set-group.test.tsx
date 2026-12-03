@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { SetGroupWithRelations, Units } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
 import { WorkoutSetGroup } from "./workout-set-group";
@@ -188,6 +189,7 @@ const buildSetGroup = ({
 describe("WorkoutSetGroup", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		toast.clear();
 		mockCreateSet.mockResolvedValue({});
 		mockReorderSets.mockResolvedValue({});
 		mockBulkEditSetGroup.mockResolvedValue({});
@@ -468,6 +470,39 @@ describe("WorkoutSetGroup", () => {
 		);
 		await vi.waitFor(() => {
 			expect(mockReorderSets).not.toHaveBeenCalled();
+		});
+	});
+
+	it("surfaces an error toast when reordering sets fails", async () => {
+		mockReorderSets.mockRejectedValueOnce(new Error("Set reorder failed"));
+		const setGroup = buildSetGroup({
+			exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
+			completed: false,
+			setIds: ["set-1", "set-2"],
+		});
+
+		const screen = await render(
+			<WorkoutSetGroup
+				view={ListView.CurrentSession}
+				setGroup={setGroup}
+				isReorderActive={false}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Trigger drag end" }),
+		);
+
+		await vi.waitFor(() => {
+			expect(getToastsSnapshot()).toEqual([
+				expect.objectContaining({
+					title: "Failed to reorder sets",
+					description: "Set reorder failed",
+					variant: "destructive",
+				}),
+			]);
 		});
 	});
 });

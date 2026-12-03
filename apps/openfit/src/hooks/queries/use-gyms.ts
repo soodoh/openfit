@@ -18,10 +18,13 @@ async function fetchGym(id: string): Promise<Gym> {
 	return fetchJson<Gym>(response, "Failed to fetch gym");
 }
 // Hook for all gyms
-export function useGyms(): UseQueryResult<Gym[]> {
+export function useGyms(options?: {
+	enabled?: boolean;
+}): UseQueryResult<Gym[]> {
 	return useQuery({
 		queryKey: queryKeys.gyms.list(),
 		queryFn: fetchGyms,
+		enabled: options?.enabled ?? true,
 	});
 }
 // Hook for single gym

@@ -84,4 +84,22 @@ describe("use-user-profile query", () => {
 		);
 		expect(getFetchRequest(fetchMock).pathname).toBe("/api/user-profile");
 	});
+
+	it("does not fetch user profile when disabled", async () => {
+		const fetchMock = mockJsonSuccess(null);
+		vi.stubGlobal("fetch", fetchMock);
+		const { wrapper } = createTestQueryWrapper();
+
+		const { result } = await renderHook(
+			() => useUserProfileNamed({ enabled: false }),
+			{ wrapper },
+		);
+
+		await vi.waitFor(() => {
+			expect(result.current.fetchStatus).toBe("idle");
+		});
+
+		expect(result.current.data).toBeUndefined();
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
 });

@@ -15,12 +15,13 @@ async function fetchUserProfile(): Promise<
 	);
 }
 // Hook for user profile
-export function useUserProfile(): UseQueryResult<
-	UserProfileWithDefaults | undefined
-> {
+export function useUserProfile(options?: {
+	enabled?: boolean;
+}): UseQueryResult<UserProfileWithDefaults | undefined> {
 	return useQuery({
 		queryKey: queryKeys.userProfile.current(),
 		queryFn: fetchUserProfile,
+		enabled: options?.enabled ?? true,
 	});
 }
 

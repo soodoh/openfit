@@ -44,6 +44,7 @@ import {
 	CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { useCreateSet, useReorderSets } from "@/hooks";
+import { toast } from "@/lib/toast";
 import type {
 	SetGroupWithRelations,
 	SetWithRelations,
@@ -135,10 +136,17 @@ export const WorkoutSetGroup = ({
 		const newSets = arrayMove(sets, oldIndex, newIndex);
 		startTransition(async () => {
 			optimisticUpdateSets(newSets);
-			await reorderSetsMutation.mutateAsync({
-				setGroupId: setGroup.id,
-				setIds: newSets.map(({ id }) => id),
-			});
+			try {
+				await reorderSetsMutation.mutateAsync({
+					setGroupId: setGroup.id,
+					setIds: newSets.map(({ id }) => id),
+				});
+			} catch (error) {
+				toast.error({
+					title: "Failed to reorder sets",
+					description: error instanceof Error ? error.message : undefined,
+				});
+			}
 		});
 	};
 	const isCompleted = setGroup.sets.every((set) => set.completed);

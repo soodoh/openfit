@@ -151,4 +151,21 @@ describe("use-gyms queries", () => {
 		expect((result.current.error as Error).message).toBe("Gym request failed");
 		expect(getFetchRequest(fetchMock).pathname).toBe("/api/gyms/gym-1");
 	});
+
+	it("does not fetch gyms when disabled", async () => {
+		const fetchMock = mockJsonSuccess([]);
+		vi.stubGlobal("fetch", fetchMock);
+		const { wrapper } = createTestQueryWrapper();
+
+		const { result } = await renderHook(() => useGyms({ enabled: false }), {
+			wrapper,
+		});
+
+		await vi.waitFor(() => {
+			expect(result.current.fetchStatus).toBe("idle");
+		});
+
+		expect(result.current.data).toBeUndefined();
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
 });
