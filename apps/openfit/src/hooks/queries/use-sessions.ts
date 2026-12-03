@@ -48,20 +48,27 @@ async function fetchSession(
 	return fetchJson<WorkoutSessionWithData>(response, "Failed to fetch session");
 }
 // Hook for all sessions
-export function useSessions(): UseQueryResult<WorkoutSessionWithData[]> {
+export function useSessions(options?: {
+	enabled?: boolean;
+}): UseQueryResult<WorkoutSessionWithData[]> {
 	return useQuery({
 		queryKey: queryKeys.sessions.lists(),
 		queryFn: fetchSessions,
+		enabled: options?.enabled ?? true,
 	});
 }
 // Hook for sessions in date range
 export function useSessionsByDateRange(
 	startDate: number,
 	endDate: number,
+	options?: {
+		enabled?: boolean;
+	},
 ): UseQueryResult<WorkoutSessionSummary[]> {
 	return useQuery({
 		queryKey: queryKeys.sessions.byDateRange(startDate, endDate),
 		queryFn: async () => fetchSessionsByDateRange(startDate, endDate),
+		enabled: options?.enabled ?? true,
 	});
 }
 // Hook for current active session
