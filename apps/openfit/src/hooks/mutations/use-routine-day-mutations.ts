@@ -62,6 +62,9 @@ export function useCreateRoutineDay(): UseMutationResult<
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.routines.detail(data.routineId),
 			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.dashboard.all,
+			});
 		},
 	});
 }
@@ -82,6 +85,9 @@ export function useUpdateRoutineDay(): UseMutationResult<
 					queryKey: queryKeys.routines.detail(data.routineId),
 				});
 			}
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.dashboard.all,
+			});
 		},
 	});
 }
@@ -98,6 +104,9 @@ export function useDeleteRoutineDay(): UseMutationResult<
 				queryKey: queryKeys.routineDays.all,
 			});
 			void queryClient.invalidateQueries({ queryKey: queryKeys.routines.all });
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.dashboard.all,
+			});
 		},
 	});
 }

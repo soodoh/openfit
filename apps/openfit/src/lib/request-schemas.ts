@@ -370,6 +370,19 @@ export const sessionListQuerySchema = object({
 	},
 );
 
+export const todayWorkoutsQuerySchema = object({
+	weekday: integerQueryParam({
+		min: 0,
+		max: 6,
+		optional: true,
+	}),
+});
+
+export const saveSessionAsRoutineSchema = object({
+	routineName: string().trim().max(200).optional(),
+	dayDescription: string().trim().max(200).optional(),
+});
+
 export const uploadDeleteQuerySchema = object({
 	filename: optionalNonEmptyStringQueryParam,
 }).refine((value) => value.filename !== undefined, {

@@ -51,6 +51,7 @@ export function useCreateRoutine(): UseMutationResult<
 		mutationFn: createRoutine,
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.routines.all });
+			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
 		},
 	});
 }
@@ -69,6 +70,7 @@ export function useUpdateRoutine(): UseMutationResult<
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.routines.lists(),
 			});
+			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
 		},
 	});
 }
@@ -82,6 +84,7 @@ export function useDeleteRoutine(): UseMutationResult<
 		mutationFn: deleteRoutine,
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.routines.all });
+			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
 		},
 	});
 }

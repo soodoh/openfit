@@ -2,7 +2,11 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
-import type { DashboardRecentSession, DashboardStats } from "@/lib/types";
+import type {
+	DashboardRecentSession,
+	DashboardStats,
+	TodayWorkout,
+} from "@/lib/types";
 
 // Fetch dashboard stats
 async function fetchDashboardStats(): Promise<DashboardStats> {
@@ -17,6 +21,16 @@ async function fetchRecentSessions(): Promise<DashboardRecentSession[]> {
 		"Failed to fetch recent sessions",
 	);
 }
+// Fetch today's scheduled workouts
+async function fetchTodayWorkouts(weekday: number): Promise<TodayWorkout[]> {
+	const response = await fetch(
+		`/api/dashboard/today-workouts?weekday=${weekday}`,
+	);
+	return fetchJson<TodayWorkout[]>(
+		response,
+		"Failed to fetch today's scheduled workouts",
+	);
+}
 // Hook for dashboard stats
 export function useDashboardStats(): UseQueryResult<DashboardStats> {
 	return useQuery({
@@ -29,5 +43,15 @@ export function useRecentSessions(): UseQueryResult<DashboardRecentSession[]> {
 	return useQuery({
 		queryKey: queryKeys.dashboard.recentSessions(),
 		queryFn: fetchRecentSessions,
+	});
+}
+// Hook for today's scheduled workouts
+export function useTodayWorkouts(
+	weekday?: number,
+): UseQueryResult<TodayWorkout[]> {
+	const resolvedWeekday = weekday ?? new Date().getDay();
+	return useQuery({
+		queryKey: queryKeys.dashboard.todayWorkouts(resolvedWeekday),
+		queryFn: () => fetchTodayWorkouts(resolvedWeekday),
 	});
 }

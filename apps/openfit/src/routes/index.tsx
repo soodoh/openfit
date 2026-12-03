@@ -1,35 +1,42 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
 	ArrowRight,
+	CalendarCheck,
 	CalendarDays,
 	Dumbbell,
 	Flame,
 	LayoutGrid,
 	Loader2,
+	Play,
 	Plus,
 	Target,
 	Trophy,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { CreateSessionButton } from "@/components/sessions/create-session";
 import { ResumeSessionButton } from "@/components/sessions/resume-session-button";
 import { SessionDetailModal } from "@/components/sessions/session-detail-modal";
 import { SessionSummaryCard } from "@/components/sessions/session-summary-card";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
+	useCreateSession,
 	useCurrentSession,
 	useDashboardStats,
 	useRecentSessions,
+	useTodayWorkouts,
 	useUnits,
 } from "@/hooks";
+import { toast } from "@/lib/toast";
+import type { TodayWorkout } from "@/lib/types";
 
 function StatCard({
 	icon,
 	label,
 	value,
 }: {
-	icon: React.ReactNode;
+	icon: ReactNode;
 	label: string;
 	value: number;
 }) {
@@ -52,7 +59,7 @@ function FeatureCard({
 	description,
 }: {
 	href: string;
-	icon: React.ReactNode;
+	icon: ReactNode;
 	title: string;
 	description: string;
 }) {
@@ -131,19 +138,110 @@ function RecentActivitySkeleton() {
 		</div>
 	);
 }
+function ScheduledWorkoutCard({
+	day,
+	isInProgress,
+	hasOtherActiveSession,
+	isStarting,
+	disableStart,
+	onStart,
+}: {
+	day: TodayWorkout;
+	isInProgress: boolean;
+	hasOtherActiveSession: boolean;
+	isStarting: boolean;
+	disableStart: boolean;
+	onStart: (day: TodayWorkout) => void;
+}) {
+	const exerciseLabel =
+		day.exerciseCount === 1 ? "1 exercise" : `${day.exerciseCount} exercises`;
+	const setLabel = day.setCount === 1 ? "1 set" : `${day.setCount} sets`;
+
+	return (
+		<Card className="p-5 flex items-center justify-between gap-4">
+			<div className="flex items-start gap-3.5 min-w-0">
+				<div className="shrink-0 w-10 h-10 rounded-lg bg-primary/10 dark:bg-primary/20 flex items-center justify-center text-primary dark:text-foreground">
+					<CalendarCheck className="h-5 w-5" />
+				</div>
+				<div className="min-w-0">
+					{day.routineName && (
+						<p className="text-xs font-medium text-muted-foreground truncate">
+							{day.routineName}
+						</p>
+					)}
+					<h3 className="font-semibold text-base truncate">
+						{day.description}
+					</h3>
+					<p className="text-xs text-muted-foreground mt-0.5">
+						{exerciseLabel} · {setLabel}
+					</p>
+				</div>
+			</div>
+			{isInProgress ? (
+				<Button
+					variant="secondary"
+					size="sm"
+					asChild
+					className="shrink-0 gap-1.5 bg-green-500/15 text-green-700 hover:bg-green-500/25 dark:text-green-400"
+				>
+					<Link to="/workout">
+						<Play className="h-3.5 w-3.5" fill="currentColor" />
+						In Progress
+					</Link>
+				</Button>
+			) : (
+				<Button
+					size="sm"
+					onClick={() => onStart(day)}
+					disabled={hasOtherActiveSession || disableStart}
+					className="shrink-0 gap-1.5"
+				>
+					{isStarting ? (
+						<Loader2 className="h-3.5 w-3.5 animate-spin" />
+					) : (
+						<Play className="h-3.5 w-3.5" fill="currentColor" />
+					)}
+					Start
+				</Button>
+			)}
+		</Card>
+	);
+}
 function DashboardContent() {
+	const navigate = useNavigate();
 	const [selectedSessionId, setSelectedSessionId] = useState<
 		string | undefined
 	>(undefined);
+	const [startingDayId, setStartingDayId] = useState<string | null>(null);
+	const todayWeekday = new Date().getDay();
 	const { data: stats, isLoading: statsLoading } = useDashboardStats();
 	const { data: recentSessions, isLoading: recentLoading } =
 		useRecentSessions();
+	const { data: todayWorkouts } = useTodayWorkouts(todayWeekday);
 	const { data: currentSession, isLoading: currentLoading } =
 		useCurrentSession();
 	const { data: units, isLoading: unitsLoading } = useUnits();
+	const createSessionMutation = useCreateSession();
 	const isLoading =
 		statsLoading || recentLoading || currentLoading || unitsLoading;
-	let recentActivityContent: React.ReactNode;
+	const handleStartScheduledWorkout = async (day: TodayWorkout) => {
+		setStartingDayId(day.id);
+		try {
+			await createSessionMutation.mutateAsync({
+				templateId: day.id,
+			});
+			void navigate({ to: "/workout" });
+		} catch (error) {
+			toast.error({
+				title: "Could not start workout",
+				description:
+					error instanceof Error ? error.message : "Please try again.",
+			});
+		} finally {
+			setStartingDayId(null);
+		}
+	};
+	let recentActivityContent: ReactNode;
 	if (isLoading) {
 		recentActivityContent = <RecentActivitySkeleton />;
 	} else if (!recentSessions || recentSessions.length === 0) {
@@ -219,6 +317,35 @@ function DashboardContent() {
 
 			{/* Main Content */}
 			<div className="mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-(--breakpoint-xl) py-8">
+				{/* Today's Scheduled Workout */}
+				{todayWorkouts && todayWorkouts.length > 0 && (
+					<div className="mb-12">
+						<h2 className="text-xl font-semibold mb-4">
+							Today&apos;s Scheduled Workout
+						</h2>
+						<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+							{todayWorkouts.map((day) => {
+								const isInProgress = currentSession?.templateId === day.id;
+								const hasOtherActiveSession =
+									Boolean(currentSession) && !isInProgress;
+								return (
+									<ScheduledWorkoutCard
+										key={day.id}
+										day={day}
+										isInProgress={isInProgress}
+										hasOtherActiveSession={hasOtherActiveSession}
+										isStarting={startingDayId === day.id}
+										disableStart={startingDayId !== null || currentLoading}
+										onStart={(selectedDay) =>
+											void handleStartScheduledWorkout(selectedDay)
+										}
+									/>
+								);
+							})}
+						</div>
+					</div>
+				)}
+
 				{/* Feature Cards */}
 				<div className="mb-12">
 					<h2 className="text-xl font-semibold mb-4">Quick Access</h2>

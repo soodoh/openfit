@@ -10,6 +10,13 @@ export type MutationIdResult = { id: string };
 export type SetDeleteResult = MutationSuccessResult & {
 	setGroupDeleted: boolean;
 };
+export type SyncSessionTemplateResult = MutationSuccessResult & {
+	routineDayId: string;
+};
+export type SaveSessionAsRoutineResult = MutationSuccessResult & {
+	routineId: string;
+	routineDayId: string;
+};
 
 export type LookupItemDto = {
 	id: string;

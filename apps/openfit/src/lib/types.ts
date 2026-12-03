@@ -205,6 +205,15 @@ export type DashboardStats = {
 	thisWeekSessions: number;
 	currentStreak: number;
 };
+export type TodayWorkout = {
+	id: string;
+	routineId: string;
+	routineName: string;
+	description: string;
+	weekdays: number[];
+	exerciseCount: number;
+	setCount: number;
+};
 export type DashboardRecentSession = {
 	id: string;
 	name: string;

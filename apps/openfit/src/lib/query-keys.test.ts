@@ -104,6 +104,15 @@ describe("queryKeys", () => {
 			"dashboard",
 			"recentSessions",
 		]);
+		expect(queryKeys.dashboard.todayWorkouts()).toEqual([
+			"dashboard",
+			"todayWorkouts",
+		]);
+		expect(queryKeys.dashboard.todayWorkouts(3)).toEqual([
+			"dashboard",
+			"todayWorkouts",
+			3,
+		]);
 
 		expect(queryKeys.auth.session()).toEqual(["auth", "session"]);
 
