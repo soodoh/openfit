@@ -17,7 +17,7 @@ import { SetGroupTypeEnum, SetTypeEnum } from "@/db/schema/workouts";
 
 const nonEmptyString = string().trim().min(1);
 const nonNegativeInteger = number().int().min(0);
-const nonNegativeNumber = number().min(0);
+const nonNegativeNumber = number().finite().min(0);
 const weekdayArraySchema = nonNegativeInteger.max(6).array();
 
 function normalizeParamString(value: unknown) {

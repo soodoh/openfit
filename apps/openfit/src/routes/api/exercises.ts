@@ -1,5 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { and, asc, eq, like } from "drizzle-orm";
+import {
+	and,
+	asc,
+	eq,
+	exists,
+	inArray,
+	isNull,
+	like,
+	or,
+	type SQL,
+} from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
 import { withFirstExerciseImageUrls } from "@/lib/data-loaders";
@@ -23,15 +33,44 @@ export const Route = createFileRoute("/api/exercises")({
 						primaryMuscleId,
 					} = parseSearchParams(searchParams, exercisesListQuerySchema);
 					const limit = rawLimit ?? 20;
-					const conditions: Array<ReturnType<typeof eq>> = [];
+					const conditions: Array<SQL | undefined> = [];
 					if (equipmentId) {
 						conditions.push(eq(schema.exercises.equipmentId, equipmentId));
+					}
+					if (equipmentIds.length > 0) {
+						conditions.push(
+							or(
+								isNull(schema.exercises.equipmentId),
+								inArray(schema.exercises.equipmentId, equipmentIds),
+							),
+						);
 					}
 					if (level) {
 						conditions.push(eq(schema.exercises.level, level));
 					}
 					if (categoryId) {
 						conditions.push(eq(schema.exercises.categoryId, categoryId));
+					}
+					if (primaryMuscleId) {
+						conditions.push(
+							exists(
+								db
+									.select({ id: schema.exercisePrimaryMuscles.id })
+									.from(schema.exercisePrimaryMuscles)
+									.where(
+										and(
+											eq(
+												schema.exercisePrimaryMuscles.exerciseId,
+												schema.exercises.id,
+											),
+											eq(
+												schema.exercisePrimaryMuscles.muscleGroupId,
+												primaryMuscleId,
+											),
+										),
+									),
+							),
+						);
 					}
 					if (searchTerm) {
 						conditions.push(like(schema.exercises.name, `%${searchTerm}%`));
@@ -51,21 +90,6 @@ export const Route = createFileRoute("/api/exercises")({
 							},
 						},
 					});
-					if (primaryMuscleId) {
-						exercises = exercises.filter((e) =>
-							e.primaryMuscles.some(
-								(pm) => pm.muscleGroupId === primaryMuscleId,
-							),
-						);
-					}
-					if (equipmentIds.length > 0) {
-						exercises = exercises.filter((e) => {
-							if (!e.equipmentId) {
-								return true;
-							}
-							return equipmentIds.includes(e.equipmentId);
-						});
-					}
 					const hasMore = exercises.length > limit;
 					if (hasMore) {
 						exercises = exercises.slice(0, limit);

@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { users } from "./auth";
 import { exercises } from "./exercises";
 import { repetitionUnits, weightUnits } from "./reference";
@@ -84,7 +84,7 @@ export const workoutSets = sqliteTable("workout_sets", {
 	repetitionUnitId: text("repetition_unit_id")
 		.notNull()
 		.references(() => repetitionUnits.id),
-	weight: integer("weight").notNull().default(0),
+	weight: real("weight").notNull().default(0),
 	weightUnitId: text("weight_unit_id")
 		.notNull()
 		.references(() => weightUnits.id),

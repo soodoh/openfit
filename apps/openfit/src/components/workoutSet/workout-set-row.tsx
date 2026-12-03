@@ -12,6 +12,15 @@ import { RepUnitMenu } from "./rep-unit-menu";
 import { SetTypeMenu } from "./set-type-menu";
 import { WeightUnitMenu } from "./weight-unit-menu";
 import { WorkoutTimer } from "./workout-timer";
+
+function parseWeightInput(value: string): number {
+	const parsed = Number.parseFloat(value);
+	if (!Number.isFinite(parsed) || parsed <= 0) {
+		return 0;
+	}
+	return parsed;
+}
+
 export const WorkoutSetRow = ({
 	view,
 	set,
@@ -88,7 +97,7 @@ export const WorkoutSetRow = ({
 						onBlur={(event) => {
 							updateSetMutation.mutate({
 								id: set.id,
-								weight: Number.parseInt(event.target.value, 10) || 0,
+								weight: parseWeightInput(event.target.value),
 							});
 						}}
 					/>

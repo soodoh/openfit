@@ -44,7 +44,7 @@ describe("use-session-mutations", () => {
 		expect(globalThis.fetch).toBe(originalFetch);
 	});
 
-	it("creates a session with the expected payload and invalidates sessions.all", async () => {
+	it("creates a session with the expected payload and invalidates sessions and dashboard", async () => {
 		const fetchMock = mockJsonSuccess(sessionResponse);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
@@ -77,11 +77,14 @@ describe("use-session-mutations", () => {
 			}),
 		);
 		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
-			[{ queryKey: queryKeys.sessions.all }],
+			[
+				{ queryKey: queryKeys.sessions.all },
+				{ queryKey: queryKeys.dashboard.all },
+			],
 		);
 	});
 
-	it("updates a session and invalidates detail, current, and list keys", async () => {
+	it("updates a session and invalidates detail, current, list, and dashboard keys", async () => {
 		const fetchMock = mockJsonSuccess(sessionResponse);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
@@ -123,11 +126,12 @@ describe("use-session-mutations", () => {
 				{ queryKey: queryKeys.sessions.detail("session-1") },
 				{ queryKey: queryKeys.sessions.current() },
 				{ queryKey: queryKeys.sessions.lists() },
+				{ queryKey: queryKeys.dashboard.all },
 			],
 		);
 	});
 
-	it("deletes a session and invalidates sessions.all", async () => {
+	it("deletes a session and invalidates sessions and dashboard", async () => {
 		const response = { success: true } satisfies MutationSuccessResult;
 		const fetchMock = mockJsonSuccess(response);
 		vi.stubGlobal("fetch", fetchMock);
@@ -152,7 +156,10 @@ describe("use-session-mutations", () => {
 			}),
 		);
 		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
-			[{ queryKey: queryKeys.sessions.all }],
+			[
+				{ queryKey: queryKeys.sessions.all },
+				{ queryKey: queryKeys.dashboard.all },
+			],
 		);
 	});
 });

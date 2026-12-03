@@ -3,11 +3,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
 	findManyExercises: vi.fn(),
 	findFirstExercise: vi.fn(),
+	select: vi.fn(),
+	selectFrom: vi.fn(),
+	selectWhere: vi.fn(),
 	withFirstExerciseImageUrls: vi.fn(),
 	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
 	and: vi.fn((...conditions) => ({ type: "and", conditions })),
 	asc: vi.fn((value) => ({ type: "asc", value })),
+	exists: vi.fn((subquery) => ({ type: "exists", subquery })),
+	inArray: vi.fn((left, right) => ({ type: "inArray", left, right })),
+	isNull: vi.fn((column) => ({ type: "isNull", column })),
 	like: vi.fn((left, right) => ({ type: "like", left, right })),
+	or: vi.fn((...conditions) => ({ type: "or", conditions })),
 	schema: {
 		exercises: {
 			equipmentId: "exercises.equipment_id",
@@ -15,6 +22,11 @@ const mocks = vi.hoisted(() => ({
 			categoryId: "exercises.category_id",
 			name: "exercises.name",
 			id: "exercises.id",
+		},
+		exercisePrimaryMuscles: {
+			id: "exercise_primary_muscles.id",
+			exerciseId: "exercise_primary_muscles.exercise_id",
+			muscleGroupId: "exercise_primary_muscles.muscle_group_id",
 		},
 		exerciseInstructions: {
 			order: "exercise_instructions.order",
@@ -29,11 +41,16 @@ vi.mock("drizzle-orm", () => ({
 	and: mocks.and,
 	asc: mocks.asc,
 	eq: mocks.eq,
+	exists: mocks.exists,
+	inArray: mocks.inArray,
+	isNull: mocks.isNull,
 	like: mocks.like,
+	or: mocks.or,
 }));
 
 vi.mock("@/db", () => ({
 	db: {
+		select: mocks.select,
 		query: {
 			exercises: {
 				findMany: mocks.findManyExercises,
@@ -69,6 +86,12 @@ describe("GET /api/exercises", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mocks.findManyExercises.mockResolvedValue([]);
+		mocks.select.mockReturnValue({ from: mocks.selectFrom });
+		mocks.selectFrom.mockReturnValue({ where: mocks.selectWhere });
+		mocks.selectWhere.mockImplementation((condition) => ({
+			type: "subquery",
+			where: condition,
+		}));
 		mocks.withFirstExerciseImageUrls.mockImplementation(async (value) => value);
 	});
 
@@ -151,17 +174,58 @@ describe("GET /api/exercises", () => {
 			isDone: false,
 			continueCursor: "2",
 		});
+		expect(mocks.select).toHaveBeenCalledWith({
+			id: mocks.schema.exercisePrimaryMuscles.id,
+		});
+		expect(mocks.selectFrom).toHaveBeenCalledWith(
+			mocks.schema.exercisePrimaryMuscles,
+		);
 		expect(mocks.findManyExercises).toHaveBeenCalledWith({
-			where: expect.objectContaining({
+			where: {
 				type: "and",
-				conditions: expect.arrayContaining([
-					expect.objectContaining({
+				conditions: [
+					{
+						type: "or",
+						conditions: [
+							{
+								type: "isNull",
+								column: mocks.schema.exercises.equipmentId,
+							},
+							{
+								type: "inArray",
+								left: mocks.schema.exercises.equipmentId,
+								right: ["barbell", "dumbbell"],
+							},
+						],
+					},
+					{
+						type: "exists",
+						subquery: {
+							type: "subquery",
+							where: {
+								type: "and",
+								conditions: [
+									{
+										type: "eq",
+										left: mocks.schema.exercisePrimaryMuscles.exerciseId,
+										right: mocks.schema.exercises.id,
+									},
+									{
+										type: "eq",
+										left: mocks.schema.exercisePrimaryMuscles.muscleGroupId,
+										right: "chest",
+									},
+								],
+							},
+						},
+					},
+					{
 						type: "like",
 						left: mocks.schema.exercises.name,
 						right: "%Press%",
-					}),
-				]),
-			}),
+					},
+				],
+			},
 			orderBy: {
 				type: "asc",
 				value: mocks.schema.exercises.name,

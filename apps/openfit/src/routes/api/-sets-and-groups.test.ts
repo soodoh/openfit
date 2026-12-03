@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
 	findFirstWorkoutSetGroup: vi.fn(),
 	findManyWorkoutSets: vi.fn(),
 	findFirstWorkoutSet: vi.fn(),
+	findFirstUserProfile: vi.fn(),
 	findManyRepetitionUnits: vi.fn(),
 	findManyWeightUnits: vi.fn(),
 	insert: vi.fn(),
@@ -21,6 +22,9 @@ const mocks = vi.hoisted(() => ({
 	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
 	asc: vi.fn((value) => ({ type: "asc", value })),
 	schema: {
+		userProfiles: {
+			userId: "user_profiles.user_id",
+		},
 		workoutSessions: {
 			id: "workout_sessions.id",
 		},
@@ -68,6 +72,9 @@ vi.mock("@/db", () => ({
 			workoutSets: {
 				findMany: mocks.findManyWorkoutSets,
 				findFirst: mocks.findFirstWorkoutSet,
+			},
+			userProfiles: {
+				findFirst: mocks.findFirstUserProfile,
 			},
 			repetitionUnits: {
 				findMany: mocks.findManyRepetitionUnits,
@@ -234,6 +241,7 @@ describe("POST /api/sets", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mocks.requireAuth.mockResolvedValue({ user: { id: "user_123" } });
+		mocks.findFirstUserProfile.mockResolvedValue(null);
 		mocks.insert.mockReturnValue({
 			values: mocks.insertValues,
 		});

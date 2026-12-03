@@ -70,7 +70,7 @@ export const WorkoutTimer = ({
 											);
 										}}
 									>
-										<Plus className="h-4 w-4" />
+										<Minus className="h-4 w-4" />
 									</Button>
 									<Button
 										size="sm"
@@ -105,7 +105,7 @@ export const WorkoutTimer = ({
 											);
 										}}
 									>
-										<Minus className="h-4 w-4" />
+										<Plus className="h-4 w-4" />
 									</Button>
 								</div>
 							</div>

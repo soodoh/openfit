@@ -6,6 +6,7 @@ import { schema } from "@/db/schema";
 import { type AuthSession, requireAuth } from "@/lib/auth-middleware";
 import { parseJsonBody } from "@/lib/request-helpers";
 import { createSetGroupSchema } from "@/lib/request-schemas";
+import { resolveSetUnitIds } from "@/lib/set-unit-defaults";
 
 type CreateSetGroupBody = {
 	sessionId?: string;
@@ -58,23 +59,6 @@ async function getNextSetGroupOrder(
 	}
 	return Math.max(...existingSetGroups.map((setGroup) => setGroup.order)) + 1;
 }
-async function getDefaultUnitIds(): Promise<
-	| {
-			repetitionUnitId: string;
-			weightUnitId: string;
-	  }
-	| undefined
-> {
-	const repUnits = await db.query.repetitionUnits.findMany({ limit: 1 });
-	const weightUnits = await db.query.weightUnits.findMany({ limit: 1 });
-	if (repUnits.length === 0 || weightUnits.length === 0) {
-		return undefined;
-	}
-	return {
-		repetitionUnitId: repUnits[0].id,
-		weightUnitId: weightUnits[0].id,
-	};
-}
 async function createSetGroupResponse(
 	userId: string,
 	body: CreateSetGroupBody,
@@ -103,7 +87,7 @@ async function createSetGroupResponse(
 	if (!hasOwnership) {
 		return Response.json({ error: "Unauthorized" }, { status: 403 });
 	}
-	const unitIds = await getDefaultUnitIds();
+	const unitIds = await resolveSetUnitIds(userId);
 	if (!unitIds) {
 		return Response.json(
 			{ error: "Units not found - please seed the database first" },

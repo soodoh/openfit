@@ -1,6 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Dumbbell, Loader2, Search, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import {
+	type JSX,
+	type ReactNode,
+	type RefCallback,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
 import { ExerciseCard } from "@/components/exercises/exercise-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +21,6 @@ import {
 import {
 	useCategories,
 	useEquipment,
-	useExerciseSearch,
 	useExercises,
 	useInView,
 	useMuscleGroups,
@@ -49,7 +55,7 @@ type FiltersProps = {
 	onClearFilters: () => void;
 };
 
-function LoadingSkeleton(): React.JSX.Element {
+function LoadingSkeleton(): JSX.Element {
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 			{[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
@@ -62,7 +68,7 @@ function LoadingSkeleton(): React.JSX.Element {
 	);
 }
 
-function EmptyState(): React.JSX.Element {
+function EmptyState(): JSX.Element {
 	return (
 		<div className="flex flex-col items-center justify-center py-16 px-4">
 			<div className="w-20 h-20 rounded-full bg-linear-to-br from-primary/10 to-accent/20 flex items-center justify-center mb-6">
@@ -86,10 +92,10 @@ function NoResults({
 	onClear,
 }: {
 	title: string;
-	description: React.ReactNode;
+	description: ReactNode;
 	showClear: boolean;
 	onClear: () => void;
-}): React.JSX.Element {
+}): JSX.Element {
 	return (
 		<div className="flex flex-col items-center justify-center py-16 px-4">
 			<div className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center mb-4">
@@ -120,7 +126,7 @@ function ExercisesFilters({
 	onCategoryChange,
 	onPrimaryMuscleChange,
 	onClearFilters,
-}: FiltersProps): React.JSX.Element {
+}: FiltersProps): JSX.Element {
 	return (
 		<div className="mt-4 flex flex-wrap items-center gap-3">
 			<Select
@@ -220,8 +226,6 @@ function getResultsSuffix(isSearching: boolean, hasFilters: boolean): string {
 function ExercisesBody({
 	isLoading,
 	exercises,
-	searchResults,
-	displayExercises,
 	isSearching,
 	hasFilters,
 	searchQuery,
@@ -232,84 +236,76 @@ function ExercisesBody({
 }: {
 	isLoading: boolean;
 	exercises: ExerciseWithImageUrl[];
-	searchResults: ExerciseWithImageUrl[];
-	displayExercises: ExerciseWithImageUrl[];
 	isSearching: boolean;
 	hasFilters: boolean;
 	searchQuery: string;
 	hasNextPage: boolean;
 	isFetchingNextPage: boolean;
-	sentinelRef: React.RefCallback<HTMLElement>;
+	sentinelRef: RefCallback<HTMLElement>;
 	onClearFilters: () => void;
-}): React.JSX.Element {
+}): JSX.Element {
 	if (isLoading) {
 		return <LoadingSkeleton />;
 	}
 
-	if (!isSearching && !hasFilters && exercises.length === 0) {
+	if (exercises.length === 0) {
+		if (isSearching) {
+			return (
+				<NoResults
+					title="No exercises found"
+					description={
+						<>
+							No exercises match &quot;{searchQuery}&quot;
+							{hasFilters && " with the selected filters"}
+						</>
+					}
+					showClear={hasFilters}
+					onClear={onClearFilters}
+				/>
+			);
+		}
+
+		if (hasFilters) {
+			return (
+				<NoResults
+					title="No exercises found"
+					description="No exercises match your selected filters"
+					showClear
+					onClear={onClearFilters}
+				/>
+			);
+		}
+
 		return <EmptyState />;
 	}
 
-	if (!isSearching && hasFilters && displayExercises.length === 0) {
-		return (
-			<NoResults
-				title="No exercises found"
-				description="No exercises match your selected filters"
-				showClear
-				onClear={onClearFilters}
-			/>
-		);
-	}
-
-	if (isSearching && searchResults.length === 0) {
-		return (
-			<NoResults
-				title="No exercises found"
-				description={
-					<>
-						No exercises match &quot;{searchQuery}&quot;
-						{hasFilters && " with the selected filters"}
-					</>
-				}
-				showClear={hasFilters}
-				onClear={onClearFilters}
-			/>
-		);
-	}
-
-	const listCount = displayExercises.length;
+	const listCount = exercises.length;
 	const suffix = getResultsSuffix(isSearching, hasFilters);
 
 	return (
 		<>
-			{listCount > 0 && (
-				<p className="text-sm text-muted-foreground mb-6">
-					{listCount} {listCount === 1 ? "exercise" : "exercises"} {suffix}
-				</p>
-			)}
+			<p className="text-sm text-muted-foreground mb-6">
+				{listCount} {listCount === 1 ? "exercise" : "exercises"} {suffix}
+			</p>
 
-			{listCount > 0 && (
-				<>
-					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-						{displayExercises.map((exercise) => (
-							<ExerciseCard key={exercise.id} exercise={exercise} />
-						))}
-					</div>
+			<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+				{exercises.map((exercise) => (
+					<ExerciseCard key={exercise.id} exercise={exercise} />
+				))}
+			</div>
 
-					{!isSearching && hasNextPage && (
-						<div ref={sentinelRef} className="flex justify-center mt-8">
-							{isFetchingNextPage && (
-								<Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-							)}
-						</div>
+			{hasNextPage && (
+				<div ref={sentinelRef} className="flex justify-center mt-8">
+					{isFetchingNextPage && (
+						<Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
 					)}
-				</>
+				</div>
 			)}
 		</>
 	);
 }
 
-function ExercisesContent(): React.JSX.Element {
+function ExercisesContent(): JSX.Element {
 	const [searchQuery, setSearchQuery] = useState("");
 	const [equipmentId, setEquipmentId] = useState<string | undefined>(undefined);
 	const [level, setLevel] = useState<Level | undefined>(undefined);
@@ -327,22 +323,30 @@ function ExercisesContent(): React.JSX.Element {
 		level !== undefined ||
 		categoryId !== undefined ||
 		primaryMuscleId !== undefined;
-	const isSearching = searchQuery.trim().length > 0;
+	const trimmedSearch = searchQuery.trim();
+	const isSearching = trimmedSearch.length > 0;
 
 	const filterArgs = useMemo(
 		() => ({
-			search: isSearching ? searchQuery : undefined,
+			search: isSearching ? trimmedSearch : undefined,
 			equipmentId,
 			level,
 			categoryId,
 			primaryMuscleId,
 		}),
-		[categoryId, equipmentId, isSearching, level, primaryMuscleId, searchQuery],
+		[
+			categoryId,
+			equipmentId,
+			isSearching,
+			level,
+			primaryMuscleId,
+			trimmedSearch,
+		],
 	);
 
 	const {
 		data: exercisesData,
-		isLoading: exercisesLoading,
+		isLoading,
 		fetchNextPage,
 		hasNextPage,
 		isFetchingNextPage,
@@ -355,11 +359,6 @@ function ExercisesContent(): React.JSX.Element {
 		return exercisesData.pages.flatMap((page) => page.page);
 	}, [exercisesData]);
 
-	const { data: searchResults = [], isLoading: searchLoading } =
-		useExerciseSearch(isSearching ? searchQuery : "", undefined, 50);
-
-	const displayExercises = isSearching ? searchResults : exercises;
-	const isLoading = isSearching ? searchLoading : exercisesLoading;
 	const { ref: sentinelRef, inView } = useInView();
 
 	const clearFilters = () => {
@@ -370,10 +369,10 @@ function ExercisesContent(): React.JSX.Element {
 	};
 
 	useEffect(() => {
-		if (inView && hasNextPage && !isFetchingNextPage && !isSearching) {
+		if (inView && hasNextPage && !isFetchingNextPage) {
 			void fetchNextPage();
 		}
-	}, [fetchNextPage, hasNextPage, inView, isFetchingNextPage, isSearching]);
+	}, [fetchNextPage, hasNextPage, inView, isFetchingNextPage]);
 
 	return (
 		<div className="min-h-[calc(100vh-4rem)]">
@@ -423,8 +422,6 @@ function ExercisesContent(): React.JSX.Element {
 				<ExercisesBody
 					isLoading={isLoading}
 					exercises={exercises}
-					searchResults={searchResults}
-					displayExercises={displayExercises}
 					isSearching={isSearching}
 					hasFilters={hasFilters}
 					searchQuery={searchQuery}
@@ -438,7 +435,7 @@ function ExercisesContent(): React.JSX.Element {
 	);
 }
 
-function ExercisesPage(): React.JSX.Element {
+function ExercisesPage(): JSX.Element {
 	return <ExercisesContent />;
 }
 
