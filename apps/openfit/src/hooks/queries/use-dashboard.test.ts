@@ -1,10 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
-import type { DashboardRecentSession, DashboardStats } from "@/lib/types";
+import type {
+	DashboardRecentSession,
+	DashboardStats,
+	TodayWorkout,
+} from "@/lib/types";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
 import { createTestQueryWrapper } from "@/test/query-client";
-import { useDashboardStats, useRecentSessions } from "./use-dashboard";
+import {
+	useDashboardStats,
+	useRecentSessions,
+	useTodayWorkouts,
+} from "./use-dashboard";
 
 const originalFetch = globalThis.fetch;
 
@@ -114,5 +122,70 @@ describe("use-dashboard queries", () => {
 		expect(result.current.error).toBeInstanceOf(Error);
 		expect((result.current.error as Error).message).toBe("Stats unavailable");
 		expect(getFetchRequest(fetchMock).pathname).toBe("/api/dashboard/stats");
+	});
+
+	it("fetches today's scheduled workouts with explicit weekday and caches by weekday key", async () => {
+		const workouts = [
+			{
+				id: "day-1",
+				routineId: "routine-1",
+				routineName: "PPL",
+				description: "Push Day",
+				weekdays: [1, 4],
+				exerciseCount: 4,
+				setCount: 12,
+			},
+		] satisfies TodayWorkout[];
+		const fetchMock = mockJsonSuccess(workouts);
+		vi.stubGlobal("fetch", fetchMock);
+		const { queryClient, wrapper } = createTestQueryWrapper();
+
+		const { result } = await renderHook(() => useTodayWorkouts(4), { wrapper });
+
+		await vi.waitFor(() => {
+			expect(result.current.isSuccess).toBe(true);
+		});
+
+		expect(result.current.data).toEqual(workouts);
+		const requestUrl = getFetchRequest(fetchMock);
+		expect(requestUrl.pathname).toBe("/api/dashboard/today-workouts");
+		expect(requestUrl.searchParams.get("weekday")).toBe("4");
+		expect(
+			queryClient.getQueryData(queryKeys.dashboard.todayWorkouts(4)),
+		).toEqual(workouts);
+	});
+
+	it("defaults today workouts weekday to local day when omitted", async () => {
+		const expectedDay = new Date().getDay();
+		const fetchMock = mockJsonSuccess([] satisfies TodayWorkout[]);
+		vi.stubGlobal("fetch", fetchMock);
+		const { wrapper } = createTestQueryWrapper();
+
+		const { result } = await renderHook(() => useTodayWorkouts(), { wrapper });
+
+		await vi.waitFor(() => {
+			expect(result.current.isSuccess).toBe(true);
+		});
+
+		const requestUrl = getFetchRequest(fetchMock);
+		expect(requestUrl.pathname).toBe("/api/dashboard/today-workouts");
+		expect(requestUrl.searchParams.get("weekday")).toBe(String(expectedDay));
+	});
+
+	it("surfaces server errors when today workouts cannot be fetched", async () => {
+		const fetchMock = mockJsonError("Schedule unavailable", { status: 500 });
+		vi.stubGlobal("fetch", fetchMock);
+		const { wrapper } = createTestQueryWrapper();
+
+		const { result } = await renderHook(() => useTodayWorkouts(2), { wrapper });
+
+		await vi.waitFor(() => {
+			expect(result.current.isError).toBe(true);
+		});
+
+		expect(result.current.error).toBeInstanceOf(Error);
+		expect((result.current.error as Error).message).toBe(
+			"Schedule unavailable",
+		);
 	});
 });

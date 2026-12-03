@@ -30,6 +30,14 @@ vi.mock("@/hooks", () => ({
 		mutateAsync: mockMutateAsync,
 		isPending: false,
 	}),
+	useSyncSessionToTemplate: () => ({
+		mutateAsync: vi.fn(),
+		isPending: false,
+	}),
+	useSaveSessionAsRoutine: () => ({
+		mutateAsync: vi.fn(),
+		isPending: false,
+	}),
 }));
 vi.mock("@/components/workoutSet/workout-list", () => ({
 	WorkoutList: ({
@@ -103,13 +111,15 @@ describe("CurrentSessionPage end session confirmation", () => {
 		clearRestTimerState(mockSession.id);
 	});
 
-	it("opens a confirmation dialog and does nothing when canceled", async () => {
+	it("opens the finish summary dialog and does nothing when canceled", async () => {
 		const screen = await render(
 			<CurrentSessionPage session={mockSession} units={mockUnits} />,
 		);
 		await userEvent.click(screen.getByRole("button", { name: "End Session" }));
-		await expect.element(screen.getByText("End Session?")).toBeInTheDocument();
-		await userEvent.click(screen.getByRole("button", { name: "No" }));
+		await expect
+			.element(screen.getByRole("heading", { name: "Finish Workout" }))
+			.toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 		expect(mockMutateAsync).not.toHaveBeenCalled();
 		expect(mockNavigate).not.toHaveBeenCalled();
 	});
@@ -120,7 +130,7 @@ describe("CurrentSessionPage end session confirmation", () => {
 		);
 		await userEvent.click(screen.getByRole("button", { name: "End Session" }));
 		await userEvent.click(
-			screen.getByRole("button", { name: "Yes, End Session" }),
+			screen.getByRole("button", { name: "Finish Workout" }),
 		);
 		await vi.waitFor(() => {
 			expect(mockMutateAsync).toHaveBeenCalledTimes(1);
@@ -255,11 +265,13 @@ describe("CurrentSessionPage end session confirmation", () => {
 			.element(screen.getByRole("button", { name: "Open rest timer" }))
 			.toBeInTheDocument();
 
-		// Finish button opens the End Session confirmation dialog and clears persisted rest timer on confirm
+		// Finish button opens the finish summary dialog and clears persisted rest timer on confirm
 		await userEvent.click(screen.getByRole("button", { name: "Finish" }));
-		await expect.element(screen.getByText("End Session?")).toBeInTheDocument();
+		await expect
+			.element(screen.getByRole("heading", { name: "Finish Workout" }))
+			.toBeInTheDocument();
 		await userEvent.click(
-			screen.getByRole("button", { name: "Yes, End Session" }),
+			screen.getByRole("button", { name: "Finish Workout" }),
 		);
 		await vi.waitFor(() => {
 			expect(mockMutateAsync).toHaveBeenCalledTimes(1);

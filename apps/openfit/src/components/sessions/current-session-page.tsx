@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import dayjs from "dayjs";
 import {
 	ArrowLeft,
@@ -12,26 +12,15 @@ import {
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
-import {
 	type RestTimerSnapshot,
 	WorkoutList,
 } from "@/components/workoutSet/workout-list";
-import { useUpdateSession } from "@/hooks";
-import {
-	clearRestTimerState,
-	formatRestSeconds,
-} from "@/lib/rest-timer-storage";
+import { formatRestSeconds } from "@/lib/rest-timer-storage";
 import type { Units, WorkoutSessionWithData } from "@/lib/types";
 import { ListView } from "@/lib/types";
 import { CurrentDuration } from "./current-duration";
 import { EditSessionMenu } from "./edit-session-menu";
+import { FinishSessionModal } from "./finish-session-modal";
 export const CurrentSessionPage = ({
 	session,
 	units,
@@ -39,8 +28,6 @@ export const CurrentSessionPage = ({
 	session: WorkoutSessionWithData;
 	units: Units;
 }): ReactNode => {
-	const navigate = useNavigate();
-	const updateSessionMutation = useUpdateSession();
 	const [isEndSessionDialogOpen, setIsEndSessionDialogOpen] = useState(false);
 	const [restTimerSnapshot, setRestTimerSnapshot] = useState<
 		RestTimerSnapshot | undefined
@@ -53,15 +40,6 @@ export const CurrentSessionPage = ({
 		(acc, group) => acc + group.sets.length,
 		0,
 	);
-	const handleEndSession = async () => {
-		await updateSessionMutation.mutateAsync({
-			id: session.id,
-			endTime: Date.now(),
-		});
-		clearRestTimerState(session.id);
-		setIsEndSessionDialogOpen(false);
-		void navigate({ to: "/logs" });
-	};
 	return (
 		<div className="min-h-[calc(100vh-4rem)] pb-24">
 			{/* Header Section */}
@@ -222,34 +200,11 @@ export const CurrentSessionPage = ({
 				</div>
 			</section>
 
-			<Dialog
+			<FinishSessionModal
+				session={session}
 				open={isEndSessionDialogOpen}
 				onOpenChange={setIsEndSessionDialogOpen}
-			>
-				<DialogContent>
-					<DialogHeader>
-						<DialogTitle>End Session?</DialogTitle>
-						<DialogDescription>
-							Are you sure you want to end this workout session?
-						</DialogDescription>
-					</DialogHeader>
-					<DialogFooter>
-						<Button
-							variant="outline"
-							onClick={() => setIsEndSessionDialogOpen(false)}
-						>
-							No
-						</Button>
-						<Button
-							variant="destructive"
-							onClick={handleEndSession}
-							disabled={updateSessionMutation.isPending}
-						>
-							Yes, End Session
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+			/>
 		</div>
 	);
 };

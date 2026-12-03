@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { getToastsSnapshot, toast } from "@/lib/toast";
 import HomeRoute from "./index";
 
 const mockNavigate = vi.fn();
@@ -9,7 +10,9 @@ const mockUseAuth = vi.fn();
 const mockUseCurrentSession = vi.fn();
 const mockUseDashboardStats = vi.fn();
 const mockUseRecentSessions = vi.fn();
+const mockUseTodayWorkouts = vi.fn();
 const mockUseUnits = vi.fn();
+const mockCreateSession = vi.fn();
 
 vi.mock("@tanstack/react-router", async () => {
 	const actual = await vi.importActual<typeof import("@tanstack/react-router")>(
@@ -77,15 +80,22 @@ vi.mock("@/components/sessions/session-summary-card", () => ({
 }));
 
 vi.mock("@/hooks", () => ({
+	useCreateSession: () => ({
+		mutateAsync: mockCreateSession,
+		isPending: false,
+	}),
 	useCurrentSession: () => mockUseCurrentSession(),
 	useDashboardStats: () => mockUseDashboardStats(),
 	useRecentSessions: () => mockUseRecentSessions(),
+	useTodayWorkouts: (weekday?: number) => mockUseTodayWorkouts(weekday),
 	useUnits: () => mockUseUnits(),
 }));
 
 describe("home route", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		toast.clear();
+		mockCreateSession.mockResolvedValue({ id: "new-session-1" });
 		mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: false });
 		mockUseCurrentSession.mockReturnValue({
 			data: undefined,
@@ -96,6 +106,7 @@ describe("home route", () => {
 			isLoading: false,
 		});
 		mockUseRecentSessions.mockReturnValue({ data: [], isLoading: false });
+		mockUseTodayWorkouts.mockReturnValue({ data: [], isLoading: false });
 		mockUseUnits.mockReturnValue({ data: undefined, isLoading: false });
 	});
 
@@ -215,5 +226,170 @@ describe("home route", () => {
 		await expect
 			.element(screen.getByTestId("session-detail-modal"))
 			.toHaveTextContent("recent-session-1");
+	});
+
+	it("renders Today's Scheduled Workout section and starts a scheduled session on click", async () => {
+		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
+		mockUseDashboardStats.mockReturnValue({
+			data: {
+				totalSessions: 5,
+				thisWeekSessions: 2,
+				currentStreak: 2,
+				totalRoutines: 1,
+			},
+			isLoading: false,
+		});
+		mockUseTodayWorkouts.mockReturnValue({
+			data: [
+				{
+					id: "day-1",
+					routineId: "routine-1",
+					routineName: "PPL Split",
+					description: "Push Day",
+					weekdays: [1, 4],
+					exerciseCount: 4,
+					setCount: 12,
+				},
+				{
+					id: "day-2",
+					routineId: "routine-2",
+					routineName: "",
+					description: "Core Finisher",
+					weekdays: [1],
+					exerciseCount: 1,
+					setCount: 1,
+				},
+			],
+			isLoading: false,
+		});
+		mockUseUnits.mockReturnValue({
+			data: { repetitionUnits: [], weightUnits: [] },
+			isLoading: false,
+		});
+
+		const screen = await render(<HomeRoute.options.component />);
+
+		await expect
+			.element(
+				screen.getByRole("heading", { name: "Today's Scheduled Workout" }),
+			)
+			.toBeInTheDocument();
+		await expect.element(screen.getByText("PPL Split")).toBeInTheDocument();
+		await expect.element(screen.getByText("Push Day")).toBeInTheDocument();
+		await expect
+			.element(screen.getByText("4 exercises · 12 sets"))
+			.toBeInTheDocument();
+		await expect
+			.element(screen.getByText("1 exercise · 1 set"))
+			.toBeInTheDocument();
+
+		const startButtons = screen.getByRole("button", { name: "Start" }).all();
+		await userEvent.click(startButtons[0]);
+
+		await vi.waitFor(() => {
+			expect(mockCreateSession).toHaveBeenCalledWith({ templateId: "day-1" });
+			expect(mockNavigate).toHaveBeenCalledWith({ to: "/workout" });
+		});
+	});
+
+	it("shows In Progress link for active template day and disables Start for other scheduled days", async () => {
+		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
+		mockUseCurrentSession.mockReturnValue({
+			data: { id: "active-1", templateId: "day-1" },
+			isLoading: false,
+		});
+		mockUseDashboardStats.mockReturnValue({
+			data: {
+				totalSessions: 5,
+				thisWeekSessions: 2,
+				currentStreak: 2,
+				totalRoutines: 1,
+			},
+			isLoading: false,
+		});
+		mockUseTodayWorkouts.mockReturnValue({
+			data: [
+				{
+					id: "day-1",
+					routineId: "routine-1",
+					routineName: "PPL Split",
+					description: "Push Day",
+					weekdays: [1],
+					exerciseCount: 3,
+					setCount: 9,
+				},
+				{
+					id: "day-2",
+					routineId: "routine-1",
+					routineName: "PPL Split",
+					description: "Pull Day",
+					weekdays: [1],
+					exerciseCount: 4,
+					setCount: 12,
+				},
+			],
+			isLoading: false,
+		});
+		mockUseUnits.mockReturnValue({
+			data: { repetitionUnits: [], weightUnits: [] },
+			isLoading: false,
+		});
+
+		const screen = await render(<HomeRoute.options.component />);
+
+		const inProgressLink = screen.getByRole("link", { name: "In Progress" });
+		await expect.element(inProgressLink).toHaveAttribute("href", "/workout");
+		await expect
+			.element(screen.getByRole("button", { name: "Start" }))
+			.toBeDisabled();
+	});
+
+	it("shows an error toast when starting a scheduled workout fails", async () => {
+		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
+		mockCreateSession.mockRejectedValueOnce(new Error("Active session exists"));
+		mockUseDashboardStats.mockReturnValue({
+			data: {
+				totalSessions: 1,
+				thisWeekSessions: 1,
+				currentStreak: 1,
+				totalRoutines: 1,
+			},
+			isLoading: false,
+		});
+		mockUseTodayWorkouts.mockReturnValue({
+			data: [
+				{
+					id: "day-1",
+					routineId: "routine-1",
+					routineName: "PPL Split",
+					description: "Push Day",
+					weekdays: [1],
+					exerciseCount: 3,
+					setCount: 9,
+				},
+			],
+			isLoading: false,
+		});
+		mockUseUnits.mockReturnValue({
+			data: { repetitionUnits: [], weightUnits: [] },
+			isLoading: false,
+		});
+
+		const screen = await render(<HomeRoute.options.component />);
+
+		await userEvent.click(screen.getByRole("button", { name: "Start" }));
+
+		await vi.waitFor(() => {
+			expect(getToastsSnapshot()).toEqual(
+				expect.arrayContaining([
+					expect.objectContaining({
+						title: "Could not start workout",
+						description: "Active session exists",
+						variant: "destructive",
+					}),
+				]),
+			);
+		});
+		expect(mockNavigate).not.toHaveBeenCalled();
 	});
 });

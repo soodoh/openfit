@@ -22,8 +22,10 @@ import {
 	replaceExerciseSchema,
 	routineDaysListQuerySchema,
 	routinesListQuerySchema,
+	saveSessionAsRoutineSchema,
 	sessionListQuerySchema,
 	similarExercisesQuerySchema,
+	todayWorkoutsQuerySchema,
 	updateAdminExerciseSchema,
 	updateGymSchema,
 	updateRoutineDaySchema,
@@ -770,5 +772,39 @@ describe("reorder schemas", () => {
 			setGroupId: "group_1",
 			setIds: ["set_1", "set_2"],
 		});
+	});
+});
+
+describe("todayWorkoutsQuerySchema and saveSessionAsRoutineSchema", () => {
+	it("accepts optional weekday 0..6 and rejects out-of-range values", () => {
+		expect(todayWorkoutsQuerySchema.parse({})).toEqual({ weekday: undefined });
+		expect(todayWorkoutsQuerySchema.parse({ weekday: "0" })).toEqual({
+			weekday: 0,
+		});
+		expect(todayWorkoutsQuerySchema.parse({ weekday: "6" })).toEqual({
+			weekday: 6,
+		});
+		expect(todayWorkoutsQuerySchema.safeParse({ weekday: "-1" }).success).toBe(
+			false,
+		);
+		expect(todayWorkoutsQuerySchema.safeParse({ weekday: "7" }).success).toBe(
+			false,
+		);
+	});
+
+	it("validates and trims save-as-routine payload fields", () => {
+		expect(saveSessionAsRoutineSchema.parse({})).toEqual({});
+		expect(
+			saveSessionAsRoutineSchema.parse({
+				routineName: "  PPL  ",
+				dayDescription: "  Push Day  ",
+			}),
+		).toEqual({
+			routineName: "PPL",
+			dayDescription: "Push Day",
+		});
+		expect(
+			saveSessionAsRoutineSchema.safeParse({ routineName: 42 }).success,
+		).toBe(false);
 	});
 });

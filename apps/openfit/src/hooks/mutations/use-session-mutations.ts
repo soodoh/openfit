@@ -1,6 +1,11 @@
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { MutationSuccessResult, SessionResult } from "@/lib/api-types";
+import type {
+	MutationSuccessResult,
+	SaveSessionAsRoutineResult,
+	SessionResult,
+	SyncSessionTemplateResult,
+} from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 
@@ -19,6 +24,11 @@ type UpdateSessionInput = {
 	impression?: number;
 	startTime?: number;
 	endTime?: number | undefined;
+};
+type SaveSessionAsRoutineInput = {
+	sessionId: string;
+	routineName?: string;
+	dayDescription?: string;
 };
 // Create session
 async function createSession(
@@ -49,6 +59,33 @@ async function deleteSession(id: string): Promise<MutationSuccessResult> {
 		method: "DELETE",
 	});
 	return fetchJson<MutationSuccessResult>(response, "Failed to delete session");
+}
+// Sync session changes back to its routine template
+async function syncSessionToTemplate(
+	sessionId: string,
+): Promise<SyncSessionTemplateResult> {
+	const response = await fetch(`/api/sessions/${sessionId}/sync-template`, {
+		method: "POST",
+	});
+	return fetchJson<SyncSessionTemplateResult>(
+		response,
+		"Failed to sync routine template",
+	);
+}
+// Save session as a new routine
+async function saveSessionAsRoutine({
+	sessionId,
+	...input
+}: SaveSessionAsRoutineInput): Promise<SaveSessionAsRoutineResult> {
+	const response = await fetch(`/api/sessions/${sessionId}/save-as-routine`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(input),
+	});
+	return fetchJson<SaveSessionAsRoutineResult>(
+		response,
+		"Failed to save session as routine",
+	);
 }
 export function useCreateSession(): UseMutationResult<
 	SessionResult,
@@ -98,6 +135,40 @@ export function useDeleteSession(): UseMutationResult<
 		mutationFn: deleteSession,
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
+			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+		},
+	});
+}
+export function useSyncSessionToTemplate(): UseMutationResult<
+	SyncSessionTemplateResult,
+	Error,
+	string
+> {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: syncSessionToTemplate,
+		onSuccess: () => {
+			void queryClient.invalidateQueries({ queryKey: queryKeys.routines.all });
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.routineDays.all,
+			});
+			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+		},
+	});
+}
+export function useSaveSessionAsRoutine(): UseMutationResult<
+	SaveSessionAsRoutineResult,
+	Error,
+	SaveSessionAsRoutineInput
+> {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: saveSessionAsRoutine,
+		onSuccess: () => {
+			void queryClient.invalidateQueries({ queryKey: queryKeys.routines.all });
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.routineDays.all,
+			});
 			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
 		},
 	});

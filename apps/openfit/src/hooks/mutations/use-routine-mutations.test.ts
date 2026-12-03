@@ -70,7 +70,10 @@ describe("use-routine-mutations", () => {
 			}),
 		);
 		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
-			[{ queryKey: queryKeys.routines.all }],
+			[
+				{ queryKey: queryKeys.routines.all },
+				{ queryKey: queryKeys.dashboard.all },
+			],
 		);
 	});
 
@@ -111,6 +114,7 @@ describe("use-routine-mutations", () => {
 			[
 				{ queryKey: queryKeys.routines.detail("routine-1") },
 				{ queryKey: queryKeys.routines.lists() },
+				{ queryKey: queryKeys.dashboard.all },
 			],
 		);
 	});
@@ -140,7 +144,10 @@ describe("use-routine-mutations", () => {
 			}),
 		);
 		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
-			[{ queryKey: queryKeys.routines.all }],
+			[
+				{ queryKey: queryKeys.routines.all },
+				{ queryKey: queryKeys.dashboard.all },
+			],
 		);
 	});
 

@@ -6,8 +6,10 @@ import type {
 	LookupResult,
 	MutationIdResult,
 	MutationSuccessResult,
+	SaveSessionAsRoutineResult,
 	SessionResult,
 	SetDeleteResult,
+	SyncSessionTemplateResult,
 	UserProfileBaseResult,
 	UserProfileResult,
 	WorkoutSetGroupMutationResult,
@@ -31,6 +33,8 @@ import type {
 import type {
 	useCreateSession,
 	useDeleteSession,
+	useSaveSessionAsRoutine,
+	useSyncSessionToTemplate,
 	useUpdateSession,
 } from "./use-session-mutations";
 import type {
@@ -127,6 +131,12 @@ describe("mutation contracts", () => {
 		expectTypeOf<ReturnType<typeof useDeleteSession>["data"]>().toEqualTypeOf<
 			MutationSuccessResult | undefined
 		>();
+		expectTypeOf<
+			ReturnType<typeof useSyncSessionToTemplate>["data"]
+		>().toEqualTypeOf<SyncSessionTemplateResult | undefined>();
+		expectTypeOf<
+			ReturnType<typeof useSaveSessionAsRoutine>["data"]
+		>().toEqualTypeOf<SaveSessionAsRoutineResult | undefined>();
 		expectTypeOf<ReturnType<typeof useCreateSetGroup>["data"]>().toEqualTypeOf<
 			WorkoutSetGroupWithMutationSetsResult | undefined
 		>();

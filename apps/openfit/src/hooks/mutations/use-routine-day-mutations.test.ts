@@ -76,6 +76,7 @@ describe("use-routine-day-mutations", () => {
 			[
 				{ queryKey: queryKeys.routineDays.all },
 				{ queryKey: queryKeys.routines.detail("routine-1") },
+				{ queryKey: queryKeys.dashboard.all },
 			],
 		);
 	});
@@ -119,6 +120,7 @@ describe("use-routine-day-mutations", () => {
 			[
 				{ queryKey: queryKeys.routineDays.detail("routine-day-1") },
 				{ queryKey: queryKeys.routines.detail("routine-1") },
+				{ queryKey: queryKeys.dashboard.all },
 			],
 		);
 	});
@@ -148,7 +150,10 @@ describe("use-routine-day-mutations", () => {
 		});
 
 		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
-			[{ queryKey: queryKeys.routineDays.detail("routine-day-1") }],
+			[
+				{ queryKey: queryKeys.routineDays.detail("routine-day-1") },
+				{ queryKey: queryKeys.dashboard.all },
+			],
 		);
 	});
 
@@ -182,6 +187,7 @@ describe("use-routine-day-mutations", () => {
 			[
 				{ queryKey: queryKeys.routineDays.all },
 				{ queryKey: queryKeys.routines.all },
+				{ queryKey: queryKeys.dashboard.all },
 			],
 		);
 	});

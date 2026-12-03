@@ -75,6 +75,10 @@ export const queryKeys = {
 		stats: () => [...queryKeys.dashboard.all, "stats"] as const,
 		recentSessions: () =>
 			[...queryKeys.dashboard.all, "recentSessions"] as const,
+		todayWorkouts: (weekday?: number) =>
+			weekday === undefined
+				? ([...queryKeys.dashboard.all, "todayWorkouts"] as const)
+				: ([...queryKeys.dashboard.all, "todayWorkouts", weekday] as const),
 	},
 	// Auth
 	auth: {
