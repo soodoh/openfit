@@ -4,7 +4,7 @@ import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { SetGroupWithRelations, Units } from "@/lib/types";
-import { ListView, SetType } from "@/lib/types";
+import { ListView, SetGroupType, SetType } from "@/lib/types";
 import { WorkoutSetGroup } from "./workout-set-group";
 
 const mockCreateSet = vi.fn();
@@ -102,15 +102,35 @@ vi.mock("@/components/exercises/exercise-detail-modal", () => ({
 	ExerciseDetailModal: ({
 		open,
 		onClose,
+		exercise,
+	}: {
+		open: boolean;
+		onClose: () => void;
+		exercise: { name: string };
+	}) =>
+		open ? (
+			<div>
+				<span>{`exercise-detail-open:${exercise.name}`}</span>
+				<button type="button" onClick={onClose}>
+					Close detail
+				</button>
+			</div>
+		) : null,
+}));
+
+vi.mock("./add-superset-exercise-modal", () => ({
+	AddSupersetExerciseModal: ({
+		open,
+		onClose,
 	}: {
 		open: boolean;
 		onClose: () => void;
 	}) =>
 		open ? (
 			<div>
-				<span>exercise-detail-open</span>
+				<span>add-superset-exercise-open</span>
 				<button type="button" onClick={onClose}>
-					Close detail
+					Close add superset
 				</button>
 			</div>
 		) : null,
@@ -139,14 +159,26 @@ vi.mock("./workout-set-row", () => ({
 		setNum,
 		set,
 		previousSet,
+		exerciseName,
+		onExerciseInfoClick,
 	}: {
 		setNum: number;
 		set: { id: string };
 		previousSet?: { weight: number; reps: number };
+		exerciseName?: string;
+		onExerciseInfoClick?: () => void;
 	}) => (
 		<div>
-			{`set-row-${set.id}-${setNum}`}
-			{previousSet ? `-prev-${previousSet.weight}x${previousSet.reps}` : ""}
+			<span>
+				{`set-row-${set.id}-${setNum}`}
+				{exerciseName ? `-${exerciseName}` : ""}
+				{previousSet ? `-prev-${previousSet.weight}x${previousSet.reps}` : ""}
+			</span>
+			{exerciseName && onExerciseInfoClick && (
+				<button type="button" onClick={onExerciseInfoClick}>
+					{`row-info-${set.id}`}
+				</button>
+			)}
 		</div>
 	),
 }));
@@ -394,11 +426,11 @@ describe("WorkoutSetGroup", () => {
 			screen.getByRole("button", { name: "View exercise details" }),
 		);
 		await expect
-			.element(screen.getByText("exercise-detail-open"))
+			.element(screen.getByText("exercise-detail-open:Barbell Row"))
 			.toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Close detail" }));
 		await expect
-			.element(screen.getByText("exercise-detail-open"))
+			.element(screen.getByText("exercise-detail-open:Barbell Row"))
 			.not.toBeInTheDocument();
 
 		await userEvent.click(
@@ -644,5 +676,374 @@ describe("WorkoutSetGroup", () => {
 		await expect
 			.element(templateScreen.getByText("set-row-set-1-1"))
 			.toBeInTheDocument();
+	});
+
+	it("opens AddSupersetExerciseModal from the footer action button and shows Superset badge on SUPERSET type", async () => {
+		const setGroup: SetGroupWithRelations = {
+			...buildSetGroup({
+				exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
+				completed: false,
+			}),
+			type: SetGroupType.SUPERSET,
+		};
+
+		const screen = await render(
+			<WorkoutSetGroup
+				view={ListView.CurrentSession}
+				setGroup={setGroup}
+				isReorderActive={false}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+
+		await expect.element(screen.getByText("Superset")).toBeInTheDocument();
+		await expect
+			.element(
+				screen.getByRole("button", { name: "Replace with similar exercise" }),
+			)
+			.toBeInTheDocument();
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Add exercise to superset" }),
+		);
+		await expect
+			.element(screen.getByText("add-superset-exercise-open"))
+			.toBeInTheDocument();
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Close add superset" }),
+		);
+		await expect
+			.element(screen.getByText("add-superset-exercise-open"))
+			.not.toBeInTheDocument();
+	});
+
+	it("renders multi-exercise superset header, per-exercise set numbering, per-exercise previousSet, and exercise info actions", async () => {
+		const bench = { id: "bench", name: "Bench Press", imageUrl: null };
+		const row = { id: "row", name: "Dumbbell Row", imageUrl: null };
+		const setGroup: SetGroupWithRelations = {
+			id: "group-superset",
+			userId: "user-1",
+			routineDayId: null,
+			sessionId: "session-1",
+			type: SetGroupType.SUPERSET,
+			order: 0,
+			comment: null,
+			sets: [
+				{
+					id: "s1",
+					userId: "user-1",
+					setGroupId: "group-superset",
+					exerciseId: "bench",
+					type: SetType.WARMUP,
+					order: 0,
+					reps: 10,
+					repetitionUnitId: "rep",
+					weight: 135,
+					weightUnitId: "weight",
+					restTime: 60,
+					completed: false,
+					exercise: bench,
+					repetitionUnit: { id: "rep", name: "Reps" },
+					weightUnit: { id: "weight", name: "lb" },
+				},
+				{
+					id: "s2",
+					userId: "user-1",
+					setGroupId: "group-superset",
+					exerciseId: "bench",
+					type: SetType.NORMAL,
+					order: 1,
+					reps: 8,
+					repetitionUnitId: "rep",
+					weight: 185,
+					weightUnitId: "weight",
+					restTime: 90,
+					completed: false,
+					exercise: bench,
+					repetitionUnit: { id: "rep", name: "Reps" },
+					weightUnit: { id: "weight", name: "lb" },
+				},
+				{
+					id: "s3",
+					userId: "user-1",
+					setGroupId: "group-superset",
+					exerciseId: "row",
+					type: SetType.NORMAL,
+					order: 2,
+					reps: 10,
+					repetitionUnitId: "rep",
+					weight: 70,
+					weightUnitId: "weight",
+					restTime: 90,
+					completed: false,
+					exercise: row,
+					repetitionUnit: { id: "rep", name: "Reps" },
+					weightUnit: { id: "weight", name: "lb" },
+				},
+				{
+					id: "s4",
+					userId: "user-1",
+					setGroupId: "group-superset",
+					exerciseId: "bench",
+					type: SetType.NORMAL,
+					order: 3,
+					reps: 8,
+					repetitionUnitId: "rep",
+					weight: 185,
+					weightUnitId: "weight",
+					restTime: 90,
+					completed: false,
+					exercise: bench,
+					repetitionUnit: { id: "rep", name: "Reps" },
+					weightUnit: { id: "weight", name: "lb" },
+				},
+				{
+					id: "s5",
+					userId: "user-1",
+					setGroupId: "group-superset",
+					exerciseId: "row",
+					type: SetType.NORMAL,
+					order: 4,
+					reps: 10,
+					repetitionUnitId: "rep",
+					weight: 70,
+					weightUnitId: "weight",
+					restTime: 90,
+					completed: false,
+					exercise: row,
+					repetitionUnit: { id: "rep", name: "Reps" },
+					weightUnit: { id: "weight", name: "lb" },
+				},
+			],
+		};
+
+		const screen = await render(
+			<WorkoutSetGroup
+				view={ListView.CurrentSession}
+				setGroup={setGroup}
+				isReorderActive={false}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+				lastPerformanceByExercise={{
+					bench: {
+						sessionId: "prev-1",
+						sessionName: "Upper A",
+						date: "2026-04-12T12:00:00.000Z",
+						sets: [
+							{
+								order: 0,
+								type: "WARMUP",
+								reps: 10,
+								weight: 135,
+								weightUnit: "lbs",
+								repetitionUnit: "Reps",
+							},
+							{
+								order: 1,
+								type: "NORMAL",
+								reps: 8,
+								weight: 180,
+								weightUnit: "lbs",
+								repetitionUnit: "Reps",
+							},
+						],
+					},
+					row: {
+						sessionId: "prev-2",
+						sessionName: "Upper A",
+						date: "2026-04-10T12:00:00.000Z",
+						sets: [
+							{
+								order: 0,
+								type: "NORMAL",
+								reps: 12,
+								weight: 65,
+								weightUnit: "lbs",
+								repetitionUnit: "Reps",
+							},
+						],
+					},
+				}}
+			/>,
+		);
+
+		await expect
+			.element(screen.getByText("Bench Press + Dumbbell Row"))
+			.toBeInTheDocument();
+		await expect.element(screen.getByText("Superset")).toBeInTheDocument();
+		await expect.element(screen.getByText("5 sets")).toBeInTheDocument();
+		await expect
+			.element(
+				screen.getByRole("button", { name: "Replace with similar exercise" }),
+			)
+			.not.toBeInTheDocument();
+
+		// Multi-exercise last performance banner
+		await expect.element(screen.getByText(/Bench Press:/)).toBeInTheDocument();
+		await expect
+			.element(screen.getByText(/Apr 12 · 2 sets/))
+			.toBeInTheDocument();
+		await expect.element(screen.getByText(/Dumbbell Row:/)).toBeInTheDocument();
+		await expect
+			.element(screen.getByText(/Apr 10 · 1 set/))
+			.toBeInTheDocument();
+
+		// Per-exercise set numbering and per-exercise zero-based previousSet matching
+		await expect
+			.element(screen.getByText("set-row-s1-0-Bench Press-prev-135x10"))
+			.toBeInTheDocument();
+		await expect
+			.element(screen.getByText("set-row-s2-1-Bench Press-prev-180x8"))
+			.toBeInTheDocument();
+		await expect
+			.element(screen.getByText("set-row-s3-1-Dumbbell Row-prev-65x12"))
+			.toBeInTheDocument();
+		await expect
+			.element(screen.getByText("set-row-s4-2-Bench Press"))
+			.toBeInTheDocument();
+		await expect
+			.element(screen.getByText("set-row-s5-2-Dumbbell Row"))
+			.toBeInTheDocument();
+
+		// Row-level exercise info opens ExerciseDetailModal for that exercise
+		await userEvent.click(screen.getByRole("button", { name: "row-info-s3" }));
+		await expect
+			.element(screen.getByText("exercise-detail-open:Dumbbell Row"))
+			.toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Close detail" }));
+
+		// Header info dropdown opens ExerciseDetailModal for chosen exercise
+		await userEvent.click(
+			screen.getByRole("button", { name: "View exercise details" }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: "Bench Press" }),
+		);
+		await expect
+			.element(screen.getByText("exercise-detail-open:Bench Press"))
+			.toBeInTheDocument();
+	});
+
+	it("formats title with '+ N more' for 3+ exercises and supports Add Set dropdown actions", async () => {
+		const bench = { id: "bench", name: "Bench Press", imageUrl: null };
+		const row = { id: "row", name: "Dumbbell Row", imageUrl: null };
+		const curl = { id: "curl", name: "Bicep Curl", imageUrl: null };
+		const setGroup: SetGroupWithRelations = {
+			id: "group-triset",
+			userId: "user-1",
+			routineDayId: null,
+			sessionId: "session-1",
+			type: SetGroupType.NORMAL,
+			order: 0,
+			comment: null,
+			sets: [bench, row, curl].map((ex, index) => ({
+				id: `s-${index}`,
+				userId: "user-1",
+				setGroupId: "group-triset",
+				exerciseId: ex.id,
+				type: SetType.NORMAL,
+				order: index,
+				reps: 10,
+				repetitionUnitId: "rep",
+				weight: 50,
+				weightUnitId: "weight",
+				restTime: 60,
+				completed: false,
+				exercise: ex,
+				repetitionUnit: { id: "rep", name: "Reps" },
+				weightUnit: { id: "weight", name: "lb" },
+			})),
+		};
+
+		const screen = await render(
+			<WorkoutSetGroup
+				view={ListView.CurrentSession}
+				setGroup={setGroup}
+				isReorderActive={false}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+
+		await expect
+			.element(screen.getByText("Bench Press + Dumbbell Row + 1 more"))
+			.toBeInTheDocument();
+		await expect.element(screen.getByText("Superset")).toBeInTheDocument();
+
+		// Add round (1 set each) creates sets sequentially in exercise order
+		await userEvent.click(screen.getByRole("button", { name: "Add Set" }));
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: "Add round (1 set each)" }),
+		);
+
+		await vi.waitFor(() => {
+			expect(mockCreateSet).toHaveBeenCalledTimes(3);
+		});
+		expect(mockCreateSet).toHaveBeenNthCalledWith(1, {
+			setGroupId: "group-triset",
+			exerciseId: "bench",
+		});
+		expect(mockCreateSet).toHaveBeenNthCalledWith(2, {
+			setGroupId: "group-triset",
+			exerciseId: "row",
+		});
+		expect(mockCreateSet).toHaveBeenNthCalledWith(3, {
+			setGroupId: "group-triset",
+			exerciseId: "curl",
+		});
+
+		// Add single set for a specific exercise
+		mockCreateSet.mockClear();
+		await userEvent.click(screen.getByRole("button", { name: "Add Set" }));
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: "Add set: Dumbbell Row" }),
+		);
+
+		await vi.waitFor(() => {
+			expect(mockCreateSet).toHaveBeenCalledTimes(1);
+			expect(mockCreateSet).toHaveBeenCalledWith({
+				setGroupId: "group-triset",
+				exerciseId: "row",
+			});
+		});
+
+		// Surfaces error toast if adding a single set fails
+		mockCreateSet.mockRejectedValueOnce(new Error("Set creation failed"));
+		await userEvent.click(screen.getByRole("button", { name: "Add Set" }));
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: "Add set: Bicep Curl" }),
+		);
+
+		await vi.waitFor(() => {
+			expect(getToastsSnapshot()).toEqual(
+				expect.arrayContaining([
+					expect.objectContaining({
+						title: "Failed to add set",
+						description: "Set creation failed",
+						variant: "destructive",
+					}),
+				]),
+			);
+		});
+
+		// Surfaces error toast if adding a round fails
+		toast.clear();
+		mockCreateSet.mockRejectedValueOnce(new Error("Round creation failed"));
+		await userEvent.click(screen.getByRole("button", { name: "Add Set" }));
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: "Add round (1 set each)" }),
+		);
+
+		await vi.waitFor(() => {
+			expect(getToastsSnapshot()).toEqual([
+				expect.objectContaining({
+					title: "Failed to add round",
+					description: "Round creation failed",
+					variant: "destructive",
+				}),
+			]);
+		});
 	});
 });

@@ -17,11 +17,13 @@ import { CSS } from "@dnd-kit/utilities";
 import dayjs from "dayjs";
 import {
 	AlertCircle,
+	ChevronDown,
 	Edit,
 	GripVertical,
 	History,
 	Image as ImageIcon,
 	Info,
+	Layers,
 	MessageSquare,
 	Plus,
 	RefreshCw,
@@ -45,6 +47,13 @@ import {
 	CollapsibleContent,
 	CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useCreateSet, useReorderSets } from "@/hooks";
 import { toast } from "@/lib/toast";
 import type {
@@ -53,10 +62,31 @@ import type {
 	SetWithRelations,
 	Units,
 } from "@/lib/types";
-import { ListView, SetType } from "@/lib/types";
+import { ListView, SetGroupType, SetType } from "@/lib/types";
+import { AddSupersetExerciseModal } from "./add-superset-exercise-modal";
 import { BulkEditSetModal } from "./bulk-edit-set-modal";
 import { EditSetCommentModal } from "./edit-set-comment-modal";
 import { WorkoutSetRow } from "./workout-set-row";
+
+type GroupExercise = {
+	id: string;
+	name: string;
+	imageUrl: string | null | undefined;
+};
+
+function formatGroupTitle(exercises: GroupExercise[]): string {
+	if (exercises.length === 0) {
+		return "Unknown exercise";
+	}
+	if (exercises.length === 1) {
+		return exercises[0].name;
+	}
+	if (exercises.length === 2) {
+		return `${exercises[0].name} + ${exercises[1].name}`;
+	}
+	return `${exercises[0].name} + ${exercises[1].name} + ${exercises.length - 2} more`;
+}
+
 export const WorkoutSetGroup = ({
 	view,
 	setGroup,
@@ -64,6 +94,7 @@ export const WorkoutSetGroup = ({
 	units,
 	startRestTimer,
 	lastPerformance,
+	lastPerformanceByExercise,
 }: {
 	view: ListView;
 	setGroup: SetGroupWithRelations;
@@ -71,6 +102,7 @@ export const WorkoutSetGroup = ({
 	units: Units;
 	startRestTimer: (seconds: number) => void;
 	lastPerformance?: ExerciseLastPerformance;
+	lastPerformanceByExercise?: Record<string, ExerciseLastPerformance>;
 }): ReactNode => {
 	const { attributes, listeners, setNodeRef, transform, transition } =
 		useSortable({ id: setGroup.id });
@@ -83,17 +115,14 @@ export const WorkoutSetGroup = ({
 		view === ListView.CurrentSession && sets.some((set) => !set.completed),
 	);
 	const [selectedExercise, setSelectedExercise] = useState<
-		| {
-				id: string;
-				name: string;
-				imageUrl: string | null | undefined;
-		  }
-		| undefined
+		GroupExercise | undefined
 	>(undefined);
 	const [showBulkEdit, setShowBulkEdit] = useState(false);
 	const [showComment, setShowComment] = useState(false);
 	const [showDelete, setShowDelete] = useState(false);
 	const [showReplace, setShowReplace] = useState(false);
+	const [showAddSupersetExercise, setShowAddSupersetExercise] = useState(false);
+	const [isAddingSet, setIsAddingSet] = useState(false);
 	const createSetMutation = useCreateSet();
 	const reorderSetsMutation = useReorderSets();
 	// Auto-close when all sets become completed in the active session view
@@ -104,31 +133,129 @@ export const WorkoutSetGroup = ({
 			setExpanded(false);
 		}
 	}, [allSetsCompleted]);
-	const exercise = sets[0]?.exercise;
+	const distinctExercises = useMemo(() => {
+		const seen = new Set<string>();
+		const ordered: GroupExercise[] = [];
+		for (const set of sets) {
+			if (set.exercise && !seen.has(set.exercise.id)) {
+				seen.add(set.exercise.id);
+				ordered.push(set.exercise);
+			}
+		}
+		return ordered;
+	}, [sets]);
+	const primaryExercise = distinctExercises[0];
+	const isMultiExercise = distinctExercises.length > 1;
+	const isSuperset = setGroup.type === SetGroupType.SUPERSET || isMultiExercise;
+	const groupTitle = formatGroupTitle(distinctExercises);
 	const setIds = useMemo(() => sets.map((s) => s.id), [sets]);
 	const setsWithNumber = useMemo(() => {
-		const numberedSets: Array<{ set: SetWithRelations; setNum: number }> = [];
+		const normalCountsByExercise = new Map<string, number>();
+		const indexByExercise = new Map<string, number>();
 		let normalSetCount = 0;
-		for (const set of sets) {
+		return sets.map((set) => {
+			const exerciseSetIndex = indexByExercise.get(set.exerciseId) ?? 0;
+			indexByExercise.set(set.exerciseId, exerciseSetIndex + 1);
+			if (isMultiExercise) {
+				let exerciseNormalCount =
+					normalCountsByExercise.get(set.exerciseId) ?? 0;
+				if (set.type === SetType.NORMAL) {
+					exerciseNormalCount += 1;
+					normalCountsByExercise.set(set.exerciseId, exerciseNormalCount);
+				}
+				return {
+					set,
+					setNum: exerciseNormalCount,
+					exerciseSetIndex,
+				};
+			}
 			if (set.type === SetType.NORMAL) {
 				normalSetCount += 1;
 			}
-			numberedSets.push({ set, setNum: normalSetCount });
+			return {
+				set,
+				setNum: normalSetCount,
+				exerciseSetIndex,
+			};
+		});
+	}, [isMultiExercise, sets]);
+	const getLastPerformanceForExercise = (
+		exerciseId: string,
+	): ExerciseLastPerformance | undefined => {
+		const byExercise = lastPerformanceByExercise?.[exerciseId];
+		if (byExercise) {
+			return byExercise;
 		}
-		return numberedSets;
-	}, [sets]);
+		if (exerciseId === primaryExercise?.id) {
+			return lastPerformance;
+		}
+		return undefined;
+	};
+	const primaryLastPerformance = primaryExercise
+		? getLastPerformanceForExercise(primaryExercise.id)
+		: lastPerformance;
+	const multiExerciseLastPerformance = useMemo(() => {
+		if (!isMultiExercise) {
+			return [];
+		}
+		const entries: Array<{
+			exercise: GroupExercise;
+			performance: ExerciseLastPerformance;
+		}> = [];
+		for (const groupExercise of distinctExercises) {
+			const performance = lastPerformanceByExercise?.[groupExercise.id];
+			if (performance && performance.sets.length > 0) {
+				entries.push({ exercise: groupExercise, performance });
+			}
+		}
+		return entries;
+	}, [distinctExercises, isMultiExercise, lastPerformanceByExercise]);
 	const mouseSensor = useSensor(MouseSensor);
 	const touchSensor = useSensor(TouchSensor);
 	const keyboardSensor = useSensor(KeyboardSensor);
 	const sensors = useSensors(mouseSensor, touchSensor, keyboardSensor);
 	const handleAdd = async () => {
-		if (!exercise) {
+		if (!primaryExercise) {
 			return;
 		}
 		await createSetMutation.mutateAsync({
 			setGroupId: setGroup.id,
-			exerciseId: exercise.id,
+			exerciseId: primaryExercise.id,
 		});
+	};
+	const handleAddForExercise = async (exerciseId: string) => {
+		setIsAddingSet(true);
+		try {
+			await createSetMutation.mutateAsync({
+				setGroupId: setGroup.id,
+				exerciseId,
+			});
+		} catch (error) {
+			toast.error({
+				title: "Failed to add set",
+				description: error instanceof Error ? error.message : undefined,
+			});
+		} finally {
+			setIsAddingSet(false);
+		}
+	};
+	const handleAddRound = async () => {
+		setIsAddingSet(true);
+		try {
+			for (const groupExercise of distinctExercises) {
+				await createSetMutation.mutateAsync({
+					setGroupId: setGroup.id,
+					exerciseId: groupExercise.id,
+				});
+			}
+		} catch (error) {
+			toast.error({
+				title: "Failed to add round",
+				description: error instanceof Error ? error.message : undefined,
+			});
+		} finally {
+			setIsAddingSet(false);
+		}
 	};
 	const handleSort = (event: DragEndEvent) => {
 		const dragId = event.active.id as string;
@@ -180,15 +307,23 @@ export const WorkoutSetGroup = ({
 				onClose={() => setShowDelete(false)}
 				setGroup={setGroup}
 			/>
-			{exercise && (
+			<AddSupersetExerciseModal
+				open={showAddSupersetExercise}
+				onClose={() => setShowAddSupersetExercise(false)}
+				setGroup={setGroup}
+			/>
+			{!isMultiExercise && primaryExercise && (
 				<ReplaceExerciseModal
 					open={showReplace}
 					onClose={() => setShowReplace(false)}
-					currentExercise={exercise}
+					currentExercise={primaryExercise}
 					setGroupId={setGroup.id}
 				/>
 			)}
-			<Collapsible open={!isReorderActive && expanded} className="w-full">
+			<Collapsible
+				open={!isReorderActive && expanded}
+				className={`w-full${isSuperset ? " border-l-2 border-l-primary" : ""}`}
+			>
 				<div
 					ref={setNodeRef}
 					style={{ transform: CSS.Transform.toString(transform), transition }}
@@ -196,7 +331,7 @@ export const WorkoutSetGroup = ({
 				>
 					<CollapsibleTrigger
 						onClick={() => setExpanded(!expanded)}
-						className="flex items-center gap-3 flex-1 text-left"
+						className="flex items-center gap-3 flex-1 min-w-0 text-left"
 					>
 						{isReorderActive && (
 							<Button
@@ -210,24 +345,34 @@ export const WorkoutSetGroup = ({
 							</Button>
 						)}
 
-						<Avatar className="h-10 w-10 rounded-lg">
-							{exercise ? (
-								<>
-									<AvatarImage
-										src={exercise.imageUrl ?? undefined}
-										alt={exercise.name}
-										className="rounded-lg object-cover"
-									/>
-									<AvatarFallback className="rounded-lg bg-muted">
-										<ImageIcon className="h-4 w-4 text-muted-foreground" />
+						<div className="relative shrink-0">
+							<Avatar className="h-10 w-10 rounded-lg">
+								{primaryExercise ? (
+									<>
+										<AvatarImage
+											src={primaryExercise.imageUrl ?? undefined}
+											alt={primaryExercise.name}
+											className="rounded-lg object-cover"
+										/>
+										<AvatarFallback className="rounded-lg bg-muted">
+											<ImageIcon className="h-4 w-4 text-muted-foreground" />
+										</AvatarFallback>
+									</>
+								) : (
+									<AvatarFallback className="rounded-lg bg-destructive/10">
+										<AlertCircle className="h-4 w-4 text-destructive" />
 									</AvatarFallback>
-								</>
-							) : (
-								<AvatarFallback className="rounded-lg bg-destructive/10">
-									<AlertCircle className="h-4 w-4 text-destructive" />
-								</AvatarFallback>
+								)}
+							</Avatar>
+							{isMultiExercise && (
+								<span
+									aria-hidden="true"
+									className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xs ring-2 ring-card"
+								>
+									<Layers className="h-2.5 w-2.5" />
+								</span>
 							)}
-						</Avatar>
+						</div>
 
 						<div className="flex-1 min-w-0">
 							<div
@@ -237,9 +382,15 @@ export const WorkoutSetGroup = ({
 										: "text-foreground"
 								}`}
 							>
-								{exercise?.name ?? "Unknown exercise"}
+								{groupTitle}
 							</div>
-							<div className="flex items-center gap-2 text-xs text-muted-foreground">
+							<div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
+								{isSuperset && (
+									<span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-medium">
+										<Layers className="h-2.5 w-2.5" />
+										Superset
+									</span>
+								)}
 								<span>
 									{sets.length} {sets.length === 1 ? "set" : "sets"}
 								</span>
@@ -252,28 +403,57 @@ export const WorkoutSetGroup = ({
 						</div>
 					</CollapsibleTrigger>
 
-					{!isReorderActive && exercise && (
+					{!isReorderActive && primaryExercise && (
 						<div className="flex items-center gap-1">
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon"
-								aria-label="Replace with similar exercise"
-								className="h-8 w-8 text-muted-foreground hover:text-foreground"
-								onClick={() => setShowReplace(true)}
-							>
-								<RefreshCw className="h-4 w-4" />
-							</Button>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon"
-								aria-label="View exercise details"
-								className="h-8 w-8 text-muted-foreground hover:text-foreground"
-								onClick={() => setSelectedExercise(exercise)}
-							>
-								<Info className="h-4 w-4" />
-							</Button>
+							{!isMultiExercise && (
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon"
+									aria-label="Replace with similar exercise"
+									className="h-8 w-8 text-muted-foreground hover:text-foreground"
+									onClick={() => setShowReplace(true)}
+								>
+									<RefreshCw className="h-4 w-4" />
+								</Button>
+							)}
+							{isMultiExercise ? (
+								<DropdownMenu>
+									<DropdownMenuTrigger asChild>
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon"
+											aria-label="View exercise details"
+											className="h-8 w-8 text-muted-foreground hover:text-foreground"
+										>
+											<Info className="h-4 w-4" />
+										</Button>
+									</DropdownMenuTrigger>
+									<DropdownMenuContent align="end">
+										{distinctExercises.map((groupExercise) => (
+											<DropdownMenuItem
+												key={groupExercise.id}
+												onClick={() => setSelectedExercise(groupExercise)}
+											>
+												<Info className="h-4 w-4 mr-2" />
+												{groupExercise.name}
+											</DropdownMenuItem>
+										))}
+									</DropdownMenuContent>
+								</DropdownMenu>
+							) : (
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon"
+									aria-label="View exercise details"
+									className="h-8 w-8 text-muted-foreground hover:text-foreground"
+									onClick={() => setSelectedExercise(primaryExercise)}
+								>
+									<Info className="h-4 w-4" />
+								</Button>
+							)}
 						</div>
 					)}
 				</div>
@@ -281,15 +461,38 @@ export const WorkoutSetGroup = ({
 				<CollapsibleContent>
 					<div className="bg-muted/20">
 						{view === ListView.CurrentSession &&
-							lastPerformance &&
-							lastPerformance.sets.length > 0 && (
+							!isMultiExercise &&
+							primaryLastPerformance &&
+							primaryLastPerformance.sets.length > 0 && (
 								<div className="px-4 py-2 text-xs text-muted-foreground border-b border-border/50 bg-muted/25 flex items-center gap-1.5">
 									<History className="h-3.5 w-3.5 shrink-0 text-muted-foreground/80" />
 									<span>
-										Last performed {dayjs(lastPerformance.date).format("MMM D")}{" "}
-										· {lastPerformance.sets.length}{" "}
-										{lastPerformance.sets.length === 1 ? "set" : "sets"}
+										Last performed{" "}
+										{dayjs(primaryLastPerformance.date).format("MMM D")} ·{" "}
+										{primaryLastPerformance.sets.length}{" "}
+										{primaryLastPerformance.sets.length === 1 ? "set" : "sets"}
 									</span>
+								</div>
+							)}
+						{view === ListView.CurrentSession &&
+							isMultiExercise &&
+							multiExerciseLastPerformance.length > 0 && (
+								<div className="px-4 py-2 text-xs text-muted-foreground border-b border-border/50 bg-muted/25 flex items-start gap-1.5">
+									<History className="h-3.5 w-3.5 shrink-0 mt-0.5 text-muted-foreground/80" />
+									<div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+										{multiExerciseLastPerformance.map(
+											({ exercise: groupExercise, performance }) => (
+												<span key={groupExercise.id}>
+													<span className="font-medium text-foreground/80">
+														{groupExercise.name}:
+													</span>{" "}
+													{dayjs(performance.date).format("MMM D")} ·{" "}
+													{performance.sets.length}{" "}
+													{performance.sets.length === 1 ? "set" : "sets"}
+												</span>
+											),
+										)}
+									</div>
 								</div>
 							)}
 						{setGroup.comment && (
@@ -305,11 +508,16 @@ export const WorkoutSetGroup = ({
 									items={setIds}
 									strategy={verticalListSortingStrategy}
 								>
-									{setsWithNumber.map(({ set, setNum }, index) => {
-										const previousSet =
+									{setsWithNumber.map(({ set, setNum, exerciseSetIndex }) => {
+										const exerciseLastPerf =
 											view === ListView.CurrentSession
-												? lastPerformance?.sets[index]
+												? getLastPerformanceForExercise(set.exerciseId)
 												: undefined;
+										const previousSet =
+											exerciseLastPerf?.sets[exerciseSetIndex];
+										const rowExercise = isMultiExercise
+											? set.exercise
+											: undefined;
 										return (
 											<WorkoutSetRow
 												key={`set-row-${set.id}`}
@@ -319,6 +527,12 @@ export const WorkoutSetGroup = ({
 												units={units}
 												startRestTimer={startRestTimer}
 												previousSet={previousSet}
+												exerciseName={rowExercise?.name}
+												onExerciseInfoClick={
+													rowExercise
+														? () => setSelectedExercise(rowExercise)
+														: undefined
+												}
 											/>
 										);
 									})}
@@ -327,16 +541,64 @@ export const WorkoutSetGroup = ({
 						</div>
 
 						<div className="flex items-center justify-between p-3 border-t border-border/50">
-							<Button
-								onClick={handleAdd}
-								variant="ghost"
-								size="sm"
-								className="text-muted-foreground hover:text-foreground"
-							>
-								<Plus className="h-4 w-4 mr-2" />
-								Add Set
-							</Button>
+							{isMultiExercise ? (
+								<DropdownMenu>
+									<DropdownMenuTrigger asChild>
+										<Button
+											variant="ghost"
+											size="sm"
+											disabled={isAddingSet}
+											className="text-muted-foreground hover:text-foreground"
+										>
+											<Plus className="h-4 w-4 mr-2" />
+											Add Set
+											<ChevronDown className="h-3.5 w-3.5 ml-1" />
+										</Button>
+									</DropdownMenuTrigger>
+									<DropdownMenuContent align="start">
+										<DropdownMenuItem
+											onClick={() => {
+												void handleAddRound();
+											}}
+										>
+											<Layers className="h-4 w-4 mr-2" />
+											Add round (1 set each)
+										</DropdownMenuItem>
+										<DropdownMenuSeparator />
+										{distinctExercises.map((groupExercise) => (
+											<DropdownMenuItem
+												key={groupExercise.id}
+												onClick={() => {
+													void handleAddForExercise(groupExercise.id);
+												}}
+											>
+												<Plus className="h-4 w-4 mr-2" />
+												Add set: {groupExercise.name}
+											</DropdownMenuItem>
+										))}
+									</DropdownMenuContent>
+								</DropdownMenu>
+							) : (
+								<Button
+									onClick={handleAdd}
+									variant="ghost"
+									size="sm"
+									className="text-muted-foreground hover:text-foreground"
+								>
+									<Plus className="h-4 w-4 mr-2" />
+									Add Set
+								</Button>
+							)}
 							<div className="flex items-center gap-1">
+								<Button
+									onClick={() => setShowAddSupersetExercise(true)}
+									variant="ghost"
+									size="icon"
+									className="h-8 w-8 text-muted-foreground hover:text-foreground"
+									aria-label="Add exercise to superset"
+								>
+									<Layers className="h-4 w-4" />
+								</Button>
 								<Button
 									onClick={() => setShowBulkEdit(true)}
 									variant="ghost"
