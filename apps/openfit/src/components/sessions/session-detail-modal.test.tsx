@@ -357,4 +357,41 @@ describe("SessionDetailModal", () => {
 			.element(screen.getByRole("heading", { name: "Leg Day" }))
 			.toBeInTheDocument();
 	});
+
+	it("renders singular and plural PR badges in the header when prCount is positive", async () => {
+		mockUseSession.mockReturnValue({ data: session });
+
+		const screen = await render(
+			<SessionDetailModal
+				sessionId="session-1"
+				units={mockUnits}
+				open
+				onClose={vi.fn()}
+				prCount={1}
+			/>,
+		);
+		await expect.element(screen.getByText("1 PR")).toBeInTheDocument();
+
+		await screen.rerender(
+			<SessionDetailModal
+				sessionId="session-1"
+				units={mockUnits}
+				open
+				onClose={vi.fn()}
+				prCount={2}
+			/>,
+		);
+		await expect.element(screen.getByText("2 PRs")).toBeInTheDocument();
+
+		await screen.rerender(
+			<SessionDetailModal
+				sessionId="session-1"
+				units={mockUnits}
+				open
+				onClose={vi.fn()}
+				prCount={0}
+			/>,
+		);
+		await expect.element(screen.getByText(/PR/)).not.toBeInTheDocument();
+	});
 });

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
 import type {
+	DashboardAnalytics,
 	DashboardRecentSession,
 	DashboardStats,
 	TodayWorkout,
@@ -9,6 +10,7 @@ import type {
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
 import { createTestQueryWrapper } from "@/test/query-client";
 import {
+	useDashboardAnalytics,
 	useDashboardStats,
 	useRecentSessions,
 	useTodayWorkouts,
@@ -186,6 +188,83 @@ describe("use-dashboard queries", () => {
 		expect(result.current.error).toBeInstanceOf(Error);
 		expect((result.current.error as Error).message).toBe(
 			"Schedule unavailable",
+		);
+	});
+
+	it("fetches dashboard analytics and caches by analytics query key", async () => {
+		const analytics = {
+			weeklyVolume: [
+				{
+					weekStart: "2026-04-06",
+					label: "Apr 6",
+					sessions: 2,
+					sets: 18,
+					volume: 12400,
+				},
+			],
+			muscleGroupDistribution: [
+				{
+					muscleGroupId: "mg-1",
+					name: "chest",
+					sets: 12,
+					percentage: 60,
+				},
+			],
+			personalRecords: [
+				{
+					exerciseId: "ex-1",
+					exerciseName: "Bench Press",
+					maxWeight: 225,
+					bestE1rm: 262.5,
+					unit: "lbs",
+					date: "2026-04-07T10:00:00.000Z",
+					sessionId: "session-1",
+				},
+			],
+			sessionPrCounts: { "session-1": 1 },
+			primaryWeightUnit: "lbs",
+			totalVolume30d: 45200,
+		} satisfies DashboardAnalytics;
+		const fetchMock = mockJsonSuccess(analytics);
+		vi.stubGlobal("fetch", fetchMock);
+		const { queryClient, wrapper } = createTestQueryWrapper();
+
+		const { result } = await renderHook(() => useDashboardAnalytics(), {
+			wrapper,
+		});
+
+		await vi.waitFor(() => {
+			expect(result.current.isSuccess).toBe(true);
+		});
+
+		expect(result.current.data).toEqual(analytics);
+		expect(getFetchRequest(fetchMock).pathname).toBe(
+			"/api/dashboard/analytics",
+		);
+		expect(queryClient.getQueryData(queryKeys.dashboard.analytics())).toEqual(
+			analytics,
+		);
+	});
+
+	it("surfaces server errors when dashboard analytics cannot be fetched", async () => {
+		const fetchMock = mockJsonError("Analytics unavailable", { status: 500 });
+		vi.stubGlobal("fetch", fetchMock);
+		const { wrapper } = createTestQueryWrapper();
+
+		const { result } = await renderHook(() => useDashboardAnalytics(), {
+			wrapper,
+		});
+
+		await vi.waitFor(() => {
+			expect(result.current.isError).toBe(true);
+		});
+
+		expect(result.current.error).toBeInstanceOf(Error);
+		expect((result.current.error as Error).message).toBe(
+			"Analytics unavailable",
+		);
+		expect(getFetchRequest(fetchMock).pathname).toBe(
+			"/api/dashboard/analytics",
 		);
 	});
 });

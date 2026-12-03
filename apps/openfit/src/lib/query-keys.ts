@@ -83,6 +83,7 @@ export const queryKeys = {
 	dashboard: {
 		all: ["dashboard"] as const,
 		stats: () => [...queryKeys.dashboard.all, "stats"] as const,
+		analytics: () => [...queryKeys.dashboard.all, "analytics"] as const,
 		recentSessions: () =>
 			[...queryKeys.dashboard.all, "recentSessions"] as const,
 		todayWorkouts: (weekday?: number) =>

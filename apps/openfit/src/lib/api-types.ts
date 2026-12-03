@@ -426,3 +426,37 @@ export type ExerciseLastPerformance = {
 };
 
 export type LastPerformanceResponse = Record<string, ExerciseLastPerformance>;
+
+export type WeeklyVolumeBucket = {
+	weekStart: string;
+	label: string;
+	sessions: number;
+	sets: number;
+	volume: number;
+};
+
+export type MuscleGroupDistributionItem = {
+	muscleGroupId: string;
+	name: string;
+	sets: number;
+	percentage: number;
+};
+
+export type PersonalRecordItem = {
+	exerciseId: string;
+	exerciseName: string;
+	maxWeight: number;
+	bestE1rm: number;
+	unit: string;
+	date: string;
+	sessionId: string;
+};
+
+export type DashboardAnalytics = {
+	weeklyVolume: WeeklyVolumeBucket[];
+	muscleGroupDistribution: MuscleGroupDistributionItem[];
+	personalRecords: PersonalRecordItem[];
+	sessionPrCounts: Record<string, number>;
+	primaryWeightUnit: string;
+	totalVolume30d: number;
+};

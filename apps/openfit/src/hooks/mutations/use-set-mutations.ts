@@ -86,6 +86,7 @@ export function useCreateSet(): UseMutationResult<
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.routineDays.all,
 			});
+			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.exercises.historyAll(),
 			});
@@ -108,6 +109,7 @@ export function useUpdateSet(): UseMutationResult<
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.routineDays.all,
 			});
+			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.exercises.historyAll(),
 			});
@@ -130,6 +132,7 @@ export function useDeleteSet(): UseMutationResult<
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.routineDays.all,
 			});
+			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.exercises.historyAll(),
 			});
