@@ -66,6 +66,7 @@ export const BulkEditSetModal = ({
 					<div className="relative">
 						<Input
 							type="text"
+							inputMode="numeric"
 							value={reps}
 							placeholder={`${firstSet?.reps ?? ""}`}
 							onChange={(event) => setReps(event.target.value)}
@@ -84,6 +85,7 @@ export const BulkEditSetModal = ({
 					<div className="relative">
 						<Input
 							type="text"
+							inputMode="decimal"
 							value={weight}
 							placeholder={`${firstSet?.weight ?? ""}`}
 							onChange={(event) => setWeight(event.target.value)}

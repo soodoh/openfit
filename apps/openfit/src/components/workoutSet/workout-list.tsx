@@ -16,8 +16,11 @@ import dayjs from "dayjs";
 import { ArrowUpDown, Dumbbell } from "lucide-react";
 import {
 	type ReactNode,
+	useCallback,
+	useEffect,
 	useMemo,
 	useOptimistic,
+	useRef,
 	useState,
 	useTransition,
 } from "react";
@@ -26,19 +29,34 @@ import { RestTimer } from "@/components/sessions/rest-timer";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useCountdownTimer, useReorderSetGroups } from "@/hooks";
+import { triggerRestTimerAlerts } from "@/lib/rest-timer-alerts";
+import {
+	loadRestTimerState,
+	saveRestTimerState,
+} from "@/lib/rest-timer-storage";
 import type { RoutineDayId, SetGroupWithRelations, Units } from "@/lib/types";
 import { ListView } from "@/lib/types";
 import { WorkoutSetGroup } from "./workout-set-group";
+
+export type RestTimerSnapshot = {
+	isRunning: boolean;
+	remainingSeconds: number;
+	totalSeconds: number;
+	openTimer: () => void;
+};
+
 export const WorkoutList = ({
 	view = ListView.EditTemplate,
 	setGroups,
 	units,
 	sessionOrDayId,
+	onRestTimerChange,
 }: {
 	view: ListView;
 	setGroups: SetGroupWithRelations[];
 	units: Units;
 	sessionOrDayId: RoutineDayId;
+	onRestTimerChange?: (snapshot: RestTimerSnapshot) => void;
 }): ReactNode => {
 	const [, startTransition] = useTransition();
 	const [optimisticSetGroups, optimisticUpdateSetGroups] = useOptimistic<
@@ -47,17 +65,117 @@ export const WorkoutList = ({
 	>(setGroups, (_, newSetGroups) => newSetGroups);
 	const [isReorderActive, setReorderActive] = useState(false);
 	const [isTimerOpen, setTimerOpen] = useState(false);
-	const [totalSeconds, setTotalSeconds] = useState<number>(90);
-	const expiryTimestamp = dayjs().add(totalSeconds, "seconds").toDate();
-	const timer = useCountdownTimer({
-		expiryTimestamp,
-		autoStart: false,
+	const [initialTimerConfig] = useState(() => {
+		const persisted =
+			view === ListView.CurrentSession
+				? loadRestTimerState(sessionOrDayId)
+				: null;
+		const nowMs = Date.now();
+		const hasActiveCountdown = Boolean(
+			persisted?.endTimeMs && persisted.endTimeMs > nowMs,
+		);
+		const initialTotalSeconds = persisted?.totalSeconds ?? 90;
+		return {
+			totalSeconds: initialTotalSeconds,
+			muted: persisted?.muted ?? false,
+			expiryTimestamp:
+				hasActiveCountdown && persisted?.endTimeMs
+					? new Date(persisted.endTimeMs)
+					: dayjs().add(initialTotalSeconds, "seconds").toDate(),
+			autoStart: hasActiveCountdown,
+		};
 	});
+	const [totalSeconds, setTotalSeconds] = useState<number>(
+		initialTimerConfig.totalSeconds,
+	);
+	const [isMuted, setIsMuted] = useState<boolean>(initialTimerConfig.muted);
+	const isMutedRef = useRef(isMuted);
+	isMutedRef.current = isMuted;
+	const totalSecondsRef = useRef(totalSeconds);
+	totalSecondsRef.current = totalSeconds;
+	const handleTimerExpire = useCallback(() => {
+		triggerRestTimerAlerts({ muted: isMutedRef.current });
+		if (view === ListView.CurrentSession) {
+			saveRestTimerState(sessionOrDayId, {
+				endTimeMs: null,
+				totalSeconds: totalSecondsRef.current,
+				muted: isMutedRef.current,
+			});
+		}
+	}, [sessionOrDayId, view]);
+	const timer = useCountdownTimer({
+		expiryTimestamp: initialTimerConfig.expiryTimestamp,
+		autoStart: initialTimerConfig.autoStart,
+		onExpire: handleTimerExpire,
+	});
+	const openTimer = useCallback(() => {
+		setTimerOpen(true);
+	}, []);
+	useEffect(() => {
+		if (view !== ListView.CurrentSession || !onRestTimerChange) {
+			return;
+		}
+		onRestTimerChange({
+			isRunning: timer.isRunning,
+			remainingSeconds: timer.totalSeconds,
+			totalSeconds,
+			openTimer,
+		});
+	}, [
+		onRestTimerChange,
+		openTimer,
+		timer.isRunning,
+		timer.totalSeconds,
+		totalSeconds,
+		view,
+	]);
+	const handleTimerStateChange = useCallback(
+		({
+			endTimeMs,
+			totalSeconds: nextTotalSeconds,
+		}: {
+			endTimeMs: number | null;
+			totalSeconds: number;
+		}) => {
+			if (view === ListView.CurrentSession) {
+				saveRestTimerState(sessionOrDayId, {
+					endTimeMs,
+					totalSeconds: nextTotalSeconds,
+					muted: isMutedRef.current,
+				});
+			}
+		},
+		[sessionOrDayId, view],
+	);
+	const handleToggleMute = useCallback(() => {
+		const nextMuted = !isMutedRef.current;
+		isMutedRef.current = nextMuted;
+		setIsMuted(nextMuted);
+		if (view === ListView.CurrentSession) {
+			saveRestTimerState(sessionOrDayId, {
+				endTimeMs:
+					timer.isRunning && timer.totalSeconds > 0
+						? dayjs().add(timer.totalSeconds, "seconds").valueOf()
+						: null,
+				totalSeconds: totalSecondsRef.current,
+				muted: nextMuted,
+			});
+		}
+	}, [sessionOrDayId, timer.isRunning, timer.totalSeconds, view]);
 	const reorderSetGroupsMutation = useReorderSetGroups();
 	const startRestTimer = (seconds: number) => {
+		const nextExpiry = dayjs().add(seconds, "seconds").toDate();
 		setTotalSeconds(seconds);
-		timer.restart(dayjs().add(seconds, "seconds").toDate(), true);
+		totalSecondsRef.current = seconds;
+		timer.restart(nextExpiry, true);
 		setTimerOpen(true);
+		if (view === ListView.CurrentSession) {
+			saveRestTimerState(sessionOrDayId, {
+				endTimeMs: nextExpiry.getTime(),
+				totalSeconds: seconds,
+				muted: isMutedRef.current,
+			});
+		}
 	};
 	const setGroupIds = useMemo(
 		() => optimisticSetGroups.map((sg) => sg.id),
@@ -133,6 +251,9 @@ export const WorkoutList = ({
 							totalSeconds={totalSeconds}
 							setTotalSeconds={setTotalSeconds}
 							timer={timer}
+							isMuted={isMuted}
+							onToggleMute={handleToggleMute}
+							onTimerStateChange={handleTimerStateChange}
 						/>
 					)}
 				</div>

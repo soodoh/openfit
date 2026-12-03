@@ -263,6 +263,24 @@ describe("BulkEditSetModal", () => {
 		});
 	});
 
+	it("sets numeric and decimal inputMode attributes for mobile keypads", async () => {
+		const screen = await render(
+			<BulkEditSetModal
+				open
+				onClose={vi.fn()}
+				setGroup={setGroup}
+				units={units}
+			/>,
+		);
+
+		await expect
+			.element(screen.getByPlaceholder("8"))
+			.toHaveAttribute("inputmode", "numeric");
+		await expect
+			.element(screen.getByPlaceholder("135"))
+			.toHaveAttribute("inputmode", "decimal");
+	});
+
 	it("handles an empty set group shape without preset units", async () => {
 		const onClose = vi.fn();
 

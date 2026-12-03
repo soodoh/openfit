@@ -1,6 +1,17 @@
 import dayjs from "dayjs";
-import { Minus, Pause, Play, Plus, RotateCcw, Timer, X } from "lucide-react";
-import type { ReactNode } from "react";
+import {
+	Bell,
+	Minus,
+	Pause,
+	Play,
+	Plus,
+	RotateCcw,
+	Timer,
+	Volume2,
+	VolumeX,
+	X,
+} from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -9,18 +20,33 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import type { CountdownTimer } from "@/hooks";
+import {
+	getNotificationPermission,
+	requestNotificationPermission,
+} from "@/lib/rest-timer-alerts";
+import { formatRestSeconds } from "@/lib/rest-timer-storage";
+
 export const RestTimer = ({
 	open,
 	setOpen,
 	totalSeconds,
 	setTotalSeconds,
 	timer,
+	isMuted,
+	onToggleMute,
+	onTimerStateChange,
 }: {
 	open: boolean;
 	setOpen: (isOpen: boolean) => void;
 	totalSeconds: number;
 	setTotalSeconds: (seconds: number) => void;
 	timer: CountdownTimer;
+	isMuted?: boolean;
+	onToggleMute?: () => void;
+	onTimerStateChange?: (state: {
+		endTimeMs: number | null;
+		totalSeconds: number;
+	}) => void;
 }): ReactNode => {
 	const {
 		isRunning,
@@ -29,6 +55,22 @@ export const RestTimer = ({
 		pause,
 		restart,
 	} = timer;
+	const [uncontrolledMuted, setUncontrolledMuted] = useState(false);
+	const [notificationPermission, setNotificationPermission] = useState<
+		NotificationPermission | "unsupported"
+	>(() => getNotificationPermission());
+	const effectiveMuted = isMuted ?? uncontrolledMuted;
+	const handleToggleMute = () => {
+		if (onToggleMute) {
+			onToggleMute();
+		} else {
+			setUncontrolledMuted((prev) => !prev);
+		}
+	};
+	const handleEnableNotifications = async () => {
+		const permission = await requestNotificationPermission();
+		setNotificationPermission(permission);
+	};
 	const percentage =
 		totalSeconds > 0 ? (remainingSeconds / totalSeconds) * 100 : 0;
 	const circumference = 2 * Math.PI * 45;
@@ -77,7 +119,7 @@ export const RestTimer = ({
 							{/* Timer content */}
 							<div className="absolute inset-0 flex flex-col items-center justify-center">
 								<p className="text-5xl font-bold tabular-nums tracking-tight">
-									{dayjs.duration(remainingSeconds, "seconds").format("m:ss")}
+									{formatRestSeconds(remainingSeconds)}
 								</p>
 								<p className="text-sm text-muted-foreground mt-1">
 									{isRunning ? "remaining" : "paused"}
@@ -93,13 +135,20 @@ export const RestTimer = ({
 								className="h-12 w-12 rounded-full"
 								aria-label="Decrease rest timer by 10 seconds"
 								onClick={() => {
-									setTotalSeconds(Math.max(10, totalSeconds - 10));
-									restart(
-										dayjs()
-											.add(Math.max(0, remainingSeconds - 10), "seconds")
-											.toDate(),
-										isRunning,
-									);
+									const nextTotal = Math.max(10, totalSeconds - 10);
+									const nextRemaining = Math.max(0, remainingSeconds - 10);
+									const nextExpiry = dayjs()
+										.add(nextRemaining, "seconds")
+										.toDate();
+									setTotalSeconds(nextTotal);
+									restart(nextExpiry, isRunning);
+									onTimerStateChange?.({
+										endTimeMs:
+											isRunning && nextRemaining > 0
+												? nextExpiry.getTime()
+												: null,
+										totalSeconds: nextTotal,
+									});
 								}}
 							>
 								<Minus className="h-5 w-5" />
@@ -112,8 +161,19 @@ export const RestTimer = ({
 								onClick={() => {
 									if (isRunning) {
 										pause();
+										onTimerStateChange?.({
+											endTimeMs: null,
+											totalSeconds,
+										});
 									} else {
 										start();
+										onTimerStateChange?.({
+											endTimeMs:
+												remainingSeconds > 0
+													? dayjs().add(remainingSeconds, "seconds").valueOf()
+													: null,
+											totalSeconds,
+										});
 									}
 								}}
 							>
@@ -130,13 +190,17 @@ export const RestTimer = ({
 								className="h-12 w-12 rounded-full"
 								aria-label="Increase rest timer by 10 seconds"
 								onClick={() => {
-									setTotalSeconds(totalSeconds + 10);
-									restart(
-										dayjs()
-											.add(remainingSeconds + 10, "seconds")
-											.toDate(),
-										isRunning,
-									);
+									const nextTotal = totalSeconds + 10;
+									const nextRemaining = remainingSeconds + 10;
+									const nextExpiry = dayjs()
+										.add(nextRemaining, "seconds")
+										.toDate();
+									setTotalSeconds(nextTotal);
+									restart(nextExpiry, isRunning);
+									onTimerStateChange?.({
+										endTimeMs: isRunning ? nextExpiry.getTime() : null,
+										totalSeconds: nextTotal,
+									});
 								}}
 							>
 								<Plus className="h-5 w-5" />
@@ -152,6 +216,10 @@ export const RestTimer = ({
 								aria-label="Reset rest timer"
 								onClick={() => {
 									restart(dayjs().add(totalSeconds, "seconds").toDate(), false);
+									onTimerStateChange?.({
+										endTimeMs: null,
+										totalSeconds,
+									});
 								}}
 							>
 								<RotateCcw className="h-4 w-4 mr-1.5" />
@@ -165,11 +233,56 @@ export const RestTimer = ({
 								onClick={() => {
 									setOpen(false);
 									restart(dayjs().add(totalSeconds, "seconds").toDate(), false);
+									onTimerStateChange?.({
+										endTimeMs: null,
+										totalSeconds,
+									});
 								}}
 							>
 								<X className="h-4 w-4 mr-1.5" />
 								Skip
 							</Button>
+						</div>
+
+						{/* Alert controls */}
+						<div className="flex items-center justify-center flex-wrap gap-2 mt-4 pt-4 border-t border-border/50">
+							<Button
+								type="button"
+								size="sm"
+								variant="ghost"
+								className="text-muted-foreground"
+								aria-label={
+									effectiveMuted
+										? "Unmute rest timer alerts"
+										: "Mute rest timer alerts"
+								}
+								aria-pressed={effectiveMuted}
+								onClick={handleToggleMute}
+							>
+								{effectiveMuted ? (
+									<>
+										<VolumeX className="h-4 w-4 mr-1.5" />
+										Muted
+									</>
+								) : (
+									<>
+										<Volume2 className="h-4 w-4 mr-1.5" />
+										Sound on
+									</>
+								)}
+							</Button>
+							{notificationPermission === "default" && (
+								<Button
+									type="button"
+									size="sm"
+									variant="ghost"
+									className="text-muted-foreground"
+									onClick={() => void handleEnableNotifications()}
+								>
+									<Bell className="h-4 w-4 mr-1.5" />
+									Enable notifications
+								</Button>
+							)}
 						</div>
 					</div>
 				</DialogContent>
@@ -185,7 +298,7 @@ export const RestTimer = ({
 				<Timer className="h-4 w-4 text-muted-foreground" />
 				{remainingSeconds > 0 && (
 					<span className="text-sm font-medium tabular-nums">
-						{dayjs.duration(remainingSeconds, "seconds").format("m:ss")}
+						{formatRestSeconds(remainingSeconds)}
 					</span>
 				)}
 				{isRunning && remainingSeconds > 0 && (
