@@ -60,6 +60,20 @@ Use Bun for package management and scripts:
 - Copy `apps/openfit/.env.example` to `apps/openfit/.env.local`; never commit secrets.
 - Validate auth/storage-related environment variables before running E2E or Docker workflows.
 
+## Agent skills
+
+### Issue tracker
+
+Issues and specs are tracked in GitHub Issues (`soodoh/openfit`) via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five-role triage vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `docs/agents/domain.md`.
+
 <!-- BEGIN:turborepo-agent-rules -->
 
 # This is NOT the Turborepo you know
