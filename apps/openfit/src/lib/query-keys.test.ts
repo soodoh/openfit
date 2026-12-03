@@ -122,6 +122,7 @@ describe("queryKeys", () => {
 
 		expect(queryKeys.dashboard.all).toEqual(["dashboard"]);
 		expect(queryKeys.dashboard.stats()).toEqual(["dashboard", "stats"]);
+		expect(queryKeys.dashboard.analytics()).toEqual(["dashboard", "analytics"]);
 		expect(queryKeys.dashboard.recentSessions()).toEqual([
 			"dashboard",
 			"recentSessions",

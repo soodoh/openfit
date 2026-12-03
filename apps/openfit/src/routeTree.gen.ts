@@ -33,6 +33,7 @@ import { Route as ApiAdminLookupsRouteImport } from './routes/api/admin/lookups'
 import { Route as ApiAdminUsersRouteImport } from './routes/api/admin/users'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth.$'
 import { Route as ApiAuthProvidersRouteImport } from './routes/api/auth/providers'
+import { Route as ApiDashboardAnalyticsRouteImport } from './routes/api/dashboard/analytics'
 import { Route as ApiDashboardRecentSessionsRouteImport } from './routes/api/dashboard/recent-sessions'
 import { Route as ApiDashboardStatsRouteImport } from './routes/api/dashboard/stats'
 import { Route as ApiDashboardTodayWorkoutsRouteImport } from './routes/api/dashboard/today-workouts'
@@ -182,6 +183,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 const ApiAuthProvidersRoute = ApiAuthProvidersRouteImport.update({
   id: '/api/auth/providers',
   path: '/api/auth/providers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDashboardAnalyticsRoute = ApiDashboardAnalyticsRouteImport.update({
+  id: '/api/dashboard/analytics',
+  path: '/api/dashboard/analytics',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiDashboardRecentSessionsRoute =
@@ -366,6 +372,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/users': typeof ApiAdminUsersRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/providers': typeof ApiAuthProvidersRoute
+  '/api/dashboard/analytics': typeof ApiDashboardAnalyticsRoute
   '/api/dashboard/recent-sessions': typeof ApiDashboardRecentSessionsRoute
   '/api/dashboard/stats': typeof ApiDashboardStatsRoute
   '/api/dashboard/today-workouts': typeof ApiDashboardTodayWorkoutsRoute
@@ -422,6 +429,7 @@ export interface FileRoutesByTo {
   '/api/admin/users': typeof ApiAdminUsersRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/providers': typeof ApiAuthProvidersRoute
+  '/api/dashboard/analytics': typeof ApiDashboardAnalyticsRoute
   '/api/dashboard/recent-sessions': typeof ApiDashboardRecentSessionsRoute
   '/api/dashboard/stats': typeof ApiDashboardStatsRoute
   '/api/dashboard/today-workouts': typeof ApiDashboardTodayWorkoutsRoute
@@ -479,6 +487,7 @@ export interface FileRoutesById {
   '/api/admin/users': typeof ApiAdminUsersRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/providers': typeof ApiAuthProvidersRoute
+  '/api/dashboard/analytics': typeof ApiDashboardAnalyticsRoute
   '/api/dashboard/recent-sessions': typeof ApiDashboardRecentSessionsRoute
   '/api/dashboard/stats': typeof ApiDashboardStatsRoute
   '/api/dashboard/today-workouts': typeof ApiDashboardTodayWorkoutsRoute
@@ -537,6 +546,7 @@ export interface FileRouteTypes {
     | '/api/admin/users'
     | '/api/auth/$'
     | '/api/auth/providers'
+    | '/api/dashboard/analytics'
     | '/api/dashboard/recent-sessions'
     | '/api/dashboard/stats'
     | '/api/dashboard/today-workouts'
@@ -593,6 +603,7 @@ export interface FileRouteTypes {
     | '/api/admin/users'
     | '/api/auth/$'
     | '/api/auth/providers'
+    | '/api/dashboard/analytics'
     | '/api/dashboard/recent-sessions'
     | '/api/dashboard/stats'
     | '/api/dashboard/today-workouts'
@@ -649,6 +660,7 @@ export interface FileRouteTypes {
     | '/api/admin/users'
     | '/api/auth/$'
     | '/api/auth/providers'
+    | '/api/dashboard/analytics'
     | '/api/dashboard/recent-sessions'
     | '/api/dashboard/stats'
     | '/api/dashboard/today-workouts'
@@ -706,6 +718,7 @@ export interface RootRouteChildren {
   ApiAdminUsersRoute: typeof ApiAdminUsersRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiAuthProvidersRoute: typeof ApiAuthProvidersRoute
+  ApiDashboardAnalyticsRoute: typeof ApiDashboardAnalyticsRoute
   ApiDashboardRecentSessionsRoute: typeof ApiDashboardRecentSessionsRoute
   ApiDashboardStatsRoute: typeof ApiDashboardStatsRoute
   ApiDashboardTodayWorkoutsRoute: typeof ApiDashboardTodayWorkoutsRoute
@@ -885,6 +898,13 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/providers'
       fullPath: '/api/auth/providers'
       preLoaderRoute: typeof ApiAuthProvidersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/dashboard/analytics': {
+      id: '/api/dashboard/analytics'
+      path: '/api/dashboard/analytics'
+      fullPath: '/api/dashboard/analytics'
+      preLoaderRoute: typeof ApiDashboardAnalyticsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/dashboard/recent-sessions': {
@@ -1294,6 +1314,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminUsersRoute: ApiAdminUsersRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiAuthProvidersRoute: ApiAuthProvidersRoute,
+  ApiDashboardAnalyticsRoute: ApiDashboardAnalyticsRoute,
   ApiDashboardRecentSessionsRoute: ApiDashboardRecentSessionsRoute,
   ApiDashboardStatsRoute: ApiDashboardStatsRoute,
   ApiDashboardTodayWorkoutsRoute: ApiDashboardTodayWorkoutsRoute,

@@ -7,6 +7,7 @@ import {
 	MessageSquare,
 	Play,
 	Star,
+	Trophy,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { WorkoutSessionWithData } from "@/lib/types";
@@ -30,18 +31,20 @@ type SessionSummaryCardProps =
 			isActive?: boolean;
 			onClick?: () => void;
 			showEditMenu?: true;
+			prCount?: number;
 	  }
 	| {
 			session: SessionSummaryCardSession;
 			isActive?: boolean;
 			onClick?: () => void;
 			showEditMenu: false;
+			prCount?: number;
 	  };
 
 export const SessionSummaryCard = (
 	props: SessionSummaryCardProps,
 ): ReactNode => {
-	const { session, isActive = false, onClick } = props;
+	const { session, isActive = false, onClick, prCount } = props;
 	const durationDate =
 		session.startTime && session.endTime
 			? dayjs.duration(dayjs(session.endTime).diff(dayjs(session.startTime)))
@@ -95,7 +98,7 @@ export const SessionSummaryCard = (
 			</div>
 
 			{/* Stats Row */}
-			<div className="flex items-center gap-4 mb-4">
+			<div className="flex items-center flex-wrap gap-3 mb-4">
 				{formatDuration() && (
 					<div className="flex items-center gap-1.5 text-sm text-muted-foreground">
 						<Clock className="w-3.5 h-3.5" />
@@ -106,6 +109,14 @@ export const SessionSummaryCard = (
 					<div className="text-sm text-muted-foreground">
 						{totalSets} {totalSets === 1 ? "set" : "sets"}
 					</div>
+				)}
+				{prCount !== undefined && prCount > 0 && (
+					<span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 text-xs font-medium">
+						<Trophy className="w-3 h-3 shrink-0" />
+						<span>
+							{prCount} {prCount === 1 ? "PR" : "PRs"}
+						</span>
+					</span>
 				)}
 			</div>
 

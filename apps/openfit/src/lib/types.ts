@@ -17,6 +17,7 @@ import type { WorkoutSession as DbWorkoutSession } from "@/db/schema/workouts";
 
 export type {
 	AdminPage as PaginatedResponse,
+	DashboardAnalytics,
 	ExerciseHistoryResponse,
 	ExerciseHistorySessionDto,
 	ExerciseHistorySetDto,
@@ -25,6 +26,9 @@ export type {
 	ExercisePersonalBests,
 	LastPerformanceResponse,
 	LastPerformanceSetDto,
+	MuscleGroupDistributionItem,
+	PersonalRecordItem,
+	WeeklyVolumeBucket,
 } from "./api-types";
 
 // Re-export base types from DB schema

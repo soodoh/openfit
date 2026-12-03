@@ -5,6 +5,7 @@ import {
 	Calendar as CalendarIcon,
 	CheckCircle2,
 	Trash2,
+	Trophy,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -30,12 +31,14 @@ export const SessionDetailModal = ({
 	open,
 	onClose,
 	isActive = false,
+	prCount,
 }: {
 	sessionId: string | undefined;
 	units: Units;
 	open: boolean;
 	onClose: () => void;
 	isActive?: boolean;
+	prCount?: number;
 }): ReactNode => {
 	const [showDeleteModal, setShowDeleteModal] = useState(false);
 	// Fetch full session data when modal is open
@@ -82,12 +85,20 @@ export const SessionDetailModal = ({
 								<CheckCircle2 className="h-6 w-6 text-primary dark:text-foreground" />
 							</div>
 							<div className="flex-1 min-w-0">
-								<div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+								<div className="flex items-center flex-wrap gap-2 text-sm text-muted-foreground mb-1">
 									<CalendarIcon className="h-3.5 w-3.5" />
 									<span>{dayjs(session.startTime).format("MMMM D, YYYY")}</span>
 									{isActive && (
 										<span className="px-2 py-0.5 bg-primary text-primary-foreground text-xs font-medium rounded-full">
 											In Progress
+										</span>
+									)}
+									{prCount !== undefined && prCount > 0 && (
+										<span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 text-xs font-medium">
+											<Trophy className="w-3 h-3 shrink-0" />
+											<span>
+												{prCount} {prCount === 1 ? "PR" : "PRs"}
+											</span>
 										</span>
 									)}
 								</div>

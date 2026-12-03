@@ -158,4 +158,57 @@ describe("SessionSummaryCard", () => {
 		expect(container.querySelectorAll(".fill-amber-400")).toHaveLength(3);
 		expect(container.querySelectorAll(".text-muted\\/40")).toHaveLength(2);
 	});
+
+	it("renders singular and plural PR badges when prCount is positive and hides when zero", async () => {
+		const screen = await render(
+			<SessionSummaryCard
+				session={{
+					id: "session-pr-1",
+					name: "Upper Body",
+					startTime: new Date("2026-04-01T08:00:00.000Z"),
+					endTime: new Date("2026-04-01T08:45:00.000Z"),
+					impression: null,
+					notes: null,
+					setGroups: [],
+				}}
+				showEditMenu={false}
+				prCount={1}
+			/>,
+		);
+		await expect.element(screen.getByText("1 PR")).toBeInTheDocument();
+
+		await screen.rerender(
+			<SessionSummaryCard
+				session={{
+					id: "session-pr-2",
+					name: "Lower Body",
+					startTime: new Date("2026-04-01T08:00:00.000Z"),
+					endTime: new Date("2026-04-01T08:45:00.000Z"),
+					impression: null,
+					notes: null,
+					setGroups: [],
+				}}
+				showEditMenu={false}
+				prCount={3}
+			/>,
+		);
+		await expect.element(screen.getByText("3 PRs")).toBeInTheDocument();
+
+		await screen.rerender(
+			<SessionSummaryCard
+				session={{
+					id: "session-pr-0",
+					name: "Recovery Session",
+					startTime: new Date("2026-04-01T08:00:00.000Z"),
+					endTime: new Date("2026-04-01T08:45:00.000Z"),
+					impression: null,
+					notes: null,
+					setGroups: [],
+				}}
+				showEditMenu={false}
+				prCount={0}
+			/>,
+		);
+		await expect.element(screen.getByText(/PR/)).not.toBeInTheDocument();
+	});
 });

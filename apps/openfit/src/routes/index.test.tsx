@@ -8,6 +8,7 @@ import HomeRoute from "./index";
 const mockNavigate = vi.fn();
 const mockUseAuth = vi.fn();
 const mockUseCurrentSession = vi.fn();
+const mockUseDashboardAnalytics = vi.fn();
 const mockUseDashboardStats = vi.fn();
 const mockUseRecentSessions = vi.fn();
 const mockUseTodayWorkouts = vi.fn();
@@ -52,16 +53,35 @@ vi.mock("@/components/sessions/resume-session-button", () => ({
 	),
 }));
 
+vi.mock("@/components/dashboard/progress-analytics", () => ({
+	ProgressAnalytics: ({
+		analytics,
+		isLoading,
+	}: {
+		analytics: { totalVolume30d?: number } | undefined;
+		isLoading?: boolean;
+	}) => (
+		<div data-testid="progress-analytics">
+			{isLoading ? "loading" : `volume:${analytics?.totalVolume30d ?? 0}`}
+		</div>
+	),
+}));
+
 vi.mock("@/components/sessions/session-detail-modal", () => ({
 	SessionDetailModal: ({
 		sessionId,
 		open,
+		prCount,
 	}: {
 		sessionId: string | undefined;
 		open: boolean;
+		prCount?: number;
 	}) =>
 		open ? (
-			<div data-testid="session-detail-modal">{sessionId ?? "empty"}</div>
+			<div data-testid="session-detail-modal">
+				{sessionId ?? "empty"}
+				{prCount ? `:pr=${prCount}` : ""}
+			</div>
 		) : null,
 }));
 
@@ -69,11 +89,13 @@ vi.mock("@/components/sessions/session-summary-card", () => ({
 	SessionSummaryCard: ({
 		session,
 		onClick,
+		prCount,
 	}: {
 		session: { id: string; name?: string };
 		onClick: () => void;
+		prCount?: number;
 	}) => (
-		<button type="button" onClick={onClick}>
+		<button type="button" onClick={onClick} data-pr-count={prCount ?? 0}>
 			{session.name ?? session.id}
 		</button>
 	),
@@ -85,6 +107,7 @@ vi.mock("@/hooks", () => ({
 		isPending: false,
 	}),
 	useCurrentSession: () => mockUseCurrentSession(),
+	useDashboardAnalytics: () => mockUseDashboardAnalytics(),
 	useDashboardStats: () => mockUseDashboardStats(),
 	useRecentSessions: () => mockUseRecentSessions(),
 	useTodayWorkouts: (weekday?: number) => mockUseTodayWorkouts(weekday),
@@ -98,6 +121,10 @@ describe("home route", () => {
 		mockCreateSession.mockResolvedValue({ id: "new-session-1" });
 		mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: false });
 		mockUseCurrentSession.mockReturnValue({
+			data: undefined,
+			isLoading: false,
+		});
+		mockUseDashboardAnalytics.mockReturnValue({
 			data: undefined,
 			isLoading: false,
 		});
@@ -202,6 +229,17 @@ describe("home route", () => {
 			},
 			isLoading: false,
 		});
+		mockUseDashboardAnalytics.mockReturnValue({
+			data: {
+				weeklyVolume: [],
+				muscleGroupDistribution: [],
+				personalRecords: [],
+				sessionPrCounts: { "recent-session-1": 2 },
+				primaryWeightUnit: "lbs",
+				totalVolume30d: 15000,
+			},
+			isLoading: false,
+		});
 		mockUseRecentSessions.mockReturnValue({
 			data: [{ id: "recent-session-1", name: "Leg Day" }],
 			isLoading: false,
@@ -216,7 +254,13 @@ describe("home route", () => {
 		await expect
 			.element(screen.getByTestId("resume-session-button"))
 			.toHaveTextContent("current-session-1");
+		await expect
+			.element(screen.getByTestId("progress-analytics"))
+			.toHaveTextContent("volume:15000");
 		await expect.element(screen.getByText("Leg Day")).toBeInTheDocument();
+		await expect
+			.element(screen.getByRole("button", { name: "Leg Day" }))
+			.toHaveAttribute("data-pr-count", "2");
 		await expect
 			.element(screen.getByRole("link", { name: "View all" }))
 			.toHaveAttribute("href", "/logs");
@@ -225,7 +269,7 @@ describe("home route", () => {
 
 		await expect
 			.element(screen.getByTestId("session-detail-modal"))
-			.toHaveTextContent("recent-session-1");
+			.toHaveTextContent("recent-session-1:pr=2");
 	});
 
 	it("renders Today's Scheduled Workout section and starts a scheduled session on click", async () => {

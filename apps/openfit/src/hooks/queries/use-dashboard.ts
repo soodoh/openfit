@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 import type {
+	DashboardAnalytics,
 	DashboardRecentSession,
 	DashboardStats,
 	TodayWorkout,
@@ -12,6 +13,14 @@ import type {
 async function fetchDashboardStats(): Promise<DashboardStats> {
 	const response = await fetch("/api/dashboard/stats");
 	return fetchJson<DashboardStats>(response, "Failed to fetch dashboard stats");
+}
+// Fetch dashboard analytics
+async function fetchDashboardAnalytics(): Promise<DashboardAnalytics> {
+	const response = await fetch("/api/dashboard/analytics");
+	return fetchJson<DashboardAnalytics>(
+		response,
+		"Failed to fetch dashboard analytics",
+	);
 }
 // Fetch recent sessions
 async function fetchRecentSessions(): Promise<DashboardRecentSession[]> {
@@ -36,6 +45,13 @@ export function useDashboardStats(): UseQueryResult<DashboardStats> {
 	return useQuery({
 		queryKey: queryKeys.dashboard.stats(),
 		queryFn: fetchDashboardStats,
+	});
+}
+// Hook for dashboard analytics
+export function useDashboardAnalytics(): UseQueryResult<DashboardAnalytics> {
+	return useQuery({
+		queryKey: queryKeys.dashboard.analytics(),
+		queryFn: fetchDashboardAnalytics,
 	});
 }
 // Hook for recent sessions

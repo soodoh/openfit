@@ -13,6 +13,7 @@ import {
 	Trophy,
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
+import { ProgressAnalytics } from "@/components/dashboard/progress-analytics";
 import { useAuth } from "@/components/providers/auth-provider";
 import { CreateSessionButton } from "@/components/sessions/create-session";
 import { ResumeSessionButton } from "@/components/sessions/resume-session-button";
@@ -23,6 +24,7 @@ import { Card } from "@/components/ui/card";
 import {
 	useCreateSession,
 	useCurrentSession,
+	useDashboardAnalytics,
 	useDashboardStats,
 	useRecentSessions,
 	useTodayWorkouts,
@@ -215,6 +217,8 @@ function DashboardContent() {
 	const [startingDayId, setStartingDayId] = useState<string | null>(null);
 	const todayWeekday = new Date().getDay();
 	const { data: stats, isLoading: statsLoading } = useDashboardStats();
+	const { data: analytics, isLoading: analyticsLoading } =
+		useDashboardAnalytics();
 	const { data: recentSessions, isLoading: recentLoading } =
 		useRecentSessions();
 	const { data: todayWorkouts } = useTodayWorkouts(todayWeekday);
@@ -255,6 +259,7 @@ function DashboardContent() {
 						session={session}
 						onClick={() => setSelectedSessionId(session.id)}
 						showEditMenu={false}
+						prCount={analytics?.sessionPrCounts?.[session.id]}
 					/>
 				))}
 			</div>
@@ -371,6 +376,9 @@ function DashboardContent() {
 					</div>
 				</div>
 
+				{/* Progress & Analytics */}
+				<ProgressAnalytics analytics={analytics} isLoading={analyticsLoading} />
+
 				{/* Recent Activity */}
 				<div>
 					<div className="flex items-center justify-between mb-4">
@@ -397,6 +405,11 @@ function DashboardContent() {
 					units={units}
 					open={Boolean(selectedSessionId)}
 					onClose={() => setSelectedSessionId(undefined)}
+					prCount={
+						selectedSessionId
+							? analytics?.sessionPrCounts?.[selectedSessionId]
+							: undefined
+					}
 				/>
 			)}
 		</div>

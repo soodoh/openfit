@@ -66,6 +66,7 @@ import {
 	useAdminWeightUnits,
 } from "./hooks/queries/use-admin";
 import {
+	useDashboardAnalytics,
 	useDashboardStats,
 	useRecentSessions,
 	useTodayWorkouts,
@@ -136,6 +137,7 @@ export {
 	useCreateSet,
 	useCreateSetGroup,
 	useCurrentSession,
+	useDashboardAnalytics,
 	useDashboardStats,
 	useDeleteGym,
 	useDeleteLookup,
