@@ -40,8 +40,14 @@ export const Route = createFileRoute("/api/set-groups/$id/bulk-edit")({
 						return Response.json({ error: "Unauthorized" }, { status: 403 });
 					}
 					const body = await parseJsonBody(request, bulkEditSetGroupSchema);
-					const { reps, weight, repetitionUnitId, weightUnitId, restTime } =
-						body;
+					const {
+						reps,
+						weight,
+						repetitionUnitId,
+						weightUnitId,
+						restTime,
+						rpe,
+					} = body;
 					// Get all sets in this set group
 					const sets = await db.query.workoutSets.findMany({
 						where: eq(schema.workoutSets.setGroupId, id),
@@ -56,6 +62,7 @@ export const Route = createFileRoute("/api/set-groups/$id/bulk-edit")({
 								...(repetitionUnitId !== undefined && { repetitionUnitId }),
 								...(weightUnitId !== undefined && { weightUnitId }),
 								...(restTime !== undefined && { restTime }),
+								...(rpe !== undefined && { rpe }),
 								updatedAt: new Date(),
 							})
 							.where(eq(schema.workoutSets.id, set.id));

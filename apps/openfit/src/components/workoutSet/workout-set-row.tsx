@@ -38,6 +38,18 @@ const REST_TIME_PRESETS = [
 	{ label: "3:00", seconds: 180 },
 ] as const;
 
+const RPE_OPTIONS = [
+	{ rpe: 6, rir: "4 RIR" },
+	{ rpe: 6.5, rir: "3.5 RIR" },
+	{ rpe: 7, rir: "3 RIR" },
+	{ rpe: 7.5, rir: "2.5 RIR" },
+	{ rpe: 8, rir: "2 RIR" },
+	{ rpe: 8.5, rir: "1.5 RIR" },
+	{ rpe: 9, rir: "1 RIR" },
+	{ rpe: 9.5, rir: "0.5 RIR" },
+	{ rpe: 10, rir: "0 RIR" },
+] as const;
+
 function parseWeightInput(value: string): number {
 	const parsed = Number.parseFloat(value);
 	if (!Number.isFinite(parsed) || parsed <= 0) {
@@ -82,6 +94,7 @@ export const WorkoutSetRow = ({
 	const updateSetMutation = useUpdateSet();
 	const deleteSetMutation = useDeleteSet();
 	const [restPopoverOpen, setRestPopoverOpen] = useState(false);
+	const [rpePopoverOpen, setRpePopoverOpen] = useState(false);
 	const [restInput, setRestInput] = useState(() =>
 		set.restTime > 0 ? formatRestSeconds(set.restTime) : "",
 	);
@@ -105,6 +118,7 @@ export const WorkoutSetRow = ({
 			weight: set.weight,
 			weightUnitId: set.weightUnitId,
 			restTime: set.restTime,
+			rpe: set.rpe ?? null,
 		};
 		deleteSetMutation.mutate(set.id, {
 			onSuccess: (result) => {
@@ -151,6 +165,13 @@ export const WorkoutSetRow = ({
 			restTime: Math.max(0, seconds),
 		});
 		setRestPopoverOpen(false);
+	};
+	const handleSaveRpe = (nextRpe: number | null) => {
+		updateSet({
+			id: set.id,
+			rpe: nextRpe,
+		});
+		setRpePopoverOpen(false);
 	};
 	return (
 		<div
@@ -340,6 +361,65 @@ export const WorkoutSetRow = ({
 									</Button>
 								</div>
 							</form>
+						</PopoverContent>
+					</Popover>
+
+					<Popover open={rpePopoverOpen} onOpenChange={setRpePopoverOpen}>
+						<PopoverTrigger asChild>
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								disabled={isRowDisabled}
+								aria-label={set.rpe != null ? `RPE ${set.rpe}` : "Set RPE"}
+								className={`h-8 shrink-0 gap-1 rounded-full text-xs font-medium tabular-nums ${
+									set.rpe != null
+										? "px-2 bg-muted/60 text-foreground hover:bg-muted"
+										: "px-1.5 text-muted-foreground/70 hover:text-foreground"
+								}`}
+							>
+								<span>{set.rpe != null ? `RPE ${set.rpe}` : "RPE"}</span>
+							</Button>
+						</PopoverTrigger>
+						<PopoverContent className="w-60 p-3" align="end">
+							<div className="space-y-2.5">
+								<div>
+									<p className="text-xs font-medium">Effort (RPE / RIR)</p>
+									<p className="text-[11px] text-muted-foreground">
+										Rate of perceived exertion
+									</p>
+								</div>
+								<div className="grid grid-cols-3 gap-1.5">
+									{RPE_OPTIONS.map((option) => (
+										<Button
+											key={option.rpe}
+											type="button"
+											variant={set.rpe === option.rpe ? "secondary" : "outline"}
+											size="sm"
+											className="h-auto py-1.5 px-1.5 flex-col gap-0 leading-tight"
+											onClick={() => handleSaveRpe(option.rpe)}
+										>
+											<span className="text-xs font-semibold tabular-nums">
+												{option.rpe}
+											</span>
+											<span className="text-[10px] text-muted-foreground tabular-nums">
+												{option.rir}
+											</span>
+										</Button>
+									))}
+								</div>
+								<div className="flex justify-end pt-1 border-t">
+									<Button
+										type="button"
+										variant="ghost"
+										size="sm"
+										className="h-7 px-2 text-xs text-muted-foreground"
+										onClick={() => handleSaveRpe(null)}
+									>
+										Clear
+									</Button>
+								</div>
+							</div>
 						</PopoverContent>
 					</Popover>
 

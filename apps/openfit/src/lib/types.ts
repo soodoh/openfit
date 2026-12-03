@@ -99,6 +99,7 @@ export type WorkoutSet = {
 	weight: number;
 	weightUnitId: string;
 	restTime: number;
+	rpe?: number | null;
 	completed: boolean;
 };
 // Extended types for API response shapes (computed fields from junction tables)

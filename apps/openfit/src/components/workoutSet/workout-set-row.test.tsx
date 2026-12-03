@@ -454,6 +454,67 @@ describe("WorkoutSetRow", () => {
 			.toBeDisabled();
 	});
 
+	it("displays and updates per-set RPE/RIR via popover, clears it, and disables it when completed", async () => {
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({ rpe: null, completed: false })}
+				setNum={1}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+
+		const setRpeButton = screen.getByRole("button", { name: "Set RPE" });
+		await expect.element(setRpeButton).toBeInTheDocument();
+		await expect.element(setRpeButton).toHaveTextContent("RPE");
+
+		await userEvent.click(setRpeButton);
+		await expect.element(screen.getByText("4 RIR")).toBeInTheDocument();
+		await expect.element(screen.getByText("0 RIR")).toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole("button", { name: /8\.5/ }));
+		expect(mockUpdateSet).toHaveBeenCalledWith(
+			{ id: "set-1", rpe: 8.5 },
+			expect.objectContaining({ onError: expect.any(Function) }),
+		);
+
+		const populatedScreen = await render(
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({ rpe: 8, completed: false })}
+				setNum={1}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+
+		const rpePill = populatedScreen.getByRole("button", { name: "RPE 8" });
+		await expect.element(rpePill).toHaveTextContent("RPE 8");
+
+		await userEvent.click(rpePill);
+		await userEvent.click(
+			populatedScreen.getByRole("button", { name: "Clear" }),
+		);
+		expect(mockUpdateSet).toHaveBeenCalledWith(
+			{ id: "set-1", rpe: null },
+			expect.objectContaining({ onError: expect.any(Function) }),
+		);
+
+		const completedScreen = await render(
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({ rpe: 9, completed: true })}
+				setNum={1}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+		await expect
+			.element(completedScreen.getByRole("button", { name: "RPE 9" }))
+			.toBeDisabled();
+	});
+
 	it("shows an undo toast after deleting a set and restores it when Undo is clicked", async () => {
 		mockDeleteSet.mockImplementation(
 			(_id: string, options?: { onSuccess?: () => void }) => {
@@ -465,7 +526,7 @@ describe("WorkoutSetRow", () => {
 			<>
 				<WorkoutSetRow
 					view={ListView.CurrentSession}
-					set={buildSet({ type: SetType.WARMUP })}
+					set={buildSet({ type: SetType.WARMUP, rpe: 7.5 })}
 					setNum={1}
 					units={mockUnits}
 					startRestTimer={vi.fn()}
@@ -489,6 +550,7 @@ describe("WorkoutSetRow", () => {
 				weight: 135,
 				weightUnitId: "lb",
 				restTime: 75,
+				rpe: 7.5,
 			});
 		});
 	});

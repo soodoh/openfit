@@ -98,6 +98,7 @@ export type WorkoutSetDto = {
 	weight: number;
 	weightUnitId: string;
 	restTime: number;
+	rpe?: number | null;
 	completed: boolean;
 	createdAt: string;
 	updatedAt: string;
@@ -122,6 +123,7 @@ export type WorkoutSetResult = {
 	weight: number;
 	weightUnitId: string;
 	restTime: number;
+	rpe?: number | null;
 	completed: boolean;
 	createdAt: Date;
 	updatedAt: Date;
@@ -149,6 +151,7 @@ export type WorkoutSetMutationResult = {
 	weight: number;
 	weightUnitId: string;
 	restTime: number;
+	rpe?: number | null;
 	completed: boolean;
 	createdAt: string;
 	updatedAt: string;

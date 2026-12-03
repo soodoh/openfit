@@ -450,6 +450,7 @@ describe("POST /api/sessions", () => {
 				reps: 10,
 				repetitionUnitId: "rep_unit",
 				restTime: 60,
+				rpe: 8,
 			},
 		]);
 		mocks.getSessionWithData.mockResolvedValue({
@@ -480,6 +481,16 @@ describe("POST /api/sessions", () => {
 			}),
 			orderBy: { type: "asc", value: mocks.schema.workoutSetGroups.order },
 		});
+		expect(mocks.insertValues).toHaveBeenCalledWith(
+			expect.objectContaining({
+				exerciseId: "exercise_1",
+				weight: 135,
+				reps: 10,
+				restTime: 60,
+				rpe: 8,
+				completed: false,
+			}),
+		);
 	});
 
 	it("returns 500 when creating a session throws an unexpected error", async () => {

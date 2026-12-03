@@ -167,6 +167,7 @@ export const Route = createFileRoute("/api/sessions")({
 								reps: setTemplate.reps,
 								repetitionUnitId: setTemplate.repetitionUnitId,
 								restTime: setTemplate.restTime,
+								rpe: setTemplate.rpe ?? null,
 								completed: false,
 							});
 						}

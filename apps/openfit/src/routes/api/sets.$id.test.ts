@@ -236,6 +236,7 @@ describe("PATCH /api/sets/:id", () => {
 				weight: 225,
 				weightUnitId: "weight_unit",
 				restTime: 120,
+				rpe: 9,
 				completed: false,
 				exercise: { id: "exercise_1" },
 				repetitionUnit: { id: "rep_unit" },
@@ -252,6 +253,7 @@ describe("PATCH /api/sets/:id", () => {
 					weight: 225,
 					weightUnitId: "weight_unit",
 					restTime: 120,
+					rpe: 9,
 					completed: false,
 				}),
 				headers: { "Content-Type": "application/json" },
@@ -269,6 +271,7 @@ describe("PATCH /api/sets/:id", () => {
 				weight: 225,
 				weightUnitId: "weight_unit",
 				restTime: 120,
+				rpe: 9,
 				completed: false,
 			}),
 		);
@@ -280,7 +283,40 @@ describe("PATCH /api/sets/:id", () => {
 				weight: 225,
 				weightUnitId: "weight_unit",
 				restTime: 120,
+				rpe: 9,
 				completed: false,
+				updatedAt: expect.any(Date),
+			}),
+		);
+	});
+
+	it("clears rpe when null is explicitly provided", async () => {
+		mocks.findFirstWorkoutSet
+			.mockResolvedValueOnce({
+				id: "set_123",
+				userId: "user_123",
+			})
+			.mockResolvedValueOnce({
+				id: "set_123",
+				userId: "user_123",
+				rpe: null,
+			});
+
+		const response = await handlers.PATCH({
+			request: new Request("http://localhost/api/sets/set_123", {
+				method: "PATCH",
+				body: JSON.stringify({
+					rpe: null,
+				}),
+				headers: { "Content-Type": "application/json" },
+			}),
+			params: { id: "set_123" },
+		});
+
+		expect(response.status).toBe(200);
+		expect(mocks.updateSet).toHaveBeenCalledWith(
+			expect.objectContaining({
+				rpe: null,
 				updatedAt: expect.any(Date),
 			}),
 		);

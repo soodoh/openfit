@@ -18,6 +18,7 @@ import { SetGroupTypeEnum, SetTypeEnum } from "@/db/schema/workouts";
 const nonEmptyString = string().trim().min(1);
 const nonNegativeInteger = number().int().min(0);
 const nonNegativeNumber = number().finite().min(0);
+const rpeSchema = number().finite().min(1).max(10);
 const weekdayArraySchema = nonNegativeInteger.max(6).array();
 
 function normalizeParamString(value: unknown) {
@@ -449,6 +450,7 @@ export const bulkEditSetGroupSchema = object({
 	repetitionUnitId: nonEmptyString.optional(),
 	weightUnitId: nonEmptyString.optional(),
 	restTime: nonNegativeInteger.optional(),
+	rpe: rpeSchema.nullable().optional(),
 }).refine(requireAtLeastOneField, {
 	message: "At least one field must be provided",
 });
@@ -471,6 +473,7 @@ export const createSetSchema = object({
 	weight: nonNegativeNumber.optional(),
 	weightUnitId: nonEmptyString.optional(),
 	restTime: nonNegativeInteger.optional(),
+	rpe: rpeSchema.nullable().optional(),
 });
 
 export const updateSetSchema = object({
@@ -489,6 +492,7 @@ export const updateSetSchema = object({
 	weight: nonNegativeNumber.optional(),
 	weightUnitId: nonEmptyString.optional(),
 	restTime: nonNegativeInteger.optional(),
+	rpe: rpeSchema.nullable().optional(),
 	completed: boolean().optional(),
 }).refine(requireAtLeastOneField, {
 	message: "At least one field must be provided",

@@ -532,4 +532,31 @@ describe("WorkoutList", () => {
 			.element(screen.getByTestId("last-perf-map-group-super"))
 			.toHaveTextContent("exercise-1,exercise-2");
 	});
+
+	it("mounts the barbell plate calculator and defaults its unit from sets or units", async () => {
+		const kgGroup = buildSetGroup("group-kg");
+		kgGroup.sets[0] = {
+			...kgGroup.sets[0],
+			weightUnit: { id: "kg", name: "kg" },
+		};
+
+		const screen = await render(
+			<WorkoutList
+				view={ListView.CurrentSession}
+				setGroups={[kgGroup]}
+				units={{
+					repetitionUnits: [],
+					weightUnits: [{ id: "lb", name: "lbs" }],
+				}}
+				sessionOrDayId="session-plates"
+			/>,
+		);
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Plate calculator" }),
+		);
+		await expect
+			.element(screen.getByRole("button", { name: "20 kg" }))
+			.toHaveAttribute("aria-pressed", "true");
+	});
 });

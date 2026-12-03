@@ -183,6 +183,7 @@ describe("POST /api/set-groups/:id/bulk-edit", () => {
 				repetitionUnitId: "reps",
 				weightUnitId: "lb",
 				restTime: 90,
+				rpe: 8,
 			}),
 			params: { id: "group_123" },
 		});
@@ -217,6 +218,7 @@ describe("POST /api/set-groups/:id/bulk-edit", () => {
 				repetitionUnitId: "reps",
 				weightUnitId: "lb",
 				restTime: 90,
+				rpe: 8,
 				updatedAt: expect.any(Date),
 			});
 			expect(payload).not.toHaveProperty("exerciseId");
