@@ -547,4 +547,71 @@ describe("WorkoutSetRow", () => {
 			.element(screen.getByText("Restore failed"))
 			.toBeInTheDocument();
 	});
+
+	it("renders weighted previous set hint in CurrentSession", async () => {
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet()}
+				setNum={1}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+				previousSet={{
+					order: 0,
+					type: "NORMAL",
+					reps: 8,
+					weight: 185,
+					weightUnit: "lbs",
+					repetitionUnit: "Reps",
+				}}
+			/>,
+		);
+		await expect
+			.element(screen.getByText("Prev: 185 lbs × 8"))
+			.toBeInTheDocument();
+	});
+
+	it("renders bodyweight/timed previous set hint in CurrentSession", async () => {
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({ weight: 0 })}
+				setNum={1}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+				previousSet={{
+					order: 0,
+					type: "NORMAL",
+					reps: 45,
+					weight: 0,
+					weightUnit: "lbs",
+					repetitionUnit: "Seconds",
+				}}
+			/>,
+		);
+		await expect
+			.element(screen.getByText("Prev: 45 Seconds"))
+			.toBeInTheDocument();
+	});
+
+	it("hides previous set hint in EditTemplate", async () => {
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.EditTemplate}
+				set={buildSet()}
+				setNum={1}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+				previousSet={{
+					order: 0,
+					type: "NORMAL",
+					reps: 8,
+					weight: 185,
+					weightUnit: "lbs",
+					repetitionUnit: "Reps",
+				}}
+			/>,
+		);
+		await expect.element(screen.getByText(/Prev:/)).not.toBeInTheDocument();
+	});
 });

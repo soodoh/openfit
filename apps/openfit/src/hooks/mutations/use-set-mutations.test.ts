@@ -106,6 +106,8 @@ describe("use-set-mutations", () => {
 			[
 				{ queryKey: queryKeys.sessions.all },
 				{ queryKey: queryKeys.routineDays.all },
+				{ queryKey: queryKeys.exercises.historyAll() },
+				{ queryKey: queryKeys.exercises.lastPerformanceAll() },
 			],
 		);
 	});
@@ -151,6 +153,8 @@ describe("use-set-mutations", () => {
 			[
 				{ queryKey: queryKeys.sessions.all },
 				{ queryKey: queryKeys.routineDays.all },
+				{ queryKey: queryKeys.exercises.historyAll() },
+				{ queryKey: queryKeys.exercises.lastPerformanceAll() },
 			],
 		);
 	});
@@ -186,6 +190,8 @@ describe("use-set-mutations", () => {
 			[
 				{ queryKey: queryKeys.sessions.all },
 				{ queryKey: queryKeys.routineDays.all },
+				{ queryKey: queryKeys.exercises.historyAll() },
+				{ queryKey: queryKeys.exercises.lastPerformanceAll() },
 			],
 		);
 	});
@@ -224,6 +230,8 @@ describe("use-set-mutations", () => {
 			[
 				{ queryKey: queryKeys.sessions.all },
 				{ queryKey: queryKeys.routineDays.all },
+				{ queryKey: queryKeys.exercises.historyAll() },
+				{ queryKey: queryKeys.exercises.lastPerformanceAll() },
 			],
 		);
 	});

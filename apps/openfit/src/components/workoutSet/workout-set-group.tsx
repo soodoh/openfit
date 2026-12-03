@@ -14,10 +14,12 @@ import {
 	verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import dayjs from "dayjs";
 import {
 	AlertCircle,
 	Edit,
 	GripVertical,
+	History,
 	Image as ImageIcon,
 	Info,
 	MessageSquare,
@@ -46,6 +48,7 @@ import {
 import { useCreateSet, useReorderSets } from "@/hooks";
 import { toast } from "@/lib/toast";
 import type {
+	ExerciseLastPerformance,
 	SetGroupWithRelations,
 	SetWithRelations,
 	Units,
@@ -60,12 +63,14 @@ export const WorkoutSetGroup = ({
 	isReorderActive,
 	units,
 	startRestTimer,
+	lastPerformance,
 }: {
 	view: ListView;
 	setGroup: SetGroupWithRelations;
 	isReorderActive: boolean;
 	units: Units;
 	startRestTimer: (seconds: number) => void;
+	lastPerformance?: ExerciseLastPerformance;
 }): ReactNode => {
 	const { attributes, listeners, setNodeRef, transform, transition } =
 		useSortable({ id: setGroup.id });
@@ -275,6 +280,18 @@ export const WorkoutSetGroup = ({
 
 				<CollapsibleContent>
 					<div className="bg-muted/20">
+						{view === ListView.CurrentSession &&
+							lastPerformance &&
+							lastPerformance.sets.length > 0 && (
+								<div className="px-4 py-2 text-xs text-muted-foreground border-b border-border/50 bg-muted/25 flex items-center gap-1.5">
+									<History className="h-3.5 w-3.5 shrink-0 text-muted-foreground/80" />
+									<span>
+										Last performed {dayjs(lastPerformance.date).format("MMM D")}{" "}
+										· {lastPerformance.sets.length}{" "}
+										{lastPerformance.sets.length === 1 ? "set" : "sets"}
+									</span>
+								</div>
+							)}
 						{setGroup.comment && (
 							<div className="px-4 py-3 text-sm text-muted-foreground border-b border-border/50 bg-muted/30">
 								<span className="font-medium text-foreground/80">Note:</span>{" "}
@@ -288,7 +305,11 @@ export const WorkoutSetGroup = ({
 									items={setIds}
 									strategy={verticalListSortingStrategy}
 								>
-									{setsWithNumber.map(({ set, setNum }) => {
+									{setsWithNumber.map(({ set, setNum }, index) => {
+										const previousSet =
+											view === ListView.CurrentSession
+												? lastPerformance?.sets[index]
+												: undefined;
 										return (
 											<WorkoutSetRow
 												key={`set-row-${set.id}`}
@@ -297,6 +318,7 @@ export const WorkoutSetGroup = ({
 												setNum={setNum}
 												units={units}
 												startRestTimer={startRestTimer}
+												previousSet={previousSet}
 											/>
 										);
 									})}

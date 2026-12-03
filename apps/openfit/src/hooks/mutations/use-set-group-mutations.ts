@@ -160,6 +160,12 @@ export function useDeleteSetGroup(): UseMutationResult<
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.routineDays.all,
 			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.historyAll(),
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.lastPerformanceAll(),
+			});
 		},
 	});
 }
@@ -192,6 +198,12 @@ export function useReplaceExercise(): UseMutationResult<
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.routineDays.all,
 			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.historyAll(),
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.lastPerformanceAll(),
+			});
 		},
 	});
 }
@@ -207,6 +219,12 @@ export function useBulkEditSetGroup(): UseMutationResult<
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.routineDays.all,
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.historyAll(),
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.lastPerformanceAll(),
 			});
 		},
 	});

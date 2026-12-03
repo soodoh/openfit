@@ -37,6 +37,7 @@ import { Route as ApiDashboardRecentSessionsRouteImport } from './routes/api/das
 import { Route as ApiDashboardStatsRouteImport } from './routes/api/dashboard/stats'
 import { Route as ApiDashboardTodayWorkoutsRouteImport } from './routes/api/dashboard/today-workouts'
 import { Route as ApiExercisesIdRouteImport } from './routes/api/exercises.$id'
+import { Route as ApiExercisesLastPerformanceRouteImport } from './routes/api/exercises/last-performance'
 import { Route as ApiExercisesSearchRouteImport } from './routes/api/exercises/search'
 import { Route as ApiExercisesSimilarRouteImport } from './routes/api/exercises/similar'
 import { Route as ApiGymsIdRouteImport } from './routes/api/gyms.$id'
@@ -57,6 +58,7 @@ import { Route as ApiUploadsSplatRouteImport } from './routes/api/uploads.$'
 import { Route as ApiAdminExercisesIdRouteImport } from './routes/api/admin/exercises.$id'
 import { Route as ApiAdminLookupsIdRouteImport } from './routes/api/admin/lookups.$id'
 import { Route as ApiAdminUsersIdRouteImport } from './routes/api/admin/users.$id'
+import { Route as ApiExercisesIdHistoryRouteImport } from './routes/api/exercises.$id.history'
 import { Route as ApiSessionsIdSaveAsRoutineRouteImport } from './routes/api/sessions.$id.save-as-routine'
 import { Route as ApiSessionsIdSyncTemplateRouteImport } from './routes/api/sessions.$id.sync-template'
 import { Route as ApiSetGroupsIdBulkEditRouteImport } from './routes/api/set-groups.$id.bulk-edit'
@@ -204,6 +206,12 @@ const ApiExercisesIdRoute = ApiExercisesIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => ApiExercisesRoute,
 } as any)
+const ApiExercisesLastPerformanceRoute =
+  ApiExercisesLastPerformanceRouteImport.update({
+    id: '/last-performance',
+    path: '/last-performance',
+    getParentRoute: () => ApiExercisesRoute,
+  } as any)
 const ApiExercisesSearchRoute = ApiExercisesSearchRouteImport.update({
   id: '/search',
   path: '/search',
@@ -304,6 +312,11 @@ const ApiAdminUsersIdRoute = ApiAdminUsersIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => ApiAdminUsersRoute,
 } as any)
+const ApiExercisesIdHistoryRoute = ApiExercisesIdHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => ApiExercisesIdRoute,
+} as any)
 const ApiSessionsIdSaveAsRoutineRoute =
   ApiSessionsIdSaveAsRoutineRouteImport.update({
     id: '/save-as-routine',
@@ -356,7 +369,8 @@ export interface FileRoutesByFullPath {
   '/api/dashboard/recent-sessions': typeof ApiDashboardRecentSessionsRoute
   '/api/dashboard/stats': typeof ApiDashboardStatsRoute
   '/api/dashboard/today-workouts': typeof ApiDashboardTodayWorkoutsRoute
-  '/api/exercises/$id': typeof ApiExercisesIdRoute
+  '/api/exercises/$id': typeof ApiExercisesIdRouteWithChildren
+  '/api/exercises/last-performance': typeof ApiExercisesLastPerformanceRoute
   '/api/exercises/search': typeof ApiExercisesSearchRoute
   '/api/exercises/similar': typeof ApiExercisesSimilarRoute
   '/api/gyms/$id': typeof ApiGymsIdRoute
@@ -377,6 +391,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/exercises/$id': typeof ApiAdminExercisesIdRoute
   '/api/admin/lookups/$id': typeof ApiAdminLookupsIdRoute
   '/api/admin/users/$id': typeof ApiAdminUsersIdRoute
+  '/api/exercises/$id/history': typeof ApiExercisesIdHistoryRoute
   '/api/sessions/$id/save-as-routine': typeof ApiSessionsIdSaveAsRoutineRoute
   '/api/sessions/$id/sync-template': typeof ApiSessionsIdSyncTemplateRoute
   '/api/set-groups/$id/bulk-edit': typeof ApiSetGroupsIdBulkEditRoute
@@ -410,7 +425,8 @@ export interface FileRoutesByTo {
   '/api/dashboard/recent-sessions': typeof ApiDashboardRecentSessionsRoute
   '/api/dashboard/stats': typeof ApiDashboardStatsRoute
   '/api/dashboard/today-workouts': typeof ApiDashboardTodayWorkoutsRoute
-  '/api/exercises/$id': typeof ApiExercisesIdRoute
+  '/api/exercises/$id': typeof ApiExercisesIdRouteWithChildren
+  '/api/exercises/last-performance': typeof ApiExercisesLastPerformanceRoute
   '/api/exercises/search': typeof ApiExercisesSearchRoute
   '/api/exercises/similar': typeof ApiExercisesSimilarRoute
   '/api/gyms/$id': typeof ApiGymsIdRoute
@@ -431,6 +447,7 @@ export interface FileRoutesByTo {
   '/api/admin/exercises/$id': typeof ApiAdminExercisesIdRoute
   '/api/admin/lookups/$id': typeof ApiAdminLookupsIdRoute
   '/api/admin/users/$id': typeof ApiAdminUsersIdRoute
+  '/api/exercises/$id/history': typeof ApiExercisesIdHistoryRoute
   '/api/sessions/$id/save-as-routine': typeof ApiSessionsIdSaveAsRoutineRoute
   '/api/sessions/$id/sync-template': typeof ApiSessionsIdSyncTemplateRoute
   '/api/set-groups/$id/bulk-edit': typeof ApiSetGroupsIdBulkEditRoute
@@ -465,7 +482,8 @@ export interface FileRoutesById {
   '/api/dashboard/recent-sessions': typeof ApiDashboardRecentSessionsRoute
   '/api/dashboard/stats': typeof ApiDashboardStatsRoute
   '/api/dashboard/today-workouts': typeof ApiDashboardTodayWorkoutsRoute
-  '/api/exercises/$id': typeof ApiExercisesIdRoute
+  '/api/exercises/$id': typeof ApiExercisesIdRouteWithChildren
+  '/api/exercises/last-performance': typeof ApiExercisesLastPerformanceRoute
   '/api/exercises/search': typeof ApiExercisesSearchRoute
   '/api/exercises/similar': typeof ApiExercisesSimilarRoute
   '/api/gyms/$id': typeof ApiGymsIdRoute
@@ -486,6 +504,7 @@ export interface FileRoutesById {
   '/api/admin/exercises/$id': typeof ApiAdminExercisesIdRoute
   '/api/admin/lookups/$id': typeof ApiAdminLookupsIdRoute
   '/api/admin/users/$id': typeof ApiAdminUsersIdRoute
+  '/api/exercises/$id/history': typeof ApiExercisesIdHistoryRoute
   '/api/sessions/$id/save-as-routine': typeof ApiSessionsIdSaveAsRoutineRoute
   '/api/sessions/$id/sync-template': typeof ApiSessionsIdSyncTemplateRoute
   '/api/set-groups/$id/bulk-edit': typeof ApiSetGroupsIdBulkEditRoute
@@ -522,6 +541,7 @@ export interface FileRouteTypes {
     | '/api/dashboard/stats'
     | '/api/dashboard/today-workouts'
     | '/api/exercises/$id'
+    | '/api/exercises/last-performance'
     | '/api/exercises/search'
     | '/api/exercises/similar'
     | '/api/gyms/$id'
@@ -542,6 +562,7 @@ export interface FileRouteTypes {
     | '/api/admin/exercises/$id'
     | '/api/admin/lookups/$id'
     | '/api/admin/users/$id'
+    | '/api/exercises/$id/history'
     | '/api/sessions/$id/save-as-routine'
     | '/api/sessions/$id/sync-template'
     | '/api/set-groups/$id/bulk-edit'
@@ -576,6 +597,7 @@ export interface FileRouteTypes {
     | '/api/dashboard/stats'
     | '/api/dashboard/today-workouts'
     | '/api/exercises/$id'
+    | '/api/exercises/last-performance'
     | '/api/exercises/search'
     | '/api/exercises/similar'
     | '/api/gyms/$id'
@@ -596,6 +618,7 @@ export interface FileRouteTypes {
     | '/api/admin/exercises/$id'
     | '/api/admin/lookups/$id'
     | '/api/admin/users/$id'
+    | '/api/exercises/$id/history'
     | '/api/sessions/$id/save-as-routine'
     | '/api/sessions/$id/sync-template'
     | '/api/set-groups/$id/bulk-edit'
@@ -630,6 +653,7 @@ export interface FileRouteTypes {
     | '/api/dashboard/stats'
     | '/api/dashboard/today-workouts'
     | '/api/exercises/$id'
+    | '/api/exercises/last-performance'
     | '/api/exercises/search'
     | '/api/exercises/similar'
     | '/api/gyms/$id'
@@ -650,6 +674,7 @@ export interface FileRouteTypes {
     | '/api/admin/exercises/$id'
     | '/api/admin/lookups/$id'
     | '/api/admin/users/$id'
+    | '/api/exercises/$id/history'
     | '/api/sessions/$id/save-as-routine'
     | '/api/sessions/$id/sync-template'
     | '/api/set-groups/$id/bulk-edit'
@@ -890,6 +915,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiExercisesIdRouteImport
       parentRoute: typeof ApiExercisesRoute
     }
+    '/api/exercises/last-performance': {
+      id: '/api/exercises/last-performance'
+      path: '/last-performance'
+      fullPath: '/api/exercises/last-performance'
+      preLoaderRoute: typeof ApiExercisesLastPerformanceRouteImport
+      parentRoute: typeof ApiExercisesRoute
+    }
     '/api/exercises/search': {
       id: '/api/exercises/search'
       path: '/search'
@@ -1030,6 +1062,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminUsersIdRouteImport
       parentRoute: typeof ApiAdminUsersRoute
     }
+    '/api/exercises/$id/history': {
+      id: '/api/exercises/$id/history'
+      path: '/history'
+      fullPath: '/api/exercises/$id/history'
+      preLoaderRoute: typeof ApiExercisesIdHistoryRouteImport
+      parentRoute: typeof ApiExercisesIdRoute
+    }
     '/api/sessions/$id/save-as-routine': {
       id: '/api/sessions/$id/save-as-routine'
       path: '/save-as-routine'
@@ -1061,14 +1100,28 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface ApiExercisesIdRouteChildren {
+  ApiExercisesIdHistoryRoute: typeof ApiExercisesIdHistoryRoute
+}
+
+const ApiExercisesIdRouteChildren: ApiExercisesIdRouteChildren = {
+  ApiExercisesIdHistoryRoute: ApiExercisesIdHistoryRoute,
+}
+
+const ApiExercisesIdRouteWithChildren = ApiExercisesIdRoute._addFileChildren(
+  ApiExercisesIdRouteChildren,
+)
+
 interface ApiExercisesRouteChildren {
-  ApiExercisesIdRoute: typeof ApiExercisesIdRoute
+  ApiExercisesIdRoute: typeof ApiExercisesIdRouteWithChildren
+  ApiExercisesLastPerformanceRoute: typeof ApiExercisesLastPerformanceRoute
   ApiExercisesSearchRoute: typeof ApiExercisesSearchRoute
   ApiExercisesSimilarRoute: typeof ApiExercisesSimilarRoute
 }
 
 const ApiExercisesRouteChildren: ApiExercisesRouteChildren = {
-  ApiExercisesIdRoute: ApiExercisesIdRoute,
+  ApiExercisesIdRoute: ApiExercisesIdRouteWithChildren,
+  ApiExercisesLastPerformanceRoute: ApiExercisesLastPerformanceRoute,
   ApiExercisesSearchRoute: ApiExercisesSearchRoute,
   ApiExercisesSimilarRoute: ApiExercisesSimilarRoute,
 }

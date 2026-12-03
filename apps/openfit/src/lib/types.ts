@@ -15,7 +15,17 @@ import type {
 } from "@/db/schema/user-data";
 import type { WorkoutSession as DbWorkoutSession } from "@/db/schema/workouts";
 
-export type { AdminPage as PaginatedResponse } from "./api-types";
+export type {
+	AdminPage as PaginatedResponse,
+	ExerciseHistoryResponse,
+	ExerciseHistorySessionDto,
+	ExerciseHistorySetDto,
+	ExerciseLastPerformance,
+	ExercisePersonalBestRecord,
+	ExercisePersonalBests,
+	LastPerformanceResponse,
+	LastPerformanceSetDto,
+} from "./api-types";
 
 // Re-export base types from DB schema
 export type {

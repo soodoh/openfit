@@ -13,6 +13,7 @@ import { ListView, SetType } from "@/lib/types";
 import { type RestTimerSnapshot, WorkoutList } from "./workout-list";
 
 const mockReorderSetGroups = vi.fn();
+const mockUseLastPerformance = vi.fn();
 const mockTimerRestart = vi.fn();
 const mockTriggerRestTimerAlerts = vi.fn();
 let lastCountdownOptions: {
@@ -45,6 +46,7 @@ vi.mock("@/hooks", () => ({
 			restart: mockTimerRestart,
 		};
 	},
+	useLastPerformance: (...args: unknown[]) => mockUseLastPerformance(...args),
 	useReorderSetGroups: () => ({
 		mutateAsync: mockReorderSetGroups,
 	}),
@@ -100,13 +102,20 @@ vi.mock("./workout-set-group", () => ({
 		setGroup,
 		isReorderActive,
 		startRestTimer,
+		lastPerformance,
 	}: {
 		setGroup: { id: string };
 		isReorderActive: boolean;
 		startRestTimer: (seconds: number) => void;
+		lastPerformance?: { sessionId: string; sets: unknown[] };
 	}) => (
 		<div>
 			<div>{`group-${setGroup.id}-${String(isReorderActive)}`}</div>
+			{lastPerformance && (
+				<div data-testid={`last-perf-${setGroup.id}`}>
+					{`${lastPerformance.sessionId}-${lastPerformance.sets.length}`}
+				</div>
+			)}
 			<button type="button" onClick={() => startRestTimer(75)}>
 				Start rest
 			</button>
@@ -205,6 +214,7 @@ describe("WorkoutList", () => {
 		vi.clearAllMocks();
 		toast.clear();
 		mockReorderSetGroups.mockResolvedValue({});
+		mockUseLastPerformance.mockReturnValue({ data: undefined });
 		mockTimerRestart.mockClear();
 		mockTriggerRestTimerAlerts.mockClear();
 		lastCountdownOptions = {};
@@ -407,5 +417,62 @@ describe("WorkoutList", () => {
 				}),
 			]);
 		});
+	});
+
+	it("fetches last performance for unique exercises in CurrentSession and passes it to matching groups", async () => {
+		mockUseLastPerformance.mockReturnValue({
+			data: {
+				"exercise-1": {
+					sessionId: "prev-session",
+					sessionName: "Previous Push",
+					date: "2026-04-12T10:00:00.000Z",
+					sets: [
+						{
+							order: 0,
+							type: "NORMAL",
+							reps: 8,
+							weight: 185,
+							weightUnit: "lbs",
+							repetitionUnit: "Reps",
+						},
+					],
+				},
+			},
+		});
+
+		const secondGroup = buildSetGroup("group-2");
+		secondGroup.sets[0] = {
+			...secondGroup.sets[0],
+			exerciseId: "exercise-2",
+			exercise: { id: "exercise-2", name: "Fly", imageUrl: null },
+		};
+
+		const screen = await render(
+			<WorkoutList
+				view={ListView.CurrentSession}
+				setGroups={[
+					buildSetGroup("group-1"),
+					secondGroup,
+					buildSetGroup("group-3"),
+				]}
+				units={mockUnits}
+				sessionOrDayId="session-current"
+			/>,
+		);
+
+		expect(mockUseLastPerformance).toHaveBeenCalledWith(
+			["exercise-1", "exercise-2"],
+			"session-current",
+			{ enabled: true },
+		);
+		await expect
+			.element(screen.getByTestId("last-perf-group-1"))
+			.toHaveTextContent("prev-session-1");
+		await expect
+			.element(screen.getByTestId("last-perf-group-2"))
+			.not.toBeInTheDocument();
+		await expect
+			.element(screen.getByTestId("last-perf-group-3"))
+			.toHaveTextContent("prev-session-1");
 	});
 });

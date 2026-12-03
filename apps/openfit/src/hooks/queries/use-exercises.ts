@@ -10,7 +10,11 @@ import {
 } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
-import type { ExerciseWithImageUrl } from "@/lib/types";
+import type {
+	ExerciseHistoryResponse,
+	ExerciseWithImageUrl,
+	LastPerformanceResponse,
+} from "@/lib/types";
 
 type ExerciseFilters = Record<string, unknown> & {
 	search?: string;
@@ -198,5 +202,70 @@ export function useSimilarExercises(
 		}),
 		queryFn: async () => searchSimilarExercises(muscleIds, options),
 		enabled: muscleIds.length > 0,
+	});
+}
+
+async function fetchExerciseHistory(
+	exerciseId: string,
+	signal?: AbortSignal,
+): Promise<ExerciseHistoryResponse> {
+	const response = await fetch(
+		`/api/exercises/${encodeURIComponent(exerciseId)}/history`,
+		{ signal },
+	);
+	return fetchJson<ExerciseHistoryResponse>(
+		response,
+		"Failed to fetch exercise history",
+	);
+}
+
+async function fetchLastPerformance(
+	exerciseIds: string[],
+	excludeSessionId?: string,
+	signal?: AbortSignal,
+): Promise<LastPerformanceResponse> {
+	const params = new URLSearchParams();
+	params.set("exerciseIds", exerciseIds.join(","));
+	if (excludeSessionId) {
+		params.set("excludeSessionId", excludeSessionId);
+	}
+	const response = await fetch(`/api/exercises/last-performance?${params}`, {
+		signal,
+	});
+	return fetchJson<LastPerformanceResponse>(
+		response,
+		"Failed to fetch last performance",
+	);
+}
+
+// Hook for exercise history & personal bests
+export function useExerciseHistory(
+	exerciseId: string | undefined,
+	options?: { enabled?: boolean },
+): UseQueryResult<ExerciseHistoryResponse> {
+	return useQuery({
+		queryKey: queryKeys.exercises.history(exerciseId ?? ""),
+		queryFn: async ({ signal }) => {
+			if (!exerciseId) {
+				throw new Error("Exercise id is required");
+			}
+			return fetchExerciseHistory(exerciseId, signal);
+		},
+		enabled: Boolean(exerciseId) && (options?.enabled ?? true),
+	});
+}
+
+// Hook for last completed performance per exercise
+export function useLastPerformance(
+	exerciseIds: string[],
+	excludeSessionId?: string,
+	options?: { enabled?: boolean },
+): UseQueryResult<LastPerformanceResponse> {
+	const uniqueIds = Array.from(new Set(exerciseIds.filter(Boolean))).sort();
+	return useQuery({
+		queryKey: queryKeys.exercises.lastPerformance(uniqueIds, excludeSessionId),
+		queryFn: async ({ signal }) =>
+			fetchLastPerformance(uniqueIds, excludeSessionId, signal),
+		enabled: uniqueIds.length > 0 && (options?.enabled ?? true),
 	});
 }

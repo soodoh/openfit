@@ -1,6 +1,7 @@
 import { Image } from "@unpic/react";
 import { Dumbbell, Flame, Gauge, Settings2, Target } from "lucide-react";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/components/providers/auth-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,9 +20,11 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import { useExercise } from "@/hooks";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useExercise, useExerciseHistory } from "@/hooks";
 import type { Exercise, ExerciseWithImageUrl } from "@/lib/types";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
+import { ExerciseHistoryTab } from "./exercise-history-tab";
 
 type MinimalExercise = {
 	id: string;
@@ -262,9 +265,21 @@ export const ExerciseDetailModal = ({
 	open: boolean;
 	onClose: () => void;
 }): ReactNode => {
+	const { isAuthenticated } = useAuth();
+	const [activeTab, setActiveTab] = useState<string>("overview");
+
+	useEffect(() => {
+		if (open && exerciseProp.id) {
+			setActiveTab("overview");
+		}
+	}, [open, exerciseProp.id]);
+
 	const { data: exerciseWithImages } = useExercise(
 		open ? exerciseProp.id : undefined,
 	);
+	const historyQuery = useExerciseHistory(open ? exerciseProp.id : undefined, {
+		enabled: open && isAuthenticated && activeTab === "history",
+	});
 	const exercise = exerciseWithImages ?? undefined;
 	const displayName = exercise?.name ?? exerciseProp.name;
 	const imageUrls = useMemo(
@@ -294,6 +309,23 @@ export const ExerciseDetailModal = ({
 		[exercise?.instructions],
 	);
 
+	const overviewContent = (
+		<div className="space-y-6">
+			<ExerciseGallery imageUrls={imageUrls} displayName={displayName} />
+			<ExerciseQuickInfo
+				level={exercise?.level}
+				equipmentName={equipmentName}
+				force={exercise?.force ?? undefined}
+				mechanic={exercise?.mechanic ?? undefined}
+			/>
+			<ExerciseMuscles
+				primaryMuscleNames={primaryMuscleNames}
+				secondaryMuscleNames={secondaryMuscleNames}
+			/>
+			<ExerciseInstructions instructions={instructions} />
+		</div>
+	);
+
 	return (
 		<Dialog open={open} onOpenChange={() => onClose()}>
 			<DialogContent className="sm:max-w-[560px] p-0 overflow-hidden max-h-[90vh] flex flex-col">
@@ -302,20 +334,36 @@ export const ExerciseDetailModal = ({
 					displayName={displayName}
 					categoryName={categoryName}
 				/>
-				<div className="px-6 py-5 space-y-6 overflow-y-auto flex-1">
-					<ExerciseGallery imageUrls={imageUrls} displayName={displayName} />
-					<ExerciseQuickInfo
-						level={exercise?.level}
-						equipmentName={equipmentName}
-						force={exercise?.force ?? undefined}
-						mechanic={exercise?.mechanic ?? undefined}
-					/>
-					<ExerciseMuscles
-						primaryMuscleNames={primaryMuscleNames}
-						secondaryMuscleNames={secondaryMuscleNames}
-					/>
-					<ExerciseInstructions instructions={instructions} />
-				</div>
+				{isAuthenticated ? (
+					<Tabs
+						value={activeTab}
+						onValueChange={setActiveTab}
+						className="flex flex-col flex-1 min-h-0"
+					>
+						<div className="px-6 pt-3 pb-1 border-b border-border/50 shrink-0">
+							<TabsList className="grid w-full grid-cols-2">
+								<TabsTrigger value="overview">Overview</TabsTrigger>
+								<TabsTrigger value="history">History</TabsTrigger>
+							</TabsList>
+						</div>
+						<div className="px-6 py-5 overflow-y-auto flex-1">
+							<TabsContent value="overview" className="mt-0">
+								{overviewContent}
+							</TabsContent>
+							<TabsContent value="history" className="mt-0">
+								<ExerciseHistoryTab
+									history={historyQuery?.data}
+									isLoading={Boolean(historyQuery?.isLoading)}
+									isError={Boolean(historyQuery?.isError)}
+								/>
+							</TabsContent>
+						</div>
+					</Tabs>
+				) : (
+					<div className="px-6 py-5 overflow-y-auto flex-1">
+						{overviewContent}
+					</div>
+				)}
 				<DialogFooter className="px-6 py-4 bg-muted/30 border-t border-border/50 shrink-0">
 					<Button variant="ghost" onClick={onClose}>
 						Close
