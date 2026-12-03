@@ -122,6 +122,12 @@ export function useUpdateSession(): UseMutationResult<
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.dashboard.all,
 			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.historyAll(),
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.lastPerformanceAll(),
+			});
 		},
 	});
 }
@@ -136,6 +142,12 @@ export function useDeleteSession(): UseMutationResult<
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.historyAll(),
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.lastPerformanceAll(),
+			});
 		},
 	});
 }

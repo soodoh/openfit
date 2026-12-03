@@ -7,8 +7,10 @@ import { createTestQueryWrapper } from "@/test/query-client";
 import {
 	buildExerciseQueryString,
 	useExercise,
+	useExerciseHistory,
 	useExerciseSearch,
 	useExercises,
+	useLastPerformance,
 	useSimilarExercises,
 } from "./use-exercises";
 
@@ -452,5 +454,154 @@ describe("use-exercises queries", () => {
 		expect((result.current.error as Error).message).toBe(
 			"Exercise request failed",
 		);
+	});
+
+	it("fetches exercise history when enabled and skips when disabled or id is missing", async () => {
+		const historyPayload = {
+			exerciseId: "exercise-1",
+			personalBests: {
+				maxWeight: {
+					value: 205,
+					unit: "lbs",
+					date: "2026-04-12T10:00:00.000Z",
+				},
+				bestE1rm: {
+					value: 239.2,
+					unit: "lbs",
+					date: "2026-04-12T10:00:00.000Z",
+				},
+				bestSetVolume: {
+					value: 1025,
+					unit: "lbs",
+					date: "2026-04-12T10:00:00.000Z",
+				},
+				totalSessions: 1,
+			},
+			sessions: [],
+		};
+		const fetchMock = mockJsonSuccess(historyPayload);
+		vi.stubGlobal("fetch", fetchMock);
+		const { queryClient, wrapper } = createTestQueryWrapper();
+
+		const { result: disabledResult } = await renderHook(
+			() => useExerciseHistory("exercise-1", { enabled: false }),
+			{ wrapper },
+		);
+		await vi.waitFor(() => {
+			expect(disabledResult.current.fetchStatus).toBe("idle");
+		});
+		expect(fetchMock).not.toHaveBeenCalled();
+
+		const { result: missingResult } = await renderHook(
+			() => useExerciseHistory(undefined),
+			{ wrapper },
+		);
+		await vi.waitFor(() => {
+			expect(missingResult.current.fetchStatus).toBe("idle");
+		});
+		expect(fetchMock).not.toHaveBeenCalled();
+
+		const { result } = await renderHook(
+			() => useExerciseHistory("exercise-1"),
+			{ wrapper },
+		);
+		await vi.waitFor(() => {
+			expect(result.current.isSuccess).toBe(true);
+		});
+
+		expect(result.current.data).toEqual(historyPayload);
+		const request = getFetchRequest(fetchMock);
+		expect(request.url.pathname).toBe("/api/exercises/exercise-1/history");
+		expect(
+			queryClient.getQueryData(queryKeys.exercises.history("exercise-1")),
+		).toEqual(historyPayload);
+	});
+
+	it("fetches last performance with deduplicated ids and optional excludeSessionId", async () => {
+		const lastPerfPayload = {
+			"exercise-1": {
+				sessionId: "session-0",
+				sessionName: "Push Day",
+				date: "2026-04-12T10:00:00.000Z",
+				sets: [
+					{
+						order: 0,
+						type: "NORMAL",
+						reps: 8,
+						weight: 185,
+						weightUnit: "lbs",
+						repetitionUnit: "Reps",
+					},
+				],
+			},
+		};
+		const fetchMock = mockJsonSuccess(lastPerfPayload);
+		vi.stubGlobal("fetch", fetchMock);
+		const { queryClient, wrapper } = createTestQueryWrapper();
+
+		const { result: emptyResult } = await renderHook(
+			() => useLastPerformance([], "session-1"),
+			{ wrapper },
+		);
+		await vi.waitFor(() => {
+			expect(emptyResult.current.fetchStatus).toBe("idle");
+		});
+		expect(fetchMock).not.toHaveBeenCalled();
+
+		const { result: disabledResult } = await renderHook(
+			() => useLastPerformance(["exercise-1"], "session-1", { enabled: false }),
+			{ wrapper },
+		);
+		await vi.waitFor(() => {
+			expect(disabledResult.current.fetchStatus).toBe("idle");
+		});
+		expect(fetchMock).not.toHaveBeenCalled();
+
+		const { result } = await renderHook(
+			() =>
+				useLastPerformance(
+					["exercise-2", "exercise-1", "exercise-2"],
+					"session-1",
+				),
+			{ wrapper },
+		);
+		await vi.waitFor(() => {
+			expect(result.current.isSuccess).toBe(true);
+		});
+
+		expect(result.current.data).toEqual(lastPerfPayload);
+		const request = getFetchRequest(fetchMock);
+		expect(request.url.pathname).toBe("/api/exercises/last-performance");
+		expect(request.url.searchParams.get("exerciseIds")).toBe(
+			"exercise-1,exercise-2",
+		);
+		expect(request.url.searchParams.get("excludeSessionId")).toBe("session-1");
+		expect(
+			queryClient.getQueryData(
+				queryKeys.exercises.lastPerformance(
+					["exercise-1", "exercise-2"],
+					"session-1",
+				),
+			),
+		).toEqual(lastPerfPayload);
+	});
+
+	it("omits excludeSessionId when requesting last performance without an active session", async () => {
+		const fetchMock = mockJsonSuccess({});
+		vi.stubGlobal("fetch", fetchMock);
+		const { wrapper } = createTestQueryWrapper();
+
+		const { result } = await renderHook(
+			() => useLastPerformance(["exercise-1"]),
+			{ wrapper },
+		);
+
+		await vi.waitFor(() => {
+			expect(result.current.isSuccess).toBe(true);
+		});
+
+		const request = getFetchRequest(fetchMock);
+		expect(request.url.searchParams.get("exerciseIds")).toBe("exercise-1");
+		expect(request.url.searchParams.get("excludeSessionId")).toBeNull();
 	});
 });

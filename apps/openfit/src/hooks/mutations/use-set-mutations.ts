@@ -86,6 +86,12 @@ export function useCreateSet(): UseMutationResult<
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.routineDays.all,
 			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.historyAll(),
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.lastPerformanceAll(),
+			});
 		},
 	});
 }
@@ -101,6 +107,12 @@ export function useUpdateSet(): UseMutationResult<
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.routineDays.all,
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.historyAll(),
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.lastPerformanceAll(),
 			});
 		},
 	});
@@ -118,6 +130,12 @@ export function useDeleteSet(): UseMutationResult<
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.routineDays.all,
 			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.historyAll(),
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.lastPerformanceAll(),
+			});
 		},
 	});
 }
@@ -133,6 +151,12 @@ export function useReorderSets(): UseMutationResult<
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.routineDays.all,
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.historyAll(),
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.lastPerformanceAll(),
 			});
 		},
 	});

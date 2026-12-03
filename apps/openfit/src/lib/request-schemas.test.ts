@@ -17,6 +17,7 @@ import {
 	createUserExerciseSchema,
 	exerciseSearchQuerySchema,
 	exercisesListQuerySchema,
+	lastPerformanceQuerySchema,
 	reorderSetGroupsSchema,
 	reorderSetsSchema,
 	replaceExerciseSchema,
@@ -805,6 +806,49 @@ describe("todayWorkoutsQuerySchema and saveSessionAsRoutineSchema", () => {
 		});
 		expect(
 			saveSessionAsRoutineSchema.safeParse({ routineName: 42 }).success,
+		).toBe(false);
+	});
+});
+
+describe("lastPerformanceQuerySchema", () => {
+	it("parses comma-separated exerciseIds, deduplicates, and trims", () => {
+		expect(
+			lastPerformanceQuerySchema.parse({
+				exerciseIds: " ex-1, ex-2 , ex-1 , ",
+				excludeSessionId: " sess-1 ",
+			}),
+		).toEqual({
+			exerciseIds: ["ex-1", "ex-2"],
+			excludeSessionId: "sess-1",
+		});
+	});
+
+	it("accepts array inputs and missing/empty parameters", () => {
+		expect(lastPerformanceQuerySchema.parse({})).toEqual({
+			exerciseIds: [],
+			excludeSessionId: undefined,
+		});
+		expect(
+			lastPerformanceQuerySchema.parse({
+				exerciseIds: ["ex-1,ex-2", "ex-2", "ex-3"],
+				excludeSessionId: "   ",
+			}),
+		).toEqual({
+			exerciseIds: ["ex-1", "ex-2", "ex-3"],
+			excludeSessionId: undefined,
+		});
+	});
+
+	it("rejects more than 50 unique exerciseIds and non-string entries", () => {
+		const tooMany = Array.from(
+			{ length: 51 },
+			(_, index) => `ex-${index}`,
+		).join(",");
+		expect(
+			lastPerformanceQuerySchema.safeParse({ exerciseIds: tooMany }).success,
+		).toBe(false);
+		expect(
+			lastPerformanceQuerySchema.safeParse({ exerciseIds: [123] }).success,
 		).toBe(false);
 	});
 });

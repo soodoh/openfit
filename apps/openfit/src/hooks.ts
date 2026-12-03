@@ -72,8 +72,10 @@ import {
 } from "./hooks/queries/use-dashboard";
 import {
 	useExercise,
+	useExerciseHistory,
 	useExerciseSearch,
 	useExercises,
+	useLastPerformance,
 	useSimilarExercises,
 } from "./hooks/queries/use-exercises";
 import { useGym, useGyms } from "./hooks/queries/use-gyms";
@@ -144,11 +146,13 @@ export {
 	useDeleteSetGroup,
 	useEquipment,
 	useExercise,
+	useExerciseHistory,
 	useExerciseSearch,
 	useExercises,
 	useGym,
 	useGyms,
 	useInView,
+	useLastPerformance,
 	useMuscleGroups,
 	useRecentSessions,
 	useReorderSetGroups,

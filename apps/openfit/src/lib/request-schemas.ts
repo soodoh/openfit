@@ -114,6 +114,19 @@ const optionalStringArrayQueryParam = preprocess((value) => {
 	}
 	return Array.isArray(value) ? value : [value];
 }, nonEmptyString.array().optional());
+const commaSeparatedIdListQueryParam = preprocess((value) => {
+	if (value === undefined) {
+		return [];
+	}
+	const rawValues = Array.isArray(value) ? value : [value];
+	const ids = rawValues
+		.flatMap((entry) =>
+			typeof entry === "string" ? entry.split(",") : [entry],
+		)
+		.map((entry) => (typeof entry === "string" ? entry.trim() : entry))
+		.filter((entry) => entry !== "");
+	return Array.from(new Set(ids));
+}, nonEmptyString.array().max(50));
 const optionalExerciseLevelQueryParam = preprocess((value) => {
 	const normalized = normalizeParamString(value);
 	return normalized === "" ? undefined : normalized;
@@ -244,6 +257,11 @@ export const similarExercisesQuerySchema = object({
 		min: 1,
 		max: 50,
 	}),
+});
+
+export const lastPerformanceQuerySchema = object({
+	exerciseIds: commaSeparatedIdListQueryParam,
+	excludeSessionId: optionalNonEmptyStringQueryParam,
 });
 
 export const routineDaysListQuerySchema = object({

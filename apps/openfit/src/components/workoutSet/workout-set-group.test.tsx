@@ -135,8 +135,19 @@ vi.mock("@/components/exercises/replace-exercise-modal", () => ({
 }));
 
 vi.mock("./workout-set-row", () => ({
-	WorkoutSetRow: ({ setNum, set }: { setNum: number; set: { id: string } }) => (
-		<div>{`set-row-${set.id}-${setNum}`}</div>
+	WorkoutSetRow: ({
+		setNum,
+		set,
+		previousSet,
+	}: {
+		setNum: number;
+		set: { id: string };
+		previousSet?: { weight: number; reps: number };
+	}) => (
+		<div>
+			{`set-row-${set.id}-${setNum}`}
+			{previousSet ? `-prev-${previousSet.weight}x${previousSet.reps}` : ""}
+		</div>
 	),
 }));
 
@@ -504,5 +515,134 @@ describe("WorkoutSetGroup", () => {
 				}),
 			]);
 		});
+	});
+
+	it("renders the last performance banner and passes indexed previousSet in CurrentSession", async () => {
+		const setGroup = buildSetGroup({
+			exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
+			completed: false,
+			setIds: ["set-1", "set-2"],
+		});
+
+		const screen = await render(
+			<WorkoutSetGroup
+				view={ListView.CurrentSession}
+				setGroup={setGroup}
+				isReorderActive={false}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+				lastPerformance={{
+					sessionId: "prev-session",
+					sessionName: "Back Day",
+					date: "2026-04-12T12:00:00.000Z",
+					sets: [
+						{
+							order: 0,
+							type: "NORMAL",
+							reps: 8,
+							weight: 185,
+							weightUnit: "lbs",
+							repetitionUnit: "Reps",
+						},
+					],
+				}}
+			/>,
+		);
+
+		await expect
+			.element(screen.getByText(/Last performed Apr 12 · 1 set$/))
+			.toBeInTheDocument();
+		await expect
+			.element(screen.getByText("set-row-set-1-1-prev-185x8"))
+			.toBeInTheDocument();
+		await expect
+			.element(screen.getByText("set-row-set-2-2"))
+			.toBeInTheDocument();
+	});
+
+	it("shows plural set count in last performance banner in CurrentSession", async () => {
+		const setGroup = buildSetGroup({
+			exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
+			completed: false,
+			setIds: ["set-1", "set-2"],
+		});
+		const lastPerformance = {
+			sessionId: "prev-session",
+			sessionName: "Back Day",
+			date: "2026-04-12T12:00:00.000Z",
+			sets: [
+				{
+					order: 0,
+					type: "NORMAL",
+					reps: 8,
+					weight: 185,
+					weightUnit: "lbs",
+					repetitionUnit: "Reps",
+				},
+				{
+					order: 1,
+					type: "NORMAL",
+					reps: 6,
+					weight: 195,
+					weightUnit: "lbs",
+					repetitionUnit: "Reps",
+				},
+			],
+		};
+
+		const currentScreen = await render(
+			<WorkoutSetGroup
+				view={ListView.CurrentSession}
+				setGroup={setGroup}
+				isReorderActive={false}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+				lastPerformance={lastPerformance}
+			/>,
+		);
+		await expect
+			.element(currentScreen.getByText(/Last performed Apr 12 · 2 sets/))
+			.toBeInTheDocument();
+	});
+
+	it("hides last performance banner and previousSet in EditTemplate", async () => {
+		const setGroup = buildSetGroup({
+			exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
+			completed: false,
+			setIds: ["set-1", "set-2"],
+		});
+		const lastPerformance = {
+			sessionId: "prev-session",
+			sessionName: "Back Day",
+			date: "2026-04-12T12:00:00.000Z",
+			sets: [
+				{
+					order: 0,
+					type: "NORMAL",
+					reps: 8,
+					weight: 185,
+					weightUnit: "lbs",
+					repetitionUnit: "Reps",
+				},
+			],
+		};
+
+		const templateScreen = await render(
+			<WorkoutSetGroup
+				view={ListView.EditTemplate}
+				setGroup={setGroup}
+				isReorderActive={false}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+				lastPerformance={lastPerformance}
+			/>,
+		);
+		await userEvent.click(templateScreen.getByText("Barbell Row"));
+		await expect
+			.element(templateScreen.getByText(/Last performed/))
+			.not.toBeInTheDocument();
+		await expect
+			.element(templateScreen.getByText("set-row-set-1-1"))
+			.toBeInTheDocument();
 	});
 });

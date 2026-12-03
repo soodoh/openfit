@@ -369,3 +369,60 @@ export type UserProfileResult = UserProfileBaseResult & {
 	defaultWeightUnit: LookupResult | null;
 	defaultGym: GymResult | null;
 };
+
+export type ExercisePersonalBestRecord = {
+	value: number;
+	unit: string;
+	date: string;
+};
+
+export type ExercisePersonalBests = {
+	maxWeight: ExercisePersonalBestRecord | null;
+	bestE1rm: ExercisePersonalBestRecord | null;
+	bestSetVolume: ExercisePersonalBestRecord | null;
+	totalSessions: number;
+};
+
+export type ExerciseHistorySetDto = {
+	id: string;
+	type: string;
+	reps: number;
+	weight: number;
+	weightUnit: string;
+	repetitionUnit: string;
+	completed: boolean;
+};
+
+export type ExerciseHistorySessionDto = {
+	sessionId: string;
+	sessionName: string;
+	date: string;
+	sets: ExerciseHistorySetDto[];
+	bestWeight: number;
+	bestE1rm: number;
+	totalVolume: number;
+};
+
+export type ExerciseHistoryResponse = {
+	exerciseId: string;
+	personalBests: ExercisePersonalBests;
+	sessions: ExerciseHistorySessionDto[];
+};
+
+export type LastPerformanceSetDto = {
+	order: number;
+	type: string;
+	reps: number;
+	weight: number;
+	weightUnit: string;
+	repetitionUnit: string;
+};
+
+export type ExerciseLastPerformance = {
+	sessionId: string;
+	sessionName: string;
+	date: string;
+	sets: LastPerformanceSetDto[];
+};
+
+export type LastPerformanceResponse = Record<string, ExerciseLastPerformance>;

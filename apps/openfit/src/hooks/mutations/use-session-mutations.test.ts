@@ -134,6 +134,8 @@ describe("use-session-mutations", () => {
 				{ queryKey: queryKeys.sessions.current() },
 				{ queryKey: queryKeys.sessions.lists() },
 				{ queryKey: queryKeys.dashboard.all },
+				{ queryKey: queryKeys.exercises.historyAll() },
+				{ queryKey: queryKeys.exercises.lastPerformanceAll() },
 			],
 		);
 	});
@@ -166,6 +168,8 @@ describe("use-session-mutations", () => {
 			[
 				{ queryKey: queryKeys.sessions.all },
 				{ queryKey: queryKeys.dashboard.all },
+				{ queryKey: queryKeys.exercises.historyAll() },
+				{ queryKey: queryKeys.exercises.lastPerformanceAll() },
 			],
 		);
 	});

@@ -32,6 +32,28 @@ describe("queryKeys", () => {
 			"similar",
 			similarParams,
 		]);
+		expect(queryKeys.exercises.history("exercise_1")).toEqual([
+			"exercises",
+			"history",
+			"exercise_1",
+		]);
+		expect(
+			queryKeys.exercises.lastPerformance(
+				["exercise_2", "exercise_1", "exercise_2"],
+				"session_1",
+			),
+		).toEqual([
+			"exercises",
+			"lastPerformance",
+			["exercise_1", "exercise_2"],
+			"session_1",
+		]);
+		expect(queryKeys.exercises.lastPerformance(["exercise_1"])).toEqual([
+			"exercises",
+			"lastPerformance",
+			["exercise_1"],
+			null,
+		]);
 	});
 
 	it("builds routine, session, gym, lookup, dashboard, auth, and admin keys", () => {

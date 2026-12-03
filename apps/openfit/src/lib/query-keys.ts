@@ -13,6 +13,16 @@ export const queryKeys = {
 			[...queryKeys.exercises.all, "search", term, filters] as const,
 		similar: (params: Record<string, unknown>) =>
 			[...queryKeys.exercises.all, "similar", params] as const,
+		historyAll: () => [...queryKeys.exercises.all, "history"] as const,
+		history: (id: string) => [...queryKeys.exercises.historyAll(), id] as const,
+		lastPerformanceAll: () =>
+			[...queryKeys.exercises.all, "lastPerformance"] as const,
+		lastPerformance: (exerciseIds: string[], excludeSessionId?: string) =>
+			[
+				...queryKeys.exercises.lastPerformanceAll(),
+				Array.from(new Set(exerciseIds)).sort(),
+				excludeSessionId ?? null,
+			] as const,
 	},
 	// Routines
 	routines: {

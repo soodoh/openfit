@@ -28,7 +28,11 @@ import { AddExerciseRow } from "@/components/routines/add-exercise-row";
 import { RestTimer } from "@/components/sessions/rest-timer";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { useCountdownTimer, useReorderSetGroups } from "@/hooks";
+import {
+	useCountdownTimer,
+	useLastPerformance,
+	useReorderSetGroups,
+} from "@/hooks";
 import { triggerRestTimerAlerts } from "@/lib/rest-timer-alerts";
 import {
 	loadRestTimerState,
@@ -182,6 +186,24 @@ export const WorkoutList = ({
 		() => optimisticSetGroups.map((sg) => sg.id),
 		[optimisticSetGroups],
 	);
+	const exerciseIds = useMemo(() => {
+		if (view !== ListView.CurrentSession) {
+			return [];
+		}
+		const ids = new Set<string>();
+		for (const setGroup of optimisticSetGroups) {
+			for (const set of setGroup.sets) {
+				if (set.exerciseId) {
+					ids.add(set.exerciseId);
+				}
+			}
+		}
+		return Array.from(ids);
+	}, [optimisticSetGroups, view]);
+	const lastPerformanceQuery = useLastPerformance(exerciseIds, sessionOrDayId, {
+		enabled: view === ListView.CurrentSession && exerciseIds.length > 0,
+	});
+	const lastPerformanceByExercise = lastPerformanceQuery?.data;
 	const mouseSensor = useSensor(MouseSensor);
 	const touchSensor = useSensor(TouchSensor);
 	const keyboardSensor = useSensor(KeyboardSensor);
@@ -281,6 +303,11 @@ export const WorkoutList = ({
 								strategy={verticalListSortingStrategy}
 							>
 								{optimisticSetGroups.map((setGroup) => {
+									const groupExerciseId = setGroup.sets[0]?.exerciseId;
+									const lastPerformance =
+										view === ListView.CurrentSession && groupExerciseId
+											? lastPerformanceByExercise?.[groupExerciseId]
+											: undefined;
 									return (
 										<WorkoutSetGroup
 											view={view}
@@ -289,6 +316,7 @@ export const WorkoutList = ({
 											setGroup={setGroup}
 											units={units}
 											startRestTimer={startRestTimer}
+											lastPerformance={lastPerformance}
 										/>
 									);
 								})}
