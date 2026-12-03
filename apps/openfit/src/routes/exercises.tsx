@@ -9,6 +9,7 @@ import {
 	useState,
 } from "react";
 import { ExerciseCard } from "@/components/exercises/exercise-card";
+import { useAuth } from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -22,10 +23,15 @@ import {
 	useCategories,
 	useEquipment,
 	useExercises,
+	useGym,
+	useGyms,
 	useInView,
 	useMuscleGroups,
+	useUserProfile,
 } from "@/hooks";
 import type { ExerciseWithImageUrl } from "@/lib/types";
+
+const ALL_GYMS_VALUE = "all";
 
 const LEVEL_OPTIONS = [
 	{ value: "beginner", label: "Beginner" },
@@ -40,6 +46,9 @@ function isLevel(value: string): value is Level {
 }
 
 type FiltersProps = {
+	gymId: string | undefined;
+	defaultGymId: string | null | undefined;
+	gymOptions: Array<{ id: string; name: string }>;
 	equipmentId: string | undefined;
 	level: Level | undefined;
 	categoryId: string | undefined;
@@ -48,6 +57,7 @@ type FiltersProps = {
 	categoryOptions: Array<{ id: string; name: string }>;
 	muscleOptions: Array<{ id: string; name: string }>;
 	hasFilters: boolean;
+	onGymChange: (value: string | undefined) => void;
 	onEquipmentChange: (value: string | undefined) => void;
 	onLevelChange: (value: Level | undefined) => void;
 	onCategoryChange: (value: string | undefined) => void;
@@ -113,6 +123,9 @@ function NoResults({
 }
 
 function ExercisesFilters({
+	gymId,
+	defaultGymId,
+	gymOptions,
 	equipmentId,
 	level,
 	categoryId,
@@ -121,6 +134,7 @@ function ExercisesFilters({
 	categoryOptions,
 	muscleOptions,
 	hasFilters,
+	onGymChange,
 	onEquipmentChange,
 	onLevelChange,
 	onCategoryChange,
@@ -129,6 +143,29 @@ function ExercisesFilters({
 }: FiltersProps): JSX.Element {
 	return (
 		<div className="mt-4 flex flex-wrap items-center gap-3">
+			{gymOptions.length > 0 && (
+				<Select
+					value={gymId ?? ""}
+					onValueChange={(value) =>
+						onGymChange(
+							value === "" || value === ALL_GYMS_VALUE ? undefined : value,
+						)
+					}
+				>
+					<SelectTrigger className="w-[180px]">
+						<SelectValue placeholder="Gym" />
+					</SelectTrigger>
+					<SelectContent>
+						<SelectItem value={ALL_GYMS_VALUE}>All Equipment</SelectItem>
+						{gymOptions.map((gym) => (
+							<SelectItem key={gym.id} value={gym.id}>
+								{gym.id === defaultGymId ? `${gym.name} (Default)` : gym.name}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+			)}
+
 			<Select
 				value={equipmentId ?? ""}
 				onValueChange={(value) =>
@@ -306,7 +343,11 @@ function ExercisesBody({
 }
 
 function ExercisesContent(): JSX.Element {
+	const { isAuthenticated } = useAuth();
 	const [searchQuery, setSearchQuery] = useState("");
+	const [selectedGymId, setSelectedGymId] = useState<string | undefined>(
+		undefined,
+	);
 	const [equipmentId, setEquipmentId] = useState<string | undefined>(undefined);
 	const [level, setLevel] = useState<Level | undefined>(undefined);
 	const [categoryId, setCategoryId] = useState<string | undefined>(undefined);
@@ -314,22 +355,30 @@ function ExercisesContent(): JSX.Element {
 		undefined,
 	);
 
+	const { data: userGyms = [] } = useGyms({ enabled: isAuthenticated });
+	const { data: profile } = useUserProfile({ enabled: isAuthenticated });
+	const { data: selectedGym } = useGym(
+		isAuthenticated ? selectedGymId : undefined,
+	);
 	const { data: equipmentOptions = [] } = useEquipment();
 	const { data: categoryOptions = [] } = useCategories();
 	const { data: muscleOptions = [] } = useMuscleGroups();
 
 	const hasFilters =
+		selectedGymId !== undefined ||
 		equipmentId !== undefined ||
 		level !== undefined ||
 		categoryId !== undefined ||
 		primaryMuscleId !== undefined;
 	const trimmedSearch = searchQuery.trim();
 	const isSearching = trimmedSearch.length > 0;
+	const equipmentIds = selectedGymId ? selectedGym?.equipmentIds : undefined;
 
 	const filterArgs = useMemo(
 		() => ({
 			search: isSearching ? trimmedSearch : undefined,
 			equipmentId,
+			equipmentIds,
 			level,
 			categoryId,
 			primaryMuscleId,
@@ -337,6 +386,7 @@ function ExercisesContent(): JSX.Element {
 		[
 			categoryId,
 			equipmentId,
+			equipmentIds,
 			isSearching,
 			level,
 			primaryMuscleId,
@@ -362,6 +412,7 @@ function ExercisesContent(): JSX.Element {
 	const { ref: sentinelRef, inView } = useInView();
 
 	const clearFilters = () => {
+		setSelectedGymId(undefined);
 		setEquipmentId(undefined);
 		setLevel(undefined);
 		setCategoryId(undefined);
@@ -401,6 +452,9 @@ function ExercisesContent(): JSX.Element {
 					</div>
 
 					<ExercisesFilters
+						gymId={selectedGymId}
+						defaultGymId={profile?.defaultGymId}
+						gymOptions={userGyms}
 						equipmentId={equipmentId}
 						level={level}
 						categoryId={categoryId}
@@ -409,6 +463,7 @@ function ExercisesContent(): JSX.Element {
 						categoryOptions={categoryOptions}
 						muscleOptions={muscleOptions}
 						hasFilters={hasFilters}
+						onGymChange={setSelectedGymId}
 						onEquipmentChange={setEquipmentId}
 						onLevelChange={setLevel}
 						onCategoryChange={setCategoryId}

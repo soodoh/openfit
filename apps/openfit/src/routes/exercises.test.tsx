@@ -5,11 +5,15 @@ import { render } from "vitest-browser-react";
 import ExercisesRoute from "./exercises";
 
 const mockFetchNextPage = vi.fn();
+const mockUseAuth = vi.fn();
 const mockUseCategories = vi.fn();
 const mockUseEquipment = vi.fn();
 const mockUseExercises = vi.fn();
+const mockUseGym = vi.fn();
+const mockUseGyms = vi.fn();
 const mockUseInView = vi.fn();
 const mockUseMuscleGroups = vi.fn();
+const mockUseUserProfile = vi.fn();
 
 const SelectValueContext = createContext<(value: string) => void>(() => {});
 
@@ -87,17 +91,28 @@ vi.mock("@/components/ui/select", () => ({
 	),
 }));
 
+vi.mock("@/components/providers/auth-provider", () => ({
+	useAuth: () => mockUseAuth(),
+}));
+
 vi.mock("@/hooks", () => ({
 	useCategories: () => mockUseCategories(),
 	useEquipment: () => mockUseEquipment(),
 	useExercises: (...args: unknown[]) => mockUseExercises(...args),
+	useGym: (...args: unknown[]) => mockUseGym(...args),
+	useGyms: (...args: unknown[]) => mockUseGyms(...args),
 	useInView: () => mockUseInView(),
 	useMuscleGroups: () => mockUseMuscleGroups(),
+	useUserProfile: (...args: unknown[]) => mockUseUserProfile(...args),
 }));
 
 describe("exercises route", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: false });
+		mockUseGyms.mockReturnValue({ data: [] });
+		mockUseGym.mockReturnValue({ data: undefined });
+		mockUseUserProfile.mockReturnValue({ data: undefined });
 		mockUseCategories.mockReturnValue({
 			data: [{ id: "category-1", name: "Back" }],
 		});
@@ -227,6 +242,7 @@ describe("exercises route", () => {
 			expect(mockUseExercises).toHaveBeenLastCalledWith({
 				search: "press",
 				equipmentId: "equipment-1",
+				equipmentIds: undefined,
 				level: "beginner",
 				categoryId: "category-1",
 				primaryMuscleId: "muscle-1",
@@ -273,9 +289,116 @@ describe("exercises route", () => {
 			expect(mockUseExercises).toHaveBeenLastCalledWith(
 				expect.objectContaining({
 					equipmentId: undefined,
+					equipmentIds: undefined,
 					level: undefined,
 					categoryId: undefined,
 					primaryMuscleId: undefined,
+				}),
+			);
+		});
+	});
+
+	it("hides the gym filter when unauthenticated or when the user has no gyms", async () => {
+		const screen = await render(<ExercisesRoute.options.component />);
+
+		expect(mockUseGyms).toHaveBeenCalledWith({ enabled: false });
+		expect(mockUseUserProfile).toHaveBeenCalledWith({ enabled: false });
+		expect(mockUseGym).toHaveBeenCalledWith(undefined);
+		await expect.element(screen.getByText("Gym")).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole("button", { name: "All Equipment" }))
+			.not.toBeInTheDocument();
+	});
+
+	it("renders the My Gym filter for authenticated users with gyms and forwards equipmentIds", async () => {
+		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
+		mockUseGyms.mockReturnValue({
+			data: [
+				{ id: "gym-1", name: "Home Gym" },
+				{ id: "gym-2", name: "Commercial Gym" },
+			],
+		});
+		mockUseUserProfile.mockReturnValue({
+			data: { id: "profile-1", defaultGymId: "gym-1" },
+		});
+		mockUseGym.mockImplementation((gymId: string | undefined) => {
+			if (gymId === "gym-1") {
+				return {
+					data: {
+						id: "gym-1",
+						name: "Home Gym",
+						equipmentIds: ["equipment-1", "equipment-2"],
+					},
+				};
+			}
+			if (gymId === "gym-2") {
+				return {
+					data: {
+						id: "gym-2",
+						name: "Commercial Gym",
+						equipmentIds: ["equipment-3"],
+					},
+				};
+			}
+			return { data: undefined };
+		});
+
+		const screen = await render(<ExercisesRoute.options.component />);
+
+		expect(mockUseGyms).toHaveBeenCalledWith({ enabled: true });
+		expect(mockUseUserProfile).toHaveBeenCalledWith({ enabled: true });
+		await expect.element(screen.getByText("Gym")).toBeInTheDocument();
+		await expect
+			.element(screen.getByRole("button", { name: "Home Gym (Default)" }))
+			.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole("button", { name: "Commercial Gym" }))
+			.toBeInTheDocument();
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Home Gym (Default)" }),
+		);
+
+		await vi.waitFor(() => {
+			expect(mockUseGym).toHaveBeenLastCalledWith("gym-1");
+			expect(mockUseExercises).toHaveBeenLastCalledWith(
+				expect.objectContaining({
+					equipmentIds: ["equipment-1", "equipment-2"],
+				}),
+			);
+		});
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "All Equipment" }),
+		);
+
+		await vi.waitFor(() => {
+			expect(mockUseGym).toHaveBeenLastCalledWith(undefined);
+			expect(mockUseExercises).toHaveBeenLastCalledWith(
+				expect.objectContaining({
+					equipmentIds: undefined,
+				}),
+			);
+		});
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Commercial Gym" }),
+		);
+		await vi.waitFor(() => {
+			expect(mockUseExercises).toHaveBeenLastCalledWith(
+				expect.objectContaining({
+					equipmentIds: ["equipment-3"],
+				}),
+			);
+		});
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Clear filters" }).nth(0),
+		);
+		await vi.waitFor(() => {
+			expect(mockUseExercises).toHaveBeenLastCalledWith(
+				expect.objectContaining({
+					equipmentIds: undefined,
 				}),
 			);
 		});

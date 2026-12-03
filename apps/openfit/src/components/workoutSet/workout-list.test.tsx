@@ -7,6 +7,7 @@ import {
 	loadRestTimerState,
 	saveRestTimerState,
 } from "@/lib/rest-timer-storage";
+import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { SetGroupWithRelations, Units } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
 import { type RestTimerSnapshot, WorkoutList } from "./workout-list";
@@ -202,6 +203,7 @@ const buildSetGroup = (id: string): SetGroupWithRelations =>
 describe("WorkoutList", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		toast.clear();
 		mockReorderSetGroups.mockResolvedValue({});
 		mockTimerRestart.mockClear();
 		mockTriggerRestTimerAlerts.mockClear();
@@ -378,5 +380,32 @@ describe("WorkoutList", () => {
 		expect(savedAfterStart?.totalSeconds).toBe(75);
 		expect(savedAfterStart?.endTimeMs).toBeGreaterThan(Date.now());
 		expect(savedAfterStart?.muted).toBe(true);
+	});
+
+	it("surfaces an error toast when reordering exercise groups fails", async () => {
+		mockReorderSetGroups.mockRejectedValueOnce(new Error("Reorder failed"));
+
+		const screen = await render(
+			<WorkoutList
+				view={ListView.EditTemplate}
+				setGroups={[buildSetGroup("group-1"), buildSetGroup("group-2")]}
+				units={mockUnits}
+				sessionOrDayId="day-1"
+			/>,
+		);
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Trigger reorder" }),
+		);
+
+		await vi.waitFor(() => {
+			expect(getToastsSnapshot()).toEqual([
+				expect.objectContaining({
+					title: "Failed to reorder exercises",
+					description: "Reorder failed",
+					variant: "destructive",
+				}),
+			]);
+		});
 	});
 });

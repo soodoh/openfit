@@ -65,14 +65,15 @@ export function useSessionsByDateRange(
 	});
 }
 // Hook for current active session
-export function useCurrentSession(): UseQueryResult<
-	WorkoutSessionWithData | undefined
-> {
+export function useCurrentSession(options?: {
+	enabled?: boolean;
+}): UseQueryResult<WorkoutSessionWithData | undefined> {
 	return useQuery({
 		queryKey: queryKeys.sessions.current(),
 		queryFn: fetchCurrentSession,
 		select: (session) => session ?? undefined,
 		refetchInterval: 30_000, // Refetch every 30 seconds to keep session fresh
+		enabled: options?.enabled ?? true,
 	});
 }
 // Hook for single session

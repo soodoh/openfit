@@ -251,4 +251,22 @@ describe("use-sessions queries", () => {
 		);
 		expect(getFetchRequest(fetchMock).pathname).toBe("/api/sessions/current");
 	});
+
+	it("does not fetch the current session when disabled", async () => {
+		const fetchMock = mockJsonSuccess(session);
+		vi.stubGlobal("fetch", fetchMock);
+		const { wrapper } = createTestQueryWrapper();
+
+		const { result } = await renderHook(
+			() => useCurrentSession({ enabled: false }),
+			{ wrapper },
+		);
+
+		await vi.waitFor(() => {
+			expect(result.current.fetchStatus).toBe("idle");
+		});
+
+		expect(result.current.data).toBeUndefined();
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
 });

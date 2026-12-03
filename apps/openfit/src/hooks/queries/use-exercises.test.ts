@@ -176,15 +176,22 @@ describe("use-exercises queries", () => {
 		).toBeDefined();
 	});
 
-	it("builds exercise query strings with a cursor and singular equipment filter", async () => {
+	it("builds exercise query strings with a cursor, singular equipment filter, and gym equipmentIds", async () => {
 		const queryString = buildExerciseQueryString(
-			{ equipmentId: "equipment-1" },
+			{
+				equipmentId: "equipment-1",
+				equipmentIds: ["equipment-2", "equipment-3"],
+			},
 			"cursor-2",
 			20,
 		);
 		const params = new URLSearchParams(queryString);
 
 		expect(params.get("equipmentId")).toBe("equipment-1");
+		expect(params.getAll("equipmentIds")).toEqual([
+			"equipment-2",
+			"equipment-3",
+		]);
 		expect(params.get("cursor")).toBe("cursor-2");
 		expect(params.get("limit")).toBe("20");
 	});

@@ -10,8 +10,12 @@ vi.mock("@/components/providers/theme-sync", () => ({
 	ThemeSync: () => <div data-testid="theme-sync-shell" />,
 }));
 
+vi.mock("@/components/ui/toaster", () => ({
+	Toaster: () => <div data-testid="toaster-shell" />,
+}));
+
 describe("AppWrapper", () => {
-	it("renders the header, theme sync, and child content in the app shell", async () => {
+	it("renders the header, theme sync, toaster, and child content in the app shell", async () => {
 		const screen = await render(
 			<AppWrapper>
 				<main data-testid="app-child">app content</main>
@@ -23,6 +27,9 @@ describe("AppWrapper", () => {
 			.toBeInTheDocument();
 		await expect
 			.element(screen.getByTestId("header-shell"))
+			.toBeInTheDocument();
+		await expect
+			.element(screen.getByTestId("toaster-shell"))
 			.toBeInTheDocument();
 		await expect
 			.element(screen.getByTestId("app-child"))
