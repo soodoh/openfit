@@ -269,4 +269,28 @@ describe("use-sessions queries", () => {
 		expect(result.current.data).toBeUndefined();
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
+
+	it("does not fetch sessions or date-range sessions when disabled", async () => {
+		const fetchMock = mockJsonSuccess([session]);
+		vi.stubGlobal("fetch", fetchMock);
+		const { wrapper } = createTestQueryWrapper();
+
+		const { result: listResult } = await renderHook(
+			() => useSessions({ enabled: false }),
+			{ wrapper },
+		);
+		const { result: rangeResult } = await renderHook(
+			() => useSessionsByDateRange(100, 200, { enabled: false }),
+			{ wrapper },
+		);
+
+		await vi.waitFor(() => {
+			expect(listResult.current.fetchStatus).toBe("idle");
+			expect(rangeResult.current.fetchStatus).toBe("idle");
+		});
+
+		expect(listResult.current.data).toBeUndefined();
+		expect(rangeResult.current.data).toBeUndefined();
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
 });

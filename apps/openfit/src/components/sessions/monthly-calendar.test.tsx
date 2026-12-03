@@ -111,7 +111,7 @@ describe("MonthlyCalendar", () => {
 		});
 	});
 
-	it("renders sessions, highlights the current session, and opens real session details via +N more", async () => {
+	it("renders sessions, highlights the current session, and opens the day overflow popover to select any session", async () => {
 		const sessions: WorkoutSessionSummary[] = [
 			{
 				id: "session-0",
@@ -126,17 +126,17 @@ describe("MonthlyCalendar", () => {
 			buildSession("session-3", "Hidden Session", "2026-04-10T10:00:00.000Z"),
 			buildSession("session-4", "Upper B", "2026-04-10T11:00:00.000Z"),
 		];
-		mockSessionData["session-3"] = {
-			id: "session-3",
+		mockSessionData["session-4"] = {
+			id: "session-4",
 			userId: "user-1",
-			name: "Hidden Session",
+			name: "Upper B",
 			notes: "",
 			impression: null,
-			startTime: new Date("2026-04-10T10:00:00.000Z"),
+			startTime: new Date("2026-04-10T11:00:00.000Z"),
 			endTime: null,
 			templateId: null,
-			createdAt: new Date("2026-04-10T10:00:00.000Z"),
-			updatedAt: new Date("2026-04-10T10:00:00.000Z"),
+			createdAt: new Date("2026-04-10T11:00:00.000Z"),
+			updatedAt: new Date("2026-04-10T11:00:00.000Z"),
 			setGroups: [],
 		};
 
@@ -161,11 +161,55 @@ describe("MonthlyCalendar", () => {
 		await userEvent.click(screen.getByRole("button", { name: "+2 more" }));
 
 		await expect
-			.element(screen.getByRole("heading", { name: "Hidden Session" }))
+			.element(screen.getByText("April 10, 2026 — 5 sessions"))
+			.toBeVisible();
+		await expect.element(screen.getByText("Hidden Session")).toBeVisible();
+		await expect.element(screen.getByText("Upper B")).toBeVisible();
+
+		await userEvent.click(screen.getByRole("button", { name: "Upper B" }));
+
+		await expect
+			.element(screen.getByText("April 10, 2026 — 5 sessions"))
+			.not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole("heading", { name: "Upper B" }))
 			.toBeInTheDocument();
 		await expect
 			.element(screen.getByRole("button", { name: "Delete Session" }))
 			.toBeVisible();
+	});
+
+	it("opens create-session modal from the day overflow popover add button", async () => {
+		const sessions: WorkoutSessionSummary[] = [
+			buildSession("session-1", "Push A", "2026-04-10T08:00:00.000Z"),
+			buildSession("session-2", "Pull A", "2026-04-10T09:00:00.000Z"),
+			buildSession("session-3", "Legs A", "2026-04-10T10:00:00.000Z"),
+			buildSession("session-4", "Core A", "2026-04-10T11:00:00.000Z"),
+		];
+
+		const screen = await render(
+			<MonthlyCalendar
+				currentMonth={dayjs("2026-04-01")}
+				sessions={sessions}
+				units={mockUnits}
+				onMonthChange={vi.fn()}
+			/>,
+		);
+
+		await userEvent.click(screen.getByRole("button", { name: "+1 more" }));
+		await userEvent.click(
+			screen.getByRole("button", { name: "Add session on April 10, 2026" }),
+		);
+
+		await expect
+			.element(screen.getByText("April 10, 2026 — 4 sessions"))
+			.not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole("heading", { name: "New Session" }))
+			.toBeVisible();
+		await expect
+			.element(screen.getByText("Start Time value: 2026-4-10 9"))
+			.toBeInTheDocument();
 	});
 
 	it("calls month navigation callbacks for previous, next, and today", async () => {

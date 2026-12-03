@@ -9,6 +9,11 @@ import {
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@/components/ui/popover";
 import type { Units, WorkoutSessionSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { EditSessionModal } from "./edit-session-modal";
@@ -96,6 +101,7 @@ const CalendarDay = ({
 	isLastRow: boolean;
 }) => {
 	const { date, isCurrentMonth, isToday, sessions } = dayData;
+	const [overflowOpen, setOverflowOpen] = useState(false);
 	return (
 		<div
 			className={cn(
@@ -145,13 +151,53 @@ const CalendarDay = ({
 					/>
 				))}
 				{sessions.length > 3 && (
-					<button
-						type="button"
-						onClick={() => onSessionClick(sessions[3].id)}
-						className="text-xs text-muted-foreground hover:text-foreground transition-colors w-full text-left px-1"
-					>
-						+{sessions.length - 3} more
-					</button>
+					<Popover open={overflowOpen} onOpenChange={setOverflowOpen}>
+						<PopoverTrigger asChild>
+							<button
+								type="button"
+								className="text-xs text-muted-foreground hover:text-foreground transition-colors w-full text-left px-1"
+							>
+								+{sessions.length - 3} more
+							</button>
+						</PopoverTrigger>
+						<PopoverContent
+							className="w-72 max-w-[calc(100vw-2rem)] p-3"
+							align="start"
+						>
+							<div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b">
+								<p className="text-sm font-semibold">
+									{date.format("MMMM D, YYYY")} — {sessions.length} sessions
+								</p>
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									onClick={() => {
+										setOverflowOpen(false);
+										onCreateClick();
+									}}
+									aria-label={`Add session on ${date.format("MMMM D, YYYY")}`}
+									className="h-7 px-2 text-xs gap-1 shrink-0"
+								>
+									<Plus className="w-3.5 h-3.5" />
+									Add
+								</Button>
+							</div>
+							<div className="max-h-64 overflow-y-auto space-y-1.5 p-0.5">
+								{sessions.map((session) => (
+									<SessionCard
+										key={session.id}
+										session={session}
+										isActive={session.id === currentSessionId}
+										onClick={() => {
+											setOverflowOpen(false);
+											onSessionClick(session.id);
+										}}
+									/>
+								))}
+							</div>
+						</PopoverContent>
+					</Popover>
 				)}
 			</div>
 		</div>
