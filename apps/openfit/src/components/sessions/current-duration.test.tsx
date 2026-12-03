@@ -33,4 +33,21 @@ describe("CurrentDuration", () => {
 		expect(updatedValue?.textContent).toBe("1:02:04");
 		await screen.unmount();
 	});
+
+	it("renders a compact inline elapsed timer for the sticky bar", async () => {
+		const startTime = new Date("2026-04-08T11:15:30.000Z");
+		const screen = await render(
+			<CurrentDuration startTime={startTime} compact />,
+		);
+
+		await expect.element(screen.getByText("Duration")).not.toBeInTheDocument();
+		expect(screen.container.textContent).toBe("0:44:30");
+
+		act(() => {
+			vi.advanceTimersByTime(1000);
+		});
+
+		expect(screen.container.textContent).toBe("0:44:31");
+		await screen.unmount();
+	});
 });

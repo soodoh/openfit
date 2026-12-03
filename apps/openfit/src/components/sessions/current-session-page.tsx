@@ -7,6 +7,7 @@ import {
 	MessageSquare,
 	Play,
 	Square,
+	Timer,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -18,8 +19,15 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import { WorkoutList } from "@/components/workoutSet/workout-list";
+import {
+	type RestTimerSnapshot,
+	WorkoutList,
+} from "@/components/workoutSet/workout-list";
 import { useUpdateSession } from "@/hooks";
+import {
+	clearRestTimerState,
+	formatRestSeconds,
+} from "@/lib/rest-timer-storage";
 import type { Units, WorkoutSessionWithData } from "@/lib/types";
 import { ListView } from "@/lib/types";
 import { CurrentDuration } from "./current-duration";
@@ -34,6 +42,9 @@ export const CurrentSessionPage = ({
 	const navigate = useNavigate();
 	const updateSessionMutation = useUpdateSession();
 	const [isEndSessionDialogOpen, setIsEndSessionDialogOpen] = useState(false);
+	const [restTimerSnapshot, setRestTimerSnapshot] = useState<
+		RestTimerSnapshot | undefined
+	>(undefined);
 	const completedSets = session.setGroups.reduce(
 		(acc, group) => acc + group.sets.filter((set) => set.completed).length,
 		0,
@@ -47,11 +58,12 @@ export const CurrentSessionPage = ({
 			id: session.id,
 			endTime: Date.now(),
 		});
+		clearRestTimerState(session.id);
 		setIsEndSessionDialogOpen(false);
 		void navigate({ to: "/logs" });
 	};
 	return (
-		<div className="min-h-[calc(100vh-4rem)]">
+		<div className="min-h-[calc(100vh-4rem)] pb-24">
 			{/* Header Section */}
 			<div className="border-b border-border/50 bg-linear-to-b from-accent/5 to-transparent">
 				<div className="mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-(--breakpoint-lg) py-6">
@@ -139,6 +151,7 @@ export const CurrentSessionPage = ({
 					sessionOrDayId={session.id}
 					setGroups={session.setGroups}
 					units={units}
+					onRestTimerChange={setRestTimerSnapshot}
 				/>
 			</div>
 
@@ -154,6 +167,60 @@ export const CurrentSessionPage = ({
 					End Session
 				</Button>
 			</div>
+
+			{/* Sticky Active Workout Action Bar */}
+			<section
+				aria-label="Active workout bar"
+				className="fixed bottom-0 inset-x-0 z-40 border-t border-border/80 bg-background/95 backdrop-blur-md supports-backdrop-filter:bg-background/85 pb-[env(safe-area-inset-bottom)]"
+			>
+				<div className="mx-auto w-full max-w-(--breakpoint-lg) px-3 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-2 sm:gap-4">
+					<div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
+						<CurrentDuration startTime={session.startTime} compact />
+						<span className="text-xs sm:text-sm font-medium text-muted-foreground tabular-nums shrink-0">
+							{completedSets}/{totalSets} sets
+						</span>
+					</div>
+
+					<div className="flex items-center gap-2 shrink-0">
+						{restTimerSnapshot && (
+							<button
+								type="button"
+								onClick={restTimerSnapshot.openTimer}
+								aria-label={
+									restTimerSnapshot.isRunning &&
+									restTimerSnapshot.remainingSeconds > 0
+										? `Open rest timer (${formatRestSeconds(restTimerSnapshot.remainingSeconds)} remaining)`
+										: "Open rest timer"
+								}
+								className="flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-full bg-card border shadow-xs hover:bg-accent/50 transition-colors text-xs sm:text-sm font-medium"
+							>
+								<Timer className="h-4 w-4 text-primary shrink-0" />
+								{restTimerSnapshot.remainingSeconds > 0 ? (
+									<span className="tabular-nums">
+										{formatRestSeconds(restTimerSnapshot.remainingSeconds)}
+									</span>
+								) : (
+									<span className="hidden sm:inline">Rest</span>
+								)}
+								{restTimerSnapshot.isRunning &&
+									restTimerSnapshot.remainingSeconds > 0 && (
+										<span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+									)}
+							</button>
+						)}
+
+						<Button
+							size="sm"
+							variant="destructive"
+							onClick={() => setIsEndSessionDialogOpen(true)}
+							className="h-9 px-3 sm:px-4 gap-1.5"
+						>
+							<Square className="h-3.5 w-3.5" />
+							Finish
+						</Button>
+					</div>
+				</div>
+			</section>
 
 			<Dialog
 				open={isEndSessionDialogOpen}

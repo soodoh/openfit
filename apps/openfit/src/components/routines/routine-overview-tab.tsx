@@ -80,7 +80,7 @@ const DayListItem = ({
 			</button>
 
 			{/* Action Buttons */}
-			<div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+			<div className="flex items-center gap-1 shrink-0 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
 				<Button
 					variant="ghost"
 					size="sm"

@@ -1,17 +1,36 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Trash2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { GripVertical, Timer, Trash2 } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+	DurationInput,
+	parseDurationToSeconds,
+} from "@/components/ui/duration-input";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@/components/ui/popover";
 import { useDeleteSet, useUpdateSet } from "@/hooks";
+import { formatRestSeconds } from "@/lib/rest-timer-storage";
 import type { SetWithRelations, Units } from "@/lib/types";
 import { ListView } from "@/lib/types";
 import { RepUnitMenu } from "./rep-unit-menu";
 import { SetTypeMenu } from "./set-type-menu";
 import { WeightUnitMenu } from "./weight-unit-menu";
 import { WorkoutTimer } from "./workout-timer";
+
+const REST_TIME_PRESETS = [
+	{ label: "0:30", seconds: 30 },
+	{ label: "1:00", seconds: 60 },
+	{ label: "1:30", seconds: 90 },
+	{ label: "2:00", seconds: 120 },
+	{ label: "3:00", seconds: 180 },
+] as const;
 
 function parseWeightInput(value: string): number {
 	const parsed = Number.parseFloat(value);
@@ -39,11 +58,28 @@ export const WorkoutSetRow = ({
 	const isRowDisabled = set.completed && view === ListView.CurrentSession;
 	const updateSetMutation = useUpdateSet();
 	const deleteSetMutation = useDeleteSet();
+	const [restPopoverOpen, setRestPopoverOpen] = useState(false);
+	const [restInput, setRestInput] = useState(() =>
+		set.restTime > 0 ? formatRestSeconds(set.restTime) : "",
+	);
+	const handleRestPopoverOpenChange = (nextOpen: boolean) => {
+		setRestPopoverOpen(nextOpen);
+		if (nextOpen) {
+			setRestInput(set.restTime > 0 ? formatRestSeconds(set.restTime) : "");
+		}
+	};
+	const handleSaveRestTime = (seconds: number) => {
+		updateSetMutation.mutate({
+			id: set.id,
+			restTime: Math.max(0, seconds),
+		});
+		setRestPopoverOpen(false);
+	};
 	return (
 		<div
 			ref={setNodeRef}
 			style={{ transform: CSS.Transform.toString(transform), transition }}
-			className={`flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3 min-h-[56px] transition-colors ${isRowDisabled ? "bg-muted/40" : "hover:bg-muted/20"}`}
+			className={`flex items-center gap-1.5 sm:gap-3 px-2 sm:px-4 py-3 min-h-[56px] transition-colors ${isRowDisabled ? "bg-muted/40" : "hover:bg-muted/20"}`}
 		>
 			<Button
 				variant="ghost"
@@ -57,15 +93,16 @@ export const WorkoutSetRow = ({
 
 			<SetTypeMenu set={set} setNum={setNum} />
 
-			<div className="flex gap-2 flex-1 items-center">
-				<div className="flex items-center gap-0.5 flex-1 min-w-0">
+			<div className="flex flex-wrap sm:flex-nowrap gap-1.5 sm:gap-2 flex-1 items-center min-w-0">
+				<div className="flex items-center gap-0.5 flex-1 min-w-[84px]">
 					<Input
 						key={`reps-${set.id}-${set.reps}`}
 						type="text"
+						inputMode="numeric"
 						aria-label="Reps"
 						disabled={isRowDisabled}
 						defaultValue={set.reps}
-						className="h-9 text-sm text-center font-medium flex-1 min-w-0"
+						className="h-9 px-1.5 sm:px-3 text-sm text-center font-medium flex-1 min-w-11"
 						onBlur={(event) => {
 							updateSetMutation.mutate({
 								id: set.id,
@@ -86,14 +123,15 @@ export const WorkoutSetRow = ({
 					/>
 				</div>
 
-				<div className="flex items-center gap-0.5 flex-1 min-w-0">
+				<div className="flex items-center gap-0.5 flex-1 min-w-[84px]">
 					<Input
 						key={`weight-${set.id}-${set.weight}`}
 						type="text"
+						inputMode="decimal"
 						aria-label="Weight"
 						disabled={isRowDisabled}
 						defaultValue={set.weight}
-						className="h-9 text-sm text-center font-medium flex-1 min-w-0"
+						className="h-9 px-1.5 sm:px-3 text-sm text-center font-medium flex-1 min-w-11"
 						onBlur={(event) => {
 							updateSetMutation.mutate({
 								id: set.id,
@@ -113,6 +151,99 @@ export const WorkoutSetRow = ({
 						}}
 					/>
 				</div>
+
+				<Popover
+					open={restPopoverOpen}
+					onOpenChange={handleRestPopoverOpenChange}
+				>
+					<PopoverTrigger asChild>
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							disabled={isRowDisabled}
+							aria-label={
+								set.restTime > 0
+									? `Rest time ${formatRestSeconds(set.restTime)}`
+									: "Set rest time"
+							}
+							className={`h-8 shrink-0 gap-1 rounded-full text-xs font-medium ${
+								set.restTime > 0
+									? "px-2 bg-muted/60 text-foreground hover:bg-muted"
+									: "px-1.5 text-muted-foreground/70 hover:text-foreground"
+							}`}
+						>
+							<Timer className="h-3.5 w-3.5 shrink-0" />
+							{set.restTime > 0 && (
+								<span className="tabular-nums">
+									{formatRestSeconds(set.restTime)}
+								</span>
+							)}
+						</Button>
+					</PopoverTrigger>
+					<PopoverContent className="w-60 p-3" align="end">
+						<form
+							className="space-y-3"
+							onSubmit={(event) => {
+								event.preventDefault();
+								handleSaveRestTime(parseDurationToSeconds(restInput) ?? 0);
+							}}
+						>
+							<div className="space-y-1.5">
+								<Label htmlFor={`rest-time-${set.id}`} className="text-xs">
+									Rest Time (MM:ss)
+								</Label>
+								<DurationInput
+									id={`rest-time-${set.id}`}
+									aria-label="Rest time"
+									placeholder="1:30"
+									value={restInput}
+									onChange={setRestInput}
+									className="h-9 text-sm"
+								/>
+							</div>
+							<div className="grid grid-cols-3 gap-1.5">
+								{REST_TIME_PRESETS.map((preset) => (
+									<Button
+										key={preset.seconds}
+										type="button"
+										variant={
+											set.restTime === preset.seconds ? "secondary" : "outline"
+										}
+										size="sm"
+										className="h-7 px-2 text-xs tabular-nums"
+										onClick={() => handleSaveRestTime(preset.seconds)}
+									>
+										{preset.label}
+									</Button>
+								))}
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									className="h-7 px-2 text-xs text-muted-foreground"
+									onClick={() => handleSaveRestTime(0)}
+								>
+									Clear
+								</Button>
+							</div>
+							<div className="flex justify-end gap-1.5 pt-1 border-t">
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									className="h-7 text-xs"
+									onClick={() => setRestPopoverOpen(false)}
+								>
+									Cancel
+								</Button>
+								<Button type="submit" size="sm" className="h-7 text-xs">
+									Save
+								</Button>
+							</div>
+						</form>
+					</PopoverContent>
+				</Popover>
 
 				{view === ListView.CurrentSession &&
 					(set.repetitionUnit?.name === "Seconds" && !set.completed ? (

@@ -311,4 +311,93 @@ describe("WorkoutSetRow", () => {
 		await expect.element(screen.getByText("reps").nth(0)).toBeInTheDocument();
 		await expect.element(screen.getByText("lbs").nth(0)).toBeInTheDocument();
 	});
+
+	it("uses mobile numeric and decimal inputMode attributes on reps and weight inputs", async () => {
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet()}
+				setNum={1}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+
+		await expect
+			.element(screen.getByRole("textbox", { name: "Reps" }))
+			.toHaveAttribute("inputmode", "numeric");
+		await expect
+			.element(screen.getByRole("textbox", { name: "Weight" }))
+			.toHaveAttribute("inputmode", "decimal");
+	});
+
+	it("displays per-set rest time and supports editing via presets, custom input, and clear", async () => {
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({ restTime: 75 })}
+				setNum={1}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+
+		const restButton = screen.getByRole("button", { name: "Rest time 1:15" });
+		await expect.element(restButton).toBeInTheDocument();
+		await expect.element(restButton).toHaveTextContent("1:15");
+
+		// Select preset 1:30
+		await userEvent.click(restButton);
+		await userEvent.click(screen.getByRole("button", { name: "1:30" }));
+		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", restTime: 90 });
+
+		// Enter custom duration 2:15 and save
+		await userEvent.click(restButton);
+		const durationInput = screen.getByRole("textbox", { name: "Rest time" });
+		await durationInput.fill("2:15");
+		await userEvent.click(screen.getByRole("button", { name: "Save" }));
+		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", restTime: 135 });
+
+		// Clear rest time
+		await userEvent.click(restButton);
+		await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", restTime: 0 });
+
+		// Cancel without saving
+		mockUpdateSet.mockClear();
+		await userEvent.click(restButton);
+		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		expect(mockUpdateSet).not.toHaveBeenCalled();
+	});
+
+	it("shows a subtle rest timer trigger when restTime is 0 and disables it when completed", async () => {
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({ restTime: 0, completed: false })}
+				setNum={1}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+
+		const setRestButton = screen.getByRole("button", { name: "Set rest time" });
+		await expect.element(setRestButton).toBeInTheDocument();
+		await userEvent.click(setRestButton);
+		await userEvent.click(screen.getByRole("button", { name: "Save" }));
+		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", restTime: 0 });
+
+		const completedScreen = await render(
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({ restTime: 90, completed: true })}
+				setNum={1}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+		await expect
+			.element(completedScreen.getByRole("button", { name: "Rest time 1:30" }))
+			.toBeDisabled();
+	});
 });

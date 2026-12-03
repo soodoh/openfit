@@ -172,6 +172,7 @@ describe("RestTimer", () => {
 	});
 
 	it("pauses the timer when it is already running", async () => {
+		const onTimerStateChange = vi.fn();
 		const timer = {
 			isRunning: true,
 			totalSeconds: 40,
@@ -187,6 +188,7 @@ describe("RestTimer", () => {
 				totalSeconds={40}
 				setTotalSeconds={vi.fn()}
 				timer={timer}
+				onTimerStateChange={onTimerStateChange}
 			/>,
 		);
 
@@ -196,5 +198,177 @@ describe("RestTimer", () => {
 
 		expect(timer.pause).toHaveBeenCalledTimes(1);
 		expect(timer.start).not.toHaveBeenCalled();
+		expect(onTimerStateChange).toHaveBeenCalledWith({
+			endTimeMs: null,
+			totalSeconds: 40,
+		});
+	});
+
+	it("notifies onTimerStateChange when adjusting a running timer or starting at zero", async () => {
+		const onTimerStateChange = vi.fn();
+		const runningTimer = {
+			isRunning: true,
+			totalSeconds: 20,
+			start: vi.fn(),
+			pause: vi.fn(),
+			restart: vi.fn(),
+		};
+
+		const screen = await render(
+			<RestTimer
+				open
+				setOpen={vi.fn()}
+				totalSeconds={20}
+				setTotalSeconds={vi.fn()}
+				timer={runningTimer}
+				onTimerStateChange={onTimerStateChange}
+			/>,
+		);
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Decrease rest timer by 10 seconds" }),
+		);
+		expect(onTimerStateChange).toHaveBeenLastCalledWith({
+			endTimeMs: Date.now() + 10_000,
+			totalSeconds: 10,
+		});
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Increase rest timer by 10 seconds" }),
+		);
+		expect(onTimerStateChange).toHaveBeenLastCalledWith({
+			endTimeMs: Date.now() + 30_000,
+			totalSeconds: 30,
+		});
+
+		const zeroTimer = {
+			isRunning: false,
+			totalSeconds: 0,
+			start: vi.fn(),
+			pause: vi.fn(),
+			restart: vi.fn(),
+		};
+		const zeroScreen = await render(
+			<RestTimer
+				open
+				setOpen={vi.fn()}
+				totalSeconds={30}
+				setTotalSeconds={vi.fn()}
+				timer={zeroTimer}
+				onTimerStateChange={onTimerStateChange}
+			/>,
+		);
+		await userEvent.click(
+			zeroScreen.getByRole("button", { name: "Start rest timer" }),
+		);
+		expect(onTimerStateChange).toHaveBeenLastCalledWith({
+			endTimeMs: null,
+			totalSeconds: 30,
+		});
+	});
+
+	it("toggles mute in both controlled and uncontrolled modes", async () => {
+		const onToggleMute = vi.fn();
+		const timer = {
+			isRunning: false,
+			totalSeconds: 60,
+			start: vi.fn(),
+			pause: vi.fn(),
+			restart: vi.fn(),
+		};
+
+		const controlledScreen = await render(
+			<RestTimer
+				open
+				setOpen={vi.fn()}
+				totalSeconds={60}
+				setTotalSeconds={vi.fn()}
+				timer={timer}
+				isMuted={false}
+				onToggleMute={onToggleMute}
+			/>,
+		);
+
+		await userEvent.click(
+			controlledScreen.getByRole("button", { name: "Mute rest timer alerts" }),
+		);
+		expect(onToggleMute).toHaveBeenCalledTimes(1);
+		await controlledScreen.unmount();
+
+		const uncontrolledScreen = await render(
+			<RestTimer
+				open
+				setOpen={vi.fn()}
+				totalSeconds={60}
+				setTotalSeconds={vi.fn()}
+				timer={timer}
+			/>,
+		);
+
+		await userEvent.click(
+			uncontrolledScreen.getByRole("button", {
+				name: "Mute rest timer alerts",
+			}),
+		);
+		await expect
+			.element(
+				uncontrolledScreen.getByRole("button", {
+					name: "Unmute rest timer alerts",
+				}),
+			)
+			.toBeInTheDocument();
+	});
+
+	it("renders Enable notifications button only when permission is default and requests permission on click", async () => {
+		const originalNotification = Object.getOwnPropertyDescriptor(
+			globalThis,
+			"Notification",
+		);
+		const requestPermission = vi.fn().mockResolvedValue("granted");
+		Object.defineProperty(globalThis, "Notification", {
+			configurable: true,
+			writable: true,
+			value: {
+				permission: "default",
+				requestPermission,
+			},
+		});
+
+		try {
+			const timer = {
+				isRunning: false,
+				totalSeconds: 60,
+				start: vi.fn(),
+				pause: vi.fn(),
+				restart: vi.fn(),
+			};
+
+			const screen = await render(
+				<RestTimer
+					open
+					setOpen={vi.fn()}
+					totalSeconds={60}
+					setTotalSeconds={vi.fn()}
+					timer={timer}
+				/>,
+			);
+
+			const enableButton = screen.getByRole("button", {
+				name: "Enable notifications",
+			});
+			await expect.element(enableButton).toBeInTheDocument();
+			await userEvent.click(enableButton);
+
+			await vi.waitFor(() => {
+				expect(requestPermission).toHaveBeenCalledTimes(1);
+			});
+			await expect
+				.element(screen.getByRole("button", { name: "Enable notifications" }))
+				.not.toBeInTheDocument();
+		} finally {
+			if (originalNotification) {
+				Object.defineProperty(globalThis, "Notification", originalNotification);
+			}
+		}
 	});
 });

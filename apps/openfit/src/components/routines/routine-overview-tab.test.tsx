@@ -352,4 +352,37 @@ describe("RoutineOverviewTab", () => {
 			.element(screen.getByRole("button", { name: "Start" }))
 			.toBeDisabled();
 	});
+
+	it("keeps day action buttons visible on touch viewports and keyboard focus", async () => {
+		const routine = buildRoutine([
+			{
+				id: "day-1",
+				routineId: "routine-1",
+				userId: "user-1",
+				description: "Push Day",
+				createdAt: new Date("2026-03-01T00:00:00.000Z"),
+				updatedAt: new Date("2026-03-01T00:00:00.000Z"),
+				weekdays: [],
+			},
+		]);
+
+		const screen = await render(
+			<RoutineOverviewTab
+				routine={routine}
+				currentSession={undefined}
+				onSelectDay={vi.fn()}
+			/>,
+		);
+
+		const startButton = screen.getByRole("button", { name: "Start" }).element();
+		const actionContainer = startButton.parentElement;
+		expect(actionContainer?.className).toContain(
+			"[@media(hover:hover)]:opacity-0",
+		);
+		expect(actionContainer?.className).toContain(
+			"[@media(hover:hover)]:group-hover:opacity-100",
+		);
+		expect(actionContainer?.className).toContain("focus-within:opacity-100");
+		expect(actionContainer?.className.split(" ")).not.toContain("opacity-0");
+	});
 });

@@ -2,21 +2,48 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import {
+	clearRestTimerState,
+	loadRestTimerState,
+	saveRestTimerState,
+} from "@/lib/rest-timer-storage";
 import type { SetGroupWithRelations, Units } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
-import { WorkoutList } from "./workout-list";
+import { type RestTimerSnapshot, WorkoutList } from "./workout-list";
 
 const mockReorderSetGroups = vi.fn();
 const mockTimerRestart = vi.fn();
+const mockTriggerRestTimerAlerts = vi.fn();
+let lastCountdownOptions: {
+	expiryTimestamp?: Date;
+	autoStart?: boolean;
+	onExpire?: () => void;
+} = {};
+let mockTimerState = {
+	isRunning: false,
+	totalSeconds: 90,
+};
+
+vi.mock("@/lib/rest-timer-alerts", () => ({
+	triggerRestTimerAlerts: (...args: unknown[]) =>
+		mockTriggerRestTimerAlerts(...args),
+}));
 
 vi.mock("@/hooks", () => ({
-	useCountdownTimer: () => ({
-		isRunning: false,
-		totalSeconds: 90,
-		start: vi.fn(),
-		pause: vi.fn(),
-		restart: mockTimerRestart,
-	}),
+	useCountdownTimer: (options: {
+		expiryTimestamp?: Date;
+		autoStart?: boolean;
+		onExpire?: () => void;
+	}) => {
+		lastCountdownOptions = options;
+		return {
+			isRunning: mockTimerState.isRunning,
+			totalSeconds: mockTimerState.totalSeconds,
+			start: vi.fn(),
+			pause: vi.fn(),
+			restart: mockTimerRestart,
+		};
+	},
 	useReorderSetGroups: () => ({
 		mutateAsync: mockReorderSetGroups,
 	}),
@@ -32,15 +59,39 @@ vi.mock("@/components/sessions/rest-timer", () => ({
 	RestTimer: ({
 		open,
 		totalSeconds,
+		isMuted,
+		onToggleMute,
+		onTimerStateChange,
 	}: {
 		open: boolean;
 		totalSeconds: number;
-	}) =>
-		open ? (
-			<div data-testid="rest-timer">{totalSeconds}</div>
-		) : (
-			<div data-testid="rest-timer-closed" />
-		),
+		isMuted?: boolean;
+		onToggleMute?: () => void;
+		onTimerStateChange?: (state: {
+			endTimeMs: number | null;
+			totalSeconds: number;
+		}) => void;
+	}) => (
+		<div>
+			{open ? (
+				<div data-testid="rest-timer">{totalSeconds}</div>
+			) : (
+				<div data-testid="rest-timer-closed" />
+			)}
+			<div data-testid="rest-timer-muted">{String(Boolean(isMuted))}</div>
+			<button type="button" onClick={() => onToggleMute?.()}>
+				Toggle mute
+			</button>
+			<button
+				type="button"
+				onClick={() =>
+					onTimerStateChange?.({ endTimeMs: null, totalSeconds: 90 })
+				}
+			>
+				Clear persisted timer
+			</button>
+		</div>
+	),
 }));
 
 vi.mock("./workout-set-group", () => ({
@@ -153,6 +204,14 @@ describe("WorkoutList", () => {
 		vi.clearAllMocks();
 		mockReorderSetGroups.mockResolvedValue({});
 		mockTimerRestart.mockClear();
+		mockTriggerRestTimerAlerts.mockClear();
+		lastCountdownOptions = {};
+		mockTimerState = {
+			isRunning: false,
+			totalSeconds: 90,
+		};
+		clearRestTimerState("day-1");
+		clearRestTimerState("session-persist");
 	});
 
 	it("shows the empty state when there are no set groups", async () => {
@@ -246,5 +305,78 @@ describe("WorkoutList", () => {
 		await vi.waitFor(() => {
 			expect(mockReorderSetGroups).not.toHaveBeenCalled();
 		});
+	});
+
+	it("restores persisted rest timer state, syncs snapshot, triggers alerts on expire, and persists mute changes", async () => {
+		const futureEndMs = Date.now() + 45_000;
+		saveRestTimerState("session-persist", {
+			endTimeMs: futureEndMs,
+			totalSeconds: 120,
+			muted: false,
+		});
+		mockTimerState = {
+			isRunning: true,
+			totalSeconds: 45,
+		};
+		const onRestTimerChange = vi.fn<(snapshot: RestTimerSnapshot) => void>();
+
+		const screen = await render(
+			<WorkoutList
+				view={ListView.CurrentSession}
+				setGroups={[buildSetGroup("group-1")]}
+				units={mockUnits}
+				sessionOrDayId="session-persist"
+				onRestTimerChange={onRestTimerChange}
+			/>,
+		);
+
+		expect(lastCountdownOptions.autoStart).toBe(true);
+		expect(lastCountdownOptions.expiryTimestamp?.getTime()).toBe(futureEndMs);
+
+		await vi.waitFor(() => {
+			expect(onRestTimerChange).toHaveBeenCalledWith(
+				expect.objectContaining({
+					isRunning: true,
+					remainingSeconds: 45,
+					totalSeconds: 120,
+				}),
+			);
+		});
+
+		// Opening the timer via snapshot opens the RestTimer dialog
+		const snapshot = onRestTimerChange.mock.calls.at(-1)?.[0];
+		snapshot?.openTimer();
+		await expect
+			.element(screen.getByTestId("rest-timer"))
+			.toHaveTextContent("120");
+
+		// Expire triggers alerts and clears active endTimeMs in sessionStorage
+		lastCountdownOptions.onExpire?.();
+		expect(mockTriggerRestTimerAlerts).toHaveBeenCalledWith({ muted: false });
+		expect(loadRestTimerState("session-persist")).toBeNull();
+
+		// Toggling mute persists mute state in sessionStorage
+		await userEvent.click(screen.getByRole("button", { name: "Toggle mute" }));
+		await expect
+			.element(screen.getByTestId("rest-timer-muted"))
+			.toHaveTextContent("true");
+		expect(loadRestTimerState("session-persist")?.muted).toBe(true);
+
+		// Clearing timer state via RestTimer callback syncs storage
+		await userEvent.click(
+			screen.getByRole("button", { name: "Clear persisted timer" }),
+		);
+		expect(loadRestTimerState("session-persist")).toEqual({
+			endTimeMs: null,
+			totalSeconds: 90,
+			muted: true,
+		});
+
+		// Starting rest timer persists new endTimeMs
+		await userEvent.click(screen.getByRole("button", { name: "Start rest" }));
+		const savedAfterStart = loadRestTimerState("session-persist");
+		expect(savedAfterStart?.totalSeconds).toBe(75);
+		expect(savedAfterStart?.endTimeMs).toBeGreaterThan(Date.now());
+		expect(savedAfterStart?.muted).toBe(true);
 	});
 });

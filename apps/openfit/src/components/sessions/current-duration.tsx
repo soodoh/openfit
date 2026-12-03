@@ -5,8 +5,10 @@ const getTimestamp = (startTime: Date | number | string) =>
 	dayjs.duration(dayjs().diff(dayjs(startTime))).format("H:mm:ss");
 export const CurrentDuration = ({
 	startTime,
+	compact = false,
 }: {
 	startTime: Date | number | string;
+	compact?: boolean;
 }): ReactNode => {
 	const [durationString, setDuration] = useState<string>(
 		getTimestamp(startTime),
@@ -33,6 +35,25 @@ export const CurrentDuration = ({
 			value: string;
 		} => segment.value !== undefined,
 	);
+	if (compact) {
+		return (
+			<div className="flex items-center gap-1.5">
+				<span
+					className={`w-1.5 h-1.5 rounded-full bg-green-500 shrink-0 ${isBlinking ? "opacity-100" : "opacity-40"} transition-opacity`}
+				/>
+				<span className="text-sm font-semibold tabular-nums tracking-tight">
+					{segments.map((segment) => (
+						<span key={segment.id}>
+							{segment.id !== "hours" && (
+								<span className="text-muted-foreground/60 mx-0.5">:</span>
+							)}
+							<span>{segment.value}</span>
+						</span>
+					))}
+				</span>
+			</div>
+		);
+	}
 	return (
 		<div>
 			<div className="flex items-center gap-1.5 mb-0.5">
