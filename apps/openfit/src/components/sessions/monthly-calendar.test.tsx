@@ -22,11 +22,15 @@ vi.mock("@tanstack/react-router", () => ({
 	Link: ({ to, children }: { to: string; children: ReactNode }) => (
 		<a href={to}>{children}</a>
 	),
+	useNavigate: () => vi.fn(),
 }));
 
 vi.mock("@/hooks", () => ({
 	useSession: (sessionId: string | undefined) => ({
 		data: sessionId ? (mockSessionData[sessionId] ?? undefined) : undefined,
+	}),
+	useCurrentSession: () => ({
+		data: undefined,
 	}),
 	useCreateSession: () => ({
 		mutateAsync: mockCreateSession,

@@ -184,7 +184,7 @@ describe("workout controls", () => {
 		);
 
 		await screen.getByPlaceholder("8").fill("12");
-		await screen.getByPlaceholder("135").fill("155");
+		await screen.getByPlaceholder("135").fill("62.5");
 		await screen.getByPlaceholder("1:30").fill("2:15");
 		await userEvent.click(screen.getByRole("button", { name: "Reps" }));
 		await userEvent.click(screen.getByRole("button", { name: "lbs" }));
@@ -194,7 +194,7 @@ describe("workout controls", () => {
 			expect(mockBulkEditSetGroup).toHaveBeenCalledWith({
 				id: "group-1",
 				reps: 12,
-				weight: 155,
+				weight: 62.5,
 				repetitionUnitId: "seconds",
 				weightUnitId: "kg",
 				restTime: 135,
@@ -289,20 +289,25 @@ describe("workout controls", () => {
 		);
 		const afterToggleMs = Date.now();
 
+		const decreaseButton = screen.getByRole("button", {
+			name: "Decrease workout timer by 10 seconds",
+		});
+		const increaseButton = screen.getByRole("button", {
+			name: "Increase workout timer by 10 seconds",
+		});
+		expect(
+			decreaseButton.element().querySelector("svg.lucide-minus"),
+		).not.toBeNull();
+		expect(
+			increaseButton.element().querySelector("svg.lucide-plus"),
+		).not.toBeNull();
+
 		const beforeDecreaseMs = Date.now();
-		await userEvent.click(
-			screen.getByRole("button", {
-				name: "Decrease workout timer by 10 seconds",
-			}),
-		);
+		await userEvent.click(decreaseButton);
 		const afterDecreaseMs = Date.now();
 
 		const beforeIncreaseMs = Date.now();
-		await userEvent.click(
-			screen.getByRole("button", {
-				name: "Increase workout timer by 10 seconds",
-			}),
-		);
+		await userEvent.click(increaseButton);
 		const afterIncreaseMs = Date.now();
 
 		await userEvent.click(

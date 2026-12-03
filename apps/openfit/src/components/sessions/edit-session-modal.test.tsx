@@ -9,6 +9,12 @@ import { EditSessionModal } from "./edit-session-modal";
 
 const mockCreateSession = vi.fn();
 const mockUpdateSession = vi.fn();
+const mockUseCurrentSession = vi.fn();
+const mockNavigate = vi.fn();
+
+vi.mock("@tanstack/react-router", () => ({
+	useNavigate: () => mockNavigate,
+}));
 
 const mockTemplate: RoutineDayWithRoutine = {
 	id: "template-day-1",
@@ -28,6 +34,7 @@ vi.mock("@/hooks", () => ({
 	useCreateSession: () => ({
 		mutateAsync: mockCreateSession,
 	}),
+	useCurrentSession: () => mockUseCurrentSession(),
 	useUpdateSession: () => ({
 		mutateAsync: mockUpdateSession,
 	}),
@@ -63,6 +70,20 @@ vi.mock("@/components/ui/date-time-picker", () => ({
 			>
 				Set {label} invalid
 			</button>
+			<button
+				type="button"
+				onClick={() =>
+					onChange?.(
+						new Date(
+							label === "Start Time"
+								? "2026-03-10T09:00:00.000Z"
+								: "2026-03-10T10:30:00.000Z",
+						),
+					)
+				}
+			>
+				Set {label} valid
+			</button>
 		</div>
 	),
 }));
@@ -82,6 +103,7 @@ vi.mock("./select-template", () => ({
 describe("EditSessionModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		mockUseCurrentSession.mockReturnValue({ data: undefined });
 		mockCreateSession.mockResolvedValue({});
 		mockUpdateSession.mockResolvedValue({});
 	});
@@ -118,6 +140,7 @@ describe("EditSessionModal", () => {
 			}),
 		);
 		expect(onClose).toHaveBeenCalledTimes(1);
+		expect(mockNavigate).toHaveBeenCalledWith({ to: "/workout" });
 	});
 
 	it("submits create flow without a template and uses the default start date", async () => {
@@ -240,6 +263,66 @@ describe("EditSessionModal", () => {
 		);
 		expect(mockCreateSession).not.toHaveBeenCalled();
 		expect(onClose).toHaveBeenCalledTimes(1);
+		expect(mockNavigate).not.toHaveBeenCalled();
+	});
+
+	it("blocks creating a duplicate active session but allows logging a completed past session", async () => {
+		mockUseCurrentSession.mockReturnValue({
+			data: {
+				id: "active-session-1",
+				name: "Current Workout",
+			},
+		});
+		const onClose = vi.fn();
+
+		const screen = await render(
+			<EditSessionModal
+				open
+				onClose={onClose}
+				defaultStartDate={new Date("2026-03-10T09:00:00.000Z")}
+			/>,
+		);
+
+		await expect
+			.element(
+				screen.getByText(
+					"You already have an active session in progress. Finish it first or set an end time to log a past session.",
+				),
+			)
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole("button", { name: "Create Session" }))
+			.toBeDisabled();
+
+		// Direct form submission while blocked still does not submit
+		await screen.getByLabelText("Session Name").fill("Past Workout");
+		screen.container
+			.querySelector("form")
+			?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+		expect(mockCreateSession).not.toHaveBeenCalled();
+
+		// Setting an end time clears the conflict and allows logging a past session without navigating
+		await userEvent.click(
+			screen.getByRole("button", { name: "Set End Time valid", exact: true }),
+		);
+		await expect
+			.element(screen.getByRole("button", { name: "Create Session" }))
+			.toBeEnabled();
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Create Session" }),
+		);
+
+		await vi.waitFor(() => {
+			expect(mockCreateSession).toHaveBeenCalledWith(
+				expect.objectContaining({
+					name: "Past Workout",
+					endTime: new Date("2026-03-10T10:30:00.000Z").getTime(),
+				}),
+			);
+		});
+		expect(onClose).toHaveBeenCalledTimes(1);
+		expect(mockNavigate).not.toHaveBeenCalled();
 	});
 
 	it("uses the update failure fallback when saving an existing session fails", async () => {

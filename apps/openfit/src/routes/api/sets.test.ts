@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
 	findFirstWorkoutSession: vi.fn(),
 	findManyWorkoutSets: vi.fn(),
 	findFirstWorkoutSet: vi.fn(),
+	findFirstUserProfile: vi.fn(),
 	findManyRepetitionUnits: vi.fn(),
 	findManyWeightUnits: vi.fn(),
 	insert: vi.fn(),
@@ -13,6 +14,9 @@ const mocks = vi.hoisted(() => ({
 	nanoid: vi.fn(),
 	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
 	schema: {
+		userProfiles: {
+			userId: "user_profiles.user_id",
+		},
 		workoutSessions: {
 			id: "workout_sessions.id",
 			endTime: "workout_sessions.end_time",
@@ -51,6 +55,9 @@ vi.mock("@/db", () => ({
 				findMany: mocks.findManyWorkoutSets,
 				findFirst: mocks.findFirstWorkoutSet,
 			},
+			userProfiles: {
+				findFirst: mocks.findFirstUserProfile,
+			},
 			repetitionUnits: {
 				findMany: mocks.findManyRepetitionUnits,
 			},
@@ -80,6 +87,7 @@ describe("POST /api/sets", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mocks.requireAuth.mockResolvedValue({ user: { id: "user_123" } });
+		mocks.findFirstUserProfile.mockResolvedValue(null);
 		mocks.insert.mockReturnValue({ values: mocks.insertValues });
 		mocks.insertValues.mockResolvedValue(undefined);
 		mocks.nanoid.mockReturnValue("set_new");
@@ -299,11 +307,213 @@ describe("POST /api/sets", () => {
 		);
 	});
 
+	it("defaults omitted fields from the highest-order existing set in the group", async () => {
+		mocks.findFirstWorkoutSetGroup.mockResolvedValue({
+			id: "group_123",
+			userId: "user_123",
+			sessionId: "session_123",
+		});
+		mocks.findFirstWorkoutSession.mockResolvedValue({
+			id: "session_123",
+			endTime: null,
+		});
+		mocks.findManyWorkoutSets.mockResolvedValue([
+			{
+				id: "set_2",
+				order: 2,
+				type: "DROPSET",
+				reps: 12,
+				weight: 62.5,
+				repetitionUnitId: "rep_prev",
+				weightUnitId: "weight_prev",
+				restTime: 90,
+			},
+			{
+				id: "set_1",
+				order: 0,
+				type: "WARMUP",
+				reps: 8,
+				weight: 40,
+				repetitionUnitId: "rep_old",
+				weightUnitId: "weight_old",
+				restTime: 45,
+			},
+		]);
+		mocks.findFirstWorkoutSet.mockResolvedValue({
+			id: "set_new",
+			setGroupId: "group_123",
+			order: 3,
+			type: "DROPSET",
+			reps: 12,
+			weight: 62.5,
+			repetitionUnitId: "rep_prev",
+			weightUnitId: "weight_prev",
+			restTime: 90,
+			completed: false,
+		});
+
+		const response = await handlers.POST({
+			request: new Request("http://localhost/api/sets", {
+				method: "POST",
+				body: JSON.stringify({
+					setGroupId: "group_123",
+					exerciseId: "exercise_1",
+				}),
+				headers: { "Content-Type": "application/json" },
+			}),
+		});
+
+		expect(response.status).toBe(201);
+		expect(mocks.insertValues).toHaveBeenCalledWith(
+			expect.objectContaining({
+				id: "set_new",
+				setGroupId: "group_123",
+				exerciseId: "exercise_1",
+				order: 3,
+				type: "DROPSET",
+				reps: 12,
+				weight: 62.5,
+				repetitionUnitId: "rep_prev",
+				weightUnitId: "weight_prev",
+				restTime: 90,
+				completed: false,
+			}),
+		);
+		expect(mocks.findFirstUserProfile).not.toHaveBeenCalled();
+	});
+
+	it("lets explicitly passed fields override values from the previous set", async () => {
+		mocks.findFirstWorkoutSetGroup.mockResolvedValue({
+			id: "group_123",
+			userId: "user_123",
+			sessionId: null,
+		});
+		mocks.findManyWorkoutSets.mockResolvedValue([
+			{
+				id: "set_1",
+				order: 0,
+				type: "DROPSET",
+				reps: 12,
+				weight: 62.5,
+				repetitionUnitId: "rep_prev",
+				weightUnitId: "weight_prev",
+				restTime: 90,
+			},
+		]);
+		mocks.findFirstWorkoutSet.mockResolvedValue({
+			id: "set_new",
+			setGroupId: "group_123",
+			order: 1,
+		});
+
+		const response = await handlers.POST({
+			request: new Request("http://localhost/api/sets", {
+				method: "POST",
+				body: JSON.stringify({
+					setGroupId: "group_123",
+					exerciseId: "exercise_1",
+					reps: 6,
+					weight: 12.5,
+					type: "NORMAL",
+				}),
+				headers: { "Content-Type": "application/json" },
+			}),
+		});
+
+		expect(response.status).toBe(201);
+		expect(mocks.insertValues).toHaveBeenCalledWith(
+			expect.objectContaining({
+				order: 1,
+				type: "NORMAL",
+				reps: 6,
+				weight: 12.5,
+				repetitionUnitId: "rep_prev",
+				weightUnitId: "weight_prev",
+				restTime: 90,
+				completed: false,
+			}),
+		);
+	});
+
+	it("uses user profile default units when no existing sets exist in the group", async () => {
+		mocks.findFirstWorkoutSetGroup.mockResolvedValue({
+			id: "group_123",
+			userId: "user_123",
+			sessionId: null,
+		});
+		mocks.findManyWorkoutSets.mockResolvedValue([]);
+		mocks.findFirstUserProfile.mockResolvedValue({
+			userId: "user_123",
+			defaultRepetitionUnitId: "rep_profile",
+			defaultWeightUnitId: "weight_profile",
+		});
+		mocks.findFirstWorkoutSet.mockResolvedValue({
+			id: "set_new",
+			setGroupId: "group_123",
+			order: 0,
+		});
+
+		const response = await handlers.POST({
+			request: new Request("http://localhost/api/sets", {
+				method: "POST",
+				body: JSON.stringify({
+					setGroupId: "group_123",
+					exerciseId: "exercise_1",
+				}),
+				headers: { "Content-Type": "application/json" },
+			}),
+		});
+
+		expect(response.status).toBe(201);
+		expect(mocks.insertValues).toHaveBeenCalledWith(
+			expect.objectContaining({
+				order: 0,
+				type: "NORMAL",
+				reps: 10,
+				weight: 0,
+				restTime: 0,
+				repetitionUnitId: "rep_profile",
+				weightUnitId: "weight_profile",
+			}),
+		);
+		expect(mocks.findManyRepetitionUnits).not.toHaveBeenCalled();
+		expect(mocks.findManyWeightUnits).not.toHaveBeenCalled();
+	});
+
+	it("returns 500 when default units are missing", async () => {
+		mocks.findFirstWorkoutSetGroup.mockResolvedValue({
+			id: "group_123",
+			userId: "user_123",
+			sessionId: null,
+		});
+		mocks.findManyWorkoutSets.mockResolvedValue([]);
+		mocks.findManyRepetitionUnits.mockResolvedValue([]);
+		mocks.findManyWeightUnits.mockResolvedValue([]);
+
+		const response = await handlers.POST({
+			request: new Request("http://localhost/api/sets", {
+				method: "POST",
+				body: JSON.stringify({
+					setGroupId: "group_123",
+					exerciseId: "exercise_1",
+				}),
+				headers: { "Content-Type": "application/json" },
+			}),
+		});
+
+		expect(response.status).toBe(500);
+		await expect(response.json()).resolves.toEqual({
+			error: "Units not found - please seed the database first",
+		});
+		expect(mocks.insert).not.toHaveBeenCalled();
+	});
+
 	it("returns 500 for unexpected database failures", async () => {
 		mocks.findFirstWorkoutSetGroup.mockResolvedValue({
 			id: "group_123",
 			userId: "user_123",
 		});
+		mocks.findManyWorkoutSets.mockResolvedValue([]);
 		mocks.findManyRepetitionUnits.mockResolvedValue([{ id: "rep_unit" }]);
 		mocks.findManyWeightUnits.mockResolvedValue([{ id: "weight_unit" }]);
 		mocks.insertValues.mockRejectedValue(new Error("boom"));

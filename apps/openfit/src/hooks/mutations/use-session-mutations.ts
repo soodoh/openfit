@@ -60,6 +60,7 @@ export function useCreateSession(): UseMutationResult<
 		mutationFn: createSession,
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
+			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
 		},
 	});
 }
@@ -81,6 +82,9 @@ export function useUpdateSession(): UseMutationResult<
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.sessions.lists(),
 			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.dashboard.all,
+			});
 		},
 	});
 }
@@ -94,6 +98,7 @@ export function useDeleteSession(): UseMutationResult<
 		mutationFn: deleteSession,
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
+			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
 		},
 	});
 }

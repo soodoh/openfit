@@ -122,10 +122,10 @@ describe("WorkoutSetRow", () => {
 
 		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", reps: 10 });
 
-		await screen.getByRole("textbox", { name: "Weight" }).fill("155");
+		await screen.getByRole("textbox", { name: "Weight" }).fill("155.5");
 		await userEvent.tab();
 
-		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", weight: 155 });
+		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", weight: 155.5 });
 
 		await userEvent.click(screen.getByText("Dropset"));
 		expect(mockUpdateSet).toHaveBeenCalledWith({
@@ -250,11 +250,16 @@ describe("WorkoutSetRow", () => {
 
 		await screen.getByRole("textbox", { name: "Reps" }).fill("abc");
 		await userEvent.tab();
+		await screen.getByRole("textbox", { name: "Weight" }).fill("abc");
+		await userEvent.tab();
+		await screen.getByRole("textbox", { name: "Weight" }).fill("-12.5");
+		await userEvent.tab();
 		await userEvent.click(
 			screen.getByRole("checkbox", { name: "Mark as Completed" }),
 		);
 
 		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", reps: 0 });
+		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", weight: 0 });
 		expect(startRestTimer).not.toHaveBeenCalled();
 	});
 

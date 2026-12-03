@@ -593,6 +593,23 @@ describe("bulkEditSetGroupSchema", () => {
 			reps: 8,
 		});
 	});
+
+	it("accepts fractional weights and rejects negative or non-finite weights", () => {
+		expect(
+			bulkEditSetGroupSchema.parse({
+				weight: 62.5,
+			}),
+		).toEqual({
+			weight: 62.5,
+		});
+		expect(bulkEditSetGroupSchema.safeParse({ weight: -2.5 }).success).toBe(
+			false,
+		);
+		expect(
+			bulkEditSetGroupSchema.safeParse({ weight: Number.POSITIVE_INFINITY })
+				.success,
+		).toBe(false);
+	});
 });
 
 describe("replaceExerciseSchema", () => {
@@ -652,6 +669,33 @@ describe("createSetSchema", () => {
 			type: "FAILURE",
 		});
 	});
+	it("accepts fractional weights and rejects negative or non-finite weights", () => {
+		expect(
+			createSetSchema.parse({
+				setGroupId: "set_group_123",
+				exerciseId: "exercise_123",
+				weight: 12.5,
+			}),
+		).toEqual({
+			setGroupId: "set_group_123",
+			exerciseId: "exercise_123",
+			weight: 12.5,
+		});
+		expect(
+			createSetSchema.safeParse({
+				setGroupId: "set_group_123",
+				exerciseId: "exercise_123",
+				weight: -1.5,
+			}).success,
+		).toBe(false);
+		expect(
+			createSetSchema.safeParse({
+				setGroupId: "set_group_123",
+				exerciseId: "exercise_123",
+				weight: Number.POSITIVE_INFINITY,
+			}).success,
+		).toBe(false);
+	});
 });
 
 describe("updateSetSchema", () => {
@@ -662,6 +706,20 @@ describe("updateSetSchema", () => {
 				completed: true,
 			}).success,
 		).toBe(true);
+	});
+
+	it("accepts fractional weights and rejects negative or non-finite weights", () => {
+		expect(
+			updateSetSchema.parse({
+				weight: 62.5,
+			}),
+		).toEqual({
+			weight: 62.5,
+		});
+		expect(updateSetSchema.safeParse({ weight: -0.5 }).success).toBe(false);
+		expect(
+			updateSetSchema.safeParse({ weight: Number.POSITIVE_INFINITY }).success,
+		).toBe(false);
 	});
 
 	it("rejects empty set updates", () => {

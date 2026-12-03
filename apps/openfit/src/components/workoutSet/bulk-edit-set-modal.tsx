@@ -22,6 +22,18 @@ import type {
 } from "@/lib/types";
 import { RepUnitMenu } from "./rep-unit-menu";
 import { WeightUnitMenu } from "./weight-unit-menu";
+
+function parseOptionalWeightInput(value: string): number | undefined {
+	if (!value.trim()) {
+		return undefined;
+	}
+	const parsed = Number.parseFloat(value);
+	if (!Number.isFinite(parsed)) {
+		return undefined;
+	}
+	return Math.max(0, parsed);
+}
+
 export const BulkEditSetModal = ({
 	open,
 	onClose,
@@ -109,7 +121,7 @@ export const BulkEditSetModal = ({
 								id: setGroup.id,
 								// If empty string, leave unchanged (undefined)
 								reps: reps ? Number.parseInt(reps, 10) : undefined,
-								weight: weight ? Number.parseInt(weight, 10) : undefined,
+								weight: parseOptionalWeightInput(weight),
 								repetitionUnitId: repUnit?.id,
 								weightUnitId: weightUnit?.id,
 								restTime: parseDurationToSeconds(restTime),

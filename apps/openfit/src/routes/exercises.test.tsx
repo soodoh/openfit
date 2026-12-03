@@ -7,7 +7,6 @@ import ExercisesRoute from "./exercises";
 const mockFetchNextPage = vi.fn();
 const mockUseCategories = vi.fn();
 const mockUseEquipment = vi.fn();
-const mockUseExerciseSearch = vi.fn();
 const mockUseExercises = vi.fn();
 const mockUseInView = vi.fn();
 const mockUseMuscleGroups = vi.fn();
@@ -91,7 +90,6 @@ vi.mock("@/components/ui/select", () => ({
 vi.mock("@/hooks", () => ({
 	useCategories: () => mockUseCategories(),
 	useEquipment: () => mockUseEquipment(),
-	useExerciseSearch: (...args: unknown[]) => mockUseExerciseSearch(...args),
 	useExercises: (...args: unknown[]) => mockUseExercises(...args),
 	useInView: () => mockUseInView(),
 	useMuscleGroups: () => mockUseMuscleGroups(),
@@ -117,10 +115,6 @@ describe("exercises route", () => {
 			hasNextPage: false,
 			isFetchingNextPage: false,
 		});
-		mockUseExerciseSearch.mockImplementation((search: string) => ({
-			data: search ? [] : [],
-			isLoading: false,
-		}));
 	});
 
 	it("shows a loading skeleton while exercises are pending", async () => {
@@ -187,15 +181,15 @@ describe("exercises route", () => {
 	});
 
 	it("shows search results empty state when the search input has no matches", async () => {
-		mockUseExerciseSearch.mockImplementation((search: string) => ({
-			data: search ? [] : [],
-			isLoading: false,
-		}));
-
 		const screen = await render(<ExercisesRoute.options.component />);
 
 		await screen.getByLabelText("Search exercises").fill("missing");
 
+		await vi.waitFor(() => {
+			expect(mockUseExercises).toHaveBeenLastCalledWith(
+				expect.objectContaining({ search: "missing" }),
+			);
+		});
 		await expect
 			.element(screen.getByText("No exercises found"))
 			.toBeInTheDocument();
@@ -203,6 +197,49 @@ describe("exercises route", () => {
 			.element(screen.getByText('No exercises match "missing"'))
 			.toBeInTheDocument();
 		expect(mockFetchNextPage).not.toHaveBeenCalled();
+	});
+
+	it("combines search with filters and supports infinite scroll while searching", async () => {
+		mockUseExercises.mockReturnValue({
+			data: {
+				pages: [
+					{
+						page: [{ id: "exercise-1", name: "Barbell Press" }],
+					},
+				],
+			},
+			isLoading: false,
+			fetchNextPage: mockFetchNextPage,
+			hasNextPage: true,
+			isFetchingNextPage: false,
+		});
+		mockUseInView.mockReturnValue({ ref: vi.fn(), inView: true });
+
+		const screen = await render(<ExercisesRoute.options.component />);
+
+		await screen.getByLabelText("Search exercises").fill("press");
+		await userEvent.click(screen.getByRole("button", { name: "Barbell" }));
+		await userEvent.click(screen.getByRole("button", { name: "Beginner" }));
+		await userEvent.click(screen.getByRole("button", { name: "Back" }));
+		await userEvent.click(screen.getByRole("button", { name: "Lats" }));
+
+		await vi.waitFor(() => {
+			expect(mockUseExercises).toHaveBeenLastCalledWith({
+				search: "press",
+				equipmentId: "equipment-1",
+				level: "beginner",
+				categoryId: "category-1",
+				primaryMuscleId: "muscle-1",
+			});
+		});
+
+		await expect
+			.element(screen.getByText("1 exercise found"))
+			.toBeInTheDocument();
+		await expect.element(screen.getByText("Barbell Press")).toBeInTheDocument();
+		await vi.waitFor(() => {
+			expect(mockFetchNextPage).toHaveBeenCalled();
+		});
 	});
 
 	it("applies filters and clears them from the empty state", async () => {

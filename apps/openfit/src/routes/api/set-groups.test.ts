@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
 	findManyWorkoutSetGroups: vi.fn(),
 	findFirstWorkoutSetGroup: vi.fn(),
 	findManyWorkoutSets: vi.fn(),
+	findFirstUserProfile: vi.fn(),
 	findManyRepetitionUnits: vi.fn(),
 	findManyWeightUnits: vi.fn(),
 	insert: vi.fn(),
@@ -16,6 +17,9 @@ const mocks = vi.hoisted(() => ({
 	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
 	asc: vi.fn((value) => ({ type: "asc", value })),
 	schema: {
+		userProfiles: {
+			userId: "user_profiles.user_id",
+		},
 		workoutSessions: {
 			id: "workout_sessions.id",
 		},
@@ -63,6 +67,9 @@ vi.mock("@/db", () => ({
 			workoutSets: {
 				findMany: mocks.findManyWorkoutSets,
 			},
+			userProfiles: {
+				findFirst: mocks.findFirstUserProfile,
+			},
 			repetitionUnits: {
 				findMany: mocks.findManyRepetitionUnits,
 			},
@@ -92,6 +99,7 @@ describe("POST /api/set-groups", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mocks.requireAuth.mockResolvedValue({ user: { id: "user_123" } });
+		mocks.findFirstUserProfile.mockResolvedValue(null);
 		mocks.insert.mockReturnValue({ values: mocks.insertValues });
 		mocks.insertValues.mockResolvedValue(undefined);
 		mocks.nanoid.mockReturnValue("generated_id");
@@ -459,6 +467,57 @@ describe("POST /api/set-groups", () => {
 				type: "SUPERSET",
 			}),
 		);
+	});
+
+	it("uses user profile default units when configured", async () => {
+		mocks.findFirstRoutineDay.mockResolvedValue({
+			id: "routine_123",
+			userId: "user_123",
+		});
+		mocks.findFirstUserProfile.mockResolvedValue({
+			userId: "user_123",
+			defaultRepetitionUnitId: "rep_profile",
+			defaultWeightUnitId: "weight_profile",
+		});
+		mocks.findManyWorkoutSetGroups.mockResolvedValue([]);
+		mocks.findFirstWorkoutSetGroup.mockResolvedValue({
+			id: "generated_id",
+			userId: "user_123",
+			routineDayId: "routine_123",
+			order: 0,
+		});
+		mocks.findManyWorkoutSets.mockResolvedValue([
+			{
+				id: "set_1",
+				order: 0,
+				exercise: { id: "exercise_1" },
+				repetitionUnit: { id: "rep_profile" },
+				weightUnit: { id: "weight_profile" },
+			},
+		]);
+
+		const response = await handlers.POST({
+			request: new Request("http://localhost/api/set-groups", {
+				method: "POST",
+				body: JSON.stringify({
+					routineDayId: "routine_123",
+					exerciseId: "exercise_1",
+					numSets: 1,
+				}),
+				headers: { "Content-Type": "application/json" },
+			}),
+		});
+
+		expect(response.status).toBe(201);
+		expect(mocks.insertValues).toHaveBeenNthCalledWith(
+			2,
+			expect.objectContaining({
+				repetitionUnitId: "rep_profile",
+				weightUnitId: "weight_profile",
+			}),
+		);
+		expect(mocks.findManyRepetitionUnits).not.toHaveBeenCalled();
+		expect(mocks.findManyWeightUnits).not.toHaveBeenCalled();
 	});
 
 	it("returns 500 for unexpected database failures", async () => {

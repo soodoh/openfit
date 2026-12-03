@@ -1,5 +1,6 @@
+import { useNavigate } from "@tanstack/react-router";
 import { AlertCircle, CalendarPlus, Loader2, Star, X } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, type SubmitEvent, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DateTimePicker } from "@/components/ui/date-time-picker";
 import {
@@ -12,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useCreateSession, useUpdateSession } from "@/hooks";
+import { useCreateSession, useCurrentSession, useUpdateSession } from "@/hooks";
 import type {
 	RoutineDayWithRoutine,
 	WorkoutSessionWithData,
@@ -54,8 +55,13 @@ export const EditSessionModal = ({
 	const [hoveredStar, setHoveredStar] = useState<number | undefined>(undefined);
 	const [isPending, setIsPending] = useState(false);
 	const [error, setError] = useState<string | undefined>(undefined);
+	const navigate = useNavigate();
+	const { data: currentSession } = useCurrentSession();
 	const createSessionMutation = useCreateSession();
 	const updateSessionMutation = useUpdateSession();
+	const isEditing = Boolean(session);
+	const hasActiveSessionConflict =
+		!isEditing && Boolean(currentSession) && !endTime;
 	const dialogDescription = isEditingDescription(session);
 	const submitLabel = session ? "Save Changes" : "Create Session";
 	// Reset form when modal opens/closes or session changes
@@ -75,9 +81,12 @@ export const EditSessionModal = ({
 			setError(undefined);
 		}
 	}, [open, session, defaultStartDate]);
-	const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
+	const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		setError(undefined);
+		if (hasActiveSessionConflict) {
+			return;
+		}
 		const isStartValid = !startTime || !Number.isNaN(startTime.getTime());
 		const isEndValid = !endTime || !Number.isNaN(endTime.getTime());
 		// Prevent negative durations (if both are valid dates)
@@ -93,31 +102,36 @@ export const EditSessionModal = ({
 		}
 		setIsPending(true);
 		try {
-			await (session
-				? updateSessionMutation.mutateAsync({
-						id: session.id,
-						name,
-						startTime: startTime?.getTime(),
-						endTime: endTime?.getTime() ?? undefined,
-						notes,
-						impression: impression ?? undefined,
-					})
-				: createSessionMutation.mutateAsync({
-						templateId: workoutTemplate?.id,
-						name,
-						startTime: startTime?.getTime() ?? Date.now(),
-						endTime: endTime?.getTime(),
-						notes,
-						impression: impression ?? undefined,
-					}));
-			onClose();
+			if (session) {
+				await updateSessionMutation.mutateAsync({
+					id: session.id,
+					name,
+					startTime: startTime?.getTime(),
+					endTime: endTime?.getTime() ?? undefined,
+					notes,
+					impression: impression ?? undefined,
+				});
+				onClose();
+			} else {
+				await createSessionMutation.mutateAsync({
+					templateId: workoutTemplate?.id,
+					name,
+					startTime: startTime?.getTime() ?? Date.now(),
+					endTime: endTime?.getTime(),
+					notes,
+					impression: impression ?? undefined,
+				});
+				onClose();
+				if (!endTime) {
+					void navigate({ to: "/workout" });
+				}
+			}
 		} catch {
 			setError("Failed to save session. Please try again.");
 		} finally {
 			setIsPending(false);
 		}
 	};
-	const isEditing = Boolean(session);
 	const activeRating = hoveredStar ?? impression ?? 0;
 	return (
 		<Dialog open={open} onOpenChange={() => onClose()}>
@@ -255,6 +269,20 @@ export const EditSessionModal = ({
 							/>
 						</div>
 
+						{/* Active Session Notice */}
+						{hasActiveSessionConflict && (
+							<div
+								role="alert"
+								className="flex items-center gap-2 p-3 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 text-sm"
+							>
+								<AlertCircle className="h-4 w-4 shrink-0" />
+								<span>
+									You already have an active session in progress. Finish it
+									first or set an end time to log a past session.
+								</span>
+							</div>
+						)}
+
 						{/* Error Message */}
 						{error && (
 							<div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 text-destructive dark:text-red-400 text-sm">
@@ -276,7 +304,7 @@ export const EditSessionModal = ({
 						</Button>
 						<Button
 							type="submit"
-							disabled={isPending}
+							disabled={isPending || hasActiveSessionConflict}
 							className="min-w-[100px]"
 						>
 							{isPending ? (

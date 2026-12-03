@@ -6,6 +6,7 @@ import { schema } from "@/db/schema";
 import { type AuthSession, requireAuth } from "@/lib/auth-middleware";
 import { parseJsonBody } from "@/lib/request-helpers";
 import { createSetSchema } from "@/lib/request-schemas";
+import { resolveSetUnitIds } from "@/lib/set-unit-defaults";
 export const Route = createFileRoute("/api/sets")({
 	server: {
 		handlers: {
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/api/sets")({
 					const {
 						setGroupId,
 						exerciseId,
-						type = "NORMAL",
+						type,
 						reps,
 						repetitionUnitId,
 						weight,
@@ -49,32 +50,41 @@ export const Route = createFileRoute("/api/sets")({
 							shouldAutoComplete = true;
 						}
 					}
-					// Get current max order for sets in this group
+					// Get existing sets in this group to determine order and default values
 					const existingSets = await db.query.workoutSets.findMany({
 						where: eq(schema.workoutSets.setGroupId, setGroupId),
 					});
-					const maxOrder =
-						existingSets.length > 0
-							? Math.max(...existingSets.map((s) => s.order))
-							: -1;
-					// Get default units if not provided
-					const repUnits = await db.query.repetitionUnits.findMany({
-						limit: 1,
+					const lastSet = existingSets.reduce<
+						(typeof existingSets)[number] | undefined
+					>(
+						(highest, current) =>
+							!highest || current.order > highest.order ? current : highest,
+						undefined,
+					);
+					const nextOrder = lastSet ? lastSet.order + 1 : 0;
+					const unitIds = await resolveSetUnitIds(session.user.id, {
+						repetitionUnitId: repetitionUnitId ?? lastSet?.repetitionUnitId,
+						weightUnitId: weightUnitId ?? lastSet?.weightUnitId,
 					});
-					const weightUnits = await db.query.weightUnits.findMany({ limit: 1 });
+					if (!unitIds) {
+						return Response.json(
+							{ error: "Units not found - please seed the database first" },
+							{ status: 500 },
+						);
+					}
 					const setId = nanoid();
 					await db.insert(schema.workoutSets).values({
 						id: setId,
 						userId: session.user.id,
 						setGroupId,
 						exerciseId,
-						type,
-						order: maxOrder + 1,
-						reps: reps ?? 10,
-						repetitionUnitId: repetitionUnitId ?? repUnits[0]?.id,
-						weight: weight ?? 0,
-						weightUnitId: weightUnitId ?? weightUnits[0]?.id,
-						restTime: restTime ?? 0,
+						type: type ?? lastSet?.type ?? "NORMAL",
+						order: nextOrder,
+						reps: reps ?? lastSet?.reps ?? 10,
+						repetitionUnitId: unitIds.repetitionUnitId,
+						weight: weight ?? lastSet?.weight ?? 0,
+						weightUnitId: unitIds.weightUnitId,
+						restTime: restTime ?? lastSet?.restTime ?? 0,
 						completed: shouldAutoComplete,
 					});
 					const created = await db.query.workoutSets.findFirst({

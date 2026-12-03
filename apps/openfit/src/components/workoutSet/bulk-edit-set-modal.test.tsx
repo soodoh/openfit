@@ -193,7 +193,7 @@ describe("BulkEditSetModal", () => {
 		expect(mockBulkEditSetGroup).not.toHaveBeenCalled();
 	});
 
-	it("submits empty reps and a parsed weight without changing the rest timer", async () => {
+	it("submits empty reps and a parsed fractional weight without changing the rest timer", async () => {
 		const onClose = vi.fn();
 
 		const screen = await render(
@@ -205,7 +205,7 @@ describe("BulkEditSetModal", () => {
 			/>,
 		);
 
-		await screen.getByPlaceholder("135").fill("150");
+		await screen.getByPlaceholder("135").fill("62.5");
 		await userEvent.click(screen.getByRole("button", { name: "lb" }));
 		await userEvent.click(screen.getByRole("button", { name: "Update" }));
 
@@ -213,13 +213,54 @@ describe("BulkEditSetModal", () => {
 			expect(mockBulkEditSetGroup).toHaveBeenCalledWith({
 				id: "group-1",
 				reps: undefined,
-				weight: 150,
+				weight: 62.5,
 				repetitionUnitId: "reps",
 				weightUnitId: "kg",
 				restTime: 0,
 			});
 		});
 		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	it("treats non-numeric weight as undefined and clamps negative weight to zero", async () => {
+		const onClose = vi.fn();
+
+		const screen = await render(
+			<BulkEditSetModal
+				open
+				onClose={onClose}
+				setGroup={setGroup}
+				units={units}
+			/>,
+		);
+
+		await screen.getByPlaceholder("135").fill("abc");
+		await userEvent.click(screen.getByRole("button", { name: "Update" }));
+
+		await vi.waitFor(() => {
+			expect(mockBulkEditSetGroup).toHaveBeenCalledWith({
+				id: "group-1",
+				reps: undefined,
+				weight: undefined,
+				repetitionUnitId: "reps",
+				weightUnitId: "lb",
+				restTime: 0,
+			});
+		});
+
+		await screen.getByPlaceholder("135").fill("-12.5");
+		await userEvent.click(screen.getByRole("button", { name: "Update" }));
+
+		await vi.waitFor(() => {
+			expect(mockBulkEditSetGroup).toHaveBeenCalledWith({
+				id: "group-1",
+				reps: undefined,
+				weight: 0,
+				repetitionUnitId: "reps",
+				weightUnitId: "lb",
+				restTime: 0,
+			});
+		});
 	});
 
 	it("handles an empty set group shape without preset units", async () => {
