@@ -218,6 +218,7 @@ describe("POST /api/sessions/:id/save-as-routine", () => {
 						weight: 95,
 						weightUnitId: "lb_1",
 						restTime: 90,
+						rpe: 9,
 						completed: true,
 					},
 				],
@@ -278,6 +279,7 @@ describe("POST /api/sessions/:id/save-as-routine", () => {
 			weight: 95,
 			weightUnitId: "lb_1",
 			restTime: 90,
+			rpe: 9,
 			completed: false,
 		});
 	});

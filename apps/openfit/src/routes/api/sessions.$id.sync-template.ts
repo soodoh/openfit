@@ -99,6 +99,7 @@ export const Route = createFileRoute("/api/sessions/$id/sync-template")({
 									weight: set.weight,
 									weightUnitId: set.weightUnitId,
 									restTime: set.restTime,
+									rpe: set.rpe ?? null,
 									completed: false,
 								});
 							}

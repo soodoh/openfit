@@ -32,6 +32,7 @@ export const Route = createFileRoute("/api/sets")({
 						weight,
 						weightUnitId,
 						restTime,
+						rpe,
 					} = body;
 					// Verify set group ownership
 					const setGroup = await db.query.workoutSetGroups.findFirst({
@@ -96,6 +97,7 @@ export const Route = createFileRoute("/api/sets")({
 						weight: weight ?? lastExerciseSet?.weight ?? 0,
 						weightUnitId: unitIds.weightUnitId,
 						restTime: restTime ?? lastExerciseSet?.restTime ?? 0,
+						rpe: rpe === undefined ? (lastExerciseSet?.rpe ?? null) : rpe,
 						completed: shouldAutoComplete,
 					});
 					const created = await db.query.workoutSets.findFirst({

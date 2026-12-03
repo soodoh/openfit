@@ -34,6 +34,7 @@ type BulkEditInput = {
 	repetitionUnitId?: string;
 	weightUnitId?: string;
 	restTime?: number;
+	rpe?: number | null;
 };
 // Create set group
 async function createSetGroup(

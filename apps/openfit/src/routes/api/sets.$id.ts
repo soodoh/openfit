@@ -44,6 +44,7 @@ export const Route = createFileRoute("/api/sets/$id")({
 						weight,
 						weightUnitId,
 						restTime,
+						rpe,
 						completed,
 					} = body;
 					await db
@@ -55,6 +56,7 @@ export const Route = createFileRoute("/api/sets/$id")({
 							...(weight !== undefined && { weight }),
 							...(weightUnitId !== undefined && { weightUnitId }),
 							...(restTime !== undefined && { restTime }),
+							...(rpe !== undefined && { rpe }),
 							...(completed !== undefined && { completed }),
 							updatedAt: new Date(),
 						})

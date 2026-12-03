@@ -17,6 +17,7 @@ type CreateSetInput = {
 	weight?: number;
 	weightUnitId?: string;
 	restTime?: number;
+	rpe?: number | null;
 };
 type UpdateSetInput = {
 	id: string;
@@ -26,6 +27,7 @@ type UpdateSetInput = {
 	weight?: number;
 	weightUnitId?: string;
 	restTime?: number;
+	rpe?: number | null;
 	completed?: boolean;
 };
 type ReorderSetsInput = {

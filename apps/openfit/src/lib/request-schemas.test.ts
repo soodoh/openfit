@@ -613,6 +613,13 @@ describe("bulkEditSetGroupSchema", () => {
 				.success,
 		).toBe(false);
 	});
+
+	it("accepts valid nullable rpe values and rejects out-of-range rpe", () => {
+		expect(bulkEditSetGroupSchema.parse({ rpe: 8.5 })).toEqual({ rpe: 8.5 });
+		expect(bulkEditSetGroupSchema.parse({ rpe: null })).toEqual({ rpe: null });
+		expect(bulkEditSetGroupSchema.safeParse({ rpe: 0.5 }).success).toBe(false);
+		expect(bulkEditSetGroupSchema.safeParse({ rpe: 10.5 }).success).toBe(false);
+	});
 });
 
 describe("replaceExerciseSchema", () => {
@@ -699,6 +706,45 @@ describe("createSetSchema", () => {
 			}).success,
 		).toBe(false);
 	});
+
+	it("accepts valid nullable rpe values and rejects out-of-range rpe", () => {
+		expect(
+			createSetSchema.parse({
+				setGroupId: "set_group_123",
+				exerciseId: "exercise_123",
+				rpe: 9,
+			}),
+		).toEqual({
+			setGroupId: "set_group_123",
+			exerciseId: "exercise_123",
+			rpe: 9,
+		});
+		expect(
+			createSetSchema.parse({
+				setGroupId: "set_group_123",
+				exerciseId: "exercise_123",
+				rpe: null,
+			}),
+		).toEqual({
+			setGroupId: "set_group_123",
+			exerciseId: "exercise_123",
+			rpe: null,
+		});
+		expect(
+			createSetSchema.safeParse({
+				setGroupId: "set_group_123",
+				exerciseId: "exercise_123",
+				rpe: 0,
+			}).success,
+		).toBe(false);
+		expect(
+			createSetSchema.safeParse({
+				setGroupId: "set_group_123",
+				exerciseId: "exercise_123",
+				rpe: 11,
+			}).success,
+		).toBe(false);
+	});
 });
 
 describe("updateSetSchema", () => {
@@ -709,6 +755,13 @@ describe("updateSetSchema", () => {
 				completed: true,
 			}).success,
 		).toBe(true);
+	});
+
+	it("accepts valid nullable rpe updates and rejects out-of-range rpe", () => {
+		expect(updateSetSchema.parse({ rpe: 7.5 })).toEqual({ rpe: 7.5 });
+		expect(updateSetSchema.parse({ rpe: null })).toEqual({ rpe: null });
+		expect(updateSetSchema.safeParse({ rpe: 0.5 }).success).toBe(false);
+		expect(updateSetSchema.safeParse({ rpe: 10.5 }).success).toBe(false);
 	});
 
 	it("accepts fractional weights and rejects negative or non-finite weights", () => {

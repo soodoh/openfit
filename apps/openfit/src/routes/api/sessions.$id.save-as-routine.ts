@@ -100,6 +100,7 @@ export const Route = createFileRoute("/api/sessions/$id/save-as-routine")({
 									weight: set.weight,
 									weightUnitId: set.weightUnitId,
 									restTime: set.restTime,
+									rpe: set.rpe ?? null,
 									completed: false,
 								});
 							}

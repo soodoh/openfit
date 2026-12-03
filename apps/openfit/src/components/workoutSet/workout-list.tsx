@@ -33,6 +33,7 @@ import {
 	useLastPerformance,
 	useReorderSetGroups,
 } from "@/hooks";
+import { resolvePlateUnit } from "@/lib/plate-calculator";
 import { triggerRestTimerAlerts } from "@/lib/rest-timer-alerts";
 import {
 	loadRestTimerState,
@@ -41,6 +42,7 @@ import {
 import { toast } from "@/lib/toast";
 import type { RoutineDayId, SetGroupWithRelations, Units } from "@/lib/types";
 import { ListView } from "@/lib/types";
+import { PlateCalculatorPopover } from "./plate-calculator-popover";
 import { WorkoutSetGroup } from "./workout-set-group";
 
 export type RestTimerSnapshot = {
@@ -200,6 +202,16 @@ export const WorkoutList = ({
 		}
 		return Array.from(ids);
 	}, [optimisticSetGroups, view]);
+	const defaultPlateUnit = useMemo(() => {
+		for (const setGroup of optimisticSetGroups) {
+			for (const set of setGroup.sets) {
+				if (set.weightUnit?.name) {
+					return resolvePlateUnit(set.weightUnit.name);
+				}
+			}
+		}
+		return resolvePlateUnit(units.weightUnits[0]?.name);
+	}, [optimisticSetGroups, units.weightUnits]);
 	const lastPerformanceQuery = useLastPerformance(exerciseIds, sessionOrDayId, {
 		enabled: view === ListView.CurrentSession && exerciseIds.length > 0,
 	});
@@ -274,18 +286,21 @@ export const WorkoutList = ({
 						</div>
 					</div>
 
-					{view === ListView.CurrentSession && (
-						<RestTimer
-							open={isTimerOpen}
-							setOpen={setTimerOpen}
-							totalSeconds={totalSeconds}
-							setTotalSeconds={setTotalSeconds}
-							timer={timer}
-							isMuted={isMuted}
-							onToggleMute={handleToggleMute}
-							onTimerStateChange={handleTimerStateChange}
-						/>
-					)}
+					<div className="flex items-center gap-2">
+						<PlateCalculatorPopover defaultUnit={defaultPlateUnit} />
+						{view === ListView.CurrentSession && (
+							<RestTimer
+								open={isTimerOpen}
+								setOpen={setTimerOpen}
+								totalSeconds={totalSeconds}
+								setTotalSeconds={setTotalSeconds}
+								timer={timer}
+								isMuted={isMuted}
+								onToggleMute={handleToggleMute}
+								onTimerStateChange={handleTimerStateChange}
+							/>
+						)}
+					</div>
 				</div>
 			</div>
 

@@ -257,6 +257,7 @@ describe("POST /api/sets", () => {
 			weight: 225,
 			weightUnitId: "weight_unit",
 			restTime: 120,
+			rpe: 8.5,
 			completed: false,
 			exercise: { id: "exercise_1" },
 			repetitionUnit: { id: "rep_unit" },
@@ -275,6 +276,7 @@ describe("POST /api/sets", () => {
 					weight: 225,
 					weightUnitId: "weight_unit",
 					restTime: 120,
+					rpe: 8.5,
 				}),
 				headers: { "Content-Type": "application/json" },
 			}),
@@ -291,6 +293,7 @@ describe("POST /api/sets", () => {
 				weight: 225,
 				weightUnitId: "weight_unit",
 				restTime: 120,
+				rpe: 8.5,
 				completed: false,
 			}),
 		);
@@ -302,6 +305,7 @@ describe("POST /api/sets", () => {
 				weight: 225,
 				weightUnitId: "weight_unit",
 				restTime: 120,
+				rpe: 8.5,
 				completed: false,
 			}),
 		);
@@ -328,6 +332,7 @@ describe("POST /api/sets", () => {
 				repetitionUnitId: "rep_prev",
 				weightUnitId: "weight_prev",
 				restTime: 90,
+				rpe: 8,
 			},
 			{
 				id: "set_1",
@@ -339,6 +344,7 @@ describe("POST /api/sets", () => {
 				repetitionUnitId: "rep_old",
 				weightUnitId: "weight_old",
 				restTime: 45,
+				rpe: 6,
 			},
 		]);
 		mocks.findFirstWorkoutSet.mockResolvedValue({
@@ -351,6 +357,7 @@ describe("POST /api/sets", () => {
 			repetitionUnitId: "rep_prev",
 			weightUnitId: "weight_prev",
 			restTime: 90,
+			rpe: 8,
 			completed: false,
 		});
 
@@ -378,6 +385,7 @@ describe("POST /api/sets", () => {
 				repetitionUnitId: "rep_prev",
 				weightUnitId: "weight_prev",
 				restTime: 90,
+				rpe: 8,
 				completed: false,
 			}),
 		);
@@ -401,6 +409,7 @@ describe("POST /api/sets", () => {
 				repetitionUnitId: "rep_prev",
 				weightUnitId: "weight_prev",
 				restTime: 90,
+				rpe: 8.5,
 			},
 		]);
 		mocks.findFirstWorkoutSet.mockResolvedValue({
@@ -418,6 +427,7 @@ describe("POST /api/sets", () => {
 					reps: 6,
 					weight: 12.5,
 					type: "NORMAL",
+					rpe: null,
 				}),
 				headers: { "Content-Type": "application/json" },
 			}),
@@ -433,6 +443,7 @@ describe("POST /api/sets", () => {
 				repetitionUnitId: "rep_prev",
 				weightUnitId: "weight_prev",
 				restTime: 90,
+				rpe: null,
 				completed: false,
 			}),
 		);

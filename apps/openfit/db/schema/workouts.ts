@@ -89,6 +89,7 @@ export const workoutSets = sqliteTable("workout_sets", {
 		.notNull()
 		.references(() => weightUnits.id),
 	restTime: integer("rest_time").notNull().default(0), // seconds
+	rpe: real("rpe"),
 	completed: integer("completed", { mode: "boolean" }).notNull().default(false),
 	createdAt: integer("created_at", { mode: "timestamp" })
 		.notNull()

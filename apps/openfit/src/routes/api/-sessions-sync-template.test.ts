@@ -272,6 +272,7 @@ describe("POST /api/sessions/:id/sync-template", () => {
 						weight: 135,
 						weightUnitId: "lb_1",
 						restTime: 60,
+						rpe: null,
 						completed: true,
 					},
 					{
@@ -284,6 +285,7 @@ describe("POST /api/sessions/:id/sync-template", () => {
 						weight: 185,
 						weightUnitId: "lb_1",
 						restTime: 120,
+						rpe: 8.5,
 						completed: true,
 					},
 				],
@@ -335,6 +337,7 @@ describe("POST /api/sessions/:id/sync-template", () => {
 			weight: 135,
 			weightUnitId: "lb_1",
 			restTime: 60,
+			rpe: null,
 			completed: false,
 		});
 		expect(mocks.txInsertValues).toHaveBeenNthCalledWith(3, {
@@ -349,6 +352,7 @@ describe("POST /api/sessions/:id/sync-template", () => {
 			weight: 185,
 			weightUnitId: "lb_1",
 			restTime: 120,
+			rpe: 8.5,
 			completed: false,
 		});
 
