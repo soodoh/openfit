@@ -11,9 +11,9 @@ import {
 } from "@/hooks";
 import type { Gym } from "@/lib/types";
 
-export type Tab = "settings" | "equipment";
+export type Tab = "settings" | "equipment" | "data";
 
-const TAB_VALUES: readonly Tab[] = ["settings", "equipment"];
+const TAB_VALUES: readonly Tab[] = ["settings", "equipment", "data"];
 
 function isTab(value: string): value is Tab {
 	return TAB_VALUES.some((tab) => tab === value);

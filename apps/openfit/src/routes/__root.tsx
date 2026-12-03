@@ -23,7 +23,7 @@ function RootDocument({
 			<head>
 				<HeadContent />
 			</head>
-			<body className="font-[Roboto,sans-serif]">
+			<body className="font-sans">
 				{children}
 				<Scripts />
 			</body>
@@ -57,20 +57,14 @@ export const Route = createRootRoute({
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
 			{ title: "OpenFit" },
 			{ name: "description", content: "Open source fitness app" },
+			{ name: "theme-color", content: "#22223b" },
+			{ name: "apple-mobile-web-app-capable", content: "yes" },
 		],
 		links: [
 			{ rel: "stylesheet", href: appCss },
 			{ rel: "icon", href: "/favicon.svg" },
-			{ rel: "preconnect", href: "https://fonts.googleapis.com" },
-			{
-				rel: "preconnect",
-				href: "https://fonts.gstatic.com",
-				crossOrigin: "anonymous",
-			},
-			{
-				rel: "stylesheet",
-				href: "https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap",
-			},
+			{ rel: "manifest", href: "/manifest.webmanifest" },
+			{ rel: "apple-touch-icon", href: "/logo.svg" },
 		],
 	}),
 	component: RootComponent,

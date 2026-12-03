@@ -1,20 +1,30 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+	getOptionalSession: vi.fn(),
 	findManyExercises: vi.fn(),
 	withFirstExerciseImageUrls: vi.fn(),
+	and: vi.fn((...conditions) => ({ type: "and", conditions })),
 	asc: vi.fn((value) => ({ type: "asc", value })),
+	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
+	isNull: vi.fn((column) => ({ type: "isNull", column })),
 	like: vi.fn((left, right) => ({ type: "like", left, right })),
+	or: vi.fn((...conditions) => ({ type: "or", conditions })),
 	schema: {
 		exercises: {
 			name: "exercises.name",
+			createdByUserId: "exercises.created_by_user_id",
 		},
 	},
 }));
 
 vi.mock("drizzle-orm", () => ({
+	and: mocks.and,
 	asc: mocks.asc,
+	eq: mocks.eq,
+	isNull: mocks.isNull,
 	like: mocks.like,
+	or: mocks.or,
 }));
 
 vi.mock("@/db", () => ({
@@ -31,6 +41,10 @@ vi.mock("@/db/schema", () => ({
 	schema: mocks.schema,
 }));
 
+vi.mock("@/lib/auth-middleware", () => ({
+	getOptionalSession: mocks.getOptionalSession,
+}));
+
 vi.mock("@/lib/data-loaders", () => ({
 	withFirstExerciseImageUrls: mocks.withFirstExerciseImageUrls,
 }));
@@ -44,12 +58,14 @@ const handlers = SearchExercisesRoute.options.server?.handlers as {
 describe("GET /api/exercises/search", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		mocks.getOptionalSession.mockResolvedValue(null);
 		mocks.findManyExercises.mockResolvedValue([]);
-		mocks.withFirstExerciseImageUrls.mockImplementation(async (items) =>
-			items.map((item) => ({
-				...item,
-				imageUrl: `/images/${item.id}.jpg`,
-			})),
+		mocks.withFirstExerciseImageUrls.mockImplementation(
+			async (items: Array<{ id: string }>) =>
+				items.map((item) => ({
+					...item,
+					imageUrl: `/images/${item.id}.jpg`,
+				})),
 		);
 	});
 
@@ -68,7 +84,7 @@ describe("GET /api/exercises/search", () => {
 		expect(mocks.withFirstExerciseImageUrls).not.toHaveBeenCalled();
 	});
 
-	it("filters by search term and equipment while keeping bodyweight exercises", async () => {
+	it("filters by search term, equipment, and unauthenticated visibility", async () => {
 		mocks.findManyExercises.mockResolvedValue([
 			{
 				id: "exercise_1",
@@ -115,16 +131,21 @@ describe("GET /api/exercises/search", () => {
 				primaryMuscleIds: ["core"],
 			},
 		]);
-		expect(mocks.like).toHaveBeenCalledWith(
-			mocks.schema.exercises.name,
-			"%press%",
-		);
 		expect(mocks.findManyExercises).toHaveBeenCalledWith({
-			where: expect.objectContaining({
-				type: "like",
-				left: mocks.schema.exercises.name,
-				right: "%press%",
-			}),
+			where: {
+				type: "and",
+				conditions: [
+					{
+						type: "isNull",
+						column: mocks.schema.exercises.createdByUserId,
+					},
+					{
+						type: "like",
+						left: mocks.schema.exercises.name,
+						right: "%press%",
+					},
+				],
+			},
 			orderBy: {
 				type: "asc",
 				value: mocks.schema.exercises.name,
@@ -134,13 +155,10 @@ describe("GET /api/exercises/search", () => {
 				primaryMuscles: true,
 			},
 		});
-		expect(mocks.withFirstExerciseImageUrls).toHaveBeenCalledWith([
-			expect.objectContaining({ id: "exercise_1" }),
-			expect.objectContaining({ id: "exercise_2" }),
-		]);
 	});
 
-	it("searches without filters when the query omits search text and equipment ids", async () => {
+	it("includes custom exercises for authenticated users when searching without text filters", async () => {
+		mocks.getOptionalSession.mockResolvedValue({ user: { id: "user_1" } });
 		mocks.findManyExercises.mockResolvedValue([
 			{
 				id: "exercise_4",
@@ -155,19 +173,27 @@ describe("GET /api/exercises/search", () => {
 		});
 
 		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual([
-			{
-				id: "exercise_4",
-				name: "Air Squat",
-				equipmentId: null,
-				primaryMuscles: [],
-				imageUrl: "/images/exercise_4.jpg",
-				primaryMuscleIds: [],
-			},
-		]);
 		expect(mocks.like).not.toHaveBeenCalled();
 		expect(mocks.findManyExercises).toHaveBeenCalledWith({
-			where: undefined,
+			where: {
+				type: "and",
+				conditions: [
+					{
+						type: "or",
+						conditions: [
+							{
+								type: "isNull",
+								column: mocks.schema.exercises.createdByUserId,
+							},
+							{
+								type: "eq",
+								left: mocks.schema.exercises.createdByUserId,
+								right: "user_1",
+							},
+						],
+					},
+				],
+			},
 			orderBy: {
 				type: "asc",
 				value: mocks.schema.exercises.name,

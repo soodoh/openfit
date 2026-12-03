@@ -1,5 +1,6 @@
 import {
 	AlertCircle,
+	Database,
 	Dumbbell,
 	Loader2,
 	Plus,
@@ -29,11 +30,13 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DataPortabilityTab } from "./data-portability-tab";
 import { useProfileSettingsForm } from "./use-profile-settings-form";
 
 const TAB_ICONS = {
 	settings: Settings,
 	equipment: Dumbbell,
+	data: Database,
 } as const;
 const THEME_OPTIONS = [
 	{ value: "light", label: "Light" },
@@ -117,6 +120,10 @@ export const ProfileModal = ({
 						<TabsTrigger value="equipment" className="gap-1.5">
 							<Dumbbell className="h-4 w-4" />
 							Equipment
+						</TabsTrigger>
+						<TabsTrigger value="data" className="gap-1.5">
+							<Database className="h-4 w-4" />
+							Data
 						</TabsTrigger>
 					</TabsList>
 
@@ -398,6 +405,13 @@ export const ProfileModal = ({
 								</DialogFooter>
 							)}
 						</div>
+					</TabsContent>
+
+					<TabsContent
+						value="data"
+						className="flex-1 overflow-y-auto min-h-0 mt-0"
+					>
+						<DataPortabilityTab onClose={onClose} />
 					</TabsContent>
 				</Tabs>
 			</DialogContent>

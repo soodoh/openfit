@@ -17,7 +17,10 @@ import {
 	createUserExerciseSchema,
 	exerciseSearchQuerySchema,
 	exercisesListQuerySchema,
+	exportQuerySchema,
+	importDataSchema,
 	lastPerformanceQuerySchema,
+	MAX_IMPORT_CONTENT_BYTES,
 	reorderSetGroupsSchema,
 	reorderSetsSchema,
 	replaceExerciseSchema,
@@ -419,6 +422,7 @@ describe("exercise schemas", () => {
 				force: "pull",
 				level: "intermediate",
 				mechanic: "isolation",
+				primaryMuscleIds: ["lats"],
 			}),
 		).toEqual({
 			name: "Pull Up",
@@ -426,6 +430,7 @@ describe("exercise schemas", () => {
 			force: "pull",
 			level: "intermediate",
 			mechanic: "isolation",
+			primaryMuscleIds: ["lats"],
 		});
 	});
 
@@ -467,14 +472,24 @@ describe("exercise schemas", () => {
 		expect(updateUserExerciseSchema.safeParse({}).success).toBe(false);
 	});
 
-	it("accepts valid user exercise creation payloads", () => {
+	it("accepts valid user exercise creation payloads and requires primary muscles", () => {
 		expect(
 			createUserExerciseSchema.safeParse({
 				name: "Push Up",
 				categoryId: "category_123",
+				level: "beginner",
+				primaryMuscleIds: ["chest"],
 				instructions: ["Get into plank position"],
 			}).success,
 		).toBe(true);
+		expect(
+			createUserExerciseSchema.safeParse({
+				name: "Push Up",
+				categoryId: "category_123",
+				level: "beginner",
+				primaryMuscleIds: [],
+			}).success,
+		).toBe(false);
 	});
 });
 
@@ -902,6 +917,34 @@ describe("lastPerformanceQuerySchema", () => {
 		).toBe(false);
 		expect(
 			lastPerformanceQuerySchema.safeParse({ exerciseIds: [123] }).success,
+		).toBe(false);
+	});
+});
+
+describe("exportQuerySchema and importDataSchema", () => {
+	it("defaults export format to json and validates csv", () => {
+		expect(exportQuerySchema.parse({})).toEqual({ format: "json" });
+		expect(exportQuerySchema.parse({ format: " " })).toEqual({
+			format: "json",
+		});
+		expect(exportQuerySchema.parse({ format: "csv" })).toEqual({
+			format: "csv",
+		});
+		expect(exportQuerySchema.safeParse({ format: "xml" }).success).toBe(false);
+	});
+
+	it("validates import payload format, non-empty content, and size limit", () => {
+		expect(
+			importDataSchema.parse({ format: "json", content: '{"version":1}' }),
+		).toEqual({ format: "json", content: '{"version":1}' });
+		expect(
+			importDataSchema.safeParse({ format: "csv", content: "" }).success,
+		).toBe(false);
+		expect(
+			importDataSchema.safeParse({
+				format: "csv",
+				content: "a".repeat(MAX_IMPORT_CONTENT_BYTES + 1),
+			}).success,
 		).toBe(false);
 	});
 });

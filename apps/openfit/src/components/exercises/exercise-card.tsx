@@ -55,9 +55,19 @@ export const ExerciseCard = ({
 							)}
 						</div>
 						<div className="flex-1 min-w-0">
-							<h3 className="font-semibold text-sm leading-tight line-clamp-2 group-hover:text-primary dark:group-hover:text-white transition-colors">
-								{exercise.name}
-							</h3>
+							<div className="flex items-start justify-between gap-2">
+								<h3 className="font-semibold text-sm leading-tight line-clamp-2 group-hover:text-primary dark:group-hover:text-white transition-colors">
+									{exercise.name}
+								</h3>
+								{Boolean(exercise.createdByUserId) && (
+									<Badge
+										variant="outline"
+										className="text-[10px] px-1.5 py-0 shrink-0"
+									>
+										Custom
+									</Badge>
+								)}
+							</div>
 							<p className="text-xs text-muted-foreground mt-1">
 								{formatDisplayName(categoryName)}
 							</p>

@@ -153,6 +153,17 @@ vi.mock("@/components/gyms/equipment-selector", () => ({
 	),
 }));
 
+vi.mock("./data-portability-tab", () => ({
+	DataPortabilityTab: ({ onClose }: { onClose: () => void }) => (
+		<div>
+			<span>Data portability panel</span>
+			<button type="button" onClick={onClose}>
+				Close data tab
+			</button>
+		</div>
+	),
+}));
+
 describe("ProfileModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -314,5 +325,20 @@ describe("ProfileModal", () => {
 		await expect
 			.element(screen.getByText("Delete modal for Home Gym"))
 			.not.toBeInTheDocument();
+	});
+
+	it("renders the Data tab for exporting and importing user data", async () => {
+		const onClose = vi.fn();
+		const screen = await render(<ProfileModal open onClose={onClose} />);
+
+		await userEvent.click(screen.getByRole("tab", { name: "Data" }));
+		await expect
+			.element(screen.getByText("Data portability panel"))
+			.toBeInTheDocument();
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Close data tab" }),
+		);
+		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 });

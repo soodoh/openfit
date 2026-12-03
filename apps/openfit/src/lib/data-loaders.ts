@@ -130,7 +130,7 @@ export async function withSessionsData<
 
 	const setGroupsBySessionId = new Map<
 		string,
-		Array<(typeof setGroups)[number]>
+		Array<(typeof setGroups)[number] & { sets: typeof sets }>
 	>();
 
 	for (const group of setGroups) {

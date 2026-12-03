@@ -18,8 +18,10 @@ import { Route as RoutinesRouteImport } from './routes/routines'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as WorkoutRouteImport } from './routes/workout'
 import { Route as ApiExercisesRouteImport } from './routes/api/exercises'
+import { Route as ApiExportRouteImport } from './routes/api/export'
 import { Route as ApiGymsRouteImport } from './routes/api/gyms'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiImportRouteImport } from './routes/api/import'
 import { Route as ApiRoutineDaysRouteImport } from './routes/api/routine-days'
 import { Route as ApiRoutinesRouteImport } from './routes/api/routines'
 import { Route as ApiSessionsRouteImport } from './routes/api/sessions'
@@ -110,6 +112,11 @@ const ApiExercisesRoute = ApiExercisesRouteImport.update({
   path: '/api/exercises',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiExportRoute = ApiExportRouteImport.update({
+  id: '/api/export',
+  path: '/api/export',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiGymsRoute = ApiGymsRouteImport.update({
   id: '/api/gyms',
   path: '/api/gyms',
@@ -118,6 +125,11 @@ const ApiGymsRoute = ApiGymsRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiImportRoute = ApiImportRouteImport.update({
+  id: '/api/import',
+  path: '/api/import',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRoutineDaysRoute = ApiRoutineDaysRouteImport.update({
@@ -357,8 +369,10 @@ export interface FileRoutesByFullPath {
   '/signin': typeof SigninRoute
   '/workout': typeof WorkoutRoute
   '/api/exercises': typeof ApiExercisesRouteWithChildren
+  '/api/export': typeof ApiExportRoute
   '/api/gyms': typeof ApiGymsRouteWithChildren
   '/api/health': typeof ApiHealthRoute
+  '/api/import': typeof ApiImportRoute
   '/api/routine-days': typeof ApiRoutineDaysRouteWithChildren
   '/api/routines': typeof ApiRoutinesRouteWithChildren
   '/api/sessions': typeof ApiSessionsRouteWithChildren
@@ -414,8 +428,10 @@ export interface FileRoutesByTo {
   '/signin': typeof SigninRoute
   '/workout': typeof WorkoutRoute
   '/api/exercises': typeof ApiExercisesRouteWithChildren
+  '/api/export': typeof ApiExportRoute
   '/api/gyms': typeof ApiGymsRouteWithChildren
   '/api/health': typeof ApiHealthRoute
+  '/api/import': typeof ApiImportRoute
   '/api/routine-days': typeof ApiRoutineDaysRouteWithChildren
   '/api/routines': typeof ApiRoutinesRouteWithChildren
   '/api/sessions': typeof ApiSessionsRouteWithChildren
@@ -472,8 +488,10 @@ export interface FileRoutesById {
   '/signin': typeof SigninRoute
   '/workout': typeof WorkoutRoute
   '/api/exercises': typeof ApiExercisesRouteWithChildren
+  '/api/export': typeof ApiExportRoute
   '/api/gyms': typeof ApiGymsRouteWithChildren
   '/api/health': typeof ApiHealthRoute
+  '/api/import': typeof ApiImportRoute
   '/api/routine-days': typeof ApiRoutineDaysRouteWithChildren
   '/api/routines': typeof ApiRoutinesRouteWithChildren
   '/api/sessions': typeof ApiSessionsRouteWithChildren
@@ -531,8 +549,10 @@ export interface FileRouteTypes {
     | '/signin'
     | '/workout'
     | '/api/exercises'
+    | '/api/export'
     | '/api/gyms'
     | '/api/health'
+    | '/api/import'
     | '/api/routine-days'
     | '/api/routines'
     | '/api/sessions'
@@ -588,8 +608,10 @@ export interface FileRouteTypes {
     | '/signin'
     | '/workout'
     | '/api/exercises'
+    | '/api/export'
     | '/api/gyms'
     | '/api/health'
+    | '/api/import'
     | '/api/routine-days'
     | '/api/routines'
     | '/api/sessions'
@@ -645,8 +667,10 @@ export interface FileRouteTypes {
     | '/signin'
     | '/workout'
     | '/api/exercises'
+    | '/api/export'
     | '/api/gyms'
     | '/api/health'
+    | '/api/import'
     | '/api/routine-days'
     | '/api/routines'
     | '/api/sessions'
@@ -703,8 +727,10 @@ export interface RootRouteChildren {
   SigninRoute: typeof SigninRoute
   WorkoutRoute: typeof WorkoutRoute
   ApiExercisesRoute: typeof ApiExercisesRouteWithChildren
+  ApiExportRoute: typeof ApiExportRoute
   ApiGymsRoute: typeof ApiGymsRouteWithChildren
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiImportRoute: typeof ApiImportRoute
   ApiRoutineDaysRoute: typeof ApiRoutineDaysRouteWithChildren
   ApiRoutinesRoute: typeof ApiRoutinesRouteWithChildren
   ApiSessionsRoute: typeof ApiSessionsRouteWithChildren
@@ -795,6 +821,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiExercisesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/export': {
+      id: '/api/export'
+      path: '/api/export'
+      fullPath: '/api/export'
+      preLoaderRoute: typeof ApiExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/gyms': {
       id: '/api/gyms'
       path: '/api/gyms'
@@ -807,6 +840,13 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/import': {
+      id: '/api/import'
+      path: '/api/import'
+      fullPath: '/api/import'
+      preLoaderRoute: typeof ApiImportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/routine-days': {
@@ -1299,8 +1339,10 @@ const rootRouteChildren: RootRouteChildren = {
   SigninRoute: SigninRoute,
   WorkoutRoute: WorkoutRoute,
   ApiExercisesRoute: ApiExercisesRouteWithChildren,
+  ApiExportRoute: ApiExportRoute,
   ApiGymsRoute: ApiGymsRouteWithChildren,
   ApiHealthRoute: ApiHealthRoute,
+  ApiImportRoute: ApiImportRoute,
   ApiRoutineDaysRoute: ApiRoutineDaysRouteWithChildren,
   ApiRoutinesRoute: ApiRoutinesRouteWithChildren,
   ApiSessionsRoute: ApiSessionsRouteWithChildren,

@@ -337,6 +337,7 @@ export type ExerciseResult = {
 	level: ExerciseLevel;
 	mechanic: ExerciseMechanic | null;
 	categoryId: string;
+	createdByUserId?: string | null;
 	createdAt: string;
 	updatedAt: string;
 };
@@ -462,4 +463,10 @@ export type DashboardAnalytics = {
 	sessionPrCounts: Record<string, number>;
 	primaryWeightUnit: string;
 	totalVolume30d: number;
+};
+
+export type ImportDataResult = {
+	importedSessions: number;
+	importedRoutines: number;
+	createdExercises: number;
 };
