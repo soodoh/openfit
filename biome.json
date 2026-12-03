@@ -9,7 +9,10 @@
 		"includes": [
 			"**",
 			"!!apps/openfit/src/routeTree.gen.ts",
-			"!!.changeset/*.md"
+			"!!.changeset/*.md",
+			"!!.agents",
+			"!!.claude/skills",
+			"!!skills-lock.json"
 		]
 	},
 	"assist": {
