@@ -23,6 +23,24 @@ vi.mock("@/components/exercises/exercise-card", () => ({
 	),
 }));
 
+vi.mock("@/components/exercises/custom-exercise-modal", () => ({
+	CustomExerciseModal: ({
+		open,
+		onClose,
+	}: {
+		open: boolean;
+		onClose: () => void;
+	}) =>
+		open ? (
+			<div>
+				<span>Custom exercise modal open</span>
+				<button type="button" onClick={onClose}>
+					Close custom modal
+				</button>
+			</div>
+		) : null,
+}));
+
 vi.mock("@/components/ui/button", () => ({
 	Button: ({
 		children,
@@ -402,5 +420,27 @@ describe("exercises route", () => {
 				}),
 			);
 		});
+	});
+
+	it("shows New Exercise button only when authenticated and opens CustomExerciseModal", async () => {
+		const guestScreen = await render(<ExercisesRoute.options.component />);
+		await expect
+			.element(guestScreen.getByRole("button", { name: "New Exercise" }))
+			.not.toBeInTheDocument();
+
+		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
+		const authedScreen = await render(<ExercisesRoute.options.component />);
+		await userEvent.click(
+			authedScreen.getByRole("button", { name: "New Exercise" }),
+		);
+		await expect
+			.element(authedScreen.getByText("Custom exercise modal open"))
+			.toBeInTheDocument();
+		await userEvent.click(
+			authedScreen.getByRole("button", { name: "Close custom modal" }),
+		);
+		await expect
+			.element(authedScreen.getByText("Custom exercise modal open"))
+			.not.toBeInTheDocument();
 	});
 });

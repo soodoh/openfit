@@ -9,6 +9,11 @@ import {
 	useUploadFile,
 } from "./hooks/mutations/use-admin-mutations";
 import {
+	useCreateUserExercise,
+	useDeleteUserExercise,
+	useUpdateUserExercise,
+} from "./hooks/mutations/use-exercise-mutations";
+import {
 	useCreateGym,
 	useDeleteGym,
 	useUpdateGym,
@@ -136,6 +141,7 @@ export {
 	useCreateSession,
 	useCreateSet,
 	useCreateSetGroup,
+	useCreateUserExercise,
 	useCurrentSession,
 	useDashboardAnalytics,
 	useDashboardStats,
@@ -146,6 +152,7 @@ export {
 	useDeleteSession,
 	useDeleteSet,
 	useDeleteSetGroup,
+	useDeleteUserExercise,
 	useEquipment,
 	useExercise,
 	useExerciseHistory,
@@ -181,6 +188,7 @@ export {
 	useUpdateSession,
 	useUpdateSet,
 	useUpdateSetGroup,
+	useUpdateUserExercise,
 	useUpdateUserProfile,
 	useUpdateUserRole,
 	useUploadFile,

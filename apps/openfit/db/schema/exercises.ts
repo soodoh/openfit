@@ -1,4 +1,5 @@
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { users } from "./auth";
 import { categories, equipment, muscleGroups } from "./reference";
 
 // Exercise enum types
@@ -37,6 +38,9 @@ export const exercises = sqliteTable("exercises", {
 	categoryId: text("category_id")
 		.notNull()
 		.references(() => categories.id),
+	createdByUserId: text("created_by_user_id").references(() => users.id, {
+		onDelete: "cascade",
+	}),
 	createdAt: integer("created_at", { mode: "timestamp" })
 		.notNull()
 		.$defaultFn(() => new Date()),

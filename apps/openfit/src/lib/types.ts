@@ -24,6 +24,7 @@ export type {
 	ExerciseLastPerformance,
 	ExercisePersonalBestRecord,
 	ExercisePersonalBests,
+	ImportDataResult,
 	LastPerformanceResponse,
 	LastPerformanceSetDto,
 	MuscleGroupDistributionItem,
@@ -104,12 +105,13 @@ export type WorkoutSet = {
 };
 // Extended types for API response shapes (computed fields from junction tables)
 export type Exercise = {
+	createdByUserId?: string | null | undefined;
 	imageUrl?: string | null | undefined;
 	primaryMuscleIds?: string[];
 	secondaryMuscleIds?: string[];
 	instructions?: string[];
 	imageUrls?: Array<string | null | undefined>;
-} & DbExercise;
+} & Omit<DbExercise, "createdByUserId">;
 export type RoutineDay = {
 	weekdays: number[];
 } & DbRoutineDay;

@@ -128,4 +128,36 @@ describe("ExerciseCard", () => {
 			.element(screen.getByText("exercise detail open"))
 			.not.toBeInTheDocument();
 	});
+
+	it("renders a Custom badge only when createdByUserId is set", async () => {
+		const globalScreen = await render(
+			<ExerciseCard
+				exercise={{
+					id: "exercise-global",
+					name: "Barbell Row",
+					categoryId: "category-1",
+					primaryMuscleIds: ["muscle-1"],
+					createdByUserId: null,
+					imageUrl: null,
+				}}
+			/>,
+		);
+		await expect
+			.element(globalScreen.getByText("Custom"))
+			.not.toBeInTheDocument();
+
+		const customScreen = await render(
+			<ExerciseCard
+				exercise={{
+					id: "exercise-custom",
+					name: "My Landmine Row",
+					categoryId: "category-1",
+					primaryMuscleIds: ["muscle-1"],
+					createdByUserId: "user-1",
+					imageUrl: null,
+				}}
+			/>,
+		);
+		await expect.element(customScreen.getByText("Custom")).toBeInTheDocument();
+	});
 });

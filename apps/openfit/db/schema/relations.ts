@@ -27,6 +27,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
 	sessions: many(sessions),
 	accounts: many(accounts),
 	gyms: many(gyms),
+	customExercises: many(exercises),
 	routines: many(routines),
 	routineDays: many(routineDays),
 	workoutSessions: many(workoutSessions),
@@ -124,6 +125,10 @@ export const exercisesRelations = relations(exercises, ({ one, many }) => ({
 	category: one(categories, {
 		fields: [exercises.categoryId],
 		references: [categories.id],
+	}),
+	createdByUser: one(users, {
+		fields: [exercises.createdByUserId],
+		references: [users.id],
 	}),
 	primaryMuscles: many(exercisePrimaryMuscles),
 	secondaryMuscles: many(exerciseSecondaryMuscles),

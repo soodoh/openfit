@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { asc, like } from "drizzle-orm";
+import { and, asc, eq, isNull, like, or, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
+import { getOptionalSession } from "@/lib/auth-middleware";
 import { withFirstExerciseImageUrls } from "@/lib/data-loaders";
 import { parseSearchParams } from "@/lib/request-helpers";
 import { similarExercisesQuerySchema } from "@/lib/request-schemas";
@@ -11,6 +12,7 @@ export const Route = createFileRoute("/api/exercises/similar")({
 			// GET /api/exercises/similar - Search for similar exercises
 			GET: async ({ request }: { request: Request }) => {
 				try {
+					const session = await getOptionalSession(request);
 					const { searchParams } = new URL(request.url);
 					const {
 						q: searchTerm,
@@ -22,11 +24,19 @@ export const Route = createFileRoute("/api/exercises/similar")({
 					if (primaryMuscleIds.length === 0) {
 						return Response.json([]);
 					}
+					const visibilityCondition = session?.user.id
+						? or(
+								isNull(schema.exercises.createdByUserId),
+								eq(schema.exercises.createdByUserId, session.user.id),
+							)
+						: isNull(schema.exercises.createdByUserId);
+					const conditions: Array<SQL | undefined> = [visibilityCondition];
+					if (searchTerm) {
+						conditions.push(like(schema.exercises.name, `%${searchTerm}%`));
+					}
 					// Build query
 					let exercises = await db.query.exercises.findMany({
-						where: searchTerm
-							? like(schema.exercises.name, `%${searchTerm}%`)
-							: undefined,
+						where: and(...conditions),
 						orderBy: asc(schema.exercises.name),
 						limit: 100, // Fetch more for filtering
 						with: {

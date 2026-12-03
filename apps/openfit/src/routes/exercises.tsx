@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Dumbbell, Loader2, Search, X } from "lucide-react";
+import { Dumbbell, Loader2, Plus, Search, X } from "lucide-react";
 import {
 	type JSX,
 	type ReactNode,
@@ -8,6 +8,7 @@ import {
 	useMemo,
 	useState,
 } from "react";
+import { CustomExerciseModal } from "@/components/exercises/custom-exercise-modal";
 import { ExerciseCard } from "@/components/exercises/exercise-card";
 import { useAuth } from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
@@ -344,6 +345,7 @@ function ExercisesBody({
 
 function ExercisesContent(): JSX.Element {
 	const { isAuthenticated } = useAuth();
+	const [showCreateModal, setShowCreateModal] = useState(false);
 	const [searchQuery, setSearchQuery] = useState("");
 	const [selectedGymId, setSelectedGymId] = useState<string | undefined>(
 		undefined,
@@ -438,6 +440,12 @@ function ExercisesContent(): JSX.Element {
 								Browse and discover exercises for your workouts
 							</p>
 						</div>
+						{isAuthenticated && (
+							<Button onClick={() => setShowCreateModal(true)}>
+								<Plus className="h-4 w-4 mr-2" />
+								New Exercise
+							</Button>
+						)}
 					</div>
 
 					<div className="relative mt-6 max-w-md">
@@ -486,6 +494,11 @@ function ExercisesContent(): JSX.Element {
 					onClearFilters={clearFilters}
 				/>
 			</div>
+
+			<CustomExerciseModal
+				open={showCreateModal}
+				onClose={() => setShowCreateModal(false)}
+			/>
 		</div>
 	);
 }

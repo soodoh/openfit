@@ -49,6 +49,14 @@ describe("root route", () => {
 					name: "description",
 					content: "Open source fitness app",
 				}),
+				expect.objectContaining({
+					name: "theme-color",
+					content: "#22223b",
+				}),
+				expect.objectContaining({
+					name: "apple-mobile-web-app-capable",
+					content: "yes",
+				}),
 			]),
 		);
 		expect(head?.links).toEqual(
@@ -56,11 +64,23 @@ describe("root route", () => {
 				expect.objectContaining({ rel: "stylesheet" }),
 				expect.objectContaining({ rel: "icon", href: "/favicon.svg" }),
 				expect.objectContaining({
-					rel: "preconnect",
-					href: "https://fonts.googleapis.com",
+					rel: "manifest",
+					href: "/manifest.webmanifest",
+				}),
+				expect.objectContaining({
+					rel: "apple-touch-icon",
+					href: "/logo.svg",
 				}),
 			]),
 		);
+		expect(
+			head?.links?.some(
+				(link) =>
+					typeof link.href === "string" &&
+					(link.href.includes("fonts.googleapis.com") ||
+						link.href.includes("fonts.gstatic.com")),
+			),
+		).toBe(false);
 
 		const screen = await render(<RootRoute.options.component />);
 

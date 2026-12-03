@@ -1,5 +1,14 @@
 import { Image } from "@unpic/react";
-import { Dumbbell, Flame, Gauge, Settings2, Target } from "lucide-react";
+import {
+	Dumbbell,
+	Flame,
+	Gauge,
+	Loader2,
+	Pencil,
+	Settings2,
+	Target,
+	Trash2,
+} from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { Badge } from "@/components/ui/badge";
@@ -21,9 +30,15 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useExercise, useExerciseHistory } from "@/hooks";
+import {
+	useDeleteUserExercise,
+	useExercise,
+	useExerciseHistory,
+} from "@/hooks";
+import { toast } from "@/lib/toast";
 import type { Exercise, ExerciseWithImageUrl } from "@/lib/types";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
+import { CustomExerciseModal } from "./custom-exercise-modal";
 import { ExerciseHistoryTab } from "./exercise-history-tab";
 
 type MinimalExercise = {
@@ -267,10 +282,14 @@ export const ExerciseDetailModal = ({
 }): ReactNode => {
 	const { isAuthenticated } = useAuth();
 	const [activeTab, setActiveTab] = useState<string>("overview");
+	const [showEditModal, setShowEditModal] = useState(false);
+	const [confirmingDelete, setConfirmingDelete] = useState(false);
+	const deleteExerciseMutation = useDeleteUserExercise();
 
 	useEffect(() => {
 		if (open && exerciseProp.id) {
 			setActiveTab("overview");
+			setConfirmingDelete(false);
 		}
 	}, [open, exerciseProp.id]);
 
@@ -309,6 +328,27 @@ export const ExerciseDetailModal = ({
 		[exercise?.instructions],
 	);
 
+	const isCustomExercise =
+		isAuthenticated && Boolean(exercise?.createdByUserId);
+
+	const handleDeleteCustomExercise = async () => {
+		if (!exercise) {
+			return;
+		}
+		try {
+			await deleteExerciseMutation.mutateAsync(exercise.id);
+			toast.success("Custom exercise deleted");
+			setConfirmingDelete(false);
+			onClose();
+		} catch (caughtError) {
+			toast.error(
+				caughtError instanceof Error
+					? caughtError.message
+					: "Failed to delete custom exercise",
+			);
+		}
+	};
+
 	const overviewContent = (
 		<div className="space-y-6">
 			<ExerciseGallery imageUrls={imageUrls} displayName={displayName} />
@@ -327,50 +367,109 @@ export const ExerciseDetailModal = ({
 	);
 
 	return (
-		<Dialog open={open} onOpenChange={() => onClose()}>
-			<DialogContent className="sm:max-w-[560px] p-0 overflow-hidden max-h-[90vh] flex flex-col">
-				<ExerciseHeader
-					firstImageUrl={firstImageUrl}
-					displayName={displayName}
-					categoryName={categoryName}
-				/>
-				{isAuthenticated ? (
-					<Tabs
-						value={activeTab}
-						onValueChange={setActiveTab}
-						className="flex flex-col flex-1 min-h-0"
-					>
-						<div className="px-6 pt-3 pb-1 border-b border-border/50 shrink-0">
-							<TabsList className="grid w-full grid-cols-2">
-								<TabsTrigger value="overview">Overview</TabsTrigger>
-								<TabsTrigger value="history">History</TabsTrigger>
-							</TabsList>
-						</div>
+		<>
+			<Dialog open={open} onOpenChange={() => onClose()}>
+				<DialogContent className="sm:max-w-[560px] p-0 overflow-hidden max-h-[90vh] flex flex-col">
+					<ExerciseHeader
+						firstImageUrl={firstImageUrl}
+						displayName={displayName}
+						categoryName={categoryName}
+					/>
+					{isAuthenticated ? (
+						<Tabs
+							value={activeTab}
+							onValueChange={setActiveTab}
+							className="flex flex-col flex-1 min-h-0"
+						>
+							<div className="px-6 pt-3 pb-1 border-b border-border/50 shrink-0">
+								<TabsList className="grid w-full grid-cols-2">
+									<TabsTrigger value="overview">Overview</TabsTrigger>
+									<TabsTrigger value="history">History</TabsTrigger>
+								</TabsList>
+							</div>
+							<div className="px-6 py-5 overflow-y-auto flex-1">
+								<TabsContent value="overview" className="mt-0">
+									{overviewContent}
+								</TabsContent>
+								<TabsContent value="history" className="mt-0">
+									<ExerciseHistoryTab
+										history={historyQuery?.data}
+										isLoading={Boolean(historyQuery?.isLoading)}
+										isError={Boolean(historyQuery?.isError)}
+									/>
+								</TabsContent>
+							</div>
+						</Tabs>
+					) : (
 						<div className="px-6 py-5 overflow-y-auto flex-1">
-							<TabsContent value="overview" className="mt-0">
-								{overviewContent}
-							</TabsContent>
-							<TabsContent value="history" className="mt-0">
-								<ExerciseHistoryTab
-									history={historyQuery?.data}
-									isLoading={Boolean(historyQuery?.isLoading)}
-									isError={Boolean(historyQuery?.isError)}
-								/>
-							</TabsContent>
+							{overviewContent}
 						</div>
-					</Tabs>
-				) : (
-					<div className="px-6 py-5 overflow-y-auto flex-1">
-						{overviewContent}
-					</div>
-				)}
-				<DialogFooter className="px-6 py-4 bg-muted/30 border-t border-border/50 shrink-0">
-					<Button variant="ghost" onClick={onClose}>
-						Close
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+					)}
+					<DialogFooter className="px-6 py-4 bg-muted/30 border-t border-border/50 shrink-0 sm:justify-between">
+						{isCustomExercise ? (
+							confirmingDelete ? (
+								<div className="flex items-center gap-2">
+									<span className="text-xs text-muted-foreground">
+										Delete this exercise?
+									</span>
+									<Button
+										variant="destructive"
+										size="sm"
+										disabled={deleteExerciseMutation.isPending}
+										onClick={() => void handleDeleteCustomExercise()}
+									>
+										{deleteExerciseMutation.isPending ? (
+											<Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
+										) : null}
+										Confirm Delete
+									</Button>
+									<Button
+										variant="ghost"
+										size="sm"
+										onClick={() => setConfirmingDelete(false)}
+									>
+										Cancel
+									</Button>
+								</div>
+							) : (
+								<div className="flex items-center gap-2">
+									<Button
+										variant="outline"
+										size="sm"
+										onClick={() => setShowEditModal(true)}
+									>
+										<Pencil className="h-3.5 w-3.5 mr-1.5" />
+										Edit
+									</Button>
+									<Button
+										variant="outline"
+										size="sm"
+										className="text-destructive hover:text-destructive"
+										onClick={() => setConfirmingDelete(true)}
+									>
+										<Trash2 className="h-3.5 w-3.5 mr-1.5" />
+										Delete
+									</Button>
+								</div>
+							)
+						) : (
+							<div />
+						)}
+						<Button variant="ghost" onClick={onClose}>
+							Close
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+
+			{isCustomExercise && exercise && (
+				<CustomExerciseModal
+					open={showEditModal}
+					onClose={() => setShowEditModal(false)}
+					exercise={exercise}
+				/>
+			)}
+		</>
 	);
 };
 

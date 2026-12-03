@@ -319,43 +319,63 @@ export const updateRoutineDaySchema = object({
 	message: "At least one field must be provided",
 });
 
-export const createUserExerciseSchema = object({
+const baseExerciseMutationShape = {
 	name: nonEmptyString,
-	equipmentId: nonEmptyString.optional(),
-	force: exerciseForceSchema.optional(),
+	equipmentId: nonEmptyString.nullable().optional(),
+	force: exerciseForceSchema.nullable().optional(),
 	level: exerciseLevelSchema.optional(),
-	mechanic: exerciseMechanicSchema.optional(),
+	mechanic: exerciseMechanicSchema.nullable().optional(),
 	categoryId: nonEmptyString,
 	primaryMuscleIds: trimmedStringArraySchema.optional(),
+	secondaryMuscleIds: trimmedStringArraySchema.optional(),
+	instructions: trimmedStringArraySchema.optional(),
+};
+
+export const createUserExerciseSchema = object({
+	name: nonEmptyString,
+	equipmentId: nonEmptyString.nullable().optional(),
+	force: exerciseForceSchema.nullable().optional(),
+	level: exerciseLevelSchema,
+	mechanic: exerciseMechanicSchema.nullable().optional(),
+	categoryId: nonEmptyString,
+	primaryMuscleIds: trimmedStringArraySchema.min(1),
 	secondaryMuscleIds: trimmedStringArraySchema.optional(),
 	instructions: trimmedStringArraySchema.optional(),
 });
 
 export const updateUserExerciseSchema = object({
 	name: nonEmptyString.optional(),
-	equipmentId: nonEmptyString.optional(),
-	force: exerciseForceSchema.optional(),
+	equipmentId: nonEmptyString.nullable().optional(),
+	force: exerciseForceSchema.nullable().optional(),
 	level: exerciseLevelSchema.optional(),
-	mechanic: exerciseMechanicSchema.optional(),
+	mechanic: exerciseMechanicSchema.nullable().optional(),
 	categoryId: nonEmptyString.optional(),
-	primaryMuscleIds: trimmedStringArraySchema.optional(),
+	primaryMuscleIds: trimmedStringArraySchema.min(1).optional(),
 	secondaryMuscleIds: trimmedStringArraySchema.optional(),
 	instructions: trimmedStringArraySchema.optional(),
 }).refine(requireAtLeastOneField, {
 	message: "At least one field must be provided",
 });
 
-export const createAdminExerciseSchema = createUserExerciseSchema.extend({
+export const createAdminExerciseSchema = object({
+	...baseExerciseMutationShape,
 	imageUrls: trimmedStringArraySchema.optional(),
 });
 
-export const updateAdminExerciseSchema = updateUserExerciseSchema
-	.extend({
-		imageUrls: trimmedStringArraySchema.optional(),
-	})
-	.refine(requireAtLeastOneField, {
-		message: "At least one field must be provided",
-	});
+export const updateAdminExerciseSchema = object({
+	name: nonEmptyString.optional(),
+	equipmentId: nonEmptyString.nullable().optional(),
+	force: exerciseForceSchema.nullable().optional(),
+	level: exerciseLevelSchema.optional(),
+	mechanic: exerciseMechanicSchema.nullable().optional(),
+	categoryId: nonEmptyString.optional(),
+	primaryMuscleIds: trimmedStringArraySchema.optional(),
+	secondaryMuscleIds: trimmedStringArraySchema.optional(),
+	instructions: trimmedStringArraySchema.optional(),
+	imageUrls: trimmedStringArraySchema.optional(),
+}).refine(requireAtLeastOneField, {
+	message: "At least one field must be provided",
+});
 
 export const createSessionSchema = object({
 	name: nonEmptyString.optional(),
@@ -505,4 +525,31 @@ export const reorderSetGroupsSchema = object({
 export const reorderSetsSchema = object({
 	setGroupId: nonEmptyString,
 	setIds: nonEmptyString.array().min(1),
+});
+
+export const MAX_IMPORT_CONTENT_BYTES = 5 * 1024 * 1024;
+
+export const exportQuerySchema = object({
+	format: preprocess(
+		(value) => {
+			const normalized = normalizeParamString(value);
+			return normalized === undefined || normalized === ""
+				? "json"
+				: normalized;
+		},
+		union([literal("json"), literal("csv")]),
+	),
+});
+
+export const importDataSchema = object({
+	format: union([literal("json"), literal("csv")]),
+	content: string()
+		.min(1, "Import content is required")
+		.refine(
+			(value) =>
+				new TextEncoder().encode(value).byteLength <= MAX_IMPORT_CONTENT_BYTES,
+			{
+				message: "Import content exceeds maximum allowed size of 5MB",
+			},
+		),
 });

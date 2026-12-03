@@ -29,6 +29,13 @@
 			"when": 1796284114383,
 			"tag": "0003_add_workout_set_rpe",
 			"breakpoints": true
+		},
+		{
+			"idx": 4,
+			"version": "6",
+			"when": 1796285141590,
+			"tag": "0004_add_exercise_created_by",
+			"breakpoints": true
 		}
 	]
 }

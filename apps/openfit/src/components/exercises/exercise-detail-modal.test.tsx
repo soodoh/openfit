@@ -7,6 +7,9 @@ import { ExerciseDetailModal } from "./exercise-detail-modal";
 const mockUseExercise = vi.fn();
 const mockUseExerciseHistory = vi.fn();
 const mockUseAuth = vi.fn();
+const mockDeleteUserExercise = vi.fn();
+const mockToastSuccess = vi.fn();
+const mockToastError = vi.fn();
 
 vi.mock("@unpic/react", () => ({
 	Image: ({ alt }: { alt: string }) => <img alt={alt} />,
@@ -68,6 +71,37 @@ vi.mock("@/components/providers/auth-provider", () => ({
 vi.mock("@/hooks", () => ({
 	useExercise: (...args: unknown[]) => mockUseExercise(...args),
 	useExerciseHistory: (...args: unknown[]) => mockUseExerciseHistory(...args),
+	useDeleteUserExercise: () => ({
+		mutateAsync: mockDeleteUserExercise,
+		isPending: false,
+	}),
+}));
+
+vi.mock("@/lib/toast", () => ({
+	toast: {
+		success: (...args: unknown[]) => mockToastSuccess(...args),
+		error: (...args: unknown[]) => mockToastError(...args),
+	},
+}));
+
+vi.mock("./custom-exercise-modal", () => ({
+	CustomExerciseModal: ({
+		open,
+		onClose,
+		exercise,
+	}: {
+		open: boolean;
+		onClose: () => void;
+		exercise?: { name: string };
+	}) =>
+		open ? (
+			<div>
+				<span>Edit modal for {exercise?.name}</span>
+				<button type="button" onClick={onClose}>
+					Close edit modal
+				</button>
+			</div>
+		) : null,
 }));
 
 vi.mock("@/lib/use-exercise-lookups", () => ({
@@ -505,5 +539,76 @@ describe("ExerciseDetailModal", () => {
 				}),
 			)
 			.not.toBeInTheDocument();
+	});
+
+	it("shows Edit and Delete actions for an authenticated user's custom exercise", async () => {
+		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
+		mockDeleteUserExercise.mockResolvedValue({ success: true });
+		mockUseExercise.mockReturnValue({
+			data: {
+				id: "ex-custom",
+				name: "Landmine Press",
+				categoryId: "category-1",
+				equipmentId: "equipment-1",
+				level: "intermediate",
+				force: "push",
+				mechanic: "compound",
+				createdByUserId: "user-1",
+				primaryMuscleIds: ["chest"],
+				secondaryMuscleIds: [],
+				instructions: [],
+				imageUrls: [],
+				imageUrl: null,
+			},
+		});
+
+		const onClose = vi.fn();
+		const screen = await render(
+			<ExerciseDetailModal
+				exercise={{ id: "ex-custom", name: "Landmine Press" }}
+				open
+				onClose={onClose}
+			/>,
+		);
+
+		// Open & close edit modal
+		await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+		await expect
+			.element(screen.getByText("Edit modal for Landmine Press"))
+			.toBeInTheDocument();
+		await userEvent.click(
+			screen.getByRole("button", { name: "Close edit modal" }),
+		);
+		await expect
+			.element(screen.getByText("Edit modal for Landmine Press"))
+			.not.toBeInTheDocument();
+
+		// Open delete confirmation then cancel
+		await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+		await expect
+			.element(screen.getByText("Delete this exercise?"))
+			.toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		await expect
+			.element(screen.getByText("Delete this exercise?"))
+			.not.toBeInTheDocument();
+
+		// Confirm delete error path
+		mockDeleteUserExercise.mockRejectedValueOnce(new Error("Delete failed"));
+		await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+		await userEvent.click(
+			screen.getByRole("button", { name: "Confirm Delete" }),
+		);
+		expect(mockToastError).toHaveBeenCalledWith("Delete failed");
+		expect(onClose).not.toHaveBeenCalled();
+
+		// Confirm delete success path
+		mockDeleteUserExercise.mockResolvedValueOnce({ success: true });
+		await userEvent.click(
+			screen.getByRole("button", { name: "Confirm Delete" }),
+		);
+		expect(mockDeleteUserExercise).toHaveBeenCalledWith("ex-custom");
+		expect(mockToastSuccess).toHaveBeenCalledWith("Custom exercise deleted");
+		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 });
