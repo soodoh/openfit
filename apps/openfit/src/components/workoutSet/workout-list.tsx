@@ -317,6 +317,11 @@ export const WorkoutList = ({
 											units={units}
 											startRestTimer={startRestTimer}
 											lastPerformance={lastPerformance}
+											lastPerformanceByExercise={
+												view === ListView.CurrentSession
+													? lastPerformanceByExercise
+													: undefined
+											}
 										/>
 									);
 								})}

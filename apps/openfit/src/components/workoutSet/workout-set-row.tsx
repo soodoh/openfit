@@ -1,6 +1,6 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Timer, Trash2 } from "lucide-react";
+import { GripVertical, Info, Timer, Trash2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -63,6 +63,8 @@ export const WorkoutSetRow = ({
 	units,
 	startRestTimer,
 	previousSet,
+	exerciseName,
+	onExerciseInfoClick,
 }: {
 	view: ListView;
 	set: SetWithRelations;
@@ -70,6 +72,8 @@ export const WorkoutSetRow = ({
 	units: Units;
 	startRestTimer: (seconds: number) => void;
 	previousSet?: LastPerformanceSetDto;
+	exerciseName?: string;
+	onExerciseInfoClick?: () => void;
 }): ReactNode => {
 	const { attributes, listeners, setNodeRef, transform, transition } =
 		useSortable({ id: set.id });
@@ -167,6 +171,24 @@ export const WorkoutSetRow = ({
 			<SetTypeMenu set={set} setNum={setNum} />
 
 			<div className="flex-1 min-w-0">
+				{exerciseName && (
+					<div className="mb-1 flex items-center min-w-0">
+						{onExerciseInfoClick ? (
+							<button
+								type="button"
+								onClick={onExerciseInfoClick}
+								className="inline-flex items-center gap-1 max-w-full rounded-md bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/15 transition-colors truncate"
+							>
+								<span className="truncate">{exerciseName}</span>
+								<Info className="h-3 w-3 shrink-0 opacity-75" />
+							</button>
+						) : (
+							<span className="inline-flex items-center max-w-full rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground truncate">
+								{exerciseName}
+							</span>
+						)}
+					</div>
+				)}
 				<div className="flex flex-wrap sm:flex-nowrap gap-1.5 sm:gap-2 items-center min-w-0">
 					<div className="flex items-center gap-0.5 flex-1 min-w-[84px]">
 						<Input

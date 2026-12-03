@@ -103,17 +103,27 @@ vi.mock("./workout-set-group", () => ({
 		isReorderActive,
 		startRestTimer,
 		lastPerformance,
+		lastPerformanceByExercise,
 	}: {
 		setGroup: { id: string };
 		isReorderActive: boolean;
 		startRestTimer: (seconds: number) => void;
 		lastPerformance?: { sessionId: string; sets: unknown[] };
+		lastPerformanceByExercise?: Record<
+			string,
+			{ sessionId: string; sets: unknown[] }
+		>;
 	}) => (
 		<div>
 			<div>{`group-${setGroup.id}-${String(isReorderActive)}`}</div>
 			{lastPerformance && (
 				<div data-testid={`last-perf-${setGroup.id}`}>
 					{`${lastPerformance.sessionId}-${lastPerformance.sets.length}`}
+				</div>
+			)}
+			{lastPerformanceByExercise && (
+				<div data-testid={`last-perf-map-${setGroup.id}`}>
+					{Object.keys(lastPerformanceByExercise).sort().join(",")}
 				</div>
 			)}
 			<button type="button" onClick={() => startRestTimer(75)}>
@@ -474,5 +484,52 @@ describe("WorkoutList", () => {
 		await expect
 			.element(screen.getByTestId("last-perf-group-3"))
 			.toHaveTextContent("prev-session-1");
+	});
+
+	it("passes lastPerformanceByExercise with all superset exercises in CurrentSession", async () => {
+		mockUseLastPerformance.mockReturnValue({
+			data: {
+				"exercise-1": {
+					sessionId: "prev-1",
+					sessionName: "Upper",
+					date: "2026-04-12T10:00:00.000Z",
+					sets: [],
+				},
+				"exercise-2": {
+					sessionId: "prev-2",
+					sessionName: "Upper",
+					date: "2026-04-11T10:00:00.000Z",
+					sets: [],
+				},
+			},
+		});
+
+		const supersetGroup = buildSetGroup("group-super");
+		supersetGroup.type = "SUPERSET";
+		supersetGroup.sets.push({
+			...supersetGroup.sets[0],
+			id: "group-super-set-2",
+			order: 1,
+			exerciseId: "exercise-2",
+			exercise: { id: "exercise-2", name: "Dumbbell Row", imageUrl: null },
+		});
+
+		const screen = await render(
+			<WorkoutList
+				view={ListView.CurrentSession}
+				setGroups={[supersetGroup]}
+				units={mockUnits}
+				sessionOrDayId="session-superset"
+			/>,
+		);
+
+		expect(mockUseLastPerformance).toHaveBeenCalledWith(
+			["exercise-1", "exercise-2"],
+			"session-superset",
+			{ enabled: true },
+		);
+		await expect
+			.element(screen.getByTestId("last-perf-map-group-super"))
+			.toHaveTextContent("exercise-1,exercise-2");
 	});
 });

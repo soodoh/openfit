@@ -50,21 +50,32 @@ export const Route = createFileRoute("/api/sets")({
 							shouldAutoComplete = true;
 						}
 					}
-					// Get existing sets in this group to determine order and default values
+					// Get existing sets in this group to determine order and exercise-scoped defaults
 					const existingSets = await db.query.workoutSets.findMany({
 						where: eq(schema.workoutSets.setGroupId, setGroupId),
 					});
-					const lastSet = existingSets.reduce<
+					const lastSetInGroup = existingSets.reduce<
 						(typeof existingSets)[number] | undefined
 					>(
 						(highest, current) =>
 							!highest || current.order > highest.order ? current : highest,
 						undefined,
 					);
-					const nextOrder = lastSet ? lastSet.order + 1 : 0;
+					const nextOrder = lastSetInGroup ? lastSetInGroup.order + 1 : 0;
+					const lastExerciseSet = existingSets.reduce<
+						(typeof existingSets)[number] | undefined
+					>(
+						(highest, current) =>
+							current.exerciseId === exerciseId &&
+							(!highest || current.order > highest.order)
+								? current
+								: highest,
+						undefined,
+					);
 					const unitIds = await resolveSetUnitIds(session.user.id, {
-						repetitionUnitId: repetitionUnitId ?? lastSet?.repetitionUnitId,
-						weightUnitId: weightUnitId ?? lastSet?.weightUnitId,
+						repetitionUnitId:
+							repetitionUnitId ?? lastExerciseSet?.repetitionUnitId,
+						weightUnitId: weightUnitId ?? lastExerciseSet?.weightUnitId,
 					});
 					if (!unitIds) {
 						return Response.json(
@@ -78,13 +89,13 @@ export const Route = createFileRoute("/api/sets")({
 						userId: session.user.id,
 						setGroupId,
 						exerciseId,
-						type: type ?? lastSet?.type ?? "NORMAL",
+						type: type ?? lastExerciseSet?.type ?? "NORMAL",
 						order: nextOrder,
-						reps: reps ?? lastSet?.reps ?? 10,
+						reps: reps ?? lastExerciseSet?.reps ?? 10,
 						repetitionUnitId: unitIds.repetitionUnitId,
-						weight: weight ?? lastSet?.weight ?? 0,
+						weight: weight ?? lastExerciseSet?.weight ?? 0,
 						weightUnitId: unitIds.weightUnitId,
-						restTime: restTime ?? lastSet?.restTime ?? 0,
+						restTime: restTime ?? lastExerciseSet?.restTime ?? 0,
 						completed: shouldAutoComplete,
 					});
 					const created = await db.query.workoutSets.findFirst({

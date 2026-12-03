@@ -320,6 +320,7 @@ describe("POST /api/sets", () => {
 		mocks.findManyWorkoutSets.mockResolvedValue([
 			{
 				id: "set_2",
+				exerciseId: "exercise_1",
 				order: 2,
 				type: "DROPSET",
 				reps: 12,
@@ -330,6 +331,7 @@ describe("POST /api/sets", () => {
 			},
 			{
 				id: "set_1",
+				exerciseId: "exercise_1",
 				order: 0,
 				type: "WARMUP",
 				reps: 8,
@@ -391,6 +393,7 @@ describe("POST /api/sets", () => {
 		mocks.findManyWorkoutSets.mockResolvedValue([
 			{
 				id: "set_1",
+				exerciseId: "exercise_1",
 				order: 0,
 				type: "DROPSET",
 				reps: 12,
@@ -478,6 +481,168 @@ describe("POST /api/sets", () => {
 		);
 		expect(mocks.findManyRepetitionUnits).not.toHaveBeenCalled();
 		expect(mocks.findManyWeightUnits).not.toHaveBeenCalled();
+	});
+
+	it("inherits from the highest-order set with the same exerciseId in a superset", async () => {
+		mocks.findFirstWorkoutSetGroup.mockResolvedValue({
+			id: "group_superset",
+			userId: "user_123",
+			sessionId: null,
+			type: "SUPERSET",
+		});
+		mocks.findManyWorkoutSets.mockResolvedValue([
+			{
+				id: "set_1",
+				exerciseId: "bench",
+				order: 0,
+				type: "NORMAL",
+				reps: 5,
+				weight: 225,
+				repetitionUnitId: "rep_bench",
+				weightUnitId: "weight_bench",
+				restTime: 180,
+			},
+			{
+				id: "set_2",
+				exerciseId: "row",
+				order: 1,
+				type: "NORMAL",
+				reps: 12,
+				weight: 70,
+				repetitionUnitId: "rep_row_old",
+				weightUnitId: "weight_row_old",
+				restTime: 60,
+			},
+			{
+				id: "set_3",
+				exerciseId: "row",
+				order: 2,
+				type: "DROPSET",
+				reps: 10,
+				weight: 75,
+				repetitionUnitId: "rep_row",
+				weightUnitId: "weight_row",
+				restTime: 75,
+			},
+			{
+				id: "set_4",
+				exerciseId: "bench",
+				order: 3,
+				type: "FAILURE",
+				reps: 3,
+				weight: 235,
+				repetitionUnitId: "rep_bench",
+				weightUnitId: "weight_bench",
+				restTime: 240,
+			},
+		]);
+		mocks.findFirstWorkoutSet.mockResolvedValue({
+			id: "set_new",
+			setGroupId: "group_superset",
+			exerciseId: "row",
+			order: 4,
+		});
+
+		const response = await handlers.POST({
+			request: new Request("http://localhost/api/sets", {
+				method: "POST",
+				body: JSON.stringify({
+					setGroupId: "group_superset",
+					exerciseId: "row",
+				}),
+				headers: { "Content-Type": "application/json" },
+			}),
+		});
+
+		expect(response.status).toBe(201);
+		expect(mocks.insertValues).toHaveBeenCalledWith(
+			expect.objectContaining({
+				id: "set_new",
+				setGroupId: "group_superset",
+				exerciseId: "row",
+				order: 4,
+				type: "DROPSET",
+				reps: 10,
+				weight: 75,
+				repetitionUnitId: "rep_row",
+				weightUnitId: "weight_row",
+				restTime: 75,
+				completed: false,
+			}),
+		);
+		expect(mocks.findFirstUserProfile).not.toHaveBeenCalled();
+	});
+
+	it("falls back to profile defaults when adding a newly paired exercise to a superset", async () => {
+		mocks.findFirstWorkoutSetGroup.mockResolvedValue({
+			id: "group_superset",
+			userId: "user_123",
+			sessionId: null,
+			type: "SUPERSET",
+		});
+		mocks.findManyWorkoutSets.mockResolvedValue([
+			{
+				id: "set_1",
+				exerciseId: "bench",
+				order: 0,
+				type: "FAILURE",
+				reps: 5,
+				weight: 225,
+				repetitionUnitId: "rep_bench",
+				weightUnitId: "weight_bench",
+				restTime: 180,
+			},
+			{
+				id: "set_2",
+				exerciseId: "bench",
+				order: 1,
+				type: "FAILURE",
+				reps: 5,
+				weight: 225,
+				repetitionUnitId: "rep_bench",
+				weightUnitId: "weight_bench",
+				restTime: 180,
+			},
+		]);
+		mocks.findFirstUserProfile.mockResolvedValue({
+			userId: "user_123",
+			defaultRepetitionUnitId: "rep_profile",
+			defaultWeightUnitId: "weight_profile",
+		});
+		mocks.findFirstWorkoutSet.mockResolvedValue({
+			id: "set_new",
+			setGroupId: "group_superset",
+			exerciseId: "curl",
+			order: 2,
+		});
+
+		const response = await handlers.POST({
+			request: new Request("http://localhost/api/sets", {
+				method: "POST",
+				body: JSON.stringify({
+					setGroupId: "group_superset",
+					exerciseId: "curl",
+				}),
+				headers: { "Content-Type": "application/json" },
+			}),
+		});
+
+		expect(response.status).toBe(201);
+		expect(mocks.insertValues).toHaveBeenCalledWith(
+			expect.objectContaining({
+				id: "set_new",
+				setGroupId: "group_superset",
+				exerciseId: "curl",
+				order: 2,
+				type: "NORMAL",
+				reps: 10,
+				weight: 0,
+				restTime: 0,
+				repetitionUnitId: "rep_profile",
+				weightUnitId: "weight_profile",
+				completed: false,
+			}),
+		);
 	});
 
 	it("returns 500 when default units are missing", async () => {

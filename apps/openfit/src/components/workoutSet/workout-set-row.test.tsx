@@ -614,4 +614,46 @@ describe("WorkoutSetRow", () => {
 		);
 		await expect.element(screen.getByText(/Prev:/)).not.toBeInTheDocument();
 	});
+
+	it("renders a clickable exercise label badge when exerciseName and onExerciseInfoClick are provided", async () => {
+		const onExerciseInfoClick = vi.fn();
+
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet()}
+				setNum={1}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+				exerciseName="Incline Bench Press"
+				onExerciseInfoClick={onExerciseInfoClick}
+			/>,
+		);
+
+		const badgeButton = screen.getByRole("button", {
+			name: "Incline Bench Press",
+		});
+		await expect.element(badgeButton).toBeInTheDocument();
+
+		await userEvent.click(badgeButton);
+		expect(onExerciseInfoClick).toHaveBeenCalledTimes(1);
+	});
+
+	it("renders a static exercise label badge when exerciseName is provided without onExerciseInfoClick", async () => {
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet()}
+				setNum={1}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+				exerciseName="Dumbbell Row"
+			/>,
+		);
+
+		await expect.element(screen.getByText("Dumbbell Row")).toBeInTheDocument();
+		await expect
+			.element(screen.getByRole("button", { name: "Dumbbell Row" }))
+			.not.toBeInTheDocument();
+	});
 });
