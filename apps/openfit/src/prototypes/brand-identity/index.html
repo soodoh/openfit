@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en" data-mode="system" data-variant="spotter">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenFit · Brand study</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --tile: #5938a4;
+      --on-tile: #fff;
+      --launch: #f5f3fa;
+      --canvas: light-dark(#f5f3fa, #171421);
+      --surface: light-dark(#fff, #231e30);
+      --inset: light-dark(#eeebf6, #30283d);
+      --ink: light-dark(#211c30, #f6f1fa);
+      --muted: light-dark(#625a70, #c2b7cd);
+      --edge: light-dark(#d6cfe2, #463b55);
+      --control-edge: light-dark(#857b95, #90829f);
+      --accent: light-dark(#5938a4, #ceb7ff);
+      --on-accent: light-dark(#fff, #241540);
+      --wash: light-dark(#e7dff4, #3a2a50);
+      --shadow: 0 18px 44px -34px light-dark(#3c246285, #000);
+    }
+    :root[data-mode="dark"] { color-scheme: dark; }
+    @media (prefers-color-scheme: dark) {
+      :root[data-mode="system"] { color-scheme: dark; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+    button, input { font: inherit; }
+    button { cursor: pointer; color: inherit; }
+    main { max-width: 1152px; margin: auto; padding: 28px 24px 108px; }
+    .chrome { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--edge); }
+    .eyebrow { font-size: .72rem; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); }
+    .mode { background: var(--inset); border: 0; border-radius: 14px; margin: 0; min-inline-size: 0; padding: 3px; display: flex; }
+    .mode button { padding: 0 13px; min-height: 44px; border: 0; border-radius: 11px; background: transparent; font-size: .82rem; font-weight: 650; }
+    .mode [aria-pressed="true"] { background: var(--surface); }
+    .intro { margin: 27px 0 20px; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(2.2rem, 6vw, 4.15rem); letter-spacing: -.07em; line-height: 1.05; margin: .23em 0 .16em; }
+    .intro p { max-width: 66ch; color: var(--muted); }
+    .board { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; }
+    .specimen { min-width: 0; border: 1px solid var(--edge); border-radius: 21px; overflow: hidden; background: var(--surface); box-shadow: var(--shadow); }
+    .caption { display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: space-between; align-items: center; background: var(--surface); padding: 11px 16px; border-bottom: 1px solid var(--edge); }
+    .caption h2 { font-size: .87rem; }
+    .caption span { font-size: .74rem; color: var(--muted); }
+    .dashboard { padding: 18px; }
+    .app-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; }
+    .lockup { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; }
+    .word { font-weight: 790; font-size: 1.18rem; letter-spacing: -.055em; line-height: 1.1; }
+    .mark { display: inline-grid; place-items: center; inline-size: var(--size, 34px); block-size: var(--size, 34px); flex: none; }
+    .mark svg { display: block; width: 100%; height: 100%; }
+    .shell-lockup { min-height: 44px; }
+    .shell-lockup .mark { color: var(--accent); }
+    .app-actions { display: flex; align-items: center; gap: 8px; }
+    .resume { display: inline-flex; align-items: center; justify-content: center; gap: 7px; color: var(--accent); font-size: .76rem; font-weight: 740; background: var(--inset); border-radius: 99px; min-height: 44px; padding: 0 12px; white-space: nowrap; }
+    .resume::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .avatar { display: grid; place-items: center; background: var(--inset); border-radius: 50%; width: 44px; height: 44px; font-size: .72rem; font-weight: 680; }
+    .training { border-radius: 16px; background: var(--inset); margin-top: 18px; padding: clamp(14px, 3vw, 22px); }
+    .training h3 { margin: 4px 0 12px; font-size: clamp(1.2rem, 3vw, 1.78rem); letter-spacing: -.04em; }
+    .progress { display: flex; gap: 4px; margin-bottom: 7px; }
+    .progress i { flex: 1; height: 5px; border-radius: 4px; background: var(--edge); }
+    .progress i:nth-child(-n+3) { background: var(--accent); }
+    .detail { color: var(--muted); font-size: .8rem; }
+    .nav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--edge); margin-top: 18px; padding: 12px 0 0; font-size: .78rem; color: var(--muted); }
+    .nav strong { color: var(--ink); }
+    .auth-stage { padding: 16px clamp(14px, 3vw, 30px) 20px; background: var(--inset); }
+    .auth-lockup { --size: 40px; width: fit-content; margin: 2px auto 12px; display: flex; }
+    .auth-lockup .mark { color: var(--accent); }
+    .auth-card { border: 1px solid var(--edge); background: var(--surface); border-radius: 15px; padding: 14px; max-width: 310px; margin-inline: auto; }
+    .auth-card h3 { font-size: 1.15rem; letter-spacing: -.03em; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0 10px; }
+    label { display: grid; gap: 3px; min-width: 0; font-size: .75rem; font-weight: 650; }
+    input { min-width: 0; padding: 4px 7px; min-height: 44px; border: 1px solid var(--control-edge); border-radius: 8px; color: var(--ink); background: transparent; }
+    .sign-in { width: 100%; min-height: 44px; background: var(--accent); color: var(--on-accent); border: 0; border-radius: 10px; font-weight: 700; }
+    .login-note { display: flex; align-items: center; justify-content: space-between; gap: 7px; margin: 6px 0 0; font-size: .74rem; color: var(--muted); }
+    .text-button { color: var(--accent); font-weight: 680; padding: 0; border: 0; min-height: 44px; background: transparent; text-decoration: underline; text-underline-offset: 3px; }
+    .installs { grid-column: 1 / -1; }
+    .install-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .install-grid figure { margin: 0; min-width: 0; padding: 12px 14px; display: grid; grid-template-rows: 74px auto; align-items: center; justify-items: start; gap: 5px; }
+    .install-grid figure + figure { border-left: 1px solid var(--edge); }
+    .install-grid figcaption { color: var(--muted); font-size: .76rem; }
+    .install-grid figcaption strong { color: var(--ink); display: block; }
+    .sample-tab { max-width: 100%; display: flex; align-items: center; gap: 7px; background: var(--inset); border-radius: 10px 10px 3px 3px; padding: 8px 10px; font-weight: 640; font-size: .75rem; }
+    .tile { background: var(--tile); color: var(--on-tile); border-radius: 25%; }
+    .sample-tab .mark { --size: 16px; }
+    .homes { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+    .homes .mark { --size: 47px; }
+    .homes .circle { border-radius: 50%; }
+    .homes .rounded { border-radius: 21%; }
+    .homes .mask { border-radius: 0; position: relative; }
+    .mask::after { content: ''; position: absolute; inset: 10%; border-radius: 50%; border: 1px dashed #ffffffa8; pointer-events: none; }
+    .splash { background: var(--launch); border: 1px solid var(--edge); border-radius: 12px; width: min(100%, 140px); height: 66px; display: grid; place-items: center; }
+    .splash .mark { --size: 30px; }
+    .baseline { display: flex; align-items: center; gap: 8px; }
+    .old-header { padding: 5px; display: grid; place-items: center; background: #22223b; border-radius: 10px; }
+    .footnote { margin-top: 14px; font-size: .79rem; color: var(--muted); }
+    .footnote strong { color: var(--ink); }
+    .switcher { position: fixed; z-index: 1; bottom: max(12px, env(safe-area-inset-bottom, 0px)); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 4px; padding: 4px; background: #262033; color: #fff; border: 1px solid #8c7d9b; border-radius: 99px; box-shadow: 0 8px 24px #16102255; }
+    .switcher button { color: inherit; display: grid; place-items: center; width: 44px; height: 44px; background: #3f3451; border: 0; border-radius: 50%; font-size: 1.1rem; }
+    .switcher output { min-width: 118px; text-align: center; font-size: .78rem; font-weight: 700; }
+    .switcher small { display: block; color: #d9cde6; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .switcher button:focus-visible { outline-color: #fff; }
+    [data-variant="cadence"] .shell-lockup .mark, [data-variant="cadence"] .auth-lockup .mark { background: var(--wash); border-radius: 12px; }
+    [data-variant="cadence"] .auth-lockup { --size: 52px; flex-direction: column; gap: 4px; }
+    [data-variant="open-set"] .shell-lockup .mark { background: var(--accent); color: var(--on-accent); border-radius: 10px; }
+    [data-variant="open-set"] .auth-lockup { width: 100%; max-width: 310px; }
+    @media (max-width: 740px) {
+      main { padding: 16px 12px 88px; }
+      .board { grid-template-columns: minmax(0, 1fr); }
+      .install-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .install-grid figure:nth-child(3) { border-left: 0; }
+      .install-grid figure:nth-child(n+3) { border-top: 1px solid var(--edge); }
+    }
+    @media (max-width: 390px) {
+      .dashboard { padding: 12px; }
+      .homes .mark { --size: 36px; }
+      [data-variant="open-set"] .shell-lockup .word { display: none; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header class="chrome">
+    <span class="eyebrow">OpenFit / Tempo · Brand prototype</span>
+    <fieldset class="mode" aria-label="Color mode">
+      <button type="button" data-mode-choice="light">Light</button>
+      <button type="button" data-mode-choice="dark">Dark</button>
+      <button type="button" data-mode-choice="system">System</button>
+    </fieldset>
+  </header>
+  <div class="intro">
+    <div class="eyebrow" id="direction"></div>
+    <h1 id="variant-title">Spotter</h1>
+    <p id="variant-description"></p>
+  </div>
+  <div class="board">
+    <section class="specimen">
+      <header class="caption"><h2>01 · App shell</h2><span id="shell-note"></span></header>
+      <div class="dashboard">
+        <div class="app-top">
+          <div class="shell-lockup lockup" aria-label="OpenFit" role="img"><span class="mark" data-glyph></span><span class="word" aria-hidden="true">OpenFit</span></div>
+          <div class="app-actions"><span class="resume">Resume workout</span><div class="avatar">JD</div></div>
+        </div>
+        <div class="training">
+          <div class="eyebrow">In progress</div>
+          <h3>Upper body</h3>
+          <div class="progress" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="detail">3 of 5 sets logged</div>
+        </div>
+        <div class="nav"><strong>Home</strong><span>Routines</span><span>Exercises</span><span>Logs</span></div>
+      </div>
+    </section>
+    <section class="specimen">
+      <header class="caption"><h2>02 · Login flow</h2><span id="login-placement"></span></header>
+      <div class="auth-stage">
+        <div class="auth-lockup lockup"><span class="mark" data-glyph></span><span class="word">OpenFit</span></div>
+        <div class="auth-card">
+          <h3 id="flow-title">Sign in</h3>
+          <div class="fields"><label>Email<input type="email" readonly></label><label>Password<input type="password" readonly></label></div>
+          <button type="button" class="sign-in" id="flow-action" aria-disabled="true">Sign in</button>
+          <div class="login-note"><span>Preview only</span><button type="button" class="text-button" id="flow-toggle">Create an account</button></div>
+        </div>
+      </div>
+    </section>
+    <section class="specimen installs">
+      <header class="caption"><h2>03 · Browser and installed app</h2><span>Same silhouette, sized for each job</span></header>
+      <div class="install-grid">
+        <figure><div class="sample-tab"><span class="mark tile" data-glyph="tiny"></span>OpenFit</div><figcaption><strong>Browser tab</strong>16px favicon</figcaption></figure>
+        <figure><div class="homes"><span class="mark tile circle" data-glyph></span><span class="mark tile rounded" data-glyph></span><span class="mark tile mask" data-glyph></span></div><figcaption><strong>Home screen</strong>Circle, rounded, 80% safe zone</figcaption></figure>
+        <figure><div class="splash"><span class="mark tile" data-glyph></span></div><figcaption><strong>Cold launch</strong>One static manifest background</figcaption></figure>
+        <figure><div class="baseline"><span class="old-header"><img src="../../../public/logo.svg" width="30" height="30" alt="Current header mark"></span><img src="../../../public/favicon.svg" width="16" height="16" alt="Current favicon"></div><figcaption><strong>Today</strong>Header mark and browser favicon</figcaption></figure>
+      </div>
+    </section>
+  </div>
+  <p class="footnote"><strong>Placeholder colors and layout.</strong> Browser chrome should follow the resolved app theme where supported; startup and home-screen previews stay fixed. These are visual samples, not OS install tests.</p>
+</main>
+<nav class="switcher" aria-label="Brand variants">
+  <button type="button" id="previous" aria-label="Previous variant">←</button>
+  <output id="current" aria-live="polite"></output>
+  <button type="button" id="next" aria-label="Next variant">→</button>
+</nav>
+<script>
+  // Throwaway design study; markup is static fixture data, not route/auth code.
+  const variants = {
+    spotter: {
+      name: 'Spotter', direction: '01 / Refine what’s familiar',
+      description: 'Strip the existing dumbbell down to a flat, rounded silhouette. Keep OpenFit plainly named wherever there’s room.',
+      shell: 'Horizontal wordmark', login: 'Centered, horizontal',
+      mark: '<path d="M13 24h22" stroke="currentColor" stroke-width="4"/><rect x="8" y="14" width="10" height="20" rx="4"/><rect x="30" y="14" width="10" height="20" rx="4"/>',
+      tiny: '<path d="M4 8h8" stroke="currentColor" stroke-width="2"/><rect x="3" y="4" width="3" height="8" rx="1"/><rect x="10" y="4" width="3" height="8" rx="1"/>'
+    },
+    cadence: {
+      name: 'Cadence', direction: '02 / Make progress the mark',
+      description: 'Three rounded steps suggest reps building into a rhythm. A quiet badge anchors the header; a stacked lockup gives Login its own moment.',
+      shell: 'Badge + wordmark', login: 'Centered, stacked',
+      mark: '<rect x="10" y="25" width="7" height="10" rx="3.5"/><rect x="20.5" y="19" width="7" height="16" rx="3.5"/><rect x="31" y="13" width="7" height="22" rx="3.5"/>',
+      tiny: '<rect x="3" y="8" width="2" height="4" rx="1"/><rect x="7" y="6" width="2" height="6" rx="1"/><rect x="11" y="4" width="2" height="8" rx="1"/>'
+    },
+    'open-set': {
+      name: 'Open Set', direction: '03 / Build a symbol around “Open”',
+      description: 'An open O with a diagonal tick suggests a set in motion. It can stand alone when the app shell gets tight.',
+      shell: 'Badge + wordmark; mark-only at ≤390px', login: 'Leading, horizontal',
+      mark: '<path d="M27 12a12 12 0 1 0 9 9M32 16l4-4" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>',
+      tiny: '<path d="M8.75 3.75a4.25 4.25 0 1 0 3.5 3.5M10.7 5.3l1.5-1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
+    }
+  };
+  const keys = Object.keys(variants);
+  const modes = ['light', 'dark', 'system'];
+  const params = new URLSearchParams(location.search);
+  let index = Math.max(0, keys.indexOf(params.get('variant')));
+  let mode = modes.includes(params.get('mode')) ? params.get('mode') : 'system';
+  let register = false;
+  const byId = (id) => document.getElementById(id);
+  function render(writeURL = false) {
+    const id = keys[index];
+    const variant = variants[id];
+    document.documentElement.dataset.variant = id;
+    document.documentElement.dataset.mode = mode;
+    byId('direction').textContent = variant.direction;
+    byId('variant-title').textContent = variant.name;
+    byId('variant-description').textContent = variant.description;
+    byId('shell-note').textContent = variant.shell;
+    byId('login-placement').textContent = variant.login;
+    byId('current').innerHTML = `${variant.name}<small>${index + 1} of ${keys.length}</small>`;
+    const makeSvg = (tiny) => `<svg aria-hidden="true" viewBox="0 0 ${tiny ? '16 16' : '48 48'}" fill="currentColor">${tiny ? variant.tiny : variant.mark}</svg>`;
+    for (const glyph of document.querySelectorAll('[data-glyph]')) glyph.innerHTML = makeSvg(glyph.dataset.glyph === 'tiny');
+    for (const button of document.querySelectorAll('[data-mode-choice]')) button.setAttribute('aria-pressed', button.dataset.modeChoice === mode);
+    // Mirror each variant into this study's real tab without touching production assets.
+    const favicon = document.querySelector('link[rel="icon"]') || document.createElement('link');
+    favicon.rel = 'icon';
+    const faviconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" color="white" fill="currentColor"><rect width="16" height="16" rx="4" fill="#5938a4"/>${variant.tiny}</svg>`;
+    favicon.href = `data:image/svg+xml,${encodeURIComponent(faviconSvg)}`;
+    if (!favicon.isConnected) document.head.append(favicon);
+    if (writeURL && location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.set('variant', id);
+      url.searchParams.set('mode', mode);
+      history.replaceState(null, '', url);
+    }
+  }
+  function step(delta) {
+    index = (index + delta + keys.length) % keys.length;
+    render(true);
+  }
+  byId('previous').onclick = () => step(-1);
+  byId('next').onclick = () => step(1);
+  for (const button of document.querySelectorAll('[data-mode-choice]')) button.onclick = () => {
+    mode = button.dataset.modeChoice;
+    render(true);
+  };
+  byId('flow-toggle').onclick = () => {
+    register = !register;
+    const title = register ? 'Create an account' : 'Sign in';
+    byId('flow-title').textContent = title;
+    byId('flow-action').textContent = title;
+    byId('flow-toggle').textContent = register ? 'Back to sign in' : 'Create an account';
+  };
+  document.addEventListener('keydown', (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input, textarea, [contenteditable]')) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      step(event.key === 'ArrowLeft' ? -1 : 1);
+    }
+  });
+  render();
+</script>
+</body>
+</html>
