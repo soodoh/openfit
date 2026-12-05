@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>OpenFit / Tempo token studio</title>
+    <link rel="stylesheet" href="./studio.css">
+    <script type="module" src="./studio.mjs"></script>
+  </head>
+  <body>
+    <header class="studio-header">
+      <p class="eyebrow">OpenFit design study / throwaway prototype</p>
+      <h1>Tempo token studio</h1>
+      <p>One workout, three palettes. Compare Light and Dark, then try the two typefaces. Layout and copy stay fixed so you can judge the tokens.</p>
+      <div class="studio-controls">
+        <label>Typeface
+          <select id="font">
+            <option value="jakarta">Plus Jakarta Sans</option>
+            <option value="geist">Geist</option>
+          </select>
+        </label>
+        <label>Preview modes
+          <select id="view">
+            <option value="both">Light + Dark</option>
+            <option value="light">Light only</option>
+            <option value="dark">Dark only</option>
+          </select>
+        </label>
+        <button type="button" id="density" aria-pressed="false">Show compact rhythm</button>
+      </div>
+      <p id="summary" role="status"></p>
+    </header>
+    <main id="previews" aria-label="Tempo sample specimens"></main>
+    <section class="reference" aria-labelledby="reference-title">
+      <h2 id="reference-title">Token reference</h2>
+      <div id="scale"></div>
+      <p>Audit thresholds: 4.5:1 for normal text and 3:1 for identifying UI boundaries, focus and essential graphics. Pass/fail uses unrounded values. Decorative dividers and surface steps aren’t cues for controls. This measures token pairs, not whole-app WCAG conformance.</p>
+      <div id="audit"></div>
+    </section>
+    <nav class="switcher" aria-label="Compare palettes">
+      <button id="previous" type="button" aria-label="Previous palette">←</button>
+      <label><span class="sr-only">Palette</span><select id="variant"></select></label>
+      <button id="next" type="button" aria-label="Next palette">→</button>
+    </nav>
+  </body>
+</html>
