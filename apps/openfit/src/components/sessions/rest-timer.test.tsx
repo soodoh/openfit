@@ -225,21 +225,28 @@ describe("RestTimer", () => {
 			/>,
 		);
 
-		await userEvent.click(
-			screen.getByRole("button", { name: "Decrease rest timer by 10 seconds" }),
-		);
-		expect(onTimerStateChange).toHaveBeenLastCalledWith({
-			endTimeMs: Date.now() + 10_000,
-			totalSeconds: 10,
-		});
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Increase rest timer by 10 seconds" }),
-		);
-		expect(onTimerStateChange).toHaveBeenLastCalledWith({
-			endTimeMs: Date.now() + 30_000,
-			totalSeconds: 30,
-		});
+		for (const [action, seconds] of [
+			["Decrease", 10],
+			["Increase", 30],
+		] as const) {
+			const beforeClickMs = Date.now();
+			await userEvent.click(
+				screen.getByRole("button", {
+					name: `${action} rest timer by 10 seconds`,
+				}),
+			);
+			const afterClickMs = Date.now();
+			expect(onTimerStateChange).toHaveBeenLastCalledWith({
+				endTimeMs: expect.any(Number),
+				totalSeconds: seconds,
+			});
+			expectDateWithinClickWindow(
+				new Date(onTimerStateChange.mock.lastCall?.[0].endTimeMs),
+				beforeClickMs,
+				afterClickMs,
+				seconds,
+			);
+		}
 
 		const zeroTimer = {
 			isRunning: false,

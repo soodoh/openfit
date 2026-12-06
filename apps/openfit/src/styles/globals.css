@@ -1,45 +1,83 @@
+@import "@fontsource-variable/plus-jakarta-sans/wght.css";
 @import "tailwindcss";
 
 @custom-variant dark (&:is(.dark *));
 
+@theme inline {
+	--color-background: var(--background);
+	--color-card: var(--card);
+	--color-popover: var(--popover);
+	--color-muted: var(--muted);
+	--color-foreground: var(--foreground);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-quiet-foreground: var(--quiet-foreground);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-primary: var(--primary);
+	--color-primary-hover: var(--primary-hover);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-completed-bg: var(--completed-bg);
+	--color-completed-fg: var(--completed-fg);
+	--color-progress-bg: var(--progress-bg);
+	--color-progress-fg: var(--progress-fg);
+	--color-warning-bg: var(--warning-bg);
+	--color-warning-fg: var(--warning-fg);
+	--color-destructive-bg: var(--destructive-bg);
+	--color-destructive-fg: var(--destructive-fg);
+	--color-destructive: var(--destructive);
+	--color-destructive-hover: var(--destructive-hover);
+	--color-destructive-foreground: var(--destructive-foreground);
+	--color-card-foreground: var(--foreground);
+	--color-popover-foreground: var(--foreground);
+	--color-secondary: var(--muted);
+	--color-secondary-foreground: var(--foreground);
+	--color-active-bg: var(--accent);
+	--color-active-fg: var(--accent-foreground);
+	--color-progress-track: var(--muted);
+	--color-ring: var(--primary);
+	--shadow-raised: var(--raised-shadow);
+}
+
 @theme {
-	--color-background: hsl(var(--background));
-	--color-foreground: hsl(var(--foreground));
+	--font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+	--text-tempo-caption: 0.75rem;
+	--text-tempo-caption--line-height: 1rem;
+	--text-tempo-caption--font-weight: 600;
+	--text-tempo-small: 0.875rem;
+	--text-tempo-small--line-height: 1.25rem;
+	--text-tempo-small--font-weight: 500;
+	--text-tempo-body: 1rem;
+	--text-tempo-body--line-height: 1.5rem;
+	--text-tempo-body--font-weight: 500;
+	--text-tempo-section: 1.25rem;
+	--text-tempo-section--line-height: 1.75rem;
+	--text-tempo-section--font-weight: 700;
+	--text-tempo-title: 1.5rem;
+	--text-tempo-title--line-height: 2rem;
+	--text-tempo-title--font-weight: 700;
+	--text-tempo-page: 2rem;
+	--text-tempo-page--line-height: 2.5rem;
+	--text-tempo-page--font-weight: 750;
+	--text-tempo-page--letter-spacing: -0.025em;
+	--text-tempo-metric: 2.5rem;
+	--text-tempo-metric--line-height: 2.75rem;
+	--text-tempo-metric--font-weight: 750;
+	--text-tempo-metric--letter-spacing: -0.02em;
 
-	--color-card: hsl(var(--card));
-	--color-card-foreground: hsl(var(--card-foreground));
-
-	--color-popover: hsl(var(--popover));
-	--color-popover-foreground: hsl(var(--popover-foreground));
-
-	--color-primary: hsl(var(--primary));
-	--color-primary-foreground: hsl(var(--primary-foreground));
-
-	--color-secondary: hsl(var(--secondary));
-	--color-secondary-foreground: hsl(var(--secondary-foreground));
-
-	--color-muted: hsl(var(--muted));
-	--color-muted-foreground: hsl(var(--muted-foreground));
-
-	--color-accent: hsl(var(--accent));
-	--color-accent-foreground: hsl(var(--accent-foreground));
-
-	--color-destructive: hsl(var(--destructive));
-	--color-destructive-foreground: hsl(var(--destructive-foreground));
-
-	--color-border: hsl(var(--border));
-	--color-input: hsl(var(--input));
-	--color-ring: hsl(var(--ring));
+	--spacing: 0.25rem;
+	--radius-inset: 0.5rem;
+	--radius-control: 0.75rem;
+	--radius-well: 1rem;
+	--radius-card: 1.25rem;
+	--radius-raised: 1.5rem;
 
 	--color-chart-1: hsl(var(--chart-1));
 	--color-chart-2: hsl(var(--chart-2));
 	--color-chart-3: hsl(var(--chart-3));
 	--color-chart-4: hsl(var(--chart-4));
 	--color-chart-5: hsl(var(--chart-5));
-
-	--radius-lg: var(--radius);
-	--radius-md: calc(var(--radius) - 2px);
-	--radius-sm: calc(var(--radius) - 4px);
 
 	--animate-collapsible-down: collapsible-down 0.2s ease-out;
 	--animate-collapsible-up: collapsible-up 0.2s ease-out;
@@ -152,55 +190,37 @@
 	}
 }
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
-@layer base {
-	*,
-	::after,
-	::before,
-	::backdrop,
-	::file-selector-button {
-		border-color: var(--color-gray-200, currentcolor);
-	}
-}
-
 @layer base {
 	:root {
-		/* Custom colors */
-		--space-cadet: #22223b;
-		--ultra-violet: #4a4e69;
-		--rose-quartz: #9a8c98;
-		--pale-dogwood: #c9ada7;
-		--isabelline: #f2e9e4;
-		--max-width: 1320px;
+		color-scheme: light;
+		--background: #f4f1fa;
+		--card: #ffffff;
+		--popover: #ffffff;
+		--muted: #ece7f5;
+		--foreground: #251b36;
+		--muted-foreground: #544965;
+		--quiet-foreground: #675c78;
+		--border: #dad3e6;
+		--input: #827593;
+		--primary: #5937b4;
+		--primary-hover: #482b95;
+		--primary-foreground: #ffffff;
+		--accent: #ebe3ff;
+		--accent-foreground: #492891;
+		--completed-bg: #d9f1df;
+		--completed-fg: #166032;
+		--progress-bg: #ddebff;
+		--progress-fg: #164f9b;
+		--warning-bg: #fff0cd;
+		--warning-fg: #785009;
+		--destructive-bg: #ffe4e7;
+		--destructive-fg: #9b263d;
+		--destructive: #ab2944;
+		--destructive-hover: #8b1e35;
+		--destructive-foreground: #ffffff;
+		--raised-shadow: 0 10px 30px rgb(37 27 54 / 12%);
 
-		/* shadcn/ui color system */
-		--background: 43 26% 94%; /* isabelline */
-		--foreground: 244 27% 18%; /* space-cadet */
-		--card: 43 26% 94%;
-		--card-foreground: 244 27% 18%;
-		--popover: 0 0% 100%;
-		--popover-foreground: 244 27% 18%;
-		--primary: 244 27% 18%; /* space-cadet */
-		--primary-foreground: 43 26% 94%; /* isabelline */
-		--secondary: 244 13% 37%; /* ultra-violet */
-		--secondary-foreground: 43 26% 94%;
-		--muted: 270 11% 62%; /* rose-quartz */
-		--muted-foreground: 244 27% 18%;
-		--accent: 14 18% 73%; /* pale-dogwood */
-		--accent-foreground: 244 27% 18%;
-		--destructive: 0 84.2% 60.2%;
-		--destructive-foreground: 0 0% 98%;
-		--border: 270 11% 62%;
-		--input: 270 11% 62%;
-		--ring: 244 27% 18%;
-		--radius: 0.5rem;
+		/* Chart series stay independent of the Tempo state palette. */
 		--chart-1: 12 76% 61%;
 		--chart-2: 173 58% 39%;
 		--chart-3: 197 37% 24%;
@@ -209,38 +229,50 @@
 	}
 
 	.dark {
-		--background: 244 20% 26%; /* lighter dark blue for contrast with header */
-		--foreground: 43 26% 94%; /* isabelline */
-		--card: 244 22% 22%; /* slightly darker than background for depth */
-		--card-foreground: 43 26% 94%;
-		--popover: 244 25% 18%;
-		--popover-foreground: 43 26% 94%;
-		--primary: 244 30% 8%; /* very dark for header/buttons */
-		--primary-foreground: 43 26% 94%; /* isabelline for contrast */
-		--secondary: 244 13% 37%;
-		--secondary-foreground: 43 26% 94%;
-		--muted: 270 11% 40%;
-		--muted-foreground: 43 26% 80%;
-		--accent: 14 18% 45%;
-		--accent-foreground: 43 26% 94%;
-		--destructive: 0 62.8% 30.6%;
-		--destructive-foreground: 43 26% 94%;
-		--border: 244 20% 35%;
-		--input: 244 20% 35%;
-		--ring: 43 26% 94%;
+		color-scheme: dark;
+		--background: #191525;
+		--card: #241e33;
+		--popover: #302842;
+		--muted: #211b2e;
+		--foreground: #f6f0ff;
+		--muted-foreground: #d0c4e1;
+		--quiet-foreground: #b2a4c5;
+		--border: #433954;
+		--input: #8f82a6;
+		--primary: #c9b4ff;
+		--primary-hover: #dbccff;
+		--primary-foreground: #291846;
+		--accent: #3b2d5b;
+		--accent-foreground: #e4d8ff;
+		--completed-bg: #223f2d;
+		--completed-fg: #a6ecb6;
+		--progress-bg: #253952;
+		--progress-fg: #b6d4ff;
+		--warning-bg: #493a22;
+		--warning-fg: #f5d391;
+		--destructive-bg: #4d2835;
+		--destructive-fg: #ffb6c4;
+		--destructive: #ffb6c4;
+		--destructive-hover: #ffd1d9;
+		--destructive-foreground: #4a1727;
+		--raised-shadow: 0 10px 30px rgb(0 0 0 / 28%);
 	}
-}
 
-@layer base {
-	* {
-		border-color: hsl(var(--border));
+	*,
+	::after,
+	::before,
+	::backdrop,
+	::file-selector-button {
+		border-color: var(--border);
 	}
+
 	html,
 	body {
 		@apply overflow-x-hidden min-h-screen bg-background text-foreground;
 		max-width: 100vw;
 	}
+
 	body {
-		@apply flex flex-col;
+		@apply flex flex-col font-sans text-tempo-body;
 	}
 }

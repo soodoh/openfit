@@ -231,7 +231,7 @@ export const FinishSessionModal = ({
 								<Clock className="h-3.5 w-3.5 shrink-0" />
 								<span>Duration</span>
 							</div>
-							<p className="text-sm font-semibold tabular-nums">
+							<p className="text-sm font-semibold lining-nums tabular-nums">
 								{elapsedLabel}
 							</p>
 						</div>
@@ -240,7 +240,7 @@ export const FinishSessionModal = ({
 								<CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
 								<span>Sets</span>
 							</div>
-							<p className="text-sm font-semibold tabular-nums">
+							<p className="text-sm font-semibold lining-nums tabular-nums">
 								{completedSets} / {totalSets}
 							</p>
 						</div>
@@ -250,7 +250,7 @@ export const FinishSessionModal = ({
 								<span>Volume</span>
 							</div>
 							<p
-								className="text-sm font-semibold tabular-nums truncate"
+								className="text-sm font-semibold lining-nums tabular-nums truncate"
 								title={volumeLabel}
 							>
 								{volumeLabel}

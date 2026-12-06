@@ -52,7 +52,7 @@ export const WorkoutTimer = ({
 					<div className="flex justify-center p-6">
 						<ProgressCircle value={percentage} size={200} className="relative">
 							<div className="flex flex-col items-center gap-4">
-								<div className="text-3xl font-bold">
+								<div className="text-tempo-metric lining-nums tabular-nums">
 									{dayjs.duration(remainingSeconds, "seconds").format("mm:ss")}
 								</div>
 								<div className="flex gap-2">

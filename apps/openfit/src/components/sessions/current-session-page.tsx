@@ -154,7 +154,7 @@ export const CurrentSessionPage = ({
 				<div className="mx-auto w-full max-w-(--breakpoint-lg) px-3 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-2 sm:gap-4">
 					<div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
 						<CurrentDuration startTime={session.startTime} compact />
-						<span className="text-xs sm:text-sm font-medium text-muted-foreground tabular-nums shrink-0">
+						<span className="text-xs sm:text-sm font-medium text-muted-foreground lining-nums tabular-nums shrink-0">
 							{completedSets}/{totalSets} sets
 						</span>
 					</div>
@@ -174,7 +174,7 @@ export const CurrentSessionPage = ({
 							>
 								<Timer className="h-4 w-4 text-primary shrink-0" />
 								{restTimerSnapshot.remainingSeconds > 0 ? (
-									<span className="tabular-nums">
+									<span className="lining-nums tabular-nums">
 										{formatRestSeconds(restTimerSnapshot.remainingSeconds)}
 									</span>
 								) : (

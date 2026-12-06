@@ -13,11 +13,16 @@ test("guest sign-in composition is ready for first-user bootstrap", async ({
 	await expect(
 		page.getByRole("link", { name: "Create an account" }),
 	).toBeVisible();
-	await page
-		.getByRole("img", { name: "OpenFit logo" })
-		.evaluate(async (logo) => {
-			if (logo instanceof HTMLImageElement) await logo.decode();
-		});
+	await expect(
+		page.getByRole("link", { name: "OpenFit", exact: true }),
+	).toBeVisible();
+	await expect(page.getByText("OpenFit", { exact: true })).toHaveCount(2);
+	// Wait for both lockups' shared SVG to be loaded before capturing.
+	await page.evaluate(async () => {
+		const logo = new Image();
+		logo.src = "/logo.svg";
+		await logo.decode();
+	});
 	await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
 	await expect(page).toHaveScreenshot("signin-first-user-light.png");

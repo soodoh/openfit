@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { Spotter } from "@/components/ui/spotter";
 import { useLoginFlow } from "./use-login-flow";
 
 // Provider icons (simple SVG paths for common providers)
@@ -102,6 +103,7 @@ export const LoginForm = ({ register }: { register?: boolean }): ReactNode => {
 	}
 	return (
 		<div className="mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-(--breakpoint-sm) flex flex-1 flex-col items-center justify-center gap-4">
+			<Spotter />
 			<form
 				className="flex w-full max-w-sm flex-col gap-4"
 				noValidate

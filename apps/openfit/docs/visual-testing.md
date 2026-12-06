@@ -1,10 +1,11 @@
-# Visual regression pilot
+# Visual regression testing
 
-These three references capture the **current** OpenFit UI, before the Tempo redesign ([#79](https://github.com/soodoh/openfit/issues/79), [approved handoff](https://github.com/soodoh/openfit/issues/77#issuecomment-7451404633)). They supplement, not replace, the existing unit and behavioral Playwright checks.
+The [visual pilot (#79)](https://github.com/soodoh/openfit/issues/79) introduced these compare-only suites. They supplement, not replace, the existing unit and behavioral Playwright checks. See [Tempo foundations evidence](tempo-foundations.md) for the baseline changes in #80.
 
 | Suite                              | Capture                                                                                        | References                                                                    |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | Vitest browser mode (`components`) | Dark destructive button with keyboard focus, cropped with padding so the focus ring is visible | [`visual/components/__screenshots__/`](../visual/components/__screenshots__/) |
+| Vitest browser mode (`components`) | Light and Dark Tempo specimens with Spotter, numeric readouts and a keyboard-focused field     | [`visual/components/__screenshots__/`](../visual/components/__screenshots__/) |
 | Playwright (`app`)                 | Light guest `/signin` at first-user bootstrap, including the real responsive header and form   | [`e2e/visual/__screenshots__/`](../e2e/visual/__screenshots__/)               |
 
 ## Compare or update
@@ -18,6 +19,7 @@ apps/openfit/scripts/visual-test.sh app
 
 # Explicit local generation/update, limited to a named test file.
 apps/openfit/scripts/visual-test.sh components --update button.visual.tsx
+apps/openfit/scripts/visual-test.sh components --update tempo.visual.tsx
 apps/openfit/scripts/visual-test.sh app --update signin.spec.ts
 ```
 
@@ -28,8 +30,8 @@ Playwright updates the named app case for both widths. Inspect each candidate ag
 ## Capture inputs
 
 - [`Dockerfile.visual`](../scripts/Dockerfile.visual) pins the Linux/amd64 Ubuntu 24.04 (Noble) Playwright image by digest, including its system fonts and Playwright 1.65.2's bundled Chromium 159.0.8154.6 (revision 1255), plus Bun 1.4.5. Keep the image and Playwright version in `bun.lock` in sync. Changes to the image or fonts need explicit reference review.
-- Both runners use headless Chromium, `en-US`, `UTC`, DPR 1 and a browser clock fixed at `2026-04-08T12:00:00Z` without freezing timers. Vitest uses a 1280×800 viewport and the app's Dark CSS on the document root. Playwright uses 1280×800 desktop and 390×844 touch/mobile emulation with explicit Light theme storage; it waits for the resolved theme and the account-creation link from the real provider-status response.
-- The pilot uses the app's existing system font stack from the pinned image and the checked-in `/logo.svg`. The runners wait for `document.fonts.ready`; the app test also decodes the logo. The containers run without external networking after installing dependencies. Native screenshot matchers wait for a stable frame and disable animation for capture; neither runner changes the behavioral projects or hides content with masks.
+- Both runners use headless Chromium, `en-US`, `UTC` and DPR 1. The clock is fixed at `2026-04-08T12:00:00Z` for the button and sign-in captures, without freezing timers. Vitest uses a 1280×800 viewport and sets the app theme on the document root. Playwright uses 1280×800 desktop and 390×844 touch/mobile emulation. For the sign-in capture it applies an explicit Light override and waits for the account-creation link from the real provider-status response.
+- The runners wait for `document.fonts.ready` (self-hosted Plus Jakarta Sans); the Tempo specimen and sign-in capture also decode `/logo.svg`. The containers run without external networking after installing dependencies. Native screenshot matchers wait for a stable frame and disable animation for capture; neither runner changes the behavioral projects or hides content with masks.
 - The component renders the real `Button` with static text, tabs to it, and restores theme and clock state. The app builds and runs the production bundle against a new migrated SQLite file in a disposable container, with empty browser storage except for the Light override, no users and no external providers. It never seeds or signs in to the behavioral account. The container and database are removed when the command exits.
 
 ## Failure evidence

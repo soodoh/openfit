@@ -189,7 +189,7 @@ export const PlateCalculatorPopover = ({
 							placeholder={unit === "kg" ? "60" : "135"}
 							value={targetWeightInput}
 							onChange={(event) => setTargetWeightInput(event.target.value)}
-							className="h-9 text-sm tabular-nums"
+							className="h-9 text-sm lining-nums tabular-nums"
 						/>
 					</div>
 
@@ -203,7 +203,7 @@ export const PlateCalculatorPopover = ({
 									size="sm"
 									variant={barWeight === presetWeight ? "secondary" : "outline"}
 									aria-pressed={barWeight === presetWeight}
-									className="h-7 px-2 text-xs tabular-nums"
+									className="h-7 px-2 text-xs lining-nums tabular-nums"
 									onClick={() => handleBarWeightSelect(presetWeight)}
 								>
 									{presetWeight} {unit}
@@ -231,14 +231,14 @@ export const PlateCalculatorPopover = ({
 										<div
 											key={plate.id}
 											title={`${plate.weight} ${unit}`}
-											className={`${style.heightClass} ${style.colorClass} min-w-5 px-0.5 rounded-xs flex items-center justify-center text-[9px] font-bold tabular-nums shadow-xs`}
+											className={`${style.heightClass} ${style.colorClass} min-w-5 px-0.5 rounded-xs flex items-center justify-center text-[9px] font-bold lining-nums tabular-nums shadow-xs`}
 										>
 											{plate.weight}
 										</div>
 									);
 								})}
 								{hiddenPlateCount > 0 && (
-									<span className="ml-1 text-[10px] font-medium text-muted-foreground tabular-nums">
+									<span className="ml-1 text-[10px] font-medium text-muted-foreground lining-nums tabular-nums">
 										+{hiddenPlateCount}
 									</span>
 								)}
@@ -265,7 +265,7 @@ export const PlateCalculatorPopover = ({
 							</div>
 						) : (
 							<div className="space-y-1">
-								<p className="text-xs font-medium tabular-nums">
+								<p className="text-xs font-medium lining-nums tabular-nums">
 									{formatPlatesBreakdown(calculation.platesPerSide, unit)}
 								</p>
 								<p className="text-[11px] text-muted-foreground tabular-nums">
@@ -278,7 +278,7 @@ export const PlateCalculatorPopover = ({
 						{calculation &&
 							!calculation.belowBarWeight &&
 							!calculation.isExact && (
-								<p className="text-[11px] text-amber-600 dark:text-amber-400 tabular-nums">
+								<p className="text-[11px] text-amber-600 dark:text-amber-400 lining-nums tabular-nums">
 									Rounded to nearest loadable weight:{" "}
 									{calculation.achievableWeight} {unit} ({calculation.remainder}{" "}
 									{unit} under target).
