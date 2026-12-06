@@ -23,13 +23,17 @@ e2e
 apps/openfit/e2e
 playwright-report
 test-results
+visual-results
 coverage
 *.test.ts
 *.test.tsx
 *.spec.ts
 *.spec.tsx
 playwright.config.ts
+playwright.visual.config.ts
 vitest.config.ts
+vitest.visual.config.ts
+apps/openfit/visual
 
 # Data (SQLite DB and downloaded images - generated at runtime)
 data
