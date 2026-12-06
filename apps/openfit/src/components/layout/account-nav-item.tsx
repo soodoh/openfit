@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { LogOut, Settings, Shield, User } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { ProfileModal } from "@/components/profile/profile-modal";
 import { signOut, useAuth } from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import { useUserProfile } from "@/hooks";
 export const AccountNavItem = (): ReactNode => {
 	const { isAuthenticated } = useAuth();
 	const navigate = useNavigate();
+	const accountRef = useRef<HTMLButtonElement>(null);
 	const [profileModalOpen, setProfileModalOpen] = useState(false);
 	const { data: profile } = useUserProfile();
 	const isAdmin = profile?.role === "ADMIN";
@@ -35,6 +36,7 @@ export const AccountNavItem = (): ReactNode => {
 						size="icon"
 						className="size-11"
 						aria-label="Account"
+						ref={accountRef}
 					>
 						<User className="h-5 w-5" />
 					</Button>
@@ -62,6 +64,7 @@ export const AccountNavItem = (): ReactNode => {
 
 			<ProfileModal
 				open={profileModalOpen}
+				returnFocusRef={accountRef}
 				onClose={() => setProfileModalOpen(false)}
 			/>
 		</>

@@ -162,12 +162,10 @@ export class RoutinesPage extends BasePage {
 	 * Close the routine modal
 	 */
 	async closeRoutineModal(): Promise<void> {
-		const closeButton = this.page.getByRole("button", {
-			name: /close|cancel|x/i,
-		});
-		await ((await this.isVisible(closeButton))
-			? closeButton.click()
-			: this.page.keyboard.press("Escape"));
+		await this.page
+			.getByRole("dialog", { name: /^(Create|Edit) Routine$/ })
+			.getByRole("button", { name: "Cancel", exact: true })
+			.click();
 	}
 	/**
 	 * Get routine names visible on the page

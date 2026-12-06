@@ -278,7 +278,7 @@ export const WorkoutList = ({
 							/>
 							<Label
 								htmlFor="reorder-switch"
-								className="text-sm text-muted-foreground flex items-center gap-1.5 cursor-pointer"
+								className="tempo-touch-target text-sm text-muted-foreground flex items-center gap-1.5 cursor-pointer"
 							>
 								<ArrowUpDown className="h-3.5 w-3.5" />
 								Reorder exercises

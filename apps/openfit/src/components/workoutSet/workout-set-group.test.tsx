@@ -483,7 +483,9 @@ describe("WorkoutSetGroup", () => {
 		await expect
 			.element(screen.getByRole("heading", { name: "Delete Exercise" }))
 			.toBeInTheDocument();
-		await userEvent.click(screen.getByRole("button", { name: "No" }));
+		await userEvent.click(
+			screen.getByRole("button", { name: "Cancel", exact: true }),
+		);
 		await expect
 			.element(screen.getByRole("heading", { name: "Delete Exercise" }))
 			.not.toBeInTheDocument();

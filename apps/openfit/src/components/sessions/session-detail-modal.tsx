@@ -77,7 +77,10 @@ export const SessionDetailModal = ({
 	return (
 		<>
 			<Dialog open={open} onOpenChange={() => onClose()}>
-				<DialogContent className="sm:max-w-[700px] max-h-[90vh] p-0 overflow-hidden flex flex-col">
+				<DialogContent
+					mobile="tall"
+					className="sm:max-w-[700px] p-0 flex flex-col"
+				>
 					{/* Header */}
 					<DialogHeader className="px-6 pt-6 pb-4 bg-linear-to-br from-accent/10 via-transparent to-primary/5 shrink-0">
 						<div className="flex items-start gap-4 pr-8">
@@ -183,7 +186,7 @@ export const SessionDetailModal = ({
 						{/* Delete Button */}
 						<div className="pt-4">
 							<Button
-								variant="destructive"
+								variant="outline"
 								onClick={() => setShowDeleteModal(true)}
 								className="w-full gap-2"
 							>

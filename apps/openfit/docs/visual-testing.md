@@ -1,12 +1,13 @@
 # Visual regression testing
 
-The [visual pilot (#79)](https://github.com/soodoh/openfit/issues/79) introduced these compare-only suites. They supplement, not replace, the existing unit and behavioral Playwright checks. See [Tempo foundations evidence](tempo-foundations.md) for the baseline changes in #80.
+The [visual pilot (#79)](https://github.com/soodoh/openfit/issues/79) introduced these compare-only suites. They supplement, not replace, the existing unit and behavioral Playwright checks. See [Tempo foundations evidence](tempo-foundations.md) for #80 and [Tempo shared controls evidence](tempo-shared-controls.md) for #81.
 
-| Suite                              | Capture                                                                                        | References                                                                    |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Vitest browser mode (`components`) | Dark destructive button with keyboard focus, cropped with padding so the focus ring is visible | [`visual/components/__screenshots__/`](../visual/components/__screenshots__/) |
-| Vitest browser mode (`components`) | Light and Dark Tempo specimens with Spotter, numeric readouts and a keyboard-focused field     | [`visual/components/__screenshots__/`](../visual/components/__screenshots__/) |
-| Playwright (`app`)                 | Light guest `/signin` at first-user bootstrap, including the real responsive header and form   | [`e2e/visual/__screenshots__/`](../e2e/visual/__screenshots__/)               |
+| Suite                              | Capture                                                                                        | References                                                                                                                          |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Vitest browser mode (`components`) | Dark destructive button with keyboard focus, cropped with padding so the focus ring is visible | [`visual/components/__screenshots__/`](../visual/components/__screenshots__/)                                                       |
+| Vitest browser mode (`components`) | Light and Dark Tempo specimens with Spotter, numeric readouts and a keyboard-focused field     | [`visual/components/__screenshots__/`](../visual/components/__screenshots__/)                                                       |
+| Vitest browser mode (`components`) | Light and Dark focused dialog and phone sheet, with a labeled field and inline error           | [`visual/components/__screenshots__/shared-controls.visual.tsx/`](../visual/components/__screenshots__/shared-controls.visual.tsx/) |
+| Playwright (`app`)                 | Light guest `/signin` at first-user bootstrap, including the real responsive header and form   | [`e2e/visual/__screenshots__/`](../e2e/visual/__screenshots__/)                                                                     |
 
 ## Compare or update
 
@@ -20,6 +21,7 @@ apps/openfit/scripts/visual-test.sh app
 # Explicit local generation/update, limited to a named test file.
 apps/openfit/scripts/visual-test.sh components --update button.visual.tsx
 apps/openfit/scripts/visual-test.sh components --update tempo.visual.tsx
+apps/openfit/scripts/visual-test.sh components --update shared-controls.visual.tsx
 apps/openfit/scripts/visual-test.sh app --update signin.spec.ts
 ```
 
@@ -30,7 +32,7 @@ Playwright updates the named app case for both widths. Inspect each candidate ag
 ## Capture inputs
 
 - [`Dockerfile.visual`](../scripts/Dockerfile.visual) pins the Linux/amd64 Ubuntu 24.04 (Noble) Playwright image by digest, including its system fonts and Playwright 1.65.2's bundled Chromium 159.0.8154.6 (revision 1255), plus Bun 1.4.5. Keep the image and Playwright version in `bun.lock` in sync. Changes to the image or fonts need explicit reference review.
-- Both runners use headless Chromium, `en-US`, `UTC` and DPR 1. The clock is fixed at `2026-04-08T12:00:00Z` for the button and sign-in captures, without freezing timers. Vitest uses a 1280×800 viewport and sets the app theme on the document root. Playwright uses 1280×800 desktop and 390×844 touch/mobile emulation. For the sign-in capture it applies an explicit Light override and waits for the account-creation link from the real provider-status response.
+- Both runners use headless Chromium, `en-US`, `UTC` and DPR 1. The app runner disables GPU compositing and partial rasterization. Painting whole tiles avoids rounded-edge differences when Chromium reuses tiles after the provider-status response changes the page layout. The clock is fixed at `2026-04-08T12:00:00Z` for the button and sign-in captures, without freezing timers. Vitest uses a 1280×800 viewport and sets the app theme on the document root. Playwright uses 1280×800 desktop and 390×844 touch/mobile emulation. For the sign-in capture it applies an explicit Light override and waits for the account-creation link from the real provider-status response.
 - The runners wait for `document.fonts.ready` (self-hosted Plus Jakarta Sans); the Tempo specimen and sign-in capture also decode `/logo.svg`. The containers run without external networking after installing dependencies. Native screenshot matchers wait for a stable frame and disable animation for capture; neither runner changes the behavioral projects or hides content with masks.
 - The component renders the real `Button` with static text, tabs to it, and restores theme and clock state. The app builds and runs the production bundle against a new migrated SQLite file in a disposable container, with empty browser storage except for the Light override, no users and no external providers. It never seeds or signs in to the behavioral account. The container and database are removed when the command exits.
 

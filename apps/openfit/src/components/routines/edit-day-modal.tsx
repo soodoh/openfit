@@ -82,7 +82,15 @@ export const EditDayModal = ({
 				}
 			}}
 		>
-			<DialogContent className="sm:max-w-[480px] p-0 overflow-hidden">
+			<DialogContent
+				dirty={
+					isPending ||
+					description !== (routineDay?.description ?? "") ||
+					JSON.stringify(selectedWeekdays) !==
+						JSON.stringify(routineDay?.weekdays ?? [])
+				}
+				className="sm:max-w-[480px] p-0"
+			>
 				<form onSubmit={onSubmit}>
 					{/* Header with gradient */}
 					<DialogHeader className="px-6 pt-6 pb-4 bg-linear-to-br from-accent/10 via-transparent to-primary/5">

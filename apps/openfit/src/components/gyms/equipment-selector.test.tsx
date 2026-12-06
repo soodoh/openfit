@@ -56,13 +56,14 @@ describe("EquipmentSelector", () => {
 	it("shows loading state while equipment is still being fetched", async () => {
 		mockUseEquipment.mockReturnValueOnce({ data: undefined, isLoading: true });
 
-		await render(
+		const screen = await render(
 			<EquipmentSelector selectedIds={[]} onSelectionChange={vi.fn()} />,
 		);
 
-		await vi.waitFor(() => {
-			expect(document.querySelector("svg")).not.toBeNull();
-		});
+		await expect.element(screen.getByText("Loading equipment…")).toBeVisible();
+		await expect
+			.element(screen.getByText("No equipment is available."))
+			.not.toBeInTheDocument();
 	});
 
 	it("sorts selected equipment and removes items", async () => {

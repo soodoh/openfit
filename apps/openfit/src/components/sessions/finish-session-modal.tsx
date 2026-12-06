@@ -20,6 +20,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
+import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -100,6 +101,7 @@ export const FinishSessionModal = ({
 	const [saveAsRoutine, setSaveAsRoutine] = useState(false);
 	const [routineName, setRoutineName] = useState<string>(session.name ?? "");
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [finishError, setFinishError] = useState<string>();
 
 	useEffect(() => {
 		if (open) {
@@ -110,6 +112,7 @@ export const FinishSessionModal = ({
 			setSyncToTemplate(false);
 			setSaveAsRoutine(false);
 			setRoutineName(session.name ?? "");
+			setFinishError(undefined);
 		}
 	}, [open, session.impression, session.notes, session.name]);
 
@@ -136,6 +139,8 @@ export const FinishSessionModal = ({
 		saveAsRoutineMutation.isPending;
 
 	const handleFinish = async () => {
+		if (isPending) return;
+		setFinishError(undefined);
 		setIsSubmitting(true);
 		try {
 			await updateSessionMutation.mutateAsync({
@@ -145,11 +150,8 @@ export const FinishSessionModal = ({
 				...(impression !== undefined ? { impression } : {}),
 			});
 		} catch (error) {
-			toast.error({
-				title: "Failed to finish workout",
-				description:
-					error instanceof Error ? error.message : "Please try again.",
-			});
+			const message = error instanceof Error ? ` ${error.message}` : "";
+			setFinishError(`Failed to finish workout. Try again.${message}`);
 			setIsSubmitting(false);
 			return;
 		}
@@ -207,9 +209,24 @@ export const FinishSessionModal = ({
 	};
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="sm:max-w-[500px]">
-				<DialogHeader>
+		<Dialog
+			open={open}
+			onOpenChange={(next) => {
+				if (!isPending) onOpenChange(next);
+			}}
+		>
+			<DialogContent
+				mobile="tall"
+				dirty={
+					isPending ||
+					impression !== (session.impression ?? undefined) ||
+					notes !== (session.notes ?? "") ||
+					syncToTemplate ||
+					saveAsRoutine
+				}
+				className="sm:max-w-[500px] flex flex-col"
+			>
+				<DialogHeader className="shrink-0">
 					<div className="flex items-center gap-3">
 						<div className="w-10 h-10 rounded-xl bg-primary/10 dark:bg-foreground/10 flex items-center justify-center shrink-0">
 							<Trophy className="h-5 w-5 text-primary dark:text-foreground" />
@@ -223,7 +240,7 @@ export const FinishSessionModal = ({
 					</div>
 				</DialogHeader>
 
-				<div className="space-y-5 py-2">
+				<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-5 px-1 py-2">
 					{/* Summary Stats */}
 					<div className="grid grid-cols-3 gap-2.5">
 						<div className="rounded-lg border bg-card p-3">
@@ -386,6 +403,10 @@ export const FinishSessionModal = ({
 					)}
 				</div>
 
+				<InlineFeedback message={finishError} error />
+				<InlineFeedback
+					message={isPending ? "Finishing workout…" : undefined}
+				/>
 				<DialogFooter>
 					<Button
 						type="button"
@@ -398,7 +419,7 @@ export const FinishSessionModal = ({
 					<Button
 						type="button"
 						onClick={() => void handleFinish()}
-						disabled={isPending}
+						aria-disabled={isPending}
 						className="gap-2"
 					>
 						{isPending ? (

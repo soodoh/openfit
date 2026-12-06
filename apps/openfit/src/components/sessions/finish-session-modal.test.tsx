@@ -380,7 +380,7 @@ describe("FinishSessionModal", () => {
 		);
 	});
 
-	it("keeps modal open and shows error toast if updating the session fails", async () => {
+	it("retains notes and offers an inline retry when updating the session fails", async () => {
 		const onOpenChange = vi.fn();
 		mockUpdateSession.mockRejectedValueOnce(new Error("Network offline"));
 
@@ -396,23 +396,25 @@ describe("FinishSessionModal", () => {
 			.element(screen.getByRole("checkbox", { name: "Save as a new routine" }))
 			.not.toBeInTheDocument();
 
-		await userEvent.click(
-			screen.getByRole("button", { name: "Finish Workout" }),
-		);
-
-		await vi.waitFor(() => {
-			expect(getToastsSnapshot()).toEqual(
-				expect.arrayContaining([
-					expect.objectContaining({
-						title: "Failed to finish workout",
-						description: "Network offline",
-						variant: "destructive",
-					}),
-				]),
-			);
-		});
-
+		const notes = screen.getByRole("textbox", { name: "Notes" });
+		const finish = screen.getByRole("button", { name: "Finish Workout" });
+		await notes.fill("Keep this draft");
+		await finish.click();
+		await expect
+			.element(
+				screen.getByText(
+					"Failed to finish workout. Try again. Network offline",
+				),
+			)
+			.toBeVisible();
+		await expect.element(notes).toHaveValue("Keep this draft");
+		expect(getToastsSnapshot()).toEqual([]);
 		expect(onOpenChange).not.toHaveBeenCalled();
 		expect(mockNavigate).not.toHaveBeenCalled();
+
+		await finish.click();
+		await vi.waitFor(() =>
+			expect(mockNavigate).toHaveBeenCalledWith({ to: "/logs" }),
+		);
 	});
 });

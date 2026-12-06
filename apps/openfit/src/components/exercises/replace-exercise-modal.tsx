@@ -1,14 +1,7 @@
 import { Image } from "@unpic/react";
-import { Check, ChevronDown, Dumbbell, Loader2 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { Check, ChevronDown, Dumbbell } from "lucide-react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-	Command,
-	CommandEmpty,
-	CommandGroup,
-	CommandItem,
-	CommandList,
-} from "@/components/ui/command";
 import {
 	Dialog,
 	DialogContent,
@@ -23,7 +16,9 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
 	useGym,
 	useGyms,
@@ -31,6 +26,7 @@ import {
 	useSimilarExercises,
 	useUserProfile,
 } from "@/hooks";
+import { useInlineRetry } from "@/hooks/use-inline-retry";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
 
 type Exercise = {
@@ -50,6 +46,9 @@ export const ReplaceExerciseModal = ({
 	currentExercise: Exercise;
 	setGroupId: string;
 }): ReactNode => {
+	const searchId = useId();
+	const searchRef = useRef<HTMLInputElement>(null);
+	const [error, setError] = useState<string>();
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedGymId, setSelectedGymId] = useState<string | undefined>(
 		undefined,
@@ -76,6 +75,7 @@ export const ReplaceExerciseModal = ({
 	// Reset state when modal opens
 	useEffect(() => {
 		if (open) {
+			setError(undefined);
 			setSearchTerm("");
 			setSelectedExercise(undefined);
 			setSelectedGymId(undefined);
@@ -85,14 +85,23 @@ export const ReplaceExerciseModal = ({
 	const equipmentIdsForFilter =
 		selectedGymId === "all" ? undefined : selectedGym?.equipmentIds;
 	// Search for similar exercises (same primary muscles, filtered by equipment)
-	const { data: options, isLoading } = useSimilarExercises(
-		currentExercise.primaryMuscleIds,
-		{
-			search: searchTerm || undefined,
-			equipmentIds: equipmentIdsForFilter,
-			excludeExerciseId: currentExercise.id,
-		},
-	);
+	const {
+		data: options,
+		isLoading,
+		isError,
+		isFetching,
+		refetch,
+	} = useSimilarExercises(currentExercise.primaryMuscleIds, {
+		search: searchTerm || undefined,
+		equipmentIds: equipmentIdsForFilter,
+		excludeExerciseId: currentExercise.id,
+	});
+	const { retryRef, retrying, retry } = useInlineRetry({
+		ready: !isError && options !== undefined,
+		isFetching,
+		refetch,
+		focusRef: searchRef,
+	});
 	const handleSelect = (exercise: Exercise) => {
 		setSelectedExercise(exercise);
 	};
@@ -101,12 +110,15 @@ export const ReplaceExerciseModal = ({
 			return;
 		}
 		setIsPending(true);
+		setError(undefined);
 		try {
 			await replaceExerciseMutation.mutateAsync({
 				id: setGroupId,
 				exerciseId: selectedExercise.id,
 			});
 			onClose();
+		} catch {
+			setError("Could not replace the exercise. Try Replace again.");
 		} finally {
 			setIsPending(false);
 		}
@@ -121,7 +133,11 @@ export const ReplaceExerciseModal = ({
 	const gymDisplayName = selectedGymName ?? "All";
 	return (
 		<Dialog open={open} onOpenChange={() => onClose()}>
-			<DialogContent className="sm:max-w-[500px] max-h-[80vh] p-0 overflow-hidden flex flex-col">
+			<DialogContent
+				mobile="tall"
+				dirty={isPending || Boolean(selectedExercise)}
+				className="sm:max-w-[500px] p-0 flex flex-col"
+			>
 				<DialogHeader className="px-6 pt-6 pb-4 shrink-0">
 					<DialogTitle>Replace Exercise</DialogTitle>
 					<DialogDescription>
@@ -130,9 +146,13 @@ export const ReplaceExerciseModal = ({
 					</DialogDescription>
 				</DialogHeader>
 
-				<div className="flex-1 overflow-hidden flex flex-col px-6 pt-2 pb-6">
-					{/* Search Input */}
+				<div className="flex-1 min-h-0 flex flex-col px-4 pt-2 pb-4">
+					<Label htmlFor={searchId} className="mb-2">
+						Search exercises
+					</Label>
 					<Input
+						id={searchId}
+						ref={searchRef}
 						placeholder="Search exercises..."
 						value={searchTerm}
 						onChange={(e) => setSearchTerm(e.target.value)}
@@ -146,13 +166,10 @@ export const ReplaceExerciseModal = ({
 						</span>
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
-								<button
-									type="button"
-									className="flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium rounded hover:bg-accent transition-colors"
-								>
+								<Button type="button" variant="ghost" size="sm">
 									<span>{gymDisplayName}</span>
-									<ChevronDown className="h-3 w-3" />
-								</button>
+									<ChevronDown />
+								</Button>
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="end" className="w-48">
 								{userGyms && userGyms.length > 0 ? (
@@ -192,59 +209,85 @@ export const ReplaceExerciseModal = ({
 					</div>
 
 					{/* Exercise List */}
-					<div className="flex-1 overflow-hidden border rounded-md">
-						<Command shouldFilter={false} className="h-full">
-							<CommandList className="max-h-[300px]">
-								<CommandEmpty>
-									{isLoading
-										? "Loading exercises..."
-										: "No similar exercises found"}
-								</CommandEmpty>
-								<CommandGroup>
-									{options?.map((option) => {
-										const isSelected = selectedExercise?.id === option.id;
-										return (
-											<CommandItem
-												key={option.id}
-												value={option.id}
-												onSelect={() => handleSelect(option)}
-												className={`flex items-center gap-3 p-3 cursor-pointer ${isSelected ? "bg-accent" : ""}`}
-											>
-												<div className="h-10 w-10 rounded-full overflow-hidden bg-muted flex items-center justify-center shrink-0">
-													{option.imageUrl ? (
-														<Image
-															src={option.imageUrl}
-															alt={`${option.name} thumbnail`}
-															width={40}
-															height={40}
-															layout="fixed"
-															className="object-cover"
-														/>
-													) : (
-														<Dumbbell className="h-4 w-4 text-muted-foreground" />
-													)}
-												</div>
-												<div className="flex flex-col flex-1">
-													<span className="font-medium">{option.name}</span>
-													{option.primaryMuscleIds &&
-														option.primaryMuscleIds.length > 0 && (
-															<span className="text-sm text-muted-foreground">
-																{getMuscleGroupNames(
-																	option.primaryMuscleIds,
-																).join(", ")}
-															</span>
+					<InlineFeedback
+						message={
+							retrying || isLoading
+								? "Loading exercises…"
+								: isError
+									? "Could not load similar exercises."
+									: options?.length === 0
+										? searchTerm.trim()
+											? "No exercises match your search."
+											: "No similar exercises are available."
+										: undefined
+						}
+						error={isError && !retrying}
+						action={
+							(isError || retrying) && (
+								<Button
+									ref={retryRef}
+									type="button"
+									variant="outline"
+									size="sm"
+									className="mt-2"
+									aria-disabled={isFetching || retrying}
+									onClick={() => void retry()}
+								>
+									Retry loading exercises
+								</Button>
+							)
+						}
+					/>
+					{Boolean(options?.length) && (
+						<div className="flex-1 min-h-16 max-h-72 overflow-auto rounded-control border p-1.5 grid content-start gap-1">
+							{options?.map((option) => {
+								const isSelected = selectedExercise?.id === option.id;
+								return (
+									<Button
+										key={option.id}
+										type="button"
+										variant="ghost"
+										aria-pressed={isSelected}
+										onClick={() => handleSelect(option)}
+										className="h-auto w-full justify-start whitespace-normal text-start p-2 aria-pressed:bg-accent aria-pressed:text-accent-foreground"
+									>
+										<span className="h-10 w-10 rounded-full overflow-hidden bg-muted flex items-center justify-center shrink-0">
+											{option.imageUrl ? (
+												<Image
+													src={option.imageUrl}
+													alt={`${option.name} thumbnail`}
+													width={40}
+													height={40}
+													layout="fixed"
+													className="object-cover"
+												/>
+											) : (
+												<Dumbbell className="h-4 w-4 text-muted-foreground" />
+											)}
+										</span>
+										<span className="flex flex-col flex-1">
+											<span className="font-medium">{option.name}</span>
+											{option.primaryMuscleIds &&
+												option.primaryMuscleIds.length > 0 && (
+													<span className="text-sm text-muted-foreground">
+														{getMuscleGroupNames(option.primaryMuscleIds).join(
+															", ",
 														)}
-												</div>
-												{isSelected && (
-													<Check className="h-4 w-4 text-primary shrink-0" />
+													</span>
 												)}
-											</CommandItem>
-										);
-									})}
-								</CommandGroup>
-							</CommandList>
-						</Command>
-					</div>
+										</span>
+										{isSelected && (
+											<Check className="h-4 w-4 text-primary shrink-0" />
+										)}
+									</Button>
+								);
+							})}
+						</div>
+					)}
+					<InlineFeedback message={error} error />
+					<InlineFeedback
+						message={isPending ? "Replacing exercise…" : undefined}
+					/>
 
 					{/* Actions */}
 					<div className="flex justify-end gap-2 mt-4">
@@ -255,9 +298,6 @@ export const ReplaceExerciseModal = ({
 							onClick={handleConfirm}
 							disabled={!selectedExercise || isPending}
 						>
-							{isPending ? (
-								<Loader2 className="h-4 w-4 animate-spin mr-2" />
-							) : null}
 							Replace
 						</Button>
 					</div>
