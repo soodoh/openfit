@@ -291,29 +291,28 @@ describe("WorkoutSetGroup", () => {
 			});
 		});
 
-		await userEvent.click(
-			screen.getByRole("button", { name: "Bulk edit sets" }),
-		);
+		await screen.getByRole("button", { name: "Tools for Barbell Row" }).click();
+		await screen.getByRole("menuitem", { name: "Bulk edit sets" }).click();
 		await expect
 			.element(screen.getByRole("heading", { name: "Bulk Update Sets" }))
 			.toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
-		await userEvent.click(screen.getByRole("button", { name: "Add comment" }));
+		await screen.getByRole("button", { name: "Tools for Barbell Row" }).click();
+		await screen.getByRole("menuitem", { name: "Add comment" }).click();
 		await expect
 			.element(screen.getByRole("heading", { name: "Update Set Comment" }))
 			.toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
-		await userEvent.click(
-			screen.getByRole("button", { name: "Delete exercise" }),
-		);
+		await screen.getByRole("button", { name: "Tools for Barbell Row" }).click();
+		await screen.getByRole("menuitem", { name: "Delete exercise" }).click();
 		await expect
 			.element(screen.getByRole("heading", { name: "Delete Exercise" }))
 			.toBeInTheDocument();
 	});
 
-	it("auto-collapses when all sets become completed in current-session view", async () => {
+	it("stays open when all sets become completed in current-session view", async () => {
 		const screen = await render(
 			<WorkoutSetGroup
 				view={ListView.CurrentSession}
@@ -346,7 +345,7 @@ describe("WorkoutSetGroup", () => {
 
 		await expect
 			.element(screen.getByRole("button", { name: "Add Set" }))
-			.not.toBeInTheDocument();
+			.toBeVisible();
 	});
 
 	it("wires drag-end sorting to reorder-set mutation with new set order", async () => {
@@ -422,9 +421,10 @@ describe("WorkoutSetGroup", () => {
 			/>,
 		);
 
-		await userEvent.click(
-			screen.getByRole("button", { name: "View exercise details" }),
-		);
+		await screen.getByRole("button", { name: "Tools for Barbell Row" }).click();
+		await screen
+			.getByRole("menuitem", { name: "View Barbell Row details" })
+			.click();
 		await expect
 			.element(screen.getByText("exercise-detail-open:Barbell Row"))
 			.toBeInTheDocument();
@@ -433,9 +433,10 @@ describe("WorkoutSetGroup", () => {
 			.element(screen.getByText("exercise-detail-open:Barbell Row"))
 			.not.toBeInTheDocument();
 
-		await userEvent.click(
-			screen.getByRole("button", { name: "Replace with similar exercise" }),
-		);
+		await screen.getByRole("button", { name: "Tools for Barbell Row" }).click();
+		await screen
+			.getByRole("menuitem", { name: "Replace with similar exercise" })
+			.click();
 		await expect
 			.element(screen.getByText("replace-exercise-open"))
 			.toBeInTheDocument();
@@ -477,9 +478,8 @@ describe("WorkoutSetGroup", () => {
 			.element(screen.getByRole("button", { name: "Add Set" }))
 			.toBeInTheDocument();
 
-		await userEvent.click(
-			screen.getByRole("button", { name: "Delete exercise" }),
-		);
+		await screen.getByRole("button", { name: "Tools for Barbell Row" }).click();
+		await screen.getByRole("menuitem", { name: "Delete exercise" }).click();
 		await expect
 			.element(screen.getByRole("heading", { name: "Delete Exercise" }))
 			.toBeInTheDocument();
@@ -508,7 +508,7 @@ describe("WorkoutSetGroup", () => {
 			/>,
 		);
 
-		await expect.element(screen.getByText("1 set")).toBeInTheDocument();
+		await expect.element(screen.getByText("0/1 logged")).toBeInTheDocument();
 
 		await userEvent.click(
 			screen.getByRole("button", { name: "Trigger noop drag end" }),
@@ -680,7 +680,7 @@ describe("WorkoutSetGroup", () => {
 			.toBeInTheDocument();
 	});
 
-	it("opens AddSupersetExerciseModal from the footer action button and shows Superset badge on SUPERSET type", async () => {
+	it("opens AddSupersetExerciseModal from exercise tools and shows Superset badge on SUPERSET type", async () => {
 		const setGroup: SetGroupWithRelations = {
 			...buildSetGroup({
 				exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
@@ -700,14 +700,15 @@ describe("WorkoutSetGroup", () => {
 		);
 
 		await expect.element(screen.getByText("Superset")).toBeInTheDocument();
+		await screen.getByRole("button", { name: "Tools for Barbell Row" }).click();
 		await expect
 			.element(
-				screen.getByRole("button", { name: "Replace with similar exercise" }),
+				screen.getByRole("menuitem", { name: "Replace with similar exercise" }),
 			)
 			.toBeInTheDocument();
 
 		await userEvent.click(
-			screen.getByRole("button", { name: "Add exercise to superset" }),
+			screen.getByRole("menuitem", { name: "Add exercise to superset" }),
 		);
 		await expect
 			.element(screen.getByText("add-superset-exercise-open"))
@@ -875,7 +876,7 @@ describe("WorkoutSetGroup", () => {
 			.element(screen.getByText("Bench Press + Dumbbell Row"))
 			.toBeInTheDocument();
 		await expect.element(screen.getByText("Superset")).toBeInTheDocument();
-		await expect.element(screen.getByText("5 sets")).toBeInTheDocument();
+		await expect.element(screen.getByText("0/5 logged")).toBeInTheDocument();
 		await expect
 			.element(
 				screen.getByRole("button", { name: "Replace with similar exercise" }),
@@ -918,10 +919,12 @@ describe("WorkoutSetGroup", () => {
 
 		// Header info dropdown opens ExerciseDetailModal for chosen exercise
 		await userEvent.click(
-			screen.getByRole("button", { name: "View exercise details" }),
+			screen.getByRole("button", {
+				name: "Tools for Bench Press + Dumbbell Row",
+			}),
 		);
 		await userEvent.click(
-			screen.getByRole("menuitem", { name: "Bench Press" }),
+			screen.getByRole("menuitem", { name: "View Bench Press details" }),
 		);
 		await expect
 			.element(screen.getByText("exercise-detail-open:Bench Press"))

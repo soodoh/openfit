@@ -2,11 +2,20 @@ import { Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { EditSessionModal } from "@/components/sessions/EditSessionModal";
 import { Button } from "@/components/ui/Button";
-export const CreateSessionButton = (): ReactNode => {
+import type { WorkoutOrigin } from "@/lib/workout-origin";
+export const CreateSessionButton = ({
+	workoutOrigin,
+}: {
+	workoutOrigin?: WorkoutOrigin;
+}): ReactNode => {
 	const [open, setOpen] = useState(false);
 	return (
 		<>
-			<EditSessionModal open={open} onClose={() => setOpen(false)} />
+			<EditSessionModal
+				open={open}
+				onClose={() => setOpen(false)}
+				workoutOrigin={workoutOrigin}
+			/>
 
 			<Button
 				onClick={() => setOpen(true)}

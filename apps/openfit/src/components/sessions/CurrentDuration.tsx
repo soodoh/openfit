@@ -13,11 +13,9 @@ export const CurrentDuration = ({
 	const [durationString, setDuration] = useState<string>(
 		getTimestamp(startTime),
 	);
-	const [isBlinking, setIsBlinking] = useState(true);
 	useEffect(() => {
 		const timeout = setInterval(() => {
 			setDuration(getTimestamp(startTime));
-			setIsBlinking((prev) => !prev);
 		}, 1000);
 		return () => clearInterval(timeout);
 	}, [startTime]);
@@ -39,7 +37,8 @@ export const CurrentDuration = ({
 		return (
 			<div className="flex items-center gap-1.5">
 				<span
-					className={`w-1.5 h-1.5 rounded-full bg-green-500 shrink-0 ${isBlinking ? "opacity-100" : "opacity-40"} transition-opacity`}
+					className="size-1.5 shrink-0 rounded-full bg-active-fg"
+					aria-hidden="true"
 				/>
 				<span className="text-sm font-semibold tempo-numeric tracking-tight">
 					{segments.map((segment) => (
@@ -58,11 +57,16 @@ export const CurrentDuration = ({
 		<div>
 			<div className="flex items-center gap-1.5 mb-0.5">
 				<span
-					className={`w-1.5 h-1.5 rounded-full bg-green-500 ${isBlinking ? "opacity-100" : "opacity-40"} transition-opacity`}
+					className="size-1.5 shrink-0 rounded-full bg-active-fg"
+					aria-hidden="true"
 				/>
 				<p className="text-xs text-muted-foreground">Duration</p>
 			</div>
-			<p className="text-base font-bold tempo-numeric tracking-tight">
+			<p
+				role="timer"
+				aria-label="Elapsed workout time"
+				className="text-base font-bold tempo-numeric tracking-tight"
+			>
 				{segments.map((segment) => (
 					<span key={segment.id}>
 						{segment.id !== "hours" && (

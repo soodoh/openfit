@@ -3,20 +3,13 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Info, Timer, Trash2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Checkbox } from "@/components/ui/Checkbox";
-import {
-	DurationInput,
-	parseDurationToSeconds,
-} from "@/components/ui/DurationInput";
 import { Input } from "@/components/ui/Input";
-import { Label } from "@/components/ui/Label";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/Popover";
 import { useCreateSet, useDeleteSet, useUpdateSet } from "@/hooks";
-import { formatLastSetHint } from "@/lib/exercise-metrics";
 import { formatRestSeconds } from "@/lib/rest-timer-storage";
 import { toast } from "@/lib/toast";
 import type {
@@ -25,18 +18,13 @@ import type {
 	Units,
 } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
+import { ActiveWorkoutSet } from "./ActiveWorkoutSet";
 import { RepUnitMenu } from "./RepUnitMenu";
+import { SetDetailsDialog } from "./SetDetailsDialog";
+import { SetRestEditor } from "./SetRestEditor";
 import { SetTypeMenu } from "./SetTypeMenu";
+import { useReorderFocus } from "./use-reorder-focus";
 import { WeightUnitMenu } from "./WeightUnitMenu";
-import { WorkoutTimer } from "./WorkoutTimer";
-
-const REST_TIME_PRESETS = [
-	{ label: "0:30", seconds: 30 },
-	{ label: "1:00", seconds: 60 },
-	{ label: "1:30", seconds: 90 },
-	{ label: "2:00", seconds: 120 },
-	{ label: "3:00", seconds: 180 },
-] as const;
 
 const RPE_OPTIONS = [
 	{ rpe: 6, rir: "4 RIR" },
@@ -77,6 +65,12 @@ export const WorkoutSetRow = ({
 	previousSet,
 	exerciseName,
 	onExerciseInfoClick,
+	next = false,
+	round,
+	isReorderActive = false,
+	onMove,
+	moveUp = false,
+	moveDown = false,
 }: {
 	view: ListView;
 	set: SetWithRelations;
@@ -86,13 +80,35 @@ export const WorkoutSetRow = ({
 	previousSet?: LastPerformanceSetDto;
 	exerciseName?: string;
 	onExerciseInfoClick?: () => void;
+	next?: boolean;
+	round?: number;
+	isReorderActive?: boolean;
+	onMove?: (delta: number) => void;
+	moveUp?: boolean;
+	moveDown?: boolean;
 }): ReactNode => {
-	const { attributes, listeners, setNodeRef, transform, transition } =
-		useSortable({ id: set.id });
+	const active = view === ListView.CurrentSession;
+	const {
+		attributes,
+		listeners,
+		setNodeRef,
+		transform,
+		transition,
+		isDragging,
+		isOver,
+		activeIndex,
+		index,
+	} = useSortable({
+		id: set.id,
+		disabled: active && !isReorderActive,
+		transition: active ? null : undefined,
+	});
+	const keepMoveFocus = useReorderFocus(index);
 	const isRowDisabled = set.completed && view === ListView.CurrentSession;
 	const createSetMutation = useCreateSet();
-	const updateSetMutation = useUpdateSet();
+	const updateSetMutation = useUpdateSet(active ? { retry: false } : undefined);
 	const deleteSetMutation = useDeleteSet();
+	const [detailsOpen, setDetailsOpen] = useState(false);
 	const [restPopoverOpen, setRestPopoverOpen] = useState(false);
 	const [rpePopoverOpen, setRpePopoverOpen] = useState(false);
 	const [restInput, setRestInput] = useState(() =>
@@ -122,6 +138,7 @@ export const WorkoutSetRow = ({
 		};
 		deleteSetMutation.mutate(set.id, {
 			onSuccess: (result) => {
+				setDetailsOpen(false);
 				if (result?.setGroupDeleted) {
 					toast.info({
 						title: "Set deleted",
@@ -173,21 +190,280 @@ export const WorkoutSetRow = ({
 		});
 		setRpePopoverOpen(false);
 	};
+	const handle = (
+		<Button
+			variant="ghost"
+			size="icon"
+			className="touch-manipulation h-8 w-8 text-muted-foreground hover:text-foreground shrink-0"
+			{...attributes}
+			{...listeners}
+			aria-label={active ? "Drag to reorder set" : undefined}
+		>
+			<GripVertical className="h-4 w-4" />
+		</Button>
+	);
+	const repUnitMenu = (
+		<RepUnitMenu
+			id={set.id}
+			label={set.repetitionUnit?.name ?? "reps"}
+			units={units}
+			onChange={(repUnit) => {
+				updateSet({
+					id: set.id,
+					repetitionUnitId: repUnit.id,
+				});
+			}}
+		/>
+	);
+	const weightUnitMenu = (
+		<WeightUnitMenu
+			id={set.id}
+			label={set.weightUnit?.name ?? "lbs"}
+			units={units}
+			onChange={(weightUnit) => {
+				updateSet({
+					id: set.id,
+					weightUnitId: weightUnit.id,
+				});
+			}}
+		/>
+	);
+	const restPopover = (
+		<Popover open={restPopoverOpen} onOpenChange={handleRestPopoverOpenChange}>
+			<PopoverTrigger asChild>
+				<Button
+					type="button"
+					variant="ghost"
+					size="sm"
+					disabled={isRowDisabled}
+					aria-label={
+						set.restTime > 0
+							? `Rest time ${formatRestSeconds(set.restTime)}`
+							: "Set rest time"
+					}
+					className={`h-8 shrink-0 gap-1 rounded-full text-xs font-medium ${
+						set.restTime > 0
+							? "px-2 bg-muted/60 text-foreground hover:bg-muted"
+							: "px-1.5 text-quiet-foreground hover:text-foreground"
+					}`}
+				>
+					<Timer className="h-3.5 w-3.5 shrink-0" />
+					{set.restTime > 0 && (
+						<span className="tempo-numeric">
+							{formatRestSeconds(set.restTime)}
+						</span>
+					)}
+				</Button>
+			</PopoverTrigger>
+			<PopoverContent className="w-64 p-3" align="end">
+				<SetRestEditor
+					value={restInput}
+					onChange={setRestInput}
+					savedSeconds={set.restTime}
+					onSave={handleSaveRestTime}
+					onCancel={() => setRestPopoverOpen(false)}
+				/>
+			</PopoverContent>
+		</Popover>
+	);
+	const effortPopover = (
+		<Popover open={rpePopoverOpen} onOpenChange={setRpePopoverOpen}>
+			<PopoverTrigger asChild>
+				<Button
+					type="button"
+					variant="ghost"
+					size="sm"
+					disabled={isRowDisabled}
+					aria-label={set.rpe != null ? `RPE ${set.rpe}` : "Set RPE"}
+					className={`h-8 shrink-0 gap-1 rounded-full text-xs font-medium tempo-numeric ${
+						set.rpe != null
+							? "px-2 bg-muted/60 text-foreground hover:bg-muted"
+							: "px-1.5 text-quiet-foreground hover:text-foreground"
+					}`}
+				>
+					<span>{set.rpe != null ? `RPE ${set.rpe}` : "RPE"}</span>
+				</Button>
+			</PopoverTrigger>
+			<PopoverContent className="w-60 p-3" align="end">
+				<div className="space-y-2.5">
+					<div>
+						<p className="text-xs font-medium">Effort (RPE / RIR)</p>
+						<p className="text-[11px] text-muted-foreground">
+							Rate of perceived exertion
+						</p>
+					</div>
+					<div className="grid grid-cols-3 gap-1.5">
+						{RPE_OPTIONS.map((option) => (
+							<Button
+								key={option.rpe}
+								type="button"
+								variant={set.rpe === option.rpe ? "secondary" : "outline"}
+								size="sm"
+								className="h-auto py-1.5 px-1.5 flex-col gap-0 leading-tight"
+								onClick={() => handleSaveRpe(option.rpe)}
+							>
+								<span className="text-xs font-semibold tempo-numeric">
+									{option.rpe}
+								</span>
+								<span className="text-[10px] text-muted-foreground tempo-numeric">
+									{option.rir}
+								</span>
+							</Button>
+						))}
+					</div>
+					<div className="flex justify-end pt-1 border-t">
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							className="h-7 px-2 text-xs text-muted-foreground"
+							onClick={() => handleSaveRpe(null)}
+						>
+							Clear RPE
+						</Button>
+					</div>
+				</div>
+			</PopoverContent>
+		</Popover>
+	);
+	const deleteButton = (
+		<Button
+			variant="ghost"
+			size="icon"
+			className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0"
+			onClick={handleDelete}
+			aria-label="Delete set"
+		>
+			<Trash2 className="h-4 w-4" />
+		</Button>
+	);
+	if (active) {
+		const label =
+			round === undefined
+				? set.type === SetType.NORMAL
+					? `Set ${setNum}`
+					: set.type
+				: `Round ${round} · ${set.exercise?.name ?? "Unknown exercise"}`;
+		const context =
+			round === undefined
+				? `set ${set.order + 1} for ${set.exercise?.name ?? "Unknown exercise"}`
+				: label;
+		return (
+			<div
+				ref={setNodeRef}
+				style={
+					isDragging
+						? {
+								transform: CSS.Translate.toString(transform),
+								position: "relative",
+								zIndex: 1,
+							}
+						: undefined
+				}
+				data-insertion={
+					isOver && !isDragging && activeIndex !== index
+						? activeIndex > index
+							? "top"
+							: "bottom"
+						: undefined
+				}
+			>
+				<ActiveWorkoutSet
+					set={set}
+					label={label}
+					context={context}
+					next={next}
+					previous={previousSet}
+					save={async (update) => {
+						const saved = await updateSetMutation.mutateAsync({
+							id: set.id,
+							...update,
+						});
+						if (update.completed && saved.restTime > 0)
+							startRestTimer(saved.restTime);
+					}}
+					reorder={
+						isReorderActive && (
+							<>
+								{handle}
+								<Button
+									size="sm"
+									variant="ghost"
+									aria-label={`Move ${context} up`}
+									aria-disabled={!moveUp}
+									onClick={(event) => {
+										if (moveUp) {
+											keepMoveFocus(event.currentTarget);
+											onMove?.(-1);
+										}
+									}}
+								>
+									↑
+								</Button>
+								<Button
+									size="sm"
+									variant="ghost"
+									aria-label={`Move ${context} down`}
+									aria-disabled={!moveDown}
+									onClick={(event) => {
+										if (moveDown) {
+											keepMoveFocus(event.currentTarget);
+											onMove?.(1);
+										}
+									}}
+								>
+									↓
+								</Button>
+							</>
+						)
+					}
+					details={(busy) => (
+						<SetDetailsDialog
+							context={context}
+							open={detailsOpen}
+							onOpenChange={setDetailsOpen}
+							busy={busy}
+							restSeconds={set.restTime}
+							logged={set.completed}
+							saveRest={(restTime) =>
+								updateSetMutation.mutateAsync({ id: set.id, restTime })
+							}
+							settings={
+								<>
+									<SetTypeMenu set={set} setNum={setNum} />
+									{repUnitMenu}
+									{weightUnitMenu}
+									{effortPopover}
+								</>
+							}
+							actions={
+								<>
+									{exerciseName && onExerciseInfoClick && (
+										<Button
+											type="button"
+											variant="ghost"
+											size="sm"
+											onClick={onExerciseInfoClick}
+										>
+											View {exerciseName}
+										</Button>
+									)}
+									{deleteButton}
+								</>
+							}
+						/>
+					)}
+				/>
+			</div>
+		);
+	}
 	return (
 		<div
 			ref={setNodeRef}
 			style={{ transform: CSS.Transform.toString(transform), transition }}
-			className={`flex items-center gap-1.5 sm:gap-3 px-2 sm:px-4 py-3 min-h-[56px] transition-colors ${isRowDisabled ? "bg-muted/40" : "hover:bg-muted/20"}`}
+			className="flex items-center gap-1.5 sm:gap-3 px-2 sm:px-4 py-3 min-h-[56px] hover:bg-muted/20"
 		>
-			<Button
-				variant="ghost"
-				size="icon"
-				className="touch-manipulation h-8 w-8 text-muted-foreground hover:text-foreground shrink-0"
-				{...attributes}
-				{...listeners}
-			>
-				<GripVertical className="h-4 w-4" />
-			</Button>
+			{handle}
 
 			<SetTypeMenu set={set} setNum={setNum} />
 
@@ -227,17 +503,7 @@ export const WorkoutSetRow = ({
 								});
 							}}
 						/>
-						<RepUnitMenu
-							id={set.id}
-							label={set.repetitionUnit?.name ?? "reps"}
-							units={units}
-							onChange={(repUnit) => {
-								updateSet({
-									id: set.id,
-									repetitionUnitId: repUnit.id,
-								});
-							}}
-						/>
+						{repUnitMenu}
 					</div>
 
 					<div className="flex items-center gap-0.5 flex-1 min-w-[84px]">
@@ -256,222 +522,15 @@ export const WorkoutSetRow = ({
 								});
 							}}
 						/>
-						<WeightUnitMenu
-							id={set.id}
-							label={set.weightUnit?.name ?? "lbs"}
-							units={units}
-							onChange={(weightUnit) => {
-								updateSet({
-									id: set.id,
-									weightUnitId: weightUnit.id,
-								});
-							}}
-						/>
+						{weightUnitMenu}
 					</div>
 
-					<Popover
-						open={restPopoverOpen}
-						onOpenChange={handleRestPopoverOpenChange}
-					>
-						<PopoverTrigger asChild>
-							<Button
-								type="button"
-								variant="ghost"
-								size="sm"
-								disabled={isRowDisabled}
-								aria-label={
-									set.restTime > 0
-										? `Rest time ${formatRestSeconds(set.restTime)}`
-										: "Set rest time"
-								}
-								className={`h-8 shrink-0 gap-1 rounded-full text-xs font-medium ${
-									set.restTime > 0
-										? "px-2 bg-muted/60 text-foreground hover:bg-muted"
-										: "px-1.5 text-quiet-foreground hover:text-foreground"
-								}`}
-							>
-								<Timer className="h-3.5 w-3.5 shrink-0" />
-								{set.restTime > 0 && (
-									<span className="tempo-numeric">
-										{formatRestSeconds(set.restTime)}
-									</span>
-								)}
-							</Button>
-						</PopoverTrigger>
-						<PopoverContent className="w-60 p-3" align="end">
-							<form
-								className="space-y-3"
-								onSubmit={(event) => {
-									event.preventDefault();
-									handleSaveRestTime(parseDurationToSeconds(restInput) ?? 0);
-								}}
-							>
-								<div className="space-y-1.5">
-									<Label htmlFor={`rest-time-${set.id}`} className="text-xs">
-										Rest Time (MM:ss)
-									</Label>
-									<DurationInput
-										id={`rest-time-${set.id}`}
-										aria-label="Rest time"
-										placeholder="1:30"
-										value={restInput}
-										onChange={setRestInput}
-										className="h-9 text-sm"
-									/>
-								</div>
-								<div className="grid grid-cols-3 gap-1.5">
-									{REST_TIME_PRESETS.map((preset) => (
-										<Button
-											key={preset.seconds}
-											type="button"
-											variant={
-												set.restTime === preset.seconds
-													? "secondary"
-													: "outline"
-											}
-											size="sm"
-											className="h-7 px-2 text-xs tempo-numeric"
-											onClick={() => handleSaveRestTime(preset.seconds)}
-										>
-											{preset.label}
-										</Button>
-									))}
-									<Button
-										type="button"
-										variant="ghost"
-										size="sm"
-										className="h-7 px-2 text-xs text-muted-foreground"
-										onClick={() => handleSaveRestTime(0)}
-									>
-										Clear
-									</Button>
-								</div>
-								<div className="flex justify-end gap-1.5 pt-1 border-t">
-									<Button
-										type="button"
-										variant="ghost"
-										size="sm"
-										className="h-7 text-xs"
-										onClick={() => setRestPopoverOpen(false)}
-									>
-										Cancel
-									</Button>
-									<Button type="submit" size="sm" className="h-7 text-xs">
-										Save
-									</Button>
-								</div>
-							</form>
-						</PopoverContent>
-					</Popover>
-
-					<Popover open={rpePopoverOpen} onOpenChange={setRpePopoverOpen}>
-						<PopoverTrigger asChild>
-							<Button
-								type="button"
-								variant="ghost"
-								size="sm"
-								disabled={isRowDisabled}
-								aria-label={set.rpe != null ? `RPE ${set.rpe}` : "Set RPE"}
-								className={`h-8 shrink-0 gap-1 rounded-full text-xs font-medium tempo-numeric ${
-									set.rpe != null
-										? "px-2 bg-muted/60 text-foreground hover:bg-muted"
-										: "px-1.5 text-quiet-foreground hover:text-foreground"
-								}`}
-							>
-								<span>{set.rpe != null ? `RPE ${set.rpe}` : "RPE"}</span>
-							</Button>
-						</PopoverTrigger>
-						<PopoverContent className="w-60 p-3" align="end">
-							<div className="space-y-2.5">
-								<div>
-									<p className="text-xs font-medium">Effort (RPE / RIR)</p>
-									<p className="text-[11px] text-muted-foreground">
-										Rate of perceived exertion
-									</p>
-								</div>
-								<div className="grid grid-cols-3 gap-1.5">
-									{RPE_OPTIONS.map((option) => (
-										<Button
-											key={option.rpe}
-											type="button"
-											variant={set.rpe === option.rpe ? "secondary" : "outline"}
-											size="sm"
-											className="h-auto py-1.5 px-1.5 flex-col gap-0 leading-tight"
-											onClick={() => handleSaveRpe(option.rpe)}
-										>
-											<span className="text-xs font-semibold tempo-numeric">
-												{option.rpe}
-											</span>
-											<span className="text-[10px] text-muted-foreground tempo-numeric">
-												{option.rir}
-											</span>
-										</Button>
-									))}
-								</div>
-								<div className="flex justify-end pt-1 border-t">
-									<Button
-										type="button"
-										variant="ghost"
-										size="sm"
-										className="h-7 px-2 text-xs text-muted-foreground"
-										onClick={() => handleSaveRpe(null)}
-									>
-										Clear
-									</Button>
-								</div>
-							</div>
-						</PopoverContent>
-					</Popover>
-
-					{view === ListView.CurrentSession &&
-						(set.repetitionUnit?.name === "Seconds" && !set.completed ? (
-							<WorkoutTimer
-								set={set}
-								onComplete={async () => {
-									updateSet({
-										id: set.id,
-										completed: true,
-									});
-									if (set.restTime) {
-										startRestTimer(set.restTime);
-									}
-								}}
-							/>
-						) : (
-							<div className="tempo-touch-target flex items-center justify-center w-8 shrink-0">
-								<Checkbox
-									aria-label="Mark as Completed"
-									checked={set.completed}
-									glyphClassName="size-5 group-data-[state=checked]/checkbox:bg-completed-bg group-data-[state=checked]/checkbox:border-completed-fg group-data-[state=checked]/checkbox:text-completed-fg"
-									onCheckedChange={(checked: boolean) => {
-										updateSet({
-											id: set.id,
-											completed: checked,
-										});
-										if (set.restTime && checked) {
-											startRestTimer(set.restTime);
-										}
-									}}
-								/>
-							</div>
-						))}
+					{restPopover}
+					{effortPopover}
 				</div>
-				{view === ListView.CurrentSession && previousSet && (
-					<p className="mt-1 text-[11px] text-quiet-foreground tempo-numeric truncate">
-						Prev: {formatLastSetHint(previousSet)}
-					</p>
-				)}
 			</div>
 
-			<Button
-				variant="ghost"
-				size="icon"
-				className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0"
-				onClick={handleDelete}
-				aria-label="Delete set"
-			>
-				<Trash2 className="h-4 w-4" />
-			</Button>
+			{deleteButton}
 		</div>
 	);
 };

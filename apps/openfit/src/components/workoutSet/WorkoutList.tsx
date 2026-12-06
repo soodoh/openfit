@@ -12,178 +12,66 @@ import {
 	SortableContext,
 	verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import dayjs from "dayjs";
 import { ArrowUpDown, Dumbbell } from "lucide-react";
 import {
+	memo,
 	type ReactNode,
-	useCallback,
-	useEffect,
 	useMemo,
 	useOptimistic,
-	useRef,
 	useState,
 	useTransition,
 } from "react";
 import { AddExerciseRow } from "@/components/routines/AddExerciseRow";
-import { RestTimer } from "@/components/sessions/RestTimer";
+import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Label } from "@/components/ui/Label";
 import { Switch } from "@/components/ui/Switch";
-import {
-	useCountdownTimer,
-	useLastPerformance,
-	useReorderSetGroups,
-} from "@/hooks";
+import { useLastPerformance, useReorderSetGroups } from "@/hooks";
 import { resolvePlateUnit } from "@/lib/plate-calculator";
-import { triggerRestTimerAlerts } from "@/lib/rest-timer-alerts";
-import {
-	loadRestTimerState,
-	saveRestTimerState,
-} from "@/lib/rest-timer-storage";
 import { toast } from "@/lib/toast";
 import type { RoutineDayId, SetGroupWithRelations, Units } from "@/lib/types";
 import { ListView } from "@/lib/types";
-import { PlateCalculatorPopover } from "./PlateCalculatorPopover";
+import {
+	PlateCalculatorDialog,
+	PlateCalculatorPopover,
+} from "./PlateCalculator";
 import { WorkoutSetGroup } from "./WorkoutSetGroup";
 
-export type RestTimerSnapshot = {
-	isRunning: boolean;
-	remainingSeconds: number;
-	totalSeconds: number;
-	openTimer: () => void;
-};
+const noRest = () => {};
 
-export const WorkoutList = ({
-	view = ListView.EditTemplate,
-	setGroups,
-	units,
-	sessionOrDayId,
-	onRestTimerChange,
-}: {
-	view: ListView;
+type WorkoutListProps = {
 	setGroups: SetGroupWithRelations[];
 	units: Units;
 	sessionOrDayId: RoutineDayId;
-	onRestTimerChange?: (snapshot: RestTimerSnapshot) => void;
-}): ReactNode => {
+} & (
+	| {
+			view: typeof ListView.CurrentSession;
+			startRestTimer: (seconds: number) => void;
+	  }
+	| {
+			view: Exclude<ListView, typeof ListView.CurrentSession>;
+			startRestTimer?: never;
+	  }
+);
+
+export const WorkoutList = memo(function WorkoutList({
+	view,
+	setGroups,
+	units,
+	sessionOrDayId,
+	startRestTimer = noRest,
+}: WorkoutListProps): ReactNode {
 	const [, startTransition] = useTransition();
 	const [optimisticSetGroups, optimisticUpdateSetGroups] = useOptimistic<
 		SetGroupWithRelations[],
 		SetGroupWithRelations[]
 	>(setGroups, (_, newSetGroups) => newSetGroups);
 	const [isReorderActive, setReorderActive] = useState(false);
-	const [isTimerOpen, setTimerOpen] = useState(false);
-	const [initialTimerConfig] = useState(() => {
-		const persisted =
-			view === ListView.CurrentSession
-				? loadRestTimerState(sessionOrDayId)
-				: null;
-		const nowMs = Date.now();
-		const hasActiveCountdown = Boolean(
-			persisted?.endTimeMs && persisted.endTimeMs > nowMs,
-		);
-		const initialTotalSeconds = persisted?.totalSeconds ?? 90;
-		return {
-			totalSeconds: initialTotalSeconds,
-			muted: persisted?.muted ?? false,
-			expiryTimestamp:
-				hasActiveCountdown && persisted?.endTimeMs
-					? new Date(persisted.endTimeMs)
-					: dayjs().add(initialTotalSeconds, "seconds").toDate(),
-			autoStart: hasActiveCountdown,
-		};
-	});
-	const [totalSeconds, setTotalSeconds] = useState<number>(
-		initialTimerConfig.totalSeconds,
-	);
-	const [isMuted, setIsMuted] = useState<boolean>(initialTimerConfig.muted);
-	const isMutedRef = useRef(isMuted);
-	isMutedRef.current = isMuted;
-	const totalSecondsRef = useRef(totalSeconds);
-	totalSecondsRef.current = totalSeconds;
-	const handleTimerExpire = useCallback(() => {
-		triggerRestTimerAlerts({ muted: isMutedRef.current });
-		if (view === ListView.CurrentSession) {
-			saveRestTimerState(sessionOrDayId, {
-				endTimeMs: null,
-				totalSeconds: totalSecondsRef.current,
-				muted: isMutedRef.current,
-			});
-		}
-	}, [sessionOrDayId, view]);
-	const timer = useCountdownTimer({
-		expiryTimestamp: initialTimerConfig.expiryTimestamp,
-		autoStart: initialTimerConfig.autoStart,
-		onExpire: handleTimerExpire,
-	});
-	const openTimer = useCallback(() => {
-		setTimerOpen(true);
-	}, []);
-	useEffect(() => {
-		if (view !== ListView.CurrentSession || !onRestTimerChange) {
-			return;
-		}
-		onRestTimerChange({
-			isRunning: timer.isRunning,
-			remainingSeconds: timer.totalSeconds,
-			totalSeconds,
-			openTimer,
-		});
-	}, [
-		onRestTimerChange,
-		openTimer,
-		timer.isRunning,
-		timer.totalSeconds,
-		totalSeconds,
-		view,
-	]);
-	const handleTimerStateChange = useCallback(
-		({
-			endTimeMs,
-			totalSeconds: nextTotalSeconds,
-		}: {
-			endTimeMs: number | null;
-			totalSeconds: number;
-		}) => {
-			if (view === ListView.CurrentSession) {
-				saveRestTimerState(sessionOrDayId, {
-					endTimeMs,
-					totalSeconds: nextTotalSeconds,
-					muted: isMutedRef.current,
-				});
-			}
-		},
-		[sessionOrDayId, view],
-	);
-	const handleToggleMute = useCallback(() => {
-		const nextMuted = !isMutedRef.current;
-		isMutedRef.current = nextMuted;
-		setIsMuted(nextMuted);
-		if (view === ListView.CurrentSession) {
-			saveRestTimerState(sessionOrDayId, {
-				endTimeMs:
-					timer.isRunning && timer.totalSeconds > 0
-						? dayjs().add(timer.totalSeconds, "seconds").valueOf()
-						: null,
-				totalSeconds: totalSecondsRef.current,
-				muted: nextMuted,
-			});
-		}
-	}, [sessionOrDayId, timer.isRunning, timer.totalSeconds, view]);
+	const activeWorkout = view === ListView.CurrentSession;
+	const PlateCalculator = activeWorkout
+		? PlateCalculatorDialog
+		: PlateCalculatorPopover;
+	const [positionMessage, setPositionMessage] = useState<string>();
 	const reorderSetGroupsMutation = useReorderSetGroups();
-	const startRestTimer = (seconds: number) => {
-		const nextExpiry = dayjs().add(seconds, "seconds").toDate();
-		setTotalSeconds(seconds);
-		totalSecondsRef.current = seconds;
-		timer.restart(nextExpiry, true);
-		setTimerOpen(true);
-		if (view === ListView.CurrentSession) {
-			saveRestTimerState(sessionOrDayId, {
-				endTimeMs: nextExpiry.getTime(),
-				totalSeconds: seconds,
-				muted: isMutedRef.current,
-			});
-		}
-	};
 	const setGroupIds = useMemo(
 		() => optimisticSetGroups.map((sg) => sg.id),
 		[optimisticSetGroups],
@@ -220,21 +108,27 @@ export const WorkoutList = ({
 	const touchSensor = useSensor(TouchSensor);
 	const keyboardSensor = useSensor(KeyboardSensor);
 	const sensors = useSensors(mouseSensor, touchSensor, keyboardSensor);
-	const handleSort = (event: DragEndEvent) => {
-		const dragId = event.active.id as string;
-		const overId = event.over?.id as string;
-		if (!overId || dragId === overId || optimisticSetGroups.length === 0) {
+	const moveGroup = (id: string, newIndex: number) => {
+		if (reorderSetGroupsMutation.isPending) return;
+		const oldIndex = optimisticSetGroups.findIndex((group) => group.id === id);
+		if (
+			oldIndex < 0 ||
+			newIndex < 0 ||
+			newIndex >= optimisticSetGroups.length ||
+			oldIndex === newIndex
+		)
 			return;
-		}
-		const oldIndex = optimisticSetGroups.findIndex((set) => set.id === dragId);
-		const newIndex = optimisticSetGroups.findIndex((set) => set.id === overId);
 		const newSetGroups = arrayMove(optimisticSetGroups, oldIndex, newIndex);
 		startTransition(async () => {
 			optimisticUpdateSetGroups(newSetGroups);
 			try {
 				await reorderSetGroupsMutation.mutateAsync({
-					setGroupIds: newSetGroups.map((setGroup) => setGroup.id),
+					setGroupIds: newSetGroups.map((group) => group.id),
 				});
+				if (activeWorkout)
+					setPositionMessage(
+						`${newSetGroups[newIndex].sets[0]?.exercise?.name ?? "Exercise"} moved to position ${newIndex + 1} of ${newSetGroups.length}.`,
+					);
 			} catch (error) {
 				toast.error({
 					title: "Failed to reorder exercises",
@@ -243,32 +137,42 @@ export const WorkoutList = ({
 			}
 		});
 	};
+	const handleSort = ({ active, over }: DragEndEvent) => {
+		if (over)
+			moveGroup(String(active.id), setGroupIds.indexOf(String(over.id)));
+	};
+	const nextId = activeWorkout
+		? optimisticSetGroups
+				.find((group) => group.sets.some((set) => !set.completed))
+				?.sets.find((set) => !set.completed)?.id
+		: undefined;
+	const exerciseForm = (
+		<div className="py-4">
+			<div className="rounded-xl border bg-card p-4">
+				<div className="flex items-center gap-3 mb-4">
+					<div className="w-8 h-8 rounded-lg bg-primary/10 dark:bg-foreground/10 flex items-center justify-center">
+						<Dumbbell className="h-4 w-4 text-primary dark:text-foreground" />
+					</div>
+					<div>
+						<h3 className="font-medium text-sm">Add Exercise</h3>
+						<p className="text-xs text-muted-foreground">
+							Search and add exercises to your workout
+						</p>
+					</div>
+				</div>
+				<AddExerciseRow
+					sessionOrDayId={sessionOrDayId}
+					isSession={view !== ListView.EditTemplate}
+				/>
+			</div>
+		</div>
+	);
 	return (
 		<div className="pb-4">
-			{/* Add Exercise Section */}
-			<div className="py-4">
-				<div className="rounded-xl border bg-card p-4">
-					<div className="flex items-center gap-3 mb-4">
-						<div className="w-8 h-8 rounded-lg bg-primary/10 dark:bg-foreground/10 flex items-center justify-center">
-							<Dumbbell className="h-4 w-4 text-primary dark:text-foreground" />
-						</div>
-						<div>
-							<h3 className="font-medium text-sm">Add Exercise</h3>
-							<p className="text-xs text-muted-foreground">
-								Search and add exercises to your workout
-							</p>
-						</div>
-					</div>
-					<AddExerciseRow
-						sessionOrDayId={sessionOrDayId}
-						isSession={view !== ListView.EditTemplate}
-					/>
-				</div>
-			</div>
-
+			{(!activeWorkout || optimisticSetGroups.length === 0) && exerciseForm}
 			{/* Controls Section */}
 			<div className="py-2">
-				<div className="flex items-center justify-between">
+				<div className="flex flex-wrap items-center justify-between gap-2">
 					<div className="flex items-center gap-3 px-1">
 						<div className="flex items-center gap-2">
 							<Switch
@@ -287,27 +191,40 @@ export const WorkoutList = ({
 					</div>
 
 					<div className="flex items-center gap-2">
-						<PlateCalculatorPopover defaultUnit={defaultPlateUnit} />
-						{view === ListView.CurrentSession && (
-							<RestTimer
-								open={isTimerOpen}
-								setOpen={setTimerOpen}
-								totalSeconds={totalSeconds}
-								setTotalSeconds={setTotalSeconds}
-								timer={timer}
-								isMuted={isMuted}
-								onToggleMute={handleToggleMute}
-								onTimerStateChange={handleTimerStateChange}
-							/>
-						)}
+						<PlateCalculator defaultUnit={defaultPlateUnit} />
 					</div>
 				</div>
 			</div>
 
+			{activeWorkout && (
+				<div className="sr-only">
+					<InlineFeedback message={positionMessage} />
+				</div>
+			)}
 			{/* Exercise List */}
 			{optimisticSetGroups.length > 0 ? (
 				<div className="py-4">
-					<div className="rounded-xl border bg-card overflow-hidden divide-y divide-border">
+					<section
+						aria-label={activeWorkout ? "Workout exercises" : undefined}
+						className={
+							activeWorkout
+								? "workout-ledger space-y-3"
+								: "rounded-xl border bg-card overflow-hidden divide-y divide-border"
+						}
+					>
+						{activeWorkout && (
+							<div
+								className="workout-ledger-header workout-ledger-row gap-x-3 px-3 py-2 text-xs font-semibold text-muted-foreground"
+								aria-hidden="true"
+							>
+								<span>Set / exercise</span>
+								<span className="text-right">Weight</span>
+								<span className="text-right">Reps / time</span>
+								<span className="text-right">Previous</span>
+								<span>Completion</span>
+								<span />
+							</div>
+						)}
 						<DndContext
 							id="set-groups"
 							onDragEnd={handleSort}
@@ -317,7 +234,7 @@ export const WorkoutList = ({
 								items={setGroupIds}
 								strategy={verticalListSortingStrategy}
 							>
-								{optimisticSetGroups.map((setGroup) => {
+								{optimisticSetGroups.map((setGroup, index) => {
 									const groupExerciseId = setGroup.sets[0]?.exerciseId;
 									const lastPerformance =
 										view === ListView.CurrentSession && groupExerciseId
@@ -331,6 +248,12 @@ export const WorkoutList = ({
 											setGroup={setGroup}
 											units={units}
 											startRestTimer={startRestTimer}
+											nextId={nextId}
+											onMoveGroup={(delta) =>
+												moveGroup(setGroup.id, index + delta)
+											}
+											moveGroupUp={index > 0}
+											moveGroupDown={index + 1 < optimisticSetGroups.length}
 											lastPerformance={lastPerformance}
 											lastPerformanceByExercise={
 												view === ListView.CurrentSession
@@ -342,7 +265,7 @@ export const WorkoutList = ({
 								})}
 							</SortableContext>
 						</DndContext>
-					</div>
+					</section>
 				</div>
 			) : (
 				<div className="py-8">
@@ -359,8 +282,9 @@ export const WorkoutList = ({
 					</div>
 				</div>
 			)}
+			{activeWorkout && optimisticSetGroups.length > 0 && exerciseForm}
 		</div>
 	);
-};
+});
 
 export default WorkoutList;

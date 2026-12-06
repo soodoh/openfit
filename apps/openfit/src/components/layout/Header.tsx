@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { Play } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
@@ -9,6 +9,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/DropdownMenu";
 import { Spotter } from "@/components/ui/Spotter";
+import { getWorkoutOrigin } from "@/lib/workout-origin";
 import { AccountNavItem } from "./AccountNavItem";
 import { PrimaryNav } from "./PrimaryNav";
 import { getThemeOption, ThemeMenuOptions } from "./ThemeMenuOptions";
@@ -40,9 +41,13 @@ function GuestThemeMenu() {
 }
 
 export function ResumeWorkoutLink({ mobile = false }: { mobile?: boolean }) {
+	const workoutOrigin = useLocation({
+		select: (location) => getWorkoutOrigin(location.pathname),
+	});
 	return (
 		<Link
 			to="/workout"
+			state={{ workoutOrigin }}
 			className={`tempo-focus flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-control bg-active-bg px-3 text-tempo-small text-active-fg hover:underline ${mobile ? "w-full" : "hidden md:flex"}`}
 		>
 			<Play className="size-4" aria-hidden="true" />

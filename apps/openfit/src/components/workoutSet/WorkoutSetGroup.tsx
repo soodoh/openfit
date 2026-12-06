@@ -31,9 +31,9 @@ import {
 } from "lucide-react";
 import {
 	type ReactNode,
-	useEffect,
 	useMemo,
 	useOptimistic,
+	useRef,
 	useState,
 	useTransition,
 } from "react";
@@ -54,7 +54,9 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/DropdownMenu";
+import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { useCreateSet, useReorderSets } from "@/hooks";
+import { resolvePlateUnit } from "@/lib/plate-calculator";
 import { toast } from "@/lib/toast";
 import type {
 	ExerciseLastPerformance,
@@ -66,6 +68,8 @@ import { ListView, SetGroupType, SetType } from "@/lib/types";
 import { AddSupersetExerciseModal } from "./AddSupersetExerciseModal";
 import { BulkEditSetModal } from "./BulkEditSetModal";
 import { EditSetCommentModal } from "./EditSetCommentModal";
+import { PlateCalculatorDialog } from "./PlateCalculator";
+import { useReorderFocus } from "./use-reorder-focus";
 import { WorkoutSetRow } from "./WorkoutSetRow";
 
 type GroupExercise = {
@@ -95,6 +99,10 @@ export const WorkoutSetGroup = ({
 	startRestTimer,
 	lastPerformance,
 	lastPerformanceByExercise,
+	nextId,
+	onMoveGroup,
+	moveGroupUp,
+	moveGroupDown,
 }: {
 	view: ListView;
 	setGroup: SetGroupWithRelations;
@@ -103,21 +111,40 @@ export const WorkoutSetGroup = ({
 	startRestTimer: (seconds: number) => void;
 	lastPerformance?: ExerciseLastPerformance;
 	lastPerformanceByExercise?: Record<string, ExerciseLastPerformance>;
+	nextId?: string;
+	onMoveGroup?: (delta: number) => void;
+	moveGroupUp?: boolean;
+	moveGroupDown?: boolean;
 }): ReactNode => {
-	const { attributes, listeners, setNodeRef, transform, transition } =
-		useSortable({ id: setGroup.id });
+	const activeWorkout = view === ListView.CurrentSession;
+	const {
+		attributes,
+		listeners,
+		setNodeRef,
+		transform,
+		transition,
+		isDragging,
+		isOver,
+		activeIndex,
+		index,
+	} = useSortable({
+		id: setGroup.id,
+		disabled: activeWorkout && !isReorderActive,
+		transition: activeWorkout ? null : undefined,
+	});
+	const keepMoveFocus = useReorderFocus(index);
 	const [, startTransition] = useTransition();
 	const [sets, optimisticUpdateSets] = useOptimistic<
 		SetWithRelations[],
 		SetWithRelations[]
 	>(setGroup.sets, (_, newSets) => newSets);
-	const [expanded, setExpanded] = useState(
-		view === ListView.CurrentSession && sets.some((set) => !set.completed),
-	);
+	const [expanded, setExpanded] = useState(activeWorkout);
+	const [positionMessage, setPositionMessage] = useState<string>();
 	const [selectedExercise, setSelectedExercise] = useState<
 		GroupExercise | undefined
 	>(undefined);
 	const [showBulkEdit, setShowBulkEdit] = useState(false);
+	const toolsButton = useRef<HTMLButtonElement>(null);
 	const [showComment, setShowComment] = useState(false);
 	const [showDelete, setShowDelete] = useState(false);
 	const [showReplace, setShowReplace] = useState(false);
@@ -125,14 +152,6 @@ export const WorkoutSetGroup = ({
 	const [isAddingSet, setIsAddingSet] = useState(false);
 	const createSetMutation = useCreateSet();
 	const reorderSetsMutation = useReorderSets();
-	// Auto-close when all sets become completed in the active session view
-	const allSetsCompleted =
-		view === ListView.CurrentSession && sets.every((set) => set.completed);
-	useEffect(() => {
-		if (allSetsCompleted) {
-			setExpanded(false);
-		}
-	}, [allSetsCompleted]);
 	const distinctExercises = useMemo(() => {
 		const seen = new Set<string>();
 		const ordered: GroupExercise[] = [];
@@ -257,14 +276,16 @@ export const WorkoutSetGroup = ({
 			setIsAddingSet(false);
 		}
 	};
-	const handleSort = (event: DragEndEvent) => {
-		const dragId = event.active.id as string;
-		const overId = event.over?.id as string;
-		if (!overId || dragId === overId) {
+	const moveSet = (id: string, newIndex: number) => {
+		if (reorderSetsMutation.isPending) return;
+		const oldIndex = setIds.indexOf(id);
+		if (
+			oldIndex < 0 ||
+			newIndex < 0 ||
+			newIndex >= sets.length ||
+			oldIndex === newIndex
+		)
 			return;
-		}
-		const oldIndex = sets.findIndex((set) => set.id === dragId);
-		const newIndex = sets.findIndex((set) => set.id === overId);
 		const newSets = arrayMove(sets, oldIndex, newIndex);
 		startTransition(async () => {
 			optimisticUpdateSets(newSets);
@@ -273,6 +294,10 @@ export const WorkoutSetGroup = ({
 					setGroupId: setGroup.id,
 					setIds: newSets.map(({ id }) => id),
 				});
+				if (activeWorkout)
+					setPositionMessage(
+						`Set moved to position ${newIndex + 1} of ${sets.length} in ${groupTitle}.`,
+					);
 			} catch (error) {
 				toast.error({
 					title: "Failed to reorder sets",
@@ -281,6 +306,27 @@ export const WorkoutSetGroup = ({
 			}
 		});
 	};
+	const handleSort = ({ active, over }: DragEndEvent) => {
+		if (over) moveSet(String(active.id), setIds.indexOf(String(over.id)));
+	};
+	const handle = (
+		<Button
+			variant="ghost"
+			size="icon"
+			className="touch-none text-muted-foreground"
+			{...attributes}
+			{...listeners}
+			aria-label={activeWorkout ? `Drag to reorder ${groupTitle}` : undefined}
+		>
+			<GripVertical className="h-4 w-4" />
+		</Button>
+	);
+	const insertion =
+		activeWorkout && isOver && !isDragging && activeIndex !== index
+			? activeIndex > index
+				? "top"
+				: "bottom"
+			: undefined;
 	const isCompleted = setGroup.sets.every((set) => set.completed);
 	return (
 		<>
@@ -296,6 +342,8 @@ export const WorkoutSetGroup = ({
 				onClose={() => setShowBulkEdit(false)}
 				setGroup={setGroup}
 				units={units}
+				groupTitle={groupTitle}
+				returnFocusRef={activeWorkout ? toolsButton : undefined}
 			/>
 			<EditSetCommentModal
 				open={showComment}
@@ -321,30 +369,68 @@ export const WorkoutSetGroup = ({
 				/>
 			)}
 			<Collapsible
-				open={!isReorderActive && expanded}
-				className={`w-full${isSuperset ? " border-l-2 border-l-primary" : ""}`}
+				open={(activeWorkout || !isReorderActive) && expanded}
+				className={`w-full ${activeWorkout ? "relative rounded-xl border bg-card" : ""}${isSuperset ? " border-l-2 border-l-primary" : ""}`}
+				ref={activeWorkout ? setNodeRef : undefined}
+				style={
+					activeWorkout && isDragging
+						? { transform: CSS.Translate.toString(transform), zIndex: 1 }
+						: undefined
+				}
+				data-insertion={insertion}
+				aria-label={activeWorkout ? groupTitle : undefined}
+				role={activeWorkout ? "article" : undefined}
 			>
 				<div
-					ref={setNodeRef}
-					style={{ transform: CSS.Transform.toString(transform), transition }}
-					className="flex items-center justify-between p-4 hover:bg-muted/30 transition-colors"
+					ref={activeWorkout ? undefined : setNodeRef}
+					style={
+						activeWorkout
+							? undefined
+							: { transform: CSS.Transform.toString(transform), transition }
+					}
+					className="flex flex-wrap items-center justify-between gap-x-1 gap-y-1 px-3 py-2 sm:px-4"
 				>
+					{isReorderActive && (
+						<div className="flex items-center gap-1">
+							{handle}
+							{activeWorkout && (
+								<>
+									<Button
+										size="sm"
+										variant="ghost"
+										aria-disabled={!moveGroupUp}
+										aria-label={`Move ${groupTitle} up`}
+										onClick={(event) => {
+											if (moveGroupUp) {
+												keepMoveFocus(event.currentTarget);
+												onMoveGroup?.(-1);
+											}
+										}}
+									>
+										↑
+									</Button>
+									<Button
+										size="sm"
+										variant="ghost"
+										aria-disabled={!moveGroupDown}
+										aria-label={`Move ${groupTitle} down`}
+										onClick={(event) => {
+											if (moveGroupDown) {
+												keepMoveFocus(event.currentTarget);
+												onMoveGroup?.(1);
+											}
+										}}
+									>
+										↓
+									</Button>
+								</>
+							)}
+						</div>
+					)}
 					<CollapsibleTrigger
 						onClick={() => setExpanded(!expanded)}
-						className="flex items-center gap-3 flex-1 min-w-0 text-left"
+						className="tempo-focus tempo-touch-target flex items-center gap-2 flex-1 min-w-0 rounded-control text-left"
 					>
-						{isReorderActive && (
-							<Button
-								variant="ghost"
-								size="icon"
-								className="touch-manipulation h-8 w-8 text-muted-foreground hover:text-foreground"
-								{...attributes}
-								{...listeners}
-							>
-								<GripVertical className="h-4 w-4" />
-							</Button>
-						)}
-
 						<div className="relative shrink-0">
 							<Avatar className="h-10 w-10 rounded-lg">
 								{primaryExercise ? (
@@ -376,8 +462,8 @@ export const WorkoutSetGroup = ({
 
 						<div className="flex-1 min-w-0">
 							<div
-								className={`font-medium text-sm truncate ${
-									isCompleted
+								className={`font-medium text-sm wrap-break-word ${
+									isCompleted && !activeWorkout
 										? "line-through text-muted-foreground"
 										: "text-foreground"
 								}`}
@@ -392,18 +478,73 @@ export const WorkoutSetGroup = ({
 									</span>
 								)}
 								<span>
-									{sets.length} {sets.length === 1 ? "set" : "sets"}
+									{activeWorkout
+										? `${sets.filter((set) => set.completed).length}/${sets.length} logged`
+										: `${sets.length} ${sets.length === 1 ? "set" : "sets"}`}
 								</span>
-								{isCompleted && (
+								{!activeWorkout && isCompleted && (
 									<span className="px-1.5 py-0.5 rounded bg-green-500/10 text-green-600 text-[10px] font-medium">
 										Done
 									</span>
 								)}
 							</div>
 						</div>
+						{activeWorkout && (
+							<ChevronDown
+								aria-hidden="true"
+								className={`size-4 shrink-0 ${expanded ? "rotate-180" : ""}`}
+							/>
+						)}
 					</CollapsibleTrigger>
 
-					{!isReorderActive && primaryExercise && (
+					{activeWorkout && !isReorderActive && (
+						<DropdownMenu>
+							<DropdownMenuTrigger asChild>
+								<Button
+									ref={toolsButton}
+									size="sm"
+									variant="ghost"
+									aria-label={`Tools for ${groupTitle}`}
+								>
+									Tools
+								</Button>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="end">
+								<DropdownMenuItem onSelect={() => setShowBulkEdit(true)}>
+									Bulk edit sets
+								</DropdownMenuItem>
+								<DropdownMenuItem onSelect={() => setShowComment(true)}>
+									Add comment
+								</DropdownMenuItem>
+								<DropdownMenuItem
+									onSelect={() => setShowAddSupersetExercise(true)}
+								>
+									Add exercise to superset
+								</DropdownMenuItem>
+								{!isMultiExercise && primaryExercise && (
+									<DropdownMenuItem onSelect={() => setShowReplace(true)}>
+										Replace with similar exercise
+									</DropdownMenuItem>
+								)}
+								{distinctExercises.map((exercise) => (
+									<DropdownMenuItem
+										key={exercise.id}
+										onSelect={() => setSelectedExercise(exercise)}
+									>
+										View {exercise.name} details
+									</DropdownMenuItem>
+								))}
+								<DropdownMenuSeparator />
+								<DropdownMenuItem
+									onSelect={() => setShowDelete(true)}
+									className="text-destructive"
+								>
+									Delete exercise
+								</DropdownMenuItem>
+							</DropdownMenuContent>
+						</DropdownMenu>
+					)}
+					{!activeWorkout && !isReorderActive && primaryExercise && (
 						<div className="flex items-center gap-1">
 							{!isMultiExercise && (
 								<Button
@@ -458,8 +599,18 @@ export const WorkoutSetGroup = ({
 					)}
 				</div>
 
-				<CollapsibleContent>
-					<div className="bg-muted/20">
+				<CollapsibleContent
+					forceMount={activeWorkout || undefined}
+					className={
+						activeWorkout
+							? "data-[state=closed]:hidden data-[state=open]:animate-none"
+							: undefined
+					}
+				>
+					<div
+						hidden={activeWorkout && !expanded}
+						className={activeWorkout ? "border-t" : "bg-muted/20"}
+					>
 						{view === ListView.CurrentSession &&
 							!isMultiExercise &&
 							primaryLastPerformance &&
@@ -503,39 +654,55 @@ export const WorkoutSetGroup = ({
 						)}
 
 						<div className="divide-y divide-border/50">
-							<DndContext id="sets" onDragEnd={handleSort} sensors={sensors}>
+							<DndContext
+								id={`sets-${setGroup.id}`}
+								onDragEnd={handleSort}
+								sensors={sensors}
+							>
 								<SortableContext
 									items={setIds}
 									strategy={verticalListSortingStrategy}
 								>
-									{setsWithNumber.map(({ set, setNum, exerciseSetIndex }) => {
-										const exerciseLastPerf =
-											view === ListView.CurrentSession
-												? getLastPerformanceForExercise(set.exerciseId)
+									{setsWithNumber.map(
+										({ set, setNum, exerciseSetIndex }, rowIndex) => {
+											const exerciseLastPerf =
+												view === ListView.CurrentSession
+													? getLastPerformanceForExercise(set.exerciseId)
+													: undefined;
+											const previousSet =
+												exerciseLastPerf?.sets[exerciseSetIndex];
+											const rowExercise = isMultiExercise
+												? set.exercise
 												: undefined;
-										const previousSet =
-											exerciseLastPerf?.sets[exerciseSetIndex];
-										const rowExercise = isMultiExercise
-											? set.exercise
-											: undefined;
-										return (
-											<WorkoutSetRow
-												key={`set-row-${set.id}`}
-												view={view}
-												set={set}
-												setNum={setNum}
-												units={units}
-												startRestTimer={startRestTimer}
-												previousSet={previousSet}
-												exerciseName={rowExercise?.name}
-												onExerciseInfoClick={
-													rowExercise
-														? () => setSelectedExercise(rowExercise)
-														: undefined
-												}
-											/>
-										);
-									})}
+											return (
+												<WorkoutSetRow
+													key={`set-row-${set.id}`}
+													view={view}
+													set={set}
+													setNum={setNum}
+													units={units}
+													startRestTimer={startRestTimer}
+													previousSet={previousSet}
+													exerciseName={rowExercise?.name}
+													next={set.id === nextId}
+													round={
+														activeWorkout && isSuperset
+															? exerciseSetIndex + 1
+															: undefined
+													}
+													isReorderActive={isReorderActive}
+													moveUp={rowIndex > 0}
+													moveDown={rowIndex + 1 < sets.length}
+													onMove={(delta) => moveSet(set.id, rowIndex + delta)}
+													onExerciseInfoClick={
+														rowExercise
+															? () => setSelectedExercise(rowExercise)
+															: undefined
+													}
+												/>
+											);
+										},
+									)}
 								</SortableContext>
 							</DndContext>
 						</div>
@@ -589,47 +756,60 @@ export const WorkoutSetGroup = ({
 									Add Set
 								</Button>
 							)}
-							<div className="flex items-center gap-1">
-								<Button
-									onClick={() => setShowAddSupersetExercise(true)}
-									variant="ghost"
-									size="icon"
-									className="h-8 w-8 text-muted-foreground hover:text-foreground"
-									aria-label="Add exercise to superset"
-								>
-									<Layers className="h-4 w-4" />
-								</Button>
-								<Button
-									onClick={() => setShowBulkEdit(true)}
-									variant="ghost"
-									size="icon"
-									className="h-8 w-8 text-muted-foreground hover:text-foreground"
-									aria-label="Bulk edit sets"
-								>
-									<Edit className="h-4 w-4" />
-								</Button>
-								<Button
-									onClick={() => setShowComment(true)}
-									variant="ghost"
-									size="icon"
-									className="h-8 w-8 text-muted-foreground hover:text-foreground"
-									aria-label="Add comment"
-								>
-									<MessageSquare className="h-4 w-4" />
-								</Button>
-								<Button
-									onClick={() => setShowDelete(true)}
-									variant="ghost"
-									size="icon"
-									className="h-8 w-8 text-muted-foreground hover:text-destructive"
-									aria-label="Delete exercise"
-								>
-									<Trash2 className="h-4 w-4" />
-								</Button>
-							</div>
+							{activeWorkout && sets[0] && (
+								<PlateCalculatorDialog
+									defaultUnit={resolvePlateUnit(sets[0].weightUnit?.name)}
+									defaultTargetWeight={sets[0].weight}
+								/>
+							)}
+							{!activeWorkout && (
+								<div className="flex items-center gap-1">
+									<Button
+										onClick={() => setShowAddSupersetExercise(true)}
+										variant="ghost"
+										size="icon"
+										className="h-8 w-8 text-muted-foreground hover:text-foreground"
+										aria-label="Add exercise to superset"
+									>
+										<Layers className="h-4 w-4" />
+									</Button>
+									<Button
+										onClick={() => setShowBulkEdit(true)}
+										variant="ghost"
+										size="icon"
+										className="h-8 w-8 text-muted-foreground hover:text-foreground"
+										aria-label="Bulk edit sets"
+									>
+										<Edit className="h-4 w-4" />
+									</Button>
+									<Button
+										onClick={() => setShowComment(true)}
+										variant="ghost"
+										size="icon"
+										className="h-8 w-8 text-muted-foreground hover:text-foreground"
+										aria-label="Add comment"
+									>
+										<MessageSquare className="h-4 w-4" />
+									</Button>
+									<Button
+										onClick={() => setShowDelete(true)}
+										variant="ghost"
+										size="icon"
+										className="h-8 w-8 text-muted-foreground hover:text-destructive"
+										aria-label="Delete exercise"
+									>
+										<Trash2 className="h-4 w-4" />
+									</Button>
+								</div>
+							)}
 						</div>
 					</div>
 				</CollapsibleContent>
+				{activeWorkout && (
+					<div className="sr-only">
+						<InlineFeedback message={positionMessage} />
+					</div>
+				)}
 			</Collapsible>
 		</>
 	);

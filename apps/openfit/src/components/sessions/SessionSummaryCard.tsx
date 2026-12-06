@@ -166,7 +166,11 @@ export const SessionSummaryCard = (
 	}
 	// Active sessions go to /workout, completed sessions go to /logs (calendar view)
 	return (
-		<Link to={isActive ? "/workout" : "/logs"} className="group block">
+		<Link
+			to={isActive ? "/workout" : "/logs"}
+			state={isActive ? { workoutOrigin: "/logs" } : undefined}
+			className="group block"
+		>
 			{cardContent}
 		</Link>
 	);

@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -21,12 +22,14 @@ export const RepUnitMenu = ({
 	return (
 		<DropdownMenu open={open} onOpenChange={setOpen}>
 			<DropdownMenuTrigger asChild>
-				<button
+				<Button
 					type="button"
-					className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground shrink-0 underline decoration-dashed decoration-muted-foreground/50 underline-offset-2 hover:decoration-foreground/50 transition-colors"
+					variant="ghost"
+					size="sm"
+					className="px-2 text-xs text-muted-foreground hover:text-foreground shrink-0 underline decoration-dashed decoration-muted-foreground/50 underline-offset-2 hover:decoration-foreground/50 transition-colors"
 				>
 					{label}
-				</button>
+				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent>
 				{units.repetitionUnits.map((unit) => (

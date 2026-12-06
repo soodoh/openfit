@@ -7,6 +7,7 @@ import type {
 } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
+import type { WorkoutSessionWithData } from "@/lib/types";
 
 type CreateSetInput = {
 	setGroupId: string;
@@ -45,6 +46,8 @@ async function createSet(
 	});
 	return fetchJson<WorkoutSetMutationResult>(response, "Failed to create set");
 }
+export const setUpdateMutationKey = ["update-set"] as const;
+
 // Update set
 async function updateSet({
 	id,
@@ -98,15 +101,48 @@ export function useCreateSet(): UseMutationResult<
 		},
 	});
 }
-export function useUpdateSet(): UseMutationResult<
-	WorkoutSetMutationResult,
-	Error,
-	UpdateSetInput
-> {
+export function useUpdateSet(options?: {
+	retry: false;
+}): UseMutationResult<WorkoutSetMutationResult, Error, UpdateSetInput> {
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: updateSet,
-		onSuccess: () => {
+		...options,
+		mutationKey: setUpdateMutationKey,
+		onSuccess: async (saved, update) => {
+			if (update.completed !== undefined) {
+				const currentKey = queryKeys.sessions.current();
+				await queryClient.cancelQueries({ queryKey: currentKey });
+				queryClient.setQueryData<WorkoutSessionWithData | null>(
+					currentKey,
+					(session) => {
+						if (
+							!session?.setGroups.some((group) => group.id === saved.setGroupId)
+						)
+							return session;
+						return {
+							...session,
+							setGroups: session.setGroups.map((group) =>
+								group.id !== saved.setGroupId
+									? group
+									: {
+											...group,
+											sets: group.sets.map((set) =>
+												set.id !== saved.id
+													? set
+													: {
+															...set,
+															completed: saved.completed,
+															weight: saved.weight,
+															reps: saved.reps,
+														},
+											),
+										},
+							),
+						};
+					},
+				);
+			}
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.routineDays.all,
@@ -152,17 +188,18 @@ export function useReorderSets(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: reorderSets,
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routineDays.all,
-			});
+		onSuccess: async () => {
+			const refreshedOrder = Promise.all([
+				queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all }),
+				queryClient.invalidateQueries({ queryKey: queryKeys.routineDays.all }),
+			]);
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.exercises.historyAll(),
 			});
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.exercises.lastPerformanceAll(),
 			});
+			await refreshedOrder;
 		},
 	});
 }

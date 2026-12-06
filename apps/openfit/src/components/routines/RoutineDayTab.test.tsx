@@ -101,7 +101,10 @@ describe("RoutineDayTab", () => {
 		await vi.waitFor(() => {
 			expect(mockCreateSession).toHaveBeenCalledWith({ templateId: "day-1" });
 		});
-		expect(mockNavigate).toHaveBeenCalledWith({ to: "/workout" });
+		expect(mockNavigate).toHaveBeenCalledWith({
+			to: "/workout",
+			state: { workoutOrigin: "/routines" },
+		});
 	});
 
 	it("opens the delete modal from the footer action", async () => {

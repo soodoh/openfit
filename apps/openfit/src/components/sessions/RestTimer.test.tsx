@@ -1,381 +1,209 @@
-import dayjs from "dayjs";
-import duration from "dayjs/plugin/duration";
-import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+	DialogTrigger,
+} from "@/components/ui/Dialog";
+import { useWorkoutRest } from "@/hooks/use-workout-rest";
+import { clearRestTimerState } from "@/lib/rest-timer-storage";
 import { RestTimer } from "./RestTimer";
 
-dayjs.extend(duration);
-
-vi.mock("@/components/ui/Dialog", () => ({
-	Dialog: ({ open, children }: { open: boolean; children: ReactNode }) =>
-		open ? <div>{children}</div> : null,
-	DialogContent: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	DialogHeader: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	DialogTitle: ({ children }: { children: ReactNode }) => <h2>{children}</h2>,
-}));
-
-vi.mock("@/components/ui/Button", () => ({
-	Button: ({
-		children,
-		...props
-	}: {
-		children: ReactNode;
-		[key: string]: unknown;
-	}) => <button {...props}>{children}</button>,
-}));
-
-function expectDateWithinClickWindow(
-	actual: unknown,
-	beforeClickMs: number,
-	afterClickMs: number,
-	offsetSeconds: number,
-) {
-	expect(actual).toBeInstanceOf(Date);
-	const actualMs = (actual as Date).getTime();
-	const offsetMs = offsetSeconds * 1000;
-	expect(actualMs).toBeGreaterThanOrEqual(beforeClickMs + offsetMs);
-	expect(actualMs).toBeLessThanOrEqual(afterClickMs + offsetMs);
+const sessionId = "rest-test";
+function Workout() {
+	const rest = useWorkoutRest(sessionId);
+	return (
+		<>
+			<button type="button" onClick={() => rest.start(2)}>
+				Log set
+			</button>
+			<RestTimer rest={rest} />
+			<Dialog>
+				<DialogTrigger>Finish</DialogTrigger>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>Finish review</DialogTitle>
+						<DialogDescription>Review the workout.</DialogDescription>
+					</DialogHeader>
+				</DialogContent>
+			</Dialog>
+		</>
+	);
 }
 
 describe("RestTimer", () => {
-	beforeEach(() => {
-		vi.useFakeTimers();
-		vi.setSystemTime(new Date("2026-04-08T12:00:00.000Z"));
-	});
-
+	beforeEach(() => clearRestTimerState(sessionId));
 	afterEach(() => {
 		vi.useRealTimers();
+		vi.unstubAllGlobals();
 	});
 
-	it("renders a finite progress ring when the timer length is zero", async () => {
-		const timer = {
-			isRunning: false,
-			totalSeconds: 0,
-			start: vi.fn(),
-			pause: vi.fn(),
-			restart: vi.fn(),
-		};
-
-		const { container } = await render(
-			<RestTimer
-				open
-				setOpen={vi.fn()}
-				totalSeconds={0}
-				setTotalSeconds={vi.fn()}
-				timer={timer}
-			/>,
-		);
-
-		const progressCircle = container.querySelector("circle[stroke-dasharray]");
-		expect(progressCircle).not.toBeNull();
-		expect(progressCircle?.getAttribute("stroke-dashoffset")).not.toBe("NaN");
+	it("labels idle rest as Ready", async () => {
+		const screen = await render(<Workout />);
+		await expect
+			.element(screen.getByRole("button", { name: "Rest: Ready" }))
+			.toBeVisible();
 	});
 
-	it("can reset and skip the timer from the dialog controls", async () => {
-		const setOpen = vi.fn();
-		const setTotalSeconds = vi.fn();
-		const restart = vi.fn();
-		const timer = {
-			isRunning: true,
-			totalSeconds: 30,
-			start: vi.fn(),
-			pause: vi.fn(),
-			restart,
-		};
-
-		const screen = await render(
-			<RestTimer
-				open
-				setOpen={setOpen}
-				totalSeconds={30}
-				setTotalSeconds={setTotalSeconds}
-				timer={timer}
-			/>,
-		);
-
-		const beforeResetMs = Date.now();
-		await userEvent.click(
-			screen.getByRole("button", { name: "Reset rest timer" }),
-		);
-		const afterResetMs = Date.now();
-		await userEvent.click(
-			screen.getByRole("button", { name: "Skip rest timer" }),
-		);
-
-		expect(restart).toHaveBeenNthCalledWith(1, expect.any(Date), false);
-		expectDateWithinClickWindow(
-			restart.mock.calls[0]?.[0],
-			beforeResetMs,
-			afterResetMs,
-			30,
-		);
-		expect(setOpen).toHaveBeenCalledWith(false);
-		expect(setTotalSeconds).not.toHaveBeenCalled();
+	it("starts in place, announces expiry once, and keeps the completed display", async () => {
+		vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+		const screen = await render(<Workout />);
+		await userEvent.click(screen.getByRole("button", { name: "Log set" }));
+		await expect
+			.element(screen.getByRole("button", { name: "Rest: Running" }))
+			.toBeVisible();
+		await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
+		await vi.advanceTimersByTimeAsync(2000);
+		await expect
+			.element(screen.getByRole("status"))
+			.toHaveTextContent("Rest done");
+		await userEvent.click(screen.getByRole("button", { name: "Rest done" }));
+		const panel = screen.getByRole("dialog", { name: "Rest timer" });
+		await expect
+			.element(panel.getByText("Rest done", { exact: true }))
+			.toBeVisible();
+		await expect.element(panel.getByRole("status")).toBeEmptyDOMElement();
 	});
 
-	it("can adjust the timer and start it from the dialog controls", async () => {
-		const timer = {
-			isRunning: false,
-			totalSeconds: 40,
-			start: vi.fn(),
-			pause: vi.fn(),
-			restart: vi.fn(),
-		};
+	it("announces expiry once even while the Finish review is open", async () => {
+		vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+		const screen = await render(<Workout />);
+		await screen.getByRole("button", { name: "Log set" }).click();
+		await screen.getByRole("button", { name: "Finish", exact: true }).click();
+		await expect
+			.element(screen.getByRole("dialog", { name: "Finish review" }))
+			.toBeVisible();
+		await vi.advanceTimersByTimeAsync(2000);
+		await expect
+			.element(screen.getByRole("status"))
+			.toHaveTextContent("Rest done");
+		await expect
+			.element(screen.getByRole("dialog", { name: "Finish review" }))
+			.toBeVisible();
+	});
 
-		const screen = await render(
-			<RestTimer
-				open
-				setOpen={vi.fn()}
-				totalSeconds={40}
-				setTotalSeconds={vi.fn()}
-				timer={timer}
-			/>,
-		);
+	it("restores a paused countdown and mute preference without replaying expiry", async () => {
+		vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+		const screen = await render(<Workout />);
+		await screen.getByRole("button", { name: "Log set" }).click();
+		await screen.getByRole("button", { name: "Rest: Running" }).click();
+		await screen.getByRole("button", { name: "Pause rest" }).click();
+		await screen
+			.getByRole("button", { name: "Mute rest timer alerts" })
+			.click();
+		await screen.unmount();
+		await vi.advanceTimersByTimeAsync(10_000);
+		const resumed = await render(<Workout />);
+		const paused = resumed.getByRole("button", { name: "Rest: Paused" });
+		await expect
+			.element(paused.getByText("0:02", { exact: true }))
+			.toBeVisible();
+		await paused.click();
+		await expect
+			.element(resumed.getByRole("button", { name: "Mute rest timer alerts" }))
+			.toHaveAttribute("aria-pressed", "true");
+		await resumed.getByRole("button", { name: "Resume rest" }).click();
+		await vi.advanceTimersByTimeAsync(2000);
+		const panel = resumed.getByRole("dialog", { name: "Rest timer" });
+		await expect
+			.element(panel.getByRole("status"))
+			.toHaveTextContent("Rest done");
+		await resumed.unmount();
+		const done = await render(<Workout />);
+		await expect
+			.element(done.getByRole("button", { name: "Rest done" }))
+			.toBeVisible();
+		await expect.element(done.getByRole("status")).toBeEmptyDOMElement();
+	});
 
-		const beforeDecreaseMs = Date.now();
-		await userEvent.click(
-			screen.getByRole("button", { name: "Decrease rest timer by 10 seconds" }),
-		);
-		const afterDecreaseMs = Date.now();
+	it("restores a running countdown and shows expiry if it finished away from the workout", async () => {
+		vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+		const screen = await render(<Workout />);
+		await screen.getByRole("button", { name: "Log set" }).click();
+		await screen.unmount();
+		await vi.advanceTimersByTimeAsync(1000);
+		const resumed = await render(<Workout />);
+		await expect
+			.element(
+				resumed
+					.getByRole("button", { name: "Rest: Running" })
+					.getByText("0:01"),
+			)
+			.toBeVisible();
+		await resumed.unmount();
+		await vi.advanceTimersByTimeAsync(1000);
+		const finished = await render(<Workout />);
+		await expect
+			.element(finished.getByRole("button", { name: "Rest done" }))
+			.toBeVisible();
+		await expect.element(finished.getByRole("status")).toBeEmptyDOMElement();
+	});
 
-		const beforeIncreaseMs = Date.now();
+	it("adjusts the ready and running durations, then resets without ending rest", async () => {
+		vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+		const screen = await render(<Workout />);
+		await screen.getByRole("button", { name: "Rest: Ready" }).click();
+		const panel = screen.getByRole("dialog", { name: "Rest timer" });
+		const decrease = panel.getByRole("button", {
+			name: "Decrease rest timer by 10 seconds",
+		});
+		await decrease.click();
+		await expect
+			.element(panel.getByText("1:20", { exact: true }))
+			.toBeVisible();
+		await panel.getByRole("button", { name: "Start rest" }).click();
+		await decrease.click();
+		await expect
+			.element(panel.getByText("1:10", { exact: true }))
+			.toBeVisible();
+		await panel.getByRole("button", { name: "Reset" }).click();
+		await expect
+			.element(panel.getByText("Ready", { exact: true }))
+			.toBeVisible();
+		await expect.element(panel.getByRole("status")).toBeEmptyDOMElement();
+		await panel.getByRole("button", { name: "Close", exact: true }).click();
+		await screen.getByRole("button", { name: "Log set" }).click();
+		await screen.getByRole("button", { name: "Rest: Running" }).click();
+		await decrease.click();
+		await expect
+			.element(panel.getByText("0:00", { exact: true }))
+			.toBeVisible();
+		await expect
+			.element(panel.getByRole("status"))
+			.toHaveTextContent("Rest done");
+	});
+
+	it("offers notification permission only until the browser decides", async () => {
+		const requestPermission = vi.fn().mockResolvedValue("denied");
+		vi.stubGlobal("Notification", { permission: "default", requestPermission });
+		const screen = await render(<Workout />);
+		await screen.getByRole("button", { name: "Rest: Ready" }).click();
+		const enable = screen.getByRole("button", { name: "Enable notifications" });
+		await enable.click();
+		await expect.element(enable).not.toBeInTheDocument();
+		expect(requestPermission).toHaveBeenCalledOnce();
+	});
+
+	it("pauses, adjusts, and distinguishes skip from expiry", async () => {
+		const screen = await render(<Workout />);
+		await userEvent.click(screen.getByRole("button", { name: "Rest: Ready" }));
+		await userEvent.click(screen.getByRole("button", { name: "Start rest" }));
+		await userEvent.click(screen.getByRole("button", { name: "Pause rest" }));
 		await userEvent.click(
 			screen.getByRole("button", { name: "Increase rest timer by 10 seconds" }),
 		);
-		const afterIncreaseMs = Date.now();
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Start rest timer" }),
-		);
-
-		expect(timer.restart).toHaveBeenNthCalledWith(1, expect.any(Date), false);
-		expectDateWithinClickWindow(
-			timer.restart.mock.calls[0]?.[0],
-			beforeDecreaseMs,
-			afterDecreaseMs,
-			30,
-		);
-		expect(timer.restart).toHaveBeenNthCalledWith(2, expect.any(Date), false);
-		expectDateWithinClickWindow(
-			timer.restart.mock.calls[1]?.[0],
-			beforeIncreaseMs,
-			afterIncreaseMs,
-			50,
-		);
-		expect(timer.start).toHaveBeenCalledTimes(1);
-	});
-
-	it("pauses the timer when it is already running", async () => {
-		const onTimerStateChange = vi.fn();
-		const timer = {
-			isRunning: true,
-			totalSeconds: 40,
-			start: vi.fn(),
-			pause: vi.fn(),
-			restart: vi.fn(),
-		};
-
-		const screen = await render(
-			<RestTimer
-				open
-				setOpen={vi.fn()}
-				totalSeconds={40}
-				setTotalSeconds={vi.fn()}
-				timer={timer}
-				onTimerStateChange={onTimerStateChange}
-			/>,
-		);
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Pause rest timer" }),
-		);
-
-		expect(timer.pause).toHaveBeenCalledTimes(1);
-		expect(timer.start).not.toHaveBeenCalled();
-		expect(onTimerStateChange).toHaveBeenCalledWith({
-			endTimeMs: null,
-			totalSeconds: 40,
-		});
-	});
-
-	it("notifies onTimerStateChange when adjusting a running timer or starting at zero", async () => {
-		const onTimerStateChange = vi.fn();
-		const runningTimer = {
-			isRunning: true,
-			totalSeconds: 20,
-			start: vi.fn(),
-			pause: vi.fn(),
-			restart: vi.fn(),
-		};
-
-		const screen = await render(
-			<RestTimer
-				open
-				setOpen={vi.fn()}
-				totalSeconds={20}
-				setTotalSeconds={vi.fn()}
-				timer={runningTimer}
-				onTimerStateChange={onTimerStateChange}
-			/>,
-		);
-
-		for (const [action, seconds] of [
-			["Decrease", 10],
-			["Increase", 30],
-		] as const) {
-			const beforeClickMs = Date.now();
-			await userEvent.click(
-				screen.getByRole("button", {
-					name: `${action} rest timer by 10 seconds`,
-				}),
-			);
-			const afterClickMs = Date.now();
-			expect(onTimerStateChange).toHaveBeenLastCalledWith({
-				endTimeMs: expect.any(Number),
-				totalSeconds: seconds,
-			});
-			expectDateWithinClickWindow(
-				new Date(onTimerStateChange.mock.lastCall?.[0].endTimeMs),
-				beforeClickMs,
-				afterClickMs,
-				seconds,
-			);
-		}
-
-		const zeroTimer = {
-			isRunning: false,
-			totalSeconds: 0,
-			start: vi.fn(),
-			pause: vi.fn(),
-			restart: vi.fn(),
-		};
-		const zeroScreen = await render(
-			<RestTimer
-				open
-				setOpen={vi.fn()}
-				totalSeconds={30}
-				setTotalSeconds={vi.fn()}
-				timer={zeroTimer}
-				onTimerStateChange={onTimerStateChange}
-			/>,
-		);
-		await userEvent.click(
-			zeroScreen.getByRole("button", { name: "Start rest timer" }),
-		);
-		expect(onTimerStateChange).toHaveBeenLastCalledWith({
-			endTimeMs: null,
-			totalSeconds: 30,
-		});
-	});
-
-	it("toggles mute in both controlled and uncontrolled modes", async () => {
-		const onToggleMute = vi.fn();
-		const timer = {
-			isRunning: false,
-			totalSeconds: 60,
-			start: vi.fn(),
-			pause: vi.fn(),
-			restart: vi.fn(),
-		};
-
-		const controlledScreen = await render(
-			<RestTimer
-				open
-				setOpen={vi.fn()}
-				totalSeconds={60}
-				setTotalSeconds={vi.fn()}
-				timer={timer}
-				isMuted={false}
-				onToggleMute={onToggleMute}
-			/>,
-		);
-
-		await userEvent.click(
-			controlledScreen.getByRole("button", { name: "Mute rest timer alerts" }),
-		);
-		expect(onToggleMute).toHaveBeenCalledTimes(1);
-		await controlledScreen.unmount();
-
-		const uncontrolledScreen = await render(
-			<RestTimer
-				open
-				setOpen={vi.fn()}
-				totalSeconds={60}
-				setTotalSeconds={vi.fn()}
-				timer={timer}
-			/>,
-		);
-
-		await userEvent.click(
-			uncontrolledScreen.getByRole("button", {
-				name: "Mute rest timer alerts",
-			}),
-		);
 		await expect
-			.element(
-				uncontrolledScreen.getByRole("button", {
-					name: "Unmute rest timer alerts",
-				}),
-			)
-			.toBeInTheDocument();
-	});
-
-	it("renders Enable notifications button only when permission is default and requests permission on click", async () => {
-		const originalNotification = Object.getOwnPropertyDescriptor(
-			globalThis,
-			"Notification",
-		);
-		const requestPermission = vi.fn().mockResolvedValue("granted");
-		Object.defineProperty(globalThis, "Notification", {
-			configurable: true,
-			writable: true,
-			value: {
-				permission: "default",
-				requestPermission,
-			},
-		});
-
-		try {
-			const timer = {
-				isRunning: false,
-				totalSeconds: 60,
-				start: vi.fn(),
-				pause: vi.fn(),
-				restart: vi.fn(),
-			};
-
-			const screen = await render(
-				<RestTimer
-					open
-					setOpen={vi.fn()}
-					totalSeconds={60}
-					setTotalSeconds={vi.fn()}
-					timer={timer}
-				/>,
-			);
-
-			const enableButton = screen.getByRole("button", {
-				name: "Enable notifications",
-			});
-			await expect.element(enableButton).toBeInTheDocument();
-			await userEvent.click(enableButton);
-
-			await vi.waitFor(() => {
-				expect(requestPermission).toHaveBeenCalledTimes(1);
-			});
-			await expect
-				.element(screen.getByRole("button", { name: "Enable notifications" }))
-				.not.toBeInTheDocument();
-		} finally {
-			if (originalNotification) {
-				Object.defineProperty(globalThis, "Notification", originalNotification);
-			}
-		}
+			.element(screen.getByText("1:40", { exact: true }).last())
+			.toBeVisible();
+		await userEvent.click(screen.getByRole("button", { name: "Resume rest" }));
+		await userEvent.click(screen.getByRole("button", { name: "Skip rest" }));
+		await expect
+			.element(screen.getByRole("button", { name: "Rest: Skipped" }))
+			.toHaveFocus();
+		await expect.element(screen.getByRole("status")).toBeEmptyDOMElement();
 	});
 });

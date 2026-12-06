@@ -1,6 +1,7 @@
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
+import { useCurrentSession } from "@/hooks/queries/use-sessions";
 import type {
 	MutationSuccessResult,
 	SetDeleteResult,
@@ -158,6 +159,45 @@ describe("use-set-mutations", () => {
 				{ queryKey: queryKeys.exercises.historyAll() },
 				{ queryKey: queryKeys.exercises.lastPerformanceAll() },
 			],
+		);
+	});
+
+	it("exposes the confirmed log immediately without changing neighboring sets", async () => {
+		const logged = { ...setResponse, completed: true, weight: 0, reps: 6 };
+		vi.stubGlobal("fetch", mockJsonSuccess(logged));
+		const { queryClient, wrapper } = createTestQueryWrapper();
+		const neighboringSet = { ...setResponse, id: "set-2", order: 1 };
+		const neighboringGroup = {
+			id: "set-group-2",
+			sets: [{ ...setResponse, id: "set-3", setGroupId: "set-group-2" }],
+		};
+		queryClient.setQueryData(queryKeys.sessions.current(), {
+			id: "session-1",
+			setGroups: [
+				{ id: "set-group-1", sets: [setResponse, neighboringSet] },
+				neighboringGroup,
+			],
+		});
+		const { result } = await renderHook(
+			() => ({
+				workout: useCurrentSession({ enabled: false }).data,
+				update: useUpdateSet({ retry: false }).mutateAsync,
+			}),
+			{ wrapper },
+		);
+		await act(async () => {
+			await result.current.update({
+				id: logged.id,
+				completed: true,
+				weight: 0,
+				reps: 6,
+			});
+		});
+		await vi.waitFor(() =>
+			expect(result.current.workout?.setGroups).toEqual([
+				{ id: "set-group-1", sets: [logged, neighboringSet] },
+				neighboringGroup,
+			]),
 		);
 	});
 

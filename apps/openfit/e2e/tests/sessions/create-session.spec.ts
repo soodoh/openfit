@@ -9,6 +9,7 @@ import type {
 	RoutineDayResult,
 	RoutineResult,
 	SessionResult,
+	WorkoutSetMutationResult,
 } from "@/lib/api-types";
 
 async function createAndVerifySession(
@@ -107,9 +108,7 @@ e2eTest.describe("Create Session", () => {
 				await e2eExpect(
 					page.getByRole("heading", { name, exact: true }),
 				).toBeVisible();
-				await page
-					.getByRole("button", { name: "End Session", exact: true })
-					.click();
+				await page.getByRole("button", { name: "Finish", exact: true }).click();
 				const review = page.getByRole("dialog", {
 					name: "Finish Workout",
 					exact: true,
@@ -140,74 +139,303 @@ e2eTest.describe("Create Session", () => {
 	);
 	e2eTest(
 		"resumes logged progress and keeps workout controls reachable with a notification",
-		async ({ page }) => {
-			const exerciseResponse = await page.request.get("/api/exercises?limit=1");
-			await e2eExpect(exerciseResponse).toBeOK();
-			const { page: exercises } = await exerciseResponse.json();
-			e2eExpect(exercises).toHaveLength(1);
-			const name = `Tempo Workout ${randomUUID()}`;
-			const sessionResponse = await page.request.post("/api/sessions", {
-				data: { name },
+		async ({ dashboardPage, page, hasTouch }) => {
+			const exercises = await page.request.get("/api/exercises?limit=1");
+			await e2eExpect(exercises).toBeOK();
+			const {
+				page: [exercise],
+			} = await exercises.json();
+			e2eExpect(exercise?.id).toBeTruthy();
+			const unitsResponse = await page.request.get("/api/lookups/units");
+			await e2eExpect(unitsResponse).toBeOK();
+			const { repetitionUnits } = await unitsResponse.json();
+			const seconds = repetitionUnits.find(
+				(unit: { name: string }) => unit.name === "Seconds",
+			);
+			e2eExpect(seconds?.id).toBeTruthy();
+			const name = "Tempo workout journey";
+			await page.emulateMedia({
+				colorScheme: "light",
+				reducedMotion: "reduce",
 			});
-			await e2eExpect(sessionResponse).toBeOK();
+			await page.setViewportSize({ width: 320, height: 700 });
+			await dashboardPage.goto();
+			await dashboardPage.clickNewSession();
+			const setup = page.getByRole("dialog", { name: "New Session" });
+			await setup.getByLabel("Session Name").fill(name);
+			const [sessionResponse] = await Promise.all([
+				page.waitForResponse(
+					(response) =>
+						new URL(response.url()).pathname === "/api/sessions" &&
+						response.request().method() === "POST",
+				),
+				setup.getByRole("button", { name: "Create Session" }).click(),
+			]);
+			e2eExpect(sessionResponse.status()).toBe(201);
 			const session: SessionResult = await sessionResponse.json();
-
+			const sessionPath = `/api/sessions/${session.id}`;
 			try {
+				await e2eExpect(page).toHaveURL("/workout");
+				const group = await page.request.post("/api/set-groups", {
+					data: { sessionId: session.id, exerciseId: exercise.id, numSets: 2 },
+				});
+				await e2eExpect(group).toBeOK();
+				const {
+					sets: [first, second],
+				}: { sets: WorkoutSetMutationResult[] } = await group.json();
+				const firstPath = `/api/sets/${first.id}`;
 				await e2eExpect(
-					await page.request.post("/api/set-groups", {
-						data: {
-							sessionId: session.id,
-							exerciseId: exercises[0].id,
-							numSets: 1,
-						},
+					await page.request.patch(firstPath, { data: { restTime: 90 } }),
+				).toBeOK();
+				await e2eExpect(
+					await page.request.patch(`/api/sets/${second.id}`, {
+						data: { reps: 1, repetitionUnitId: seconds.id },
 					}),
 				).toBeOK();
-				await page.emulateMedia({ colorScheme: "light" });
-				await page.setViewportSize({ width: 320, height: 700 });
 				await page.goto("/workout");
-				const rpe = page.getByRole("button", { name: "Set RPE", exact: true });
-				await e2eExpect(rpe).toBeVisible();
-				e2eExpect(await textContrast(rpe)).toBeGreaterThanOrEqual(4.5);
-				const completed = page.getByRole("checkbox", {
-					name: "Mark as Completed",
-				});
-				await completed.click();
-				await e2eExpect(completed).toBeChecked();
+				const bar = page.getByRole("region", { name: "Active workout bar" });
 				const nav = page.getByRole("navigation", { name: "Primary" });
-				await e2eExpect(nav).toBeVisible();
+				await e2eExpect(nav).toBeHidden();
+				const firstRow = page.getByRole("group", {
+					name: `set 1 for ${exercise.name}`,
+					exact: true,
+				});
+				const lastRow = page.getByRole("group", {
+					name: `set 2 for ${exercise.name}`,
+					exact: true,
+				});
+				const log = firstRow.getByRole("button", { name: /^Log set 1/ });
+				const weight = firstRow.getByRole("textbox", { name: /^Weight/ });
+				await e2eExpect(
+					firstRow.getByText("Next", { exact: true }),
+				).toBeVisible();
+				await weight.fill("");
+				await log.click();
+				await e2eExpect(firstRow.getByRole("status")).toHaveText(
+					/Enter a valid weight/,
+				);
+				await e2eExpect(
+					bar.getByRole("button", { name: /^Rest: Ready/ }),
+				).toBeVisible();
+				await weight.fill("0");
+				await firstRow.getByRole("textbox", { name: /^Reps/ }).fill("0");
+				let completionAttempts = 0;
+				const release = Promise.withResolvers<void>();
+				await page.route(`**${firstPath}`, async (route) => {
+					if (
+						route.request().method() === "PATCH" &&
+						route.request().postDataJSON().completed === true
+					) {
+						completionAttempts++;
+						if (completionAttempts === 1) {
+							await release.promise;
+							return route.fulfill({
+								status: 503,
+								json: { error: "Try later" },
+							});
+						}
+					}
+					return route.continue();
+				});
+				try {
+					await log.press("Enter");
+					const saving = firstRow.getByRole("button", {
+						name: /^Saving… set 1/,
+					});
+					await e2eExpect(saving).toBeDisabled();
+					await e2eExpect.poll(() => completionAttempts).toBe(1);
+					await saving.press("Enter");
+				} finally {
+					release.resolve();
+				}
+				await e2eExpect(firstRow.getByRole("status")).toHaveText(
+					/Try logging it again/,
+				);
+				e2eExpect(completionAttempts).toBe(1);
+				await e2eExpect(weight).toHaveValue("0");
+				await e2eExpect(
+					bar.getByRole("button", { name: /^Rest: Ready/ }),
+				).toBeVisible();
+				const scrollBefore = await page.evaluate(() => window.scrollY);
+				await log.press("Enter");
+				const logged = firstRow.getByRole("button", {
+					name: /^Logged: unmark set 1/,
+					pressed: true,
+				});
+				await e2eExpect(logged).toBeFocused();
+				e2eExpect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
+				await e2eExpect(weight).toHaveAttribute("readonly", "");
+				await e2eExpect(
+					lastRow.getByText("Next", { exact: true }),
+				).toBeVisible();
+				await e2eExpect(
+					bar.getByRole("button", { name: /^Rest: Running/ }),
+				).toBeVisible();
+				await e2eExpect(page.getByRole("dialog")).toHaveCount(0);
+
+				await page.getByRole("link", { name: "Back to Dashboard" }).click();
+				await e2eExpect(page).toHaveURL("/");
 				await nav.getByRole("link", { name: "Exercises" }).click();
 				await e2eExpect(page).toHaveURL("/exercises");
 				await page.reload();
-				const target = page.getByRole("link", { name: "Resume workout" });
-				await e2eExpect(target).toBeInViewport();
-				const box = await target.boundingBox();
+				const resume = page.getByRole("link", { name: "Resume workout" });
+				await e2eExpect(resume).toBeInViewport();
+				const box = await resume.boundingBox();
 				if (!box) throw new Error("Resume workout link has no layout box");
 				e2eExpect(box.height).toBeGreaterThanOrEqual(44);
 				e2eExpect(box.width).toBeGreaterThanOrEqual(44);
 				e2eExpect(box.x).toBeGreaterThanOrEqual(0);
 				e2eExpect(box.x + box.width).toBeLessThanOrEqual(320);
-				await target.click();
+				await resume.click();
 				await e2eExpect(
 					page.getByRole("heading", { name, exact: true }),
 				).toBeVisible();
-				await e2eExpect(target).toHaveCount(0);
 				await e2eExpect(
-					page.getByText("1 / 1 sets", { exact: true }),
-				).toHaveCSS("font-variant-numeric", "lining-nums tabular-nums");
-				await page.getByRole("button", { name: /1 set Done$/ }).click();
-				await e2eExpect(completed).toBeChecked();
+					page.getByRole("link", { name: "Back to Exercises" }),
+				).toBeVisible();
+				await e2eExpect(resume).toHaveCount(0);
+				await e2eExpect(
+					bar.getByRole("button", { name: "Rest: Running" }),
+				).toBeVisible();
+				await page.getByRole("link", { name: "Back to Exercises" }).click();
+				await e2eExpect(page).toHaveURL("/exercises");
+				await resume.click();
+				await e2eExpect(bar.getByText("1/2", { exact: true })).toHaveCSS(
+					"font-variant-numeric",
+					"lining-nums tabular-nums",
+				);
+				await e2eExpect(logged).toBeVisible();
 				const current = await page.request.get("/api/sessions/current");
 				await e2eExpect(current).toBeOK();
 				e2eExpect(await current.json()).toMatchObject({ id: session.id });
-				const finish = page
-					.getByRole("region", { name: "Active workout bar" })
-					.getByRole("button", { name: "Finish", exact: true });
-				await e2eExpect(finish).toBeInViewport();
-				await finish.click({ trial: true });
-				await nav
-					.getByRole("link", { name: "Dashboard" })
-					.click({ trial: true });
+
+				const exerciseCard = page.getByRole("article", {
+					name: exercise.name,
+					exact: true,
+				});
+				const tools = exerciseCard.getByRole("button", {
+					name: `Tools for ${exercise.name}`,
+				});
+				await tools.press("Enter");
 				await page
+					.getByRole("menuitem", { name: "Bulk edit sets" })
+					.press("Enter");
+				const bulk = page.getByRole("dialog", { name: "Bulk Update Sets" });
+				await e2eExpect(
+					bulk.getByText(/2 sets, including logged sets/),
+				).toBeVisible();
+				await bulk
+					.getByRole("textbox", { name: "Weight", exact: true })
+					.fill("5");
+				await bulk.getByRole("button", { name: "Update", exact: true }).click();
+				await e2eExpect(bulk).toBeHidden();
+				await e2eExpect(tools).toBeFocused();
+				await e2eExpect(weight).toHaveValue("5");
+				await e2eExpect(
+					firstRow.getByRole("textbox", { name: /^Reps/ }),
+				).toHaveValue("0");
+				await e2eExpect(
+					lastRow.getByRole("textbox", { name: "Time (seconds)" }),
+				).toHaveValue("1");
+				const plates = exerciseCard.getByRole("button", {
+					name: "Plate calculator",
+				});
+				if (hasTouch) await plates.tap();
+				else await plates.press("Enter");
+				const calculator = page.getByRole("dialog", {
+					name: "Plate calculator",
+				});
+				await calculator
+					.getByRole("textbox", { name: "Target weight" })
+					.fill("10");
+				await e2eExpect(
+					calculator.getByText(/below the .* bar weight/),
+				).toBeVisible();
+				await page.keyboard.press("Escape");
+				await e2eExpect(plates).toBeFocused();
+				await e2eExpect(weight).toHaveValue("5");
+
+				const reorder = page.getByRole("switch", { name: "Reorder exercises" });
+				await reorder.press("Space");
+				await firstRow
+					.getByRole("button", { name: /^Move set 1 .* down$/ })
+					.press("Enter");
+				await e2eExpect(
+					exerciseCard.getByText(/Set moved to position 2 of 2/),
+				).toBeAttached();
+				await e2eExpect(
+					lastRow.getByRole("button", { name: /^Move set 2 .* down$/ }),
+				).toBeFocused();
+				await lastRow
+					.getByRole("button", { name: /^Move set 2 .* up$/ })
+					.press("Enter");
+				await e2eExpect(
+					exerciseCard.getByText(/Set moved to position 1 of 2/),
+				).toBeAttached();
+				await reorder.press("Space");
+				await logged.press("Enter");
+				await e2eExpect(weight).toBeEditable();
+				await log.press("Enter");
+				await e2eExpect(logged).toBeVisible();
+
+				await lastRow.getByRole("button", { name: "Start set timer" }).click();
+				await e2eExpect(lastRow.getByText("Set timer: 0:00")).toBeVisible();
+				await e2eExpect(
+					lastRow.getByRole("button", {
+						name: /^Complete set 2/,
+						pressed: false,
+					}),
+				).toBeVisible();
+				await e2eExpect(
+					bar.getByRole("button", { name: /^Rest: Running/ }),
+				).toBeVisible();
+				const details = lastRow.getByRole("button", {
+					name: /^Details for set 2/,
+				});
+				await details.scrollIntoViewIfNeeded();
+				await e2eExpect(details).toBeInViewport();
+				await details.click();
+				const settings = page.getByRole("dialog", { name: "Set details" });
+				const verifyRestAndUnitTargets = async () => {
+					for (const control of [
+						settings.getByRole("textbox", { name: "Rest time" }),
+						settings.getByRole("button", { name: "Seconds", exact: true }),
+						settings.getByRole("button", {
+							name: second.weightUnit?.name ?? "lbs",
+							exact: true,
+						}),
+					]) {
+						const bounds = await control.boundingBox();
+						if (!bounds)
+							throw new Error("A Set details control has no layout box");
+						e2eExpect(
+							Math.min(bounds.height, bounds.width),
+						).toBeGreaterThanOrEqual(44);
+					}
+				};
+				await verifyRestAndUnitTargets();
+				if (hasTouch) {
+					await page.setViewportSize({ width: 1280, height: 800 });
+					await verifyRestAndUnitTargets();
+					await page.setViewportSize({ width: 320, height: 700 });
+				}
+				const restDraft = settings.getByRole("textbox", { name: "Rest time" });
+				await restDraft.fill("0:30");
+				await page.keyboard.press("Escape");
+				await e2eExpect(restDraft).toHaveValue("0:30");
+				await page.mouse.click(1, 1);
+				await e2eExpect(restDraft).toHaveValue("0:30");
+				await settings.getByRole("button", { name: "Cancel edits" }).click();
+				await e2eExpect(details).toBeFocused();
+				await details.click();
+				await e2eExpect(restDraft).toHaveValue("");
+				const rpe = settings.getByRole("button", {
+					name: "Set RPE",
+					exact: true,
+				});
+				await e2eExpect(rpe).toBeVisible();
+				e2eExpect(await textContrast(rpe)).toBeGreaterThanOrEqual(4.5);
+				await settings
 					.getByRole("button", { name: "Delete set", exact: true })
 					.click();
 				const notification = page
@@ -217,22 +445,95 @@ e2eTest.describe("Create Session", () => {
 				await page.evaluate(() =>
 					window.scrollTo(0, document.documentElement.scrollHeight),
 				);
-				const endSession = page.getByRole("button", { name: "End Session" });
-				await e2eExpect(endSession).toBeInViewport();
-				// Don't let actionability retries pass by waiting for the notice to expire.
-				const endSessionHasHitTarget = await endSession.evaluate((button) => {
-					const rect = button.getBoundingClientRect();
-					return button.contains(
-						document.elementFromPoint(
-							rect.x + rect.width / 2,
-							rect.y + rect.height / 2,
-						),
-					);
+				const finish = bar.getByRole("button", { name: "Finish", exact: true });
+				await e2eExpect(finish).toBeInViewport();
+				// Check the hit target without allowing retries to wait out the notification.
+				e2eExpect(
+					await finish.evaluate((button) => {
+						const rect = button.getBoundingClientRect();
+						return button.contains(
+							document.elementFromPoint(
+								rect.x + rect.width / 2,
+								rect.y + rect.height / 2,
+							),
+						);
+					}),
+				).toBe(true);
+				await finish.click();
+				const review = page.getByRole("dialog", {
+					name: "Finish Workout",
+					exact: true,
 				});
-				e2eExpect(endSessionHasHitTarget).toBe(true);
-				await endSession.click();
+				await e2eExpect(review).toBeVisible();
+				await e2eExpect(review).toHaveCSS("animation-name", "none");
+				await review.getByRole("button", { name: "Keep logging" }).click();
+				await e2eExpect(finish).toBeFocused();
+				await finish.click();
+				await review
+					.getByRole("button", { name: "Finish Workout", exact: true })
+					.click();
+				await e2eExpect(page).toHaveURL("/logs");
+			} finally {
+				await e2eExpect(await page.request.delete(sessionPath)).toBeOK();
+			}
+		},
+	);
+	e2eTest(
+		"returns to Logs after creation and can log with rest from the active detail",
+		async ({ page }) => {
+			const name = "Logs-origin workout";
+			await page.goto("/logs");
+			await page
+				.getByRole("button", { name: "New Session", exact: true })
+				.click();
+			const create = page.getByRole("dialog", { name: "New Session" });
+			await create.getByLabel("Session Name").fill(name);
+			const [response] = await Promise.all([
+				page.waitForResponse(
+					(result) =>
+						new URL(result.url()).pathname === "/api/sessions" &&
+						result.request().method() === "POST",
+				),
+				create.getByRole("button", { name: "Create Session" }).click(),
+			]);
+			e2eExpect(response.status()).toBe(201);
+			const session: SessionResult = await response.json();
+			try {
+				const exercisesResponse = await page.request.get(
+					"/api/exercises?limit=1",
+				);
+				await e2eExpect(exercisesResponse).toBeOK();
+				const {
+					page: [exercise],
+				} = await exercisesResponse.json();
+				const group = await page.request.post("/api/set-groups", {
+					data: { sessionId: session.id, exerciseId: exercise.id, numSets: 1 },
+				});
+				await e2eExpect(group).toBeOK();
+				const {
+					sets: [set],
+				}: { sets: WorkoutSetMutationResult[] } = await group.json();
 				await e2eExpect(
-					page.getByRole("dialog", { name: "Finish Workout", exact: true }),
+					await page.request.patch(`/api/sets/${set.id}`, {
+						data: { restTime: 90 },
+					}),
+				).toBeOK();
+				await page
+					.getByRole("link", { name: "Back to Logs", exact: true })
+					.click();
+				await e2eExpect(page).toHaveURL("/logs");
+				await page.getByRole("button", { name: "List", exact: true }).click();
+				await page.getByRole("button", { name: new RegExp(name) }).click();
+				const detail = page.getByRole("dialog", { name, exact: true });
+				await detail.getByRole("button", { name: /^Log set 1/ }).click();
+				await e2eExpect(
+					detail.getByRole("button", { name: "Rest: Running" }),
+				).toBeVisible();
+				await detail.getByRole("link", { name: "Continue Workout" }).click();
+				await e2eExpect(
+					page
+						.getByRole("region", { name: "Active workout bar" })
+						.getByRole("button", { name: "Rest: Running" }),
 				).toBeVisible();
 			} finally {
 				await e2eExpect(

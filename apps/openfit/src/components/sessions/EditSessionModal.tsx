@@ -24,6 +24,7 @@ import type {
 	RoutineDayWithRoutine,
 	WorkoutSessionWithData,
 } from "@/lib/types";
+import type { WorkoutOrigin } from "@/lib/workout-origin";
 import { SelectTemplate } from "./SelectTemplate";
 
 function isEditingDescription(
@@ -33,16 +34,19 @@ function isEditingDescription(
 		? "Update your workout session details"
 		: "Create a new workout session to track your exercises";
 }
+
 export const EditSessionModal = ({
 	session,
 	open,
 	onClose,
 	defaultStartDate,
+	workoutOrigin,
 }: {
 	open: boolean;
 	session?: WorkoutSessionWithData;
 	onClose: () => void;
 	defaultStartDate?: Date;
+	workoutOrigin?: WorkoutOrigin;
 }): ReactNode => {
 	const [name, setName] = useState<string>(session?.name ?? "");
 	const [notes, setNotes] = useState<string>(session?.notes ?? "");
@@ -130,7 +134,10 @@ export const EditSessionModal = ({
 				});
 				onClose();
 				if (!endTime) {
-					void navigate({ to: "/workout" });
+					void navigate({
+						to: "/workout",
+						...(workoutOrigin ? { state: { workoutOrigin } } : {}),
+					});
 				}
 			}
 		} catch {

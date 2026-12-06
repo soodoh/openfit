@@ -91,6 +91,7 @@ vi.mock("@/components/ui/Dialog", () => ({
 				</button>
 			</div>
 		) : null,
+	DialogTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
 	DialogContent: ({ children }: { children: ReactNode }) => (
 		<div>{children}</div>
 	),

@@ -110,14 +110,13 @@ function clearCurrentSession(queryClient: QueryClient, id: string) {
 	);
 }
 
-export function useUpdateSession(): UseMutationResult<
-	SessionResult,
-	Error,
-	UpdateSessionInput
-> {
+export function useUpdateSession(options?: {
+	retry: false;
+}): UseMutationResult<SessionResult, Error, UpdateSessionInput> {
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: updateSession,
+		...options,
 		onSuccess: (session, variables) => {
 			if (session?.endTime != null) {
 				clearCurrentSession(queryClient, session.id);

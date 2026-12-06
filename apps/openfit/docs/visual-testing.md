@@ -1,13 +1,13 @@
 # Visual regression testing
 
-The [visual pilot (#79)](https://github.com/soodoh/openfit/issues/79) introduced these compare-only suites. They supplement, not replace, the existing unit and behavioral Playwright checks. See [Tempo foundations evidence](tempo-foundations.md) for #80, [Tempo shared controls evidence](tempo-shared-controls.md) for #81, and [Tempo signed-in shell evidence](tempo-signed-in-shell.md) for #82.
+The [visual pilot (#79)](https://github.com/soodoh/openfit/issues/79) introduced these compare-only suites. They supplement, not replace, the existing unit and behavioral Playwright checks. See [Tempo foundations evidence](tempo-foundations.md) for #80, [Tempo shared controls evidence](tempo-shared-controls.md) for #81, [Tempo signed-in shell evidence](tempo-signed-in-shell.md) for #82, and [Tempo Active workout evidence](tempo-active-workout.md) for #83.
 
-| Suite                              | Capture                                                                                                  | References                                                                                                                          |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Vitest browser mode (`components`) | Dark destructive button with keyboard focus, cropped with padding so the focus ring is visible           | [`visual/components/__screenshots__/`](../visual/components/__screenshots__/)                                                       |
-| Vitest browser mode (`components`) | Light and Dark Tempo specimens with Spotter, numeric readouts and a keyboard-focused field               | [`visual/components/__screenshots__/`](../visual/components/__screenshots__/)                                                       |
-| Vitest browser mode (`components`) | Light and Dark focused dialog and phone sheet, with a labeled field and inline error                     | [`visual/components/__screenshots__/shared-controls.visual.tsx/`](../visual/components/__screenshots__/shared-controls.visual.tsx/) |
-| Playwright (`app`)                 | Light guest `/signin` at first-user bootstrap, and Light/Dark signed-in `/exercises` with Resume workout | [`e2e/visual/__screenshots__/`](../e2e/visual/__screenshots__/)                                                                     |
+| Suite                              | Capture                                                                                                                                                        | References                                                                                                                          |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Vitest browser mode (`components`) | Dark destructive button with keyboard focus, cropped with padding so the focus ring is visible                                                                 | [`visual/components/__screenshots__/`](../visual/components/__screenshots__/)                                                       |
+| Vitest browser mode (`components`) | Light and Dark Tempo specimens with Spotter, numeric readouts and a keyboard-focused field                                                                     | [`visual/components/__screenshots__/`](../visual/components/__screenshots__/)                                                       |
+| Vitest browser mode (`components`) | Light and Dark focused dialog and phone sheet, with a labeled field and inline error                                                                           | [`visual/components/__screenshots__/shared-controls.visual.tsx/`](../visual/components/__screenshots__/shared-controls.visual.tsx/) |
+| Playwright (`app`)                 | Light guest `/signin` at first-user bootstrap, Light/Dark signed-in `/exercises` with Resume workout, and Light/Dark Active workout with a phone Finish review | [`e2e/visual/__screenshots__/`](../e2e/visual/__screenshots__/)                                                                     |
 
 ## Compare or update
 
@@ -27,6 +27,7 @@ apps/openfit/scripts/visual-test.sh components --update tempo.visual.tsx
 apps/openfit/scripts/visual-test.sh components --update shared-controls.visual.tsx
 apps/openfit/scripts/visual-test.sh app --update signin.spec.ts
 apps/openfit/scripts/visual-test.sh app --update shell.spec.ts
+apps/openfit/scripts/visual-test.sh app --update workout.spec.ts
 ```
 
 `--repeat` runs each selected app test at each viewport in one build. If actual captures at the same viewport differ from one another, stabilize the capture before refreshing references.
