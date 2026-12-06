@@ -120,6 +120,10 @@ apps/openfit/
 
 ## Contributing
 
+### Production E2E tests
+
+Use the [production Docker E2E runner](docs/production-e2e.md) to reproduce CI locally with a fresh database.
+
 ### Visual regression tests
 
 See [the visual testing guide](docs/visual-testing.md) for the pinned compare-only workflow and how to update reviewed references.

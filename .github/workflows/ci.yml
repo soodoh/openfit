@@ -82,13 +82,6 @@ jobs:
   e2e-docker:
     name: Docker Playwright E2E
     runs-on: ubuntu-latest
-    env:
-      E2E_BASE_URL: http://127.0.0.1:3100
-      BETTER_AUTH_BASE_URL: http://127.0.0.1:3100
-      BETTER_AUTH_SECRET: 2c0f9f7d8b6944f4b0d5e7a9c1b3e6d8
-      ADMIN_USER: e2e-admin@example.com
-      ADMIN_PASSWORD: e2e-admin-password-123!
-      SKIP_EXERCISE_IMAGE_DOWNLOADS: "true"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -121,56 +114,10 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Start Docker container
-        run: |
-          docker run --detach \
-            --name openfit-e2e \
-            --publish 3100:3000 \
-            --env BETTER_AUTH_BASE_URL \
-            --env BETTER_AUTH_SECRET \
-            --env ADMIN_USER \
-            --env ADMIN_PASSWORD \
-            --env SKIP_EXERCISE_IMAGE_DOWNLOADS \
-            openfit:e2e
+      - name: Run Docker E2E and verify graceful restart
+        run: apps/openfit/scripts/e2e-pr.sh --image openfit:e2e --verify-shutdown
 
-      - name: Wait for Docker app readiness
-        run: |
-          timeout 180 bash -c 'until curl --fail --silent "$E2E_BASE_URL/api/health"; do docker logs --tail 50 openfit-e2e; sleep 5; done'
-
-      - name: Run Playwright PR suite
-        working-directory: apps/openfit
-        run: bun run test:e2e:pr
-
-      - name: Verify graceful container shutdown and restart
-        run: |
-          for cycle in 1 2; do
-            curl --fail --silent --output /dev/null "$E2E_BASE_URL/"
-            curl --fail --silent --output /dev/null "$E2E_BASE_URL/api/health"
-            docker stop --timeout 10 openfit-e2e
-            oom_killed=$(docker inspect --format '{{.State.OOMKilled}}' openfit-e2e)
-            exit_code=$(docker inspect --format '{{.State.ExitCode}}' openfit-e2e)
-            echo "Shutdown cycle ${cycle}: OOMKilled=${oom_killed} ExitCode=${exit_code}"
-            if [[ "$oom_killed" != "false" || "$exit_code" != "0" ]]; then
-              echo "Expected graceful shutdown with exit code 0 (got OOMKilled=${oom_killed}, ExitCode=${exit_code})"
-              exit 1
-            fi
-            docker start openfit-e2e
-            timeout 60 bash -c 'until curl --fail --silent "$E2E_BASE_URL/api/health" && curl --fail --silent --output /dev/null "$E2E_BASE_URL/"; do sleep 2; done'
-          done
-
-      - name: Capture Docker logs
-        if: failure()
-        run: docker logs openfit-e2e > docker-openfit.log 2>&1 || true
-
-      - name: Upload Docker logs
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: docker-openfit-logs
-          path: docker-openfit.log
-          if-no-files-found: ignore
-
-      - name: Upload Playwright artifacts
+      - name: Upload Playwright artifacts and Docker logs
         if: failure()
         uses: actions/upload-artifact@v7
         with:
@@ -180,7 +127,3 @@ jobs:
             apps/openfit/test-results
           if-no-files-found: ignore
           retention-days: 7
-
-      - name: Stop Docker container
-        if: always()
-        run: docker rm --force openfit-e2e || true

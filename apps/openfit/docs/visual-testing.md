@@ -18,6 +18,9 @@ Run from the repository root with Docker. Use native Linux/amd64 when generating
 apps/openfit/scripts/visual-test.sh components
 apps/openfit/scripts/visual-test.sh app
 
+# Reproduce an app flake in one build; compare only.
+apps/openfit/scripts/visual-test.sh app --repeat 6 signin.spec.ts
+
 # Explicit local generation/update, limited to a named test file.
 apps/openfit/scripts/visual-test.sh components --update button.visual.tsx
 apps/openfit/scripts/visual-test.sh components --update tempo.visual.tsx
@@ -25,9 +28,11 @@ apps/openfit/scripts/visual-test.sh components --update shared-controls.visual.t
 apps/openfit/scripts/visual-test.sh app --update signin.spec.ts
 ```
 
+`--repeat` runs each selected app test at each viewport in one build. If actual captures at the same viewport differ from one another, stabilize the capture before refreshing references.
+
 Playwright updates the named app case for both widths. Inspect each candidate against the intended UI, review the Git diff, then rerun the compare commands. Commit only the affected reviewed PNGs with the change; never commit the failure output. Do not copy or regenerate historical screenshots under `src/**/__screenshots__/` or `.vitest-attachments/`; retire them separately.
 
-`Visual CI` runs `Visual / components` and `Visual / app` for PRs targeting `main`, without a path filter. It passes no update flag and keeps existing behavior workflows unchanged. The wrapper rejects `--update` in CI and does not export references in compare mode. **Repository setup:** once both checks have reported on a PR, add those two checks from GitHub Actions to `main`'s required status checks in **Settings → Rules → Rulesets → Default**, keeping existing rules. A workflow file does not make its checks required by itself.
+`Visual CI` runs `Visual / components` and `Visual / app` for PRs targeting `main`, without a path filter. It passes no update flag and keeps existing behavior workflows unchanged. The wrapper rejects `--update` in CI and does not export references in compare mode. Both checks are required by `main`’s ruleset.
 
 ## Capture inputs
 
