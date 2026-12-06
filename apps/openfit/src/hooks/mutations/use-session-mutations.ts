@@ -1,4 +1,4 @@
-import type { UseMutationResult } from "@tanstack/react-query";
+import type { QueryClient, UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type {
 	MutationSuccessResult,
@@ -8,6 +8,7 @@ import type {
 } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
+import type { WorkoutSessionWithData } from "@/lib/types";
 
 type CreateSessionInput = {
 	name?: string;
@@ -101,6 +102,14 @@ export function useCreateSession(): UseMutationResult<
 		},
 	});
 }
+// Hide Resume immediately, without clearing a different current workout.
+function clearCurrentSession(queryClient: QueryClient, id: string) {
+	queryClient.setQueryData<WorkoutSessionWithData | null>(
+		queryKeys.sessions.current(),
+		(current) => (current?.id === id ? null : current),
+	);
+}
+
 export function useUpdateSession(): UseMutationResult<
 	SessionResult,
 	Error,
@@ -111,10 +120,7 @@ export function useUpdateSession(): UseMutationResult<
 		mutationFn: updateSession,
 		onSuccess: (session, variables) => {
 			if (session?.endTime != null) {
-				queryClient.setQueryData<SessionResult | null>(
-					queryKeys.sessions.current(),
-					(current) => (current?.id === session.id ? null : current),
-				);
+				clearCurrentSession(queryClient, session.id);
 			}
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.sessions.detail(variables.id),
@@ -146,10 +152,7 @@ export function useDeleteSession(): UseMutationResult<
 	return useMutation({
 		mutationFn: deleteSession,
 		onSuccess: (_result, id) => {
-			queryClient.setQueryData<SessionResult | null>(
-				queryKeys.sessions.current(),
-				(current) => (current?.id === id ? null : current),
-			);
+			clearCurrentSession(queryClient, id);
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
 			void queryClient.invalidateQueries({

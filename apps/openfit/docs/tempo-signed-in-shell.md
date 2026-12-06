@@ -10,7 +10,7 @@
 ## Behavior and commands
 
 - `shell.spec.ts`: all four routes, current-page state, a scroll check at 320px and 1280px, 44px phone tab targets, administrator vs. regular Account, Profile dismissal and focus return, persisted Light and Dark opposite the OS preference, live System transitions, and guest Exercises after signing out. The regular user is unique to the test's disposable E2E database.
-- `create-session.spec.ts`: real unfinished session and set; reach Resume at 320px after leaving and reloading Exercises, return to the same workout ID, reach both the existing Finish bar and in-flow End Session, and see no Resume on the logging screen or after Finish. The seeded admin's temporary workouts are cleaned up by the tests.
+- `create-session.spec.ts`: log a set, leave for Exercises, reload and Resume at 320px; verify the same workout ID and logged set. Reach the existing Finish bar, and open Finish review from the in-flow End Session button at the bottom while a set-deleted notification is still visible. There is no Resume on the logging screen or after Finish. The seeded admin's temporary workouts are cleaned up by the tests.
 
 ```sh
 bun run lint
@@ -21,6 +21,6 @@ apps/openfit/scripts/visual-test.sh components
 apps/openfit/scripts/visual-test.sh app --repeat 2
 ```
 
-Local results: lint passed; Vitest passed 1,334 tests; PR E2E passed 94 with five existing fixture-dependent skips and two clean shutdowns; all 33 targeted Chromium/WebKit checks passed; app screenshots matched on repeat. Typechecking reports identical diagnostics on the base commit and this slice. The component suite matched six of seven references; the Dark foundations specimen showed the [previously documented](tempo-shared-controls.md#review-evidence) one-pixel difference under ARM emulation. No component reference or tolerance was changed.
+Local results: lint passed; Vitest passed 1,334 tests; PR E2E passed 94 with five existing fixture-dependent skips and two clean shutdowns; all 33 targeted Chromium/WebKit checks passed; app screenshots matched on repeat. Typechecking reports identical diagnostics on the base commit and this slice. The component suite matched six of seven references; the Dark foundations specimen showed the [previously documented](tempo-shared-controls.md#visual-evidence) one-pixel difference under ARM emulation. No component reference or tolerance was changed.
 
-Mobile WebKit emulation exercises layout, touch targets and overlays. It does not establish physical iOS safe-area, home-indicator or software-keyboard behavior; those still need a device check. The shell references use the pinned Linux/amd64 visual image and Chromium build, run locally under ARM emulation; compare on native Linux/amd64 in CI.
+Mobile WebKit emulation exercises layout, touch targets and overlays. It does not establish physical iOS safe-area, home-indicator or software-keyboard behavior; on a physical iPhone, check the tabs and Rest/Finish in portrait and landscape, dismiss a notification near the side inset, and check the Login and Profile inputs with the keyboard open. The committed shell and Login PNGs were generated in the pinned Linux/amd64 visual image under local ARM emulation and matched on repeat there; compare on native Linux/amd64 in CI.

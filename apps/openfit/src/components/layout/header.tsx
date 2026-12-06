@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Monitor, Moon, Play, Sun } from "lucide-react";
+import { Play } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -10,21 +10,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Spotter } from "@/components/ui/Spotter";
 import { AccountNavItem } from "./account-nav-item";
-import { PrimaryNav } from "./primary-nav";
-import { ThemeMenuOptions } from "./theme-menu-options";
+import { PrimaryNav } from "./PrimaryNav";
+import { getThemeOption, ThemeMenuOptions } from "./ThemeMenuOptions";
 
 function GuestThemeMenu() {
 	const { theme } = useTheme();
 	// Keep the trigger stable until the browser's stored preference is available.
 	const [mounted, setMounted] = useState(false);
 	useEffect(() => setMounted(true), []);
-	const Icon = !mounted
-		? Monitor
-		: theme === "light"
-			? Sun
-			: theme === "dark"
-				? Moon
-				: Monitor;
+	const { icon: Icon } = getThemeOption(mounted ? theme : undefined);
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>

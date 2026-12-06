@@ -7,7 +7,7 @@ import { ThemeSync } from "@/components/providers/theme-sync";
 import { Toaster } from "@/components/ui/toaster";
 import { useCurrentSession } from "@/hooks/queries/use-sessions";
 import { Header, ResumeWorkoutLink } from "./header";
-import { PrimaryNav } from "./primary-nav";
+import { PrimaryNav } from "./PrimaryNav";
 
 dayjs.extend(duration);
 export const AppWrapper = ({

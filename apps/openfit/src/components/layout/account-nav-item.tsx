@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useUpdateUserProfile } from "@/hooks/mutations/use-user-profile-mutations";
 import { useUserProfile } from "@/hooks/queries/use-user-profile";
-import { ThemeMenuOptions } from "./theme-menu-options";
+import { ThemeMenuOptions } from "./ThemeMenuOptions";
 
 export const AccountNavItem = (): ReactNode => {
 	const navigate = useNavigate();

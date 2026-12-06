@@ -139,7 +139,7 @@ e2eTest.describe("Create Session", () => {
 		},
 	);
 	e2eTest(
-		"keeps the active workout reachable and set labels readable",
+		"resumes logged progress and keeps workout controls reachable with a notification",
 		async ({ page }) => {
 			const exerciseResponse = await page.request.get("/api/exercises?limit=1");
 			await e2eExpect(exerciseResponse).toBeOK();
@@ -163,9 +163,16 @@ e2eTest.describe("Create Session", () => {
 					}),
 				).toBeOK();
 				await page.emulateMedia({ colorScheme: "light" });
-				const viewport = page.viewportSize();
 				await page.setViewportSize({ width: 320, height: 700 });
-				await page.goto("/");
+				await page.goto("/workout");
+				const rpe = page.getByRole("button", { name: "Set RPE", exact: true });
+				await e2eExpect(rpe).toBeVisible();
+				e2eExpect(await textContrast(rpe)).toBeGreaterThanOrEqual(4.5);
+				const completed = page.getByRole("checkbox", {
+					name: "Mark as Completed",
+				});
+				await completed.click();
+				await e2eExpect(completed).toBeChecked();
 				const nav = page.getByRole("navigation", { name: "Primary" });
 				await e2eExpect(nav).toBeVisible();
 				await nav.getByRole("link", { name: "Exercises" }).click();
@@ -184,6 +191,11 @@ e2eTest.describe("Create Session", () => {
 					page.getByRole("heading", { name, exact: true }),
 				).toBeVisible();
 				await e2eExpect(target).toHaveCount(0);
+				await e2eExpect(
+					page.getByText("1 / 1 sets", { exact: true }),
+				).toHaveCSS("font-variant-numeric", "lining-nums tabular-nums");
+				await page.getByRole("button", { name: /1 set Done$/ }).click();
+				await e2eExpect(completed).toBeChecked();
 				const current = await page.request.get("/api/sessions/current");
 				await e2eExpect(current).toBeOK();
 				e2eExpect(await current.json()).toMatchObject({ id: session.id });
@@ -195,17 +207,33 @@ e2eTest.describe("Create Session", () => {
 				await nav
 					.getByRole("link", { name: "Dashboard" })
 					.click({ trial: true });
+				await page
+					.getByRole("button", { name: "Delete set", exact: true })
+					.click();
+				const notification = page
+					.getByRole("region", { name: "Notifications" })
+					.getByText("Set deleted");
+				await e2eExpect(notification).toBeVisible();
+				await page.evaluate(() =>
+					window.scrollTo(0, document.documentElement.scrollHeight),
+				);
 				const endSession = page.getByRole("button", { name: "End Session" });
-				await endSession.scrollIntoViewIfNeeded();
-				await endSession.click({ trial: true });
-				if (viewport) await page.setViewportSize(viewport);
-
-				const rpe = page.getByRole("button", { name: "Set RPE", exact: true });
-				await e2eExpect(rpe).toBeVisible();
-				e2eExpect(await textContrast(rpe)).toBeGreaterThanOrEqual(4.5);
+				await e2eExpect(endSession).toBeInViewport();
+				// Don't let actionability retries pass by waiting for the notice to expire.
+				const endSessionHasHitTarget = await endSession.evaluate((button) => {
+					const rect = button.getBoundingClientRect();
+					return button.contains(
+						document.elementFromPoint(
+							rect.x + rect.width / 2,
+							rect.y + rect.height / 2,
+						),
+					);
+				});
+				e2eExpect(endSessionHasHitTarget).toBe(true);
+				await endSession.click();
 				await e2eExpect(
-					page.getByText("0 / 1 sets", { exact: true }),
-				).toHaveCSS("font-variant-numeric", "lining-nums tabular-nums");
+					page.getByRole("dialog", { name: "Finish Workout", exact: true }),
+				).toBeVisible();
 			} finally {
 				await e2eExpect(
 					await page.request.delete(`/api/sessions/${session.id}`),

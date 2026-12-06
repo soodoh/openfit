@@ -5,13 +5,18 @@ import {
 	DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
 
+const system = { value: "system", label: "System", icon: Monitor } as const;
 const options = [
 	{ value: "light", label: "Light", icon: Sun },
 	{ value: "dark", label: "Dark", icon: Moon },
-	{ value: "system", label: "System", icon: Monitor },
+	system,
 ] as const;
 
-export type ThemePreference = (typeof options)[number]["value"];
+type ThemePreference = (typeof options)[number]["value"];
+
+export function getThemeOption(theme: string | undefined) {
+	return options.find(({ value }) => value === theme) ?? system;
+}
 
 export function ThemeMenuOptions({
 	onSelect,
@@ -24,10 +29,9 @@ export function ThemeMenuOptions({
 	return (
 		<DropdownMenuRadioGroup
 			aria-label="Theme"
-			value={theme ?? "system"}
+			value={getThemeOption(theme).value}
 			onValueChange={(value) => {
-				const option = options.find((option) => option.value === value);
-				if (!option) return;
+				const option = getThemeOption(value);
 				setTheme(option.value);
 				onSelect?.(option.value);
 			}}

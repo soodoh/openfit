@@ -91,6 +91,9 @@ test("regular Account saves theme overrides, follows System and signs out to gue
 		0,
 	);
 	await account.click();
+	await expect(
+		page.getByRole("menuitemradio", { name: "System" }),
+	).toBeEnabled();
 	await expect(page.getByRole("menuitem", { name: "Admin" })).toHaveCount(0);
 	await page.getByRole("menuitem", { name: "Profile" }).click();
 	const profile = page.getByRole("dialog", { name: "Profile Settings" });
