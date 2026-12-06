@@ -28,6 +28,7 @@
 /apps/openfit/.vitest
 /apps/openfit/playwright-report
 /apps/openfit/test-results
+/apps/openfit/visual-results
 /apps/openfit/e2e/.auth
 
 # production

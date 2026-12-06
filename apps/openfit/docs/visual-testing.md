@@ -1,0 +1,44 @@
+# Visual regression pilot
+
+These three references capture the **current** OpenFit UI, before the Tempo redesign ([#79](https://github.com/soodoh/openfit/issues/79), [approved handoff](https://github.com/soodoh/openfit/issues/77#issuecomment-7451404633)). They supplement, not replace, the existing unit and behavioral Playwright checks.
+
+| Suite                              | Capture                                                                                        | References                                                                    |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Vitest browser mode (`components`) | Dark destructive button with keyboard focus, cropped with padding so the focus ring is visible | [`visual/components/__screenshots__/`](../visual/components/__screenshots__/) |
+| Playwright (`app`)                 | Light guest `/signin` at first-user bootstrap, including the real responsive header and form   | [`e2e/visual/__screenshots__/`](../e2e/visual/__screenshots__/)               |
+
+## Compare or update
+
+Run from the repository root with Docker (with Linux/amd64 emulation on ARM hosts). Use the container even if you have Chromium installed locally. The first run downloads the image and installs locked dependencies.
+
+```sh
+# Compare only; a mismatch or missing reference is an error.
+apps/openfit/scripts/visual-test.sh components
+apps/openfit/scripts/visual-test.sh app
+
+# Explicit local generation/update, limited to a named test file.
+apps/openfit/scripts/visual-test.sh components --update button.visual.tsx
+apps/openfit/scripts/visual-test.sh app --update signin.spec.ts
+```
+
+Playwright updates the named app case for both widths. Inspect each candidate against the intended UI, review the Git diff, then rerun the compare commands. Commit only the affected reviewed PNGs with the change; never commit the failure output. Do not copy or regenerate historical screenshots under `src/**/__screenshots__/` or `.vitest-attachments/`; retire them separately.
+
+`Visual CI` runs `Visual / components` and `Visual / app` for PRs targeting `main`, without a path filter. It passes no update flag and keeps existing behavior workflows unchanged. The wrapper rejects `--update` in CI and does not export references in compare mode. **Repository setup:** once both checks have reported on a PR, add those two checks from GitHub Actions to `main`'s required status checks in **Settings → Rules → Rulesets → Default**, keeping existing rules. A workflow file does not make its checks required by itself.
+
+## Capture inputs
+
+- [`Dockerfile.visual`](../scripts/Dockerfile.visual) pins the Linux/amd64 Ubuntu 24.04 (Noble) Playwright image by digest, including its system fonts and Playwright 1.65.2's bundled Chromium 159.0.8154.6 (revision 1255), plus Bun 1.4.5. Keep the image and Playwright version in `bun.lock` in sync. Changes to the image or fonts need explicit reference review.
+- Both runners use headless Chromium, `en-US`, `UTC`, DPR 1 and a browser clock fixed at `2026-04-08T12:00:00Z` without freezing timers. Vitest uses a 1280×800 viewport and the app's Dark CSS on the document root. Playwright uses 1280×800 desktop and 390×844 touch/mobile emulation with explicit Light theme storage; it waits for the resolved theme and the account-creation link from the real provider-status response.
+- The pilot uses the app's existing system font stack from the pinned image and the checked-in `/logo.svg`. The runners wait for `document.fonts.ready`; the app test also decodes the logo. The containers run without external networking after installing dependencies. Native screenshot matchers wait for a stable frame and disable animation for capture; neither runner changes the behavioral projects or hides content with masks.
+- The component renders the real `Button` with static text, tabs to it, and restores theme and clock state. The app builds and runs the production bundle against a new migrated SQLite file in a disposable container, with empty browser storage except for the Light override, no users and no external providers. It never seeds or signs in to the behavioral account. The container and database are removed when the command exits.
+
+## Failure evidence
+
+CI uploads `visual-components-failure` and `visual-app-failure` separately from the committed references. Locally, find the latest run in `apps/openfit/visual-results/{components,app}/`. On a mismatch:
+
+- Vitest: open `components/index.html` for the reference/actual/diff comparison, or inspect the PNG attachments directly.
+- Playwright: open the `*-expected.png`, `*-actual.png` and `*-diff.png` in the failed project's output directory. The same directory contains the Playwright trace.
+
+To reproduce the pilot's negative checks, temporarily change the Dark `--destructive` token or the Light `--primary` token in [`src/styles/globals.css`](../src/styles/globals.css) and run `components` or `app` respectively **without** `--update`. Copy any evidence you want to keep out of `visual-results/` before rerunning; the next run replaces it. Restore the CSS, then temporarily move one expected PNG from each suite out of the checkout and run again. Both should fail without writing the missing reference. Restore the PNGs and run both suites twice to check repeatability.
+
+In the pilot, the color changes produced reference/actual/diff evidence in Vitest and in both Playwright projects. With the component reference and desktop reference removed, both commands exited 1 and the missing paths were still absent inside their runner containers. The restored references then matched in two clean runs of each suite.

@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  echo "Usage: $0 {components|app} [--update] [test-file-filter]" >&2
+  exit 2
+}
+
+suite=${1:-}
+case "$suite" in
+  components) references=visual/components/__screenshots__ ;;
+  app) references=e2e/visual/__screenshots__ ;;
+  *) usage ;;
+esac
+shift
+
+mode=none
+if [[ ${1:-} == --update ]]; then
+  [[ -z ${CI:-} && -z ${GITHUB_ACTIONS:-} ]] || {
+    echo "Visual references cannot be updated in CI." >&2
+    exit 2
+  }
+  mode=all
+  shift
+  [[ -n ${1:-} ]] || usage
+fi
+[[ $# -le 1 && ${1:-} != -* ]] || usage
+
+cd "$(git rev-parse --show-toplevel)"
+app=apps/openfit
+output="$app/visual-results/$suite"
+context=$(mktemp -d)
+container=
+# shellcheck disable=SC2329 # Invoked by the EXIT trap.
+cleanup() {
+  if [[ -n $container ]]; then docker rm -f "$container" >/dev/null; fi
+  rm -rf "$context"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# Cache the dependency install without sending the checkout or local .env files
+# to the build. The runner gets a separate, disposable copy of the source.
+for file in package.json bun.lock apps/{openfit,docs,mobile-app}/package.json; do
+  mkdir -p "$context/$(dirname "$file")"
+  cp "$file" "$context/$file"
+done
+image=$(docker build --platform linux/amd64 --quiet \
+  -f "$app/scripts/Dockerfile.visual" "$context")
+
+container=$(docker create --platform linux/amd64 --init --shm-size=1g \
+  --network none --workdir /repo/$app "$image" bash -euc '
+    suite=$1
+    mode=$2
+    shift 2
+    mkdir -p "visual-results/$suite"
+    if [[ $mode == none ]]; then export CI=true; fi
+    if [[ $suite == components ]]; then
+      exec bun run vitest run --config vitest.visual.config.ts --update="$mode" "$@"
+    fi
+
+    export VITE_APP_URL=http://127.0.0.1:3200
+    export BETTER_AUTH_BASE_URL="$VITE_APP_URL"
+    export BETTER_AUTH_SECRET=visual-test-only-not-a-production-secret
+    export BETTER_AUTH_TELEMETRY=0
+    export DATABASE_URL="file:$(mktemp -d)/visual.sqlite"
+    bun run build
+    exec bun run playwright test --config playwright.visual.config.ts --update-snapshots="$mode" "$@"
+  ' visual "$suite" "$mode" "$@")
+
+# Read working-tree versions (including new files) but never local env files,
+# dependencies, test outputs or data. Deleted files must stay deleted.
+git ls-files -z --deduplicate --cached --others --exclude-standard -- "$app" | (
+  while IFS= read -r -d '' file; do
+    if [[ -f $file ]]; then printf '%s\0' "$file"; fi
+  done
+) | COPYFILE_DISABLE=1 tar --no-xattrs --no-acls -cf - --null -T - | docker cp - "$container:/repo"
+
+rm -rf "$output"
+mkdir -p "$output"
+status=0
+docker start --attach "$container" || status=$?
+docker cp "$container:/repo/$output/." "$output"
+if [[ $status == 0 && $mode == all ]]; then
+  mkdir -p "$app/$references"
+  docker cp "$container:/repo/$app/$references/." "$app/$references"
+fi
+exit "$status"

@@ -1,0 +1,42 @@
+name: Visual CI
+
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+    types: [checks_requested]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    name: Visual / ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [components, app]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Compare reviewed references
+        run: bash apps/openfit/scripts/visual-test.sh ${{ matrix.suite }}
+
+      - name: Upload visual failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-${{ matrix.suite }}-failure
+          path: apps/openfit/visual-results/${{ matrix.suite }}/
+          if-no-files-found: ignore
+          retention-days: 7
