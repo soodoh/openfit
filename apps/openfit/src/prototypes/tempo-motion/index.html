@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en" data-motion="quiet" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tempo motion lab · OpenFit prototype</title>
+  <style>
+    @font-face { font-family: Jakarta; src: url('./fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+    :root {
+      color-scheme: light;
+      --bg: #f4f1fa; --card: #fff; --panel: #fff; --well: #ece7f5; --ink: #251b36; --dim: #544965;
+      --edge: #dad3e6; --input: #827593; --primary: #5937b4; --on-primary: #fff; --active: #ebe3ff; --active-ink: #492891;
+      --done: #d9f1df; --done-ink: #166032; --warning: #fff0cd; --warning-ink: #785009; --error: #ffe4e7; --error-ink: #9b263d;
+      --shadow: 0 10px 30px rgb(37 27 54 / 12%); --ease: cubic-bezier(.2,.75,.25,1);
+      --enter: 160ms; --exit: 120ms; --overlay-travel: 0px; --rest-travel: 0px; --bar-time: 0ms;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #191525; --card: #241e33; --panel: #302842; --well: #211b2e; --ink: #f6f0ff; --dim: #d0c4e1;
+      --edge: #433954; --input: #8f82a6; --primary: #c9b4ff; --on-primary: #291846; --active: #3b2d5b; --active-ink: #e4d8ff;
+      --done: #223f2d; --done-ink: #a6ecb6; --warning: #493a22; --warning-ink: #f5d391; --error: #4d2835; --error-ink: #ffb6c4;
+      --shadow: 0 10px 30px rgb(0 0 0 / 28%);
+    }
+    :root[data-motion="accent"] { --enter: 220ms; --exit: 150ms; --overlay-travel: 8px; --rest-travel: 8px; --bar-time: 950ms; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 500 1rem/1.5 Jakarta, system-ui, sans-serif; }
+    button, select, input { font: inherit; color: inherit; }
+    button, select { min-block-size: 44px; border: 1px solid var(--input); background: var(--card); border-radius: 12px; padding: 8px 12px; cursor: pointer; font-size: .875rem; font-weight: 700; }
+    button:hover, select:hover { background: var(--well); }
+    button:active { box-shadow: inset 0 0 0 2px currentColor; }
+    button[aria-disabled="true"] { cursor: default; border-style: dashed; }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    button.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+    button.primary:hover { filter: brightness(.93); }
+    button.icon { min-inline-size: 44px; padding-inline: 6px; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: 1.5rem; line-height: 1.3; }
+    h2 { font-size: 1.5rem; line-height: 1.3; }
+    h3 { font-size: 1rem; }
+    small, .small { font-size: .875rem; color: var(--dim); }
+    .number { font-variant-numeric: lining-nums tabular-nums; }
+    .layout { max-width: 940px; margin: auto; padding: 16px; }
+    .lab { margin-block-end: 16px; padding: 16px; border: 1px dashed var(--input); border-radius: 20px; }
+    .eyebrow { text-transform: uppercase; letter-spacing: .09em; color: var(--active-ink); font-size: .75rem; font-weight: 800; }
+    .lab p { margin-block-start: 4px; }
+    .lab-controls, .tools { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-block-start: 12px; }
+    .lab-controls label { display: grid; gap: 2px; font-size: .75rem; font-weight: 700; }
+    .workout { border: 1px solid var(--edge); border-radius: 20px; background: var(--card); margin-inline: auto; }
+    .workout-header { padding: 16px; border-bottom: 1px solid var(--edge); }
+    .workout-header h2 { margin-block-start: 2px; }
+    .workout-body { padding: 16px; }
+    .group { position: relative; border: 1px solid var(--edge); border-radius: 16px; }
+    .group + .group { margin-block-start: 12px; }
+    .group-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; min-block-size: 48px; }
+    .reorder-tools { display: flex; flex: 0 0 auto; gap: 6px; }
+    .drag { touch-action: none; cursor: grab; }
+    .drag:active { cursor: grabbing; }
+    .group.source { outline: 2px dashed var(--primary); outline-offset: -2px; }
+    .group.target-before::before, .group.target-after::after {
+      content: ''; position: absolute; inset-inline: 0; height: 3px; background: var(--primary); z-index: 1;
+    }
+    .group.target-before::before { top: -5px; }
+    .group.target-after::after { bottom: -5px; }
+    .ghost {
+      position: fixed; z-index: 3; margin: 12px; padding: 8px 12px; border-radius: 12px;
+      background: var(--panel); box-shadow: var(--shadow); border: 1px solid var(--input); pointer-events: none;
+    }
+    .columns, .set { display: grid; grid-template-columns: minmax(66px,1.1fr) minmax(64px,.8fr) minmax(48px,.65fr) minmax(86px,1fr) 98px; gap: 8px; align-items: center; }
+    .columns { padding: 0 12px 8px; }
+    .columns > :nth-child(2), .columns > :nth-child(3) { text-align: right; }
+    .set { position: relative; padding: 8px 12px; border-top: 1px solid var(--edge); min-block-size: 82px; }
+    .set-name { font-weight: 750; font-size: .875rem; }
+    .next { display: block; font-size: .75rem; color: var(--active-ink); }
+    .set label { min-width: 0; }
+    .field-label { display: none; }
+    .set input { width: 100%; min-block-size: 44px; text-align: right; padding: 6px; border: 1px solid var(--input); border-radius: 8px; background: var(--card); }
+    .set input[readonly] { border-color: transparent; background: transparent; font-weight: 700; }
+    .set[data-state="logged"] { background: var(--done); color: var(--done-ink); }
+    .state { white-space: nowrap; padding-inline: 4px; }
+    .state span, #rest-label { display: inline-block; }
+    .previous { font-size: .75rem; color: var(--dim); }
+    .row-note { grid-column: 1 / -1; min-block-size: 1.25rem; font-size: .8125rem; }
+    .row-note[data-problem="true"], #finish-error[data-problem="true"] { color: var(--error-ink); background: var(--error); padding-inline: 6px; border-radius: 8px; }
+    .reorder-status { margin-block-start: 8px; }
+    .dock {
+      position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: var(--card); border-top: 1px solid var(--edge); padding: 8px 12px max(8px, env(safe-area-inset-bottom)); border-radius: 0 0 20px 20px;
+    }
+    .dock-actions { display: flex; flex: 0 0 auto; gap: 8px; }
+    #rest-trigger { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; text-align: left; inline-size: 144px; padding-inline: 8px; }
+    #rest-trigger[data-phase="running"] { color: var(--active-ink); background: var(--active); }
+    #rest-trigger[data-phase="paused"] { color: var(--warning-ink); background: var(--warning); }
+    #rest-trigger[data-phase="done"] { color: var(--done-ink); background: var(--done); }
+    #rest-label { font-size: .75rem; }
+    .toast {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; position: fixed; z-index: 4;
+      top: max(12px, env(safe-area-inset-top)); right: 16px; width: min(330px, calc(100% - 32px));
+      padding: 8px 12px; border: 1px solid var(--input); border-radius: 16px; background: var(--panel); box-shadow: var(--shadow);
+    }
+    :root [hidden] { display: none; }
+    .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    dialog {
+      width: min(420px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0;
+      color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 24px; box-shadow: var(--shadow);
+      opacity: 0; transform: translateY(var(--overlay-travel));
+      transition: opacity var(--exit) ease-in, transform var(--exit) ease-in, display var(--exit) allow-discrete, overlay var(--exit) allow-discrete;
+    }
+    dialog[open] { opacity: 1; transform: none; transition-duration: var(--enter); transition-timing-function: var(--ease); }
+    dialog::backdrop { opacity: 0; background: rgb(21 14 34 / 56%); transition: opacity var(--exit), display var(--exit) allow-discrete, overlay var(--exit) allow-discrete; }
+    dialog:not([open]), dialog:not([open])::backdrop { pointer-events: none; }
+    dialog[open]::backdrop { opacity: 1; transition-duration: var(--enter); }
+    #rest { inset: auto max(16px, calc((100vw - 908px) / 2 + 12px)) 68px auto; margin: 0; }
+    .panel-inner { padding: 16px; }
+    .panel-title { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-block-end: 12px; }
+    .panel-title h2 { font-size: 1.25rem; }
+    .timer-well { background: var(--well); padding: 12px; border-radius: 16px; }
+    #panel-clock { font-size: 2.5rem; font-weight: 800; line-height: 1; margin-block-end: 4px; }
+    .track { overflow: hidden; height: 6px; border-radius: 9px; margin-block-start: 8px; background: var(--input); }
+    #rest-fill { height: 100%; background: var(--primary); transform-origin: left; transform: scaleX(0); }
+    #rest-fill.ticking { transition: transform var(--bar-time) linear; }
+    .result { margin: 12px 16px 0; padding: 8px; border-radius: 8px; color: var(--done-ink); background: var(--done); }
+    .toast[data-new], [data-motion="accent"] .set[data-just-logged] .state span, [data-motion="accent"] #rest-trigger[data-just-done] #rest-label {
+      animation: acknowledge 160ms ease-out;
+    }
+    [data-motion="accent"] .toast { --rest-travel: -8px; }
+    @keyframes acknowledge { from { opacity: .72; transform: translateY(var(--rest-travel)); } }
+    @starting-style {
+      dialog[open] { opacity: 0; transform: translateY(var(--overlay-travel)); }
+      dialog[open]::backdrop { opacity: 0; }
+    }
+    [data-preview="phone"] .workout { max-width: 392px; }
+    @media (max-width: 620px) { :root { --overlay-travel: 10px; } :root[data-motion="accent"] { --overlay-travel: 30px; } }
+    [data-preview="phone"] { --overlay-travel: 10px; }
+    [data-preview="phone"][data-motion="accent"] { --overlay-travel: 30px; }
+    @media (max-width: 620px) {
+      .layout { padding-inline: 8px; }
+      .workout-body { padding-inline: 8px; }
+      .columns { display: none; }
+      .field-label { display: block; font-size: .6875rem; color: var(--dim); }
+      .set { grid-template-columns: minmax(45px,.8fr) minmax(48px,1fr) minmax(38px,.7fr) 84px; gap: 6px; padding-inline: 8px; }
+      .previous { grid-row: 2; grid-column: 1 / -1; }
+      #rest, #finish { inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 480px; border-radius: 24px 24px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+    }
+    [data-preview="phone"] .workout-body { padding-inline: 8px; }
+    [data-preview="phone"] .columns { display: none; }
+    [data-preview="phone"] .field-label { display: block; font-size: .6875rem; color: var(--dim); }
+    [data-preview="phone"] .set { grid-template-columns: minmax(45px,.8fr) minmax(48px,1fr) minmax(38px,.7fr) 84px; gap: 6px; padding-inline: 8px; }
+    [data-preview="phone"] .previous { grid-row: 2; grid-column: 1 / -1; }
+    [data-preview="phone"] dialog:is(#rest,#finish) { inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 392px; border-radius: 24px 24px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+    [data-motion="reduced"] :is(dialog, dialog[open], #rest-fill.ticking),
+    [data-motion="reduced"] dialog[open]::backdrop,
+    [data-motion="reduced"] dialog::backdrop { transition: none; }
+    [data-motion="reduced"] .toast[data-new] { animation: none; }
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <section class="lab" aria-labelledby="lab-title">
+      <p class="eyebrow">Throwaway prototype · Tempo</p>
+      <h1 id="lab-title">What should move?</h1>
+      <p>Compare cues on the same workout. Log a set, wait for the 12-second demo rest to finish, then try a failed save, reorder, and Finish. Nothing is saved and no alerts fire.</p>
+      <div class="lab-controls">
+        <label>Theme<select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+        <label>Motion<select id="motion"><option value="quiet">Quiet</option><option value="accent">Accent</option><option value="reduced">Reduced</option></select></label>
+        <label>Layout<select id="preview"><option value="auto">Responsive</option><option value="phone">Phone preview</option></select></label>
+        <label>Next save<select id="outcome"><option value="ok">Succeeds</option><option value="fail">Fails once</option></select></label>
+        <button type="button" id="reset">Reset specimen</button>
+      </div>
+      <p id="variant-description" class="small"></p>
+    </section>
+
+    <section class="workout" aria-labelledby="workout-title">
+      <header class="workout-header">
+        <p class="eyebrow">OpenFit / Active workout</p>
+        <h2 id="workout-title">Upper body A</h2>
+        <p class="small number">24:06 elapsed · Sample workout</p>
+      </header>
+      <p class="result" id="workout-result" hidden>Workout saved. In the app, this returns to Logs.</p>
+      <div class="workout-body">
+        <div id="groups"></div>
+        <div class="tools"><button type="button" id="reorder" aria-pressed="false">Reorder exercises</button></div>
+        <p id="reorder-status" class="small reorder-status" hidden>Drag an exercise by its handle or use the up/down buttons.</p>
+      </div>
+      <div class="dock">
+        <div><strong id="progress" class="number">0 / 4</strong><div class="small">sets logged</div></div>
+        <div class="dock-actions">
+          <button type="button" id="rest-trigger" aria-label="Rest timer" aria-describedby="rest-label rest-clock" aria-haspopup="dialog"><span id="rest-label">Rest · Ready</span><span class="number" id="rest-clock">—</span></button>
+          <button type="button" id="finish-trigger" class="primary" aria-haspopup="dialog">Finish</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside id="toast" class="toast" aria-label="Confirmation" hidden>
+    <span><strong aria-hidden="true">✓</strong> Workout saved</span>
+    <button type="button" id="dismiss-toast">Dismiss</button>
+  </aside>
+  <div class="sr" id="status" role="status"></div>
+
+  <dialog id="rest" aria-labelledby="rest-title">
+    <div class="panel-inner">
+      <div class="panel-title"><h2 id="rest-title">Rest timer</h2><button type="button" class="close" autofocus>Close</button></div>
+      <div class="timer-well">
+        <p id="panel-clock" class="number">—</p>
+        <p id="panel-phase">Ready</p>
+        <div class="track" aria-hidden="true"><div id="rest-fill"></div></div>
+      </div>
+      <div class="tools">
+        <button type="button" id="pause" class="primary">Start</button>
+        <button type="button" id="less" aria-label="Subtract 10 seconds">−10s</button><button type="button" id="more" aria-label="Add 10 seconds">+10s</button>
+        <button type="button" id="reset-rest">Reset</button><button type="button" id="skip">Skip</button>
+      </div>
+      <p class="small reorder-status">Existing alert preferences stay as they are. This specimen never plays sound, vibrates, or requests notifications.</p>
+      <div class="sr" id="rest-status" role="status"></div>
+    </div>
+  </dialog>
+
+  <dialog id="finish" aria-labelledby="finish-title">
+    <div class="panel-inner">
+      <div class="panel-title"><h2 id="finish-title">Finish workout?</h2><button type="button" class="close" autofocus>Close</button></div>
+      <p id="review" class="number"></p>
+      <p id="finish-error" role="status"></p>
+      <div class="tools"><button type="button" id="keep-logging">Keep logging</button><button type="button" id="save-workout" class="primary">Finish workout</button></div>
+    </div>
+  </dialog>
+
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    const root = document.documentElement;
+    const osMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const osTheme = matchMedia('(prefers-color-scheme: dark)');
+    const restDialog = $('rest');
+    const finishDialog = $('finish');
+    const logTotal = 4;
+    const restLength = 12_000;
+    let epoch = 0;
+    let timer;
+    let saved = false;
+    let drag = null;
+    let toastTimeout;
+    let toastUntil;
+    let toastRemaining;
+    let toastHover = false;
+    let toastFocus = false;
+    let finishPending = false;
+    const modes = {
+      quiet: 'Quiet: immediate state changes, a short fade, and just enough sheet travel to show where it came from.',
+      accent: 'Accent: short acknowledgments, a smoothly draining timer bar, and more visible sheet and toast entrances.',
+      reduced: 'Reduced: immediate state changes and no transitions. Direct drag still tracks the pointer; all other cues stay.'
+    };
+    function applyPreferences() {
+      const motion = osMotion.matches ? 'reduced' : $('motion').value;
+      root.dataset.motion = motion;
+      root.dataset.theme = $('theme').value === 'system' ? (osTheme.matches ? 'dark' : 'light') : $('theme').value;
+      root.dataset.preview = $('preview').value;
+      $('variant-description').textContent = (osMotion.matches ? 'System requests reduced motion. ' : '') + modes[motion];
+    }
+    for (const id of ['theme', 'motion', 'preview']) $(id).addEventListener('change', applyPreferences);
+    for (const preference of [osMotion, osTheme]) preference.addEventListener('change', applyPreferences);
+
+    function say(message) {
+      const output = restDialog.open ? $('rest-status') : $('status');
+      output.textContent = message;
+    }
+    function createGroup(id, name, weight, reps) {
+      const group = document.createElement('section');
+      group.className = 'group';
+      group.dataset.name = name;
+      group.setAttribute('aria-labelledby', id);
+      group.innerHTML = `
+        <header class="group-header"><h3 id="${id}">${name}</h3>
+          <div class="reorder-tools" hidden>
+            <button type="button" class="icon drag" aria-label="Drag ${name}" tabindex="-1">⠿</button>
+            <button type="button" class="icon move-up" aria-label="Move ${name} up">↑</button>
+            <button type="button" class="icon move-down" aria-label="Move ${name} down">↓</button>
+          </div>
+        </header>
+        <div class="columns small" aria-hidden="true"><span>Set</span><span>Weight · lb</span><span>Reps</span><span>Previous</span><span>Status</span></div>
+        ${[1, 2].map((set) => `
+          <div class="set" data-state="ready" data-number="${set}" data-rest="${set === 1 ? restLength : 0}">
+            <div class="set-name">Set ${set}<span class="next" hidden>Next</span></div>
+            <label><span class="field-label">lb</span><input class="number weight" inputmode="decimal" value="${weight}" aria-label="${name}, set ${set}, weight in pounds"></label>
+            <label><span class="field-label">Reps</span><input class="number reps" inputmode="numeric" value="${reps}" aria-label="${name}, set ${set}, reps"></label>
+            <span class="previous number"><span class="sr">Previous: </span>${weight - 5} lb × ${reps}</span>
+            <button type="button" class="state" aria-describedby="${id}-${set}-note"><span></span></button>
+            <p class="row-note" id="${id}-${set}-note" role="status"></p>
+          </div>`).join('')}`;
+      for (const row of group.querySelectorAll('.set')) {
+        row.querySelector('.state').onclick = () => saveSet(row);
+        renderRow(row);
+      }
+      const handle = group.querySelector('.drag');
+      handle.onpointerdown = (event) => startDrag(event, group);
+      handle.onpointermove = dragMove;
+      handle.onpointerup = (event) => endDrag(event, true);
+      handle.onpointercancel = handle.onlostpointercapture = (event) => endDrag(event, false);
+      for (const direction of ['up', 'down']) {
+        const button = group.querySelector(`.move-${direction}`);
+        button.onclick = () => {
+          const target = direction === 'up' ? group.previousElementSibling : group.nextElementSibling;
+          if (!saved && target) moveGroup(group, target, direction === 'down', button);
+        };
+      }
+      return group;
+    }
+    function renderRow(row, message = '', problem = false) {
+      const state = row.dataset.state;
+      const label = { ready: '○ Log', pending: 'Saving…', logged: '✓ Logged', failed: '↻ Retry' }[state];
+      const button = row.querySelector('.state');
+      const name = row.closest('.group').dataset.name;
+      button.firstElementChild.textContent = label;
+      button.setAttribute('aria-label', `${state === 'logged' ? 'Logged, unmark' : label.replace(/^[○✓↻] /, '')}: ${name}, set ${row.dataset.number}`);
+      button.setAttribute('aria-disabled', String(state === 'pending' || saved));
+      const note = row.querySelector('.row-note');
+      note.textContent = message;
+      note.dataset.problem = problem;
+      for (const field of row.querySelectorAll('input')) field.readOnly = state === 'logged' || state === 'pending' || saved;
+    }
+    function refreshProgress() {
+      const rows = [...$('groups').querySelectorAll('.set')];
+      const logged = rows.filter((row) => row.dataset.state === 'logged').length;
+      $('progress').textContent = `${logged} / ${logTotal}`;
+      const next = rows.find((row) => row.dataset.state !== 'logged');
+      for (const row of rows) row.querySelector('.next').hidden = row !== next || saved;
+      return logged;
+    }
+    function failsOnce() {
+      const fail = $('outcome').value === 'fail';
+      $('outcome').value = 'ok';
+      return fail;
+    }
+    function flash(element, key) {
+      const attr = `data-${key}`;
+      element.removeAttribute(attr);
+      requestAnimationFrame(() => {
+        element.setAttribute(attr, '');
+        setTimeout(() => element.removeAttribute(attr), 230);
+      });
+    }
+    function saveSet(row) {
+      const previous = row.dataset.state;
+      if (saved || previous === 'pending') return;
+      const fields = [...row.querySelectorAll('input')];
+      if (previous !== 'logged' && fields.some(({value}) => !value.trim() || !Number.isFinite(Number(value)) || Number(value) < 0)) {
+        row.dataset.state = 'failed';
+        renderRow(row, 'Enter valid weight and reps, then retry.', true);
+        return;
+      }
+      const fail = failsOnce();
+      const generation = epoch;
+      row.dataset.state = 'pending';
+      renderRow(row, 'Saving set…');
+      setTimeout(() => {
+        if (generation !== epoch || saved) return;
+        if (fail) {
+          row.dataset.state = previous === 'logged' ? 'logged' : 'failed';
+          renderRow(row, 'Could not save. Try again.', true);
+          return;
+        }
+        row.dataset.state = previous === 'logged' ? 'ready' : 'logged';
+        const logged = row.dataset.state === 'logged';
+        const hasRest = logged && Number(row.dataset.rest) > 0;
+        renderRow(row, logged ? (hasRest ? 'Set logged. Rest started.' : 'Set logged. No rest configured.') : 'Set unmarked.');
+        refreshProgress();
+        if (hasRest) startRest(Number(row.dataset.rest), false);
+        if (logged) flash(row, 'just-logged');
+      }, 650);
+    }
+
+    function startRest(ms, announce = true) {
+      timer = { phase: 'running', duration: ms, left: ms, end: performance.now() + ms };
+      renderTimer();
+      if (announce) say('Rest running.');
+    }
+    function finishRest() {
+      timer.phase = 'done';
+      timer.left = 0;
+      renderTimer();
+      flash($('rest-trigger'), 'just-done');
+      say('Rest complete.');
+    }
+    const restStates = { idle: ['Ready', 'Rest · Ready'], running: ['Running', 'Rest · Running'], paused: ['Paused', 'Rest · Paused'], done: ['Rest complete', '✓ Rest done'], skipped: ['Rest skipped', 'Rest · Skipped'] };
+    const setText = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
+    function renderTimer(tick = false) {
+      const { phase, left, duration } = timer;
+      const seconds = Math.ceil(left / 1000);
+      const time = ['idle', 'skipped'].includes(phase) ? '—' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+      setText('rest-label', restStates[phase][1]);
+      setText('rest-clock', time);
+      $('rest-trigger').dataset.phase = phase;
+      setText('panel-clock', time);
+      setText('panel-phase', restStates[phase][0]);
+      setText('pause', phase === 'running' ? 'Pause' : phase === 'paused' ? 'Resume' : phase === 'done' ? 'Restart' : 'Start');
+      const fill = $('rest-fill');
+      if (fill.dataset.second !== String(seconds) || !tick) {
+        fill.dataset.second = seconds;
+        fill.classList.toggle('ticking', tick && restDialog.open);
+        fill.style.transform = `scaleX(${Math.min(1, (seconds * 1000) / duration)})`;
+      }
+    }
+    setInterval(() => {
+      if (timer.phase !== 'running') return;
+      timer.left = Math.max(0, timer.end - performance.now());
+      if (timer.left === 0) finishRest();
+      else renderTimer(true);
+    }, 80);
+    $('pause').onclick = () => {
+      if (timer.phase === 'running') {
+        timer.left = Math.max(0, timer.end - performance.now());
+        if (!timer.left) return finishRest();
+        timer.phase = 'paused';
+        renderTimer();
+        say('Rest paused.');
+      } else if (timer.phase === 'paused') {
+        timer.end = performance.now() + timer.left;
+        timer.phase = 'running';
+        renderTimer();
+        say('Rest resumed.');
+      } else startRest(timer.duration);
+    };
+    for (const [id, adjustment] of [['less', -10_000], ['more', 10_000]]) {
+      $(id).onclick = () => {
+        timer.duration = Math.max(1000, timer.duration + adjustment);
+        if (timer.phase === 'running' || timer.phase === 'paused') {
+          const left = timer.phase === 'running' ? timer.end - performance.now() : timer.left;
+          timer.left = Math.max(0, left + adjustment);
+          timer.end = performance.now() + timer.left;
+          if (!timer.left) return finishRest();
+        } else {
+          timer.phase = 'paused';
+          timer.left = timer.duration;
+        }
+        renderTimer();
+        say(`Rest adjusted to ${Math.ceil(timer.left / 1000)} seconds remaining.`);
+      };
+    }
+    $('reset-rest').onclick = () => {
+      timer = { phase: 'paused', left: timer.duration, duration: timer.duration };
+      renderTimer();
+      say('Rest reset and paused.');
+    };
+    $('skip').onclick = () => {
+      timer = { phase: 'skipped', left: 0, duration: restLength };
+      renderTimer();
+      restDialog.close();
+      say('Rest skipped.');
+    };
+    $('rest-trigger').onclick = () => {
+      $('rest-status').textContent = '';
+      restDialog.showModal();
+      renderTimer();
+    };
+
+    function moveGroup(source, target, after, focus) {
+      target[after ? 'after' : 'before'](source);
+      focus.focus({ preventScroll: true });
+      const position = [...$('groups').children].indexOf(source) + 1;
+      $('reorder-status').textContent = `${source.dataset.name} moved to position ${position} of ${$('groups').children.length}.`;
+      say($('reorder-status').textContent);
+      refreshProgress();
+      updateReorderButtons();
+    }
+    function updateReorderButtons() {
+      for (const group of $('groups').children) {
+        group.querySelector('.move-up').setAttribute('aria-disabled', String(!group.previousElementSibling));
+        group.querySelector('.move-down').setAttribute('aria-disabled', String(!group.nextElementSibling));
+      }
+    }
+    $('reorder').onclick = () => {
+      if (saved) return;
+      const enabled = $('reorder').getAttribute('aria-pressed') === 'false';
+      $('reorder').setAttribute('aria-pressed', String(enabled));
+      $('reorder').textContent = enabled ? 'Done reordering' : 'Reorder exercises';
+      for (const tools of document.querySelectorAll('.reorder-tools')) tools.hidden = !enabled;
+      $('reorder-status').hidden = !enabled;
+      $('reorder-status').textContent = 'Drag an exercise by its handle or use the up/down buttons.';
+      updateReorderButtons();
+    };
+    function startDrag(event, group) {
+      if (event.button !== 0 || drag || saved) return;
+      const ghost = document.createElement('div');
+      ghost.className = 'ghost';
+      ghost.textContent = group.dataset.name;
+      ghost.setAttribute('aria-hidden', 'true');
+      document.body.append(ghost);
+      group.classList.add('source');
+      drag = { group, ghost, pointer: event.pointerId };
+      event.currentTarget.setPointerCapture(event.pointerId);
+      dragMove(event);
+    }
+    function dragMove(event) {
+      if (!drag || drag.pointer !== event.pointerId) return;
+      drag.ghost.style.left = `${Math.min(window.innerWidth - drag.ghost.offsetWidth - 16, event.clientX)}px`;
+      drag.ghost.style.top = `${event.clientY}px`;
+      drag.target?.classList.remove('target-before', 'target-after');
+      drag.target = document.elementFromPoint(event.clientX, event.clientY)?.closest('.group');
+      if (drag.target === drag.group) drag.target = null;
+      if (drag.target) {
+        const { top, height } = drag.target.getBoundingClientRect();
+        drag.after = event.clientY >= top + height / 2;
+        drag.target.classList.add(drag.after ? 'target-after' : 'target-before');
+      }
+    }
+    function endDrag(event, drop) {
+      if (!drag || drag.pointer !== event.pointerId) return;
+      const { group, ghost, target, after } = drag;
+      drag = null;
+      ghost.remove();
+      group.classList.remove('source');
+      target?.classList.remove('target-before', 'target-after');
+      if (drop && target) moveGroup(group, target, after, group.querySelector('.drag'));
+    }
+
+    function hideToast() {
+      clearTimeout(toastTimeout);
+      if ($('toast').contains(document.activeElement)) $('reset').focus({ preventScroll: true });
+      $('toast').hidden = true;
+      toastHover = toastFocus = false;
+    }
+    function scheduleToast() {
+      toastUntil = performance.now() + toastRemaining;
+      toastTimeout = setTimeout(hideToast, toastRemaining);
+    }
+    function suspendToast(which, active) {
+      if ($('toast').hidden) return;
+      if (active && !toastHover && !toastFocus) {
+        clearTimeout(toastTimeout);
+        toastRemaining = Math.max(100, toastUntil - performance.now());
+      }
+      if (which === 'hover') toastHover = active;
+      else toastFocus = active;
+      if (!active && !toastHover && !toastFocus) scheduleToast();
+    }
+    $('toast').onpointerenter = () => suspendToast('hover', true);
+    $('toast').onpointerleave = () => suspendToast('hover', false);
+    $('toast').onfocusin = () => suspendToast('focus', true);
+    $('toast').onfocusout = () => suspendToast('focus', false);
+    $('dismiss-toast').onclick = hideToast;
+    $('finish-trigger').onclick = () => {
+      if (saved || finishPending) return;
+      $('finish-error').textContent = '';
+      $('finish-error').dataset.problem = false;
+      const count = refreshProgress();
+      $('review').textContent = `24:06 elapsed · ${count} of ${logTotal} sets logged. You can finish with unlogged sets.`;
+      finishDialog.showModal();
+    };
+    $('keep-logging').onclick = () => finishDialog.close();
+    $('save-workout').onclick = () => {
+      if (saved || finishPending) return;
+      const fail = failsOnce();
+      const generation = epoch;
+      finishPending = true;
+      $('finish-error').dataset.problem = false;
+      $('finish-error').textContent = 'Saving workout…';
+      $('save-workout').setAttribute('aria-disabled', 'true');
+      setTimeout(() => {
+        if (generation !== epoch) return;
+        finishPending = false;
+        $('save-workout').removeAttribute('aria-disabled');
+        if (fail) {
+          $('finish-error').dataset.problem = true;
+          $('finish-error').textContent = 'Could not save the workout. Try again.';
+          return;
+        }
+        saved = true;
+        finishDialog.close();
+        $('finish-trigger').setAttribute('aria-disabled', 'true');
+        $('workout-result').hidden = false;
+        for (const row of document.querySelectorAll('.set')) {
+          if (row.dataset.state === 'pending') row.dataset.state = 'ready';
+          renderRow(row);
+        }
+        refreshProgress();
+        $('toast').hidden = false;
+        flash($('toast'), 'new');
+        toastRemaining = 5000;
+        scheduleToast();
+        say('Workout saved.');
+      }, 650);
+    };
+    for (const dialog of [restDialog, finishDialog]) {
+      dialog.querySelector('.close').onclick = () => dialog.close();
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+    }
+    function resetSpecimen() {
+      epoch++;
+      saved = false;
+      finishPending = false;
+      $('status').textContent = '';
+      $('outcome').value = 'ok';
+      $('workout-result').hidden = true;
+      $('save-workout').removeAttribute('aria-disabled');
+      $('finish-trigger').removeAttribute('aria-disabled');
+      $('reorder').setAttribute('aria-pressed', 'false');
+      $('reorder').textContent = 'Reorder exercises';
+      $('reorder-status').hidden = true;
+      hideToast();
+      $('groups').replaceChildren(createGroup('bench', 'Bench press', 135, 8), createGroup('row', 'Dumbbell row', 50, 10));
+      timer = { phase: 'idle', left: 0, duration: restLength };
+      renderTimer();
+      refreshProgress();
+    }
+    $('reset').onclick = resetSpecimen;
+    applyPreferences();
+    resetSpecimen();
+  </script>
+</body>
+</html>
