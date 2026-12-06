@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tempo · Profile study</title>
+  <link rel="stylesheet" href="studio.css">
+  <script src="studio.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <strong>OpenFit<span class="wordmark-dot">.</span></strong>
+    <nav aria-label="Sample app navigation"><span aria-current="page">Dashboard</span><span>Routines</span><span>Exercises</span><span>Logs</span></nav>
+    <button type="button" id="open-profile" aria-label="Open Profile" class="avatar">JD</button>
+  </header>
+  <main class="dashboard">
+    <p class="eyebrow">MONDAY, MAY 18</p>
+    <h1>Good afternoon, Jordan.</h1>
+    <article class="dashboard-card"><h2>Ready to train?</h2><p>Pick up where you left off or start a workout.</p></article>
+    <article class="dashboard-card"><h2>Recent workouts</h2><p>Upper body · 42 min</p><p>Lower body · 36 min</p></article>
+  </main>
+  <dialog id="profile" aria-labelledby="dialog-title">
+    <div class="frame" id="frame"></div>
+    <aside class="switcher" aria-label="Prototype controls">
+      <button type="button" id="previous" aria-label="Previous layout">←</button>
+      <span id="variant-label" aria-live="polite"></span>
+      <button type="button" id="next" aria-label="Next layout">→</button>
+      <button type="button" id="preview-theme" aria-label="Toggle preview theme" aria-pressed="false">Dark</button>
+    </aside>
+  </dialog>
+</body>
+</html>
