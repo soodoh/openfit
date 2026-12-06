@@ -17,13 +17,13 @@ const mockUseUserProfile = vi.fn();
 
 const SelectValueContext = createContext<(value: string) => void>(() => {});
 
-vi.mock("@/components/exercises/exercise-card", () => ({
+vi.mock("@/components/exercises/ExerciseCard", () => ({
 	ExerciseCard: ({ exercise }: { exercise: { id: string; name: string } }) => (
 		<div data-testid="exercise-card">{exercise.name}</div>
 	),
 }));
 
-vi.mock("@/components/exercises/custom-exercise-modal", () => ({
+vi.mock("@/components/exercises/CustomExerciseModal", () => ({
 	CustomExerciseModal: ({
 		open,
 		onClose,
@@ -41,7 +41,7 @@ vi.mock("@/components/exercises/custom-exercise-modal", () => ({
 		) : null,
 }));
 
-vi.mock("@/components/ui/button", () => ({
+vi.mock("@/components/ui/Button", () => ({
 	Button: ({
 		children,
 		onClick,
@@ -57,7 +57,7 @@ vi.mock("@/components/ui/button", () => ({
 	),
 }));
 
-vi.mock("@/components/ui/input", () => ({
+vi.mock("@/components/ui/Input", () => ({
 	Input: ({
 		value,
 		onChange,
@@ -76,7 +76,7 @@ vi.mock("@/components/ui/input", () => ({
 	),
 }));
 
-vi.mock("@/components/ui/select", () => ({
+vi.mock("@/components/ui/Select", () => ({
 	Select: ({
 		children,
 		onValueChange,
@@ -109,7 +109,7 @@ vi.mock("@/components/ui/select", () => ({
 	),
 }));
 
-vi.mock("@/components/providers/auth-provider", () => ({
+vi.mock("@/components/providers/AuthProvider", () => ({
 	useAuth: () => mockUseAuth(),
 }));
 

@@ -1,0 +1,79 @@
+import { useState } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
+import { WeekdaySelector } from "./WeekdaySelector";
+
+function WeekdaySelectorHarness({
+	initialWeekdays,
+}: {
+	initialWeekdays: number[];
+}) {
+	const [selectedWeekdays, setSelectedWeekdays] = useState(initialWeekdays);
+
+	return (
+		<WeekdaySelector
+			selectedWeekdays={selectedWeekdays}
+			onChange={setSelectedWeekdays}
+		/>
+	);
+}
+
+describe("WeekdaySelector", () => {
+	it("toggles weekdays in sorted order", async () => {
+		const onChange = vi.fn();
+
+		const screen = await render(
+			<WeekdaySelector selectedWeekdays={[3, 1]} onChange={onChange} />,
+		);
+
+		await expect
+			.element(screen.getByRole("button", { name: "Monday" }))
+			.toHaveAttribute("aria-pressed", "true");
+		await expect
+			.element(screen.getByRole("button", { name: "Wednesday" }))
+			.toHaveAttribute("aria-pressed", "true");
+
+		await userEvent.click(screen.getByRole("button", { name: "Friday" }));
+
+		expect(onChange).toHaveBeenCalledWith([1, 3, 5]);
+		await expect
+			.element(screen.getByText(/Wednesday, Monday/))
+			.toBeInTheDocument();
+	});
+
+	it("does not change weekdays when disabled", async () => {
+		const onChange = vi.fn();
+
+		const screen = await render(
+			<WeekdaySelector selectedWeekdays={[0]} onChange={onChange} disabled />,
+		);
+
+		await expect
+			.element(screen.getByRole("button", { name: "Sunday" }))
+			.toBeDisabled();
+		// Force-click the disabled button to verify onChange is still not called
+		await screen.getByRole("button", { name: "Sunday" }).click({ force: true });
+
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it("removes a selected weekday and hides the summary when none remain", async () => {
+		const screen = await render(
+			<WeekdaySelectorHarness initialWeekdays={[1]} />,
+		);
+
+		await expect.element(screen.getByText(/Selected:/)).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Monday" }));
+
+		await expect.element(screen.getByText(/Selected:/)).not.toBeInTheDocument();
+	});
+
+	it("does not render a summary before any weekday is selected", async () => {
+		const screen = await render(
+			<WeekdaySelector selectedWeekdays={[]} onChange={vi.fn()} />,
+		);
+
+		await expect.element(screen.getByText(/Selected:/)).not.toBeInTheDocument();
+	});
+});
