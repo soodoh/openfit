@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tempo · Chart study</title>
+  <link rel="stylesheet" href="./studio.css">
+  <script type="module" src="./studio.mjs"></script>
+</head>
+<body>
+  <!-- Throwaway dashboard and exercise-history excerpts, with three variants via ?variant=. -->
+  <main>
+    <header class="study-head">
+      <p class="eyebrow"><b>OpenFit</b><span aria-hidden="true">/</span> Design study · 03</p>
+      <h1>Reading your progress</h1>
+      <p>Compare three ways to read the same workout data.</p>
+      <div class="controls">
+        <label>Sample
+          <select id="sample">
+            <option value="many">Many observations</option>
+            <option value="one">One observation</option>
+            <option value="none">No history</option>
+            <option value="unweighted">Unweighted history</option>
+            <option value="outlier">Dense + outlier</option>
+          </select>
+        </label>
+        <label>Theme
+          <select id="theme">
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+      </div>
+    </header>
+    <div id="specimens"></div>
+    <details class="audit">
+      <summary>Contrast audit</summary>
+      <div class="audit-body" id="audit"></div>
+    </details>
+  </main>
+  <nav class="switcher" aria-label="Prototype variants">
+    <button type="button" id="previous" aria-label="Previous variant">←</button>
+    <span id="variant" aria-live="polite"></span>
+    <button type="button" id="next" aria-label="Next variant">→</button>
+  </nav>
+</body>
+</html>
