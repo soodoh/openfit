@@ -95,7 +95,7 @@ function ProgressionChart({
 					<TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
 					Est. 1RM Progression
 				</span>
-				<span className="text-muted-foreground lining-nums tabular-nums">
+				<span className="text-muted-foreground tempo-numeric">
 					{minValue.toLocaleString()}
 					{unitSuffix} – {maxValue.toLocaleString()}
 					{unitSuffix}
@@ -218,7 +218,7 @@ export function ExerciseHistoryTab({
 						<Trophy className="h-3 w-3 shrink-0" />
 						<span className="truncate">Max Weight</span>
 					</div>
-					<p className="text-sm font-semibold lining-nums tabular-nums truncate">
+					<p className="text-sm font-semibold tempo-numeric truncate">
 						{formatPersonalBestValue(personalBests.maxWeight)}
 					</p>
 					{personalBests.maxWeight && (
@@ -233,7 +233,7 @@ export function ExerciseHistoryTab({
 						<Award className="h-3 w-3 shrink-0" />
 						<span className="truncate">Est. 1RM</span>
 					</div>
-					<p className="text-sm font-semibold lining-nums tabular-nums truncate">
+					<p className="text-sm font-semibold tempo-numeric truncate">
 						{formatPersonalBestValue(personalBests.bestE1rm)}
 					</p>
 					{personalBests.bestE1rm && (
@@ -248,7 +248,7 @@ export function ExerciseHistoryTab({
 						<Layers className="h-3 w-3 shrink-0" />
 						<span className="truncate">Best Set Volume</span>
 					</div>
-					<p className="text-sm font-semibold lining-nums tabular-nums truncate">
+					<p className="text-sm font-semibold tempo-numeric truncate">
 						{formatPersonalBestValue(personalBests.bestSetVolume)}
 					</p>
 					{personalBests.bestSetVolume && (
@@ -300,7 +300,7 @@ export function ExerciseHistoryTab({
 										return (
 											<li
 												key={set.id}
-												className="flex items-center gap-2 text-xs text-muted-foreground lining-nums tabular-nums"
+												className="flex items-center gap-2 text-xs text-muted-foreground tempo-numeric"
 											>
 												<span className="w-5 h-5 rounded bg-muted flex items-center justify-center text-[10px] font-medium text-foreground shrink-0">
 													{badgeLabel}

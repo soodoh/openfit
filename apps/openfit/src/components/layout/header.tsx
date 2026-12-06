@@ -10,13 +10,13 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Spotter } from "@/components/ui/Spotter";
 import {
 	Sheet,
 	SheetClose,
 	SheetContent,
 	SheetTrigger,
 } from "@/components/ui/sheet";
-import { Spotter } from "@/components/ui/spotter";
 import {
 	useCurrentSession,
 	useUpdateUserProfile,
@@ -106,16 +106,18 @@ export const Header = (): ReactNode => {
 							<Link
 								to="/workout"
 								aria-label="Active Workout"
-								className="inline-flex items-center gap-2 rounded-full bg-active-bg px-3 py-1.5 text-tempo-caption text-active-fg hover:underline"
+								className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-full bg-active-bg px-3 py-1.5 text-tempo-caption text-active-fg hover:underline"
 								activeProps={{
-									className:
-										"inline-flex items-center gap-2 underline underline-offset-4",
+									className: "underline underline-offset-4",
 								}}
 							>
 								<span
-									className="size-2 shrink-0 rounded-full bg-current"
+									className="relative flex size-2 shrink-0"
 									aria-hidden="true"
-								/>
+								>
+									<span className="absolute inset-0 animate-ping rounded-full bg-current opacity-75" />
+									<span className="relative size-full rounded-full bg-current" />
+								</span>
 								<span className="hidden sm:inline">Active Workout</span>
 								<span className="sm:hidden">Workout</span>
 							</Link>

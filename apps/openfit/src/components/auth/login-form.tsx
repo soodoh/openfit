@@ -4,8 +4,8 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Spotter } from "@/components/ui/Spotter";
 import { Separator } from "@/components/ui/separator";
-import { Spotter } from "@/components/ui/spotter";
 import { useLoginFlow } from "./use-login-flow";
 
 // Provider icons (simple SVG paths for common providers)

@@ -24,6 +24,7 @@
 	--color-progress-fg: var(--progress-fg);
 	--color-warning-bg: var(--warning-bg);
 	--color-warning-fg: var(--warning-fg);
+	/* The -bg/-fg pair labels a tinted state; -foreground labels a solid action. */
 	--color-destructive-bg: var(--destructive-bg);
 	--color-destructive-fg: var(--destructive-fg);
 	--color-destructive: var(--destructive);
@@ -188,6 +189,10 @@
 			transform: translateY(100%);
 		}
 	}
+}
+
+@utility tempo-numeric {
+	font-variant-numeric: lining-nums tabular-nums;
 }
 
 @layer base {

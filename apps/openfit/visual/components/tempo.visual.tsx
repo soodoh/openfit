@@ -3,7 +3,7 @@ import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Spotter } from "@/components/ui/spotter";
+import { Spotter } from "@/components/ui/Spotter";
 import "@/styles/globals.css";
 
 function TempoSpecimen() {
@@ -24,12 +24,10 @@ function TempoSpecimen() {
 						<p className="text-tempo-caption text-quiet-foreground">
 							Remaining rest
 						</p>
-						<p className="text-tempo-metric lining-nums tabular-nums">
+						<p className="text-tempo-metric tempo-numeric">
 							<span>01:11</span>
 						</p>
-						<p className="text-tempo-body lining-nums tabular-nums">
-							62.5 kg · 8 reps
-						</p>
+						<p className="text-tempo-body tempo-numeric">62.5 kg · 8 reps</p>
 					</div>
 					<p className="text-tempo-small text-muted-foreground">
 						Next: working set
@@ -40,7 +38,7 @@ function TempoSpecimen() {
 						</label>
 						<Input
 							id="tempo-weight"
-							className="mt-1 text-right lining-nums tabular-nums"
+							className="mt-1 text-right tempo-numeric"
 							defaultValue="62.5"
 						/>
 					</div>

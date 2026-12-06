@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
+test.use({ storageState: { cookies: [], origins: [] } });
+
 async function expectChrome(page: Page, mode: "light" | "dark") {
 	await expect(page.locator("html")).toHaveCSS("color-scheme", mode);
 	await expect(page.getByRole("banner")).toHaveCSS(
@@ -57,12 +59,13 @@ test("registration uses local Spotter and Plus Jakarta Sans with fixed install a
 	});
 	await page.emulateMedia({ colorScheme: "dark" });
 	await page.goto("/register");
-	await expect(page.getByRole("button", { name: "Register" })).toBeEnabled();
+	const backToSignIn = page.getByRole("link", { name: "Back to sign in" });
+	await expect(backToSignIn).toBeVisible();
 	await expect(page.getByText("OpenFit", { exact: true })).toHaveCount(2);
 	await page.evaluate(() => document.fonts.ready.then(() => undefined));
-	await expect(page.getByRole("button", { name: "Register" })).toHaveCSS(
+	await expect(backToSignIn).toHaveCSS(
 		"font-family",
-		'"Plus Jakarta Sans Variable", system-ui, sans-serif',
+		/^"?Plus Jakarta Sans Variable"?, system-ui, sans-serif$/,
 	);
 	expect(missingAssets).toEqual([]);
 	expect(requests.filter((url) => !url.startsWith(`${baseURL}/`))).toEqual([]);
