@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Dumbbell, Loader2, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { CreateRoutine } from "@/components/routines/create-routine";
-import { RoutineCard } from "@/components/routines/routine-card";
-import { ResumeSessionButton } from "@/components/sessions/resume-session-button";
-import { Input } from "@/components/ui/input";
+import { CreateRoutine } from "@/components/routines/CreateRoutine";
+import { RoutineCard } from "@/components/routines/RoutineCard";
+import { ResumeSessionButton } from "@/components/sessions/ResumeSessionButton";
+import { Input } from "@/components/ui/Input";
 import { useCurrentSession, useInView, useRoutines } from "@/hooks";
 
 function RoutinesSkeleton() {

@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/Button";
 import "@/styles/globals.css";
 
 test("destructive button shows keyboard focus in dark mode", async () => {

@@ -18,13 +18,13 @@ vi.mock("@tanstack/react-router", async () => {
 	};
 });
 
-vi.mock("@/components/sessions/current-session-page", () => ({
+vi.mock("@/components/sessions/CurrentSessionPage", () => ({
 	CurrentSessionPage: ({ session }: { session: { id: string } }) => (
 		<div data-testid="current-session-page">{session.id}</div>
 	),
 }));
 
-vi.mock("@/components/sessions/edit-session-modal", () => ({
+vi.mock("@/components/sessions/EditSessionModal", () => ({
 	EditSessionModal: ({
 		open,
 		onClose,
@@ -42,7 +42,7 @@ vi.mock("@/components/sessions/edit-session-modal", () => ({
 		) : null,
 }));
 
-vi.mock("@/components/ui/button", () => ({
+vi.mock("@/components/ui/Button", () => ({
 	Button: ({
 		children,
 		onClick,

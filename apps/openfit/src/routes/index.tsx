@@ -13,14 +13,14 @@ import {
 	Trophy,
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import { ProgressAnalytics } from "@/components/dashboard/progress-analytics";
-import { useAuth } from "@/components/providers/auth-provider";
-import { CreateSessionButton } from "@/components/sessions/create-session";
-import { ResumeSessionButton } from "@/components/sessions/resume-session-button";
-import { SessionDetailModal } from "@/components/sessions/session-detail-modal";
-import { SessionSummaryCard } from "@/components/sessions/session-summary-card";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { ProgressAnalytics } from "@/components/dashboard/ProgressAnalytics";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { CreateSessionButton } from "@/components/sessions/CreateSession";
+import { ResumeSessionButton } from "@/components/sessions/ResumeSessionButton";
+import { SessionDetailModal } from "@/components/sessions/SessionDetailModal";
+import { SessionSummaryCard } from "@/components/sessions/SessionSummaryCard";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import {
 	useCreateSession,
 	useCurrentSession,

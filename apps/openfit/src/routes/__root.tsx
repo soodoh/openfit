@@ -8,10 +8,10 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef } from "react";
-import { AppWrapper } from "@/components/layout/app-wrapper";
-import { AuthProvider } from "@/components/providers/auth-provider";
-import { QueryProvider } from "@/components/providers/query-provider";
-import { ThemeProvider } from "@/components/providers/theme-provider";
+import { AppWrapper } from "@/components/layout/AppWrapper";
+import { AuthProvider } from "@/components/providers/AuthProvider";
+import { QueryProvider } from "@/components/providers/QueryProvider";
+import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import "@/styles/globals.css";
 
 function RootDocument({

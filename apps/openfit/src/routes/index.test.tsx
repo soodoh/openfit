@@ -39,21 +39,21 @@ vi.mock("@tanstack/react-router", async () => {
 	};
 });
 
-vi.mock("@/components/providers/auth-provider", () => ({
+vi.mock("@/components/providers/AuthProvider", () => ({
 	useAuth: () => mockUseAuth(),
 }));
 
-vi.mock("@/components/sessions/create-session", () => ({
+vi.mock("@/components/sessions/CreateSession", () => ({
 	CreateSessionButton: () => <button type="button">Create session</button>,
 }));
 
-vi.mock("@/components/sessions/resume-session-button", () => ({
+vi.mock("@/components/sessions/ResumeSessionButton", () => ({
 	ResumeSessionButton: ({ session }: { session: { id: string } }) => (
 		<div data-testid="resume-session-button">{session.id}</div>
 	),
 }));
 
-vi.mock("@/components/dashboard/progress-analytics", () => ({
+vi.mock("@/components/dashboard/ProgressAnalytics", () => ({
 	ProgressAnalytics: ({
 		analytics,
 		isLoading,
@@ -67,7 +67,7 @@ vi.mock("@/components/dashboard/progress-analytics", () => ({
 	),
 }));
 
-vi.mock("@/components/sessions/session-detail-modal", () => ({
+vi.mock("@/components/sessions/SessionDetailModal", () => ({
 	SessionDetailModal: ({
 		sessionId,
 		open,
@@ -85,7 +85,7 @@ vi.mock("@/components/sessions/session-detail-modal", () => ({
 		) : null,
 }));
 
-vi.mock("@/components/sessions/session-summary-card", () => ({
+vi.mock("@/components/sessions/SessionSummaryCard", () => ({
 	SessionSummaryCard: ({
 		session,
 		onClick,

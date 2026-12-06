@@ -7,23 +7,23 @@ const mockUseCurrentSession = vi.fn();
 const mockUseInView = vi.fn();
 const mockUseRoutines = vi.fn();
 
-vi.mock("@/components/routines/create-routine", () => ({
+vi.mock("@/components/routines/CreateRoutine", () => ({
 	CreateRoutine: () => <button type="button">Create routine</button>,
 }));
 
-vi.mock("@/components/routines/routine-card", () => ({
+vi.mock("@/components/routines/RoutineCard", () => ({
 	RoutineCard: ({ routine }: { routine: { id: string; name: string } }) => (
 		<div data-testid="routine-card">{routine.name}</div>
 	),
 }));
 
-vi.mock("@/components/sessions/resume-session-button", () => ({
+vi.mock("@/components/sessions/ResumeSessionButton", () => ({
 	ResumeSessionButton: ({ session }: { session: { id: string } }) => (
 		<div data-testid="resume-session-button">{session.id}</div>
 	),
 }));
 
-vi.mock("@/components/ui/input", () => ({
+vi.mock("@/components/ui/Input", () => ({
 	Input: ({
 		value,
 		onChange,

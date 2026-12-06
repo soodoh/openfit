@@ -2,20 +2,20 @@ import { createFileRoute } from "@tanstack/react-router";
 import dayjs from "dayjs";
 import { CalendarDays, List, Loader2, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import { CreateSessionButton } from "@/components/sessions/create-session";
-import { MonthlyCalendar } from "@/components/sessions/monthly-calendar";
-import { ResumeSessionButton } from "@/components/sessions/resume-session-button";
-import { SessionDetailModal } from "@/components/sessions/session-detail-modal";
-import { SessionSummaryCard } from "@/components/sessions/session-summary-card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { CreateSessionButton } from "@/components/sessions/CreateSession";
+import { MonthlyCalendar } from "@/components/sessions/MonthlyCalendar";
+import { ResumeSessionButton } from "@/components/sessions/ResumeSessionButton";
+import { SessionDetailModal } from "@/components/sessions/SessionDetailModal";
+import { SessionSummaryCard } from "@/components/sessions/SessionSummaryCard";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
+} from "@/components/ui/Select";
 import {
 	useCurrentSession,
 	useSessions,

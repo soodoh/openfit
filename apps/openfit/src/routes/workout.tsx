@@ -1,9 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Dumbbell, Play } from "lucide-react";
 import { useState } from "react";
-import { CurrentSessionPage } from "@/components/sessions/current-session-page";
-import { EditSessionModal } from "@/components/sessions/edit-session-modal";
-import { Button } from "@/components/ui/button";
+import { CurrentSessionPage } from "@/components/sessions/CurrentSessionPage";
+import { EditSessionModal } from "@/components/sessions/EditSessionModal";
+import { Button } from "@/components/ui/Button";
 import { useCurrentSession, useUnits } from "@/hooks";
 
 function WorkoutPage() {

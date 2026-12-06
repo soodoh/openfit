@@ -13,7 +13,7 @@ vi.mock("@tanstack/react-router", async () => {
 	};
 });
 
-vi.mock("@/components/auth/login-form", () => ({
+vi.mock("@/components/auth/LoginForm", () => ({
 	LoginForm: ({ register }: { register?: boolean }) => (
 		<div data-testid="login-form">{register ? "register" : "signin"}</div>
 	),

@@ -9,11 +9,11 @@ const mockUseSessions = vi.fn();
 const mockUseSessionsByDateRange = vi.fn();
 const mockUseUnits = vi.fn();
 
-vi.mock("@/components/sessions/create-session", () => ({
+vi.mock("@/components/sessions/CreateSession", () => ({
 	CreateSessionButton: () => <button type="button">Create session</button>,
 }));
 
-vi.mock("@/components/sessions/monthly-calendar", () => ({
+vi.mock("@/components/sessions/MonthlyCalendar", () => ({
 	MonthlyCalendar: ({
 		currentMonth,
 		sessions,
@@ -30,13 +30,13 @@ vi.mock("@/components/sessions/monthly-calendar", () => ({
 	),
 }));
 
-vi.mock("@/components/sessions/resume-session-button", () => ({
+vi.mock("@/components/sessions/ResumeSessionButton", () => ({
 	ResumeSessionButton: ({ session }: { session: { id: string } }) => (
 		<div data-testid="resume-session-button">{session.id}</div>
 	),
 }));
 
-vi.mock("@/components/sessions/session-summary-card", () => ({
+vi.mock("@/components/sessions/SessionSummaryCard", () => ({
 	SessionSummaryCard: ({
 		session,
 		isActive,
@@ -57,7 +57,7 @@ vi.mock("@/components/sessions/session-summary-card", () => ({
 	),
 }));
 
-vi.mock("@/components/sessions/session-detail-modal", () => ({
+vi.mock("@/components/sessions/SessionDetailModal", () => ({
 	SessionDetailModal: ({
 		sessionId,
 		open,

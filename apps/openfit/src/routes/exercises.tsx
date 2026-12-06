@@ -8,18 +8,18 @@ import {
 	useMemo,
 	useState,
 } from "react";
-import { CustomExerciseModal } from "@/components/exercises/custom-exercise-modal";
-import { ExerciseCard } from "@/components/exercises/exercise-card";
-import { useAuth } from "@/components/providers/auth-provider";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { CustomExerciseModal } from "@/components/exercises/CustomExerciseModal";
+import { ExerciseCard } from "@/components/exercises/ExerciseCard";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
+} from "@/components/ui/Select";
 import {
 	useCategories,
 	useEquipment,

@@ -38,7 +38,7 @@ Use Bun for package management and scripts:
 
 - TypeScript with strict settings; use 2-space indentation and semicolons.
 - Prefer alias imports (`@/...`, `@/db/...`); relative imports outside same folder fail lint.
-- Components: `PascalCase.tsx`; hooks: `use-*.ts` or `use-*.tsx`; route files follow TanStack conventions (for example `gyms.$id.ts`).
+- Under `src/components/`, Biome enforces PascalCase stems for `.tsx` files, including `ComponentName.test.tsx`. Use `use-*.ts` for hooks (`use-*.tsx` outside `src/components/`). Route filenames follow TanStack conventions (for example `gyms.$id.ts`).
 - Run `bun run lint` before opening a PR.
 
 ## Testing Guidelines
