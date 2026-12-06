@@ -16,7 +16,7 @@ export const CreateRoutine = ({
 				<Button
 					onClick={() => setEditModal(true)}
 					size="lg"
-					className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200 bg-primary hover:bg-primary/90"
+					className="gap-2 shadow-lg hover:shadow-xl transition-all duration-200"
 				>
 					<Sparkles className="h-5 w-5" />
 					Create Your First Routine

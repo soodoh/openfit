@@ -4,19 +4,26 @@
 	"description": "Open source fitness tracker",
 	"start_url": "/",
 	"display": "standalone",
-	"theme_color": "#22223b",
-	"background_color": "#f2e9e4",
+	"theme_color": "#ffffff",
+	"background_color": "#f4f1fa",
 	"icons": [
 		{
-			"src": "/logo.svg",
-			"sizes": "any",
-			"type": "image/svg+xml",
-			"purpose": "any maskable"
+			"src": "/icon-192.png",
+			"sizes": "192x192",
+			"type": "image/png",
+			"purpose": "any"
 		},
 		{
-			"src": "/favicon.svg",
-			"sizes": "any",
-			"type": "image/svg+xml"
+			"src": "/icon-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "/icon-maskable-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "maskable"
 		}
 	]
 }

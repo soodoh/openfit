@@ -50,10 +50,6 @@ describe("root route", () => {
 					content: "Open source fitness app",
 				}),
 				expect.objectContaining({
-					name: "theme-color",
-					content: "#22223b",
-				}),
-				expect.objectContaining({
 					name: "apple-mobile-web-app-capable",
 					content: "yes",
 				}),
@@ -61,7 +57,6 @@ describe("root route", () => {
 		);
 		expect(head?.links).toEqual(
 			expect.arrayContaining([
-				expect.objectContaining({ rel: "stylesheet" }),
 				expect.objectContaining({ rel: "icon", href: "/favicon.svg" }),
 				expect.objectContaining({
 					rel: "manifest",
@@ -69,7 +64,13 @@ describe("root route", () => {
 				}),
 				expect.objectContaining({
 					rel: "apple-touch-icon",
-					href: "/logo.svg",
+					href: "/apple-touch-icon.png",
+				}),
+				expect.objectContaining({
+					rel: "preload",
+					as: "font",
+					href: expect.stringMatching(/plus-jakarta-sans-latin.*\.woff2/),
+					crossOrigin: "anonymous",
 				}),
 			]),
 		);

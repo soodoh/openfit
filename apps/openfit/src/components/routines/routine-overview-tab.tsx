@@ -202,7 +202,7 @@ export const RoutineOverviewTab = ({
 						<h3 className="font-medium text-muted-foreground mb-1">
 							No workout days yet
 						</h3>
-						<p className="text-sm text-muted-foreground/70 text-center mb-4">
+						<p className="text-sm text-quiet-foreground text-center mb-4">
 							Add your first workout day to get started
 						</p>
 						<Button onClick={() => setIsAddingDay(true)} className="gap-2">

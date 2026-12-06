@@ -1,27 +1,47 @@
 /// <reference types="vite/client" />
 
+import jakartaLatin from "@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url";
 import {
 	createRootRoute,
 	HeadContent,
 	Outlet,
 	Scripts,
 } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { AppWrapper } from "@/components/layout/app-wrapper";
 import { AuthProvider } from "@/components/providers/auth-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
-import appCss from "@/styles/globals.css?url";
+import "@/styles/globals.css";
 
 function RootDocument({
 	children,
 }: Readonly<{
 	children: ReactNode;
 }>) {
+	const chrome = useRef<HTMLMetaElement>(null);
+	useEffect(() => {
+		const meta = chrome.current;
+		if (!meta) return;
+
+		// Start after hydration so React can claim the original Light fallback.
+		// next-themes owns resolution; browser chrome just follows the shell.
+		const root = document.documentElement;
+		const sync = () => {
+			const surface = getComputedStyle(root).getPropertyValue("--card").trim();
+			if (surface) meta.content = surface;
+		};
+		const observer = new MutationObserver(sync);
+		observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+		sync();
+		return () => observer.disconnect();
+	}, []);
+
 	return (
 		<html lang="en" suppressHydrationWarning>
 			<head>
 				<HeadContent />
+				<meta ref={chrome} name="theme-color" content="#ffffff" />
 			</head>
 			<body className="font-sans">
 				{children}
@@ -57,14 +77,19 @@ export const Route = createRootRoute({
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
 			{ title: "OpenFit" },
 			{ name: "description", content: "Open source fitness app" },
-			{ name: "theme-color", content: "#22223b" },
 			{ name: "apple-mobile-web-app-capable", content: "yes" },
 		],
 		links: [
-			{ rel: "stylesheet", href: appCss },
+			{
+				rel: "preload",
+				as: "font",
+				href: jakartaLatin,
+				type: "font/woff2",
+				crossOrigin: "anonymous",
+			},
 			{ rel: "icon", href: "/favicon.svg" },
 			{ rel: "manifest", href: "/manifest.webmanifest" },
-			{ rel: "apple-touch-icon", href: "/logo.svg" },
+			{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
 		],
 	}),
 	component: RootComponent,

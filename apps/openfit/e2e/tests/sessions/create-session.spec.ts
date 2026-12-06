@@ -82,6 +82,99 @@ e2eTest.describe("Create Session", () => {
 		await createAndVerifySession(page, dialog, name, null);
 	});
 	e2eTest(
+		"keeps the active workout reachable and set labels readable",
+		async ({ page }) => {
+			const exerciseResponse = await page.request.get("/api/exercises?limit=1");
+			await e2eExpect(exerciseResponse).toBeOK();
+			const { page: exercises } = await exerciseResponse.json();
+			e2eExpect(exercises).toHaveLength(1);
+			const name = `Tempo Workout ${randomUUID()}`;
+			const sessionResponse = await page.request.post("/api/sessions", {
+				data: { name },
+			});
+			await e2eExpect(sessionResponse).toBeOK();
+			const session: SessionResult = await sessionResponse.json();
+
+			try {
+				await e2eExpect(
+					await page.request.post("/api/set-groups", {
+						data: {
+							sessionId: session.id,
+							exerciseId: exercises[0].id,
+							numSets: 1,
+						},
+					}),
+				).toBeOK();
+				await page.emulateMedia({ colorScheme: "light" });
+				const viewport = page.viewportSize();
+				await page.setViewportSize({ width: 320, height: 700 });
+				await page.goto("/");
+				const target = page.getByRole("link", { name: "Active Workout" });
+				await e2eExpect(target).toBeVisible();
+				const box = await target.boundingBox();
+				if (!box) throw new Error("Active Workout link has no layout box");
+				e2eExpect(box.height).toBeGreaterThanOrEqual(44);
+				e2eExpect(box.width).toBeGreaterThanOrEqual(44);
+				e2eExpect(box.x).toBeGreaterThanOrEqual(0);
+				e2eExpect(box.x + box.width).toBeLessThanOrEqual(320);
+				await target.click();
+				await e2eExpect(
+					page.getByRole("heading", { name, exact: true }),
+				).toBeVisible();
+				if (viewport) await page.setViewportSize(viewport);
+
+				// Paint the real local surface stack and text color, including any alpha.
+				const rpe = page.getByRole("button", { name: "Set RPE", exact: true });
+				await e2eExpect(rpe).toBeVisible();
+				const ratio = await rpe.evaluate((button) => {
+					const canvas = document.createElement("canvas");
+					const context = canvas.getContext("2d");
+					if (!context) throw new Error("Cannot measure rendered contrast");
+					const layers = [];
+					for (
+						let layer: Element | null = button;
+						layer;
+						layer = layer.parentElement
+					) {
+						layers.unshift(getComputedStyle(layer).backgroundColor);
+					}
+					const paint = (color: string) => {
+						context.fillStyle = color;
+						context.fillRect(0, 0, 1, 1);
+					};
+					const luminance = () => {
+						const [r, g, b] = Array.from(
+							context.getImageData(0, 0, 1, 1).data,
+							(value) => {
+								const srgb = value / 255;
+								return srgb <= 0.04045
+									? srgb / 12.92
+									: ((srgb + 0.055) / 1.055) ** 2.4;
+							},
+						);
+						return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+					};
+					layers.forEach(paint);
+					const background = luminance();
+					paint(getComputedStyle(button).color);
+					const foreground = luminance();
+					return (
+						(Math.max(background, foreground) + 0.05) /
+						(Math.min(background, foreground) + 0.05)
+					);
+				});
+				e2eExpect(ratio).toBeGreaterThanOrEqual(4.5);
+				await e2eExpect(
+					page.getByText("0 / 1 sets", { exact: true }),
+				).toHaveCSS("font-variant-numeric", "lining-nums tabular-nums");
+			} finally {
+				await e2eExpect(
+					await page.request.delete(`/api/sessions/${session.id}`),
+				).toBeOK();
+			}
+		},
+	);
+	e2eTest(
 		"should create session from routine template",
 		async ({ dashboardPage, page }) => {
 			const templateName = `E2E Template ${randomUUID()}`;

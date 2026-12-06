@@ -353,7 +353,7 @@ export const WorkoutList = ({
 						<h3 className="font-medium text-muted-foreground mb-1">
 							No exercises yet
 						</h3>
-						<p className="text-sm text-muted-foreground/70">
+						<p className="text-sm text-quiet-foreground">
 							Add your first exercise using the form above
 						</p>
 					</div>

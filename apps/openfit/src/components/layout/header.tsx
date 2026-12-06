@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { Image } from "@unpic/react";
 import { Check, Menu, Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import type { ReactNode } from "react";
@@ -11,6 +10,7 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Spotter } from "@/components/ui/Spotter";
 import {
 	Sheet,
 	SheetClose,
@@ -77,27 +77,24 @@ export const Header = (): ReactNode => {
 	};
 
 	return (
-		<header className="bg-primary text-primary-foreground">
+		<header className="border-b bg-card text-card-foreground">
 			<div className="mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-(--breakpoint-xl)">
-				<nav className="flex items-center py-4">
-					<Link to="/">
-						<Image
-							src="/logo.svg"
-							alt="OpenFit logo"
-							width={40}
-							height={40}
-							layout="fixed"
-						/>
+				<nav className="flex flex-wrap items-center gap-y-2 py-3">
+					<Link
+						to="/"
+						className="inline-flex min-h-11 items-center rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+					>
+						<Spotter />
 					</Link>
 					<div className="ml-8 hidden flex-1 gap-8 md:flex">
 						{navItems.map((item) => (
 							<Link
 								key={item.to}
 								to={item.to}
-								className="text-primary-foreground/85 underline-offset-4 transition-colors hover:text-primary-foreground hover:underline"
+								className="text-muted-foreground underline-offset-4 transition-colors hover:text-primary-hover hover:underline"
 								activeProps={{
 									className:
-										"text-primary-foreground underline underline-offset-4 font-semibold",
+										"text-primary underline underline-offset-4 font-semibold",
 								}}
 							>
 								{item.label}
@@ -109,18 +106,17 @@ export const Header = (): ReactNode => {
 							<Link
 								to="/workout"
 								aria-label="Active Workout"
-								className="inline-flex items-center gap-2 rounded-full bg-emerald-500/20 px-3 py-1.5 text-xs font-medium text-primary-foreground ring-1 ring-emerald-400/40 transition-colors hover:bg-emerald-500/30"
+								className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-full bg-active-bg px-3 py-1.5 text-tempo-caption text-active-fg hover:underline"
 								activeProps={{
-									className:
-										"inline-flex items-center gap-2 rounded-full bg-emerald-500/30 px-3 py-1.5 text-xs font-semibold text-primary-foreground ring-1 ring-emerald-300/70",
+									className: "underline underline-offset-4",
 								}}
 							>
 								<span
-									className="relative flex h-2 w-2 shrink-0"
+									className="relative flex size-2 shrink-0"
 									aria-hidden="true"
 								>
-									<span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-									<span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+									<span className="absolute inset-0 animate-ping rounded-full bg-current opacity-75" />
+									<span className="relative size-full rounded-full bg-current" />
 								</span>
 								<span className="hidden sm:inline">Active Workout</span>
 								<span className="sm:hidden">Workout</span>
@@ -134,7 +130,7 @@ export const Header = (): ReactNode => {
 									variant="ghost"
 									size="icon"
 									aria-label="Change theme"
-									className="text-primary-foreground hover:bg-primary-foreground/10"
+									className="size-11"
 								>
 									<ThemeToggleIcon theme={currentTheme} />
 								</Button>
@@ -162,7 +158,7 @@ export const Header = (): ReactNode => {
 								<Button
 									variant="ghost"
 									size="icon"
-									className="text-primary-foreground hover:bg-primary-foreground/10 md:hidden"
+									className="size-11 md:hidden"
 								>
 									<Menu className="h-5 w-5" />
 									<span className="sr-only">Open navigation menu</span>
