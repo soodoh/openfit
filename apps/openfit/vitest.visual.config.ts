@@ -18,8 +18,6 @@ export default defineConfig({
 			enabled: true,
 			headless: true,
 			provider: playwright({
-				// Use the same Skia raster path on native and emulated Linux/amd64.
-				launchOptions: { args: ["--disable-skia-runtime-opts"] },
 				contextOptions: {
 					...visualBrowserOptions,
 					colorScheme: "dark",
