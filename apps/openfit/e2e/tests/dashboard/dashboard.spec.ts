@@ -80,7 +80,7 @@ e2eTest.describe("Dashboard", () => {
 	);
 	e2eTest(
 		"should navigate to logs page from quick access",
-		async ({ dashboardPage, page }) => {
+		async ({ dashboardPage, logsPage, page }) => {
 			await dashboardPage.waitForConvexData();
 			// Click logs card
 			const logsLink = page
@@ -89,9 +89,7 @@ e2eTest.describe("Dashboard", () => {
 			await logsLink.click();
 			// Should be on logs page
 			await e2eExpect(page).toHaveURL("/logs");
-			await e2eExpect(
-				page.getByRole("heading", { name: /workout logs/i }),
-			).toBeVisible();
+			await e2eExpect(logsPage.pageHeading).toBeVisible();
 		},
 	);
 	e2eTest(
