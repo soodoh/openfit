@@ -29,7 +29,7 @@ test("the selected theme controls chrome; System follows live OS changes", async
 		await page.emulateMedia({ colorScheme: os });
 		await expect(page.getByRole("button", { name: "Login" })).toBeEnabled();
 		await page.getByRole("button", { name: "Change theme" }).click();
-		await page.getByRole("menuitem", { name: choice }).click();
+		await page.getByRole("menuitemradio", { name: choice }).click();
 		await expectChrome(page, resolved);
 		await page.reload();
 		await expectChrome(page, resolved);

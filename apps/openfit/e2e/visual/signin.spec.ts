@@ -17,6 +17,12 @@ test("guest sign-in composition is ready for first-user bootstrap", async ({
 		page.getByRole("link", { name: "OpenFit", exact: true }),
 	).toBeVisible();
 	await expect(page.getByText("OpenFit", { exact: true })).toHaveCount(2);
+	await expect(
+		page.getByRole("link", { name: "Browse exercises" }),
+	).toBeVisible();
+	await expect(page.getByRole("navigation", { name: "Primary" })).toHaveCount(
+		0,
+	);
 	// Wait for both lockups' shared SVG to be loaded before capturing.
 	await page.evaluate(async () => {
 		const logo = new Image();

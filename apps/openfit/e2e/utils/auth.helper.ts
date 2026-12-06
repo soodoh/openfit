@@ -96,12 +96,12 @@ export async function loginAsTestUser(page: Page): Promise<void> {
  * Logout the current user
  */
 export async function logout(page: Page): Promise<void> {
-	const userMenu = page.locator("header button:visible").last();
+	const userMenu = page.getByRole("button", { name: "Account", exact: true });
 	await expect(userMenu).toBeVisible({ timeout: 5_000 });
 	await userMenu.click();
 
 	const logoutButton = page.getByRole("menuitem", {
-		name: /logout|sign out/i,
+		name: "Sign out",
 	});
 	await expect(logoutButton).toBeVisible({ timeout: 5_000 });
 	await logoutButton.click();

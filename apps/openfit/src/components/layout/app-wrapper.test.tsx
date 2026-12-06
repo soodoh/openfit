@@ -2,6 +2,15 @@ import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { AppWrapper } from "./app-wrapper";
 
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-router")>()),
+	useLocation: () => "/",
+}));
+
+vi.mock("@/hooks/queries/use-sessions", () => ({
+	useCurrentSession: () => ({ data: undefined }),
+}));
+
 vi.mock("./header", () => ({
 	Header: () => <div data-testid="header-shell" />,
 }));

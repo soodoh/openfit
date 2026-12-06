@@ -41,7 +41,7 @@ export const CurrentSessionPage = ({
 		0,
 	);
 	return (
-		<div className="min-h-[calc(100vh-4rem)] pb-24">
+		<div className="min-h-[calc(100vh-4rem)] pb-(--workout-bar-space)">
 			{/* Header Section */}
 			<div className="border-b border-border/50 bg-linear-to-b from-accent/5 to-transparent">
 				<div className="mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-(--breakpoint-lg) py-6">
@@ -149,7 +149,8 @@ export const CurrentSessionPage = ({
 			{/* Sticky Active Workout Action Bar */}
 			<section
 				aria-label="Active workout bar"
-				className="fixed bottom-0 inset-x-0 z-40 border-t border-border/80 bg-background/95 backdrop-blur-md supports-backdrop-filter:bg-background/85 pb-[env(safe-area-inset-bottom)]"
+				data-workout-bar=""
+				className="fixed bottom-(--shell-bottom) inset-x-0 z-40 border-t border-border/80 bg-background/95 backdrop-blur-md supports-backdrop-filter:bg-background/85 pb-(--workout-safe-bottom) pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
 			>
 				<div className="mx-auto w-full max-w-(--breakpoint-lg) px-3 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-2 sm:gap-4">
 					<div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
