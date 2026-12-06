@@ -19,6 +19,8 @@ export default defineConfig({
 		...visualBrowserOptions,
 		baseURL: appURL.origin,
 		browserName: "chromium",
+		// Render rounded borders without runner-dependent GPU compositing.
+		launchOptions: { args: ["--disable-gpu"] },
 		colorScheme: "light",
 		serviceWorkers: "block",
 		trace: "retain-on-failure",
