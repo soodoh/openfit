@@ -179,11 +179,11 @@ export function useReorderSetGroups(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: reorderSetGroups,
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routineDays.all,
-			});
+		onSuccess: async () => {
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all }),
+				queryClient.invalidateQueries({ queryKey: queryKeys.routineDays.all }),
+			]);
 		},
 	});
 }
@@ -218,6 +218,7 @@ export function useBulkEditSetGroup(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: bulkEditSetGroup,
+		retry: false,
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({

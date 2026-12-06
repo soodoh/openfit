@@ -1,4 +1,8 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	useLocation,
+	useNavigate,
+} from "@tanstack/react-router";
 import { Dumbbell, Play } from "lucide-react";
 import { useState } from "react";
 import { CurrentSessionPage } from "@/components/sessions/CurrentSessionPage";
@@ -8,6 +12,9 @@ import { useCurrentSession, useUnits } from "@/hooks";
 
 function WorkoutPage() {
 	const navigate = useNavigate();
+	const origin = useLocation({
+		select: (location) => location.state.workoutOrigin,
+	});
 	const { data: currentSession, isLoading: sessionLoading } =
 		useCurrentSession();
 	const { data: units, isLoading: unitsLoading } = useUnits();
@@ -58,7 +65,14 @@ function WorkoutPage() {
 			</div>
 		);
 	}
-	return <CurrentSessionPage session={currentSession} units={units} />;
+	return (
+		<CurrentSessionPage
+			key={currentSession.id}
+			session={currentSession}
+			units={units}
+			origin={origin}
+		/>
+	);
 }
 export const Route = createFileRoute("/workout")({
 	component: WorkoutPage,

@@ -10,6 +10,7 @@ export class WorkoutPage extends BasePage {
 	readonly startNewWorkoutButton: Locator;
 	readonly backToDashboardButton: Locator;
 	// Active session elements
+	readonly activeWorkout: Locator;
 	readonly sessionTitle: Locator;
 	readonly sessionTimer: Locator;
 	readonly finishSessionButton: Locator;
@@ -32,16 +33,21 @@ export class WorkoutPage extends BasePage {
 		this.backToDashboardButton = page.getByRole("button", {
 			name: /back to dashboard/i,
 		});
-		// Active session elements
-		this.sessionTitle = page.locator('[class*="font-bold"]').first();
-		this.sessionTimer = page.locator(String.raw`text=/\d+:\d+/`);
-		this.finishSessionButton = page.getByRole("button", {
-			name: /finish|complete|end/i,
+		this.activeWorkout = page.getByRole("main", { name: "Active workout" });
+		this.sessionTitle = this.activeWorkout.getByRole("heading", { level: 1 });
+		this.sessionTimer = this.activeWorkout.getByRole("timer", {
+			name: "Elapsed workout time",
 		});
-		this.addExerciseButton = page.getByRole("button", {
-			name: /add exercise/i,
+		this.finishSessionButton = this.activeWorkout
+			.getByRole("region", { name: "Active workout bar" })
+			.getByRole("button", { name: "Finish", exact: true });
+		this.addExerciseButton = this.activeWorkout.getByRole("button", {
+			name: "Add exercise",
+			exact: true,
 		});
-		this.exerciseList = page.locator('[class*="exercise"]');
+		this.exerciseList = this.activeWorkout
+			.getByRole("region", { name: "Workout exercises" })
+			.getByRole("article");
 		// New session modal
 		this.newSessionModal = page
 			.getByRole("dialog")
@@ -60,9 +66,9 @@ export class WorkoutPage extends BasePage {
 	async waitForWorkoutPageReady(): Promise<void> {
 		await this.waitForLoadingComplete();
 		// Either no active session or active session should be visible
-		await expect(
-			this.page.locator("text=/no active workout|session|workout/i").first(),
-		).toBeVisible({ timeout: 15_000 });
+		await expect(this.activeWorkout.or(this.pageHeading)).toBeVisible({
+			timeout: 15_000,
+		});
 	}
 	/**
 	 * Check if the no active session state is displayed
@@ -74,8 +80,7 @@ export class WorkoutPage extends BasePage {
 	 * Check if there's an active session
 	 */
 	async hasActiveSession(): Promise<boolean> {
-		const noActive = await this.hasNoActiveSession();
-		return !noActive;
+		return this.isVisible(this.activeWorkout);
 	}
 	/**
 	 * Click the start new workout button
@@ -121,16 +126,16 @@ export class WorkoutPage extends BasePage {
 	 */
 	async isFinishConfirmationOpen(): Promise<boolean> {
 		return this.isVisible(
-			this.page.getByRole("dialog").filter({ hasText: /finish|end|complete/i }),
+			this.page.getByRole("dialog", { name: "Finish Workout" }),
 		);
 	}
 	/**
 	 * Confirm finishing the session
 	 */
 	async confirmFinishSession(): Promise<void> {
-		const confirmButton = this.page.getByRole("button", {
-			name: /confirm|finish|yes/i,
-		});
+		const confirmButton = this.page
+			.getByRole("dialog", { name: "Finish Workout" })
+			.getByRole("button", { name: "Finish Workout", exact: true });
 		await confirmButton.click();
 		await this.waitForLoadingComplete();
 	}

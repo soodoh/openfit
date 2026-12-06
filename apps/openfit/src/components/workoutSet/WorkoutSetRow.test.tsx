@@ -43,14 +43,6 @@ vi.mock("@/hooks", () => ({
 	}),
 }));
 
-vi.mock("./WorkoutTimer", () => ({
-	WorkoutTimer: ({ onComplete }: { onComplete: () => Promise<void> }) => (
-		<button type="button" onClick={() => void onComplete()}>
-			Complete timer
-		</button>
-	),
-}));
-
 vi.mock("@/components/ui/DropdownMenu", () => ({
 	DropdownMenu: ({ children }: { children: ReactNode }) => <>{children}</>,
 	DropdownMenuContent: ({ children }: { children: ReactNode }) => (
@@ -114,6 +106,28 @@ describe("WorkoutSetRow", () => {
 		mockDeleteSet.mockClear();
 	});
 
+	it("keeps an invalid logging draft editable and does not start rest", async () => {
+		const startRestTimer = vi.fn();
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet()}
+				setNum={1}
+				units={mockUnits}
+				startRestTimer={startRestTimer}
+			/>,
+		);
+		const weight = screen.getByRole("textbox", { name: "Weight (lbs)" });
+		await weight.fill("12x");
+		await screen.getByRole("button", { name: /log set 1/i }).click();
+		await expect
+			.element(screen.getByRole("status"))
+			.toHaveTextContent("Enter a valid weight, including 0.");
+		await expect.element(weight).toHaveValue("12x");
+		await expect.element(weight).not.toHaveAttribute("readonly");
+		expect(startRestTimer).not.toHaveBeenCalled();
+	});
+
 	it("updates reps, weights, and unit selectors before deleting the set", async () => {
 		const screen = await render(
 			<WorkoutSetRow
@@ -175,160 +189,60 @@ describe("WorkoutSetRow", () => {
 		);
 	});
 
-	it("marks timed sets complete and starts rest timer in current session", async () => {
+	it("logs explicit zero without starting unconfigured rest", async () => {
 		const startRestTimer = vi.fn();
-
+		mockUpdateSet.mockResolvedValueOnce({ restTime: 0 });
 		const screen = await render(
 			<WorkoutSetRow
 				view={ListView.CurrentSession}
-				set={buildSet({
-					repetitionUnit: { id: "seconds", name: "Seconds" },
-					repetitionUnitId: "seconds",
-				})}
+				set={buildSet({ restTime: 0 })}
 				setNum={1}
 				units={mockUnits}
 				startRestTimer={startRestTimer}
 			/>,
 		);
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Complete timer" }),
-		);
-
-		await vi.waitFor(() => {
-			expect(mockUpdateSet).toHaveBeenCalledWith(
-				{
-					id: "set-1",
-					completed: true,
-				},
-				expect.objectContaining({ onError: expect.any(Function) }),
-			);
-		});
-		expect(startRestTimer).toHaveBeenCalledWith(75);
-	});
-
-	it("marks non-timed sets complete with the checkbox branch", async () => {
-		const startRestTimer = vi.fn();
-
-		const screen = await render(
-			<WorkoutSetRow
-				view={ListView.CurrentSession}
-				set={buildSet({
-					repetitionUnit: { id: "rep", name: "Reps" },
-					repetitionUnitId: "rep",
-				})}
-				setNum={1}
-				units={mockUnits}
-				startRestTimer={startRestTimer}
-			/>,
-		);
-
-		await userEvent.click(
-			screen.getByRole("checkbox", { name: "Mark as Completed" }),
-		);
-
-		expect(mockUpdateSet).toHaveBeenCalledWith(
-			{
+		await screen.getByRole("textbox", { name: "Weight (lbs)" }).fill("0");
+		await screen.getByRole("textbox", { name: "Reps" }).fill("0");
+		await screen.getByRole("button", { name: /^Log set 1/ }).click();
+		await vi.waitFor(() =>
+			expect(mockUpdateSet).toHaveBeenCalledWith({
 				id: "set-1",
+				reps: 0,
+				weight: 0,
 				completed: true,
-			},
-			expect.objectContaining({ onError: expect.any(Function) }),
-		);
-		expect(startRestTimer).toHaveBeenCalledWith(75);
-	});
-
-	it("disables completed rows in current session view", async () => {
-		const screen = await render(
-			<WorkoutSetRow
-				view={ListView.CurrentSession}
-				set={buildSet({
-					completed: true,
-					repetitionUnit: { id: "seconds", name: "Seconds" },
-					repetitionUnitId: "seconds",
-				})}
-				setNum={1}
-				units={mockUnits}
-				startRestTimer={vi.fn()}
-			/>,
-		);
-
-		await expect
-			.element(screen.getByRole("textbox", { name: "Reps" }))
-			.toBeDisabled();
-		await expect
-			.element(screen.getByRole("textbox", { name: "Weight" }))
-			.toBeDisabled();
-		await expect
-			.element(screen.getByRole("checkbox", { name: "Mark as Completed" }))
-			.toBeChecked();
-	});
-
-	it("treats non-numeric inputs as zero and skips the rest timer when there is no rest", async () => {
-		const startRestTimer = vi.fn();
-
-		const screen = await render(
-			<WorkoutSetRow
-				view={ListView.CurrentSession}
-				set={buildSet({
-					restTime: 0,
-					repetitionUnit: { id: "rep", name: "Reps" },
-					repetitionUnitId: "rep",
-				})}
-				setNum={1}
-				units={mockUnits}
-				startRestTimer={startRestTimer}
-			/>,
-		);
-
-		await screen.getByRole("textbox", { name: "Reps" }).fill("abc");
-		await userEvent.tab();
-		await screen.getByRole("textbox", { name: "Weight" }).fill("abc");
-		await userEvent.tab();
-		await screen.getByRole("textbox", { name: "Weight" }).fill("-12.5");
-		await userEvent.tab();
-		await userEvent.click(
-			screen.getByRole("checkbox", { name: "Mark as Completed" }),
-		);
-
-		expect(mockUpdateSet).toHaveBeenCalledWith(
-			{ id: "set-1", reps: 0 },
-			expect.objectContaining({ onError: expect.any(Function) }),
-		);
-		expect(mockUpdateSet).toHaveBeenCalledWith(
-			{ id: "set-1", weight: 0 },
-			expect.objectContaining({ onError: expect.any(Function) }),
+			}),
 		);
 		expect(startRestTimer).not.toHaveBeenCalled();
 	});
 
-	it("can uncheck a completed current-session set without starting rest", async () => {
+	it("shows logged values as read-only and allows unmarking without starting rest", async () => {
 		const startRestTimer = vi.fn();
-
+		mockUpdateSet.mockResolvedValueOnce({ restTime: 75 });
 		const screen = await render(
 			<WorkoutSetRow
 				view={ListView.CurrentSession}
-				set={buildSet({
-					completed: true,
-					restTime: 75,
-					repetitionUnit: { id: "rep", name: "Reps" },
-					repetitionUnitId: "rep",
-				})}
+				set={buildSet({ completed: true })}
 				setNum={1}
 				units={mockUnits}
 				startRestTimer={startRestTimer}
 			/>,
 		);
-
-		await userEvent.click(
-			screen.getByRole("checkbox", { name: "Mark as Completed" }),
-		);
-
-		expect(mockUpdateSet).toHaveBeenCalledWith(
-			{
+		await expect
+			.element(screen.getByRole("textbox", { name: "Weight (lbs)" }))
+			.toHaveAttribute("readonly");
+		await expect
+			.element(screen.getByRole("textbox", { name: "Reps" }))
+			.toHaveAttribute("readonly");
+		const logged = screen.getByRole("button", {
+			name: /^Logged: unmark set 1/,
+			pressed: true,
+		});
+		await logged.click();
+		await vi.waitFor(() =>
+			expect(mockUpdateSet).toHaveBeenCalledWith({
 				id: "set-1",
 				completed: false,
-			},
-			expect.objectContaining({ onError: expect.any(Function) }),
+			}),
 		);
 		expect(startRestTimer).not.toHaveBeenCalled();
 	});
@@ -368,7 +282,7 @@ describe("WorkoutSetRow", () => {
 			.element(screen.getByRole("textbox", { name: "Reps" }))
 			.toHaveAttribute("inputmode", "numeric");
 		await expect
-			.element(screen.getByRole("textbox", { name: "Weight" }))
+			.element(screen.getByRole("textbox", { name: "Weight (lbs)" }))
 			.toHaveAttribute("inputmode", "decimal");
 	});
 
@@ -383,6 +297,7 @@ describe("WorkoutSetRow", () => {
 			/>,
 		);
 
+		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
 		const restButton = screen.getByRole("button", { name: "Rest time 1:15" });
 		await expect.element(restButton).toBeInTheDocument();
 		await expect.element(restButton).toHaveTextContent("1:15");
@@ -431,6 +346,7 @@ describe("WorkoutSetRow", () => {
 			/>,
 		);
 
+		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
 		const setRestButton = screen.getByRole("button", { name: "Set rest time" });
 		await expect.element(setRestButton).toBeInTheDocument();
 		await userEvent.click(setRestButton);
@@ -440,7 +356,8 @@ describe("WorkoutSetRow", () => {
 			expect.objectContaining({ onError: expect.any(Function) }),
 		);
 
-		const completedScreen = await render(
+		await screen.getByRole("button", { name: "Close", exact: true }).click();
+		await screen.rerender(
 			<WorkoutSetRow
 				view={ListView.CurrentSession}
 				set={buildSet({ restTime: 90, completed: true })}
@@ -449,8 +366,9 @@ describe("WorkoutSetRow", () => {
 				startRestTimer={vi.fn()}
 			/>,
 		);
+		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
 		await expect
-			.element(completedScreen.getByRole("button", { name: "Rest time 1:30" }))
+			.element(screen.getByRole("button", { name: "Rest time 1:30" }))
 			.toBeDisabled();
 	});
 
@@ -465,6 +383,7 @@ describe("WorkoutSetRow", () => {
 			/>,
 		);
 
+		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
 		const setRpeButton = screen.getByRole("button", { name: "Set RPE" });
 		await expect.element(setRpeButton).toBeInTheDocument();
 		await expect.element(setRpeButton).toHaveTextContent("RPE");
@@ -479,7 +398,8 @@ describe("WorkoutSetRow", () => {
 			expect.objectContaining({ onError: expect.any(Function) }),
 		);
 
-		const populatedScreen = await render(
+		await screen.getByRole("button", { name: "Close", exact: true }).click();
+		await screen.rerender(
 			<WorkoutSetRow
 				view={ListView.CurrentSession}
 				set={buildSet({ rpe: 8, completed: false })}
@@ -489,19 +409,19 @@ describe("WorkoutSetRow", () => {
 			/>,
 		);
 
-		const rpePill = populatedScreen.getByRole("button", { name: "RPE 8" });
+		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
+		const rpePill = screen.getByRole("button", { name: "RPE 8" });
 		await expect.element(rpePill).toHaveTextContent("RPE 8");
 
 		await userEvent.click(rpePill);
-		await userEvent.click(
-			populatedScreen.getByRole("button", { name: "Clear" }),
-		);
+		await userEvent.click(screen.getByRole("button", { name: "Clear" }));
 		expect(mockUpdateSet).toHaveBeenCalledWith(
 			{ id: "set-1", rpe: null },
 			expect.objectContaining({ onError: expect.any(Function) }),
 		);
 
-		const completedScreen = await render(
+		await screen.getByRole("button", { name: "Close", exact: true }).click();
+		await screen.rerender(
 			<WorkoutSetRow
 				view={ListView.CurrentSession}
 				set={buildSet({ rpe: 9, completed: true })}
@@ -510,8 +430,9 @@ describe("WorkoutSetRow", () => {
 				startRestTimer={vi.fn()}
 			/>,
 		);
+		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
 		await expect
-			.element(completedScreen.getByRole("button", { name: "RPE 9" }))
+			.element(screen.getByRole("button", { name: "RPE 9" }))
 			.toBeDisabled();
 	});
 
@@ -535,6 +456,7 @@ describe("WorkoutSetRow", () => {
 			</>,
 		);
 
+		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
 		await userEvent.click(screen.getByRole("button", { name: "Delete set" }));
 		const notifications = screen.getByRole("region", { name: "Notifications" });
 		await expect
@@ -632,7 +554,7 @@ describe("WorkoutSetRow", () => {
 			/>,
 		);
 		await expect
-			.element(screen.getByText("Prev: 185 lbs × 8"))
+			.element(screen.getByText("Previous: 185 lbs × 8"))
 			.toBeInTheDocument();
 	});
 
@@ -655,7 +577,7 @@ describe("WorkoutSetRow", () => {
 			/>,
 		);
 		await expect
-			.element(screen.getByText("Prev: 45 Seconds"))
+			.element(screen.getByText("Previous: 45 Seconds"))
 			.toBeInTheDocument();
 	});
 
@@ -680,45 +602,32 @@ describe("WorkoutSetRow", () => {
 		await expect.element(screen.getByText(/Prev:/)).not.toBeInTheDocument();
 	});
 
-	it("renders a clickable exercise label badge when exerciseName and onExerciseInfoClick are provided", async () => {
+	it("shows the full exercise name and makes exercise info available under set Details", async () => {
 		const onExerciseInfoClick = vi.fn();
-
+		const name = "Incline Bench Press";
 		const screen = await render(
 			<WorkoutSetRow
 				view={ListView.CurrentSession}
-				set={buildSet()}
-				setNum={1}
-				units={mockUnits}
-				startRestTimer={vi.fn()}
-				exerciseName="Incline Bench Press"
+				set={buildSet({ exercise: { id: "exercise-1", name, imageUrl: null } })}
+				round={1}
+				exerciseName={name}
 				onExerciseInfoClick={onExerciseInfoClick}
-			/>,
-		);
-
-		const badgeButton = screen.getByRole("button", {
-			name: "Incline Bench Press",
-		});
-		await expect.element(badgeButton).toBeInTheDocument();
-
-		await userEvent.click(badgeButton);
-		expect(onExerciseInfoClick).toHaveBeenCalledTimes(1);
-	});
-
-	it("renders a static exercise label badge when exerciseName is provided without onExerciseInfoClick", async () => {
-		const screen = await render(
-			<WorkoutSetRow
-				view={ListView.CurrentSession}
-				set={buildSet()}
 				setNum={1}
 				units={mockUnits}
 				startRestTimer={vi.fn()}
-				exerciseName="Dumbbell Row"
 			/>,
 		);
-
-		await expect.element(screen.getByText("Dumbbell Row")).toBeInTheDocument();
 		await expect
-			.element(screen.getByRole("button", { name: "Dumbbell Row" }))
-			.not.toBeInTheDocument();
+			.element(screen.getByText("Round 1 · Incline Bench Press"))
+			.toBeVisible();
+		await screen
+			.getByRole("button", {
+				name: "Details for Round 1 · Incline Bench Press",
+			})
+			.click();
+		await screen
+			.getByRole("button", { name: "View Incline Bench Press" })
+			.click();
+		expect(onExerciseInfoClick).toHaveBeenCalledOnce();
 	});
 });

@@ -12,8 +12,8 @@ describe("PlateCalculatorPopover", () => {
 		);
 
 		await expect
-			.element(screen.getByText("Plate Calculator"))
-			.toBeInTheDocument();
+			.element(screen.getByRole("dialog", { name: "Plate calculator" }))
+			.toBeVisible();
 		await expect
 			.element(screen.getByRole("textbox", { name: "Target weight" }))
 			.toHaveAttribute("inputmode", "decimal");

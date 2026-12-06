@@ -168,7 +168,9 @@ export const SessionDetailModal = ({
 						{isActive && (
 							<div className="pb-4">
 								<Button asChild className="w-full">
-									<Link to="/workout">Continue Workout</Link>
+									<Link to="/workout" state={{ workoutOrigin: "/logs" }}>
+										Continue Workout
+									</Link>
 								</Button>
 							</div>
 						)}

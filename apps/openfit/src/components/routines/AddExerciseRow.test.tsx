@@ -59,14 +59,14 @@ describe("AddExerciseRow", () => {
 		);
 
 		await expect
-			.element(screen.getByRole("button", { name: "Add" }))
+			.element(screen.getByRole("button", { name: "Add exercise" }))
 			.toBeDisabled();
 
 		await userEvent.click(
 			screen.getByRole("button", { name: "Select Exercise" }),
 		);
 		await screen.getByPlaceholder("Sets").fill("4");
-		await userEvent.click(screen.getByRole("button", { name: "Add" }));
+		await userEvent.click(screen.getByRole("button", { name: "Add exercise" }));
 
 		await vi.waitFor(() => {
 			expect(mockCreateSetGroup).toHaveBeenCalledWith({
@@ -92,7 +92,7 @@ describe("AddExerciseRow", () => {
 		await userEvent.click(
 			screen.getByRole("button", { name: "Select Exercise" }),
 		);
-		await userEvent.click(screen.getByRole("button", { name: "Add" }));
+		await userEvent.click(screen.getByRole("button", { name: "Add exercise" }));
 
 		await vi.waitFor(() => {
 			expect(mockCreateSetGroup).toHaveBeenCalledWith({

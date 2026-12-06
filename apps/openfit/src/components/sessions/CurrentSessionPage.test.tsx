@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { RestTimerSnapshot } from "@/components/workoutSet/WorkoutList";
 import {
 	clearRestTimerState,
 	loadRestTimerState,
@@ -13,10 +12,7 @@ import { CurrentSessionPage } from "./CurrentSessionPage";
 
 const mockNavigate = vi.fn();
 const mockMutateAsync = vi.fn();
-const mockOpenTimer = vi.fn();
-let capturedOnRestTimerChange:
-	| ((snapshot: RestTimerSnapshot) => void)
-	| undefined;
+vi.mock("@tanstack/react-query", () => ({ useIsMutating: () => 0 }));
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({ children, to, ...props }: { children: ReactNode; to: string }) => (
 		<a href={to} {...props} rel="noreferrer">
@@ -40,48 +36,10 @@ vi.mock("@/hooks", () => ({
 	}),
 }));
 vi.mock("@/components/workoutSet/WorkoutList", () => ({
-	WorkoutList: ({
-		onRestTimerChange,
-	}: {
-		onRestTimerChange?: (snapshot: RestTimerSnapshot) => void;
-	}) => {
-		capturedOnRestTimerChange = onRestTimerChange;
-		return (
-			<div data-testid="workout-list">
-				<button
-					type="button"
-					onClick={() =>
-						onRestTimerChange?.({
-							isRunning: true,
-							remainingSeconds: 75,
-							totalSeconds: 90,
-							openTimer: mockOpenTimer,
-						})
-					}
-				>
-					Emit active rest timer
-				</button>
-				<button
-					type="button"
-					onClick={() =>
-						onRestTimerChange?.({
-							isRunning: false,
-							remainingSeconds: 0,
-							totalSeconds: 90,
-							openTimer: mockOpenTimer,
-						})
-					}
-				>
-					Emit idle rest timer
-				</button>
-			</div>
-		);
-	},
+	WorkoutList: () => <div data-testid="workout-list" />,
 }));
 vi.mock("./CurrentDuration", () => ({
-	CurrentDuration: ({ compact }: { compact?: boolean }) => (
-		<div data-testid={compact ? "sticky-duration" : "current-duration"} />
-	),
+	CurrentDuration: () => <div>Duration</div>,
 }));
 vi.mock("./EditSessionMenu", () => ({
 	EditSessionMenu: () => <div data-testid="edit-session-menu" />,
@@ -107,7 +65,6 @@ describe("CurrentSessionPage end session confirmation", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mockMutateAsync.mockResolvedValue({});
-		capturedOnRestTimerChange = undefined;
 		clearRestTimerState(mockSession.id);
 	});
 
@@ -115,11 +72,11 @@ describe("CurrentSessionPage end session confirmation", () => {
 		const screen = await render(
 			<CurrentSessionPage session={mockSession} units={mockUnits} />,
 		);
-		await userEvent.click(screen.getByRole("button", { name: "End Session" }));
+		await userEvent.click(screen.getByRole("button", { name: "Finish" }));
 		await expect
 			.element(screen.getByRole("heading", { name: "Finish Workout" }))
 			.toBeInTheDocument();
-		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		await userEvent.click(screen.getByRole("button", { name: "Keep logging" }));
 		expect(mockMutateAsync).not.toHaveBeenCalled();
 		expect(mockNavigate).not.toHaveBeenCalled();
 	});
@@ -128,7 +85,7 @@ describe("CurrentSessionPage end session confirmation", () => {
 		const screen = await render(
 			<CurrentSessionPage session={mockSession} units={mockUnits} />,
 		);
-		await userEvent.click(screen.getByRole("button", { name: "End Session" }));
+		await userEvent.click(screen.getByRole("button", { name: "Finish" }));
 		await userEvent.click(
 			screen.getByRole("button", { name: "Finish Workout" }),
 		);
@@ -222,9 +179,9 @@ describe("CurrentSessionPage end session confirmation", () => {
 		await expect
 			.element(screen.getByText("Keep elbows tucked"))
 			.toBeInTheDocument();
-		await expect.element(screen.getByText("33%")).toBeInTheDocument();
-		await expect.element(screen.getByText("1 / 3 sets")).toBeInTheDocument();
-		await expect.element(screen.getByText("1/3 sets")).toBeInTheDocument();
+		await expect
+			.element(screen.getByText("1/3", { exact: true }))
+			.toBeInTheDocument();
 	});
 
 	it("renders the sticky workout action bar with rest timer pill and Finish button", async () => {
@@ -238,34 +195,11 @@ describe("CurrentSessionPage end session confirmation", () => {
 			<CurrentSessionPage session={mockSession} units={mockUnits} />,
 		);
 
-		expect(capturedOnRestTimerChange).toBeTypeOf("function");
+		const bar = screen.getByRole("region", { name: "Active workout bar" });
 		await expect
-			.element(screen.getByRole("region", { name: "Active workout bar" }))
-			.toBeInTheDocument();
-		await expect
-			.element(screen.getByTestId("sticky-duration"))
-			.toBeInTheDocument();
-
-		// Trigger active rest timer snapshot and click pill
-		await userEvent.click(
-			screen.getByRole("button", { name: "Emit active rest timer" }),
-		);
-		const activePill = screen.getByRole("button", {
-			name: "Open rest timer (1:15 remaining)",
-		});
-		await expect.element(activePill).toHaveTextContent("1:15");
-		await userEvent.click(activePill);
-		expect(mockOpenTimer).toHaveBeenCalledTimes(1);
-
-		// Trigger idle rest timer snapshot
-		await userEvent.click(
-			screen.getByRole("button", { name: "Emit idle rest timer" }),
-		);
-		await expect
-			.element(screen.getByRole("button", { name: "Open rest timer" }))
-			.toBeInTheDocument();
-
-		// Finish button opens the finish summary dialog and clears persisted rest timer on confirm
+			.element(bar.getByRole("button", { name: /^Rest: Running/ }))
+			.toBeVisible();
+		await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Finish" }));
 		await expect
 			.element(screen.getByRole("heading", { name: "Finish Workout" }))

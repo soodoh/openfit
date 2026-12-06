@@ -192,7 +192,7 @@ describe("FinishSessionModal", () => {
 		await userEvent.click(star5);
 
 		await userEvent.click(screen.getByRole("button", { name: "Clear rating" }));
-		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		await userEvent.click(screen.getByRole("button", { name: "Keep logging" }));
 
 		expect(onOpenChange).toHaveBeenCalledWith(false);
 		expect(mockUpdateSession).not.toHaveBeenCalled();

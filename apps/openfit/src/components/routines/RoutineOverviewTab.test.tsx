@@ -213,7 +213,10 @@ describe("RoutineOverviewTab", () => {
 		await vi.waitFor(() => {
 			expect(mockCreateSession).toHaveBeenCalledWith({ templateId: "day-1" });
 		});
-		expect(mockNavigate).toHaveBeenCalledWith({ to: "/workout" });
+		expect(mockNavigate).toHaveBeenCalledWith({
+			to: "/workout",
+			state: { workoutOrigin: "/routines" },
+		});
 
 		await userEvent.click(
 			screen.getByRole("button", { name: "Delete workout day Pull Day" }),

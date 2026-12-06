@@ -1,13 +1,16 @@
 import { Calculator } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+	DialogTrigger,
+} from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/Popover";
 import {
 	BAR_WEIGHT_PRESETS,
 	calculateBarbellPlates,
@@ -15,19 +18,12 @@ import {
 	type PlateCount,
 	type PlateUnit,
 } from "@/lib/plate-calculator";
+import { parseSetDraft } from "./set-draft";
 
 const MAX_VISUAL_PLATES = 12;
 
 function parseTargetWeight(value: string): number | null {
-	const trimmed = value.trim();
-	if (!trimmed) {
-		return null;
-	}
-	const parsed = Number.parseFloat(trimmed);
-	if (!Number.isFinite(parsed) || parsed < 0) {
-		return null;
-	}
-	return parsed;
+	return parseSetDraft(value, false) ?? null;
 }
 
 function getPlateVisualStyle(
@@ -70,6 +66,7 @@ export const PlateCalculatorPopover = ({
 	defaultUnit?: PlateUnit;
 	defaultTargetWeight?: number;
 }): ReactNode => {
+	const targetId = useId();
 	const [open, setOpen] = useState(false);
 	const [unit, setUnit] = useState<PlateUnit>(defaultUnit);
 	const [barWeight, setBarWeight] = useState<number>(
@@ -86,38 +83,30 @@ export const PlateCalculatorPopover = ({
 
 	const parsedTargetWeight = parseTargetWeight(targetWeightInput);
 
-	const calculation = useMemo(() => {
-		if (parsedTargetWeight === null) {
-			return null;
-		}
-		return calculateBarbellPlates({
-			targetWeight: parsedTargetWeight,
-			barWeight,
-			unit,
-		});
-	}, [parsedTargetWeight, barWeight, unit]);
-
-	const expandedPlates = useMemo(() => {
-		if (!calculation) {
-			return [];
-		}
-		const plates: Array<{ id: string; weight: number }> = [];
-		for (const entry of calculation.platesPerSide) {
-			for (let count = 1; count <= entry.count; count += 1) {
-				plates.push({
-					id: `${entry.weight}-${count}`,
-					weight: entry.weight,
+	const calculation =
+		parsedTargetWeight === null
+			? null
+			: calculateBarbellPlates({
+					targetWeight: parsedTargetWeight,
+					barWeight,
+					unit,
 				});
-			}
+	const visiblePlates: Array<{ id: string; weight: number }> = [];
+	let totalPlates = 0;
+	for (const entry of calculation?.platesPerSide ?? []) {
+		totalPlates += entry.count;
+		for (
+			let count = 1;
+			count <= entry.count && visiblePlates.length < MAX_VISUAL_PLATES;
+			count++
+		) {
+			visiblePlates.push({
+				id: `${entry.weight}-${count}`,
+				weight: entry.weight,
+			});
 		}
-		return plates;
-	}, [calculation]);
-
-	const visiblePlates = expandedPlates.slice(0, MAX_VISUAL_PLATES);
-	const hiddenPlateCount = Math.max(
-		0,
-		expandedPlates.length - MAX_VISUAL_PLATES,
-	);
+	}
+	const hiddenPlateCount = totalPlates - visiblePlates.length;
 
 	const handleUnitChange = (nextUnit: PlateUnit) => {
 		setUnit(nextUnit);
@@ -136,8 +125,8 @@ export const PlateCalculatorPopover = ({
 	};
 
 	return (
-		<Popover open={open} onOpenChange={setOpen}>
-			<PopoverTrigger asChild>
+		<Dialog open={open} onOpenChange={setOpen}>
+			<DialogTrigger asChild>
 				<Button
 					type="button"
 					variant="outline"
@@ -146,20 +135,18 @@ export const PlateCalculatorPopover = ({
 					className="h-9 gap-1.5 rounded-full px-3 text-xs font-medium"
 				>
 					<Calculator className="h-3.5 w-3.5 text-muted-foreground" />
-					<span>Plates</span>
+					<span>Plate calculator</span>
 				</Button>
-			</PopoverTrigger>
-			<PopoverContent className="w-80 p-4" align="end">
+			</DialogTrigger>
+			<DialogContent className="sm:max-w-sm">
+				<DialogHeader>
+					<DialogTitle>Plate calculator</DialogTitle>
+					<DialogDescription>
+						Plates to load on each side. This won’t change any sets.
+					</DialogDescription>
+				</DialogHeader>
 				<div className="space-y-3.5">
-					<div className="flex items-center justify-between gap-2">
-						<div>
-							<h4 className="text-sm font-semibold leading-none">
-								Plate Calculator
-							</h4>
-							<p className="mt-1 text-[11px] text-muted-foreground">
-								Plates to load on each side
-							</p>
-						</div>
+					<div className="flex items-center gap-2">
 						<div className="inline-flex rounded-md border p-0.5 bg-muted/40">
 							{(["lbs", "kg"] as const).map((unitOption) => (
 								<Button
@@ -178,11 +165,11 @@ export const PlateCalculatorPopover = ({
 					</div>
 
 					<div className="space-y-1.5">
-						<Label htmlFor="plate-calc-target-weight" className="text-xs">
+						<Label htmlFor={targetId} className="text-xs">
 							Target Weight ({unit})
 						</Label>
 						<Input
-							id="plate-calc-target-weight"
+							id={targetId}
 							type="text"
 							inputMode="decimal"
 							aria-label="Target weight"
@@ -219,7 +206,7 @@ export const PlateCalculatorPopover = ({
 						{/* Visual barbell sleeve diagram (one side) */}
 						<div
 							role="img"
-							className="flex items-center h-18 px-1"
+							className="flex items-center h-18 overflow-hidden px-1"
 							aria-label="Barbell sleeve diagram"
 						>
 							<div className="w-7 h-2 rounded-l-full bg-muted-foreground/45 shrink-0" />
@@ -286,8 +273,8 @@ export const PlateCalculatorPopover = ({
 							)}
 					</div>
 				</div>
-			</PopoverContent>
-		</Popover>
+			</DialogContent>
+		</Dialog>
 	);
 };
 

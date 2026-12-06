@@ -64,7 +64,10 @@ export const RoutineDayTab = ({
 				templateId: dayId,
 			});
 			if (typeof result === "object" && result && "id" in result) {
-				void navigate({ to: "/workout" });
+				void navigate({
+					to: "/workout",
+					state: { workoutOrigin: "/routines" },
+				});
 			}
 		} finally {
 			setIsStarting(false);

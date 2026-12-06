@@ -14,6 +14,7 @@ vi.mock("@tanstack/react-router", async () => {
 
 	return {
 		...actual,
+		useLocation: () => undefined,
 		useNavigate: () => mockNavigate,
 	};
 });
