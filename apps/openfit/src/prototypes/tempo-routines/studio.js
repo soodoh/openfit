@@ -252,15 +252,12 @@ const fieldLabels = {
 	description: "Routine description",
 	"day-name": "Day name",
 };
-const pencil = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5 5 5M5 14 16 3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L10 19l-6 1z"/></svg>`;
 function inlineField(field, value) {
-	const description = field === "description";
-	const tag = description ? "p" : field === "routine-name" ? "h2" : "h3";
-	const label = fieldLabels[field];
-	const input = description
-		? `<textarea data-inline-input maxlength="160" rows="2">${esc(value)}</textarea>`
-		: `<input data-inline-input maxlength="100" enterkeyhint="done" value="${esc(value)}">`;
-	return `<div class="inline-field" data-field="${field}"><div class="inline-display"><${tag} data-inline-value${description ? ' class="soft inline-description"' : field === "routine-name" ? ' id="panel-title"' : ""}>${esc(value || "Add a description")}</${tag}><button type="button" data-action="inline-edit" data-key="inline:${field}" class="ghost pencil" aria-label="Edit ${label.toLowerCase()}">${pencil}</button></div><label class="inline-input" hidden><span class="sr-only">${label}</span>${input}</label></div>`;
+	const control =
+		field === "description"
+			? `<textarea data-inline-input="${field}" maxlength="160" rows="2" placeholder="What is this routine for?">${esc(value)}</textarea>`
+			: `<input data-inline-input="${field}" maxlength="100" enterkeyhint="done" value="${esc(value)}">`;
+	return `<label class="inline-input"><span>${fieldLabels[field]}</span>${control}</label>`;
 }
 function inlineDayHeader(d) {
 	return `<header class="day-context stack"><div class="inline-day-title">${inlineField("day-name", d.name)}${button("Delete day", "delete-day", d.id, { cls: "ghost destructive-text nowrap" })}</div><fieldset class="inline-schedule"><legend>Schedule <span class="soft">(optional)</span></legend><div class="days">${weekdays.map((w, i) => `<label><input type="checkbox" data-weekday="${i}"${d.schedule.includes(i) ? " checked" : ""}>${w}</label>`).join("")}</div></fieldset></header>`;
@@ -287,7 +284,7 @@ function renderPanel(focusKey) {
 	const caption = `${plural(r.days.length, "workout day")} · ${d && variant !== "C" ? `Day ${r.days.indexOf(d) + 1} of ${r.days.length}` : names[variant]}`;
 	const quickHeader = variant === "B";
 	const routineHead = quickHeader
-		? `<div class="inline-routine-title"><p class="eyebrow">ROUTINE BUILDER</p>${inlineField("routine-name", r.name)}</div><div class="inline-routine-description">${inlineField("description", r.description)}</div><div class="builder-tools">${d ? button("‹ All days", "overview", "", { cls: "back-days" }) : ""}${button("Delete routine", "delete-routine", r.id, { cls: "ghost destructive-text nowrap" })}</div>${button("Close", "close", "", { cls: "close-builder" })}`
+		? `<div class="inline-routine-title"><h2 class="sr-only" id="panel-title">Build routine: ${esc(r.name)}</h2>${inlineField("routine-name", r.name)}</div><div class="inline-routine-description">${inlineField("description", r.description)}</div><div class="builder-tools">${d ? button("‹ All days", "overview", "", { cls: "back-days" }) : ""}${button("Delete routine", "delete-routine", r.id, { cls: "ghost destructive-text nowrap" })}</div>${button("Close", "close", "", { cls: "close-builder" })}`
 		: `${header(r.name, caption)}<div class="row">${more(r.id, r.name)}${button("Close", "close")}</div>`;
 	const top = `<header class="panel-top"><div class="panel-title-row${quickHeader ? " quick-title" : ""}">${routineHead}</div>${variant !== "B" ? scopedActions(r.id, button("Edit routine details", "edit-routine", r.id) + button("Delete routine", "delete-routine", r.id, { cls: "destructive-text" })) : ""}${variant === "A" ? `<div class="picker-bar"><label class="sr-only" for="day-picker">Choose workout day</label><select id="day-picker" data-key="day-picker"><option value="">Overview · all days</option>${r.days.map((item, i) => `<option value="${item.id}"${item.id === currentDay ? " selected" : ""}>${i + 1}. ${esc(item.name)}</option>`).join("")}</select>${button("+ Add day", "add-day", r.id)}</div>` : ""}</header>`;
 	let body;
@@ -365,13 +362,15 @@ function updateDayLabels(d) {
 		$("[data-day-schedule]", row).textContent = schedule(d);
 	}
 }
-function beginInline(trigger) {
-	const field = trigger.closest(".inline-field");
-	$(".inline-display", field).hidden = true;
-	$(".inline-input", field).hidden = false;
-	const input = $("[data-inline-input]", field);
-	input.focus();
-	if (input.tagName === "INPUT") input.select();
+function inlineTarget(input) {
+	const kind = input.dataset.inlineInput;
+	const r = getRoutine();
+	return {
+		kind,
+		r,
+		record: kind === "day-name" ? getDay() : r,
+		key: kind === "description" ? "description" : "name",
+	};
 }
 let pointerDown = false;
 let settleField;
@@ -384,58 +383,58 @@ document.addEventListener(
 );
 function releaseField() {
 	pointerDown = false;
-	// Finish the visual swap after the click that took focus away from the input.
+	// Refresh labels after the click so a longer name doesn't move the target.
 	if (settleField) setTimeout(settleField, 0);
 	settleField = undefined;
 }
 document.addEventListener("pointerup", releaseField, true);
 document.addEventListener("pointercancel", releaseField, true);
-function finishInline(input, { save = true, restoreFocus = false } = {}) {
-	const field = input.closest(".inline-field");
-	const label = $(".inline-input", field);
-	if (label.hidden || field.dataset.closing) return;
-	field.dataset.closing = "true";
-	const kind = field.dataset.field;
-	const key = kind === "description" ? "description" : "name";
-	const item = kind === "day-name" ? getDay() : getRoutine();
+function commitInline(input) {
+	const { kind, r, record, key } = inlineTarget(input);
+	if (!record) return;
 	const proposed = input.value.trim();
-	const invalid = save && key === "name" && !proposed;
-	const changed = save && !invalid && proposed !== item[key];
-	if (changed) {
-		item[key] = proposed;
-		getRoutine().updated = "Today";
+	if (key === "name" && !proposed) {
+		announce("Name unchanged. Enter a name to rename it.");
+		input.value = record[key];
+		return;
 	}
+	input.value = proposed;
+	if (proposed === record[key]) return;
+	record[key] = proposed;
+	r.updated = "Today";
 	const repaint = () => {
-		if (changed) renderLibrary();
-		if (!field.isConnected) return;
-		if (kind === "day-name") updateDayLabels(item);
-		input.value = item[key];
-		$("[data-inline-value]", field).textContent =
-			item[key] || "Add a description";
-		$(".inline-display", field).hidden = false;
-		label.hidden = true;
-		delete field.dataset.closing;
-		if (restoreFocus)
-			$("[data-action=inline-edit]", field).focus({ preventScroll: true });
-		if (changed) announce(`${fieldLabels[kind]} updated.`);
-		else if (invalid) announce("Name unchanged. Enter a name to rename it.");
+		renderLibrary();
+		if (panel.open && currentRoutine === r.id && variant === "B") {
+			if (kind === "day-name") updateDayLabels(record);
+			if (kind === "routine-name")
+				$("#panel-title", panel).textContent = `Build routine: ${r.name}`;
+		}
+		announce(`${fieldLabels[kind]} updated.`);
 	};
-	if (pointerDown && !restoreFocus) settleField = repaint;
+	if (pointerDown) settleField = repaint;
 	else repaint();
 }
 panel.addEventListener("focusout", (event) => {
-	if (event.target.matches("[data-inline-input]")) finishInline(event.target);
+	if (event.target.matches("[data-inline-input]")) commitInline(event.target);
 });
 panel.addEventListener("keydown", (event) => {
 	const input = event.target;
 	if (!input.matches("[data-inline-input]") || event.isComposing) return;
-	const cancelEdit = event.key === "Escape";
-	const confirm =
+	if (event.key === "Escape") {
+		const { record, key } = inlineTarget(input);
+		if (record && input.value !== record[key]) {
+			event.preventDefault();
+			input.value = record[key];
+		}
+		return;
+	}
+	if (
 		event.key === "Enter" &&
-		(input.tagName === "INPUT" || event.metaKey || event.ctrlKey);
-	if (!cancelEdit && !confirm) return;
-	event.preventDefault();
-	finishInline(input, { save: !cancelEdit, restoreFocus: true });
+		(input.tagName === "INPUT" || event.metaKey || event.ctrlKey)
+	) {
+		event.preventDefault();
+		commitInline(input);
+	}
 });
 function doStart(id) {
 	if (active) return;
@@ -844,7 +843,6 @@ document.addEventListener("click", (event) => {
 	if (action === "open") return openBuilder(id, trigger);
 	if (action === "close") return panel.close();
 	if (action === "cancel") return closeForm();
-	if (action === "inline-edit") return beginInline(trigger);
 	if (action === "overview") {
 		selectDay("");
 		return;
