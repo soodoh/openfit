@@ -120,6 +120,10 @@ apps/openfit/
 
 ## Contributing
 
+### Visual regression tests
+
+See [the visual testing guide](docs/visual-testing.md) for the pinned compare-only workflow and how to update reviewed references.
+
 ### Creating a Changeset
 
 This project uses [Changesets](https://github.com/changesets/changesets) for version management. When making changes that should be included in a release, create a changeset:
