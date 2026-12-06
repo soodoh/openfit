@@ -82,16 +82,6 @@
 
 	--animate-collapsible-down: collapsible-down 0.2s ease-out;
 	--animate-collapsible-up: collapsible-up 0.2s ease-out;
-	--animate-overlay-show: overlay-show 0.2s ease-out;
-	--animate-overlay-hide: overlay-hide 0.15s ease-in;
-	--animate-sheet-in-from-left: sheet-in-from-left 0.35s ease-out;
-	--animate-sheet-out-to-left: sheet-out-to-left 0.25s ease-in;
-	--animate-sheet-in-from-right: sheet-in-from-right 0.35s ease-out;
-	--animate-sheet-out-to-right: sheet-out-to-right 0.25s ease-in;
-	--animate-sheet-in-from-top: sheet-in-from-top 0.35s ease-out;
-	--animate-sheet-out-to-top: sheet-out-to-top 0.25s ease-in;
-	--animate-sheet-in-from-bottom: sheet-in-from-bottom 0.35s ease-out;
-	--animate-sheet-out-to-bottom: sheet-out-to-bottom 0.25s ease-in;
 
 	@keyframes collapsible-down {
 		from {
@@ -109,90 +99,177 @@
 			height: 0;
 		}
 	}
-	@keyframes overlay-show {
-		from {
-			opacity: 0;
-		}
-		to {
-			opacity: 1;
-		}
-	}
-	@keyframes overlay-hide {
-		from {
-			opacity: 1;
-		}
-		to {
-			opacity: 0;
+}
+
+@utility tempo-touch-target {
+	@media (any-pointer: coarse), (width < 40rem) {
+		&:not([data-tempo-cell]) {
+			min-width: 44px;
+			min-height: 44px;
 		}
 	}
-	@keyframes sheet-in-from-left {
-		from {
-			transform: translateX(-100%);
-		}
-		to {
-			transform: translateX(0);
+}
+
+@utility tempo-focus {
+	&:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 2px;
+	}
+}
+
+@utility tempo-overlay-enter {
+	@media (prefers-reduced-motion: no-preference) {
+		&[data-state="open"] {
+			animation: tempo-overlay-enter 160ms ease-out;
 		}
 	}
-	@keyframes sheet-out-to-left {
-		from {
-			transform: translateX(0);
-		}
-		to {
-			transform: translateX(-100%);
-		}
-	}
-	@keyframes sheet-in-from-right {
-		from {
-			transform: translateX(100%);
-		}
-		to {
-			transform: translateX(0);
+}
+
+/* Only the backdrop lingers: the task, focus trap and tab stops leave immediately. */
+@utility tempo-backdrop-exit {
+	&[data-state="closed"] {
+		@media (prefers-reduced-motion: no-preference) {
+			animation: tempo-backdrop-exit 120ms ease-in;
 		}
 	}
-	@keyframes sheet-out-to-right {
-		from {
-			transform: translateX(0);
+}
+
+@keyframes tempo-backdrop-exit {
+	from {
+		pointer-events: none;
+	}
+	to {
+		pointer-events: none;
+		opacity: 0;
+	}
+}
+
+@keyframes tempo-overlay-enter {
+	from {
+		opacity: 0;
+		transform: translateY(var(--tempo-enter-y, 0px));
+	}
+}
+
+@utility tempo-dialog {
+	--tempo-viewport-height: 100dvh;
+	--tempo-viewport-top: 0px;
+	--tempo-dialog-top: max(0.5rem, env(safe-area-inset-top));
+	--tempo-dialog-bottom: env(safe-area-inset-bottom);
+	inset-inline-start: 50%;
+	inset-block-start: calc(
+		var(--tempo-viewport-top) +
+		var(--tempo-viewport-height) /
+		2
+	);
+	translate: -50% -50%;
+	width: calc(100% - 2rem);
+	max-block-size: calc(
+		var(--tempo-viewport-height) -
+		2 *
+		max(var(--tempo-dialog-top), var(--tempo-dialog-bottom))
+	);
+	overscroll-behavior: contain;
+
+	&[data-dirty] {
+		--tempo-close-space: 6.25rem;
+	}
+
+	@media (width < 40rem) {
+		&[data-mobile] {
+			--tempo-enter-y: 10px;
+			inset-inline-start: 0;
+			inset-block-start: calc(
+				var(--tempo-viewport-top) +
+				var(--tempo-viewport-height) -
+				var(--tempo-dialog-bottom)
+			);
+			translate: 0 -100%;
+			width: 100%;
+			max-width: none;
+			max-block-size: calc(
+				var(--tempo-viewport-height) -
+				var(--tempo-dialog-top) -
+				var(--tempo-dialog-bottom)
+			);
+			border-radius: var(--radius-raised) var(--radius-raised) 0 0;
 		}
-		to {
-			transform: translateX(100%);
+
+		&[data-mobile="tall"] {
+			block-size: calc(
+				var(--tempo-viewport-height) -
+				var(--tempo-dialog-top) -
+				var(--tempo-dialog-bottom)
+			);
 		}
 	}
-	@keyframes sheet-in-from-top {
-		from {
-			transform: translateY(-100%);
-		}
-		to {
-			transform: translateY(0);
-		}
+
+	@media (width >= 40rem) {
+		border-radius: var(--radius-raised);
 	}
-	@keyframes sheet-out-to-top {
-		from {
-			transform: translateY(0);
-		}
-		to {
-			transform: translateY(-100%);
-		}
+
+	/* Navigation drawers retain their edge; modal tasks use the responsive layout above. */
+	&[data-side] {
+		inset-inline: 0;
+		width: 100%;
+		max-width: none;
+		translate: none;
+		border-radius: 0;
 	}
-	@keyframes sheet-in-from-bottom {
-		from {
-			transform: translateY(100%);
-		}
-		to {
-			transform: translateY(0);
-		}
+	&[data-side="top"] {
+		--tempo-enter-y: 0px;
+		inset-block-start: calc(
+			var(--tempo-viewport-top) +
+			var(--tempo-dialog-top)
+		);
 	}
-	@keyframes sheet-out-to-bottom {
-		from {
-			transform: translateY(0);
-		}
-		to {
-			transform: translateY(100%);
-		}
+	&[data-side="bottom"] {
+		--tempo-enter-y: 10px;
+		inset-block-start: calc(
+			var(--tempo-viewport-top) +
+			var(--tempo-viewport-height) -
+			var(--tempo-dialog-bottom)
+		);
+		translate: 0 -100%;
+		border-radius: var(--radius-raised) var(--radius-raised) 0 0;
+	}
+	&[data-side="left"],
+	&[data-side="right"] {
+		--tempo-enter-y: 0px;
+		inset-block-start: var(--tempo-viewport-top);
+		block-size: var(--tempo-viewport-height);
+		max-block-size: none;
+		width: min(85%, 24rem);
+		padding-block-start: max(1rem, env(safe-area-inset-top));
+		padding-block-end: max(1rem, env(safe-area-inset-bottom));
+	}
+	&[data-side="right"] {
+		inset-inline-start: auto;
+	}
+	&[data-side="left"] {
+		inset-inline-end: auto;
+	}
+}
+
+@utility tempo-dialog-header {
+	.tempo-dialog & {
+		padding-inline-end: var(--tempo-close-space, 4.5rem);
 	}
 }
 
 @utility tempo-numeric {
 	font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Unlayered so the OS preference wins over animation utilities. */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation: none;
+		transition: none;
+		scroll-behavior: auto;
+	}
 }
 
 @layer base {

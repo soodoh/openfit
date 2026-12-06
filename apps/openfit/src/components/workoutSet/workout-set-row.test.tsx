@@ -536,7 +536,10 @@ describe("WorkoutSetRow", () => {
 		);
 
 		await userEvent.click(screen.getByRole("button", { name: "Delete set" }));
-		await expect.element(screen.getByText("Set deleted")).toBeInTheDocument();
+		const notifications = screen.getByRole("region", { name: "Notifications" });
+		await expect
+			.element(notifications.getByText("Set deleted"))
+			.toBeInTheDocument();
 
 		await userEvent.click(screen.getByRole("button", { name: "Undo" }));
 

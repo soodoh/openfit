@@ -120,7 +120,7 @@ export const RoutineDayTab = ({
 			{/* Footer Actions */}
 			<div className="px-6 py-4 border-t border-border/50 bg-muted/30 flex items-center justify-between gap-4">
 				<Button
-					variant="destructive"
+					variant="outline"
 					size="sm"
 					onClick={() => setIsDeleting(true)}
 					className="gap-2"

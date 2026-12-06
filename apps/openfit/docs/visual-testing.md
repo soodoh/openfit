@@ -1,12 +1,13 @@
 # Visual regression testing
 
-The [visual pilot (#79)](https://github.com/soodoh/openfit/issues/79) introduced these compare-only suites. They supplement, not replace, the existing unit and behavioral Playwright checks. See [Tempo foundations evidence](tempo-foundations.md) for the baseline changes in #80.
+The [visual pilot (#79)](https://github.com/soodoh/openfit/issues/79) introduced these compare-only suites. They supplement, not replace, the existing unit and behavioral Playwright checks. See [Tempo foundations evidence](tempo-foundations.md) for #80 and [Tempo shared controls evidence](tempo-shared-controls.md) for #81.
 
-| Suite                              | Capture                                                                                        | References                                                                    |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Vitest browser mode (`components`) | Dark destructive button with keyboard focus, cropped with padding so the focus ring is visible | [`visual/components/__screenshots__/`](../visual/components/__screenshots__/) |
-| Vitest browser mode (`components`) | Light and Dark Tempo specimens with Spotter, numeric readouts and a keyboard-focused field     | [`visual/components/__screenshots__/`](../visual/components/__screenshots__/) |
-| Playwright (`app`)                 | Light guest `/signin` at first-user bootstrap, including the real responsive header and form   | [`e2e/visual/__screenshots__/`](../e2e/visual/__screenshots__/)               |
+| Suite                              | Capture                                                                                        | References                                                                                                                          |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Vitest browser mode (`components`) | Dark destructive button with keyboard focus, cropped with padding so the focus ring is visible | [`visual/components/__screenshots__/`](../visual/components/__screenshots__/)                                                       |
+| Vitest browser mode (`components`) | Light and Dark Tempo specimens with Spotter, numeric readouts and a keyboard-focused field     | [`visual/components/__screenshots__/`](../visual/components/__screenshots__/)                                                       |
+| Vitest browser mode (`components`) | Light and Dark focused dialog and phone sheet, with a labeled field and inline error           | [`visual/components/__screenshots__/shared-controls.visual.tsx/`](../visual/components/__screenshots__/shared-controls.visual.tsx/) |
+| Playwright (`app`)                 | Light guest `/signin` at first-user bootstrap, including the real responsive header and form   | [`e2e/visual/__screenshots__/`](../e2e/visual/__screenshots__/)                                                                     |
 
 ## Compare or update
 
@@ -20,6 +21,7 @@ apps/openfit/scripts/visual-test.sh app
 # Explicit local generation/update, limited to a named test file.
 apps/openfit/scripts/visual-test.sh components --update button.visual.tsx
 apps/openfit/scripts/visual-test.sh components --update tempo.visual.tsx
+apps/openfit/scripts/visual-test.sh components --update shared-controls.visual.tsx
 apps/openfit/scripts/visual-test.sh app --update signin.spec.ts
 ```
 

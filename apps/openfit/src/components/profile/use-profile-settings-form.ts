@@ -70,20 +70,32 @@ export function useProfileSettingsForm(options: {
 		setGymError(undefined);
 	}, []);
 
+	const repUnitId =
+		profile?.defaultRepetitionUnitId ??
+		units?.repetitionUnits.find((unit) => unit.name === "Repetitions")?.id ??
+		units?.repetitionUnits[0]?.id ??
+		"";
+	const weightUnitId =
+		profile?.defaultWeightUnitId ??
+		units?.weightUnits.find((unit) => unit.name === "lb")?.id ??
+		units?.weightUnits[0]?.id ??
+		"";
+	const theme = isTheme(profile?.theme) ? profile.theme : ThemeEnum.system;
+	const settingsDirty = Boolean(
+		profile &&
+			units &&
+			(defaultRepUnitId !== repUnitId ||
+				defaultWeightUnitId !== weightUnitId ||
+				selectedTheme !== theme),
+	);
+	const gymDirty =
+		isAddingGym &&
+		(gymName !== (editingGym?.name ?? "") ||
+			JSON.stringify(selectedEquipmentIds) !==
+				JSON.stringify(editingGym?.equipmentIds ?? []));
+
 	useEffect(() => {
 		if (open && profile && units) {
-			const repUnitId =
-				profile.defaultRepetitionUnitId ??
-				units.repetitionUnits.find((unit) => unit.name === "Repetitions")?.id ??
-				units.repetitionUnits[0]?.id ??
-				"";
-			const weightUnitId =
-				profile.defaultWeightUnitId ??
-				units.weightUnits.find((unit) => unit.name === "lb")?.id ??
-				units.weightUnits[0]?.id ??
-				"";
-			const theme = isTheme(profile.theme) ? profile.theme : ThemeEnum.system;
-
 			setDefaultRepUnitId(repUnitId);
 			setDefaultWeightUnitId(weightUnitId);
 			setSelectedTheme(theme);
@@ -91,7 +103,7 @@ export function useProfileSettingsForm(options: {
 			setActiveTab("settings");
 			resetGymForm();
 		}
-	}, [open, profile, units, resetGymForm]);
+	}, [open, profile, units, repUnitId, weightUnitId, theme, resetGymForm]);
 
 	const handleTabChange = useCallback(
 		(value: string) => {
@@ -210,6 +222,7 @@ export function useProfileSettingsForm(options: {
 		activeTab,
 		defaultRepUnitId,
 		defaultWeightUnitId,
+		dirty: settingsDirty || gymDirty || isPending || isGymPending,
 		editingGym,
 		error,
 		gymError,
@@ -234,7 +247,10 @@ export function useProfileSettingsForm(options: {
 		selectedTheme,
 		setDefaultRepUnitId,
 		setDefaultWeightUnitId,
-		setGymName,
+		setGymName: (name: string) => {
+			setGymName(name);
+			if (gymError === "Gym name is required") setGymError(undefined);
+		},
 		setGymToDelete,
 		setSelectedEquipmentIds,
 		showGymList: !gymsLoading && !isAddingGym,

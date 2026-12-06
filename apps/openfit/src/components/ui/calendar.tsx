@@ -88,7 +88,9 @@ function CalendarDayButton({
 			ref={ref}
 			variant="ghost"
 			size="icon"
+			data-tempo-cell=""
 			data-day={day.date.toLocaleDateString()}
+			data-today={modifiers.today}
 			data-selected-single={
 				modifiers.selected &&
 				!modifiers.range_start &&
@@ -99,7 +101,7 @@ function CalendarDayButton({
 			data-range-end={modifiers.range_end}
 			data-range-middle={modifiers.range_middle}
 			className={cn(
-				"data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground data-[range-middle=true]:bg-accent data-[range-middle=true]:text-accent-foreground data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-ring/50 flex aspect-square h-auto w-full min-w-(--cell-size) flex-col gap-1 font-normal leading-none data-[range-end=true]:rounded-md data-[range-middle=true]:rounded-none data-[range-start=true]:rounded-md group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-[3px]",
+				"data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground data-[range-middle=true]:bg-accent data-[range-middle=true]:text-accent-foreground data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-ring/50 data-[today=true]:shadow-[inset_0_0_0_2px_var(--color-ring)] data-[today=true]:data-[selected-single=true]:shadow-[inset_0_0_0_2px_var(--color-primary-foreground)] flex aspect-square h-auto w-full min-w-0 flex-col gap-1 font-normal leading-none data-[range-end=true]:rounded-md data-[range-middle=true]:rounded-none data-[range-start=true]:rounded-md group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-[3px]",
 				className,
 			)}
 			{...props}
@@ -122,7 +124,7 @@ function Calendar({
 		<DayPicker
 			showOutsideDays={showOutsideDays}
 			className={cn(
-				"bg-background group/calendar p-3 [--cell-size:2rem]",
+				"bg-background group/calendar p-2 [--cell-size:min(44px,calc((100dvw-2rem)/7))] [--month-nav-size:44px]",
 				className,
 			)}
 			captionLayout={captionLayout}
@@ -138,14 +140,14 @@ function Calendar({
 				nav: "absolute inset-x-0 top-0 flex w-full items-center justify-between gap-1",
 				button_previous: cn(
 					buttonVariants({ variant: buttonVariant }),
-					"h-(--cell-size) w-(--cell-size) select-none p-0 aria-disabled:opacity-50",
+					"size-(--month-nav-size) select-none p-0 aria-disabled:bg-muted aria-disabled:text-muted-foreground",
 				),
 				button_next: cn(
 					buttonVariants({ variant: buttonVariant }),
-					"h-(--cell-size) w-(--cell-size) select-none p-0 aria-disabled:opacity-50",
+					"size-(--month-nav-size) select-none p-0 aria-disabled:bg-muted aria-disabled:text-muted-foreground",
 				),
 				month_caption:
-					"flex h-(--cell-size) w-full items-center justify-center px-(--cell-size)",
+					"flex h-(--month-nav-size) w-full items-center justify-center px-(--month-nav-size)",
 				dropdowns:
 					"flex h-(--cell-size) w-full items-center justify-center gap-1.5 text-sm font-medium",
 				dropdown_root:
@@ -164,13 +166,13 @@ function Calendar({
 				week: "mt-2 flex w-full",
 				week_number_header: "w-(--cell-size) select-none",
 				week_number: "text-muted-foreground select-none text-[0.8rem]",
-				day: "group/day relative aspect-square h-full w-full select-none p-0 text-center",
+				day: "group/day relative aspect-square w-(--cell-size) min-w-0 flex-1 select-none p-0 text-center",
 				range_start: "bg-accent rounded-l-md",
 				range_middle: "rounded-none",
 				range_end: "bg-accent rounded-r-md",
-				today: "bg-accent text-accent-foreground rounded-md",
+				today: "font-semibold",
 				outside: "text-muted-foreground aria-selected:text-muted-foreground",
-				disabled: "text-muted-foreground opacity-50",
+				disabled: "text-muted-foreground",
 				hidden: "invisible",
 				...classNames,
 			}}

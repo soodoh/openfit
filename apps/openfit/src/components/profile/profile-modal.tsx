@@ -5,9 +5,14 @@ import {
 	Loader2,
 	Plus,
 	Settings,
-	X,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import {
+	type ReactNode,
+	type RefObject,
+	useEffect,
+	useId,
+	useRef,
+} from "react";
 import { DeleteGymModal } from "@/components/gyms/delete-gym-modal";
 import { EquipmentSelector } from "@/components/gyms/equipment-selector";
 import { GymCard } from "@/components/gyms/gym-card";
@@ -20,6 +25,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
+import { InlineFeedback } from "@/components/ui/inline-feedback";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -46,14 +52,17 @@ const THEME_OPTIONS = [
 export const ProfileModal = ({
 	open,
 	onClose,
+	returnFocusRef,
 }: {
 	open: boolean;
 	onClose: () => void;
+	returnFocusRef?: RefObject<HTMLElement | null>;
 }): ReactNode => {
 	const {
 		activeTab,
 		defaultRepUnitId,
 		defaultWeightUnitId,
+		dirty,
 		editingGym,
 		error,
 		gymError,
@@ -87,10 +96,29 @@ export const ProfileModal = ({
 		open,
 		onClose,
 	});
+	const gymNameError = gymError === "Gym name is required";
+	const gymNameErrorId = useId();
+	const addGymRef = useRef<HTMLButtonElement>(null);
+	const focusAddGym = useRef(false);
+	useEffect(() => {
+		if (showGymList && focusAddGym.current) {
+			focusAddGym.current = false;
+			addGymRef.current?.focus();
+		}
+	}, [showGymList]);
+	const cancelGym = () => {
+		focusAddGym.current = true;
+		resetGymForm();
+	};
 	const ActiveTabIcon = TAB_ICONS[activeTab];
 	return (
 		<Dialog open={open} onOpenChange={() => onClose()}>
-			<DialogContent className="sm:max-w-[520px] p-0 overflow-hidden max-h-[85vh] flex flex-col">
+			<DialogContent
+				mobile="tall"
+				dirty={dirty}
+				returnFocusRef={returnFocusRef}
+				className="sm:max-w-[520px] p-0 flex flex-col"
+			>
 				{/* Header */}
 				<DialogHeader className="px-6 pt-6 pb-4 bg-linear-to-br from-accent/10 via-transparent to-primary/5 shrink-0">
 					<div className="flex items-center gap-3">
@@ -112,7 +140,10 @@ export const ProfileModal = ({
 					onValueChange={handleTabChange}
 					className="flex-1 flex flex-col min-h-0"
 				>
-					<TabsList className="ml-6 w-fit shrink-0">
+					<TabsList
+						aria-label="Profile sections"
+						className="mx-4 w-fit max-w-[calc(100%-2rem)] shrink-0 max-sm:[&_svg]:hidden"
+					>
 						<TabsTrigger value="settings" className="gap-1.5">
 							<Settings className="h-4 w-4" />
 							Settings
@@ -275,20 +306,9 @@ export const ProfileModal = ({
 								{!isGymsLoading && isAddingGym && (
 									// Gym form (add/edit)
 									<form onSubmit={handleSubmitGym} className="space-y-4">
-										<div className="flex items-center justify-between">
-											<h3 className="text-sm font-medium">
-												{editingGym ? "Edit Gym" : "Add New Gym"}
-											</h3>
-											<Button
-												type="button"
-												variant="ghost"
-												size="icon"
-												className="h-8 w-8"
-												onClick={resetGymForm}
-											>
-												<X className="h-4 w-4" />
-											</Button>
-										</div>
+										<h3 className="text-sm font-semibold">
+											{editingGym ? "Edit Gym" : "Add New Gym"}
+										</h3>
 
 										<div className="space-y-2">
 											<Label htmlFor="gym-name" className="text-sm font-medium">
@@ -296,10 +316,19 @@ export const ProfileModal = ({
 											</Label>
 											<Input
 												id="gym-name"
+												aria-invalid={gymNameError || undefined}
+												aria-describedby={
+													gymNameError ? gymNameErrorId : undefined
+												}
 												placeholder="e.g., Home Gym, Planet Fitness"
 												value={gymName}
 												onChange={(e) => setGymName(e.target.value)}
 												className="h-11"
+											/>
+											<InlineFeedback
+												id={gymNameErrorId}
+												message={gymNameError ? gymError : undefined}
+												error
 											/>
 										</div>
 
@@ -314,30 +343,20 @@ export const ProfileModal = ({
 											/>
 										</div>
 
-										{gymError && (
-											<p className="text-sm text-destructive flex items-center gap-1.5">
-												<AlertCircle className="h-3.5 w-3.5" />
-												{gymError}
-											</p>
-										)}
+										<InlineFeedback
+											message={gymNameError ? undefined : gymError}
+											error
+										/>
+										<InlineFeedback
+											message={isGymPending ? "Saving gym…" : undefined}
+										/>
 
 										<div className="flex justify-end gap-2 pt-2">
-											<Button
-												type="button"
-												variant="ghost"
-												onClick={resetGymForm}
-											>
+											<Button type="button" variant="ghost" onClick={cancelGym}>
 												Cancel
 											</Button>
 											<Button type="submit" disabled={isGymPending}>
-												{isGymPending ? (
-													<>
-														<Loader2 className="mr-2 h-4 w-4 animate-spin" />
-														Saving...
-													</>
-												) : (
-													gymSubmitLabel
-												)}
+												{gymSubmitLabel}
 											</Button>
 										</div>
 									</form>
@@ -361,6 +380,7 @@ export const ProfileModal = ({
 													variant="outline"
 													size="sm"
 													className="w-full mt-2"
+													ref={addGymRef}
 													onClick={handleOpenAddGym}
 												>
 													<Plus className="h-4 w-4 mr-1" />
@@ -385,6 +405,7 @@ export const ProfileModal = ({
 													type="button"
 													variant="outline"
 													size="sm"
+													ref={addGymRef}
 													onClick={handleOpenAddGym}
 												>
 													<Plus className="h-4 w-4 mr-1" />

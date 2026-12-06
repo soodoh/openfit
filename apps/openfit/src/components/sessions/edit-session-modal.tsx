@@ -1,6 +1,12 @@
 import { useNavigate } from "@tanstack/react-router";
 import { AlertCircle, CalendarPlus, Loader2, Star, X } from "lucide-react";
-import { type ReactNode, type SubmitEvent, useEffect, useState } from "react";
+import {
+	type ReactNode,
+	type SubmitEvent,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { DateTimePicker } from "@/components/ui/date-time-picker";
 import {
@@ -64,17 +70,18 @@ export const EditSessionModal = ({
 		!isEditing && Boolean(currentSession) && !endTime;
 	const dialogDescription = isEditingDescription(session);
 	const submitLabel = session ? "Save Changes" : "Create Session";
+	const initialStartTime = useRef(startTime);
 	// Reset form when modal opens/closes or session changes
 	useEffect(() => {
 		if (open) {
 			setName(session?.name ?? "");
 			setNotes(session?.notes ?? "");
 			setImpression(session?.impression ?? undefined);
-			setStartTime(
-				session?.startTime
-					? new Date(session.startTime)
-					: (defaultStartDate ?? new Date()),
-			);
+			const initial = session?.startTime
+				? new Date(session.startTime)
+				: (defaultStartDate ?? new Date());
+			initialStartTime.current = initial;
+			setStartTime(initial);
 			setEndTime(session?.endTime ? new Date(session.endTime) : undefined);
 			setWorkoutTemplate(undefined);
 			setHoveredStar(undefined);
@@ -135,7 +142,22 @@ export const EditSessionModal = ({
 	const activeRating = hoveredStar ?? impression ?? 0;
 	return (
 		<Dialog open={open} onOpenChange={() => onClose()}>
-			<DialogContent className="sm:max-w-[480px] p-0 overflow-hidden">
+			<DialogContent
+				mobile="tall"
+				dirty={
+					isPending ||
+					name !== (session?.name ?? "") ||
+					notes !== (session?.notes ?? "") ||
+					impression !== (session?.impression ?? undefined) ||
+					startTime?.getTime() !== initialStartTime.current?.getTime() ||
+					endTime?.getTime() !==
+						(session?.endTime
+							? new Date(session.endTime).getTime()
+							: undefined) ||
+					Boolean(workoutTemplate)
+				}
+				className="sm:max-w-[480px] p-0"
+			>
 				<form onSubmit={handleSubmit}>
 					{/* Header with gradient */}
 					<DialogHeader className="px-6 pt-6 pb-4 bg-linear-to-br from-accent/10 via-transparent to-primary/5">

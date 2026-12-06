@@ -208,7 +208,17 @@ export const FinishSessionModal = ({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="sm:max-w-[500px]">
+			<DialogContent
+				mobile="tall"
+				dirty={
+					isPending ||
+					impression !== (session.impression ?? undefined) ||
+					notes !== (session.notes ?? "") ||
+					syncToTemplate ||
+					saveAsRoutine
+				}
+				className="sm:max-w-[500px]"
+			>
 				<DialogHeader>
 					<div className="flex items-center gap-3">
 						<div className="w-10 h-10 rounded-xl bg-primary/10 dark:bg-foreground/10 flex items-center justify-center shrink-0">

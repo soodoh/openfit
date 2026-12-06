@@ -1,133 +1,99 @@
-import { useMemo, useRef, useState } from "react";
-import {
-	Command,
-	CommandEmpty,
-	CommandGroup,
-	CommandItem,
-	CommandList,
-} from "@/components/ui/command";
+import { type RefObject, useId, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { InlineFeedback } from "@/components/ui/inline-feedback";
 import { Input } from "@/components/ui/input";
-import {
-	Popover,
-	PopoverAnchor,
-	PopoverContent,
-} from "@/components/ui/popover";
-import { useEquipment } from "@/hooks";
+import { Label } from "@/components/ui/label";
+
+type EquipmentOption = { id: string; name: string };
 
 type AutocompleteEquipmentProps = {
+	equipment: readonly EquipmentOption[];
 	selectedIds: string[];
 	onSelect: (equipmentId: string) => void;
 	disabled?: boolean;
+	searchRef?: RefObject<HTMLInputElement | null>;
 };
+
+/** Actual buttons inside the form: no second overlay to fit above the keyboard. */
 export function AutocompleteEquipment({
+	equipment,
 	selectedIds,
 	onSelect,
 	disabled = false,
+	searchRef,
 }: AutocompleteEquipmentProps) {
-	const { data: equipment } = useEquipment();
+	const id = useId();
+	const localRef = useRef<HTMLInputElement>(null);
+	const inputRef = searchRef ?? localRef;
 	const [open, setOpen] = useState(false);
-	const [searchTerm, setSearchTerm] = useState("");
-	const inputRef = useRef<HTMLInputElement>(null);
-	// Filter out already selected equipment and apply search filter
-	const availableEquipment = useMemo(() => {
-		if (!equipment) {
-			return [];
-		}
-		return equipment
-			.filter((e) => !selectedIds.includes(e.id))
-			.filter(
-				(e) =>
-					!searchTerm ||
-					e.name.toLowerCase().includes(searchTerm.toLowerCase()),
-			)
-			.toSorted((a, b) => a.name.localeCompare(b.name));
-	}, [equipment, selectedIds, searchTerm]);
-	const allSelected = useMemo(() => {
-		if (!equipment) {
-			return false;
-		}
-		return equipment.every((e) => selectedIds.includes(e.id));
-	}, [equipment, selectedIds]);
-	const handleSelect = (equipmentId: string) => {
+	const [search, setSearch] = useState("");
+	const available = equipment.filter((item) => !selectedIds.includes(item.id));
+	const matches = available
+		.filter((item) =>
+			item.name.toLowerCase().includes(search.trim().toLowerCase()),
+		)
+		.toSorted((a, b) => a.name.localeCompare(b.name));
+	const message =
+		equipment.length === 0
+			? "No equipment is available."
+			: available.length === 0
+				? "All equipment added."
+				: open && matches.length === 0
+					? "No equipment matches your search."
+					: undefined;
+
+	const select = (equipmentId: string) => {
 		onSelect(equipmentId);
-		setSearchTerm("");
-		setOpen(false);
-		// Keep focus on input for quick successive adds
+		setSearch("");
 		inputRef.current?.focus();
+		setOpen(false);
 	};
-	const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-		if (e.key === "Enter" && availableEquipment.length > 0) {
-			e.preventDefault();
-			handleSelect(availableEquipment[0].id);
-		}
-		if (e.key === "Escape") {
-			setOpen(false);
-		}
-	};
+
 	return (
-		<Popover open={open} onOpenChange={setOpen}>
-			<PopoverAnchor asChild>
-				<Input
-					ref={inputRef}
-					placeholder={
-						allSelected ? "All equipment added" : "Search equipment..."
-					}
-					value={searchTerm}
-					onChange={(e) => {
-						setSearchTerm(e.target.value);
-						if (!open) {
-							setOpen(true);
-						}
-					}}
-					onFocus={() => !disabled && !allSelected && setOpen(true)}
-					onBlur={(e) => {
-						// Don't close if clicking inside popover
-						if (
-							!e.relatedTarget?.closest("[data-radix-popper-content-wrapper]")
-						) {
-							setOpen(false);
-						}
-					}}
-					onKeyDown={handleKeyDown}
-					disabled={disabled || allSelected}
-					className="w-full"
-				/>
-			</PopoverAnchor>
-			<PopoverContent
-				className="w-(--radix-popover-trigger-width) p-0"
-				align="start"
-				onOpenAutoFocus={(e) => e.preventDefault()}
-				onInteractOutside={(e) => {
-					// Don't close if interacting with the input
-					if (e.target === inputRef.current) {
-						e.preventDefault();
+		<div className="space-y-2">
+			<Label htmlFor={id}>Find equipment</Label>
+			<Input
+				id={id}
+				ref={inputRef}
+				placeholder="Search equipment…"
+				autoComplete="off"
+				value={search}
+				disabled={disabled}
+				onFocus={() => setOpen(true)}
+				onClick={() => setOpen(true)}
+				onChange={(event) => {
+					setSearch(event.target.value);
+					setOpen(true);
+				}}
+				onKeyDown={(event) => {
+					if (event.nativeEvent.isComposing) return;
+					if (event.key === "Enter") {
+						event.preventDefault();
+						if (open && matches[0]) select(matches[0].id);
 					}
 				}}
-			>
-				<Command shouldFilter={false}>
-					<CommandList>
-						<CommandEmpty>
-							{availableEquipment.length === 0 && !searchTerm
-								? "All equipment added"
-								: "No equipment found"}
-						</CommandEmpty>
-						<CommandGroup>
-							{availableEquipment.map((item, index) => (
-								<CommandItem
-									key={item.id}
-									value={item.id}
-									onSelect={() => handleSelect(item.id)}
-									className={`cursor-pointer ${index === 0 ? "bg-accent" : ""}`}
-								>
-									{item.name}
-								</CommandItem>
-							))}
-						</CommandGroup>
-					</CommandList>
-				</Command>
-			</PopoverContent>
-		</Popover>
+			/>
+			<InlineFeedback message={message} />
+			{!disabled && open && matches.length > 0 && (
+				<ul
+					aria-label="Available equipment"
+					className="max-h-48 space-y-1 overflow-y-auto rounded-control border bg-muted p-2"
+				>
+					{matches.map((item) => (
+						<li key={item.id}>
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								className="w-full justify-start"
+								onClick={() => select(item.id)}
+							>
+								{item.name}
+							</Button>
+						</li>
+					))}
+				</ul>
+			)}
+		</div>
 	);
 }
-
-export default AutocompleteEquipment;

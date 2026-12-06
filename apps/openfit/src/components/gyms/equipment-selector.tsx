@@ -1,6 +1,7 @@
-import { AlertCircle, Loader2, X } from "lucide-react";
-import { useMemo } from "react";
+import { X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { InlineFeedback } from "@/components/ui/inline-feedback";
 import { useEquipment } from "@/hooks";
 import { AutocompleteEquipment } from "./autocomplete-equipment";
 
@@ -12,7 +13,29 @@ export function EquipmentSelector({
 	selectedIds,
 	onSelectionChange,
 }: EquipmentSelectorProps) {
-	const { data: equipment, isLoading } = useEquipment();
+	const {
+		data: equipment,
+		isFetching,
+		isLoading,
+		isError,
+		refetch,
+	} = useEquipment();
+	const searchRef = useRef<HTMLInputElement>(null);
+	const retryRef = useRef<HTMLButtonElement>(null);
+	const [retrying, setRetrying] = useState(false);
+	useEffect(() => {
+		if (retrying && equipment) {
+			if (document.activeElement === retryRef.current)
+				searchRef.current?.focus();
+			setRetrying(false);
+		}
+	}, [equipment, retrying]);
+	const retryEquipment = async () => {
+		if (isFetching || retrying) return;
+		setRetrying(true);
+		const result = await refetch();
+		if (!result.data) setRetrying(false);
+	};
 	// Get selected equipment details sorted alphabetically
 	const selectedEquipment = useMemo(() => {
 		if (!equipment) {
@@ -28,26 +51,42 @@ export function EquipmentSelector({
 	const handleRemove = (equipmentId: string) => {
 		onSelectionChange(selectedIds.filter((id) => id !== equipmentId));
 	};
-	if (isLoading) {
-		return (
-			<div className="flex items-center justify-center py-8">
-				<Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-			</div>
-		);
-	}
-	const hasValidSelection = selectedIds.length > 0;
+	const retry = isError && !equipment;
 	return (
 		<div className="space-y-3">
-			{/* Aria live region for screen reader announcements */}
-			<div aria-live="polite" className="sr-only">
-				{selectedIds.length} equipment selected
-			</div>
-
-			{/* Autocomplete input */}
-			<AutocompleteEquipment
-				selectedIds={selectedIds}
-				onSelect={handleSelect}
+			<InlineFeedback
+				message={
+					retrying || isLoading
+						? "Loading equipment…"
+						: retry
+							? "Could not load equipment."
+							: undefined
+				}
+				error={retry && !retrying}
+				action={
+					(retry || retrying) && (
+						<Button
+							ref={retryRef}
+							type="button"
+							variant="outline"
+							size="sm"
+							className="mt-2"
+							aria-disabled={isFetching || retrying}
+							onClick={() => void retryEquipment()}
+						>
+							Retry loading equipment
+						</Button>
+					)
+				}
 			/>
+			{equipment && (
+				<AutocompleteEquipment
+					equipment={equipment}
+					selectedIds={selectedIds}
+					onSelect={handleSelect}
+					searchRef={searchRef}
+				/>
+			)}
 
 			{/* Selected equipment list */}
 			{selectedEquipment.length > 0 && (
@@ -73,15 +112,11 @@ export function EquipmentSelector({
 				</div>
 			)}
 
-			{/* Validation message */}
-			{!hasValidSelection && (
-				<p className="text-sm text-destructive flex items-center gap-1.5">
-					<AlertCircle className="h-3.5 w-3.5" />
-					Select at least one piece of equipment
-				</p>
-			)}
-
-			<p className="text-xs text-muted-foreground">
+			<p
+				role="status"
+				aria-atomic="true"
+				className="text-xs text-muted-foreground"
+			>
 				{selectedIds.length} equipment selected
 			</p>
 		</div>

@@ -146,7 +146,9 @@ describe("session controls", () => {
 		const screen = await render(
 			<DeleteSessionModal open onClose={onClose} sessionId="session-1" />,
 		);
-		await userEvent.click(screen.getByRole("button", { name: "Yes" }));
+		await userEvent.click(
+			screen.getByRole("button", { name: "Delete session", exact: true }),
+		);
 
 		await vi.waitFor(() => {
 			expect(mockDeleteSession).toHaveBeenCalledWith("session-1");

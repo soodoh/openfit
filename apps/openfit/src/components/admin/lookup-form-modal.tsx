@@ -62,7 +62,10 @@ export function LookupFormModal({
 	};
 	return (
 		<Dialog open={open} onOpenChange={() => onClose()}>
-			<DialogContent className="sm:max-w-[400px]">
+			<DialogContent
+				dirty={isPending || name !== (item?.name ?? "")}
+				className="sm:max-w-[400px]"
+			>
 				<form onSubmit={handleSubmit}>
 					<DialogHeader className="pb-4">
 						<div className="flex items-center gap-3">

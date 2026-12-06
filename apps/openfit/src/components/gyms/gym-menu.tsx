@@ -1,5 +1,5 @@
 import { Edit, MoreVertical, Star, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -29,6 +29,7 @@ export function GymMenu({
 	onEdit,
 	onDelete,
 }: GymMenuProps) {
+	const menuRef = useRef<HTMLButtonElement>(null);
 	const [modal, setModal] = useState<Modal | undefined>(undefined);
 	const handleClose = () => setModal(undefined);
 	const setDefaultGymMutation = useSetDefaultGym();
@@ -55,6 +56,7 @@ export function GymMenu({
 			{!onEdit && (
 				<GymFormModal
 					open={modal === Modal.EDIT}
+					returnFocusRef={menuRef}
 					onClose={handleClose}
 					gym={gym}
 				/>
@@ -72,6 +74,7 @@ export function GymMenu({
 						variant="ghost"
 						size="icon"
 						aria-label={`Actions for gym: ${gym.name}`}
+						ref={menuRef}
 						className="h-8 w-8 opacity-70 hover:opacity-100 transition-opacity"
 					>
 						<MoreVertical className="h-4 w-4" />

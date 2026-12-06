@@ -369,7 +369,10 @@ export const ExerciseDetailModal = ({
 	return (
 		<>
 			<Dialog open={open} onOpenChange={() => onClose()}>
-				<DialogContent className="sm:max-w-[560px] p-0 overflow-hidden max-h-[90vh] flex flex-col">
+				<DialogContent
+					mobile="tall"
+					className="sm:max-w-[560px] p-0 flex flex-col"
+				>
 					<ExerciseHeader
 						firstImageUrl={firstImageUrl}
 						displayName={displayName}

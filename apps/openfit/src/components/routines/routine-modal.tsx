@@ -62,7 +62,7 @@ export const RoutineModal = ({
 	};
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
-			<DialogContent className="sm:max-w-4xl p-0 overflow-hidden max-h-[85vh] flex flex-col">
+			<DialogContent mobile="tall" className="sm:max-w-4xl p-0 flex flex-col">
 				<DialogTitle className="sr-only">{routine.name}</DialogTitle>
 
 				<Tabs
