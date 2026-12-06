@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  echo "Usage: $0 {components|app} [--update] [test-file-filter]" >&2
+  printf 'Usage: %s {components|app} [--update] [test-file-filter]\n       %s app --repeat <count> [test-file-filter]\n' "$0" "$0" >&2
   exit 2
 }
 
@@ -23,6 +23,13 @@ if [[ ${1:-} == --update ]]; then
   mode=all
   shift
   [[ -n ${1:-} ]] || usage
+fi
+
+repeat_each=
+if [[ ${1:-} == --repeat ]]; then
+  [[ $suite == app && $mode == none && ${2:-} =~ ^[1-9][0-9]*$ ]] || usage
+  repeat_each=$2
+  shift 2
 fi
 [[ $# -le 1 && ${1:-} != -* ]] || usage
 
@@ -53,7 +60,8 @@ container=$(docker create --platform linux/amd64 --init --shm-size=1g \
   --network none --workdir /repo/$app "$image" bash -euc '
     suite=$1
     mode=$2
-    shift 2
+    repeat_each=$3
+    shift 3
     mkdir -p "visual-results/$suite"
     if [[ $mode == none ]]; then export CI=true; fi
     if [[ $suite == components ]]; then
@@ -66,8 +74,9 @@ container=$(docker create --platform linux/amd64 --init --shm-size=1g \
     export BETTER_AUTH_TELEMETRY=0
     export DATABASE_URL="file:$(mktemp -d)/visual.sqlite"
     bun run build
+    if [[ -n $repeat_each ]]; then set -- "--repeat-each=$repeat_each" "$@"; fi
     exec bun run playwright test --config playwright.visual.config.ts --update-snapshots="$mode" "$@"
-  ' visual "$suite" "$mode" "$@")
+  ' visual "$suite" "$mode" "$repeat_each" "$@")
 
 # Read working-tree versions (including new files) but never local env files,
 # dependencies, test outputs or data. Deleted files must stay deleted.
