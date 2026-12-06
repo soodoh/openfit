@@ -109,7 +109,13 @@ export function useUpdateSession(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: updateSession,
-		onSuccess: (_data, variables) => {
+		onSuccess: (session, variables) => {
+			if (session?.endTime != null) {
+				queryClient.setQueryData<SessionResult | null>(
+					queryKeys.sessions.current(),
+					(current) => (current?.id === session.id ? null : current),
+				);
+			}
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.sessions.detail(variables.id),
 			});
@@ -139,7 +145,11 @@ export function useDeleteSession(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: deleteSession,
-		onSuccess: () => {
+		onSuccess: (_result, id) => {
+			queryClient.setQueryData<SessionResult | null>(
+				queryKeys.sessions.current(),
+				(current) => (current?.id === id ? null : current),
+			);
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
 			void queryClient.invalidateQueries({

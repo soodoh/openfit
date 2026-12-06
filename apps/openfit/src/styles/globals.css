@@ -357,7 +357,56 @@
 		max-width: 100vw;
 	}
 
+	html:has([data-mobile-tabs]),
+	body:has([data-mobile-tabs]) {
+		/* Unlike hidden, clip doesn't trap the signed-in sticky bar in a scroll ancestor. */
+		overflow-x: clip;
+	}
+
+	html {
+		--shell-header-row: 3.5rem;
+		--shell-tab-row: 3.75rem;
+		--shell-resume-row: 3.5rem;
+		--shell-bottom: 0px;
+		--workout-safe-bottom: env(safe-area-inset-bottom);
+		--workout-bar-space: 0px;
+		scroll-padding-bottom: calc(var(--shell-bottom) + var(--workout-bar-space));
+	}
+
+	html:has([data-workout-bar]) {
+		--workout-bar-space: calc(5rem + var(--workout-safe-bottom));
+	}
+
+	@media (width < 48rem) {
+		html:has([data-mobile-tabs]) {
+			--shell-bottom: calc(
+				var(--shell-tab-row) +
+				var(--resume-space, 0px) +
+				1px +
+				env(safe-area-inset-bottom)
+			);
+			--workout-safe-bottom: 0px;
+		}
+
+		html:has([data-mobile-tabs][data-resume]) {
+			--resume-space: var(--shell-resume-row);
+		}
+	}
+
+	@media (width >= 48rem) {
+		html:has([data-mobile-tabs]) {
+			scroll-padding-top: calc(
+				var(--shell-header-row) +
+				1px +
+				env(safe-area-inset-top) +
+				0.5rem
+			);
+		}
+	}
+
 	body {
 		@apply flex flex-col font-sans text-tempo-body;
+		padding-left: env(safe-area-inset-left);
+		padding-right: env(safe-area-inset-right);
 	}
 }

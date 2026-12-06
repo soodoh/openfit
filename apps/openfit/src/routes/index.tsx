@@ -352,8 +352,10 @@ function DashboardContent() {
 				)}
 
 				{/* Feature Cards */}
-				<div className="mb-12">
-					<h2 className="text-xl font-semibold mb-4">Quick Access</h2>
+				<section aria-labelledby="quick-access" className="mb-12">
+					<h2 id="quick-access" className="text-xl font-semibold mb-4">
+						Quick Access
+					</h2>
 					<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
 						<FeatureCard
 							href="/routines"
@@ -374,7 +376,7 @@ function DashboardContent() {
 							description="Review your past sessions"
 						/>
 					</div>
-				</div>
+				</section>
 
 				{/* Progress & Analytics */}
 				<ProgressAnalytics analytics={analytics} isLoading={analyticsLoading} />

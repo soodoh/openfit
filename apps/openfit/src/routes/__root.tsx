@@ -74,7 +74,10 @@ export const Route = createRootRoute({
 	head: () => ({
 		meta: [
 			{ charSet: "utf8" },
-			{ name: "viewport", content: "width=device-width, initial-scale=1" },
+			{
+				name: "viewport",
+				content: "width=device-width, initial-scale=1, viewport-fit=cover",
+			},
 			{ title: "OpenFit" },
 			{ name: "description", content: "Open source fitness app" },
 			{ name: "apple-mobile-web-app-capable", content: "yes" },

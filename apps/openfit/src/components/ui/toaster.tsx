@@ -107,7 +107,7 @@ export function Toaster(): ReactNode {
 			</div>
 			<section
 				aria-label="Notifications"
-				className="pointer-events-none fixed end-4 z-40 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2 bottom-[calc(5rem+env(safe-area-inset-bottom))]"
+				className="pointer-events-none fixed end-4 z-40 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2 bottom-[max(5rem+env(safe-area-inset-bottom),var(--shell-bottom)+var(--workout-bar-space)+0.5rem)]"
 			>
 				{toasts.map((item) => (
 					<ToastCard key={item.id} item={item} />

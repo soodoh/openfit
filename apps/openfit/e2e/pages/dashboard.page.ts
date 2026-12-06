@@ -32,7 +32,7 @@ export class DashboardPage extends BasePage {
 			.getByRole("button", { name: /new session/i })
 			.first();
 		this.resumeSessionButton = page.getByRole("link", {
-			name: /resume workout/i,
+			name: /resume session/i,
 		});
 		// Stats cards - locate by the label text
 		this.totalSessionsStat = page
@@ -52,15 +52,12 @@ export class DashboardPage extends BasePage {
 			.filter({ hasText: /^routines$/i })
 			.first();
 		// Quick access cards
-		this.routinesCard = page
-			.getByRole("link", { name: /routines/i })
-			.filter({ hasText: /create and manage/i });
-		this.exercisesCard = page
-			.getByRole("link", { name: /exercises/i })
-			.filter({ hasText: /browse the exercise library/i });
-		this.workoutLogsCard = page
-			.getByRole("link", { name: /workout logs/i })
-			.filter({ hasText: /review your past sessions/i });
+		const quickAccess = page.getByRole("region", { name: "Quick Access" });
+		this.routinesCard = quickAccess.getByRole("link", { name: /routines/i });
+		this.exercisesCard = quickAccess.getByRole("link", { name: /exercises/i });
+		this.workoutLogsCard = quickAccess.getByRole("link", {
+			name: /workout logs/i,
+		});
 		// Recent activity
 		this.recentActivityHeading = page.getByRole("heading", {
 			name: /recent activity/i,

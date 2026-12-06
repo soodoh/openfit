@@ -160,7 +160,7 @@ test.describe("wide touch layout", () => {
 			exact: true,
 		});
 		const logoutItem = page.getByRole("menuitem", {
-			name: "Logout",
+			name: "Sign out",
 			exact: true,
 		});
 		for (const item of [profileItem, logoutItem]) {

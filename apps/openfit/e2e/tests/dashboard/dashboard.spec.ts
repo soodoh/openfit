@@ -36,25 +36,16 @@ e2eTest.describe("Dashboard", () => {
 			dashboardPage.page.getByRole("heading", { name: /quick access/i }),
 		).toBeVisible();
 		// Verify links exist
-		await e2eExpect(
-			dashboardPage.page.getByRole("link", { name: /routines/i }).first(),
-		).toBeVisible();
-		await e2eExpect(
-			dashboardPage.page.getByRole("link", { name: /exercises/i }).first(),
-		).toBeVisible();
-		await e2eExpect(
-			dashboardPage.page.getByRole("link", { name: /workout logs/i }).first(),
-		).toBeVisible();
+		await e2eExpect(dashboardPage.routinesCard).toBeVisible();
+		await e2eExpect(dashboardPage.exercisesCard).toBeVisible();
+		await e2eExpect(dashboardPage.workoutLogsCard).toBeVisible();
 	});
 	e2eTest(
 		"should navigate to routines page from quick access",
 		async ({ dashboardPage, page }) => {
 			await dashboardPage.waitForConvexData();
 			// Click routines card
-			const routinesLink = page
-				.getByRole("link", { name: /routines/i })
-				.filter({ hasText: /create and manage/i });
-			await routinesLink.click();
+			await dashboardPage.routinesCard.click();
 			// Should be on routines page
 			await e2eExpect(page).toHaveURL("/routines");
 			await e2eExpect(
@@ -67,10 +58,7 @@ e2eTest.describe("Dashboard", () => {
 		async ({ dashboardPage, page }) => {
 			await dashboardPage.waitForConvexData();
 			// Click exercises card
-			const exercisesLink = page
-				.getByRole("link", { name: /exercises/i })
-				.filter({ hasText: /browse the exercise library/i });
-			await exercisesLink.click();
+			await dashboardPage.exercisesCard.click();
 			// Should be on exercises page
 			await e2eExpect(page).toHaveURL("/exercises");
 			await e2eExpect(
@@ -83,10 +71,7 @@ e2eTest.describe("Dashboard", () => {
 		async ({ dashboardPage, logsPage, page }) => {
 			await dashboardPage.waitForConvexData();
 			// Click logs card
-			const logsLink = page
-				.getByRole("link", { name: /workout logs/i })
-				.filter({ hasText: /review your past sessions/i });
-			await logsLink.click();
+			await dashboardPage.workoutLogsCard.click();
 			// Should be on logs page
 			await e2eExpect(page).toHaveURL("/logs");
 			await e2eExpect(logsPage.pageHeading).toBeVisible();
@@ -157,9 +142,12 @@ e2eTest.describe("Dashboard", () => {
 			}
 		},
 	);
-	e2eTest("should have functioning navigation header", async ({ page }) => {
-		// Check for navigation elements
-		const nav = page.locator("nav, header");
-		await e2eExpect(nav.first()).toBeVisible();
-	});
+	e2eTest(
+		"offers the four primary destinations on the dashboard",
+		async ({ page }) => {
+			const nav = page.getByRole("navigation", { name: "Primary" });
+			await e2eExpect(nav).toBeVisible();
+			await e2eExpect(nav.getByRole("link")).toHaveCount(4);
+		},
+	);
 });

@@ -8,7 +8,7 @@ import { useUserProfile } from "@/hooks";
  */
 export function ThemeSync() {
 	const { isAuthenticated } = useAuth();
-	const { data: profile } = useUserProfile();
+	const { data: profile } = useUserProfile({ enabled: isAuthenticated });
 	const { setTheme } = useTheme();
 	useEffect(() => {
 		if (isAuthenticated && profile?.theme) {
