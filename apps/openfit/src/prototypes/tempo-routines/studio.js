@@ -113,7 +113,6 @@ let variant = readVariant();
 let currentRoutine = "";
 let currentDay = "";
 let openMenu = "";
-let settings = "";
 const expanded = new Set();
 const ordering = new Set();
 let active = "";
@@ -200,12 +199,12 @@ function dayRow(d, n, accordion = false) {
 	const selected = d.id === currentDay;
 	const action = accordion ? "accordion-day" : "select-day";
 	const sign = accordion ? (selected ? "⌃" : "⌄") : "›";
-	const select = `<button type="button" class="ghost day-row-title" data-action="${action}" data-id="${d.id}" data-key="${ref(action, d.id)}"${accordion ? ` aria-expanded="${selected}"` : ""}><strong>${n + 1}. ${esc(d.name)} <span aria-hidden="true">${sign}</span></strong><span class="meta">${esc(schedule(d))}</span></button>`;
+	const select = `<button type="button" class="ghost day-row-title" data-action="${action}" data-id="${d.id}" data-key="${ref(action, d.id)}"${accordion ? ` aria-expanded="${selected}"` : ""}><strong>${n + 1}. <span data-day-name>${esc(d.name)}</span> <span aria-hidden="true">${sign}</span></strong><span class="meta" data-day-schedule>${esc(schedule(d))}</span></button>`;
 	if (variant === "B") return `<div class="day-row edit-only">${select}</div>`;
 	return `<div class="day-row">${select}${start(d)}${more(d.id, d.name)}</div>${scopedActions(d.id, button("Edit day details", "edit-day", d.id) + button("Delete day", "delete-day", d.id, { cls: "destructive-text" }))}`;
 }
 function overview(r) {
-	return `<div class="sheet stack"><h3>Workout days</h3>${r.description ? `<p class="soft">${esc(r.description)}</p>` : ""}${r.days.length ? "" : '<p class="soft">No workout days yet. Add a day to get started.</p>'}${r.days.map((d, i) => dayRow(d, i)).join("")}</div>`;
+	return `<div class="sheet stack"><h3>Workout days</h3>${variant !== "B" && r.description ? `<p class="soft">${esc(r.description)}</p>` : ""}${r.days.length ? "" : '<p class="soft">No workout days yet. Add a day to get started.</p>'}${r.days.map((d, i) => dayRow(d, i)).join("")}</div>`;
 }
 function moves(scope, id, index, length, label) {
 	return `<div class="row">${button("↑", `up-${scope}`, id, { title: `Move ${label} up`, disabled: index === 0 })}${button("↓", `down-${scope}`, id, { title: `Move ${label} down`, disabled: index === length - 1 })}</div>`;
@@ -248,25 +247,32 @@ function editGroup(g, i, d) {
 		});
 	return `<article class="group" data-anchor="${g.id}"><div class="group-head">${button(`${i + 1}. ${g.name} · ${plural(g.sets.length, "set")}${g.sets.some((s) => s.label) ? " · Superset" : ""} ${isExpanded && !reordering ? "⌃" : "⌄"}`, "toggle-group", g.id, { cls: "ghost group-toggle", aria: `aria-expanded="${isExpanded && !reordering}"`, disabled: reordering })}${reordering ? moves("group", g.id, i, d.groups.length, g.name) : more(g.id, g.name)}</div>${scopedActions(g.id, menu)}${!reordering && isExpanded ? `<div class="sets">${g.sets.map((s, n) => (setOrder ? `<div class="set-row reps-order"><strong class="meta number">${n + 1}. ${s.label ? `${esc(s.label)} · ` : ""}${s.kg} kg × ${s.reps}</strong>${moves("set", s.id, n, g.sets.length, `set ${n + 1}`)}</div>` : `<div class="set-row"><strong class="meta number">Set ${n + 1}${s.label ? `<br>${esc(s.label)}` : ""}</strong><label>kg<input data-key="kg:${s.id}" data-value="kg" data-set="${s.id}" type="number" min="0" step="0.5" value="${s.kg}"></label><label>Reps<input data-key="reps:${s.id}" data-value="reps" data-set="${s.id}" type="number" min="1" value="${s.reps}"></label><div class="row">${button("−", "delete-set", s.id, { title: `Remove set ${n + 1}`, disabled: g.sets.length < 2 })}</div></div>`)).join("")}<div class="spread set-footer">${setOrder ? button("Done", "order-sets", g.id) : button("+ Add set", "add-set", g.id)}</div></div>` : ""}</article>`;
 }
+const fieldLabels = {
+	"routine-name": "Routine name",
+	description: "Routine description",
+	"day-name": "Day name",
+};
+const pencil = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5 5 5M5 14 16 3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L10 19l-6 1z"/></svg>`;
+function inlineField(field, value) {
+	const description = field === "description";
+	const tag = description ? "p" : field === "routine-name" ? "h2" : "h3";
+	const label = fieldLabels[field];
+	const input = description
+		? `<textarea data-inline-input maxlength="160" rows="2">${esc(value)}</textarea>`
+		: `<input data-inline-input maxlength="100" enterkeyhint="done" value="${esc(value)}">`;
+	return `<div class="inline-field" data-field="${field}"><div class="inline-display"><${tag} data-inline-value${description ? ' class="soft inline-description"' : field === "routine-name" ? ' id="panel-title"' : ""}>${esc(value || "Add a description")}</${tag}><button type="button" data-action="inline-edit" data-key="inline:${field}" class="ghost pencil" aria-label="Edit ${label.toLowerCase()}">${pencil}</button></div><label class="inline-input" hidden><span class="sr-only">${label}</span>${input}</label></div>`;
+}
+function inlineDayHeader(d) {
+	return `<header class="day-context stack"><div class="inline-day-title">${inlineField("day-name", d.name)}${button("Delete day", "delete-day", d.id, { cls: "ghost destructive-text nowrap" })}</div><fieldset class="inline-schedule"><legend>Schedule <span class="soft">(optional)</span></legend><div class="days">${weekdays.map((w, i) => `<label><input type="checkbox" data-weekday="${i}"${d.schedule.includes(i) ? " checked" : ""}>${w}</label>`).join("")}</div></fieldset></header>`;
+}
 function dayEditor(d, { showHeader = true } = {}) {
 	const reordering = ordering.has(d.id);
-	const dayActions =
-		variant === "B"
-			? button("Day settings", "day-settings", d.id)
-			: start(d, true, true) + more(d.id, d.name);
-	const dayHeader = showHeader
-		? `<header class="stack day-context"><div class="spread"><div class="grow"><p class="eyebrow">${esc(schedule(d))}</p><h3>${esc(d.name)}</h3></div><div class="wrap">${dayActions}</div></div>${variant === "B" ? "" : scopedActions(d.id, button("Edit day details", "edit-day", d.id) + button("Delete day", "delete-day", d.id, { cls: "destructive-text" }))}</header>`
-		: "";
+	const dayHeader = !showHeader
+		? ""
+		: variant === "B"
+			? inlineDayHeader(d)
+			: `<header class="stack day-context"><div class="spread"><div class="grow"><p class="eyebrow">${esc(schedule(d))}</p><h3>${esc(d.name)}</h3></div><div class="wrap">${start(d, true, true)}${more(d.id, d.name)}</div></div>${scopedActions(d.id, button("Edit day details", "edit-day", d.id) + button("Delete day", "delete-day", d.id, { cls: "destructive-text" }))}</header>`;
 	return `<div class="stack">${dayHeader}<div class="spread"><strong>${plural(d.groups.length, "exercise group")}</strong>${variant === "A" ? button(reordering ? "Done reordering" : "Reorder exercises", "order-groups", d.id, { disabled: d.groups.length < 2 }) : ""}</div>${variant === "B" ? `<p class="meta" id="drag-help">Drag a grip to move it, or tap to choose a position.</p>${button("+ Add exercise", "add-exercise", d.id)}` : ""}${d.groups.length ? "" : '<p class="soft">No exercises yet. Add an exercise to this day.</p>'}<div class="groups" data-sort-scope="${d.id}">${d.groups.map((g, i) => editGroup(g, i, d)).join("")}</div>${variant !== "B" && !reordering ? button("+ Add exercise", "add-exercise", d.id) : ""}</div>`;
-}
-function settingsView(r, d) {
-	const item = settings === "routine" ? r : d;
-	const nameLabel = settings === "routine" ? "Routine name" : "Day name";
-	const fields =
-		settings === "routine"
-			? `<label>Description<textarea name="description" maxlength="160" rows="3">${esc(r.description)}</textarea></label>`
-			: `<fieldset><legend>Schedule <span class="soft">(optional)</span></legend><div class="days">${weekdays.map((w, i) => `<label><input type="checkbox" name="schedule" value="${i}"${item.schedule.includes(i) ? " checked" : ""}>${w}</label>`).join("")}</div></fieldset>`;
-	return `<div class="body-scroll" data-scroll="settings"><form class="settings-view stack" id="builder-settings"><div class="sheet stack"><h3>Details</h3><label>${nameLabel}<input data-key="settings-name" name="name" required maxlength="100" value="${esc(item.name)}"></label>${fields}<div class="wrap">${button("Cancel", "cancel-settings")}<button type="submit" class="primary">Save changes</button></div></div><section class="sheet stack"><h3>Delete ${settings}</h3><p class="soft">${settings === "routine" ? "Removes this routine and all of its workout days." : "Removes this day and its exercise groups from the routine."}</p><div>${button(`Delete ${settings}`, `delete-${settings}`, item.id, { cls: "destructive-text" })}</div></section></form></div>`;
 }
 function renderPanel(focusKey) {
 	const r = getRoutine();
@@ -279,25 +285,19 @@ function renderPanel(focusKey) {
 	);
 	const d = getDay();
 	const caption = `${plural(r.days.length, "workout day")} · ${d && variant !== "C" ? `Day ${r.days.indexOf(d) + 1} of ${r.days.length}` : names[variant]}`;
-	const inSettings = variant === "B" && settings;
-	const quickHeader = variant === "B" && !inSettings;
-	const routineHead = inSettings
-		? header(
-				settings === "routine" ? "Routine settings" : "Day settings",
-				settings === "routine" ? r.name : `${r.name} / ${d.name}`,
-			)
-		: quickHeader
-			? `${header(r.name, caption)}<div class="builder-tools">${d ? button("‹ All days", "overview", "", { cls: "back-days" }) : ""}${button("Routine settings", "routine-settings", r.id, { cls: "ghost" })}</div>${button("Close", "close", "", { cls: "close-builder" })}`
-			: `${header(r.name, caption)}<div class="row">${more(r.id, r.name)}${button("Close", "close")}</div>`;
+	const quickHeader = variant === "B";
+	const routineHead = quickHeader
+		? `<div class="inline-routine-title"><p class="eyebrow">ROUTINE BUILDER</p>${inlineField("routine-name", r.name)}</div><div class="inline-routine-description">${inlineField("description", r.description)}</div><div class="builder-tools">${d ? button("‹ All days", "overview", "", { cls: "back-days" }) : ""}${button("Delete routine", "delete-routine", r.id, { cls: "ghost destructive-text nowrap" })}</div>${button("Close", "close", "", { cls: "close-builder" })}`
+		: `${header(r.name, caption)}<div class="row">${more(r.id, r.name)}${button("Close", "close")}</div>`;
 	const top = `<header class="panel-top"><div class="panel-title-row${quickHeader ? " quick-title" : ""}">${routineHead}</div>${variant !== "B" ? scopedActions(r.id, button("Edit routine details", "edit-routine", r.id) + button("Delete routine", "delete-routine", r.id, { cls: "destructive-text" })) : ""}${variant === "A" ? `<div class="picker-bar"><label class="sr-only" for="day-picker">Choose workout day</label><select id="day-picker" data-key="day-picker"><option value="">Overview · all days</option>${r.days.map((item, i) => `<option value="${item.id}"${item.id === currentDay ? " selected" : ""}>${i + 1}. ${esc(item.name)}</option>`).join("")}</select>${button("+ Add day", "add-day", r.id)}</div>` : ""}</header>`;
 	let body;
 	if (variant === "A")
 		body = `<div class="body-scroll" data-scroll="${d?.id || "overview"}">${d ? dayEditor(d) : overview(r)}</div>`;
 	if (variant === "B")
-		body = `<div class="builder-grid ${d ? "has-day" : ""}"><div class="body-scroll rail stack" data-scroll="rail"><h3>Workout days</h3><div class="rail-desktop stack">${button("Overview", "overview", "", { cls: "left", aria: `aria-current="${!d}"` })}${r.days.map((item, i) => button(`${i + 1}. ${item.name} · ${schedule(item)}`, "select-day", item.id, { cls: "left", aria: `aria-current="${item.id === currentDay}"` })).join("")}</div><div class="rail-mobile">${r.description ? `<p class="soft">${esc(r.description)}</p>` : ""}${r.days.map((item, i) => dayRow(item, i)).join("")}</div>${r.days.length ? "" : '<p class="soft">No workout days yet.</p>'}${button("+ Add day", "add-day", r.id, { cls: "primary" })}</div><div class="body-scroll workspace" data-scroll="${d?.id || "overview"}">${d ? dayEditor(d) : overview(r)}</div></div>`;
+		body = `<div class="builder-grid ${d ? "has-day" : ""}"><div class="body-scroll rail stack" data-scroll="rail"><h3>Workout days</h3><div class="rail-desktop stack">${button("Overview", "overview", "", { cls: "left", aria: `aria-current="${!d}"` })}${r.days.map((item, i) => `<button type="button" class="left" data-action="select-day" data-id="${item.id}" data-key="${ref("select-day", item.id)}" aria-current="${item.id === currentDay}">${i + 1}. <span data-day-name>${esc(item.name)}</span> · <span data-day-schedule>${esc(schedule(item))}</span></button>`).join("")}</div><div class="rail-mobile">${r.days.map((item, i) => dayRow(item, i)).join("")}</div>${r.days.length ? "" : '<p class="soft">No workout days yet.</p>'}${button("+ Add day", "add-day", r.id, { cls: "primary" })}</div><div class="body-scroll workspace" data-scroll="${d?.id || "overview"}">${d ? dayEditor(d) : overview(r)}</div></div>`;
 	if (variant === "C")
 		body = `<div class="body-scroll stack" data-scroll="accordion"><div class="spread"><h3>Workout days</h3>${button("+ Add day", "add-day", r.id, { cls: "primary" })}</div>${r.description ? `<p class="soft">${esc(r.description)}</p>` : ""}${r.days.length ? "" : '<p class="soft">No workout days yet.</p>'}${r.days.map((item, i) => `<section class="accordion-item" data-selected="${item.id === currentDay}">${dayRow(item, i, true)}${item.id === currentDay ? `<div class="accordion-body">${dayEditor(item, { showHeader: false })}</div>` : ""}</section>`).join("")}</div>`;
-	panel.innerHTML = `<div class="frame">${top}${inSettings ? settingsView(r, d) : body}<footer class="panel-bottom"><p class="notice" role="status"></p><div id="study-slot"></div></footer></div>`;
+	panel.innerHTML = `<div class="frame">${top}${body}<footer class="panel-bottom"><p class="notice" role="status"></p><div id="study-slot"></div></footer></div>`;
 	parkStudy();
 	for (const el of panel.querySelectorAll("[data-scroll]"))
 		el.scrollTop =
@@ -317,8 +317,6 @@ function parkStudy() {
 	if (panel.open && slot) slot.append(study);
 	else document.body.append(study);
 	study.classList.toggle("inline", panel.open);
-	for (const arrow of study.querySelectorAll("[data-cycle]"))
-		arrow.disabled = Boolean(panel.open && settings);
 }
 function remember() {
 	for (const el of panel.querySelectorAll("[data-scroll]")) {
@@ -327,7 +325,7 @@ function remember() {
 }
 function openBuilder(id, trigger) {
 	currentRoutine = id;
-	currentDay = openMenu = settings = notice = "";
+	currentDay = openMenu = notice = "";
 	expanded.clear();
 	ordering.clear();
 	scrolls.clear();
@@ -359,34 +357,85 @@ function selectDay(id) {
 	if (variant === "C")
 		findKey(target, panel)?.scrollIntoView({ block: "nearest" });
 }
-function leaveSettings(message) {
-	const target =
-		settings === "routine"
-			? ref("routine-settings", currentRoutine)
-			: ref("day-settings", currentDay);
-	settings = "";
-	renderPanel(target);
-	if (message) announce(message);
+function updateDayLabels(d) {
+	for (const row of panel.querySelectorAll(
+		`[data-action="select-day"][data-id="${d.id}"]`,
+	)) {
+		$("[data-day-name]", row).textContent = d.name;
+		$("[data-day-schedule]", row).textContent = schedule(d);
+	}
 }
-panel.addEventListener("submit", (event) => {
-	if (event.target.id !== "builder-settings") return;
+function beginInline(trigger) {
+	const field = trigger.closest(".inline-field");
+	$(".inline-display", field).hidden = true;
+	$(".inline-input", field).hidden = false;
+	const input = $("[data-inline-input]", field);
+	input.focus();
+	if (input.tagName === "INPUT") input.select();
+}
+let pointerDown = false;
+let settleField;
+document.addEventListener(
+	"pointerdown",
+	() => {
+		pointerDown = true;
+	},
+	true,
+);
+function releaseField() {
+	pointerDown = false;
+	// Finish the visual swap after the click that took focus away from the input.
+	if (settleField) setTimeout(settleField, 0);
+	settleField = undefined;
+}
+document.addEventListener("pointerup", releaseField, true);
+document.addEventListener("pointercancel", releaseField, true);
+function finishInline(input, { save = true, restoreFocus = false } = {}) {
+	const field = input.closest(".inline-field");
+	const label = $(".inline-input", field);
+	if (label.hidden || field.dataset.closing) return;
+	field.dataset.closing = "true";
+	const kind = field.dataset.field;
+	const key = kind === "description" ? "description" : "name";
+	const item = kind === "day-name" ? getDay() : getRoutine();
+	const proposed = input.value.trim();
+	const invalid = save && key === "name" && !proposed;
+	const changed = save && !invalid && proposed !== item[key];
+	if (changed) {
+		item[key] = proposed;
+		getRoutine().updated = "Today";
+	}
+	const repaint = () => {
+		if (changed) renderLibrary();
+		if (!field.isConnected) return;
+		if (kind === "day-name") updateDayLabels(item);
+		input.value = item[key];
+		$("[data-inline-value]", field).textContent =
+			item[key] || "Add a description";
+		$(".inline-display", field).hidden = false;
+		label.hidden = true;
+		delete field.dataset.closing;
+		if (restoreFocus)
+			$("[data-action=inline-edit]", field).focus({ preventScroll: true });
+		if (changed) announce(`${fieldLabels[kind]} updated.`);
+		else if (invalid) announce("Name unchanged. Enter a name to rename it.");
+	};
+	if (pointerDown && !restoreFocus) settleField = repaint;
+	else repaint();
+}
+panel.addEventListener("focusout", (event) => {
+	if (event.target.matches("[data-inline-input]")) finishInline(event.target);
+});
+panel.addEventListener("keydown", (event) => {
+	const input = event.target;
+	if (!input.matches("[data-inline-input]") || event.isComposing) return;
+	const cancelEdit = event.key === "Escape";
+	const confirm =
+		event.key === "Enter" &&
+		(input.tagName === "INPUT" || event.metaKey || event.ctrlKey);
+	if (!cancelEdit && !confirm) return;
 	event.preventDefault();
-	const data = new FormData(event.target);
-	const name = data.get("name").trim();
-	if (!name) return;
-	if (settings === "routine")
-		Object.assign(getRoutine(), {
-			name,
-			description: data.get("description").trim(),
-			updated: "Today",
-		});
-	else
-		Object.assign(getDay(), {
-			name,
-			schedule: data.getAll("schedule").map(Number),
-		});
-	renderLibrary();
-	leaveSettings("Saved changes to the sample.");
+	finishInline(input, { save: !cancelEdit, restoreFocus: true });
 });
 function doStart(id) {
 	if (active) return;
@@ -456,7 +505,6 @@ function finishForm(event) {
 			updated: "Today",
 		});
 	if (action === "delete-routine") {
-		settings = "";
 		routines = routines.filter((r) => r !== item);
 		panel.close();
 	}
@@ -478,7 +526,6 @@ function finishForm(event) {
 		}
 	}
 	if (action === "delete-day") {
-		settings = "";
 		r.days = r.days.filter((day) => day !== item);
 		if (currentDay === item.id) currentDay = "";
 		focusKey = ref("add-day", r.id);
@@ -528,7 +575,7 @@ function finishForm(event) {
 }
 
 function writeVariant(next) {
-	if (!Object.hasOwn(names, next) || settings || drag?.moving) return;
+	if (!Object.hasOwn(names, next) || drag?.moving) return;
 	const control = study.contains(document.activeElement)
 		? document.activeElement
 		: null;
@@ -719,9 +766,6 @@ panel.addEventListener("cancel", (event) => {
 	if (drag) {
 		event.preventDefault();
 		endDrag(event);
-	} else if (settings) {
-		event.preventDefault();
-		leaveSettings();
 	}
 });
 formPanel.addEventListener("submit", finishForm);
@@ -756,6 +800,17 @@ document.addEventListener("change", (event) => {
 	if (el.matches("#day-picker")) selectDay(el.value);
 	if (el.matches("#study select"))
 		document.documentElement.dataset.theme = el.value;
+	if (el.matches("[data-weekday]")) {
+		const d = getDay();
+		d.schedule = Array.from(
+			panel.querySelectorAll("[data-weekday]:checked"),
+			(input) => Number(input.dataset.weekday),
+		);
+		getRoutine().updated = "Today";
+		updateDayLabels(d);
+		renderLibrary();
+		announce("Schedule updated.");
+	}
 	if (el.matches("[data-set]")) {
 		const s = getDay()
 			?.groups.flatMap((g) => g.sets)
@@ -789,13 +844,7 @@ document.addEventListener("click", (event) => {
 	if (action === "open") return openBuilder(id, trigger);
 	if (action === "close") return panel.close();
 	if (action === "cancel") return closeForm();
-	if (action === "cancel-settings") return leaveSettings();
-	if (action === "routine-settings" || action === "day-settings") {
-		remember();
-		settings = action === "routine-settings" ? "routine" : "day";
-		renderPanel("settings-name");
-		return;
-	}
+	if (action === "inline-edit") return beginInline(trigger);
 	if (action === "overview") {
 		selectDay("");
 		return;

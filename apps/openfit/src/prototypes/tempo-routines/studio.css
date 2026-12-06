@@ -838,10 +838,14 @@ dialog::backdrop {
 .quick-title {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto auto;
-	grid-template-areas: "title tools close";
+	grid-template-areas: "title tools close" "description description description";
+	row-gap: 0;
 }
-.quick-title > div:first-child {
+.inline-routine-title {
 	grid-area: title;
+}
+.inline-routine-description {
+	grid-area: description;
 }
 .builder-tools {
 	grid-area: tools;
@@ -849,44 +853,122 @@ dialog::backdrop {
 	gap: 4px;
 	white-space: nowrap;
 }
-.builder-tools [data-action="routine-settings"] {
+.builder-tools [data-action="delete-routine"] {
 	margin-inline-start: auto;
 }
 .close-builder {
 	grid-area: close;
 	white-space: nowrap;
 }
-@media (max-width: 699px) {
-	.quick-title {
-		grid-template-columns: minmax(0, 1fr) auto;
-		grid-template-areas: "title close" "tools tools";
-		row-gap: 4px;
-	}
+.inline-field {
+	min-width: 0;
 }
-.settings-view {
-	max-width: 600px;
-	margin-inline: auto;
+.inline-display {
+	display: grid;
+	grid-template-columns: minmax(0, auto) auto;
+	justify-content: start;
+	align-items: center;
+	gap: 2px;
+	min-height: 44px;
 }
-.settings-view textarea {
+.inline-display[hidden],
+.inline-input[hidden] {
+	display: none;
+}
+.inline-description {
+	font-size: 14px;
+	white-space: pre-line;
+}
+.pencil {
+	display: grid;
+	place-items: center;
+	padding: 0;
+	color: var(--soft);
+}
+.inline-input input,
+.inline-input textarea {
+	/* Keep iOS from magnifying the sheet when typing into an inline field. */
+	font-size: 16px;
+}
+.inline-input textarea {
 	width: 100%;
 	padding: 8px 12px;
 	color: var(--fg);
 	background: var(--card);
 	border: 1px solid var(--edge);
 	border-radius: 12px;
-	font: inherit;
+	font-family: inherit;
 	resize: vertical;
 }
-.settings-view fieldset {
+.inline-day-title {
+	display: grid;
+	align-items: start;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 4px;
+}
+.inline-schedule {
 	min-width: 0;
 	margin: 0;
 	padding: 0;
 	border: 0;
 }
-.settings-view legend {
+.inline-schedule legend {
 	padding: 0 0 4px;
 	font-size: 14px;
 	font-weight: 650;
+}
+.inline-schedule .days {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(44px, 1fr));
+	max-width: 416px;
+}
+.inline-schedule label {
+	position: relative;
+	justify-content: center;
+	padding: 4px;
+	border-color: var(--edge);
+	cursor: pointer;
+}
+.inline-schedule input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+.inline-schedule label:has(:focus-visible) {
+	outline: 2px solid var(--primary);
+	outline-offset: 1px;
+}
+.inline-schedule label:has(:checked) {
+	background: var(--accent);
+	color: var(--on-accent);
+	font-weight: 800;
+}
+.inline-schedule label:has(:checked)::after {
+	content: "";
+	position: absolute;
+	top: 4px;
+	right: 6px;
+	width: 4px;
+	height: 7px;
+	border: solid currentColor;
+	border-width: 0 2px 2px 0;
+	transform: rotate(45deg);
+	pointer-events: none;
+}
+@media (max-width: 355px) {
+	.inline-schedule .days {
+		grid-template-columns: repeat(4, minmax(44px, 1fr));
+	}
+}
+@media (max-width: 699px) {
+	.quick-title {
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas: "title close" "description description" "tools tools";
+	}
 }
 @media (max-width: 380px) {
 	.page-title {
