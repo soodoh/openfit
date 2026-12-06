@@ -3,10 +3,13 @@ import { ArrowRight, Play, Timer } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import type { WorkoutSessionWithData } from "@/lib/types";
+import type { WorkoutOrigin } from "@/lib/workout-origin";
 export const ResumeSessionButton = ({
 	session,
+	workoutOrigin,
 }: {
 	session: WorkoutSessionWithData;
+	workoutOrigin?: WorkoutOrigin;
 }): ReactNode => {
 	const completedSets = session.setGroups.reduce(
 		(acc, group) => acc + group.sets.filter((set) => set.completed).length,
@@ -19,6 +22,7 @@ export const ResumeSessionButton = ({
 	return (
 		<Link
 			to="/workout"
+			state={workoutOrigin ? { workoutOrigin } : undefined}
 			className="group block w-full rounded-xl bg-linear-to-r from-primary to-primary/80 p-px shadow-lg hover:shadow-xl transition-all duration-300"
 		>
 			<div className="flex items-center justify-between gap-4 rounded-[11px] bg-linear-to-r from-primary to-primary/90 px-5 py-4 text-primary-foreground">

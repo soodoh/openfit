@@ -9,7 +9,13 @@ import {
 	Trophy,
 	X,
 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import {
+	type ReactNode,
+	type RefObject,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import {
@@ -79,13 +85,15 @@ export const FinishSessionModal = ({
 	session,
 	open,
 	onOpenChange,
+	returnFocusRef,
 }: {
 	session: WorkoutSessionWithData;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
+	returnFocusRef?: RefObject<HTMLButtonElement | null>;
 }): ReactNode => {
 	const navigate = useNavigate();
-	const updateSessionMutation = useUpdateSession();
+	const updateSessionMutation = useUpdateSession({ retry: false });
 	const syncTemplateMutation = useSyncSessionToTemplate();
 	const saveAsRoutineMutation = useSaveSessionAsRoutine();
 
@@ -101,6 +109,7 @@ export const FinishSessionModal = ({
 	const [saveAsRoutine, setSaveAsRoutine] = useState(false);
 	const [routineName, setRoutineName] = useState<string>(session.name ?? "");
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const submitting = useRef(false);
 	const [finishError, setFinishError] = useState<string>();
 
 	useEffect(() => {
@@ -139,7 +148,8 @@ export const FinishSessionModal = ({
 		saveAsRoutineMutation.isPending;
 
 	const handleFinish = async () => {
-		if (isPending) return;
+		if (isPending || submitting.current) return;
+		submitting.current = true;
 		setFinishError(undefined);
 		setIsSubmitting(true);
 		try {
@@ -152,6 +162,7 @@ export const FinishSessionModal = ({
 		} catch (error) {
 			const message = error instanceof Error ? ` ${error.message}` : "";
 			setFinishError(`Failed to finish workout. Try again.${message}`);
+			submitting.current = false;
 			setIsSubmitting(false);
 			return;
 		}
@@ -204,6 +215,7 @@ export const FinishSessionModal = ({
 			onOpenChange(false);
 			void navigate({ to: "/logs" });
 		} finally {
+			submitting.current = false;
 			setIsSubmitting(false);
 		}
 	};
@@ -217,6 +229,7 @@ export const FinishSessionModal = ({
 		>
 			<DialogContent
 				mobile="tall"
+				returnFocusRef={returnFocusRef}
 				dirty={
 					isPending ||
 					impression !== (session.impression ?? undefined) ||
@@ -255,7 +268,7 @@ export const FinishSessionModal = ({
 						<div className="rounded-lg border bg-card p-3">
 							<div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
 								<CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-								<span>Sets</span>
+								<span>Logged sets</span>
 							</div>
 							<p className="text-sm font-semibold tempo-numeric">
 								{completedSets} / {totalSets}
@@ -266,19 +279,24 @@ export const FinishSessionModal = ({
 								<Dumbbell className="h-3.5 w-3.5 shrink-0" />
 								<span>Volume</span>
 							</div>
-							<p
-								className="text-sm font-semibold tempo-numeric truncate"
-								title={volumeLabel}
-							>
+							<p className="text-sm font-semibold tempo-numeric wrap-break-word">
 								{volumeLabel}
 							</p>
 						</div>
 					</div>
 
+					{totalSets > completedSets && (
+						<p className="rounded-inset bg-muted px-3 py-2 text-sm">
+							{totalSets - completedSets}{" "}
+							{totalSets - completedSets === 1 ? "set is" : "sets are"}{" "}
+							unlogged. You can finish anyway.
+						</p>
+					)}
+
 					{/* Rating */}
 					<div className="space-y-2">
 						<Label>How did it feel?</Label>
-						<div className="flex items-center gap-1">
+						<div className="flex flex-wrap items-center gap-1">
 							{[1, 2, 3, 4, 5].map((starValue) => {
 								const isFilled = starValue <= activeRating;
 								return (
@@ -290,14 +308,11 @@ export const FinishSessionModal = ({
 										onMouseEnter={() => setHoveredStar(starValue)}
 										onMouseLeave={() => setHoveredStar(undefined)}
 										disabled={isPending}
-										className="p-1 rounded-md transition-all duration-150 hover:scale-110 disabled:pointer-events-none"
+										aria-pressed={impression === starValue}
+										className="tempo-touch-target tempo-focus inline-flex items-center justify-center rounded-control p-1 disabled:pointer-events-none"
 									>
 										<Star
-											className={`h-6 w-6 transition-colors ${
-												isFilled
-													? "text-amber-400 fill-amber-400"
-													: "text-muted/40 hover:text-amber-300"
-											}`}
+											className={`size-6 ${isFilled ? "fill-primary text-primary" : "text-muted-foreground"}`}
 										/>
 									</button>
 								);
@@ -308,7 +323,7 @@ export const FinishSessionModal = ({
 									aria-label="Clear rating"
 									onClick={() => setImpression(undefined)}
 									disabled={isPending}
-									className="ml-2 p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors disabled:pointer-events-none"
+									className="tempo-touch-target tempo-focus inline-flex items-center justify-center rounded-control text-muted-foreground hover:text-foreground disabled:pointer-events-none"
 								>
 									<X className="h-4 w-4" />
 								</button>
@@ -414,7 +429,7 @@ export const FinishSessionModal = ({
 						onClick={() => onOpenChange(false)}
 						disabled={isPending}
 					>
-						Cancel
+						Keep logging
 					</Button>
 					<Button
 						type="button"
@@ -423,7 +438,7 @@ export const FinishSessionModal = ({
 						className="gap-2"
 					>
 						{isPending ? (
-							<Loader2 className="h-4 w-4 animate-spin" />
+							<Loader2 className="h-4 w-4 motion-safe:animate-spin" />
 						) : (
 							<CheckCircle2 className="h-4 w-4" />
 						)}

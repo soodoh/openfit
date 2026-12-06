@@ -1,213 +1,118 @@
+import { useIsMutating } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import dayjs from "dayjs";
-import {
-	ArrowLeft,
-	Calendar,
-	Clock,
-	MessageSquare,
-	Play,
-	Square,
-	Timer,
-} from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { ArrowLeft } from "lucide-react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import {
-	type RestTimerSnapshot,
-	WorkoutList,
-} from "@/components/workoutSet/WorkoutList";
-import { formatRestSeconds } from "@/lib/rest-timer-storage";
+import { WorkoutList } from "@/components/workoutSet/WorkoutList";
+import { setUpdateMutationKey } from "@/hooks/mutations/use-set-mutations";
+import { useWorkoutRest } from "@/hooks/use-workout-rest";
 import type { Units, WorkoutSessionWithData } from "@/lib/types";
 import { ListView } from "@/lib/types";
+import { getWorkoutBackLink } from "@/lib/workout-origin";
 import { CurrentDuration } from "./CurrentDuration";
 import { EditSessionMenu } from "./EditSessionMenu";
 import { FinishSessionModal } from "./FinishSessionModal";
-export const CurrentSessionPage = ({
+import { RestTimer } from "./RestTimer";
+
+export function CurrentSessionPage({
 	session,
 	units,
+	origin,
 }: {
 	session: WorkoutSessionWithData;
 	units: Units;
-}): ReactNode => {
-	const [isEndSessionDialogOpen, setIsEndSessionDialogOpen] = useState(false);
-	const [restTimerSnapshot, setRestTimerSnapshot] = useState<
-		RestTimerSnapshot | undefined
-	>(undefined);
+	origin?: string;
+}) {
+	const [finishOpen, setFinishOpen] = useState(false);
+	const finishButton = useRef<HTMLButtonElement>(null);
+	const rest = useWorkoutRest(session.id);
+	const saving = useIsMutating({ mutationKey: setUpdateMutationKey }) > 0;
+	const back = getWorkoutBackLink(origin);
 	const completedSets = session.setGroups.reduce(
-		(acc, group) => acc + group.sets.filter((set) => set.completed).length,
+		(count, group) => count + group.sets.filter((set) => set.completed).length,
 		0,
 	);
 	const totalSets = session.setGroups.reduce(
-		(acc, group) => acc + group.sets.length,
+		(count, group) => count + group.sets.length,
 		0,
 	);
+
 	return (
-		<div className="min-h-[calc(100vh-4rem)] pb-(--workout-bar-space)">
-			{/* Header Section */}
-			<div className="border-b border-border/50 bg-linear-to-b from-accent/5 to-transparent">
-				<div className="mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-(--breakpoint-lg) py-6">
-					<div className="flex items-center justify-between mb-4">
-						<Button variant="ghost" size="sm" asChild className="gap-2">
-							<Link to="/logs">
-								<ArrowLeft className="h-4 w-4" />
-								Back to Logs
-							</Link>
-						</Button>
-						<EditSessionMenu session={session} />
-					</div>
-
-					<div className="flex items-start gap-4">
-						<div className="w-12 h-12 rounded-xl bg-primary/10 dark:bg-foreground/10 flex items-center justify-center shrink-0">
-							<Play
-								className="h-6 w-6 text-primary dark:text-foreground"
-								fill="currentColor"
-							/>
-						</div>
-						<div className="flex-1 min-w-0">
-							<div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
-								<Calendar className="h-3.5 w-3.5" />
-								<span>{dayjs(session.startTime).format("MMMM D, YYYY")}</span>
-								<span className="px-2 py-0.5 rounded-full bg-active-bg text-active-fg text-xs font-medium">
-									In Progress
-								</span>
-							</div>
-							<h1 className="text-2xl font-bold tracking-tight truncate">
-								{session.name || "Workout Session"}
-							</h1>
-						</div>
-					</div>
+		<main
+			aria-label="Active workout"
+			className="mx-auto w-full max-w-(--breakpoint-lg) px-3 pb-(--workout-bar-space) sm:px-6"
+		>
+			<header className="border-b pb-4 pt-2">
+				<div className="flex items-center justify-between gap-2">
+					<Button variant="ghost" size="sm" asChild className="-ml-2">
+						<Link to={back.to}>
+							<ArrowLeft aria-hidden="true" />
+							{back.label}
+						</Link>
+					</Button>
+					<EditSessionMenu session={session} />
 				</div>
-			</div>
-
-			{/* Stats Cards */}
-			<div className="mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-(--breakpoint-lg) py-6">
-				<div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-					{/* Duration Card */}
-					<div className="flex items-center gap-3 p-4 rounded-xl bg-card border">
-						<div className="w-10 h-10 rounded-lg bg-primary/10 dark:bg-foreground/10 flex items-center justify-center">
-							<Clock className="h-5 w-5 text-primary dark:text-foreground" />
-						</div>
-						<CurrentDuration startTime={session.startTime} />
+				<div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+					<div className="min-w-0">
+						<p className="text-sm font-medium text-muted-foreground">
+							Active workout
+						</p>
+						<h1 className="wrap-break-word text-tempo-title font-bold">
+							{session.name || "Workout Session"}
+						</h1>
 					</div>
-
-					{/* Progress Card */}
-					<div className="flex items-center gap-3 p-4 rounded-xl bg-card border">
-						<div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center">
-							<span className="text-sm font-bold text-accent-foreground tempo-numeric">
-								{totalSets > 0
-									? Math.round((completedSets / totalSets) * 100)
-									: 0}
-								%
-							</span>
-						</div>
-						<div>
-							<p className="text-xs text-muted-foreground">Progress</p>
-							<p className="text-sm font-semibold tempo-numeric">
-								{completedSets} / {totalSets} sets
-							</p>
-						</div>
-					</div>
-
-					{/* Notes Card */}
-					{session.notes && (
-						<div className="col-span-2 sm:col-span-1 flex items-start gap-3 p-4 rounded-xl bg-card border">
-							<div className="w-10 h-10 rounded-lg bg-muted/50 flex items-center justify-center shrink-0">
-								<MessageSquare className="h-5 w-5 text-muted-foreground" />
-							</div>
-							<div className="min-w-0">
-								<p className="text-xs text-muted-foreground">Notes</p>
-								<p className="text-sm line-clamp-2">{session.notes}</p>
-							</div>
-						</div>
-					)}
+					<CurrentDuration startTime={session.startTime} />
 				</div>
-			</div>
+				{session.notes && (
+					<p className="mt-2 wrap-break-word text-sm text-muted-foreground">
+						{session.notes}
+					</p>
+				)}
+			</header>
 
-			{/* Workout List */}
-			<div className="mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-(--breakpoint-lg)">
-				<WorkoutList
-					view={ListView.CurrentSession}
-					sessionOrDayId={session.id}
-					setGroups={session.setGroups}
-					units={units}
-					onRestTimerChange={setRestTimerSnapshot}
-				/>
-			</div>
+			<WorkoutList
+				view={ListView.CurrentSession}
+				sessionOrDayId={session.id}
+				setGroups={session.setGroups}
+				units={units}
+				startRestTimer={rest.start}
+			/>
 
-			{/* End Session Button */}
-			<div className="mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-(--breakpoint-lg) py-6">
-				<Button
-					variant="destructive"
-					size="lg"
-					className="w-full"
-					onClick={() => setIsEndSessionDialogOpen(true)}
-				>
-					<Square className="h-4 w-4" />
-					End Session
-				</Button>
-			</div>
-
-			{/* Sticky Active Workout Action Bar */}
 			<section
 				aria-label="Active workout bar"
 				data-workout-bar=""
-				className="fixed bottom-(--shell-bottom) inset-x-0 z-40 border-t border-border/80 bg-background/95 backdrop-blur-md supports-backdrop-filter:bg-background/85 pb-(--workout-safe-bottom) pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
+				className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-(--workout-safe-bottom) pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
 			>
-				<div className="mx-auto w-full max-w-(--breakpoint-lg) px-3 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-2 sm:gap-4">
-					<div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
-						<CurrentDuration startTime={session.startTime} compact />
-						<span className="text-xs sm:text-sm font-medium text-muted-foreground tempo-numeric shrink-0">
-							{completedSets}/{totalSets} sets
-						</span>
-					</div>
-
-					<div className="flex items-center gap-2 shrink-0">
-						{restTimerSnapshot && (
-							<button
-								type="button"
-								onClick={restTimerSnapshot.openTimer}
-								aria-label={
-									restTimerSnapshot.isRunning &&
-									restTimerSnapshot.remainingSeconds > 0
-										? `Open rest timer (${formatRestSeconds(restTimerSnapshot.remainingSeconds)} remaining)`
-										: "Open rest timer"
-								}
-								className="flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-full bg-card border shadow-xs hover:bg-accent/50 transition-colors text-xs sm:text-sm font-medium"
-							>
-								<Timer className="h-4 w-4 text-primary shrink-0" />
-								{restTimerSnapshot.remainingSeconds > 0 ? (
-									<span className="tempo-numeric">
-										{formatRestSeconds(restTimerSnapshot.remainingSeconds)}
-									</span>
-								) : (
-									<span className="hidden sm:inline">Rest</span>
-								)}
-								{restTimerSnapshot.isRunning &&
-									restTimerSnapshot.remainingSeconds > 0 && (
-										<span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-									)}
-							</button>
-						)}
-
+				<div className="mx-auto flex min-h-16 w-full max-w-(--breakpoint-lg) items-center justify-between gap-2 px-3 py-2 sm:px-6">
+					<p className="text-xs text-muted-foreground">
+						<span className="tempo-numeric block font-semibold text-foreground sm:inline">
+							{completedSets}/{totalSets}
+						</span>{" "}
+						logged
+					</p>
+					<div className="flex min-w-0 items-center gap-2">
+						<RestTimer rest={rest} />
 						<Button
+							ref={finishButton}
+							type="button"
 							size="sm"
-							variant="destructive"
-							onClick={() => setIsEndSessionDialogOpen(true)}
-							className="h-9 px-3 sm:px-4 gap-1.5"
+							disabled={saving}
+							className="min-h-11"
+							onClick={() => setFinishOpen(true)}
 						>
-							<Square className="h-3.5 w-3.5" />
 							Finish
 						</Button>
 					</div>
 				</div>
 			</section>
-
 			<FinishSessionModal
 				session={session}
-				open={isEndSessionDialogOpen}
-				onOpenChange={setIsEndSessionDialogOpen}
+				open={finishOpen}
+				onOpenChange={setFinishOpen}
+				returnFocusRef={finishButton}
 			/>
-		</div>
+		</main>
 	);
-};
+}
 
 export default CurrentSessionPage;

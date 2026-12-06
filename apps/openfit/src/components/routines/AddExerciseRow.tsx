@@ -43,6 +43,7 @@ export const AddExerciseRow = ({
 					<Input
 						type="number"
 						placeholder="Sets"
+						aria-label="Number of sets"
 						value={numSets}
 						onChange={(event) => setNumSets(event.target.value)}
 						min={1}
@@ -51,6 +52,7 @@ export const AddExerciseRow = ({
 				</div>
 				<Button
 					type="submit"
+					aria-label="Add exercise"
 					size="sm"
 					disabled={!exercise}
 					className="gap-1.5"

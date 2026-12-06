@@ -1,154 +1,78 @@
-import dayjs from "dayjs";
-import { Minus, Pause, Play, Plus, Timer } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import {
-	Dialog,
-	DialogContent,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/Dialog";
-import { ProgressCircle } from "@/components/ui/ProgressCircle";
-import { useCountdownTimer } from "@/hooks";
-import type { SetWithRelations } from "@/lib/types";
-export const WorkoutTimer = ({
-	set,
-	onComplete,
-}: {
-	set: SetWithRelations;
-	onComplete: () => Promise<void>;
-}): ReactNode => {
-	const [isTimerOpen, setTimerOpen] = useState(false);
-	const [totalSeconds, setTotalSeconds] = useState<number>(set.reps);
-	const expiryTimestamp = dayjs().add(totalSeconds, "seconds").toDate();
-	const {
-		isRunning,
-		totalSeconds: remainingSeconds,
-		start,
-		pause,
-		restart,
-	} = useCountdownTimer({
-		expiryTimestamp,
-		autoStart: false,
-	});
-	const percentage = totalSeconds ? (remainingSeconds / totalSeconds) * 100 : 0;
-	useEffect(() => {
-		setTotalSeconds(set.reps);
-		restart(dayjs().add(set.reps, "seconds").toDate(), false);
-	}, [restart, set.reps]);
-	useEffect(() => {
-		if (isTimerOpen) {
-			start();
-		}
-	}, [isTimerOpen, start]);
-	return (
-		<>
-			<Dialog open={isTimerOpen} onOpenChange={setTimerOpen}>
-				<DialogContent className="sm:max-w-md">
-					<DialogHeader>
-						<DialogTitle>Workout Timer</DialogTitle>
-					</DialogHeader>
-					<div className="flex justify-center p-6">
-						<ProgressCircle value={percentage} size={200} className="relative">
-							<div className="flex flex-col items-center gap-4">
-								<div className="text-tempo-metric tempo-numeric">
-									{dayjs.duration(remainingSeconds, "seconds").format("mm:ss")}
-								</div>
-								<div className="flex gap-2">
-									<Button
-										size="sm"
-										variant="outline"
-										aria-label="Decrease workout timer by 10 seconds"
-										onClick={() => {
-											setTotalSeconds(Math.max(0, totalSeconds - 10));
-											restart(
-												dayjs()
-													.add(Math.max(0, remainingSeconds - 10), "seconds")
-													.toDate(),
-												isRunning,
-											);
-										}}
-									>
-										<Minus className="h-4 w-4" />
-									</Button>
-									<Button
-										size="sm"
-										aria-label={
-											isRunning ? "Pause workout timer" : "Start workout timer"
-										}
-										onClick={() => {
-											if (isRunning) {
-												pause();
-											} else {
-												start();
-											}
-										}}
-									>
-										{isRunning ? (
-											<Pause className="h-4 w-4" />
-										) : (
-											<Play className="h-4 w-4" />
-										)}
-									</Button>
-									<Button
-										size="sm"
-										variant="default"
-										aria-label="Increase workout timer by 10 seconds"
-										onClick={() => {
-											setTotalSeconds(totalSeconds + 10);
-											restart(
-												dayjs()
-													.add(remainingSeconds + 10, "seconds")
-													.toDate(),
-												isRunning,
-											);
-										}}
-									>
-										<Plus className="h-4 w-4" />
-									</Button>
-								</div>
-							</div>
-						</ProgressCircle>
-					</div>
-					<DialogFooter>
-						<Button variant="outline" onClick={() => setTimerOpen(false)}>
-							Close
-						</Button>
-						<Button
-							onClick={async () => {
-								setTimerOpen(false);
-								await onComplete();
-							}}
-						>
-							Mark as Completed
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+import { useCountdownTimer } from "@/hooks/use-countdown-timer";
+import { formatRestSeconds } from "@/lib/rest-timer-storage";
 
-			<div className="flex items-center">
-				<Button
-					variant="ghost"
-					size="icon"
-					onClick={() => setTimerOpen(!isTimerOpen)}
-					aria-label="Toggle workout timer"
-					className="relative h-10 w-10"
-				>
-					{!isRunning && remainingSeconds < totalSeconds ? (
-						<Pause className="h-4 w-4" />
-					) : (
-						<Timer className="h-4 w-4" />
-					)}
-					<ProgressCircle
-						value={percentage}
-						size={40}
-						strokeWidth={2}
-						className="absolute inset-0 text-gray-500"
-					/>
-				</Button>
-			</div>
-		</>
+const idle = new Date(0);
+const expiry = (seconds: number) => new Date(Date.now() + 1000 * seconds);
+
+export function WorkoutTimer({
+	getDuration,
+	disabled,
+}: {
+	getDuration: () => number | undefined;
+	disabled: boolean;
+}) {
+	const [started, setStarted] = useState(false);
+	const timer = useCountdownTimer({ expiryTimestamp: idle, autoStart: false });
+	const start = () => {
+		if (timer.isRunning) {
+			timer.pause();
+		} else if (started && timer.totalSeconds > 0) {
+			timer.start();
+		} else {
+			const seconds = getDuration();
+			if (seconds === undefined) return;
+			setStarted(true);
+			timer.restart(expiry(seconds), seconds > 0);
+		}
+	};
+	const adjust = (delta: number) => {
+		const seconds = Math.max(0, timer.totalSeconds + delta);
+		timer.restart(expiry(seconds), timer.isRunning && seconds > 0);
+	};
+	return (
+		<div className="workout-set-extra flex flex-wrap items-center gap-2 text-sm">
+			<Button
+				type="button"
+				variant="secondary"
+				size="sm"
+				disabled={disabled}
+				onClick={start}
+			>
+				{timer.isRunning
+					? "Pause set timer"
+					: started && timer.totalSeconds > 0
+						? "Resume set timer"
+						: "Start set timer"}
+			</Button>
+			{started && (
+				<>
+					<span className="tempo-numeric">
+						Set timer: {formatRestSeconds(timer.totalSeconds)}
+					</span>
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						disabled={disabled}
+						aria-label="Decrease set timer by 10 seconds"
+						onClick={() => adjust(-10)}
+					>
+						−10s
+					</Button>
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						disabled={disabled}
+						aria-label="Increase set timer by 10 seconds"
+						onClick={() => adjust(10)}
+					>
+						+10s
+					</Button>
+				</>
+			)}
+		</div>
 	);
-};
-export default WorkoutTimer;
+}

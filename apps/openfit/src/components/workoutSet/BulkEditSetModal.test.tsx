@@ -1,102 +1,9 @@
-import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import type { SetGroupWithRelations, Units } from "@/lib/types";
 import { SetType } from "@/lib/types";
 import { BulkEditSetModal } from "./BulkEditSetModal";
-
-const mockBulkEditSetGroup = vi.fn();
-
-vi.mock("@/hooks", () => ({
-	useBulkEditSetGroup: () => ({
-		mutateAsync: mockBulkEditSetGroup,
-	}),
-}));
-
-vi.mock("@/components/ui/Dialog", () => ({
-	Dialog: ({ children, open }: { children: ReactNode; open: boolean }) =>
-		open ? <div>{children}</div> : null,
-	DialogContent: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	DialogDescription: ({ children }: { children: ReactNode }) => (
-		<p>{children}</p>
-	),
-	DialogFooter: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	DialogHeader: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	DialogTitle: ({ children }: { children: ReactNode }) => <h2>{children}</h2>,
-}));
-
-vi.mock("@/components/ui/Button", () => ({
-	Button: ({
-		children,
-		...props
-	}: {
-		children: ReactNode;
-		[key: string]: unknown;
-	}) => <button {...props}>{children}</button>,
-}));
-
-vi.mock("@/components/ui/DurationInput", () => ({
-	DurationInput: ({
-		id,
-		value,
-		onChange,
-	}: {
-		id: string;
-		value: string;
-		onChange: (value: string) => void;
-	}) => (
-		<input
-			aria-label={id}
-			value={value}
-			onChange={(event) => onChange(event.target.value)}
-		/>
-	),
-	parseDurationToSeconds: (value: string) => {
-		if (!value) {
-			return 0;
-		}
-		const [minutes, seconds = "0"] = value.split(":");
-		return Number.parseInt(minutes, 10) * 60 + Number.parseInt(seconds, 10);
-	},
-}));
-
-vi.mock("./RepUnitMenu", () => ({
-	RepUnitMenu: ({
-		label,
-		onChange,
-	}: {
-		label: string;
-		onChange: (unit: { id: string; name: string }) => void;
-	}) => (
-		<button
-			type="button"
-			onClick={() => onChange({ id: "seconds", name: "Seconds" })}
-		>
-			{label}
-		</button>
-	),
-}));
-
-vi.mock("./WeightUnitMenu", () => ({
-	WeightUnitMenu: ({
-		label,
-		onChange,
-	}: {
-		label: string;
-		onChange: (unit: { id: string; name: string }) => void;
-	}) => (
-		<button type="button" onClick={() => onChange({ id: "kg", name: "kg" })}>
-			{label}
-		</button>
-	),
-}));
 
 const units: Units = {
 	repetitionUnits: [
@@ -138,176 +45,123 @@ const setGroup: SetGroupWithRelations = {
 	],
 };
 
+async function openBulkEdit(fetch: typeof globalThis.fetch) {
+	vi.stubGlobal("fetch", fetch);
+	const onClose = vi.fn();
+	const queryClient = new QueryClient();
+	const screen = await render(
+		<QueryClientProvider client={queryClient}>
+			<BulkEditSetModal
+				open
+				onClose={onClose}
+				setGroup={setGroup}
+				units={units}
+				groupTitle="Bench"
+			/>
+		</QueryClientProvider>,
+	);
+	return {
+		dialog: screen.getByRole("dialog", { name: "Bulk Update Sets" }),
+		onClose,
+	};
+}
+
 describe("BulkEditSetModal", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mockBulkEditSetGroup.mockResolvedValue({});
-	});
+	afterEach(() => vi.unstubAllGlobals());
 
-	it("submits the parsed edits and closes on success", async () => {
-		const onClose = vi.fn();
-
-		const screen = await render(
-			<BulkEditSetModal
-				open
-				onClose={onClose}
-				setGroup={setGroup}
-				units={units}
-			/>,
-		);
-
-		await screen.getByPlaceholder("8").fill("10");
-		await screen.getByLabelText("rest-timer").fill("1:30");
-		await userEvent.click(screen.getByRole("button", { name: "Reps" }));
-		await userEvent.click(screen.getByRole("button", { name: "lb" }));
-		await userEvent.click(screen.getByRole("button", { name: "Update" }));
-
-		await vi.waitFor(() => {
-			expect(mockBulkEditSetGroup).toHaveBeenCalledWith({
-				id: "group-1",
-				reps: 10,
-				weight: undefined,
-				repetitionUnitId: "seconds",
-				weightUnitId: "kg",
-				restTime: 90,
-			});
-		});
-		expect(onClose).toHaveBeenCalledTimes(1);
-	});
-
-	it("cancels without mutating", async () => {
-		const onClose = vi.fn();
-
-		const screen = await render(
-			<BulkEditSetModal
-				open
-				onClose={onClose}
-				setGroup={setGroup}
-				units={units}
-			/>,
-		);
-
-		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-
-		expect(onClose).toHaveBeenCalledTimes(1);
-		expect(mockBulkEditSetGroup).not.toHaveBeenCalled();
-	});
-
-	it("submits empty reps and a parsed fractional weight without changing the rest timer", async () => {
-		const onClose = vi.fn();
-
-		const screen = await render(
-			<BulkEditSetModal
-				open
-				onClose={onClose}
-				setGroup={setGroup}
-				units={units}
-			/>,
-		);
-
-		await screen.getByPlaceholder("135").fill("62.5");
-		await userEvent.click(screen.getByRole("button", { name: "lb" }));
-		await userEvent.click(screen.getByRole("button", { name: "Update" }));
-
-		await vi.waitFor(() => {
-			expect(mockBulkEditSetGroup).toHaveBeenCalledWith({
-				id: "group-1",
-				reps: undefined,
-				weight: 62.5,
-				repetitionUnitId: "reps",
-				weightUnitId: "kg",
-				restTime: 0,
-			});
-		});
-		expect(onClose).toHaveBeenCalledTimes(1);
-	});
-
-	it("treats non-numeric weight as undefined and clamps negative weight to zero", async () => {
-		const onClose = vi.fn();
-
-		const screen = await render(
-			<BulkEditSetModal
-				open
-				onClose={onClose}
-				setGroup={setGroup}
-				units={units}
-			/>,
-		);
-
-		await screen.getByPlaceholder("135").fill("abc");
-		await userEvent.click(screen.getByRole("button", { name: "Update" }));
-
-		await vi.waitFor(() => {
-			expect(mockBulkEditSetGroup).toHaveBeenCalledWith({
-				id: "group-1",
-				reps: undefined,
-				weight: undefined,
-				repetitionUnitId: "reps",
-				weightUnitId: "lb",
-				restTime: 0,
-			});
-		});
-
-		await screen.getByPlaceholder("135").fill("-12.5");
-		await userEvent.click(screen.getByRole("button", { name: "Update" }));
-
-		await vi.waitFor(() => {
-			expect(mockBulkEditSetGroup).toHaveBeenCalledWith({
-				id: "group-1",
-				reps: undefined,
-				weight: 0,
-				repetitionUnitId: "reps",
-				weightUnitId: "lb",
-				restTime: 0,
-			});
-		});
-	});
-
-	it("sets numeric and decimal inputMode attributes for mobile keypads", async () => {
-		const screen = await render(
-			<BulkEditSetModal
-				open
-				onClose={vi.fn()}
-				setGroup={setGroup}
-				units={units}
-			/>,
-		);
-
+	it("updates only the entered field, accepting deliberate zero", async () => {
+		const fetch = vi
+			.fn<typeof globalThis.fetch>()
+			.mockResolvedValue(Response.json({ success: true }));
+		const { dialog, onClose } = await openBulkEdit(fetch);
 		await expect
-			.element(screen.getByPlaceholder("8"))
-			.toHaveAttribute("inputmode", "numeric");
+			.element(
+				dialog.getByText(
+					"Bench · 1 set, including logged sets. Blank fields and unchanged units are kept as-is.",
+				),
+			)
+			.toBeVisible();
 		await expect
-			.element(screen.getByPlaceholder("135"))
-			.toHaveAttribute("inputmode", "decimal");
+			.element(dialog.getByRole("button", { name: "Update" }))
+			.toHaveAttribute("aria-disabled", "true");
+		await dialog.getByRole("textbox", { name: "Weight" }).fill("0");
+		await dialog.getByRole("button", { name: "Update" }).click();
+		await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+		expect(fetch.mock.calls[0]?.[0]).toBe("/api/set-groups/group-1/bulk-edit");
+		expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body))).toEqual({
+			weight: 0,
+		});
 	});
 
-	it("handles an empty set group shape without preset units", async () => {
-		const onClose = vi.fn();
-
-		const screen = await render(
-			<BulkEditSetModal
-				open
-				onClose={onClose}
-				setGroup={{
-					...setGroup,
-					sets: [],
-				}}
-				units={units}
-			/>,
-		);
-
-		await userEvent.click(screen.getByRole("button", { name: "Update" }));
-
-		await vi.waitFor(() => {
-			expect(mockBulkEditSetGroup).toHaveBeenCalledWith({
-				id: "group-1",
-				reps: undefined,
-				weight: undefined,
-				repetitionUnitId: undefined,
-				weightUnitId: undefined,
-				restTime: 0,
-			});
+	it("updates a timed target and rest while leaving the weight and unit unchanged", async () => {
+		const fetch = vi
+			.fn<typeof globalThis.fetch>()
+			.mockResolvedValue(Response.json({ success: true }));
+		const { dialog, onClose } = await openBulkEdit(fetch);
+		const duration = dialog.getByRole("textbox", { name: "Reps / time" });
+		await dialog
+			.getByRole("combobox", { name: "Reps unit" })
+			.selectOptions("seconds");
+		await dialog
+			.getByRole("combobox", { name: "Weight unit" })
+			.selectOptions("kg");
+		await dialog
+			.getByRole("combobox", { name: "Weight unit" })
+			.selectOptions("");
+		await dialog
+			.getByRole("textbox", { name: "Rest time (MM:ss)" })
+			.fill("0:35");
+		const update = dialog.getByRole("button", { name: "Update" });
+		await duration.fill("12.5");
+		await update.click();
+		await expect
+			.element(dialog.getByRole("status"))
+			.toHaveTextContent(
+				"Enter valid values, or leave fields blank to keep them unchanged.",
+			);
+		expect(fetch).not.toHaveBeenCalled();
+		await duration.fill("12");
+		await update.click();
+		await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+		expect(JSON.parse(String(fetch.mock.lastCall?.[1]?.body))).toEqual({
+			reps: 12,
+			repetitionUnitId: "seconds",
+			restTime: 35,
 		});
-		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	it("keeps invalid or failed edits editable and retries the same draft", async () => {
+		const fetch = vi
+			.fn<typeof globalThis.fetch>()
+			.mockResolvedValueOnce(
+				Response.json({ error: "Try later" }, { status: 503 }),
+			)
+			.mockResolvedValueOnce(Response.json({ success: true }));
+		const { dialog, onClose } = await openBulkEdit(fetch);
+		const weight = dialog.getByRole("textbox", { name: "Weight" });
+		const update = dialog.getByRole("button", { name: "Update" });
+		await weight.fill("-10");
+		await update.click();
+		await expect
+			.element(dialog.getByRole("status"))
+			.toHaveTextContent(
+				"Enter valid values, or leave fields blank to keep them unchanged.",
+			);
+		expect(fetch).not.toHaveBeenCalled();
+		await weight.fill("62.5");
+		await dialog
+			.getByRole("combobox", { name: "Weight unit" })
+			.selectOptions("kg");
+		await update.click();
+		await expect
+			.element(dialog.getByRole("status"))
+			.toHaveTextContent("Couldn’t update these sets. Try again.");
+		await expect.element(weight).toHaveValue("62.5");
+		await update.click();
+		await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+		expect(JSON.parse(String(fetch.mock.lastCall?.[1]?.body))).toEqual({
+			weight: 62.5,
+			weightUnitId: "kg",
+		});
 	});
 });

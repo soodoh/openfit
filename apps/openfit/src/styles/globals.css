@@ -101,6 +101,91 @@
 	}
 }
 
+/* One editable row at both densities; switch when the columns actually fit. */
+.workout-ledger {
+	container-type: inline-size;
+}
+
+.workout-ledger-row {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(6rem, 0.8fr);
+	grid-template-areas: "name name name" "weight reps complete" "previous previous details";
+}
+
+.workout-ledger-header {
+	display: none;
+}
+
+.workout-set-name {
+	grid-area: name;
+}
+.workout-set-weight {
+	grid-area: weight;
+}
+.workout-set-reps {
+	grid-area: reps;
+}
+.workout-set-previous {
+	grid-area: previous;
+}
+.workout-set-complete {
+	grid-area: complete;
+	align-self: end;
+}
+.workout-set-details {
+	grid-area: details;
+}
+.workout-set-extra {
+	grid-column: 1 / -1;
+}
+
+@container (width >= 48rem) {
+	.workout-ledger-row {
+		grid-template-columns: minmax(9rem, 2fr) repeat(2, minmax(6rem, 1fr)) minmax(
+				7rem,
+				1.3fr
+			) 6.75rem 4.75rem;
+		grid-template-areas: "name weight reps previous complete details";
+	}
+
+	.workout-ledger-header {
+		display: grid;
+		padding-inline: calc(0.75rem + 1px);
+	}
+	.workout-set-previous {
+		text-align: right;
+	}
+	.workout-set-complete {
+		align-self: center;
+	}
+	.workout-set-weight,
+	.workout-set-reps {
+		text-align: right;
+	}
+	.workout-set-weight > span,
+	.workout-set-reps > span {
+		display: block;
+	}
+}
+
+[data-insertion] {
+	position: relative;
+}
+[data-insertion]::after {
+	content: "";
+	position: absolute;
+	inset-inline: 0;
+	border-block-start: 2px solid var(--primary);
+	pointer-events: none;
+	z-index: 1;
+}
+[data-insertion="top"]::after {
+	inset-block-start: 0;
+}
+[data-insertion="bottom"]::after {
+	inset-block-end: 0;
+}
+
 @utility tempo-touch-target {
 	@media (any-pointer: coarse), (width < 40rem) {
 		&:not([data-tempo-cell]) {
@@ -381,21 +466,24 @@
 	}
 
 	html:has([data-workout-bar]) {
-		--workout-bar-space: calc(5rem + var(--workout-safe-bottom));
-		/* Leave the last set controls and End Session clear while logging. */
+		--workout-bar-space: calc(4.5rem + var(--workout-safe-bottom));
+		/* Keep notifications above the workout controls. */
 		--toast-top: max(1rem, calc(var(--shell-top) + 0.5rem));
 		--toast-bottom: auto;
 	}
 
 	@media (width < 48rem) {
-		html:has([data-mobile-tabs]) {
+		html:has([data-workout-bar]) [data-mobile-tabs] {
+			display: none;
+		}
+
+		html:has([data-mobile-tabs]):not(:has([data-workout-bar])) {
 			--shell-bottom: calc(
 				var(--shell-tab-row) +
 				var(--resume-space, 0px) +
 				1px +
 				env(safe-area-inset-bottom)
 			);
-			--workout-safe-bottom: 0px;
 		}
 
 		html:has([data-mobile-tabs][data-resume]) {

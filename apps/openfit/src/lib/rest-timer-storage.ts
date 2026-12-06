@@ -4,6 +4,8 @@ export type PersistedRestTimerState = {
 	endTimeMs: number | null;
 	totalSeconds: number;
 	muted: boolean;
+	status?: "ready" | "running" | "paused" | "done" | "skipped";
+	remainingSeconds?: number;
 };
 
 export function getRestTimerStorageKey(sessionId: string): string {
@@ -41,7 +43,7 @@ export function saveRestTimerState(
 	sessionId: string,
 	state: PersistedRestTimerState,
 ): void {
-	if (state.endTimeMs === null && !state.muted) {
+	if (state.endTimeMs === null && !state.muted && !state.status) {
 		clearRestTimerState(sessionId);
 		return;
 	}
@@ -98,7 +100,29 @@ export function loadRestTimerState(
 			clearRestTimerState(sessionId);
 			return null;
 		}
+		const status = record.status;
+		const remainingSeconds = record.remainingSeconds;
+		if (
+			status === "ready" ||
+			status === "done" ||
+			status === "skipped" ||
+			(status === "paused" &&
+				typeof remainingSeconds === "number" &&
+				Number.isFinite(remainingSeconds) &&
+				remainingSeconds > 0)
+		) {
+			return {
+				endTimeMs: null,
+				totalSeconds,
+				muted,
+				status,
+				remainingSeconds:
+					typeof remainingSeconds === "number" ? remainingSeconds : undefined,
+			};
+		}
 		if (endTimeMs !== null && endTimeMs <= nowMs) {
+			if (status === "running")
+				return { endTimeMs: null, totalSeconds, muted, status: "done" };
 			if (muted) {
 				const nextState: PersistedRestTimerState = {
 					endTimeMs: null,

@@ -2,50 +2,14 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import {
-	clearRestTimerState,
-	loadRestTimerState,
-	saveRestTimerState,
-} from "@/lib/rest-timer-storage";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { SetGroupWithRelations, Units } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
-import { type RestTimerSnapshot, WorkoutList } from "./WorkoutList";
+import { WorkoutList } from "./WorkoutList";
 
 const mockReorderSetGroups = vi.fn();
 const mockUseLastPerformance = vi.fn();
-const mockTimerRestart = vi.fn();
-const mockTriggerRestTimerAlerts = vi.fn();
-let lastCountdownOptions: {
-	expiryTimestamp?: Date;
-	autoStart?: boolean;
-	onExpire?: () => void;
-} = {};
-let mockTimerState = {
-	isRunning: false,
-	totalSeconds: 90,
-};
-
-vi.mock("@/lib/rest-timer-alerts", () => ({
-	triggerRestTimerAlerts: (...args: unknown[]) =>
-		mockTriggerRestTimerAlerts(...args),
-}));
-
 vi.mock("@/hooks", () => ({
-	useCountdownTimer: (options: {
-		expiryTimestamp?: Date;
-		autoStart?: boolean;
-		onExpire?: () => void;
-	}) => {
-		lastCountdownOptions = options;
-		return {
-			isRunning: mockTimerState.isRunning,
-			totalSeconds: mockTimerState.totalSeconds,
-			start: vi.fn(),
-			pause: vi.fn(),
-			restart: mockTimerRestart,
-		};
-	},
 	useLastPerformance: (...args: unknown[]) => mockUseLastPerformance(...args),
 	useReorderSetGroups: () => ({
 		mutateAsync: mockReorderSetGroups,
@@ -55,45 +19,6 @@ vi.mock("@/hooks", () => ({
 vi.mock("@/components/routines/AddExerciseRow", () => ({
 	AddExerciseRow: ({ isSession }: { isSession: boolean }) => (
 		<div data-testid="add-exercise-row">{String(isSession)}</div>
-	),
-}));
-
-vi.mock("@/components/sessions/RestTimer", () => ({
-	RestTimer: ({
-		open,
-		totalSeconds,
-		isMuted,
-		onToggleMute,
-		onTimerStateChange,
-	}: {
-		open: boolean;
-		totalSeconds: number;
-		isMuted?: boolean;
-		onToggleMute?: () => void;
-		onTimerStateChange?: (state: {
-			endTimeMs: number | null;
-			totalSeconds: number;
-		}) => void;
-	}) => (
-		<div>
-			{open ? (
-				<div data-testid="rest-timer">{totalSeconds}</div>
-			) : (
-				<div data-testid="rest-timer-closed" />
-			)}
-			<div data-testid="rest-timer-muted">{String(Boolean(isMuted))}</div>
-			<button type="button" onClick={() => onToggleMute?.()}>
-				Toggle mute
-			</button>
-			<button
-				type="button"
-				onClick={() =>
-					onTimerStateChange?.({ endTimeMs: null, totalSeconds: 90 })
-				}
-			>
-				Clear persisted timer
-			</button>
-		</div>
 	),
 }));
 
@@ -225,15 +150,6 @@ describe("WorkoutList", () => {
 		toast.clear();
 		mockReorderSetGroups.mockResolvedValue({});
 		mockUseLastPerformance.mockReturnValue({ data: undefined });
-		mockTimerRestart.mockClear();
-		mockTriggerRestTimerAlerts.mockClear();
-		lastCountdownOptions = {};
-		mockTimerState = {
-			isRunning: false,
-			totalSeconds: 90,
-		};
-		clearRestTimerState("day-1");
-		clearRestTimerState("session-persist");
 	});
 
 	it("shows the empty state when there are no set groups", async () => {
@@ -257,10 +173,11 @@ describe("WorkoutList", () => {
 			.not.toBeInTheDocument();
 	});
 
-	it("toggles reorder mode, starts the rest timer, and reorders groups", async () => {
+	it("toggles reorder mode and reorders groups", async () => {
 		const screen = await render(
 			<WorkoutList
 				view={ListView.CurrentSession}
+				startRestTimer={vi.fn()}
 				setGroups={[buildSetGroup("group-1"), buildSetGroup("group-2")]}
 				units={mockUnits}
 				sessionOrDayId="day-1"
@@ -287,17 +204,6 @@ describe("WorkoutList", () => {
 		await expect
 			.element(screen.getByText("group-group-2-true"))
 			.toBeInTheDocument();
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Start rest" }).nth(0),
-		);
-
-		await vi.waitFor(() => {
-			expect(mockTimerRestart).toHaveBeenCalled();
-		});
-		await expect
-			.element(screen.getByTestId("rest-timer"))
-			.toHaveTextContent("75");
 
 		await userEvent.click(
 			screen.getByRole("button", { name: "Trigger reorder" }),
@@ -327,79 +233,6 @@ describe("WorkoutList", () => {
 		await vi.waitFor(() => {
 			expect(mockReorderSetGroups).not.toHaveBeenCalled();
 		});
-	});
-
-	it("restores persisted rest timer state, syncs snapshot, triggers alerts on expire, and persists mute changes", async () => {
-		const futureEndMs = Date.now() + 45_000;
-		saveRestTimerState("session-persist", {
-			endTimeMs: futureEndMs,
-			totalSeconds: 120,
-			muted: false,
-		});
-		mockTimerState = {
-			isRunning: true,
-			totalSeconds: 45,
-		};
-		const onRestTimerChange = vi.fn<(snapshot: RestTimerSnapshot) => void>();
-
-		const screen = await render(
-			<WorkoutList
-				view={ListView.CurrentSession}
-				setGroups={[buildSetGroup("group-1")]}
-				units={mockUnits}
-				sessionOrDayId="session-persist"
-				onRestTimerChange={onRestTimerChange}
-			/>,
-		);
-
-		expect(lastCountdownOptions.autoStart).toBe(true);
-		expect(lastCountdownOptions.expiryTimestamp?.getTime()).toBe(futureEndMs);
-
-		await vi.waitFor(() => {
-			expect(onRestTimerChange).toHaveBeenCalledWith(
-				expect.objectContaining({
-					isRunning: true,
-					remainingSeconds: 45,
-					totalSeconds: 120,
-				}),
-			);
-		});
-
-		// Opening the timer via snapshot opens the RestTimer dialog
-		const snapshot = onRestTimerChange.mock.calls.at(-1)?.[0];
-		snapshot?.openTimer();
-		await expect
-			.element(screen.getByTestId("rest-timer"))
-			.toHaveTextContent("120");
-
-		// Expire triggers alerts and clears active endTimeMs in sessionStorage
-		lastCountdownOptions.onExpire?.();
-		expect(mockTriggerRestTimerAlerts).toHaveBeenCalledWith({ muted: false });
-		expect(loadRestTimerState("session-persist")).toBeNull();
-
-		// Toggling mute persists mute state in sessionStorage
-		await userEvent.click(screen.getByRole("button", { name: "Toggle mute" }));
-		await expect
-			.element(screen.getByTestId("rest-timer-muted"))
-			.toHaveTextContent("true");
-		expect(loadRestTimerState("session-persist")?.muted).toBe(true);
-
-		// Clearing timer state via RestTimer callback syncs storage
-		await userEvent.click(
-			screen.getByRole("button", { name: "Clear persisted timer" }),
-		);
-		expect(loadRestTimerState("session-persist")).toEqual({
-			endTimeMs: null,
-			totalSeconds: 90,
-			muted: true,
-		});
-
-		// Starting rest timer persists new endTimeMs
-		await userEvent.click(screen.getByRole("button", { name: "Start rest" }));
-		const savedAfterStart = loadRestTimerState("session-persist");
-		expect(savedAfterStart?.totalSeconds).toBe(75);
-		expect(savedAfterStart?.endTimeMs).toBeGreaterThan(Date.now());
-		expect(savedAfterStart?.muted).toBe(true);
 	});
 
 	it("surfaces an error toast when reordering exercise groups fails", async () => {
@@ -460,6 +293,7 @@ describe("WorkoutList", () => {
 		const screen = await render(
 			<WorkoutList
 				view={ListView.CurrentSession}
+				startRestTimer={vi.fn()}
 				setGroups={[
 					buildSetGroup("group-1"),
 					secondGroup,
@@ -517,6 +351,7 @@ describe("WorkoutList", () => {
 		const screen = await render(
 			<WorkoutList
 				view={ListView.CurrentSession}
+				startRestTimer={vi.fn()}
 				setGroups={[supersetGroup]}
 				units={mockUnits}
 				sessionOrDayId="session-superset"
@@ -543,6 +378,7 @@ describe("WorkoutList", () => {
 		const screen = await render(
 			<WorkoutList
 				view={ListView.CurrentSession}
+				startRestTimer={vi.fn()}
 				setGroups={[kgGroup]}
 				units={{
 					repetitionUnits: [],
