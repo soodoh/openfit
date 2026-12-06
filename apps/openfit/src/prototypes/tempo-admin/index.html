@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tempo · Admin study</title>
+  <link rel="stylesheet" href="/studio.css" />
+  <script src="/studio.js" defer></script>
+</head>
+<body>
+  <header class="shell">
+    <div class="shell-inner">
+      <span class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h2m16 0h2M9 12h6M4 8h5v8H4zM15 8h5v8h-5z"/></svg> OpenFit</span>
+      <nav class="desktop-nav" aria-label="App shell sample">Dashboard <span>Routines</span> <span>Exercises</span> <span>Logs</span></nav>
+      <span class="account">Account <span aria-hidden="true">⌄</span></span>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <div class="eyebrow">Workspace / Admin</div>
+      <h1>Admin</h1>
+      <p>Manage shared workout data and user roles.</p>
+    </div>
+    <nav class="areas" aria-label="Admin areas">
+      <a href="/admin?collection=exercises" data-area="exercises">Shared Entities</a><a href="/admin?collection=users" data-area="users">Users</a>
+    </nav>
+    <div class="workspace">
+      <nav id="wide-directory" class="directory" aria-label="Shared entity types"></nav>
+      <div id="narrow-directory" class="directory-picker"><label for="directory">Collection</label><select id="directory"></select></div>
+      <section class="panel" aria-labelledby="collection-title">
+        <header class="panel-head">
+          <div><h2 id="collection-title" tabindex="-1">Exercises</h2><p id="description"></p></div>
+          <button id="add" class="primary" type="button"></button>
+        </header>
+        <div class="toolbar">
+          <div class="search"><label for="search" id="search-label">Search exercises</label><input id="search" type="search" /></div>
+          <div class="size"><label for="size">Per page</label><select id="size"><option>10</option><option>20</option><option>50</option><option>100</option></select></div>
+        </div>
+        <p id="notice" role="status"></p>
+        <div id="records"></div>
+        <nav class="pagination" aria-label="Results pagination">
+          <span id="count" aria-live="polite"></span>
+          <div><button id="prev" type="button">Previous</button><label id="jump-label" title="Jump to page"><span class="sr-only">Jump to page</span><select id="jump"></select></label><button id="next" type="button">Next</button></div>
+        </nav>
+      </section>
+    </div>
+  </main>
+  <div class="shell-tabs" aria-hidden="true"><span>Dashboard</span><span>Routines</span><span>Exercises</span><span>Logs</span></div>
+  <aside class="studio" aria-label="Throwaway prototype controls">
+    <div class="switch"><button id="variant-prev" type="button" aria-label="Previous layout">←</button><span id="variant" aria-live="polite"></span><button id="variant-next" type="button" aria-label="Next layout">→</button></div>
+    <label><span class="sr-only">Theme preview</span><select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    <label><span class="sr-only">Sample state</span><select id="scenario"><option value="normal">Sample</option><option value="blocked">Save/delete error</option><option value="empty">Empty</option><option value="loading">Loading</option><option value="unavailable">Load failure</option></select></label>
+  </aside>
+  <dialog id="task" aria-labelledby="task-title" aria-describedby="task-description">
+    <form id="task-form" novalidate>
+      <div class="task-body">
+        <div id="task-kind" class="eyebrow"></div>
+        <h2 id="task-title">Admin action</h2>
+        <p id="task-description"></p>
+        <div id="task-fields"></div>
+        <p id="task-error" role="alert" hidden></p>
+      </div>
+      <footer class="task-footer"><button type="button" id="cancel">Cancel</button><button type="submit" id="commit" class="primary">Save changes</button></footer>
+    </form>
+  </dialog>
+</body>
+</html>
