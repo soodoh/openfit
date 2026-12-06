@@ -41,7 +41,7 @@ export const CurrentDuration = ({
 				<span
 					className={`w-1.5 h-1.5 rounded-full bg-green-500 shrink-0 ${isBlinking ? "opacity-100" : "opacity-40"} transition-opacity`}
 				/>
-				<span className="text-sm font-semibold tabular-nums tracking-tight">
+				<span className="text-sm font-semibold tempo-numeric tracking-tight">
 					{segments.map((segment) => (
 						<span key={segment.id}>
 							{segment.id !== "hours" && (
@@ -62,7 +62,7 @@ export const CurrentDuration = ({
 				/>
 				<p className="text-xs text-muted-foreground">Duration</p>
 			</div>
-			<p className="text-base font-bold tabular-nums tracking-tight">
+			<p className="text-base font-bold tempo-numeric tracking-tight">
 				{segments.map((segment) => (
 					<span key={segment.id}>
 						{segment.id !== "hours" && (

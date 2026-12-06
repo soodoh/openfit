@@ -118,7 +118,7 @@ export const RestTimer = ({
 
 							{/* Timer content */}
 							<div className="absolute inset-0 flex flex-col items-center justify-center">
-								<p className="text-5xl font-bold tabular-nums tracking-tight">
+								<p className="text-tempo-metric tempo-numeric">
 									{formatRestSeconds(remainingSeconds)}
 								</p>
 								<p className="text-sm text-muted-foreground mt-1">
@@ -297,7 +297,7 @@ export const RestTimer = ({
 			>
 				<Timer className="h-4 w-4 text-muted-foreground" />
 				{remainingSeconds > 0 && (
-					<span className="text-sm font-medium tabular-nums">
+					<span className="text-sm font-medium tempo-numeric">
 						{formatRestSeconds(remainingSeconds)}
 					</span>
 				)}

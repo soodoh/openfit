@@ -66,7 +66,7 @@ export const CurrentSessionPage = ({
 							<div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
 								<Calendar className="h-3.5 w-3.5" />
 								<span>{dayjs(session.startTime).format("MMMM D, YYYY")}</span>
-								<span className="px-2 py-0.5 rounded-full bg-green-500/10 text-green-600 text-xs font-medium">
+								<span className="px-2 py-0.5 rounded-full bg-active-bg text-active-fg text-xs font-medium">
 									In Progress
 								</span>
 							</div>
@@ -92,7 +92,7 @@ export const CurrentSessionPage = ({
 					{/* Progress Card */}
 					<div className="flex items-center gap-3 p-4 rounded-xl bg-card border">
 						<div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center">
-							<span className="text-sm font-bold text-accent-foreground">
+							<span className="text-sm font-bold text-accent-foreground tempo-numeric">
 								{totalSets > 0
 									? Math.round((completedSets / totalSets) * 100)
 									: 0}
@@ -101,7 +101,7 @@ export const CurrentSessionPage = ({
 						</div>
 						<div>
 							<p className="text-xs text-muted-foreground">Progress</p>
-							<p className="text-sm font-semibold">
+							<p className="text-sm font-semibold tempo-numeric">
 								{completedSets} / {totalSets} sets
 							</p>
 						</div>
@@ -154,7 +154,7 @@ export const CurrentSessionPage = ({
 				<div className="mx-auto w-full max-w-(--breakpoint-lg) px-3 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-2 sm:gap-4">
 					<div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
 						<CurrentDuration startTime={session.startTime} compact />
-						<span className="text-xs sm:text-sm font-medium text-muted-foreground tabular-nums shrink-0">
+						<span className="text-xs sm:text-sm font-medium text-muted-foreground tempo-numeric shrink-0">
 							{completedSets}/{totalSets} sets
 						</span>
 					</div>
@@ -174,7 +174,7 @@ export const CurrentSessionPage = ({
 							>
 								<Timer className="h-4 w-4 text-primary shrink-0" />
 								{restTimerSnapshot.remainingSeconds > 0 ? (
-									<span className="tabular-nums">
+									<span className="tempo-numeric">
 										{formatRestSeconds(restTimerSnapshot.remainingSeconds)}
 									</span>
 								) : (

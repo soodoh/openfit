@@ -130,7 +130,7 @@ function WeeklyVolumeCard({
 					</p>
 				</div>
 				<div className="text-right">
-					<p className="text-sm font-semibold tabular-nums">
+					<p className="text-sm font-semibold tempo-numeric">
 						{formatWeight(totalVolume30d, primaryWeightUnit)}
 					</p>
 					<p className="text-xs text-muted-foreground">30-day volume</p>
@@ -191,7 +191,7 @@ function WeeklyVolumeCard({
 										x={centerX}
 										y={barY - 6}
 										textAnchor="middle"
-										className="fill-muted-foreground text-[10px] tabular-nums"
+										className="fill-muted-foreground text-[10px] tempo-numeric"
 									>
 										{formatCompactVolume(bucket.volume)}
 									</text>
@@ -214,7 +214,7 @@ function WeeklyVolumeCard({
 						This week: {currentWeekSessions}{" "}
 						{currentWeekSessions === 1 ? "session" : "sessions"}
 					</span>
-					<span className="tabular-nums">
+					<span className="tempo-numeric">
 						Peak week: {formatWeight(peakVolume, primaryWeightUnit)}
 					</span>
 				</div>
@@ -256,7 +256,7 @@ function MuscleGroupBalanceCard({
 									<span className="font-medium truncate pr-2">
 										{formatDisplayName(item.name)}
 									</span>
-									<span className="text-muted-foreground tabular-nums shrink-0">
+									<span className="text-muted-foreground tempo-numeric shrink-0">
 										{item.sets} {item.sets === 1 ? "set" : "sets"} (
 										{item.percentage}%)
 									</span>
@@ -333,7 +333,7 @@ function PersonalRecordsCard({
 									</p>
 								</div>
 							</div>
-							<div className="text-right shrink-0 tabular-nums">
+							<div className="text-right shrink-0 tempo-numeric">
 								<p className="text-sm font-semibold">
 									{formatWeight(record.maxWeight, record.unit)}
 								</p>

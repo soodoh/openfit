@@ -33,7 +33,8 @@ export const AccountNavItem = (): ReactNode => {
 					<Button
 						variant="ghost"
 						size="icon"
-						className="text-primary-foreground hover:bg-primary-foreground/10"
+						className="size-11"
+						aria-label="Account"
 					>
 						<User className="h-5 w-5" />
 					</Button>

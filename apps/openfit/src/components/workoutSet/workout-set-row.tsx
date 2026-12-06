@@ -219,7 +219,7 @@ export const WorkoutSetRow = ({
 							aria-label="Reps"
 							disabled={isRowDisabled}
 							defaultValue={set.reps}
-							className="h-9 px-1.5 sm:px-3 text-sm text-center font-medium flex-1 min-w-11"
+							className="h-9 px-1.5 sm:px-3 text-sm text-right font-medium flex-1 min-w-11 tempo-numeric"
 							onBlur={(event) => {
 								updateSet({
 									id: set.id,
@@ -248,7 +248,7 @@ export const WorkoutSetRow = ({
 							aria-label="Weight"
 							disabled={isRowDisabled}
 							defaultValue={set.weight}
-							className="h-9 px-1.5 sm:px-3 text-sm text-center font-medium flex-1 min-w-11"
+							className="h-9 px-1.5 sm:px-3 text-sm text-right font-medium flex-1 min-w-11 tempo-numeric"
 							onBlur={(event) => {
 								updateSet({
 									id: set.id,
@@ -287,12 +287,12 @@ export const WorkoutSetRow = ({
 								className={`h-8 shrink-0 gap-1 rounded-full text-xs font-medium ${
 									set.restTime > 0
 										? "px-2 bg-muted/60 text-foreground hover:bg-muted"
-										: "px-1.5 text-muted-foreground/70 hover:text-foreground"
+										: "px-1.5 text-quiet-foreground hover:text-foreground"
 								}`}
 							>
 								<Timer className="h-3.5 w-3.5 shrink-0" />
 								{set.restTime > 0 && (
-									<span className="tabular-nums">
+									<span className="tempo-numeric">
 										{formatRestSeconds(set.restTime)}
 									</span>
 								)}
@@ -330,7 +330,7 @@ export const WorkoutSetRow = ({
 													: "outline"
 											}
 											size="sm"
-											className="h-7 px-2 text-xs tabular-nums"
+											className="h-7 px-2 text-xs tempo-numeric"
 											onClick={() => handleSaveRestTime(preset.seconds)}
 										>
 											{preset.label}
@@ -372,10 +372,10 @@ export const WorkoutSetRow = ({
 								size="sm"
 								disabled={isRowDisabled}
 								aria-label={set.rpe != null ? `RPE ${set.rpe}` : "Set RPE"}
-								className={`h-8 shrink-0 gap-1 rounded-full text-xs font-medium tabular-nums ${
+								className={`h-8 shrink-0 gap-1 rounded-full text-xs font-medium tempo-numeric ${
 									set.rpe != null
 										? "px-2 bg-muted/60 text-foreground hover:bg-muted"
-										: "px-1.5 text-muted-foreground/70 hover:text-foreground"
+										: "px-1.5 text-quiet-foreground hover:text-foreground"
 								}`}
 							>
 								<span>{set.rpe != null ? `RPE ${set.rpe}` : "RPE"}</span>
@@ -399,10 +399,10 @@ export const WorkoutSetRow = ({
 											className="h-auto py-1.5 px-1.5 flex-col gap-0 leading-tight"
 											onClick={() => handleSaveRpe(option.rpe)}
 										>
-											<span className="text-xs font-semibold tabular-nums">
+											<span className="text-xs font-semibold tempo-numeric">
 												{option.rpe}
 											</span>
-											<span className="text-[10px] text-muted-foreground tabular-nums">
+											<span className="text-[10px] text-muted-foreground tempo-numeric">
 												{option.rir}
 											</span>
 										</Button>
@@ -442,7 +442,7 @@ export const WorkoutSetRow = ({
 								<Checkbox
 									aria-label="Mark as Completed"
 									checked={set.completed}
-									className="h-5 w-5 data-[state=checked]:bg-green-500 data-[state=checked]:border-green-500"
+									className="h-5 w-5 data-[state=checked]:bg-completed-bg data-[state=checked]:border-completed-fg data-[state=checked]:text-completed-fg"
 									onCheckedChange={(checked: boolean) => {
 										updateSet({
 											id: set.id,
@@ -457,7 +457,7 @@ export const WorkoutSetRow = ({
 						))}
 				</div>
 				{view === ListView.CurrentSession && previousSet && (
-					<p className="mt-1 text-[11px] text-muted-foreground/80 tabular-nums truncate">
+					<p className="mt-1 text-[11px] text-quiet-foreground tempo-numeric truncate">
 						Prev: {formatLastSetHint(previousSet)}
 					</p>
 				)}

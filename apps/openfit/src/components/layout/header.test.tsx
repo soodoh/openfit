@@ -29,18 +29,6 @@ vi.mock("@tanstack/react-router", () => ({
 	),
 }));
 
-vi.mock("@unpic/react", () => ({
-	Image: ({
-		alt,
-		src,
-		...props
-	}: {
-		alt: string;
-		src: string;
-		[key: string]: unknown;
-	}) => <img alt={alt} src={src} {...props} />,
-}));
-
 vi.mock("next-themes", () => ({
 	useTheme: () => mockUseTheme(),
 }));
@@ -109,9 +97,9 @@ describe("Header", () => {
 		expect(mockUseCurrentSession).toHaveBeenCalledWith({ enabled: false });
 		expect(mockUseUserProfile).toHaveBeenCalledWith({ enabled: false });
 
-		await expect
-			.element(screen.getByRole("link", { name: "OpenFit logo" }))
-			.toBeInTheDocument();
+		const home = screen.getByRole("link", { name: "OpenFit", exact: true });
+		await expect.element(home).toHaveTextContent("OpenFit");
+		await expect.element(home).toHaveAttribute("href", "/");
 		const routinesLinks = screen
 			.getByRole("link", { name: "Routines" })
 			.elements();

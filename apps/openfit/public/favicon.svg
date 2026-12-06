@@ -1,18 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
   <title>OpenFit</title>
-  <!-- Compact dumbbell favicon - optimized for small sizes -->
-  <defs>
-    <linearGradient id="favGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#6366f1"/>
-      <stop offset="100%" stop-color="#8b5cf6"/>
-    </linearGradient>
-  </defs>
-
-  <!-- Background circle -->
-  <circle cx="16" cy="16" r="15" fill="url(#favGradient)"/>
-
-  <!-- Stylized dumbbell in white -->
-  <rect x="6" y="12" width="5" height="8" rx="1.5" fill="white"/>
-  <rect x="21" y="12" width="5" height="8" rx="1.5" fill="white"/>
-  <rect x="10" y="14" width="12" height="4" rx="1" fill="white"/>
+  <rect width="48" height="48" rx="10" fill="#5937b4"/>
+  <g fill="white" transform="translate(24 24) scale(1) translate(-24 -24)">
+    <path d="M14 22h20v4H14z"/>
+    <rect x="8" y="14" width="10" height="20" rx="4"/>
+    <rect x="30" y="14" width="10" height="20" rx="4"/>
+  </g>
 </svg>
