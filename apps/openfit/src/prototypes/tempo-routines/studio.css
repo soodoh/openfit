@@ -379,7 +379,7 @@ label {
 	border-top: 1px solid var(--line);
 	padding: 8px 12px;
 }
-.start-card .launch-row button {
+.launch-row button {
 	min-width: 68px;
 }
 .library-index {
@@ -774,6 +774,39 @@ dialog::backdrop {
 		font-size: 11px;
 	}
 }
+.grip {
+	touch-action: none;
+	cursor: grab;
+	user-select: none;
+	font-size: 20px;
+	padding: 0;
+}
+.grip:active {
+	cursor: grabbing;
+}
+.trash {
+	display: grid;
+	place-items: center;
+	padding: 0;
+}
+.set-move {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-height: 44px;
+}
+.set-row.direct-set {
+	grid-template-columns: minmax(73px, 1fr) repeat(2, minmax(0, 1fr)) auto;
+}
+[data-dragging="true"] {
+	background: var(--accent);
+}
+[data-drop="before"] {
+	box-shadow: 0 -3px 0 var(--primary);
+}
+[data-drop="after"] {
+	box-shadow: 0 3px 0 var(--primary);
+}
 @media (max-width: 380px) {
 	.page-title {
 		flex-wrap: wrap;
@@ -788,10 +821,10 @@ dialog::backdrop {
 	.day-row > .more {
 		grid-column: 2;
 	}
-	.set-row:not(.reps-order) {
+	.set-row:not(.reps-order, .direct-set) {
 		grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr);
 	}
-	.set-row:not(.reps-order) > .row {
+	.set-row:not(.reps-order, .direct-set) > .row {
 		grid-column: 2 / -1;
 		justify-content: flex-end;
 	}

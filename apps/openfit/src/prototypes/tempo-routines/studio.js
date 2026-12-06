@@ -206,7 +206,23 @@ function overview(r) {
 function moves(scope, id, index, length, label) {
 	return `<div class="row">${button("↑", `up-${scope}`, id, { title: `Move ${label} up`, disabled: index === 0 })}${button("↓", `down-${scope}`, id, { title: `Move ${label} down`, disabled: index === length - 1 })}</div>`;
 }
+function handle(scope, item, label, length) {
+	return button("⠿", `place-${scope}`, item.id, {
+		cls: "ghost grip",
+		title: `Move ${label}`,
+		aria: 'aria-describedby="drag-help"',
+		disabled: length < 2,
+	});
+}
+function directGroup(g, i, d) {
+	const isExpanded = expanded.has(g.id);
+	const label = `${i + 1}. ${g.name} · ${plural(g.sets.length, "set")}${g.sets.some((s) => s.label) ? " · Superset" : ""}`;
+	const trash = `<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>`;
+	const remove = `<button type="button" class="ghost destructive-text trash" data-action="delete-group" data-id="${g.id}" data-key="${ref("delete-group", g.id)}" aria-label="Delete set group: ${esc(g.name)}">${trash}</button>`;
+	return `<article class="group" data-drag-item="${g.id}"><div class="group-head">${handle("group", g, g.name, d.groups.length)}${button(`${label} ${isExpanded ? "⌃" : "⌄"}`, "toggle-group", g.id, { cls: "ghost group-toggle", aria: `aria-expanded="${isExpanded}"` })}${remove}</div>${isExpanded ? `<div class="sets" data-sort-scope="${g.id}">${g.sets.map((s, n) => `<div class="set-row direct-set" data-drag-item="${s.id}"><div class="set-move">${handle("set", s, `set ${n + 1} in ${g.name}`, g.sets.length)}<strong class="meta">Set ${n + 1}${s.label ? `<br>${esc(s.label)}` : ""}</strong></div><label>kg<input data-key="kg:${s.id}" data-value="kg" data-set="${s.id}" type="number" min="0" step="0.5" value="${s.kg}"></label><label>Reps<input data-key="reps:${s.id}" data-value="reps" data-set="${s.id}" type="number" min="1" value="${s.reps}"></label><div class="row">${button("−", "delete-set", s.id, { title: `Remove set ${n + 1}`, disabled: g.sets.length < 2 })}</div></div>`).join("")}<div class="set-footer">${button("+ Add set", "add-set", g.id)}</div></div>` : ""}</article>`;
+}
 function editGroup(g, i, d) {
+	if (variant === "B") return directGroup(g, i, d);
 	const isExpanded = expanded.has(g.id);
 	const reordering = ordering.has(d.id);
 	const setOrder = ordering.has(g.id);
@@ -233,7 +249,7 @@ function dayEditor(d, { showHeader = true } = {}) {
 	const dayHeader = showHeader
 		? `<header class="stack day-context"><div class="spread"><div><p class="eyebrow">${esc(schedule(d))}</p><h3>${esc(d.name)}</h3></div><div class="wrap">${start(d, true, true)}${more(d.id, d.name)}</div></div>${scopedActions(d.id, button("Edit day details", "edit-day", d.id) + button("Delete day", "delete-day", d.id, { cls: "destructive-text" }))}</header>`
 		: "";
-	return `<div class="stack">${dayHeader}<div class="spread"><strong>${plural(d.groups.length, "exercise group")}</strong>${variant === "C" ? "" : button(reordering ? "Done reordering" : "Reorder exercises", "order-groups", d.id, { disabled: d.groups.length < 2 })}</div>${variant === "B" && !reordering ? button("+ Add exercise", "add-exercise", d.id) : ""}${d.groups.length ? "" : '<p class="soft">No exercises yet. Add an exercise to this day.</p>'}<div class="groups">${d.groups.map((g, i) => editGroup(g, i, d)).join("")}</div>${variant !== "B" && !reordering ? button("+ Add exercise", "add-exercise", d.id) : ""}</div>`;
+	return `<div class="stack">${dayHeader}<div class="spread"><strong>${plural(d.groups.length, "exercise group")}</strong>${variant === "A" ? button(reordering ? "Done reordering" : "Reorder exercises", "order-groups", d.id, { disabled: d.groups.length < 2 }) : ""}</div>${variant === "B" ? `<p class="meta" id="drag-help">Drag a grip to move it, or tap to choose a position.</p>${button("+ Add exercise", "add-exercise", d.id)}` : ""}${d.groups.length ? "" : '<p class="soft">No exercises yet. Add an exercise to this day.</p>'}<div class="groups" data-sort-scope="${d.id}">${d.groups.map((g, i) => editGroup(g, i, d)).join("")}</div>${variant !== "B" && !reordering ? button("+ Add exercise", "add-exercise", d.id) : ""}</div>`;
 }
 function renderPanel(focusKey) {
 	const r = getRoutine();
@@ -363,6 +379,11 @@ function finishForm(event) {
 	if (!form) return;
 	const { action, item, d, restoreKey } = form;
 	const data = new FormData(event.target);
+	if (action.startsWith("place-")) {
+		closeForm(false);
+		applyPlacement(item, Number(data.get("position")), restoreKey);
+		return;
+	}
 	const name = data.get("name")?.trim();
 	if (data.has("name") && !name) return;
 	const r = getRoutine();
@@ -473,6 +494,114 @@ function cycle(step) {
 		],
 	);
 }
+function placeContext(handle) {
+	const { action, id } = handle.dataset;
+	const d = getDay();
+	if (!d) return;
+	const list =
+		action === "place-group"
+			? d.groups
+			: d.groups.find((g) => g.sets.some((s) => s.id === id))?.sets;
+	const from = list?.findIndex((item) => item.id === id);
+	if (from === undefined || from < 0) return;
+	return { id, list, from };
+}
+function applyPlacement(context, to, key) {
+	const { list, from } = context;
+	if (to !== from && Number.isInteger(to) && to >= 0 && to < list.length) {
+		list.splice(to, 0, list.splice(from, 1)[0]);
+		announce(`Moved to position ${to + 1} of ${list.length}.`);
+	}
+	renderPanel(key);
+	findKey(key, panel)?.scrollIntoView({ block: "nearest" });
+}
+function choosePosition(trigger) {
+	const context = placeContext(trigger);
+	if (!context) return;
+	const title = trigger.getAttribute("aria-label");
+	form = {
+		action: trigger.dataset.action,
+		item: context,
+		restoreKey: trigger.dataset.key,
+	};
+	formPanel.innerHTML = `<form class="form-body stack"><h2 id="form-title">${esc(title)}</h2><label>New position<select name="position">${context.list.map((item, i) => `<option value="${i}"${i === context.from ? " selected" : ""}>${i + 1}${item.name ? ` · ${esc(item.name)}` : ` · ${item.kg} kg × ${item.reps}`}${i === context.from ? " (current)" : ""}</option>`).join("")}</select></label><div class="spread"><button type="button" data-action="cancel">Cancel</button><button type="submit" class="primary">Move</button></div></form>`;
+	formPanel.showModal();
+}
+let drag;
+let suppressClickUntil = 0;
+function updateDrag() {
+	if (!drag?.moving) return;
+	const { scroller, y, rows, from } = drag;
+	const bounds = scroller.getBoundingClientRect();
+	if (y < bounds.top + 32) scroller.scrollTop -= 9;
+	else if (y > bounds.bottom - 32) scroller.scrollTop += 9;
+	const pos = Math.max(bounds.top + 1, Math.min(y, bounds.bottom - 1));
+	const next = rows.findIndex(
+		(row) => row.getBoundingClientRect().bottom > pos,
+	);
+	drag.to = next < 0 ? rows.length - 1 : next;
+	rows.forEach((row, index) => {
+		row.dataset.drop =
+			index === drag.to && drag.to !== from
+				? drag.to < from
+					? "before"
+					: "after"
+				: "";
+	});
+	drag.frame = requestAnimationFrame(updateDrag);
+}
+panel.addEventListener("pointerdown", (event) => {
+	const trigger = event.target.closest(".grip");
+	if (
+		drag ||
+		!trigger ||
+		trigger.disabled ||
+		!event.isPrimary ||
+		event.button !== 0
+	)
+		return;
+	const context = placeContext(trigger);
+	if (!context) return;
+	suppressClickUntil = 0;
+	const row = trigger.closest("[data-drag-item]");
+	const scope = row.parentElement;
+	drag = {
+		...context,
+		trigger,
+		row,
+		rows: [...scope.querySelectorAll(":scope > [data-drag-item]")],
+		scroller: row.closest("[data-scroll]"),
+		y: event.clientY,
+		origin: event.clientY,
+		pointer: event.pointerId,
+	};
+	trigger.setPointerCapture(event.pointerId);
+});
+panel.addEventListener("pointermove", (event) => {
+	if (!drag || drag.pointer !== event.pointerId) return;
+	drag.y = event.clientY;
+	if (!drag.moving && Math.abs(drag.y - drag.origin) > 6) {
+		drag.moving = true;
+		drag.row.dataset.dragging = "true";
+		updateDrag();
+	}
+});
+function endDrag(event) {
+	if (!drag || drag.pointer !== event.pointerId) return;
+	const state = drag;
+	drag = null;
+	cancelAnimationFrame(state.frame);
+	delete state.row.dataset.dragging;
+	state.rows.forEach((row) => {
+		delete row.dataset.drop;
+	});
+	if (!state.moving) return;
+	suppressClickUntil = performance.now() + 300;
+	if (event.type === "pointerup")
+		applyPlacement(state, state.to, state.trigger.dataset.key);
+}
+panel.addEventListener("pointerup", endDrag);
+panel.addEventListener("pointercancel", endDrag);
 formPanel.addEventListener("submit", finishForm);
 formPanel.addEventListener("cancel", (event) => {
 	event.preventDefault();
@@ -524,6 +653,11 @@ document.addEventListener("click", (event) => {
 	}
 	const { action, id, key } = trigger.dataset;
 	if (!action) return;
+	if (action.startsWith("place-")) {
+		if (event.detail === 0 || performance.now() > suppressClickUntil)
+			choosePosition(trigger);
+		return;
+	}
 	const r = getRoutine();
 	const d = getDay();
 	const g = d?.groups.find(
