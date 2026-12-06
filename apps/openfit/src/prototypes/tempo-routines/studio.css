@@ -839,7 +839,7 @@ dialog::backdrop {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto auto;
 	grid-template-areas: "title tools close" "description description description";
-	row-gap: 0;
+	row-gap: 8px;
 }
 .inline-routine-title {
 	grid-area: title;
@@ -849,6 +849,7 @@ dialog::backdrop {
 }
 .builder-tools {
 	grid-area: tools;
+	align-self: end;
 	display: flex;
 	gap: 4px;
 	white-space: nowrap;
@@ -858,42 +859,28 @@ dialog::backdrop {
 }
 .close-builder {
 	grid-area: close;
+	align-self: end;
 	white-space: nowrap;
 }
-.inline-field {
+.inline-input {
 	min-width: 0;
-}
-.inline-display {
-	display: grid;
-	grid-template-columns: minmax(0, auto) auto;
-	justify-content: start;
-	align-items: center;
-	gap: 2px;
-	min-height: 44px;
-}
-.inline-display[hidden],
-.inline-input[hidden] {
-	display: none;
-}
-.inline-description {
-	font-size: 14px;
-	white-space: pre-line;
-}
-.pencil {
-	display: grid;
-	place-items: center;
-	padding: 0;
+	font-size: 12px;
 	color: var(--soft);
 }
 .inline-input input,
 .inline-input textarea {
 	/* Keep iOS from magnifying the sheet when typing into an inline field. */
+	color: var(--fg);
 	font-size: 16px;
+	font-weight: 500;
+}
+.inline-input input {
+	font-size: 18px;
+	font-weight: 750;
 }
 .inline-input textarea {
 	width: 100%;
 	padding: 8px 12px;
-	color: var(--fg);
 	background: var(--card);
 	border: 1px solid var(--edge);
 	border-radius: 12px;
@@ -902,7 +889,7 @@ dialog::backdrop {
 }
 .inline-day-title {
 	display: grid;
-	align-items: start;
+	align-items: end;
 	grid-template-columns: minmax(0, 1fr) auto;
 	gap: 4px;
 }
