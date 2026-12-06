@@ -37,7 +37,10 @@ function Workout() {
 
 describe("RestTimer", () => {
 	beforeEach(() => clearRestTimerState(sessionId));
-	afterEach(() => vi.useRealTimers());
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+	});
 
 	it("labels idle rest as Ready", async () => {
 		const screen = await render(<Workout />);
@@ -115,6 +118,74 @@ describe("RestTimer", () => {
 			.element(done.getByRole("button", { name: "Rest done" }))
 			.toBeVisible();
 		await expect.element(done.getByRole("status")).toBeEmptyDOMElement();
+	});
+
+	it("restores a running countdown and shows expiry if it finished away from the workout", async () => {
+		vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+		const screen = await render(<Workout />);
+		await screen.getByRole("button", { name: "Log set" }).click();
+		await screen.unmount();
+		await vi.advanceTimersByTimeAsync(1000);
+		const resumed = await render(<Workout />);
+		await expect
+			.element(
+				resumed
+					.getByRole("button", { name: "Rest: Running" })
+					.getByText("0:01"),
+			)
+			.toBeVisible();
+		await resumed.unmount();
+		await vi.advanceTimersByTimeAsync(1000);
+		const finished = await render(<Workout />);
+		await expect
+			.element(finished.getByRole("button", { name: "Rest done" }))
+			.toBeVisible();
+		await expect.element(finished.getByRole("status")).toBeEmptyDOMElement();
+	});
+
+	it("adjusts the ready and running durations, then resets without ending rest", async () => {
+		vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+		const screen = await render(<Workout />);
+		await screen.getByRole("button", { name: "Rest: Ready" }).click();
+		const panel = screen.getByRole("dialog", { name: "Rest timer" });
+		const decrease = panel.getByRole("button", {
+			name: "Decrease rest timer by 10 seconds",
+		});
+		await decrease.click();
+		await expect
+			.element(panel.getByText("1:20", { exact: true }))
+			.toBeVisible();
+		await panel.getByRole("button", { name: "Start rest" }).click();
+		await decrease.click();
+		await expect
+			.element(panel.getByText("1:10", { exact: true }))
+			.toBeVisible();
+		await panel.getByRole("button", { name: "Reset" }).click();
+		await expect
+			.element(panel.getByText("Ready", { exact: true }))
+			.toBeVisible();
+		await expect.element(panel.getByRole("status")).toBeEmptyDOMElement();
+		await panel.getByRole("button", { name: "Close", exact: true }).click();
+		await screen.getByRole("button", { name: "Log set" }).click();
+		await screen.getByRole("button", { name: "Rest: Running" }).click();
+		await decrease.click();
+		await expect
+			.element(panel.getByText("0:00", { exact: true }))
+			.toBeVisible();
+		await expect
+			.element(panel.getByRole("status"))
+			.toHaveTextContent("Rest done");
+	});
+
+	it("offers notification permission only until the browser decides", async () => {
+		const requestPermission = vi.fn().mockResolvedValue("denied");
+		vi.stubGlobal("Notification", { permission: "default", requestPermission });
+		const screen = await render(<Workout />);
+		await screen.getByRole("button", { name: "Rest: Ready" }).click();
+		const enable = screen.getByRole("button", { name: "Enable notifications" });
+		await enable.click();
+		await expect.element(enable).not.toBeInTheDocument();
+		expect(requestPermission).toHaveBeenCalledOnce();
 	});
 
 	it("pauses, adjusts, and distinguishes skip from expiry", async () => {

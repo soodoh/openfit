@@ -68,6 +68,26 @@ describe("CurrentSessionPage end session confirmation", () => {
 		clearRestTimerState(mockSession.id);
 	});
 
+	it.each([
+		{ origin: "/logs/", label: "Back to Logs", href: "/logs" },
+		{ origin: "//example.com", label: "Back to Dashboard", href: "/" },
+	])(
+		"shows $label for origin $origin without finishing",
+		async ({ origin, label, href }) => {
+			const screen = await render(
+				<CurrentSessionPage
+					session={mockSession}
+					units={mockUnits}
+					origin={origin}
+				/>,
+			);
+			await expect
+				.element(screen.getByRole("link", { name: label, exact: true }))
+				.toHaveAttribute("href", href);
+			expect(mockMutateAsync).not.toHaveBeenCalled();
+		},
+	);
+
 	it("opens the finish summary dialog and does nothing when canceled", async () => {
 		const screen = await render(
 			<CurrentSessionPage session={mockSession} units={mockUnits} />,

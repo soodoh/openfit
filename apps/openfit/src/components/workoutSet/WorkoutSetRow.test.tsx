@@ -215,6 +215,62 @@ describe("WorkoutSetRow", () => {
 		expect(startRestTimer).not.toHaveBeenCalled();
 	});
 
+	it("keeps timed completion explicit and recovers the same draft after a failed save", async () => {
+		const firstSave = Promise.withResolvers<{ restTime: number }>();
+		mockUpdateSet
+			.mockReturnValueOnce(firstSave.promise)
+			.mockResolvedValueOnce({ restTime: 75 });
+		const startRestTimer = vi.fn();
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({ repetitionUnit: { id: "seconds", name: "Seconds" } })}
+				setNum={1}
+				units={mockUnits}
+				startRestTimer={startRestTimer}
+			/>,
+		);
+		const time = screen.getByRole("textbox", { name: "Time (seconds)" });
+		const weight = screen.getByRole("textbox", { name: "Weight (lbs)" });
+		const complete = screen.getByRole("button", { name: /^Complete set 1/ });
+		await time.fill("1.5");
+		await screen.getByRole("button", { name: "Start set timer" }).click();
+		await expect.element(time).toHaveAttribute("aria-invalid", "true");
+		await complete.click();
+		await expect
+			.element(screen.getByRole("status"))
+			.toHaveTextContent(
+				"Enter time in seconds as a whole number, including 0.",
+			);
+		expect(mockUpdateSet).not.toHaveBeenCalled();
+
+		await time.fill("0");
+		await weight.fill("62,5");
+		await screen.getByRole("button", { name: "Start set timer" }).click();
+		await expect.element(screen.getByText("Set timer: 0:00")).toBeVisible();
+		expect(mockUpdateSet).not.toHaveBeenCalled();
+		await complete.click();
+		await expect
+			.element(screen.getByRole("button", { name: /^Saving… set 1/ }))
+			.toHaveFocus();
+		await userEvent.keyboard("{Enter}");
+		expect(mockUpdateSet).toHaveBeenCalledTimes(1);
+		expect(startRestTimer).not.toHaveBeenCalled();
+		firstSave.reject(new Error("Try again"));
+		await expect
+			.element(screen.getByRole("status"))
+			.toHaveTextContent("Set wasn’t saved. Try logging it again.");
+		await expect.element(weight).toHaveValue("62,5");
+		await complete.click();
+		await vi.waitFor(() => expect(startRestTimer).toHaveBeenCalledWith(75));
+		expect(mockUpdateSet).toHaveBeenLastCalledWith({
+			id: "set-1",
+			completed: true,
+			weight: 62.5,
+			reps: 0,
+		});
+	});
+
 	it("shows logged values as read-only and allows unmarking without starting rest", async () => {
 		const startRestTimer = vi.fn();
 		mockUpdateSet.mockResolvedValueOnce({ restTime: 75 });
@@ -244,6 +300,33 @@ describe("WorkoutSetRow", () => {
 				completed: false,
 			}),
 		);
+		expect(startRestTimer).not.toHaveBeenCalled();
+	});
+
+	it("keeps the set logged if unmarking fails", async () => {
+		mockUpdateSet.mockRejectedValueOnce(new Error("Offline"));
+		const startRestTimer = vi.fn();
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({ completed: true })}
+				setNum={1}
+				units={mockUnits}
+				startRestTimer={startRestTimer}
+			/>,
+		);
+		const logged = screen.getByRole("button", {
+			name: /^Logged: unmark set 1/,
+			pressed: true,
+		});
+		await logged.click();
+		await expect
+			.element(screen.getByRole("status"))
+			.toHaveTextContent("Couldn’t unmark this set. Try again.");
+		await expect.element(logged).toHaveFocus();
+		await expect
+			.element(screen.getByRole("textbox", { name: "Reps" }))
+			.toHaveAttribute("readonly");
 		expect(startRestTimer).not.toHaveBeenCalled();
 	});
 
@@ -336,6 +419,43 @@ describe("WorkoutSetRow", () => {
 				restTime: 0,
 			}),
 		);
+	});
+
+	it("rejects an incomplete rest duration and lets the lifter retry a failed rest update", async () => {
+		mockUpdateSet
+			.mockRejectedValueOnce(new Error("Offline"))
+			.mockResolvedValueOnce({ restTime: 30 });
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({ restTime: 0 })}
+				setNum={1}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
+		const rest = screen.getByRole("textbox", { name: "Rest time" });
+		const save = screen.getByRole("button", { name: "Save rest" });
+		const dialog = screen.getByRole("dialog", { name: "Set details" });
+		await rest.fill(":");
+		await save.click();
+		await expect
+			.element(dialog.getByRole("status"))
+			.toHaveTextContent("Enter a rest duration.");
+		expect(mockUpdateSet).not.toHaveBeenCalled();
+		await rest.fill("0:30");
+		await save.click();
+		await expect
+			.element(dialog.getByRole("status"))
+			.toHaveTextContent("Couldn’t save the rest duration. Try again.");
+		await expect.element(rest).toHaveValue("0:30");
+		await save.click();
+		await expect.element(dialog).not.toBeInTheDocument();
+		expect(mockUpdateSet).toHaveBeenLastCalledWith({
+			id: "set-1",
+			restTime: 30,
+		});
 	});
 
 	it("shows the saved rest setting without an editor after logging", async () => {

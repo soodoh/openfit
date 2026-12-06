@@ -93,6 +93,43 @@ describe("BulkEditSetModal", () => {
 		});
 	});
 
+	it("updates a timed target and rest while leaving the weight and unit unchanged", async () => {
+		const fetch = vi
+			.fn<typeof globalThis.fetch>()
+			.mockResolvedValue(Response.json({ success: true }));
+		const { dialog, onClose } = await openBulkEdit(fetch);
+		const duration = dialog.getByRole("textbox", { name: "Reps / time" });
+		await dialog
+			.getByRole("combobox", { name: "Reps unit" })
+			.selectOptions("seconds");
+		await dialog
+			.getByRole("combobox", { name: "Weight unit" })
+			.selectOptions("kg");
+		await dialog
+			.getByRole("combobox", { name: "Weight unit" })
+			.selectOptions("");
+		await dialog
+			.getByRole("textbox", { name: "Rest time (MM:ss)" })
+			.fill("0:35");
+		const update = dialog.getByRole("button", { name: "Update" });
+		await duration.fill("12.5");
+		await update.click();
+		await expect
+			.element(dialog.getByRole("status"))
+			.toHaveTextContent(
+				"Enter valid values, or leave fields blank to keep them unchanged.",
+			);
+		expect(fetch).not.toHaveBeenCalled();
+		await duration.fill("12");
+		await update.click();
+		await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+		expect(JSON.parse(String(fetch.mock.lastCall?.[1]?.body))).toEqual({
+			reps: 12,
+			repetitionUnitId: "seconds",
+			restTime: 35,
+		});
+	});
+
 	it("keeps invalid or failed edits editable and retries the same draft", async () => {
 		const fetch = vi
 			.fn<typeof globalThis.fetch>()
