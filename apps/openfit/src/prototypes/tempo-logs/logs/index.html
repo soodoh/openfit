@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Workout Logs · Tempo study</title>
+    <link rel="stylesheet" href="../studio.css" />
+    <script type="module" src="../studio.js"></script>
+  </head>
+  <body>
+    <header class="shell">
+      <div class="shell-inner">
+        <span class="brand"><span class="brand-icon" aria-hidden="true"></span>OpenFit</span>
+        <nav class="app-nav" aria-label="App sections (preview)"></nav>
+        <button class="account control" type="button" aria-label="Account · choose preview theme" data-action="theme">PD</button>
+      </div>
+    </header>
+    <main class="page">
+      <header class="page-head">
+        <div><h1>Workout Logs</h1><p>Find a workout, review your sets, or update a past session.</p></div>
+        <button type="button" class="primary control" data-action="create-header">New workout</button>
+      </header>
+      <section class="toolbar" aria-label="Log controls">
+        <fieldset class="segmented" aria-label="View">
+          <button type="button" class="control" data-action="view" data-value="calendar">Calendar</button>
+          <button type="button" class="control" data-action="view" data-value="list">List</button>
+        </fieldset>
+        <div class="filters">
+          <label class="filter-search"><span class="visually-hidden">Search sessions by name or notes</span><input type="search" id="search" placeholder="Search workouts" /></label>
+          <label class="filter-rating"><span class="visually-hidden">Filter by rating</span><select id="rating"><option value="all">All ratings</option><option value="5">5 stars</option><option value="4">4+ stars</option><option value="3">3+ stars</option><option value="unrated">Unrated</option></select></label>
+        </div>
+      </section>
+      <div id="results"></div>
+    </main>
+    <aside class="switcher" aria-label="Prototype controls">
+      <button type="button" class="control icon" data-action="variant" data-value="-1" aria-label="Previous prototype layout"></button>
+      <div><span class="study-label">TEMPO PROTOTYPE</span><strong id="variant-label" aria-live="polite"></strong></div>
+      <button type="button" class="control icon" data-action="variant" data-value="1" aria-label="Next prototype layout"></button>
+    </aside>
+    <dialog id="overlay" aria-labelledby="overlay-title"></dialog>
+  </body>
+</html>
