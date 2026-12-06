@@ -113,6 +113,7 @@ let variant = readVariant();
 let currentRoutine = "";
 let currentDay = "";
 let openMenu = "";
+let settings = "";
 const expanded = new Set();
 const ordering = new Set();
 let active = "";
@@ -154,9 +155,10 @@ function announce(message) {
 	$("#feedback").textContent = message;
 	const line = $(".notice", panel);
 	if (line)
-		line.textContent = active
-			? `Workout in progress: ${active}. Resume from Routines.`
-			: message;
+		line.textContent =
+			active && variant !== "B"
+				? `Workout in progress: ${active}. Resume from Routines.`
+				: message;
 }
 function renderLibrary() {
 	const query = $("#search").value.trim().toLowerCase();
@@ -198,7 +200,9 @@ function dayRow(d, n, accordion = false) {
 	const selected = d.id === currentDay;
 	const action = accordion ? "accordion-day" : "select-day";
 	const sign = accordion ? (selected ? "⌃" : "⌄") : "›";
-	return `<div class="day-row"><button type="button" class="ghost day-row-title" data-action="${action}" data-id="${d.id}" data-key="${ref(action, d.id)}"${accordion ? ` aria-expanded="${selected}"` : ""}><strong>${n + 1}. ${esc(d.name)} <span aria-hidden="true">${sign}</span></strong><span class="meta">${esc(schedule(d))}</span></button>${start(d)}${more(d.id, d.name)}</div>${scopedActions(d.id, button("Edit day details", "edit-day", d.id) + button("Delete day", "delete-day", d.id, { cls: "destructive-text" }))}`;
+	const select = `<button type="button" class="ghost day-row-title" data-action="${action}" data-id="${d.id}" data-key="${ref(action, d.id)}"${accordion ? ` aria-expanded="${selected}"` : ""}><strong>${n + 1}. ${esc(d.name)} <span aria-hidden="true">${sign}</span></strong><span class="meta">${esc(schedule(d))}</span></button>`;
+	if (variant === "B") return `<div class="day-row edit-only">${select}</div>`;
+	return `<div class="day-row">${select}${start(d)}${more(d.id, d.name)}</div>${scopedActions(d.id, button("Edit day details", "edit-day", d.id) + button("Delete day", "delete-day", d.id, { cls: "destructive-text" }))}`;
 }
 function overview(r) {
 	return `<div class="sheet stack"><h3>Workout days</h3>${r.description ? `<p class="soft">${esc(r.description)}</p>` : ""}${r.days.length ? "" : '<p class="soft">No workout days yet. Add a day to get started.</p>'}${r.days.map((d, i) => dayRow(d, i)).join("")}</div>`;
@@ -246,10 +250,23 @@ function editGroup(g, i, d) {
 }
 function dayEditor(d, { showHeader = true } = {}) {
 	const reordering = ordering.has(d.id);
+	const dayActions =
+		variant === "B"
+			? button("Day settings", "day-settings", d.id)
+			: start(d, true, true) + more(d.id, d.name);
 	const dayHeader = showHeader
-		? `<header class="stack day-context"><div class="spread"><div><p class="eyebrow">${esc(schedule(d))}</p><h3>${esc(d.name)}</h3></div><div class="wrap">${start(d, true, true)}${more(d.id, d.name)}</div></div>${scopedActions(d.id, button("Edit day details", "edit-day", d.id) + button("Delete day", "delete-day", d.id, { cls: "destructive-text" }))}</header>`
+		? `<header class="stack day-context"><div class="spread"><div class="grow"><p class="eyebrow">${esc(schedule(d))}</p><h3>${esc(d.name)}</h3></div><div class="wrap">${dayActions}</div></div>${variant === "B" ? "" : scopedActions(d.id, button("Edit day details", "edit-day", d.id) + button("Delete day", "delete-day", d.id, { cls: "destructive-text" }))}</header>`
 		: "";
 	return `<div class="stack">${dayHeader}<div class="spread"><strong>${plural(d.groups.length, "exercise group")}</strong>${variant === "A" ? button(reordering ? "Done reordering" : "Reorder exercises", "order-groups", d.id, { disabled: d.groups.length < 2 }) : ""}</div>${variant === "B" ? `<p class="meta" id="drag-help">Drag a grip to move it, or tap to choose a position.</p>${button("+ Add exercise", "add-exercise", d.id)}` : ""}${d.groups.length ? "" : '<p class="soft">No exercises yet. Add an exercise to this day.</p>'}<div class="groups" data-sort-scope="${d.id}">${d.groups.map((g, i) => editGroup(g, i, d)).join("")}</div>${variant !== "B" && !reordering ? button("+ Add exercise", "add-exercise", d.id) : ""}</div>`;
+}
+function settingsView(r, d) {
+	const item = settings === "routine" ? r : d;
+	const nameLabel = settings === "routine" ? "Routine name" : "Day name";
+	const fields =
+		settings === "routine"
+			? `<label>Description<textarea name="description" maxlength="160" rows="3">${esc(r.description)}</textarea></label>`
+			: `<fieldset><legend>Schedule <span class="soft">(optional)</span></legend><div class="days">${weekdays.map((w, i) => `<label><input type="checkbox" name="schedule" value="${i}"${item.schedule.includes(i) ? " checked" : ""}>${w}</label>`).join("")}</div></fieldset>`;
+	return `<div class="body-scroll" data-scroll="settings"><form class="settings-view stack" id="builder-settings"><div class="sheet stack"><h3>Details</h3><label>${nameLabel}<input data-key="settings-name" name="name" required maxlength="100" value="${esc(item.name)}"></label>${fields}<div class="wrap">${button("Cancel", "cancel-settings")}<button type="submit" class="primary">Save changes</button></div></div><section class="sheet stack"><h3>Delete ${settings}</h3><p class="soft">${settings === "routine" ? "Removes this routine and all of its workout days." : "Removes this day and its exercise groups from the routine."}</p><div>${button(`Delete ${settings}`, `delete-${settings}`, item.id, { cls: "destructive-text" })}</div></section></form></div>`;
 }
 function renderPanel(focusKey) {
 	const r = getRoutine();
@@ -262,8 +279,17 @@ function renderPanel(focusKey) {
 	);
 	const d = getDay();
 	const caption = `${plural(r.days.length, "workout day")} · ${d && variant !== "C" ? `Day ${r.days.indexOf(d) + 1} of ${r.days.length}` : names[variant]}`;
-	const routineHead = `${header(r.name, caption)}<div class="row">${more(r.id, r.name)}${button("Close", "close")}</div>`;
-	const top = `<header class="panel-top"><div class="panel-title-row">${routineHead}</div>${scopedActions(r.id, button("Edit routine details", "edit-routine", r.id) + button("Delete routine", "delete-routine", r.id, { cls: "destructive-text" }))}${variant === "A" ? `<div class="picker-bar"><label class="sr-only" for="day-picker">Choose workout day</label><select id="day-picker" data-key="day-picker"><option value="">Overview · all days</option>${r.days.map((item, i) => `<option value="${item.id}"${item.id === currentDay ? " selected" : ""}>${i + 1}. ${esc(item.name)}</option>`).join("")}</select>${button("+ Add day", "add-day", r.id)}</div>` : variant === "B" && d ? button("‹ All days", "overview", "", { cls: "back-days" }) : ""}</header>`;
+	const inSettings = variant === "B" && settings;
+	const quickHeader = variant === "B" && !inSettings;
+	const routineHead = inSettings
+		? header(
+				settings === "routine" ? "Routine settings" : "Day settings",
+				settings === "routine" ? r.name : `${r.name} / ${d.name}`,
+			)
+		: quickHeader
+			? `${header(r.name, caption)}<div class="builder-tools">${d ? button("‹ All days", "overview", "", { cls: "back-days" }) : ""}${button("Routine settings", "routine-settings", r.id, { cls: "ghost" })}</div>${button("Close", "close", "", { cls: "close-builder" })}`
+			: `${header(r.name, caption)}<div class="row">${more(r.id, r.name)}${button("Close", "close")}</div>`;
+	const top = `<header class="panel-top"><div class="panel-title-row${quickHeader ? " quick-title" : ""}">${routineHead}</div>${variant !== "B" ? scopedActions(r.id, button("Edit routine details", "edit-routine", r.id) + button("Delete routine", "delete-routine", r.id, { cls: "destructive-text" })) : ""}${variant === "A" ? `<div class="picker-bar"><label class="sr-only" for="day-picker">Choose workout day</label><select id="day-picker" data-key="day-picker"><option value="">Overview · all days</option>${r.days.map((item, i) => `<option value="${item.id}"${item.id === currentDay ? " selected" : ""}>${i + 1}. ${esc(item.name)}</option>`).join("")}</select>${button("+ Add day", "add-day", r.id)}</div>` : ""}</header>`;
 	let body;
 	if (variant === "A")
 		body = `<div class="body-scroll" data-scroll="${d?.id || "overview"}">${d ? dayEditor(d) : overview(r)}</div>`;
@@ -271,7 +297,7 @@ function renderPanel(focusKey) {
 		body = `<div class="builder-grid ${d ? "has-day" : ""}"><div class="body-scroll rail stack" data-scroll="rail"><h3>Workout days</h3><div class="rail-desktop stack">${button("Overview", "overview", "", { cls: "left", aria: `aria-current="${!d}"` })}${r.days.map((item, i) => button(`${i + 1}. ${item.name} · ${schedule(item)}`, "select-day", item.id, { cls: "left", aria: `aria-current="${item.id === currentDay}"` })).join("")}</div><div class="rail-mobile">${r.description ? `<p class="soft">${esc(r.description)}</p>` : ""}${r.days.map((item, i) => dayRow(item, i)).join("")}</div>${r.days.length ? "" : '<p class="soft">No workout days yet.</p>'}${button("+ Add day", "add-day", r.id, { cls: "primary" })}</div><div class="body-scroll workspace" data-scroll="${d?.id || "overview"}">${d ? dayEditor(d) : overview(r)}</div></div>`;
 	if (variant === "C")
 		body = `<div class="body-scroll stack" data-scroll="accordion"><div class="spread"><h3>Workout days</h3>${button("+ Add day", "add-day", r.id, { cls: "primary" })}</div>${r.description ? `<p class="soft">${esc(r.description)}</p>` : ""}${r.days.length ? "" : '<p class="soft">No workout days yet.</p>'}${r.days.map((item, i) => `<section class="accordion-item" data-selected="${item.id === currentDay}">${dayRow(item, i, true)}${item.id === currentDay ? `<div class="accordion-body">${dayEditor(item, { showHeader: false })}</div>` : ""}</section>`).join("")}</div>`;
-	panel.innerHTML = `<div class="frame">${top}${body}<footer class="panel-bottom"><p class="notice" role="status"></p><div id="study-slot"></div></footer></div>`;
+	panel.innerHTML = `<div class="frame">${top}${inSettings ? settingsView(r, d) : body}<footer class="panel-bottom"><p class="notice" role="status"></p><div id="study-slot"></div></footer></div>`;
 	parkStudy();
 	for (const el of panel.querySelectorAll("[data-scroll]"))
 		el.scrollTop =
@@ -291,6 +317,8 @@ function parkStudy() {
 	if (panel.open && slot) slot.append(study);
 	else document.body.append(study);
 	study.classList.toggle("inline", panel.open);
+	for (const arrow of study.querySelectorAll("[data-cycle]"))
+		arrow.disabled = Boolean(panel.open && settings);
 }
 function remember() {
 	for (const el of panel.querySelectorAll("[data-scroll]")) {
@@ -299,7 +327,7 @@ function remember() {
 }
 function openBuilder(id, trigger) {
 	currentRoutine = id;
-	currentDay = openMenu = notice = "";
+	currentDay = openMenu = settings = notice = "";
 	expanded.clear();
 	ordering.clear();
 	scrolls.clear();
@@ -331,6 +359,35 @@ function selectDay(id) {
 	if (variant === "C")
 		findKey(target, panel)?.scrollIntoView({ block: "nearest" });
 }
+function leaveSettings(message) {
+	const target =
+		settings === "routine"
+			? ref("routine-settings", currentRoutine)
+			: ref("day-settings", currentDay);
+	settings = "";
+	renderPanel(target);
+	if (message) announce(message);
+}
+panel.addEventListener("submit", (event) => {
+	if (event.target.id !== "builder-settings") return;
+	event.preventDefault();
+	const data = new FormData(event.target);
+	const name = data.get("name").trim();
+	if (!name) return;
+	if (settings === "routine")
+		Object.assign(getRoutine(), {
+			name,
+			description: data.get("description").trim(),
+			updated: "Today",
+		});
+	else
+		Object.assign(getDay(), {
+			name,
+			schedule: data.getAll("schedule").map(Number),
+		});
+	renderLibrary();
+	leaveSettings("Saved changes to the sample.");
+});
 function doStart(id) {
 	if (active) return;
 	const d = routines.flatMap((r) => r.days).find((d) => d.id === id);
@@ -399,6 +456,7 @@ function finishForm(event) {
 			updated: "Today",
 		});
 	if (action === "delete-routine") {
+		settings = "";
 		routines = routines.filter((r) => r !== item);
 		panel.close();
 	}
@@ -420,6 +478,7 @@ function finishForm(event) {
 		}
 	}
 	if (action === "delete-day") {
+		settings = "";
 		r.days = r.days.filter((day) => day !== item);
 		if (currentDay === item.id) currentDay = "";
 		focusKey = ref("add-day", r.id);
@@ -469,7 +528,7 @@ function finishForm(event) {
 }
 
 function writeVariant(next) {
-	if (!Object.hasOwn(names, next)) return;
+	if (!Object.hasOwn(names, next) || settings || drag?.moving) return;
 	const control = study.contains(document.activeElement)
 		? document.activeElement
 		: null;
@@ -529,25 +588,77 @@ function choosePosition(trigger) {
 }
 let drag;
 let suppressClickUntil = 0;
+function lift(state) {
+	const { row, scope, trigger } = state;
+	const bounds = row.getBoundingClientRect();
+	const proxy = document.createElement("div");
+	const placeholder = document.createElement("div");
+	proxy.className = "drag-preview";
+	proxy.inert = true;
+	proxy.setAttribute("aria-hidden", "true");
+	proxy.style.width = `${bounds.width}px`;
+	proxy.style.left = `${bounds.left}px`;
+	// An expanded group lifts as its header, so it can't obscure the entire day.
+	const contents = row.cloneNode(true);
+	if (trigger.dataset.action === "place-group") $(".sets", contents)?.remove();
+	proxy.append(contents);
+	panel.append(proxy);
+	const height = proxy.getBoundingClientRect().height;
+	state.offset = Math.min(state.origin - bounds.top, height / 2);
+	placeholder.className = "drag-placeholder";
+	placeholder.setAttribute("aria-hidden", "true");
+	placeholder.style.height = `${height}px`;
+	state.proxy = proxy;
+	state.placeholder = placeholder;
+	state.peers = state.rows.filter((item) => item !== row);
+	state.tail = state.rows.at(-1).nextElementSibling;
+	state.animations = new Map();
+	state.to = state.from;
+	state.moving = true;
+	scope.insertBefore(placeholder, row);
+	row.dataset.dragging = "true";
+	updateDrag();
+}
+function previewOrder(state, next) {
+	const { peers, animations, scope, placeholder, tail } = state;
+	const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+	const before = reduced
+		? []
+		: peers.map((row) => row.getBoundingClientRect().top);
+	for (const animation of animations.values()) animation.cancel();
+	animations.clear();
+	scope.insertBefore(placeholder, peers[next] ?? tail);
+	state.to = next;
+	if (!reduced) {
+		const after = peers.map((row) => row.getBoundingClientRect().top);
+		peers.forEach((row, i) => {
+			const delta = before[i] - after[i];
+			if (delta)
+				animations.set(
+					row,
+					row.animate(
+						[{ transform: `translateY(${delta}px)` }, { transform: "none" }],
+						{ duration: 165, easing: "cubic-bezier(.2,.75,.25,1)" },
+					),
+				);
+		});
+	}
+}
 function updateDrag() {
 	if (!drag?.moving) return;
-	const { scroller, y, rows, from } = drag;
+	const { scroller, y, scope, peers, offset, proxy } = drag;
 	const bounds = scroller.getBoundingClientRect();
 	if (y < bounds.top + 32) scroller.scrollTop -= 9;
 	else if (y > bounds.bottom - 32) scroller.scrollTop += 9;
 	const pos = Math.max(bounds.top + 1, Math.min(y, bounds.bottom - 1));
-	const next = rows.findIndex(
-		(row) => row.getBoundingClientRect().bottom > pos,
+	proxy.style.transform = `translateY(${pos - offset}px)`;
+	// Read layout positions, not animated positions, to keep the drop target stable.
+	const top = scope.getBoundingClientRect().top + scope.clientTop;
+	const next = peers.findIndex(
+		(row) => pos < top + row.offsetTop + row.offsetHeight / 2,
 	);
-	drag.to = next < 0 ? rows.length - 1 : next;
-	rows.forEach((row, index) => {
-		row.dataset.drop =
-			index === drag.to && drag.to !== from
-				? drag.to < from
-					? "before"
-					: "after"
-				: "";
-	});
+	const target = next < 0 ? peers.length : next;
+	if (target !== drag.to) previewOrder(drag, target);
 	drag.frame = requestAnimationFrame(updateDrag);
 }
 panel.addEventListener("pointerdown", (event) => {
@@ -569,6 +680,7 @@ panel.addEventListener("pointerdown", (event) => {
 		...context,
 		trigger,
 		row,
+		scope,
 		rows: [...scope.querySelectorAll(":scope > [data-drag-item]")],
 		scroller: row.closest("[data-scroll]"),
 		y: event.clientY,
@@ -580,28 +692,38 @@ panel.addEventListener("pointerdown", (event) => {
 panel.addEventListener("pointermove", (event) => {
 	if (!drag || drag.pointer !== event.pointerId) return;
 	drag.y = event.clientY;
-	if (!drag.moving && Math.abs(drag.y - drag.origin) > 6) {
-		drag.moving = true;
-		drag.row.dataset.dragging = "true";
-		updateDrag();
-	}
+	if (!drag.moving && Math.abs(drag.y - drag.origin) > 6) lift(drag);
 });
 function endDrag(event) {
-	if (!drag || drag.pointer !== event.pointerId) return;
+	if (
+		!drag ||
+		(event.pointerId !== undefined && drag.pointer !== event.pointerId)
+	)
+		return;
 	const state = drag;
 	drag = null;
-	cancelAnimationFrame(state.frame);
-	delete state.row.dataset.dragging;
-	state.rows.forEach((row) => {
-		delete row.dataset.drop;
-	});
 	if (!state.moving) return;
+	cancelAnimationFrame(state.frame);
+	for (const animation of state.animations.values()) animation.cancel();
+	state.proxy.remove();
+	state.placeholder.remove();
+	delete state.row.dataset.dragging;
 	suppressClickUntil = performance.now() + 300;
-	if (event.type === "pointerup")
+	if (event.type === "pointerup" && state.to !== state.from)
 		applyPlacement(state, state.to, state.trigger.dataset.key);
 }
 panel.addEventListener("pointerup", endDrag);
 panel.addEventListener("pointercancel", endDrag);
+panel.addEventListener("lostpointercapture", endDrag);
+panel.addEventListener("cancel", (event) => {
+	if (drag) {
+		event.preventDefault();
+		endDrag(event);
+	} else if (settings) {
+		event.preventDefault();
+		leaveSettings();
+	}
+});
 formPanel.addEventListener("submit", finishForm);
 formPanel.addEventListener("cancel", (event) => {
 	event.preventDefault();
@@ -667,6 +789,13 @@ document.addEventListener("click", (event) => {
 	if (action === "open") return openBuilder(id, trigger);
 	if (action === "close") return panel.close();
 	if (action === "cancel") return closeForm();
+	if (action === "cancel-settings") return leaveSettings();
+	if (action === "routine-settings" || action === "day-settings") {
+		remember();
+		settings = action === "routine-settings" ? "routine" : "day";
+		renderPanel("settings-name");
+		return;
+	}
 	if (action === "overview") {
 		selectDay("");
 		return;
