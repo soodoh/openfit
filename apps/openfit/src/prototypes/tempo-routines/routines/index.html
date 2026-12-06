@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tempo · Routines study</title>
+  <link rel="stylesheet" href="../studio.css">
+  <script type="module" src="../studio.js"></script>
+</head>
+<body>
+  <header class="shell">
+    <strong class="wordmark"><span aria-hidden="true">◆</span> OpenFit</strong>
+    <nav class="shell-nav" aria-label="Sample app navigation"><span>Dashboard</span><strong aria-current="page">Routines</strong><span>Exercises</span><span>Logs</span></nav>
+    <span class="avatar" aria-hidden="true">P</span>
+  </header>
+  <main>
+    <div class="page-title">
+      <div><p class="eyebrow">YOUR TRAINING</p><h1>Routines</h1><p class="soft">Pick a workout day or build a plan.</p></div>
+      <button type="button" class="primary" data-action="new-routine">+ New routine</button>
+    </div>
+    <div class="library-tools"><label>Search routines<input id="search" type="search" placeholder="Try “strength”"></label><p id="count" class="soft" aria-live="polite"></p></div>
+    <p id="blocked" class="soft" hidden>Workout in progress. Resume it before starting another.</p>
+    <div id="library"></div>
+  </main>
+  <aside id="resume" class="resume" hidden><button type="button" data-action="resume">Resume workout</button></aside>
+  <dialog id="panel" aria-labelledby="panel-title"></dialog>
+  <dialog id="form-panel" aria-labelledby="form-title"></dialog>
+  <div id="feedback" class="sr-only" role="status"></div>
+  <aside id="study" class="study" aria-label="Prototype controls">
+    <button type="button" data-cycle="-1" aria-label="Previous variant">←</button>
+    <strong class="variant" aria-live="polite"></strong>
+    <button type="button" data-cycle="1" aria-label="Next variant">→</button>
+    <select aria-label="Theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
+    <button type="button" data-action="reset" title="Reset sample data" aria-label="Reset sample data">↺</button>
+  </aside>
+</body>
+</html>

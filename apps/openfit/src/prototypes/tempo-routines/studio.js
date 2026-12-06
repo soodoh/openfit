@@ -1,0 +1,631 @@
+// Throwaway: three layouts on /routines/, same in-memory fixtures and no app APIs.
+const $ = (selector, root = document) => root.querySelector(selector);
+const panel = $("#panel");
+const formPanel = $("#form-panel");
+const study = $("#study");
+const names = { A: "Cards", B: "Quick start", C: "Day stack" };
+const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const catalog = [
+	"Barbell back squat",
+	"Romanian deadlift",
+	"Walking lunge",
+	"Leg curl",
+	"Standing calf raise",
+	"Flat dumbbell press",
+	"Lat pulldown",
+	"Chest-supported row",
+	"Overhead press",
+];
+const esc = (value) =>
+	String(value ?? "").replace(
+		/[&<>"']/g,
+		(c) =>
+			({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+				c
+			],
+	);
+let nextId = 0;
+const uid = () => `s${++nextId}`;
+const set = (reps = 10, kg = 0) => ({ id: uid(), reps, kg });
+const group = (name, sets = [set(8, 30), set(10, 25), set(12, 20)]) => ({
+	id: uid(),
+	name,
+	sets,
+});
+const day = (name, schedule, groups = []) => ({
+	id: uid(),
+	name,
+	schedule,
+	groups,
+});
+const routine = (name, description, updated, days = []) => ({
+	id: uid(),
+	name,
+	description,
+	updated,
+	days,
+});
+function samples() {
+	return [
+		routine(
+			"Strength foundations",
+			"A four-day rotation for simple, repeatable strength work.",
+			"Today",
+			[
+				day(
+					"Upper body · Push + pull",
+					[0],
+					[group(catalog[5]), group(catalog[6]), group(catalog[7])],
+				),
+				day(
+					"Lower body · Squat focus",
+					[1],
+					[
+						group(catalog[0], [set(5, 80), set(5, 85), set(8, 70)]),
+						group(catalog[1], [set(8, 60), set(10, 55), set(10, 50)]),
+						group(catalog[2]),
+						group("Leg extension + standing calf raise", [
+							{ ...set(12, 25), label: "Leg extension" },
+							{ ...set(10, 35), label: "Standing calf raise" },
+						]),
+						group(catalog[3]),
+						group(catalog[4]),
+					],
+				),
+				day(
+					"Upper body · Shoulders + back",
+					[3],
+					[group(catalog[8]), group(catalog[7])],
+				),
+				day(
+					"Lower body · Hinge and unilateral work",
+					[5],
+					[group(catalog[1]), group(catalog[2])],
+				),
+			],
+		),
+		routine(
+			"Hotel gym essentials",
+			"A short session with dumbbells.",
+			"2 days ago",
+			[day("Full body", [], [group(catalog[5]), group(catalog[2])])],
+		),
+		routine(
+			"Off-season accessories and mobility",
+			"A lighter option for a busy week.",
+			"1 week ago",
+			[
+				day("Accessories", [2, 5], [group(catalog[3])]),
+				day("Mobility", [], [group(catalog[2])]),
+			],
+		),
+		routine("Next block draft", "", "2 weeks ago"),
+	];
+}
+let routines = samples();
+const readVariant = () => {
+	const value = new URLSearchParams(location.search)
+		.get("variant")
+		?.toUpperCase();
+	return Object.hasOwn(names, value) ? value : "A";
+};
+let variant = readVariant();
+let currentRoutine = "";
+let currentDay = "";
+let openMenu = "";
+const expanded = new Set();
+const ordering = new Set();
+let active = "";
+let notice = "";
+let lastTrigger;
+let form;
+const scrolls = new Map();
+const getRoutine = () => routines.find((r) => r.id === currentRoutine);
+const getDay = () => getRoutine()?.days.find((d) => d.id === currentDay);
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const schedule = (d) =>
+	d.schedule.length
+		? d.schedule.map((i) => weekdays[i]).join(" · ")
+		: "Unscheduled";
+const ref = (action, id = "") => `${action}:${id}`;
+const button = (
+	label,
+	action,
+	id = "",
+	{ cls = "", title = "", aria = "", disabled = false } = {},
+) =>
+	`<button type="button" class="${cls}" data-action="${action}" data-id="${id}" data-key="${ref(action, id)}"${title ? ` aria-label="${esc(title)}"` : ""}${aria ? ` ${aria}` : ""}${disabled ? " disabled" : ""}>${esc(label)}</button>`;
+const more = (id, label) =>
+	button("⋯", "menu", id, {
+		cls: "ghost more",
+		title: `${label} actions`,
+		aria: `aria-expanded="${openMenu === id}"`,
+	});
+const header = (title, subtitle) =>
+	`<div><p class="eyebrow">ROUTINE BUILDER</p><h2 id="panel-title">${esc(title)}</h2><p class="meta">${esc(subtitle)}</p></div>`;
+const start = (d, full = false, filled = false) =>
+	button(full ? "Start workout" : "Start", "start", d.id, {
+		cls: filled ? "primary" : "",
+		title: `Start ${d.name}`,
+		disabled: Boolean(active),
+	});
+function announce(message) {
+	notice = message;
+	$("#feedback").textContent = message;
+	const line = $(".notice", panel);
+	if (line)
+		line.textContent = active
+			? `Workout in progress: ${active}. Resume from Routines.`
+			: message;
+}
+function renderLibrary() {
+	const query = $("#search").value.trim().toLowerCase();
+	const visible = routines.filter((r) =>
+		`${r.name} ${r.description}`.toLowerCase().includes(query),
+	);
+	$("#count").textContent = plural(visible.length, "routine");
+	$("#resume").hidden = !active;
+	$("#blocked").hidden = !active;
+	$(".variant", study).textContent = `${variant} · ${names[variant]}`;
+	if (!visible.length) {
+		$("#library").innerHTML =
+			`<section class="sheet stack"><h2>${query ? "No routines found" : "No routines yet"}</h2><p class="soft">${query ? "Try another search." : "Create a routine, then add your first workout day."}</p></section>`;
+		return;
+	}
+	const title = (r) => `<h2>${esc(r.name)}</h2>`;
+	const desc = (r) =>
+		r.description ? `<p class="description">${esc(r.description)}</p>` : "";
+	const meta = (r) =>
+		`<p class="meta"><span>${plural(r.days.length, "day")}</span><span>· Updated ${esc(r.updated.toLowerCase())}</span></p>`;
+	const browse = (r, label, cls = "") =>
+		button(label, "open", r.id, { cls, title: `${label}: ${r.name}` });
+	const wrappers = { A: "grid", B: "start", C: "index" };
+	$("#library").innerHTML = `<div class="library-${wrappers[variant]}">${visible
+		.map((r) => {
+			if (variant === "A")
+				return `<article class="routine"><span class="mark" aria-hidden="true">◇</span>${title(r)}${desc(r)}${meta(r)}<div class="wrap">${browse(r, r.days.length ? "View days" : "Set up routine")}</div></article>`;
+			if (variant === "B")
+				return `<article class="routine start-card"><header class="spread"><div class="grow">${title(r)}${desc(r)}${meta(r)}</div>${browse(r, r.days.length ? "Build routine" : "Set up routine")}</header>${r.days.map((d, n) => `<div class="launch-row"><div><strong>${n + 1}. ${esc(d.name)}</strong><p class="meta">${esc(schedule(d))}</p></div>${start(d)}</div>`).join("")}${r.days.length ? "" : '<p class="launch-row soft">No workout days yet</p>'}</article>`;
+			return `<article class="index-row"><div>${title(r)}${desc(r)}</div>${meta(r)}${browse(r, "Open")}</article>`;
+		})
+		.join("")}</div>`;
+}
+
+function scopedActions(id, buttons) {
+	return openMenu === id ? `<div class="wrap actions">${buttons}</div>` : "";
+}
+function dayRow(d, n, accordion = false) {
+	const selected = d.id === currentDay;
+	const action = accordion ? "accordion-day" : "select-day";
+	const sign = accordion ? (selected ? "⌃" : "⌄") : "›";
+	return `<div class="day-row"><button type="button" class="ghost day-row-title" data-action="${action}" data-id="${d.id}" data-key="${ref(action, d.id)}"${accordion ? ` aria-expanded="${selected}"` : ""}><strong>${n + 1}. ${esc(d.name)} <span aria-hidden="true">${sign}</span></strong><span class="meta">${esc(schedule(d))}</span></button>${start(d)}${more(d.id, d.name)}</div>${scopedActions(d.id, button("Edit day details", "edit-day", d.id) + button("Delete day", "delete-day", d.id, { cls: "destructive-text" }))}`;
+}
+function overview(r) {
+	return `<div class="sheet stack"><h3>Workout days</h3>${r.description ? `<p class="soft">${esc(r.description)}</p>` : ""}${r.days.length ? "" : '<p class="soft">No workout days yet. Add a day to get started.</p>'}${r.days.map((d, i) => dayRow(d, i)).join("")}</div>`;
+}
+function moves(scope, id, index, length, label) {
+	return `<div class="row">${button("↑", `up-${scope}`, id, { title: `Move ${label} up`, disabled: index === 0 })}${button("↓", `down-${scope}`, id, { title: `Move ${label} down`, disabled: index === length - 1 })}</div>`;
+}
+function editGroup(g, i, d) {
+	const isExpanded = expanded.has(g.id);
+	const reordering = ordering.has(d.id);
+	const setOrder = ordering.has(g.id);
+	const menu =
+		button(
+			setOrder ? "Done reordering sets" : "Reorder sets",
+			"order-sets",
+			g.id,
+			{ disabled: g.sets.length < 2 },
+		) +
+		(variant === "C"
+			? button("Move up", "up-group", g.id, { disabled: i === 0 }) +
+				button("Move down", "down-group", g.id, {
+					disabled: i === d.groups.length - 1,
+				})
+			: "") +
+		button("Delete set group", "delete-group", g.id, {
+			cls: "destructive-text",
+		});
+	return `<article class="group" data-anchor="${g.id}"><div class="group-head">${button(`${i + 1}. ${g.name} · ${plural(g.sets.length, "set")}${g.sets.some((s) => s.label) ? " · Superset" : ""} ${isExpanded && !reordering ? "⌃" : "⌄"}`, "toggle-group", g.id, { cls: "ghost group-toggle", aria: `aria-expanded="${isExpanded && !reordering}"`, disabled: reordering })}${reordering ? moves("group", g.id, i, d.groups.length, g.name) : more(g.id, g.name)}</div>${scopedActions(g.id, menu)}${!reordering && isExpanded ? `<div class="sets">${g.sets.map((s, n) => (setOrder ? `<div class="set-row reps-order"><strong class="meta number">${n + 1}. ${s.label ? `${esc(s.label)} · ` : ""}${s.kg} kg × ${s.reps}</strong>${moves("set", s.id, n, g.sets.length, `set ${n + 1}`)}</div>` : `<div class="set-row"><strong class="meta number">Set ${n + 1}${s.label ? `<br>${esc(s.label)}` : ""}</strong><label>kg<input data-key="kg:${s.id}" data-value="kg" data-set="${s.id}" type="number" min="0" step="0.5" value="${s.kg}"></label><label>Reps<input data-key="reps:${s.id}" data-value="reps" data-set="${s.id}" type="number" min="1" value="${s.reps}"></label><div class="row">${button("−", "delete-set", s.id, { title: `Remove set ${n + 1}`, disabled: g.sets.length < 2 })}</div></div>`)).join("")}<div class="spread set-footer">${setOrder ? button("Done", "order-sets", g.id) : button("+ Add set", "add-set", g.id)}</div></div>` : ""}</article>`;
+}
+function dayEditor(d, { showHeader = true } = {}) {
+	const reordering = ordering.has(d.id);
+	const dayHeader = showHeader
+		? `<header class="stack day-context"><div class="spread"><div><p class="eyebrow">${esc(schedule(d))}</p><h3>${esc(d.name)}</h3></div><div class="wrap">${start(d, true, true)}${more(d.id, d.name)}</div></div>${scopedActions(d.id, button("Edit day details", "edit-day", d.id) + button("Delete day", "delete-day", d.id, { cls: "destructive-text" }))}</header>`
+		: "";
+	return `<div class="stack">${dayHeader}<div class="spread"><strong>${plural(d.groups.length, "exercise group")}</strong>${variant === "C" ? "" : button(reordering ? "Done reordering" : "Reorder exercises", "order-groups", d.id, { disabled: d.groups.length < 2 })}</div>${variant === "B" && !reordering ? button("+ Add exercise", "add-exercise", d.id) : ""}${d.groups.length ? "" : '<p class="soft">No exercises yet. Add an exercise to this day.</p>'}<div class="groups">${d.groups.map((g, i) => editGroup(g, i, d)).join("")}</div>${variant !== "B" && !reordering ? button("+ Add exercise", "add-exercise", d.id) : ""}</div>`;
+}
+function renderPanel(focusKey) {
+	const r = getRoutine();
+	if (!r) return;
+	const focused = document.activeElement?.dataset?.key;
+	const saved = Object.fromEntries(
+		[...panel.querySelectorAll("[data-scroll]")]
+			.filter((el) => el.clientHeight)
+			.map((el) => [el.dataset.scroll, el.scrollTop]),
+	);
+	const d = getDay();
+	const caption = `${plural(r.days.length, "workout day")} · ${d && variant !== "C" ? `Day ${r.days.indexOf(d) + 1} of ${r.days.length}` : names[variant]}`;
+	const routineHead = `${header(r.name, caption)}<div class="row">${more(r.id, r.name)}${button("Close", "close")}</div>`;
+	const top = `<header class="panel-top"><div class="panel-title-row">${routineHead}</div>${scopedActions(r.id, button("Edit routine details", "edit-routine", r.id) + button("Delete routine", "delete-routine", r.id, { cls: "destructive-text" }))}${variant === "A" ? `<div class="picker-bar"><label class="sr-only" for="day-picker">Choose workout day</label><select id="day-picker" data-key="day-picker"><option value="">Overview · all days</option>${r.days.map((item, i) => `<option value="${item.id}"${item.id === currentDay ? " selected" : ""}>${i + 1}. ${esc(item.name)}</option>`).join("")}</select>${button("+ Add day", "add-day", r.id)}</div>` : variant === "B" && d ? button("‹ All days", "overview", "", { cls: "back-days" }) : ""}</header>`;
+	let body;
+	if (variant === "A")
+		body = `<div class="body-scroll" data-scroll="${d?.id || "overview"}">${d ? dayEditor(d) : overview(r)}</div>`;
+	if (variant === "B")
+		body = `<div class="builder-grid ${d ? "has-day" : ""}"><div class="body-scroll rail stack" data-scroll="rail"><h3>Workout days</h3><div class="rail-desktop stack">${button("Overview", "overview", "", { cls: "left", aria: `aria-current="${!d}"` })}${r.days.map((item, i) => button(`${i + 1}. ${item.name} · ${schedule(item)}`, "select-day", item.id, { cls: "left", aria: `aria-current="${item.id === currentDay}"` })).join("")}</div><div class="rail-mobile">${r.description ? `<p class="soft">${esc(r.description)}</p>` : ""}${r.days.map((item, i) => dayRow(item, i)).join("")}</div>${r.days.length ? "" : '<p class="soft">No workout days yet.</p>'}${button("+ Add day", "add-day", r.id, { cls: "primary" })}</div><div class="body-scroll workspace" data-scroll="${d?.id || "overview"}">${d ? dayEditor(d) : overview(r)}</div></div>`;
+	if (variant === "C")
+		body = `<div class="body-scroll stack" data-scroll="accordion"><div class="spread"><h3>Workout days</h3>${button("+ Add day", "add-day", r.id, { cls: "primary" })}</div>${r.description ? `<p class="soft">${esc(r.description)}</p>` : ""}${r.days.length ? "" : '<p class="soft">No workout days yet.</p>'}${r.days.map((item, i) => `<section class="accordion-item" data-selected="${item.id === currentDay}">${dayRow(item, i, true)}${item.id === currentDay ? `<div class="accordion-body">${dayEditor(item, { showHeader: false })}</div>` : ""}</section>`).join("")}</div>`;
+	panel.innerHTML = `<div class="frame">${top}${body}<footer class="panel-bottom"><p class="notice" role="status"></p><div id="study-slot"></div></footer></div>`;
+	parkStudy();
+	for (const el of panel.querySelectorAll("[data-scroll]"))
+		el.scrollTop =
+			saved[el.dataset.scroll] ?? scrolls.get(el.dataset.scroll) ?? 0;
+	const target = focusKey ?? focused;
+	if (target)
+		[...panel.querySelectorAll(`[data-key="${CSS.escape(target)}"]`)]
+			.find((el) => el.getClientRects().length)
+			?.focus({ preventScroll: true });
+	announce(notice);
+}
+function findKey(key, root = document) {
+	return $(`[data-key="${CSS.escape(key)}"]`, root);
+}
+function parkStudy() {
+	const slot = $("#study-slot", panel);
+	if (panel.open && slot) slot.append(study);
+	else document.body.append(study);
+	study.classList.toggle("inline", panel.open);
+}
+function remember() {
+	for (const el of panel.querySelectorAll("[data-scroll]")) {
+		if (el.clientHeight) scrolls.set(el.dataset.scroll, el.scrollTop);
+	}
+}
+function openBuilder(id, trigger) {
+	currentRoutine = id;
+	currentDay = openMenu = notice = "";
+	expanded.clear();
+	ordering.clear();
+	scrolls.clear();
+	lastTrigger = trigger.dataset.key;
+	renderPanel();
+	panel.showModal();
+	parkStudy();
+	findKey("close:", panel)?.focus();
+}
+function selectDay(id) {
+	const previous = currentDay;
+	remember();
+	currentDay = id;
+	openMenu = "";
+	const mobile = matchMedia("(max-width:699px)").matches;
+	const target =
+		variant === "A"
+			? "day-picker"
+			: variant === "B"
+				? mobile
+					? id
+						? ref("overview")
+						: ref("select-day", previous)
+					: id
+						? ref("select-day", id)
+						: ref("overview")
+				: ref("accordion-day", id || previous);
+	renderPanel(target);
+	if (variant === "C")
+		findKey(target, panel)?.scrollIntoView({ block: "nearest" });
+}
+function doStart(id) {
+	if (active) return;
+	const d = routines.flatMap((r) => r.days).find((d) => d.id === id);
+	if (!d) return;
+	active = d.name;
+	renderLibrary();
+	if (panel.open) {
+		renderPanel(ref("close"));
+	}
+	announce(`Started ${active} in the prototype.`);
+	if (!panel.open) $(".resume button").focus();
+}
+function showForm(action, item, d, trigger) {
+	const isDelete = action.startsWith("delete-");
+	const type = action.split("-").at(-1);
+	const label = {
+		day: "day",
+		routine: "routine",
+		group: "set group",
+		set: "set",
+		exercise: "exercise",
+	}[type];
+	const title = `${isDelete ? "Delete" : action.startsWith("edit-") ? "Edit" : type === "routine" ? "New" : "Add"} ${label}`;
+	const detail = type === "set" ? "this set" : `“${item?.name || ""}”`;
+	let fields = isDelete
+		? `<p>Delete ${esc(detail)}${type === "day" || type === "routine" ? " and its contents" : ""} from this sample?</p>`
+		: `<label>${type === "day" ? "Day name" : "Routine name"}<input required name="name" maxlength="100" value="${esc(item?.name)}"></label>`;
+	if (!isDelete && type === "routine")
+		fields += `<label>Description<input name="description" maxlength="160" value="${esc(item?.description)}"></label>`;
+	if (!isDelete && type === "day")
+		fields += `<p class="meta">Schedule (optional)</p><div class="days">${weekdays.map((w, i) => `<label><input type="checkbox" name="schedule" value="${i}"${item?.schedule.includes(i) ? " checked" : ""}>${w}</label>`).join("")}</div>`;
+	if (type === "exercise")
+		fields = `<label>Exercise<select name="exercise">${catalog.map((e) => `<option>${esc(e)}</option>`).join("")}</select></label><label>Sets<input type="number" name="sets" min="1" max="12" value="3" required></label>`;
+	form = { action, item, d, trigger, restoreKey: trigger?.dataset.key };
+	formPanel.innerHTML = `<form class="form-body stack"><h2 id="form-title">${title}</h2>${fields}<div class="spread"><button type="button" data-action="cancel" ${isDelete ? "autofocus" : ""}>Cancel</button><button class="${isDelete ? "danger" : "primary"}" type="submit">${isDelete ? title : type === "exercise" ? "Add exercise" : "Save"}</button></div></form>`;
+	formPanel.showModal();
+}
+function closeForm(restore = true) {
+	const key = form?.restoreKey;
+	form = null;
+	formPanel.close();
+	if (restore && key) findKey(key)?.focus({ preventScroll: true });
+}
+function finishForm(event) {
+	event.preventDefault();
+	if (!form) return;
+	const { action, item, d, restoreKey } = form;
+	const data = new FormData(event.target);
+	const name = data.get("name")?.trim();
+	if (data.has("name") && !name) return;
+	const r = getRoutine();
+	remember();
+	closeForm(false);
+	let focusKey = restoreKey;
+	if (action === "new-routine")
+		routines.unshift(routine(name, data.get("description"), "Today"));
+	if (action === "edit-routine")
+		Object.assign(item, {
+			name,
+			description: data.get("description"),
+			updated: "Today",
+		});
+	if (action === "delete-routine") {
+		routines = routines.filter((r) => r !== item);
+		panel.close();
+	}
+	if (action === "add-day" || action === "edit-day") {
+		const days = data.getAll("schedule").map(Number);
+		if (action === "add-day") {
+			const added = day(name, days);
+			r.days.push(added);
+			currentDay = added.id;
+			focusKey =
+				variant === "A"
+					? "day-picker"
+					: variant === "B" && matchMedia("(max-width:699px)").matches
+						? ref("overview")
+						: ref(variant === "C" ? "accordion-day" : "select-day", added.id);
+		} else {
+			Object.assign(item, { name, schedule: days });
+			focusKey = ref("menu", item.id);
+		}
+	}
+	if (action === "delete-day") {
+		r.days = r.days.filter((day) => day !== item);
+		if (currentDay === item.id) currentDay = "";
+		focusKey = ref("add-day", r.id);
+	}
+	if (action === "add-exercise")
+		d.groups.push(
+			group(
+				data.get("exercise"),
+				Array.from({ length: Number(data.get("sets")) }, () => set()),
+			),
+		);
+	if (action === "delete-group") {
+		const index = d.groups.indexOf(item);
+		d.groups.splice(index, 1);
+		const neighbor = d.groups[Math.min(index, d.groups.length - 1)];
+		focusKey = neighbor
+			? ref("toggle-group", neighbor.id)
+			: ref("add-exercise", d.id);
+	}
+	if (action === "delete-set") {
+		const g = d.groups.find((group) => group.sets.includes(item));
+		const index = g.sets.indexOf(item);
+		g.sets.splice(index, 1);
+		focusKey = ref("kg", g.sets[Math.min(index, g.sets.length - 1)].id);
+	}
+	if (action === "edit-routine") focusKey = ref("menu", r.id);
+	openMenu = "";
+	renderLibrary();
+	if (panel.open) {
+		renderPanel(focusKey);
+		if (action === "add-day")
+			findKey(focusKey, panel)?.scrollIntoView({ block: "nearest" });
+		if (action === "add-exercise") {
+			const newGroup = d.groups.at(-1);
+			const added = findKey(ref("toggle-group", newGroup.id), panel);
+			added?.focus({ preventScroll: true });
+			added?.scrollIntoView({ block: "nearest" });
+		}
+	} else if (action === "new-routine") {
+		findKey(ref("open", routines[0].id))?.focus();
+	}
+	announce(
+		action.startsWith("delete-")
+			? "Removed from the sample."
+			: "Updated the sample.",
+	);
+}
+
+function writeVariant(next) {
+	if (!Object.hasOwn(names, next)) return;
+	const control = study.contains(document.activeElement)
+		? document.activeElement
+		: null;
+	remember();
+	variant = next;
+	openMenu = "";
+	ordering.clear();
+	const url = new URL(location.href);
+	url.searchParams.set("variant", next);
+	history.replaceState(null, "", url);
+	renderLibrary();
+	if (panel.open) {
+		renderPanel();
+		(control || findKey(ref("close"), panel))?.focus({ preventScroll: true });
+	}
+}
+function cycle(step) {
+	const variants = Object.keys(names);
+	writeVariant(
+		variants[
+			(variants.indexOf(variant) + step + variants.length) % variants.length
+		],
+	);
+}
+formPanel.addEventListener("submit", finishForm);
+formPanel.addEventListener("cancel", (event) => {
+	event.preventDefault();
+	closeForm();
+});
+panel.addEventListener("close", () => {
+	parkStudy();
+	(findKey(lastTrigger) || $('[data-action="new-routine"]')).focus({
+		preventScroll: true,
+	});
+});
+document.addEventListener("keydown", (event) => {
+	if (
+		formPanel.open ||
+		event.altKey ||
+		event.metaKey ||
+		event.ctrlKey ||
+		event.shiftKey ||
+		event.target.closest("input,textarea,select,[contenteditable]")
+	)
+		return;
+	if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+		event.preventDefault();
+		cycle(event.key === "ArrowLeft" ? -1 : 1);
+	}
+});
+$("#search").addEventListener("input", renderLibrary);
+document.addEventListener("change", (event) => {
+	const el = event.target;
+	if (el.matches("#day-picker")) selectDay(el.value);
+	if (el.matches("#study select"))
+		document.documentElement.dataset.theme = el.value;
+	if (el.matches("[data-set]")) {
+		const s = getDay()
+			?.groups.flatMap((g) => g.sets)
+			.find((s) => s.id === el.dataset.set);
+		if (!s) return;
+		if (el.value !== "" && el.checkValidity())
+			s[el.dataset.value] = Number(el.value);
+		else el.value = s[el.dataset.value];
+	}
+});
+document.addEventListener("click", (event) => {
+	const trigger = event.target.closest("button");
+	if (!trigger || trigger.disabled) return;
+	if (trigger.dataset.cycle) {
+		cycle(Number(trigger.dataset.cycle));
+		return;
+	}
+	const { action, id, key } = trigger.dataset;
+	if (!action) return;
+	const r = getRoutine();
+	const d = getDay();
+	const g = d?.groups.find(
+		(g) => g.id === id || g.sets.some((s) => s.id === id),
+	);
+	const itemDay = r?.days.find((d) => d.id === id);
+	if (action === "open") return openBuilder(id, trigger);
+	if (action === "close") return panel.close();
+	if (action === "cancel") return closeForm();
+	if (action === "overview") {
+		selectDay("");
+		return;
+	}
+	if (action === "select-day" || action === "accordion-day") {
+		selectDay(action === "accordion-day" && id === currentDay ? "" : id);
+		return;
+	}
+	if (action === "start") return doStart(id);
+	if (action === "resume") {
+		active = "";
+		renderLibrary();
+		announce("Returned from the simulated workout.");
+		$("#search").focus();
+		return;
+	}
+	if (action === "reset") {
+		if (panel.open) panel.close();
+		active = "";
+		$("#search").value = "";
+		routines = samples();
+		renderLibrary();
+		announce("Sample routines reset.");
+		return;
+	}
+	if (
+		[
+			"new-routine",
+			"edit-routine",
+			"delete-routine",
+			"add-day",
+			"edit-day",
+			"delete-day",
+			"add-exercise",
+			"delete-group",
+			"delete-set",
+		].includes(action)
+	) {
+		return showForm(
+			action,
+			action.endsWith("routine")
+				? action === "new-routine"
+					? null
+					: r
+				: action === "delete-group"
+					? g
+					: itemDay,
+			d,
+			trigger,
+		);
+	}
+	if (action === "menu") {
+		openMenu = openMenu === id ? "" : id;
+		renderPanel(key);
+		return;
+	}
+	if (action === "toggle-group") {
+		if (expanded.has(id)) expanded.delete(id);
+		else expanded.add(id);
+	}
+	if (action === "order-groups" || action === "order-sets") {
+		if (ordering.has(id)) ordering.delete(id);
+		else ordering.add(id);
+		if (action === "order-sets") expanded.add(id);
+		openMenu = "";
+		renderPanel(
+			action === "order-sets"
+				? ref(ordering.has(id) ? "order-sets" : "menu", id)
+				: key,
+		);
+		return;
+	}
+	if (action === "add-set") g.sets.push(set());
+	if (/^(up|down)-(group|set)$/.test(action)) {
+		const list = action.endsWith("group") ? d.groups : g.sets;
+		const index = list.findIndex((item) => item.id === id);
+		const next = index + (action.startsWith("up-") ? -1 : 1);
+		if (index < 0 || next < 0 || next >= list.length) return;
+		[list[index], list[next]] = [list[next], list[index]];
+		const stillMovable = action.startsWith("up-")
+			? next > 0
+			: next < list.length - 1;
+		const fallback = ref(
+			action.replace(/^(up|down)/, action.startsWith("up-") ? "down" : "up"),
+			id,
+		);
+		renderPanel(stillMovable ? key : fallback);
+		findKey(stillMovable ? key : fallback, panel)?.scrollIntoView({
+			block: "nearest",
+		});
+		announce(`Moved to position ${next + 1} of ${list.length}.`);
+		return;
+	}
+	renderPanel(key);
+});
+renderLibrary();
