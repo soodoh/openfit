@@ -39,7 +39,7 @@ export const DeleteSetGroupModal = ({
 				</DialogHeader>
 				<DialogFooter>
 					<Button variant="outline" onClick={onClose}>
-						No
+						Cancel
 					</Button>
 					<Button
 						variant="destructive"
@@ -48,7 +48,7 @@ export const DeleteSetGroupModal = ({
 							onClose();
 						}}
 					>
-						Yes
+						Delete exercise
 					</Button>
 				</DialogFooter>
 			</DialogContent>

@@ -107,7 +107,14 @@ export const AddSupersetExerciseModal = ({
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
-			<DialogContent className="sm:max-w-md">
+			<DialogContent
+				dirty={
+					isSubmitting ||
+					Boolean(selectedExercise) ||
+					numSets !== String(defaultNumSets)
+				}
+				className="sm:max-w-md"
+			>
 				<DialogHeader>
 					<DialogTitle>Add Exercise to Superset</DialogTitle>
 					<DialogDescription>

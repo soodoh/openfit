@@ -14,47 +14,6 @@ vi.mock("@unpic/react", () => ({
 	Image: ({ alt }: { alt: string }) => <img alt={alt} />,
 }));
 
-vi.mock("@/components/ui/button", () => ({
-	Button: ({
-		children,
-		disabled,
-		onClick,
-		type,
-	}: {
-		children: ReactNode;
-		disabled?: boolean;
-		onClick?: () => void;
-		type?: "button" | "submit";
-		variant?: string;
-	}) => (
-		<button type={type ?? "button"} disabled={disabled} onClick={onClick}>
-			{children}
-		</button>
-	),
-}));
-
-vi.mock("@/components/ui/command", () => ({
-	Command: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-	CommandEmpty: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	CommandGroup: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	CommandItem: ({
-		children,
-		onSelect,
-	}: {
-		children: ReactNode;
-		onSelect?: () => void;
-	}) => (
-		<button type="button" onClick={onSelect}>
-			{children}
-		</button>
-	),
-	CommandList: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-}));
-
 vi.mock("@/components/ui/dialog", () => ({
 	Dialog: ({
 		children,
@@ -109,16 +68,6 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
 	),
 }));
 
-vi.mock("@/components/ui/input", () => ({
-	Input: ({
-		value,
-		onChange,
-		placeholder,
-	}: React.InputHTMLAttributes<HTMLInputElement>) => (
-		<input placeholder={placeholder} value={value} onChange={onChange} />
-	),
-}));
-
 vi.mock("@/hooks", () => ({
 	useGym: (...args: unknown[]) => mockUseGym(...args),
 	useGyms: (...args: unknown[]) => mockUseGyms(...args),
@@ -165,6 +114,41 @@ describe("ReplaceExerciseModal", () => {
 			],
 			isLoading: false,
 		});
+	});
+
+	it("keeps Retry focused while loading and returns focus to search after recovery", async () => {
+		const request = Promise.withResolvers<{ isSuccess: boolean }>();
+		mockUseSimilarExercises.mockReturnValue({
+			isError: true,
+			refetch: () => request.promise,
+		});
+		const view = () => (
+			<ReplaceExerciseModal
+				open
+				onClose={vi.fn()}
+				currentExercise={{ id: "exercise-1", name: "Bench Press" }}
+				setGroupId="group-1"
+			/>
+		);
+		const screen = await render(view());
+		const retry = screen.getByRole("button", {
+			name: "Retry loading exercises",
+		});
+		await retry.click();
+		await expect.element(screen.getByText("Loading exercises…")).toBeVisible();
+		await expect.element(retry).toHaveFocus();
+		mockUseSimilarExercises.mockReturnValue({
+			data: [{ id: "exercise-2", name: "Dumbbell Press" }],
+			isError: false,
+		});
+		request.resolve({ isSuccess: true });
+		await screen.rerender(view());
+		await expect
+			.element(screen.getByRole("textbox", { name: "Search exercises" }))
+			.toHaveFocus();
+		await expect
+			.element(screen.getByRole("button", { name: "Dumbbell Press" }))
+			.toBeVisible();
 	});
 
 	it("defaults to the profile gym, allows switching filters, and replaces the selected exercise", async () => {

@@ -1,3 +1,4 @@
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig, type Plugin } from "vitest/config";
@@ -99,7 +100,7 @@ export default defineConfig({
 				// from Vite's, so the stub must appear in BOTH arrays: plugins[]
 				// for normal module resolution and rolldownOptions.plugins[] for
 				// the pre-bundle scan that would otherwise crash.
-				plugins: [tanstackVirtualEntriesStub],
+				plugins: [tailwindcss(), tanstackVirtualEntriesStub],
 				optimizeDeps: {
 					rolldownOptions: {
 						plugins: [tanstackVirtualEntriesStub],

@@ -62,7 +62,7 @@ export const RoutineModal = ({
 	};
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
-			<DialogContent className="sm:max-w-4xl p-0 overflow-hidden max-h-[85vh] flex flex-col">
+			<DialogContent mobile="tall" className="sm:max-w-4xl p-0 flex flex-col">
 				<DialogTitle className="sr-only">{routine.name}</DialogTitle>
 
 				<Tabs
@@ -71,8 +71,11 @@ export const RoutineModal = ({
 					className="flex flex-col h-full min-h-0"
 				>
 					{/* Tab List - Horizontally scrollable */}
-					<div className="border-b border-border/50 px-4 pt-4">
-						<TabsList className="w-full justify-start h-auto p-1 bg-muted/50 overflow-x-auto flex-nowrap">
+					<div className="shrink-0 border-b border-border/50 ps-4 pe-20 pt-4">
+						<TabsList
+							aria-label="Routine days"
+							className="w-full justify-start h-auto p-1 bg-muted/50 overflow-x-auto flex-nowrap"
+						>
 							<TabsTrigger
 								value={OVERVIEW_TAB}
 								className="shrink-0 data-[state=active]:bg-background"

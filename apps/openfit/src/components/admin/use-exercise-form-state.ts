@@ -147,7 +147,20 @@ export function useExerciseFormState({
 		);
 	};
 
+	const values: ExerciseFormValues = {
+		name,
+		equipmentId,
+		categoryId,
+		level,
+		force,
+		mechanic,
+		primaryMuscleIds,
+		secondaryMuscleIds,
+		instructions,
+	};
 	return {
+		dirty:
+			JSON.stringify(values) !== JSON.stringify(getInitialFormValues(exercise)),
 		name,
 		setName,
 		equipmentId,

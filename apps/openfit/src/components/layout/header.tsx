@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Check, Menu, Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +15,8 @@ import {
 	Sheet,
 	SheetClose,
 	SheetContent,
+	SheetDescription,
+	SheetTitle,
 	SheetTrigger,
 } from "@/components/ui/sheet";
 import {
@@ -67,7 +69,11 @@ export const Header = (): ReactNode => {
 	const { data: profile } = useUserProfile({ enabled: isAuthenticated });
 	const updateUserProfile = useUpdateUserProfile();
 	const { theme, setTheme } = useTheme();
-	const currentTheme = resolveTheme(theme);
+	// The preference is available only on the client. Keep the icon and trigger
+	// stable until hydration so an early input cannot toggle an inert menu.
+	const [mounted, setMounted] = useState(false);
+	useEffect(() => setMounted(true), []);
+	const currentTheme = resolveTheme(mounted ? theme : undefined);
 
 	const handleSelectTheme = (nextTheme: ThemeOption) => {
 		setTheme(nextTheme);
@@ -82,6 +88,7 @@ export const Header = (): ReactNode => {
 				<nav className="flex flex-wrap items-center gap-y-2 py-3">
 					<Link
 						to="/"
+						data-overlay-focus-fallback=""
 						className="inline-flex min-h-11 items-center rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 					>
 						<Spotter />
@@ -91,7 +98,7 @@ export const Header = (): ReactNode => {
 							<Link
 								key={item.to}
 								to={item.to}
-								className="text-muted-foreground underline-offset-4 transition-colors hover:text-primary-hover hover:underline"
+								className="tempo-touch-target tempo-focus inline-flex items-center rounded-inset text-muted-foreground underline-offset-4 hover:text-primary-hover hover:underline"
 								activeProps={{
 									className:
 										"text-primary underline underline-offset-4 font-semibold",
@@ -130,6 +137,7 @@ export const Header = (): ReactNode => {
 									variant="ghost"
 									size="icon"
 									aria-label="Change theme"
+									disabled={!mounted}
 									className="size-11"
 								>
 									<ThemeToggleIcon theme={currentTheme} />
@@ -165,12 +173,19 @@ export const Header = (): ReactNode => {
 								</Button>
 							</SheetTrigger>
 							<SheetContent side="left" className="flex flex-col">
-								<nav className="flex h-full flex-col items-center justify-center gap-6 text-center">
+								<SheetTitle className="sr-only">Navigation menu</SheetTitle>
+								<SheetDescription className="sr-only">
+									Choose an OpenFit page.
+								</SheetDescription>
+								<nav
+									aria-label="OpenFit pages"
+									className="m-auto flex flex-col items-center gap-6 pt-12 text-center"
+								>
 									{navItems.map((item) => (
 										<SheetClose asChild key={item.to}>
 											<Link
 												to={item.to}
-												className="rounded-full px-5 py-2 text-2xl font-semibold text-foreground transition-colors hover:bg-muted"
+												className="tempo-touch-target tempo-focus rounded-full px-5 py-2 text-2xl font-semibold text-foreground transition-colors hover:bg-muted"
 												activeProps={{
 													className:
 														"rounded-full bg-primary/10 px-5 py-2 text-2xl font-semibold text-primary",

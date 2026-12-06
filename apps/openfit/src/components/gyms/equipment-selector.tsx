@@ -1,18 +1,36 @@
-import { AlertCircle, Loader2, X } from "lucide-react";
-import { useMemo } from "react";
+import { X } from "lucide-react";
+import { useId, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { useEquipment } from "@/hooks";
+import { useInlineRetry } from "@/hooks/use-inline-retry";
 import { AutocompleteEquipment } from "./autocomplete-equipment";
 
 type EquipmentSelectorProps = {
 	selectedIds: string[];
 	onSelectionChange: (ids: string[]) => void;
+	error?: string;
 };
 export function EquipmentSelector({
 	selectedIds,
 	onSelectionChange,
+	error,
 }: EquipmentSelectorProps) {
-	const { data: equipment, isLoading } = useEquipment();
+	const {
+		data: equipment,
+		isFetching,
+		isLoading,
+		isError,
+		refetch,
+	} = useEquipment();
+	const searchRef = useRef<HTMLInputElement>(null);
+	const errorId = useId();
+	const { retryRef, retrying, retry } = useInlineRetry({
+		ready: Boolean(equipment),
+		isFetching,
+		refetch,
+		focusRef: searchRef,
+	});
 	// Get selected equipment details sorted alphabetically
 	const selectedEquipment = useMemo(() => {
 		if (!equipment) {
@@ -28,26 +46,51 @@ export function EquipmentSelector({
 	const handleRemove = (equipmentId: string) => {
 		onSelectionChange(selectedIds.filter((id) => id !== equipmentId));
 	};
-	if (isLoading) {
-		return (
-			<div className="flex items-center justify-center py-8">
-				<Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-			</div>
-		);
-	}
-	const hasValidSelection = selectedIds.length > 0;
+	const unavailable = isError && !equipment;
 	return (
-		<div className="space-y-3">
-			{/* Aria live region for screen reader announcements */}
-			<div aria-live="polite" className="sr-only">
-				{selectedIds.length} equipment selected
-			</div>
-
-			{/* Autocomplete input */}
-			<AutocompleteEquipment
-				selectedIds={selectedIds}
-				onSelect={handleSelect}
+		<fieldset
+			className="min-w-0 space-y-3"
+			aria-describedby={error ? errorId : undefined}
+		>
+			<legend className="text-sm font-medium">Equipment</legend>
+			<p className="text-xs text-muted-foreground">
+				Select the equipment available at this gym
+			</p>
+			<InlineFeedback
+				message={
+					retrying || isLoading
+						? "Loading equipment…"
+						: unavailable
+							? "Could not load equipment."
+							: undefined
+				}
+				error={unavailable && !retrying}
+				action={
+					(unavailable || retrying) && (
+						<Button
+							ref={retryRef}
+							type="button"
+							variant="outline"
+							size="sm"
+							className="mt-2"
+							aria-disabled={isFetching || retrying}
+							onClick={() => void retry()}
+						>
+							Retry loading equipment
+						</Button>
+					)
+				}
 			/>
+			{equipment && (
+				<AutocompleteEquipment
+					equipment={equipment}
+					selectedIds={selectedIds}
+					onSelect={handleSelect}
+					searchRef={searchRef}
+					errorId={error ? errorId : undefined}
+				/>
+			)}
+			<InlineFeedback id={errorId} message={error} error />
 
 			{/* Selected equipment list */}
 			{selectedEquipment.length > 0 && (
@@ -73,18 +116,14 @@ export function EquipmentSelector({
 				</div>
 			)}
 
-			{/* Validation message */}
-			{!hasValidSelection && (
-				<p className="text-sm text-destructive flex items-center gap-1.5">
-					<AlertCircle className="h-3.5 w-3.5" />
-					Select at least one piece of equipment
-				</p>
-			)}
-
-			<p className="text-xs text-muted-foreground">
+			<p
+				role="status"
+				aria-atomic="true"
+				className="text-xs text-muted-foreground"
+			>
 				{selectedIds.length} equipment selected
 			</p>
-		</div>
+		</fieldset>
 	);
 }
 

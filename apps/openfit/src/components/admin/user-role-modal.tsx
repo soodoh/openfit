@@ -73,7 +73,10 @@ export function UserRoleModal({ user, onClose }: UserRoleModalProps) {
 	const hasChanged = user?.role !== role;
 	return (
 		<Dialog open={open} onOpenChange={handleClose}>
-			<DialogContent className="sm:max-w-[400px]">
+			<DialogContent
+				dirty={isPending || role !== (user?.role ?? RoleEnum.USER)}
+				className="sm:max-w-[400px]"
+			>
 				<form onSubmit={handleSubmit}>
 					<DialogHeader className="pb-4">
 						<div className="flex items-center gap-3">

@@ -98,6 +98,7 @@ export function ExerciseFormModal({
 	const { data: muscleGroups } = useAdminMuscleGroups();
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const {
+		dirty,
 		name,
 		setName,
 		equipmentId,
@@ -131,6 +132,13 @@ export function ExerciseFormModal({
 		open,
 		imageUrls: exercise?.imageUrls,
 	});
+	const originalImages = (exercise?.imageUrls ?? []).filter(Boolean);
+	const imagesDirty =
+		images.length !== originalImages.length ||
+		images.some(
+			(image, index) =>
+				image.type === "new" || image.url !== originalImages[index],
+		);
 	const isEditMode = Boolean(exercise);
 	const { title, description, submitLabel } = getExerciseFormText(isEditMode);
 	const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -216,7 +224,11 @@ export function ExerciseFormModal({
 	const isLoading = isExerciseFormLoading(equipment, categories, muscleGroups);
 	return (
 		<Dialog open={open} onOpenChange={() => onClose()}>
-			<DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-hidden flex flex-col">
+			<DialogContent
+				mobile="tall"
+				dirty={dirty || imagesDirty || isPending}
+				className="sm:max-w-[600px] flex flex-col"
+			>
 				<form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
 					<DialogHeader className="pb-4 bg-linear-to-br from-accent/10 via-transparent to-primary/5 -mx-6 -mt-6 px-6 pt-6">
 						<div className="flex items-center gap-3">
@@ -579,8 +591,9 @@ export function ExerciseFormModal({
 												)}
 												<Button
 													type="button"
-													variant="destructive"
+													variant="outline"
 													size="icon"
+													aria-label={`Remove image ${index + 1}`}
 													className="absolute top-1 right-1 h-6 w-6"
 													onClick={() => removeImage(index)}
 												>

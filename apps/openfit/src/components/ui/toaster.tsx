@@ -1,9 +1,10 @@
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
-import { type ReactNode, useSyncExternalStore } from "react";
+import { type ReactNode, useRef, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	getToastsServerSnapshot,
 	getToastsSnapshot,
+	setToastPaused,
 	subscribeToasts,
 	type ToastItem,
 	type ToastVariant,
@@ -11,58 +12,58 @@ import {
 } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
-const VARIANT_STYLES: Record<ToastVariant, string> = {
-	default: "bg-background text-foreground border-border",
-	success:
-		"bg-background text-foreground border-emerald-500/40 dark:border-emerald-400/40",
-	destructive:
-		"bg-destructive text-destructive-foreground border-destructive/80",
-};
-
-function ToastIcon({ variant }: { variant: ToastVariant }): ReactNode {
-	if (variant === "destructive") {
-		return <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />;
-	}
-	if (variant === "success") {
-		return (
-			<CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-		);
-	}
-	return <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />;
-}
+const VARIANTS = {
+	default: { icon: Info, className: "bg-popover text-popover-foreground" },
+	success: {
+		icon: CheckCircle2,
+		className: "bg-completed-bg text-completed-fg",
+	},
+	destructive: {
+		icon: AlertCircle,
+		className: "bg-destructive-bg text-destructive-fg",
+	},
+} satisfies Record<ToastVariant, { icon: typeof Info; className: string }>;
 
 function ToastCard({ item }: { item: ToastItem }): ReactNode {
-	const isDestructive = item.variant === "destructive";
+	const interaction = useRef({ hovered: false, focused: false });
+	const updateInteraction = (kind: "hovered" | "focused", active: boolean) => {
+		interaction.current[kind] = active;
+		setToastPaused(
+			item.id,
+			interaction.current.hovered || interaction.current.focused,
+		);
+	};
+	const { icon: Icon, className } = VARIANTS[item.variant];
 	return (
+		// biome-ignore lint/a11y/noStaticElementInteractions: Observe hover and focus within the notice to pause expiry; the card is not an action.
 		<div
-			role={isDestructive ? "alert" : "status"}
+			data-state="open"
 			className={cn(
-				"pointer-events-auto flex items-start gap-3 rounded-lg border px-4 py-3 shadow-lg transition-all",
-				VARIANT_STYLES[item.variant],
+				"tempo-overlay-enter pointer-events-auto flex flex-wrap items-start gap-x-2 rounded-control border p-2 shadow-raised",
+				className,
 			)}
+			onPointerEnter={(event) => {
+				if (event.pointerType !== "touch") updateInteraction("hovered", true);
+			}}
+			onPointerLeave={() => updateInteraction("hovered", false)}
+			onFocus={() => updateInteraction("focused", true)}
+			onBlur={(event) => {
+				if (!event.currentTarget.contains(event.relatedTarget))
+					updateInteraction("focused", false);
+			}}
 		>
-			<ToastIcon variant={item.variant} />
-			<div className="min-w-0 flex-1">
+			<Icon aria-hidden="true" className="mt-2.5 size-4 shrink-0" />
+			<div className="min-w-24 flex-1 pt-1.5">
 				<p className="text-sm font-medium leading-snug">{item.title}</p>
 				{item.description && (
-					<p
-						className={cn(
-							"mt-0.5 text-xs leading-relaxed",
-							isDestructive
-								? "text-destructive-foreground/90"
-								: "text-muted-foreground",
-						)}
-					>
-						{item.description}
-					</p>
+					<p className="mt-0.5 text-xs leading-relaxed">{item.description}</p>
 				)}
 			</div>
 			{item.action && (
 				<Button
 					type="button"
-					variant={isDestructive ? "secondary" : "outline"}
+					variant="outline"
 					size="sm"
-					className="h-7 shrink-0 px-2.5 text-xs"
 					onClick={() => {
 						void item.action?.onClick();
 						toast.dismiss(item.id);
@@ -76,15 +77,10 @@ function ToastCard({ item }: { item: ToastItem }): ReactNode {
 				variant="ghost"
 				size="icon"
 				aria-label="Dismiss notification"
-				className={cn(
-					"h-6 w-6 shrink-0",
-					isDestructive
-						? "text-destructive-foreground/80 hover:bg-destructive-foreground/10 hover:text-destructive-foreground"
-						: "text-muted-foreground hover:text-foreground",
-				)}
+				className="size-9 shrink-0"
 				onClick={() => toast.dismiss(item.id)}
 			>
-				<X className="h-3.5 w-3.5" />
+				<X />
 			</Button>
 		</div>
 	);
@@ -98,15 +94,26 @@ export function Toaster(): ReactNode {
 	);
 
 	return (
-		<section
-			aria-label="Notifications"
-			aria-live="polite"
-			className="pointer-events-none fixed top-4 right-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2 sm:top-auto sm:right-6 sm:bottom-20"
-		>
-			{toasts.map((item) => (
-				<ToastCard key={item.id} item={item} />
-			))}
-		</section>
+		<>
+			<div
+				className="sr-only"
+				role="status"
+				aria-atomic="false"
+				aria-relevant="additions"
+			>
+				{toasts.map(({ id, title, description }) => (
+					<p key={id}>{description ? `${title}. ${description}` : title}</p>
+				))}
+			</div>
+			<section
+				aria-label="Notifications"
+				className="pointer-events-none fixed end-4 z-40 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2 bottom-[calc(5rem+env(safe-area-inset-bottom))]"
+			>
+				{toasts.map((item) => (
+					<ToastCard key={item.id} item={item} />
+				))}
+			</section>
+		</>
 	);
 }
 

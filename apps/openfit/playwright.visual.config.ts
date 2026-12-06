@@ -19,6 +19,8 @@ export default defineConfig({
 		...visualBrowserOptions,
 		baseURL: appURL.origin,
 		browserName: "chromium",
+		// Paint whole raster tiles instead of reusing partial tiles across layout updates.
+		launchOptions: { args: ["--disable-gpu", "--disable-partial-raster"] },
 		colorScheme: "light",
 		serviceWorkers: "block",
 		trace: "retain-on-failure",

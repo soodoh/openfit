@@ -438,11 +438,11 @@ export const WorkoutSetRow = ({
 								}}
 							/>
 						) : (
-							<div className="flex items-center justify-center w-8 shrink-0">
+							<div className="tempo-touch-target flex items-center justify-center w-8 shrink-0">
 								<Checkbox
 									aria-label="Mark as Completed"
 									checked={set.completed}
-									className="h-5 w-5 data-[state=checked]:bg-completed-bg data-[state=checked]:border-completed-fg data-[state=checked]:text-completed-fg"
+									glyphClassName="size-5 group-data-[state=checked]/checkbox:bg-completed-bg group-data-[state=checked]/checkbox:border-completed-fg group-data-[state=checked]/checkbox:text-completed-fg"
 									onCheckedChange={(checked: boolean) => {
 										updateSet({
 											id: set.id,

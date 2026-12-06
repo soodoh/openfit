@@ -33,7 +33,13 @@ type Listener = () => void;
 let nextToastId = 0;
 let toasts: ToastItem[] = [];
 const listeners = new Set<Listener>();
-const timers = new Map<string, ReturnType<typeof setTimeout>>();
+type ToastTimer = {
+	remaining: number;
+	deadline: number;
+	handle?: ReturnType<typeof setTimeout>;
+};
+const timers = new Map<string, ToastTimer>();
+const paused = new Set<string>();
 
 function emitChange(): void {
 	for (const listener of listeners) {
@@ -42,10 +48,29 @@ function emitChange(): void {
 }
 
 function clearTimer(id: string): void {
+	clearTimeout(timers.get(id)?.handle);
+	timers.delete(id);
+	paused.delete(id);
+}
+
+function startTimer(id: string, timer: ToastTimer) {
+	timer.deadline = Date.now() + timer.remaining;
+	timer.handle = setTimeout(() => dismissToast(id), timer.remaining);
+}
+
+export function setToastPaused(id: string, isPaused: boolean): void {
+	if (isPaused === paused.has(id)) return;
 	const timer = timers.get(id);
-	if (timer !== undefined) {
-		clearTimeout(timer);
-		timers.delete(id);
+	if (isPaused) {
+		paused.add(id);
+		if (timer) {
+			clearTimeout(timer.handle);
+			timer.handle = undefined;
+			timer.remaining = Math.max(0, timer.deadline - Date.now());
+		}
+	} else {
+		paused.delete(id);
+		if (timer) startTimer(id, timer);
 	}
 }
 
@@ -71,9 +96,10 @@ function dismissToast(id: string): void {
 
 function clearToasts(): void {
 	for (const timer of timers.values()) {
-		clearTimeout(timer);
+		clearTimeout(timer.handle);
 	}
 	timers.clear();
+	paused.clear();
 	if (toasts.length === 0) {
 		return;
 	}
@@ -95,19 +121,17 @@ function showToast(options: ToastOptions): string {
 	};
 
 	const updated = [...toasts, nextItem];
-	while (updated.length > MAX_TOASTS) {
-		const removed = updated.shift();
-		if (removed) {
-			clearTimer(removed.id);
-		}
+	if (updated.length > MAX_TOASTS) {
+		const index = updated.findIndex((item) => !paused.has(item.id));
+		const [removed] = updated.splice(index, 1);
+		clearTimer(removed.id);
 	}
 	toasts = updated;
 
-	if (duration > 0 && Number.isFinite(duration)) {
-		const timer = setTimeout(() => {
-			dismissToast(id);
-		}, duration);
+	if (toasts.includes(nextItem) && duration > 0 && Number.isFinite(duration)) {
+		const timer = { remaining: duration, deadline: 0 };
 		timers.set(id, timer);
+		startTimer(id, timer);
 	}
 
 	emitChange();

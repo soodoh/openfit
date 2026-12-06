@@ -31,7 +31,7 @@ export const DeleteSessionModal = ({
 				</DialogHeader>
 				<DialogFooter>
 					<Button variant="outline" onClick={onClose}>
-						No
+						Cancel
 					</Button>
 					<Button
 						variant="destructive"
@@ -40,7 +40,7 @@ export const DeleteSessionModal = ({
 							onClose();
 						}}
 					>
-						Yes
+						Delete session
 					</Button>
 				</DialogFooter>
 			</DialogContent>

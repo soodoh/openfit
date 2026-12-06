@@ -258,7 +258,8 @@ vi.mock("cmdk", () => {
 	};
 });
 
-vi.mock("@/components/ui/dialog", () => ({
+vi.mock("@/components/ui/dialog", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/components/ui/dialog")>()),
 	Dialog: ({ children }: { children: ReactNode }) => <>{children}</>,
 	DialogContent: ({ children }: { children: ReactNode }) => (
 		<div>{children}</div>

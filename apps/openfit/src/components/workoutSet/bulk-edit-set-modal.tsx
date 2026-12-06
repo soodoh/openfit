@@ -58,7 +58,16 @@ export const BulkEditSetModal = ({
 	const bulkEditSetGroupMutation = useBulkEditSetGroup();
 	return (
 		<Dialog open={open} onOpenChange={onClose}>
-			<DialogContent className="sm:max-w-md">
+			<DialogContent
+				dirty={Boolean(
+					reps ||
+						weight ||
+						restTime ||
+						repUnit?.id !== firstSet?.repetitionUnit?.id ||
+						weightUnit?.id !== firstSet?.weightUnit?.id,
+				)}
+				className="sm:max-w-md"
+			>
 				<DialogHeader>
 					<DialogTitle>Bulk Update Sets</DialogTitle>
 				</DialogHeader>

@@ -1,23 +1,34 @@
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
-import { Check } from "lucide-react";
+import { Check, Minus } from "lucide-react";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const Checkbox = React.forwardRef<
 	React.ComponentRef<typeof CheckboxPrimitive.Root>,
-	React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>
->(({ className, ...props }, ref) => (
+	React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root> & {
+		glyphClassName?: string;
+	}
+>(({ className, glyphClassName, ...props }, ref) => (
 	<CheckboxPrimitive.Root
 		ref={ref}
 		className={cn(
-			"peer h-4 w-4 shrink-0 rounded-sm border border-primary ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground",
+			"tempo-touch-target tempo-focus group/checkbox peer inline-grid size-6 shrink-0 place-items-center rounded-inset disabled:cursor-not-allowed disabled:text-muted-foreground",
 			className,
 		)}
 		{...props}
 	>
-		<CheckboxPrimitive.Indicator className="flex items-center justify-center text-current">
-			<Check className="h-4 w-4" />
-		</CheckboxPrimitive.Indicator>
+		<span
+			aria-hidden="true"
+			className={cn(
+				"pointer-events-none grid size-4 place-items-center rounded-sm border border-input bg-background group-data-[state=checked]/checkbox:bg-primary group-data-[state=checked]/checkbox:text-primary-foreground group-data-[state=indeterminate]/checkbox:bg-primary group-data-[state=indeterminate]/checkbox:text-primary-foreground group-data-disabled/checkbox:bg-muted",
+				glyphClassName,
+			)}
+		>
+			<CheckboxPrimitive.Indicator className="group/indicator">
+				<Check className="size-3 group-data-[state=indeterminate]/indicator:hidden" />
+				<Minus className="hidden size-3 group-data-[state=indeterminate]/indicator:block" />
+			</CheckboxPrimitive.Indicator>
+		</span>
 	</CheckboxPrimitive.Root>
 ));
 Checkbox.displayName = CheckboxPrimitive.Root.displayName;

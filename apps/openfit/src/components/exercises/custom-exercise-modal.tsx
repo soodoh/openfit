@@ -243,7 +243,27 @@ export function CustomExerciseModal({
 
 	return (
 		<Dialog open={open} onOpenChange={() => onClose()}>
-			<DialogContent className="sm:max-w-[560px] p-0 overflow-hidden max-h-[90vh] flex flex-col">
+			<DialogContent
+				mobile="tall"
+				dirty={
+					isPending ||
+					name !== (exercise?.name ?? "") ||
+					categoryId !== (exercise?.categoryId ?? "") ||
+					level !== (exercise?.level ?? "beginner") ||
+					equipmentId !== (exercise?.equipmentId ?? "") ||
+					force !== (exercise?.force ?? "") ||
+					mechanic !== (exercise?.mechanic ?? "") ||
+					JSON.stringify(primaryMuscleIds) !==
+						JSON.stringify(exercise?.primaryMuscleIds ?? []) ||
+					JSON.stringify(secondaryMuscleIds) !==
+						JSON.stringify(exercise?.secondaryMuscleIds ?? []) ||
+					JSON.stringify(instructions.map((item) => item.text)) !==
+						JSON.stringify(
+							exercise?.instructions?.length ? exercise.instructions : [""],
+						)
+				}
+				className="sm:max-w-[560px] p-0 flex flex-col"
+			>
 				<DialogHeader className="px-6 pt-6 pb-4 bg-linear-to-br from-accent/10 via-transparent to-primary/5 shrink-0">
 					<div className="flex items-center gap-3">
 						<div className="w-10 h-10 rounded-xl bg-primary/10 dark:bg-foreground/10 flex items-center justify-center">

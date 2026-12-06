@@ -24,7 +24,10 @@ export const EditSetCommentModal = ({
 	const updateSetGroupMutation = useUpdateSetGroup();
 	return (
 		<Dialog open={open} onOpenChange={onClose}>
-			<DialogContent className="sm:max-w-md">
+			<DialogContent
+				dirty={comment !== (setGroup.comment ?? "")}
+				className="sm:max-w-md"
+			>
 				<DialogHeader>
 					<DialogTitle>Update Set Comment</DialogTitle>
 				</DialogHeader>

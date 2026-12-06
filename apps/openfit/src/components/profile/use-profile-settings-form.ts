@@ -1,5 +1,9 @@
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useState } from "react";
+import {
+	type GymFormError,
+	validateGymDraft,
+} from "@/components/gyms/gym-validation";
 import { type Theme, ThemeEnum } from "@/db/schema/user-data";
 import {
 	useCreateGym,
@@ -58,7 +62,7 @@ export function useProfileSettingsForm(options: {
 	const [selectedEquipmentIds, setSelectedEquipmentIds] = useState<string[]>(
 		[],
 	);
-	const [gymError, setGymError] = useState<string | undefined>(undefined);
+	const [gymError, setGymError] = useState<GymFormError>();
 	const [isGymPending, setIsGymPending] = useState(false);
 	const [gymToDelete, setGymToDelete] = useState<Gym | undefined>(undefined);
 
@@ -70,20 +74,32 @@ export function useProfileSettingsForm(options: {
 		setGymError(undefined);
 	}, []);
 
+	const repUnitId =
+		profile?.defaultRepetitionUnitId ??
+		units?.repetitionUnits.find((unit) => unit.name === "Repetitions")?.id ??
+		units?.repetitionUnits[0]?.id ??
+		"";
+	const weightUnitId =
+		profile?.defaultWeightUnitId ??
+		units?.weightUnits.find((unit) => unit.name === "lb")?.id ??
+		units?.weightUnits[0]?.id ??
+		"";
+	const theme = isTheme(profile?.theme) ? profile.theme : ThemeEnum.system;
+	const settingsDirty = Boolean(
+		profile &&
+			units &&
+			(defaultRepUnitId !== repUnitId ||
+				defaultWeightUnitId !== weightUnitId ||
+				selectedTheme !== theme),
+	);
+	const gymDirty =
+		isAddingGym &&
+		(gymName !== (editingGym?.name ?? "") ||
+			JSON.stringify(selectedEquipmentIds) !==
+				JSON.stringify(editingGym?.equipmentIds ?? []));
+
 	useEffect(() => {
 		if (open && profile && units) {
-			const repUnitId =
-				profile.defaultRepetitionUnitId ??
-				units.repetitionUnits.find((unit) => unit.name === "Repetitions")?.id ??
-				units.repetitionUnits[0]?.id ??
-				"";
-			const weightUnitId =
-				profile.defaultWeightUnitId ??
-				units.weightUnits.find((unit) => unit.name === "lb")?.id ??
-				units.weightUnits[0]?.id ??
-				"";
-			const theme = isTheme(profile.theme) ? profile.theme : ThemeEnum.system;
-
 			setDefaultRepUnitId(repUnitId);
 			setDefaultWeightUnitId(weightUnitId);
 			setSelectedTheme(theme);
@@ -91,7 +107,7 @@ export function useProfileSettingsForm(options: {
 			setActiveTab("settings");
 			resetGymForm();
 		}
-	}, [open, profile, units, resetGymForm]);
+	}, [open, profile, units, repUnitId, weightUnitId, theme, resetGymForm]);
 
 	const handleTabChange = useCallback(
 		(value: string) => {
@@ -160,17 +176,9 @@ export function useProfileSettingsForm(options: {
 	const handleSubmitGym = useCallback(
 		async (event: React.SubmitEvent<HTMLFormElement>) => {
 			event.preventDefault();
-			setGymError(undefined);
-
-			if (!gymName.trim()) {
-				setGymError("Gym name is required");
-				return;
-			}
-
-			if (selectedEquipmentIds.length === 0) {
-				setGymError("Select at least one piece of equipment");
-				return;
-			}
+			const validationError = validateGymDraft(gymName, selectedEquipmentIds);
+			setGymError(validationError);
+			if (validationError) return;
 
 			setIsGymPending(true);
 
@@ -187,11 +195,13 @@ export function useProfileSettingsForm(options: {
 						}));
 				resetGymForm();
 			} catch (caughtError) {
-				setGymError(
-					caughtError instanceof Error
-						? caughtError.message
-						: `Failed to ${editingGym ? "update" : "create"} gym`,
-				);
+				setGymError({
+					kind: "save",
+					message:
+						caughtError instanceof Error
+							? caughtError.message
+							: `Failed to ${editingGym ? "update" : "create"} gym`,
+				});
 			} finally {
 				setIsGymPending(false);
 			}
@@ -210,6 +220,7 @@ export function useProfileSettingsForm(options: {
 		activeTab,
 		defaultRepUnitId,
 		defaultWeightUnitId,
+		dirty: settingsDirty || gymDirty || isPending || isGymPending,
 		editingGym,
 		error,
 		gymError,
@@ -234,9 +245,17 @@ export function useProfileSettingsForm(options: {
 		selectedTheme,
 		setDefaultRepUnitId,
 		setDefaultWeightUnitId,
-		setGymName,
+		setGymName: (name: string) => {
+			setGymName(name);
+			if (name.trim() && gymError?.kind === "name-required")
+				setGymError(undefined);
+		},
 		setGymToDelete,
-		setSelectedEquipmentIds,
+		setSelectedEquipmentIds: (ids: string[]) => {
+			setSelectedEquipmentIds(ids);
+			if (ids.length && gymError?.kind === "equipment-required")
+				setGymError(undefined);
+		},
 		showGymList: !gymsLoading && !isAddingGym,
 		units,
 	} as const;

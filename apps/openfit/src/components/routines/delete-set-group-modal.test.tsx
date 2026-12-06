@@ -65,7 +65,9 @@ describe("DeleteSetGroupModal", () => {
 			<DeleteSetGroupModal open onClose={onClose} setGroup={setGroup} />,
 		);
 
-		await userEvent.click(screen.getByRole("button", { name: "Yes" }));
+		await userEvent.click(
+			screen.getByRole("button", { name: "Delete exercise", exact: true }),
+		);
 
 		await vi.waitFor(() => {
 			expect(mockDeleteSetGroup).toHaveBeenCalledWith("set-group-1");
@@ -84,7 +86,9 @@ describe("DeleteSetGroupModal", () => {
 			/>,
 		);
 
-		await userEvent.click(screen.getByRole("button", { name: "No" }));
+		await userEvent.click(
+			screen.getByRole("button", { name: "Cancel", exact: true }),
+		);
 
 		expect(onClose).toHaveBeenCalledTimes(1);
 		expect(mockDeleteSetGroup).not.toHaveBeenCalled();
@@ -118,7 +122,9 @@ describe("DeleteSetGroupModal", () => {
 		);
 
 		await expect
-			.element(screen.getByRole("button", { name: "Yes" }))
+			.element(
+				screen.getByRole("button", { name: "Delete exercise", exact: true }),
+			)
 			.toBeInTheDocument();
 		expect(onClose).not.toHaveBeenCalled();
 	});

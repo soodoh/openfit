@@ -82,6 +82,59 @@ e2eTest.describe("Create Session", () => {
 		await createAndVerifySession(page, dialog, name, null);
 	});
 	e2eTest(
+		"keeps failed Finish recovery visible in the workout review",
+		async ({ page }) => {
+			const name = `Finish recovery ${randomUUID()}`;
+			const creation = await page.request.post("/api/sessions", {
+				data: { name },
+			});
+			await e2eExpect(creation).toBeOK();
+			const session: SessionResult = await creation.json();
+			const sessionPath = `/api/sessions/${session.id}`;
+			let shouldFail = true;
+			try {
+				await page.route(`**${sessionPath}`, async (route) => {
+					if (shouldFail && route.request().method() === "PATCH") {
+						await route.fulfill({ status: 503, json: { error: "Try later" } });
+					} else {
+						await route.continue();
+					}
+				});
+				await page.setViewportSize({ width: 320, height: 640 });
+				await page.emulateMedia({ reducedMotion: "reduce" });
+				await page.goto("/workout");
+				await e2eExpect(
+					page.getByRole("heading", { name, exact: true }),
+				).toBeVisible();
+				await page
+					.getByRole("button", { name: "End Session", exact: true })
+					.click();
+				const review = page.getByRole("dialog", {
+					name: "Finish Workout",
+					exact: true,
+				});
+				const notes = review.getByRole("textbox", { name: "Notes" });
+				await notes.fill("Keep these workout notes");
+				const finish = review.getByRole("button", {
+					name: "Finish Workout",
+					exact: true,
+				});
+				await finish.press("Enter");
+				const failure = review
+					.getByRole("status")
+					.filter({ hasText: "Failed to finish workout." });
+				await e2eExpect(failure).toBeInViewport();
+				await e2eExpect(finish).toBeFocused();
+				await e2eExpect(notes).toHaveValue("Keep these workout notes");
+				shouldFail = false;
+				await finish.press("Enter");
+				await e2eExpect(page).toHaveURL("/logs");
+			} finally {
+				await e2eExpect(await page.request.delete(sessionPath)).toBeOK();
+			}
+		},
+	);
+	e2eTest(
 		"keeps the active workout reachable and set labels readable",
 		async ({ page }) => {
 			const exerciseResponse = await page.request.get("/api/exercises?limit=1");
