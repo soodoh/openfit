@@ -54,8 +54,8 @@
 * {
 	box-sizing: border-box;
 }
-[hidden] {
-	display: none !important;
+[hidden][hidden] {
+	display: none;
 }
 body {
 	margin: 0;
@@ -149,7 +149,7 @@ textarea::placeholder {
 	color: var(--quiet);
 }
 button:hover,
-.pick:hover {
+:where(.pick):hover {
 	background-color: var(--well);
 }
 button:active {
@@ -358,17 +358,17 @@ main {
 [data-variant="B"] .browser-content {
 	grid-template-columns: 224px minmax(0, 1fr);
 }
-[data-variant="B"] .rail {
-	display: grid;
-	align-content: start;
-	gap: 12px;
-}
 .rail {
 	background: var(--card);
 	border: 1px solid var(--line);
 	border-radius: 20px;
 	padding: 16px;
 	align-self: start;
+}
+[data-variant="B"] .rail {
+	display: grid;
+	align-content: start;
+	gap: 12px;
 }
 .rail h2 {
 	font-size: 16px;
@@ -544,7 +544,7 @@ main {
 	line-height: 16px;
 	font-weight: 750;
 }
-.switcher button:not(.settings-panel button),
+.switcher > button,
 .switcher summary {
 	background: transparent;
 	border: 0;
@@ -555,8 +555,8 @@ main {
 	outline-color: #dfd4ff;
 	outline-offset: -3px;
 }
-.switcher button:not(.settings-panel button):hover,
-.switcher summary:hover {
+:where(.switcher) > button:hover,
+:where(.switcher) summary:hover {
 	background: #403456;
 }
 .switcher #variant {
