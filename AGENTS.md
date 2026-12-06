@@ -46,6 +46,7 @@ Use Bun for package management and scripts:
 - Unit/component tests use Vitest + Testing Library.
 - Keep test files as `*.test.ts` or `*.test.tsx` near related code (see `apps/openfit/src/lib` and `apps/openfit/src/components/ui`).
 - E2E tests use Playwright under `apps/openfit/e2e/tests/**` with `*.spec.ts` naming.
+- Visual tests use dedicated suites: Vitest `apps/openfit/visual/components/*.visual.tsx` and Playwright `apps/openfit/e2e/visual/*.spec.ts`. See the [visual testing guide](apps/openfit/docs/visual-testing.md) for compare and update commands.
 - Run `bun run test:run` plus relevant `bun run test:e2e` flows for user-facing changes.
 
 ## Commit & Pull Request Guidelines

@@ -1,6 +1,10 @@
 import { defineConfig } from "@playwright/test";
+import { visualBrowserOptions } from "./visual-browser-options.mjs";
 
-const baseURL = "http://127.0.0.1:3200";
+if (!process.env.VITE_APP_URL) {
+	throw new Error("Start the app visual suite with scripts/visual-test.sh app");
+}
+const appURL = new URL(process.env.VITE_APP_URL);
 
 export default defineConfig({
 	testDir: "./e2e/visual",
@@ -12,11 +16,9 @@ export default defineConfig({
 	workers: 1,
 	reporter: "list",
 	use: {
-		baseURL,
+		...visualBrowserOptions,
+		baseURL: appURL.origin,
 		browserName: "chromium",
-		deviceScaleFactor: 1,
-		locale: "en-US",
-		timezoneId: "UTC",
 		colorScheme: "light",
 		serviceWorkers: "block",
 		trace: "retain-on-failure",
@@ -45,8 +47,8 @@ export default defineConfig({
 	},
 	webServer: {
 		command: "bun run db:migrate && exec bun run start",
-		url: `${baseURL}/api/health`,
+		url: new URL("/api/health", appURL).href,
 		reuseExistingServer: false,
-		env: { HOST: "127.0.0.1", PORT: "3200" },
+		env: { HOST: appURL.hostname, PORT: appURL.port },
 	},
 });

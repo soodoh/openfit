@@ -33,6 +33,7 @@ playwright.config.ts
 playwright.visual.config.ts
 vitest.config.ts
 vitest.visual.config.ts
+visual-browser-options.mjs
 apps/openfit/visual
 
 # Data (SQLite DB and downloaded images - generated at runtime)

@@ -2,6 +2,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
+import { visualBrowserOptions } from "./visual-browser-options.mjs";
 
 const outputDir = "visual-results/components";
 
@@ -18,10 +19,8 @@ export default defineConfig({
 			headless: true,
 			provider: playwright({
 				contextOptions: {
+					...visualBrowserOptions,
 					colorScheme: "dark",
-					deviceScaleFactor: 1,
-					locale: "en-US",
-					timezoneId: "UTC",
 				},
 			}),
 			instances: [{ browser: "chromium" }],
