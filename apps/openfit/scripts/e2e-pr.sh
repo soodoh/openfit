@@ -3,6 +3,7 @@ set -euo pipefail
 
 usage() {
   printf 'Usage: %s [--image <local-image>] [--port <port>] [--verify-shutdown] [-- <Playwright args...>]\n' "$0"
+  printf 'An explicit Playwright --project replaces the default Chromium projects.\n'
 }
 
 invalid_usage() {
@@ -106,8 +107,18 @@ wait_for_app() {
 
 wait_for_app 180
 cd "$app"
+# Playwright accumulates --project flags. Use its unfiltered script when
+# callers supply their own project selection instead of adding to the PR lane.
+runner=test:e2e:pr
+for arg in "$@"; do
+  case $arg in
+    --project|--project=*) runner=test:e2e; break ;;
+    --) break ;;
+  esac
+done
+
 # Use the CI browser settings, including its single worker, retries, and no Vite server.
-CI=true bun run test:e2e:pr "$@"
+CI=true bun run "$runner" "$@"
 
 if [[ $verify_shutdown == true ]]; then
   for cycle in 1 2; do
