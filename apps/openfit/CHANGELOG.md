@@ -1,5 +1,41 @@
 # openfit
 
+## 0.8.0
+
+### Minor Changes
+
+- 8938757: Add user custom exercises, JSON/CSV data export & import, and PWA / self-hosted readiness.
+  - Allow authenticated users to create, edit, and delete their own custom exercises (`0004_add_exercise_created_by`) with strict per-user visibility and ownership isolation.
+  - Add `GET /api/export` and `POST /api/import` supporting OpenFit JSON backups and Strong/Hevy-compatible CSV workout logs (with CSV formula-injection escaping), accessible from a new **Data** tab in Profile Settings.
+  - Add `manifest.webmanifest` and PWA meta tags and remove external Google Fonts CDN links for offline and privacy-friendly self-hosting.
+- 8938757: Add previous performance hints, exercise history charts, progress analytics, and PR badges.
+  - Show inline `Prev:` performance hints during active workouts backed by `GET /api/exercises/last-performance`.
+  - Add an **Overview / History** tab to `ExerciseDetailModal` (`GET /api/exercises/:id/history`) with personal bests (Max Weight, Est. 1RM, Best Set Volume), progression chart, and recent session logs.
+  - Add **Progress & Analytics** cards on the Dashboard (`GET /api/dashboard/analytics`) featuring an 8-week volume bar chart, 30-day muscle group balance, clickable personal records, and PR badges on sessions.
+- 8938757: Add workout log list/filter views, today's scheduled workouts, and post-workout summary with routine sync.
+  - Add a Calendar/List view toggle, session search and rating filters, and a full day-sessions overflow popover on `/logs`.
+  - Surface **Today's Scheduled Workout** cards on the Dashboard based on scheduled routine weekdays with one-click start/resume.
+  - Replace the basic end-session prompt with a **Finish Workout Summary** modal showing duration, sets, total volume, star rating, notes, and optional **Update Routine Template** or **Save as New Routine** actions.
+- 8938757: Add superset UI support, optional per-set RPE/RIR tracking, and a barbell plate calculator.
+  - Add multi-exercise `SUPERSET` set-group UI with superset badges, per-exercise set numbering and `Prev:` hints, an **Add Exercise to Superset** modal, and a multi-exercise **Add Set / Add Round** dropdown.
+  - Add optional per-set RPE/RIR tracking (`0003_add_workout_set_rpe`) with a compact inline selector popover and full preservation across template cloning and undo delete.
+  - Add a configurable lb/kg **Barbell Plate Calculator** popover with bar weight presets and a visual plate stack breakdown.
+- 8938757: Improve active workout mobile ergonomics, rest timer alerts, toast feedback, and navigation polish.
+  - Add numeric/decimal mobile keypads, mobile-safe set-row wrapping, inline per-set rest time editing, and a sticky active-workout summary bar with live duration, progress, rest countdown, and Finish button.
+  - Persist active rest timer state across navigation/reloads in `sessionStorage` with Web Audio chime, vibration, optional browser notifications, and a mute toggle.
+  - Make routine day actions accessible on touch devices and keyboard focus.
+  - Add global toast notifications with mutation error surfacing and **Undo** on set deletion.
+  - Add active-route styling, a live **Active Workout** pill, and a quick theme switcher to the header, plus a **My Gym** equipment filter on `/exercises`.
+
+### Patch Changes
+
+- 8938757: Fix workout timer icons, profile unit defaults, fractional weights, exercise filtering, and session creation flow.
+  - Swap `WorkoutTimer` `-10s` / `+10s` icons to match their actions.
+  - Apply user profile default repetition/weight units and inherit previous set values when creating sets and set groups.
+  - Support fractional weights via a `real` database column (`0002_workout_set_weight_real`) and decimal parsing.
+  - Combine `/exercises` search with active dropdown filters and apply muscle/equipment filtering in SQL before pagination.
+  - Navigate to `/workout` when starting a new active session, prevent duplicate active sessions in `EditSessionModal`, and invalidate dashboard queries on session mutations.
+
 ## 0.7.0
 
 ### Minor Changes
