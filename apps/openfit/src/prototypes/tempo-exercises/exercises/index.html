@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Tempo · Exercises study</title>
+    <link rel="preload" href="../fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../studio.css" />
+    <script type="module" src="../studio.js"></script>
+  </head>
+  <body>
+    <!-- Throwaway review study: no OpenFit data, authentication, or mutations. -->
+    <header id="shell" class="shell"></header>
+    <main id="page">
+      <header id="intro"></header>
+      <div id="browser"></div>
+    </main>
+    <nav id="tabs" class="mobile-nav" aria-label="Primary (sample)"></nav>
+    <aside class="switcher" aria-label="Exercise prototype controls">
+      <button type="button" data-action="prev" aria-label="Previous variant">←</button>
+      <span id="variant" aria-live="polite"></span>
+      <button type="button" data-action="next" aria-label="Next variant">→</button>
+      <details id="settings" class="settings">
+        <summary aria-label="Prototype settings" title="Prototype settings">⚙</summary>
+        <div class="settings-panel">
+          <p><strong>Prototype settings</strong></p>
+          <label>Browsing as <select id="persona"><option value="member">Signed in</option><option value="guest">Guest</option></select></label>
+          <label>Theme <select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+          <button type="button" data-action="reset">Reset sample</button>
+        </div>
+      </details>
+    </aside>
+    <p id="notice" role="status" class="notice" hidden></p>
+    <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  </body>
+</html>
