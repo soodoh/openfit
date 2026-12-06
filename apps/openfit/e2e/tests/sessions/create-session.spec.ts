@@ -4,6 +4,7 @@ import {
 	expect as e2eExpect,
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
+import { textContrast } from "@/e2e/utils/contrast";
 import type {
 	RoutineDayResult,
 	RoutineResult,
@@ -129,13 +130,16 @@ e2eTest.describe("Create Session", () => {
 				shouldFail = false;
 				await finish.press("Enter");
 				await e2eExpect(page).toHaveURL("/logs");
+				await e2eExpect(
+					page.getByRole("link", { name: "Resume workout" }),
+				).toHaveCount(0);
 			} finally {
 				await e2eExpect(await page.request.delete(sessionPath)).toBeOK();
 			}
 		},
 	);
 	e2eTest(
-		"keeps the active workout reachable and set labels readable",
+		"resumes logged progress and keeps workout controls reachable with a notification",
 		async ({ page }) => {
 			const exerciseResponse = await page.request.get("/api/exercises?limit=1");
 			await e2eExpect(exerciseResponse).toBeOK();
@@ -159,13 +163,25 @@ e2eTest.describe("Create Session", () => {
 					}),
 				).toBeOK();
 				await page.emulateMedia({ colorScheme: "light" });
-				const viewport = page.viewportSize();
 				await page.setViewportSize({ width: 320, height: 700 });
-				await page.goto("/");
-				const target = page.getByRole("link", { name: "Active Workout" });
-				await e2eExpect(target).toBeVisible();
+				await page.goto("/workout");
+				const rpe = page.getByRole("button", { name: "Set RPE", exact: true });
+				await e2eExpect(rpe).toBeVisible();
+				e2eExpect(await textContrast(rpe)).toBeGreaterThanOrEqual(4.5);
+				const completed = page.getByRole("checkbox", {
+					name: "Mark as Completed",
+				});
+				await completed.click();
+				await e2eExpect(completed).toBeChecked();
+				const nav = page.getByRole("navigation", { name: "Primary" });
+				await e2eExpect(nav).toBeVisible();
+				await nav.getByRole("link", { name: "Exercises" }).click();
+				await e2eExpect(page).toHaveURL("/exercises");
+				await page.reload();
+				const target = page.getByRole("link", { name: "Resume workout" });
+				await e2eExpect(target).toBeInViewport();
 				const box = await target.boundingBox();
-				if (!box) throw new Error("Active Workout link has no layout box");
+				if (!box) throw new Error("Resume workout link has no layout box");
 				e2eExpect(box.height).toBeGreaterThanOrEqual(44);
 				e2eExpect(box.width).toBeGreaterThanOrEqual(44);
 				e2eExpect(box.x).toBeGreaterThanOrEqual(0);
@@ -174,52 +190,50 @@ e2eTest.describe("Create Session", () => {
 				await e2eExpect(
 					page.getByRole("heading", { name, exact: true }),
 				).toBeVisible();
-				if (viewport) await page.setViewportSize(viewport);
-
-				// Paint the real local surface stack and text color, including any alpha.
-				const rpe = page.getByRole("button", { name: "Set RPE", exact: true });
-				await e2eExpect(rpe).toBeVisible();
-				const ratio = await rpe.evaluate((button) => {
-					const canvas = document.createElement("canvas");
-					const context = canvas.getContext("2d");
-					if (!context) throw new Error("Cannot measure rendered contrast");
-					const layers = [];
-					for (
-						let layer: Element | null = button;
-						layer;
-						layer = layer.parentElement
-					) {
-						layers.unshift(getComputedStyle(layer).backgroundColor);
-					}
-					const paint = (color: string) => {
-						context.fillStyle = color;
-						context.fillRect(0, 0, 1, 1);
-					};
-					const luminance = () => {
-						const [r, g, b] = Array.from(
-							context.getImageData(0, 0, 1, 1).data,
-							(value) => {
-								const srgb = value / 255;
-								return srgb <= 0.04045
-									? srgb / 12.92
-									: ((srgb + 0.055) / 1.055) ** 2.4;
-							},
-						);
-						return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-					};
-					layers.forEach(paint);
-					const background = luminance();
-					paint(getComputedStyle(button).color);
-					const foreground = luminance();
-					return (
-						(Math.max(background, foreground) + 0.05) /
-						(Math.min(background, foreground) + 0.05)
+				await e2eExpect(target).toHaveCount(0);
+				await e2eExpect(
+					page.getByText("1 / 1 sets", { exact: true }),
+				).toHaveCSS("font-variant-numeric", "lining-nums tabular-nums");
+				await page.getByRole("button", { name: /1 set Done$/ }).click();
+				await e2eExpect(completed).toBeChecked();
+				const current = await page.request.get("/api/sessions/current");
+				await e2eExpect(current).toBeOK();
+				e2eExpect(await current.json()).toMatchObject({ id: session.id });
+				const finish = page
+					.getByRole("region", { name: "Active workout bar" })
+					.getByRole("button", { name: "Finish", exact: true });
+				await e2eExpect(finish).toBeInViewport();
+				await finish.click({ trial: true });
+				await nav
+					.getByRole("link", { name: "Dashboard" })
+					.click({ trial: true });
+				await page
+					.getByRole("button", { name: "Delete set", exact: true })
+					.click();
+				const notification = page
+					.getByRole("region", { name: "Notifications" })
+					.getByText("Set deleted");
+				await e2eExpect(notification).toBeVisible();
+				await page.evaluate(() =>
+					window.scrollTo(0, document.documentElement.scrollHeight),
+				);
+				const endSession = page.getByRole("button", { name: "End Session" });
+				await e2eExpect(endSession).toBeInViewport();
+				// Don't let actionability retries pass by waiting for the notice to expire.
+				const endSessionHasHitTarget = await endSession.evaluate((button) => {
+					const rect = button.getBoundingClientRect();
+					return button.contains(
+						document.elementFromPoint(
+							rect.x + rect.width / 2,
+							rect.y + rect.height / 2,
+						),
 					);
 				});
-				e2eExpect(ratio).toBeGreaterThanOrEqual(4.5);
+				e2eExpect(endSessionHasHitTarget).toBe(true);
+				await endSession.click();
 				await e2eExpect(
-					page.getByText("0 / 1 sets", { exact: true }),
-				).toHaveCSS("font-variant-numeric", "lining-nums tabular-nums");
+					page.getByRole("dialog", { name: "Finish Workout", exact: true }),
+				).toBeVisible();
 			} finally {
 				await e2eExpect(
 					await page.request.delete(`/api/sessions/${session.id}`),
