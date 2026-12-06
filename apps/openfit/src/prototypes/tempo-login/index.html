@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Tempo · Login flow study</title>
+  <link rel="stylesheet" href="/studio.css">
+  <script src="/studio.js" defer></script>
+</head>
+<body>
+  <main id="study" class="stage"></main>
+  <aside class="studio" aria-label="Prototype controls">
+    <div class="variant-switch">
+      <button id="previous" type="button" aria-label="Previous layout">←</button>
+      <output id="layout" aria-live="polite"></output>
+      <button id="next" type="button" aria-label="Next layout">→</button>
+    </div>
+    <div class="studio-selects">
+      <div class="studio-control"><label for="scenario">Scenario</label><select id="scenario">
+        <option value="ready">Registration open</option>
+        <option value="email">Email only</option>
+        <option value="loading">Loading options</option>
+        <option value="unavailable">Options unavailable</option>
+        <option value="closed">Registration disabled</option>
+        <option value="oidc">OIDC exception</option>
+        <option value="bootstrap">First-user bootstrap</option>
+        <option value="rejected">Sign-in rejected</option>
+        <option value="provider-error">Provider error</option>
+      </select></div>
+      <div class="studio-control"><label for="theme">Theme</label><select id="theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select></div>
+      <div class="studio-control"><label for="page">Page</label><select id="page">
+        <option value="signin">Sign in</option>
+        <option value="register">Register</option>
+      </select></div>
+    </div>
+  </aside>
+</body>
+</html>
