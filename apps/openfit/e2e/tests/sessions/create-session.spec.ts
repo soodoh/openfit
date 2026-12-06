@@ -1,12 +1,52 @@
+import { randomUUID } from "node:crypto";
+import type { Locator, Page } from "@playwright/test";
 import {
 	expect as e2eExpect,
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
+import type {
+	RoutineDayResult,
+	RoutineResult,
+	SessionResult,
+} from "@/lib/api-types";
+
+async function createAndVerifySession(
+	page: Page,
+	dialog: Locator,
+	name: string,
+	templateId: string | null,
+): Promise<void> {
+	const submit = dialog.getByRole("button", { name: "Create Session" });
+	const [response] = await Promise.all([
+		page.waitForResponse(
+			(response) =>
+				new URL(response.url()).pathname === "/api/sessions" &&
+				response.request().method() === "POST",
+		),
+		submit.click(),
+	]);
+	e2eExpect(response.status()).toBe(201);
+	const session: SessionResult = await response.json();
+	try {
+		e2eExpect(session.templateId).toBe(templateId);
+		await e2eExpect(page).toHaveURL("/workout");
+		await e2eExpect(
+			page.getByRole("heading", { name, exact: true }),
+		).toBeVisible();
+	} finally {
+		await e2eExpect(
+			await page.request.delete(`/api/sessions/${session.id}`),
+		).toBeOK();
+	}
+}
 
 /**
  * Create Session E2E tests
  */
 e2eTest.describe("Create Session", () => {
+	// These tests share an account that can only have one active session.
+	e2eTest.describe.configure({ mode: "default" });
+
 	e2eTest(
 		"should open new session modal from dashboard",
 		async ({ dashboardPage, page }) => {
@@ -35,68 +75,47 @@ e2eTest.describe("Create Session", () => {
 	);
 	e2eTest("should create an empty session", async ({ dashboardPage, page }) => {
 		await dashboardPage.goto();
-		await dashboardPage.waitForConvexData();
-		// Open new session modal
 		await dashboardPage.clickNewSession();
-		await e2eExpect(page.getByRole("dialog")).toBeVisible({ timeout: 5000 });
-		await page.getByLabel(/session name/i).fill("E2E Empty Session");
-		// Find and click create/start button in modal
-		const startButton = page.getByRole("button", {
-			name: /create|start|begin/i,
-		});
-		// Check if there's a start button visible
-		if (await startButton.isVisible({ timeout: 2000 }).catch(() => false)) {
-			await startButton.click();
-			// Should either navigate to workout page or close modal
-			await page.waitForTimeout(1000);
-			// Either on workout page or modal closed
-			const onWorkoutPage = page.url().includes("/workout");
-			const modalClosed = !(await page
-				.getByRole("dialog")
-				.isVisible({ timeout: 1000 })
-				.catch(() => false));
-			e2eExpect(onWorkoutPage || modalClosed).toBe(true);
-		}
+		const dialog = page.getByRole("dialog", { name: "New Session" });
+		const name = "E2E Empty Session";
+		await dialog.getByLabel("Session Name").fill(name);
+		await createAndVerifySession(page, dialog, name, null);
 	});
 	e2eTest(
 		"should create session from routine template",
-		async ({ dashboardPage, routinesPage, page }) => {
-			// First check if there are any routines
-			await routinesPage.goto();
-			await routinesPage.waitForConvexData();
-			const hasEmpty = await routinesPage.hasEmptyState();
-			if (hasEmpty) {
-				e2eTest.skip();
-				return;
-			}
-			// Go to dashboard and open new session modal
-			await dashboardPage.goto();
-			await dashboardPage.waitForConvexData();
-			await dashboardPage.clickNewSession();
-			await e2eExpect(page.getByRole("dialog")).toBeVisible({ timeout: 5000 });
-			// Look for template/routine selection
-			const templateSelect = page.getByRole("combobox");
-			const hasTemplateSelect = await templateSelect
-				.isVisible({ timeout: 2000 })
-				.catch(() => false);
-			if (hasTemplateSelect) {
-				// Click to open template dropdown
-				await templateSelect.click();
-				// Wait for options
-				await page.waitForTimeout(500);
-				// Click first option
-				const options = page.getByRole("option");
-				if ((await options.count()) > 0) {
-					await options.first().click();
-				}
-			}
-			// Create the session
-			const startButton = page.getByRole("button", {
-				name: /create|start|begin/i,
+		async ({ dashboardPage, page }) => {
+			const templateName = `E2E Template ${randomUUID()}`;
+			const routineResponse = await page.request.post("/api/routines", {
+				data: { name: "E2E Session Routine" },
 			});
-			if (await startButton.isVisible({ timeout: 2000 }).catch(() => false)) {
-				await startButton.click();
-				await page.waitForTimeout(1000);
+			await e2eExpect(routineResponse).toBeOK();
+			const routine: RoutineResult = await routineResponse.json();
+			try {
+				const dayResponse = await page.request.post("/api/routine-days", {
+					data: { routineId: routine.id, description: templateName },
+				});
+				await e2eExpect(dayResponse).toBeOK();
+				const day: RoutineDayResult = await dayResponse.json();
+
+				await dashboardPage.goto();
+				await dashboardPage.clickNewSession();
+				const dialog = page.getByRole("dialog", { name: "New Session" });
+				await e2eExpect(
+					dialog.getByRole("button", { name: "Create Session" }),
+				).toBeEnabled({ timeout: 5_000 });
+				await dialog.getByRole("combobox").click();
+				await page.getByPlaceholder("Search workouts...").fill(templateName);
+				await page
+					.getByRole("option", { name: new RegExp(templateName) })
+					.click({ timeout: 5_000 });
+				await e2eExpect(dialog.getByLabel("Session Name")).toHaveValue(
+					templateName,
+				);
+				await createAndVerifySession(page, dialog, templateName, day.id);
+			} finally {
+				await e2eExpect(
+					await page.request.delete(`/api/routines/${routine.id}`),
+				).toBeOK();
 			}
 		},
 	);
