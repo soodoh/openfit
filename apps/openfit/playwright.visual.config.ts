@@ -19,8 +19,8 @@ export default defineConfig({
 		...visualBrowserOptions,
 		baseURL: appURL.origin,
 		browserName: "chromium",
-		// Render rounded borders without runner-dependent GPU compositing.
-		launchOptions: { args: ["--disable-gpu"] },
+		// Paint whole raster tiles instead of reusing partial tiles across layout updates.
+		launchOptions: { args: ["--disable-gpu", "--disable-partial-raster"] },
 		colorScheme: "light",
 		serviceWorkers: "block",
 		trace: "retain-on-failure",
