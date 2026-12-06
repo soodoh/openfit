@@ -18,11 +18,11 @@ vi.mock("@tanstack/react-router", async () => {
 	};
 });
 
-vi.mock("@/components/providers/auth-provider", () => ({
+vi.mock("@/components/providers/AuthProvider", () => ({
 	useAuth: () => mockUseAuth(),
 }));
 
-vi.mock("@/components/admin/admin-page", () => ({
+vi.mock("@/components/admin/AdminPage", () => ({
 	AdminPage: () => <div data-testid="admin-page">admin page</div>,
 }));
 

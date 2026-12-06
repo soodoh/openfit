@@ -18,21 +18,21 @@ vi.mock("@tanstack/react-router", async () => {
 	};
 });
 
-vi.mock("@/components/layout/app-wrapper", () => ({
+vi.mock("@/components/layout/AppWrapper", () => ({
 	AppWrapper: ({ children }: { children: ReactNode }) => (
 		<div data-testid="app-wrapper">{children}</div>
 	),
 }));
 
-vi.mock("@/components/providers/auth-provider", () => ({
+vi.mock("@/components/providers/AuthProvider", () => ({
 	AuthProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
-vi.mock("@/components/providers/query-provider", () => ({
+vi.mock("@/components/providers/QueryProvider", () => ({
 	QueryProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
-vi.mock("@/components/providers/theme-provider", () => ({
+vi.mock("@/components/providers/ThemeProvider", () => ({
 	ThemeProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 

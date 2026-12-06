@@ -1,0 +1,65 @@
+import { type ReactNode, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import {
+	Dialog,
+	DialogContent,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@/components/ui/Dialog";
+import { Label } from "@/components/ui/Label";
+import { Textarea } from "@/components/ui/Textarea";
+import { useUpdateSetGroup } from "@/hooks";
+import type { WorkoutSetGroup } from "@/lib/types";
+export const EditSetCommentModal = ({
+	open,
+	onClose,
+	setGroup,
+}: {
+	open: boolean;
+	onClose: () => void;
+	setGroup: WorkoutSetGroup;
+}): ReactNode => {
+	const [comment, setComment] = useState(setGroup.comment ?? "");
+	const updateSetGroupMutation = useUpdateSetGroup();
+	return (
+		<Dialog open={open} onOpenChange={onClose}>
+			<DialogContent
+				dirty={comment !== (setGroup.comment ?? "")}
+				className="sm:max-w-md"
+			>
+				<DialogHeader>
+					<DialogTitle>Update Set Comment</DialogTitle>
+				</DialogHeader>
+				<div className="flex flex-col gap-2">
+					<Label htmlFor="comment">Comment</Label>
+					<Textarea
+						id="comment"
+						value={comment}
+						onChange={(event) => setComment(event.target.value)}
+						rows={4}
+						placeholder="Add a comment..."
+					/>
+				</div>
+				<DialogFooter>
+					<Button variant="outline" onClick={onClose}>
+						Cancel
+					</Button>
+					<Button
+						onClick={async () => {
+							await updateSetGroupMutation.mutateAsync({
+								id: setGroup.id,
+								comment: comment || undefined,
+							});
+							onClose();
+						}}
+					>
+						Update
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+};
+
+export default EditSetCommentModal;

@@ -3,7 +3,7 @@ import { useTheme } from "next-themes";
 import {
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
-} from "@/components/ui/dropdown-menu";
+} from "@/components/ui/DropdownMenu";
 
 const system = { value: "system", label: "System", icon: Monitor } as const;
 const options = [

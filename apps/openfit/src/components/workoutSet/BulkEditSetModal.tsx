@@ -1,0 +1,150 @@
+import { type ReactNode, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import {
+	Dialog,
+	DialogContent,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@/components/ui/Dialog";
+import {
+	DurationInput,
+	parseDurationToSeconds,
+} from "@/components/ui/DurationInput";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
+import { useBulkEditSetGroup } from "@/hooks";
+import type {
+	RepetitionUnit,
+	SetGroupWithRelations,
+	Units,
+	WeightUnit,
+} from "@/lib/types";
+import { RepUnitMenu } from "./RepUnitMenu";
+import { WeightUnitMenu } from "./WeightUnitMenu";
+
+function parseOptionalWeightInput(value: string): number | undefined {
+	if (!value.trim()) {
+		return undefined;
+	}
+	const parsed = Number.parseFloat(value);
+	if (!Number.isFinite(parsed)) {
+		return undefined;
+	}
+	return Math.max(0, parsed);
+}
+
+export const BulkEditSetModal = ({
+	open,
+	onClose,
+	setGroup,
+	units,
+}: {
+	open: boolean;
+	onClose: () => void;
+	units: Units;
+	setGroup: SetGroupWithRelations;
+}): ReactNode => {
+	const firstSet = setGroup.sets[0];
+	const [reps, setReps] = useState<string>("");
+	const [restTime, setRestTime] = useState<string>("");
+	const [repUnit, setRepUnit] = useState<RepetitionUnit | undefined>(
+		firstSet?.repetitionUnit ?? undefined,
+	);
+	const [weight, setWeight] = useState<string>("");
+	const [weightUnit, setWeightUnit] = useState<WeightUnit | undefined>(
+		firstSet?.weightUnit ?? undefined,
+	);
+	const bulkEditSetGroupMutation = useBulkEditSetGroup();
+	return (
+		<Dialog open={open} onOpenChange={onClose}>
+			<DialogContent
+				dirty={Boolean(
+					reps ||
+						weight ||
+						restTime ||
+						repUnit?.id !== firstSet?.repetitionUnit?.id ||
+						weightUnit?.id !== firstSet?.weightUnit?.id,
+				)}
+				className="sm:max-w-md"
+			>
+				<DialogHeader>
+					<DialogTitle>Bulk Update Sets</DialogTitle>
+				</DialogHeader>
+				<div className="flex flex-col gap-4">
+					<div className="relative">
+						<Input
+							type="text"
+							inputMode="numeric"
+							value={reps}
+							placeholder={`${firstSet?.reps ?? ""}`}
+							onChange={(event) => setReps(event.target.value)}
+							className="pr-12"
+						/>
+						<div className="absolute right-1 top-1/2 -translate-y-1/2">
+							<RepUnitMenu
+								id={`bulk-rep-${setGroup.id}`}
+								label={repUnit?.name ?? "Repetitions"}
+								units={units}
+								onChange={(selectedRepUnit) => setRepUnit(selectedRepUnit)}
+							/>
+						</div>
+					</div>
+
+					<div className="relative">
+						<Input
+							type="text"
+							inputMode="decimal"
+							value={weight}
+							placeholder={`${firstSet?.weight ?? ""}`}
+							onChange={(event) => setWeight(event.target.value)}
+							className="pr-12"
+						/>
+						<div className="absolute right-1 top-1/2 -translate-y-1/2">
+							<WeightUnitMenu
+								id={`bulk-weight-${setGroup.id}`}
+								label={weightUnit?.name ?? "lbs"}
+								units={units}
+								onChange={(selectedWeightUnit) =>
+									setWeightUnit(selectedWeightUnit)
+								}
+							/>
+						</div>
+					</div>
+
+					<div className="flex flex-col gap-2">
+						<Label htmlFor="rest-timer">Rest Timer (MM:ss)</Label>
+						<DurationInput
+							id="rest-timer"
+							value={restTime}
+							placeholder="1:30"
+							onChange={setRestTime}
+						/>
+					</div>
+				</div>
+				<DialogFooter>
+					<Button variant="outline" onClick={onClose}>
+						Cancel
+					</Button>
+					<Button
+						onClick={async () => {
+							await bulkEditSetGroupMutation.mutateAsync({
+								id: setGroup.id,
+								// If empty string, leave unchanged (undefined)
+								reps: reps ? Number.parseInt(reps, 10) : undefined,
+								weight: parseOptionalWeightInput(weight),
+								repetitionUnitId: repUnit?.id,
+								weightUnitId: weightUnit?.id,
+								restTime: parseDurationToSeconds(restTime),
+							});
+							onClose();
+						}}
+					>
+						Update
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+};
+export default BulkEditSetModal;

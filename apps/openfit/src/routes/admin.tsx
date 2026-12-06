@@ -1,8 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { AdminPage } from "@/components/admin/admin-page";
-import { useAuth } from "@/components/providers/auth-provider";
+import { AdminPage } from "@/components/admin/AdminPage";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { parseResponseJson } from "@/lib/request-helpers";
 
 function AdminRoute() {
