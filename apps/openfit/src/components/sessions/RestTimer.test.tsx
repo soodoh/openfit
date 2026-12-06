@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+	DialogTrigger,
+} from "@/components/ui/Dialog";
 import { useWorkoutRest } from "@/hooks/use-workout-rest";
 import { clearRestTimerState } from "@/lib/rest-timer-storage";
 import { RestTimer } from "./RestTimer";
@@ -14,6 +22,15 @@ function Workout() {
 				Log set
 			</button>
 			<RestTimer rest={rest} />
+			<Dialog>
+				<DialogTrigger>Finish</DialogTrigger>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>Finish review</DialogTitle>
+						<DialogDescription>Review the workout.</DialogDescription>
+					</DialogHeader>
+				</DialogContent>
+			</Dialog>
 		</>
 	);
 }
@@ -47,6 +64,23 @@ describe("RestTimer", () => {
 			.element(panel.getByText("Rest done", { exact: true }))
 			.toBeVisible();
 		await expect.element(panel.getByRole("status")).toBeEmptyDOMElement();
+	});
+
+	it("announces expiry once even while the Finish review is open", async () => {
+		vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+		const screen = await render(<Workout />);
+		await screen.getByRole("button", { name: "Log set" }).click();
+		await screen.getByRole("button", { name: "Finish", exact: true }).click();
+		await expect
+			.element(screen.getByRole("dialog", { name: "Finish review" }))
+			.toBeVisible();
+		await vi.advanceTimersByTimeAsync(2000);
+		await expect
+			.element(screen.getByRole("status"))
+			.toHaveTextContent("Rest done");
+		await expect
+			.element(screen.getByRole("dialog", { name: "Finish review" }))
+			.toBeVisible();
 	});
 
 	it("restores a paused countdown and mute preference without replaying expiry", async () => {

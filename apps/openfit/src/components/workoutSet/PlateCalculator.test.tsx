@@ -1,11 +1,31 @@
 import { describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { PlateCalculatorPopover } from "./PlateCalculatorPopover";
+import {
+	PlateCalculatorDialog,
+	PlateCalculatorPopover,
+} from "./PlateCalculator";
 
-describe("PlateCalculatorPopover", () => {
+describe("Plate calculator", () => {
+	it("keeps the calculator non-modal outside Active workout", async () => {
+		const screen = await render(
+			<>
+				<button type="button">Outside action</button>
+				<PlateCalculatorPopover />
+			</>,
+		);
+		await screen.getByRole("button", { name: "Plate calculator" }).click();
+		await expect
+			.element(screen.getByRole("textbox", { name: "Target weight" }))
+			.toBeVisible();
+		await screen.getByRole("button", { name: "Outside action" }).click();
+		await expect
+			.element(screen.getByRole("textbox", { name: "Target weight" }))
+			.not.toBeInTheDocument();
+	});
+
 	it("opens from the trigger button and displays plates per side for default lbs weight", async () => {
-		const screen = await render(<PlateCalculatorPopover defaultUnit="lbs" />);
+		const screen = await render(<PlateCalculatorDialog defaultUnit="lbs" />);
 
 		await userEvent.click(
 			screen.getByRole("button", { name: "Plate calculator" }),
@@ -31,7 +51,7 @@ describe("PlateCalculatorPopover", () => {
 	});
 
 	it("switches default bar weight automatically when toggling units unless user customized bar weight", async () => {
-		const screen = await render(<PlateCalculatorPopover defaultUnit="lbs" />);
+		const screen = await render(<PlateCalculatorDialog defaultUnit="lbs" />);
 
 		await userEvent.click(
 			screen.getByRole("button", { name: "Plate calculator" }),
@@ -69,7 +89,7 @@ describe("PlateCalculatorPopover", () => {
 
 	it("handles below-bar weight, empty bar, non-exact rounding, invalid input, and visual plate overflow", async () => {
 		const screen = await render(
-			<PlateCalculatorPopover defaultUnit="kg" defaultTargetWeight={100} />,
+			<PlateCalculatorDialog defaultUnit="kg" defaultTargetWeight={100} />,
 		);
 
 		await userEvent.click(

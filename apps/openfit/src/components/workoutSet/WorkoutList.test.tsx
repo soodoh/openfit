@@ -177,6 +177,7 @@ describe("WorkoutList", () => {
 		const screen = await render(
 			<WorkoutList
 				view={ListView.CurrentSession}
+				startRestTimer={vi.fn()}
 				setGroups={[buildSetGroup("group-1"), buildSetGroup("group-2")]}
 				units={mockUnits}
 				sessionOrDayId="day-1"
@@ -292,6 +293,7 @@ describe("WorkoutList", () => {
 		const screen = await render(
 			<WorkoutList
 				view={ListView.CurrentSession}
+				startRestTimer={vi.fn()}
 				setGroups={[
 					buildSetGroup("group-1"),
 					secondGroup,
@@ -349,6 +351,7 @@ describe("WorkoutList", () => {
 		const screen = await render(
 			<WorkoutList
 				view={ListView.CurrentSession}
+				startRestTimer={vi.fn()}
 				setGroups={[supersetGroup]}
 				units={mockUnits}
 				sessionOrDayId="session-superset"
@@ -375,6 +378,7 @@ describe("WorkoutList", () => {
 		const screen = await render(
 			<WorkoutList
 				view={ListView.CurrentSession}
+				startRestTimer={vi.fn()}
 				setGroups={[kgGroup]}
 				units={{
 					repetitionUnits: [],

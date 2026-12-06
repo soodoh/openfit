@@ -294,6 +294,12 @@ e2eTest.describe("Create Session", () => {
 					page.getByRole("link", { name: "Back to Exercises" }),
 				).toBeVisible();
 				await e2eExpect(resume).toHaveCount(0);
+				await e2eExpect(
+					bar.getByRole("button", { name: "Rest: Running" }),
+				).toBeVisible();
+				await page.getByRole("link", { name: "Back to Exercises" }).click();
+				await e2eExpect(page).toHaveURL("/exercises");
+				await resume.click();
 				await e2eExpect(bar.getByText("1/2", { exact: true })).toHaveCSS(
 					"font-variant-numeric",
 					"lining-nums tabular-nums",
@@ -390,6 +396,39 @@ e2eTest.describe("Create Session", () => {
 				await e2eExpect(details).toBeInViewport();
 				await details.click();
 				const settings = page.getByRole("dialog", { name: "Set details" });
+				const verifyRestAndUnitTargets = async () => {
+					for (const control of [
+						settings.getByRole("textbox", { name: "Rest time" }),
+						settings.getByRole("button", { name: "Seconds", exact: true }),
+						settings.getByRole("button", {
+							name: second.weightUnit?.name ?? "lbs",
+							exact: true,
+						}),
+					]) {
+						const bounds = await control.boundingBox();
+						if (!bounds)
+							throw new Error("A Set details control has no layout box");
+						e2eExpect(
+							Math.min(bounds.height, bounds.width),
+						).toBeGreaterThanOrEqual(44);
+					}
+				};
+				await verifyRestAndUnitTargets();
+				if (hasTouch) {
+					await page.setViewportSize({ width: 1280, height: 800 });
+					await verifyRestAndUnitTargets();
+					await page.setViewportSize({ width: 320, height: 700 });
+				}
+				const restDraft = settings.getByRole("textbox", { name: "Rest time" });
+				await restDraft.fill("0:30");
+				await page.keyboard.press("Escape");
+				await e2eExpect(restDraft).toHaveValue("0:30");
+				await page.mouse.click(1, 1);
+				await e2eExpect(restDraft).toHaveValue("0:30");
+				await settings.getByRole("button", { name: "Cancel edits" }).click();
+				await e2eExpect(details).toBeFocused();
+				await details.click();
+				await e2eExpect(restDraft).toHaveValue("");
 				const rpe = settings.getByRole("button", {
 					name: "Set RPE",
 					exact: true,
@@ -436,6 +475,70 @@ e2eTest.describe("Create Session", () => {
 				await e2eExpect(page).toHaveURL("/logs");
 			} finally {
 				await e2eExpect(await page.request.delete(sessionPath)).toBeOK();
+			}
+		},
+	);
+	e2eTest(
+		"returns to Logs after creation and can log with rest from the active detail",
+		async ({ page }) => {
+			const name = "Logs-origin workout";
+			await page.goto("/logs");
+			await page
+				.getByRole("button", { name: "New Session", exact: true })
+				.click();
+			const create = page.getByRole("dialog", { name: "New Session" });
+			await create.getByLabel("Session Name").fill(name);
+			const [response] = await Promise.all([
+				page.waitForResponse(
+					(result) =>
+						new URL(result.url()).pathname === "/api/sessions" &&
+						result.request().method() === "POST",
+				),
+				create.getByRole("button", { name: "Create Session" }).click(),
+			]);
+			e2eExpect(response.status()).toBe(201);
+			const session: SessionResult = await response.json();
+			try {
+				const exercisesResponse = await page.request.get(
+					"/api/exercises?limit=1",
+				);
+				await e2eExpect(exercisesResponse).toBeOK();
+				const {
+					page: [exercise],
+				} = await exercisesResponse.json();
+				const group = await page.request.post("/api/set-groups", {
+					data: { sessionId: session.id, exerciseId: exercise.id, numSets: 1 },
+				});
+				await e2eExpect(group).toBeOK();
+				const {
+					sets: [set],
+				}: { sets: WorkoutSetMutationResult[] } = await group.json();
+				await e2eExpect(
+					await page.request.patch(`/api/sets/${set.id}`, {
+						data: { restTime: 90 },
+					}),
+				).toBeOK();
+				await page
+					.getByRole("link", { name: "Back to Logs", exact: true })
+					.click();
+				await e2eExpect(page).toHaveURL("/logs");
+				await page.getByRole("button", { name: "List", exact: true }).click();
+				await page.getByRole("button", { name: new RegExp(name) }).click();
+				const detail = page.getByRole("dialog", { name, exact: true });
+				await detail.getByRole("button", { name: /^Log set 1/ }).click();
+				await e2eExpect(
+					detail.getByRole("button", { name: "Rest: Running" }),
+				).toBeVisible();
+				await detail.getByRole("link", { name: "Continue Workout" }).click();
+				await e2eExpect(
+					page
+						.getByRole("region", { name: "Active workout bar" })
+						.getByRole("button", { name: "Rest: Running" }),
+				).toBeVisible();
+			} finally {
+				await e2eExpect(
+					await page.request.delete(`/api/sessions/${session.id}`),
+				).toBeOK();
 			}
 		},
 	);

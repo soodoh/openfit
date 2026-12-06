@@ -100,7 +100,7 @@ function EmptyState() {
 				Start your first workout session to begin tracking your fitness journey.
 				Log your exercises, track progress, and build consistent habits.
 			</p>
-			<CreateSessionButton />
+			<CreateSessionButton workoutOrigin="/logs" />
 		</div>
 	);
 }
@@ -218,7 +218,9 @@ function LogsPage() {
 									List
 								</Button>
 							</fieldset>
-							{rawSessionsCount > 0 && <CreateSessionButton />}
+							{rawSessionsCount > 0 && (
+								<CreateSessionButton workoutOrigin="/logs" />
+							)}
 						</div>
 					</div>
 
@@ -283,7 +285,10 @@ function LogsPage() {
 			<div className="mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-(--breakpoint-xl) py-8">
 				{currentSession && (
 					<div className="mb-8">
-						<ResumeSessionButton session={currentSession} />
+						<ResumeSessionButton
+							session={currentSession}
+							workoutOrigin="/logs"
+						/>
 					</div>
 				)}
 

@@ -3,20 +3,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Info, Timer, Trash2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-	DialogTrigger,
-} from "@/components/ui/Dialog";
-import {
-	DurationInput,
-	parseDurationToSeconds,
-} from "@/components/ui/DurationInput";
 import { Input } from "@/components/ui/Input";
-import { Label } from "@/components/ui/Label";
 import {
 	Popover,
 	PopoverContent,
@@ -33,17 +20,11 @@ import type {
 import { ListView, SetType } from "@/lib/types";
 import { ActiveWorkoutSet } from "./ActiveWorkoutSet";
 import { RepUnitMenu } from "./RepUnitMenu";
+import { SetDetailsDialog } from "./SetDetailsDialog";
+import { SetRestEditor } from "./SetRestEditor";
 import { SetTypeMenu } from "./SetTypeMenu";
 import { useReorderFocus } from "./use-reorder-focus";
 import { WeightUnitMenu } from "./WeightUnitMenu";
-
-const REST_TIME_PRESETS = [
-	{ label: "0:30", seconds: 30 },
-	{ label: "1:00", seconds: 60 },
-	{ label: "1:30", seconds: 90 },
-	{ label: "2:00", seconds: 120 },
-	{ label: "3:00", seconds: 180 },
-] as const;
 
 const RPE_OPTIONS = [
 	{ rpe: 6, rir: "4 RIR" },
@@ -247,160 +228,103 @@ export const WorkoutSetRow = ({
 			}}
 		/>
 	);
-	const restAndEffort = (
-		<>
-			{" "}
-			<Popover
-				open={restPopoverOpen}
-				onOpenChange={handleRestPopoverOpenChange}
-			>
-				<PopoverTrigger asChild>
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						disabled={isRowDisabled}
-						aria-label={
-							set.restTime > 0
-								? `Rest time ${formatRestSeconds(set.restTime)}`
-								: "Set rest time"
-						}
-						className={`h-8 shrink-0 gap-1 rounded-full text-xs font-medium ${
-							set.restTime > 0
-								? "px-2 bg-muted/60 text-foreground hover:bg-muted"
-								: "px-1.5 text-quiet-foreground hover:text-foreground"
-						}`}
-					>
-						<Timer className="h-3.5 w-3.5 shrink-0" />
-						{set.restTime > 0 && (
-							<span className="tempo-numeric">
-								{formatRestSeconds(set.restTime)}
-							</span>
-						)}
-					</Button>
-				</PopoverTrigger>
-				<PopoverContent className="w-60 p-3" align="end">
-					<form
-						className="space-y-3"
-						onSubmit={(event) => {
-							event.preventDefault();
-							handleSaveRestTime(parseDurationToSeconds(restInput) ?? 0);
-						}}
-					>
-						<div className="space-y-1.5">
-							<Label htmlFor={`rest-time-${set.id}`} className="text-xs">
-								Rest Time (MM:ss)
-							</Label>
-							<DurationInput
-								id={`rest-time-${set.id}`}
-								aria-label="Rest time"
-								placeholder="1:30"
-								value={restInput}
-								onChange={setRestInput}
-								className="h-9 text-sm"
-							/>
-						</div>
-						<div className="grid grid-cols-3 gap-1.5">
-							{REST_TIME_PRESETS.map((preset) => (
-								<Button
-									key={preset.seconds}
-									type="button"
-									variant={
-										set.restTime === preset.seconds ? "secondary" : "outline"
-									}
-									size="sm"
-									className="h-7 px-2 text-xs tempo-numeric"
-									onClick={() => handleSaveRestTime(preset.seconds)}
-								>
-									{preset.label}
-								</Button>
-							))}
-							<Button
-								type="button"
-								variant="ghost"
-								size="sm"
-								className="h-7 px-2 text-xs text-muted-foreground"
-								onClick={() => handleSaveRestTime(0)}
-							>
-								Clear
-							</Button>
-						</div>
-						<div className="flex justify-end gap-1.5 pt-1 border-t">
-							<Button
-								type="button"
-								variant="ghost"
-								size="sm"
-								className="h-7 text-xs"
-								onClick={() => setRestPopoverOpen(false)}
-							>
-								Cancel
-							</Button>
-							<Button type="submit" size="sm" className="h-7 text-xs">
-								Save
-							</Button>
-						</div>
-					</form>
-				</PopoverContent>
-			</Popover>
-			<Popover open={rpePopoverOpen} onOpenChange={setRpePopoverOpen}>
-				<PopoverTrigger asChild>
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						disabled={isRowDisabled}
-						aria-label={set.rpe != null ? `RPE ${set.rpe}` : "Set RPE"}
-						className={`h-8 shrink-0 gap-1 rounded-full text-xs font-medium tempo-numeric ${
-							set.rpe != null
-								? "px-2 bg-muted/60 text-foreground hover:bg-muted"
-								: "px-1.5 text-quiet-foreground hover:text-foreground"
-						}`}
-					>
-						<span>{set.rpe != null ? `RPE ${set.rpe}` : "RPE"}</span>
-					</Button>
-				</PopoverTrigger>
-				<PopoverContent className="w-60 p-3" align="end">
-					<div className="space-y-2.5">
-						<div>
-							<p className="text-xs font-medium">Effort (RPE / RIR)</p>
-							<p className="text-[11px] text-muted-foreground">
-								Rate of perceived exertion
-							</p>
-						</div>
-						<div className="grid grid-cols-3 gap-1.5">
-							{RPE_OPTIONS.map((option) => (
-								<Button
-									key={option.rpe}
-									type="button"
-									variant={set.rpe === option.rpe ? "secondary" : "outline"}
-									size="sm"
-									className="h-auto py-1.5 px-1.5 flex-col gap-0 leading-tight"
-									onClick={() => handleSaveRpe(option.rpe)}
-								>
-									<span className="text-xs font-semibold tempo-numeric">
-										{option.rpe}
-									</span>
-									<span className="text-[10px] text-muted-foreground tempo-numeric">
-										{option.rir}
-									</span>
-								</Button>
-							))}
-						</div>
-						<div className="flex justify-end pt-1 border-t">
-							<Button
-								type="button"
-								variant="ghost"
-								size="sm"
-								className="h-7 px-2 text-xs text-muted-foreground"
-								onClick={() => handleSaveRpe(null)}
-							>
-								Clear
-							</Button>
-						</div>
+	const restPopover = (
+		<Popover open={restPopoverOpen} onOpenChange={handleRestPopoverOpenChange}>
+			<PopoverTrigger asChild>
+				<Button
+					type="button"
+					variant="ghost"
+					size="sm"
+					disabled={isRowDisabled}
+					aria-label={
+						set.restTime > 0
+							? `Rest time ${formatRestSeconds(set.restTime)}`
+							: "Set rest time"
+					}
+					className={`h-8 shrink-0 gap-1 rounded-full text-xs font-medium ${
+						set.restTime > 0
+							? "px-2 bg-muted/60 text-foreground hover:bg-muted"
+							: "px-1.5 text-quiet-foreground hover:text-foreground"
+					}`}
+				>
+					<Timer className="h-3.5 w-3.5 shrink-0" />
+					{set.restTime > 0 && (
+						<span className="tempo-numeric">
+							{formatRestSeconds(set.restTime)}
+						</span>
+					)}
+				</Button>
+			</PopoverTrigger>
+			<PopoverContent className="w-64 p-3" align="end">
+				<SetRestEditor
+					value={restInput}
+					onChange={setRestInput}
+					savedSeconds={set.restTime}
+					onSave={handleSaveRestTime}
+					onCancel={() => setRestPopoverOpen(false)}
+				/>
+			</PopoverContent>
+		</Popover>
+	);
+	const effortPopover = (
+		<Popover open={rpePopoverOpen} onOpenChange={setRpePopoverOpen}>
+			<PopoverTrigger asChild>
+				<Button
+					type="button"
+					variant="ghost"
+					size="sm"
+					disabled={isRowDisabled}
+					aria-label={set.rpe != null ? `RPE ${set.rpe}` : "Set RPE"}
+					className={`h-8 shrink-0 gap-1 rounded-full text-xs font-medium tempo-numeric ${
+						set.rpe != null
+							? "px-2 bg-muted/60 text-foreground hover:bg-muted"
+							: "px-1.5 text-quiet-foreground hover:text-foreground"
+					}`}
+				>
+					<span>{set.rpe != null ? `RPE ${set.rpe}` : "RPE"}</span>
+				</Button>
+			</PopoverTrigger>
+			<PopoverContent className="w-60 p-3" align="end">
+				<div className="space-y-2.5">
+					<div>
+						<p className="text-xs font-medium">Effort (RPE / RIR)</p>
+						<p className="text-[11px] text-muted-foreground">
+							Rate of perceived exertion
+						</p>
 					</div>
-				</PopoverContent>
-			</Popover>
-		</>
+					<div className="grid grid-cols-3 gap-1.5">
+						{RPE_OPTIONS.map((option) => (
+							<Button
+								key={option.rpe}
+								type="button"
+								variant={set.rpe === option.rpe ? "secondary" : "outline"}
+								size="sm"
+								className="h-auto py-1.5 px-1.5 flex-col gap-0 leading-tight"
+								onClick={() => handleSaveRpe(option.rpe)}
+							>
+								<span className="text-xs font-semibold tempo-numeric">
+									{option.rpe}
+								</span>
+								<span className="text-[10px] text-muted-foreground tempo-numeric">
+									{option.rir}
+								</span>
+							</Button>
+						))}
+					</div>
+					<div className="flex justify-end pt-1 border-t">
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							className="h-7 px-2 text-xs text-muted-foreground"
+							onClick={() => handleSaveRpe(null)}
+						>
+							Clear RPE
+						</Button>
+					</div>
+				</div>
+			</PopoverContent>
+		</Popover>
 	);
 	const deleteButton = (
 		<Button
@@ -494,30 +418,26 @@ export const WorkoutSetRow = ({
 						)
 					}
 					details={(busy) => (
-						<Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
-							<DialogTrigger asChild>
-								<Button
-									type="button"
-									size="sm"
-									variant="ghost"
-									disabled={busy}
-									aria-label={`Details for ${context}`}
-								>
-									Details
-								</Button>
-							</DialogTrigger>
-							<DialogContent className="sm:max-w-sm">
-								<DialogHeader>
-									<DialogTitle>Set details</DialogTitle>
-									<DialogDescription>{context}</DialogDescription>
-								</DialogHeader>
-								<div className="flex flex-wrap items-center gap-2">
+						<SetDetailsDialog
+							context={context}
+							open={detailsOpen}
+							onOpenChange={setDetailsOpen}
+							busy={busy}
+							restSeconds={set.restTime}
+							logged={set.completed}
+							saveRest={(restTime) =>
+								updateSetMutation.mutateAsync({ id: set.id, restTime })
+							}
+							settings={
+								<>
 									<SetTypeMenu set={set} setNum={setNum} />
 									{repUnitMenu}
 									{weightUnitMenu}
-									{restAndEffort}
-								</div>
-								<div className="flex flex-wrap items-center gap-2">
+									{effortPopover}
+								</>
+							}
+							actions={
+								<>
 									{exerciseName && onExerciseInfoClick && (
 										<Button
 											type="button"
@@ -529,9 +449,9 @@ export const WorkoutSetRow = ({
 										</Button>
 									)}
 									{deleteButton}
-								</div>
-							</DialogContent>
-						</Dialog>
+								</>
+							}
+						/>
 					)}
 				/>
 			</div>
@@ -605,7 +525,8 @@ export const WorkoutSetRow = ({
 						{weightUnitMenu}
 					</div>
 
-					{restAndEffort}
+					{restPopover}
+					{effortPopover}
 				</div>
 			</div>
 

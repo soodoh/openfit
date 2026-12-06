@@ -68,7 +68,7 @@ import { ListView, SetGroupType, SetType } from "@/lib/types";
 import { AddSupersetExerciseModal } from "./AddSupersetExerciseModal";
 import { BulkEditSetModal } from "./BulkEditSetModal";
 import { EditSetCommentModal } from "./EditSetCommentModal";
-import { PlateCalculatorPopover } from "./PlateCalculatorPopover";
+import { PlateCalculatorDialog } from "./PlateCalculator";
 import { useReorderFocus } from "./use-reorder-focus";
 import { WorkoutSetRow } from "./WorkoutSetRow";
 
@@ -757,7 +757,7 @@ export const WorkoutSetGroup = ({
 								</Button>
 							)}
 							{activeWorkout && sets[0] && (
-								<PlateCalculatorPopover
+								<PlateCalculatorDialog
 									defaultUnit={resolvePlateUnit(sets[0].weightUnit?.name)}
 									defaultTargetWeight={sets[0].weight}
 								/>

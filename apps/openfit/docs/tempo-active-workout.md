@@ -16,15 +16,18 @@ apps/openfit/scripts/visual-test.sh app --update workout.spec.ts
 ## Behavior and commands
 
 - The existing 320px WebKit regression passed before the dock was changed. The rewritten journey creates a workout through the UI, logs an explicit zero after testing invalid, pending/duplicate, and failed saves, starts rest without opening a modal, leaves, reloads, and resumes the same workout. It verifies both Back destinations, focus/scroll stability, unmarking, timed-set expiry without completion, and the Finish hit target while the set-deleted notification is still visible. It then keeps logging and finishes to Logs.
-- The same journey uses keyboard actions for the group tools and reorder, verifies a partial bulk edit retains other fields on logged/unlogged rows, and opens the calculator via touch on a touch project. It checks that calculating plates leaves the workout unchanged. The Finish retry case exercises inline recovery and keeps notes and focus after the failed save. Component cases also cover timer adjustments, pause and reload, mute, skip vs. done, one expiry announcement, and no replay when reopening the rest panel.
+- The same journey uses keyboard actions for the group tools and reorder, verifies a partial bulk edit retains other fields on logged/unlogged rows, and opens the calculator via touch on a touch project. It checks that calculating plates leaves the workout unchanged. Set Details checks 44px unit and rest controls at 320px and 1280px touch widths, and protects the rest draft on Escape and outside press. A Logs-origin case starts a workout, follows Back to Logs, logs from the active detail, and finds the same running rest on Continue Workout.
+- The Finish retry case keeps notes and focus after a failed save. Component cases cover timer adjustments, pause and reload, mute, skip vs. done, expiry during another overlay, and no replay when reopening the rest panel. The calculator stays non-modal in the Routines editor and in completed-workout views; only Active workout uses the new dialog.
 - Weight and reps/time typed into a logging row are drafts until **Log** or **Complete** succeeds. These drafts are not workout history; Back leaves saved sets and the rest countdown intact.
 
 ```sh
 bun run lint
 bun run test:run
 apps/openfit/scripts/e2e-pr.sh
-apps/openfit/scripts/e2e-pr.sh -- --project=mobile-safari create-session.spec.ts shared-controls.spec.ts shell.spec.ts
+apps/openfit/scripts/e2e-pr.sh -- --project=chromium --project=mobile-safari create-session.spec.ts shared-controls.spec.ts shell.spec.ts --retries=0
 ```
+
+Lint and all 1,321 Vitest tests passed. The PR run passed 94 cases with five existing fixture-dependent skips; targeted Chromium and Mobile WebKit checks passed on the reviewed code. Both visual suites matched, including the repeated app matrix and another workout comparison after review. Typechecking reports the same diagnostics as the base commit. When a fresh Docker runtime install hit registry 404s during review, the follow-up E2E image reused the unchanged PR runtime and replaced only the app output, rebuilt by the frozen-lockfile builder.
 
 ## Physical iPhone check pending
 

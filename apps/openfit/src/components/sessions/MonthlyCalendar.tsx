@@ -337,6 +337,7 @@ export const MonthlyCalendar = ({
 
 			{/* Create Session Modal */}
 			<EditSessionModal
+				workoutOrigin="/logs"
 				open={Boolean(createSessionDate)}
 				onClose={() => setCreateSessionDate(undefined)}
 				defaultStartDate={createSessionDate

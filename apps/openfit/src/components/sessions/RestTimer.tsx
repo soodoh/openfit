@@ -61,7 +61,7 @@ export function RestTimer({ rest }: { rest: WorkoutRest }) {
 					</span>
 				</Button>
 			</DialogTrigger>
-			<p className="sr-only" role="status">
+			<p className="sr-only" role="status" aria-live="polite">
 				{!open && announce ? "Rest done" : ""}
 			</p>
 			<DialogContent className="sm:max-w-sm">
@@ -73,7 +73,7 @@ export function RestTimer({ rest }: { rest: WorkoutRest }) {
 					<p className="text-sm font-medium">{status}</p>
 					<p className="text-tempo-metric tempo-numeric">{time}</p>
 				</div>
-				<p className="sr-only" role="status">
+				<p className="sr-only" role="status" aria-live="polite">
 					{open && announce ? "Rest done" : ""}
 				</p>
 				<div className="flex flex-wrap items-center gap-2">

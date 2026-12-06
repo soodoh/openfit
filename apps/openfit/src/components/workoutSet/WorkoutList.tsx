@@ -30,24 +30,36 @@ import { resolvePlateUnit } from "@/lib/plate-calculator";
 import { toast } from "@/lib/toast";
 import type { RoutineDayId, SetGroupWithRelations, Units } from "@/lib/types";
 import { ListView } from "@/lib/types";
-import { PlateCalculatorPopover } from "./PlateCalculatorPopover";
+import {
+	PlateCalculatorDialog,
+	PlateCalculatorPopover,
+} from "./PlateCalculator";
 import { WorkoutSetGroup } from "./WorkoutSetGroup";
 
 const noRest = () => {};
 
+type WorkoutListProps = {
+	setGroups: SetGroupWithRelations[];
+	units: Units;
+	sessionOrDayId: RoutineDayId;
+} & (
+	| {
+			view: typeof ListView.CurrentSession;
+			startRestTimer: (seconds: number) => void;
+	  }
+	| {
+			view: Exclude<ListView, typeof ListView.CurrentSession>;
+			startRestTimer?: never;
+	  }
+);
+
 export const WorkoutList = memo(function WorkoutList({
-	view = ListView.EditTemplate,
+	view,
 	setGroups,
 	units,
 	sessionOrDayId,
 	startRestTimer = noRest,
-}: {
-	view: ListView;
-	setGroups: SetGroupWithRelations[];
-	units: Units;
-	sessionOrDayId: RoutineDayId;
-	startRestTimer?: (seconds: number) => void;
-}): ReactNode {
+}: WorkoutListProps): ReactNode {
 	const [, startTransition] = useTransition();
 	const [optimisticSetGroups, optimisticUpdateSetGroups] = useOptimistic<
 		SetGroupWithRelations[],
@@ -55,6 +67,9 @@ export const WorkoutList = memo(function WorkoutList({
 	>(setGroups, (_, newSetGroups) => newSetGroups);
 	const [isReorderActive, setReorderActive] = useState(false);
 	const activeWorkout = view === ListView.CurrentSession;
+	const PlateCalculator = activeWorkout
+		? PlateCalculatorDialog
+		: PlateCalculatorPopover;
 	const [positionMessage, setPositionMessage] = useState<string>();
 	const reorderSetGroupsMutation = useReorderSetGroups();
 	const setGroupIds = useMemo(
@@ -176,7 +191,7 @@ export const WorkoutList = memo(function WorkoutList({
 					</div>
 
 					<div className="flex items-center gap-2">
-						<PlateCalculatorPopover defaultUnit={defaultPlateUnit} />
+						<PlateCalculator defaultUnit={defaultPlateUnit} />
 					</div>
 				</div>
 			</div>

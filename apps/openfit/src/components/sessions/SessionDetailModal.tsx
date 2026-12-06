@@ -18,13 +18,38 @@ import {
 } from "@/components/ui/Dialog";
 import { WorkoutList } from "@/components/workoutSet/WorkoutList";
 import { useSession } from "@/hooks";
-import type { Units } from "@/lib/types";
+import { useWorkoutRest } from "@/hooks/use-workout-rest";
+import type { Units, WorkoutSessionWithData } from "@/lib/types";
 import { ListView } from "@/lib/types";
 import { DeleteSessionModal } from "./DeleteSessionModal";
 import { EditDurationPopover } from "./EditDurationPopover";
 import { EditNamePopover } from "./EditNamePopover";
 import { EditNotesPopover } from "./EditNotesPopover";
 import { EditRatingPopover } from "./EditRatingPopover";
+import { RestTimer } from "./RestTimer";
+
+function ActiveSessionDetailWorkout({
+	session,
+	units,
+}: {
+	session: WorkoutSessionWithData;
+	units: Units;
+}) {
+	const rest = useWorkoutRest(session.id);
+	return (
+		<>
+			<RestTimer rest={rest} />
+			<WorkoutList
+				view={ListView.CurrentSession}
+				sessionOrDayId={session.id}
+				setGroups={session.setGroups}
+				units={units}
+				startRestTimer={rest.start}
+			/>
+		</>
+	);
+}
+
 export const SessionDetailModal = ({
 	sessionId,
 	units,
@@ -177,12 +202,20 @@ export const SessionDetailModal = ({
 
 						{/* Workout List */}
 						<div className="pt-2 border-t">
-							<WorkoutList
-								view={isActive ? ListView.CurrentSession : ListView.ViewSession}
-								sessionOrDayId={session.id}
-								setGroups={session.setGroups}
-								units={units}
-							/>
+							{isActive ? (
+								<ActiveSessionDetailWorkout
+									key={session.id}
+									session={session}
+									units={units}
+								/>
+							) : (
+								<WorkoutList
+									view={ListView.ViewSession}
+									sessionOrDayId={session.id}
+									setGroups={session.setGroups}
+									units={units}
+								/>
+							)}
 						</div>
 
 						{/* Delete Button */}

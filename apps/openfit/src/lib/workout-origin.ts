@@ -6,7 +6,7 @@ const originLabels = {
 	"/admin": "Admin",
 } as const;
 
-type WorkoutOrigin = keyof typeof originLabels;
+export type WorkoutOrigin = keyof typeof originLabels;
 
 declare module "@tanstack/react-router" {
 	interface HistoryState {
