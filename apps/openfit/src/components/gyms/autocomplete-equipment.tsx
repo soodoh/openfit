@@ -1,6 +1,6 @@
 import { type RefObject, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { InlineFeedback } from "@/components/ui/inline-feedback";
+import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -12,6 +12,7 @@ type AutocompleteEquipmentProps = {
 	onSelect: (equipmentId: string) => void;
 	disabled?: boolean;
 	searchRef?: RefObject<HTMLInputElement | null>;
+	errorId?: string;
 };
 
 /** Actual buttons inside the form: no second overlay to fit above the keyboard. */
@@ -21,6 +22,7 @@ export function AutocompleteEquipment({
 	onSelect,
 	disabled = false,
 	searchRef,
+	errorId,
 }: AutocompleteEquipmentProps) {
 	const id = useId();
 	const localRef = useRef<HTMLInputElement>(null);
@@ -55,6 +57,8 @@ export function AutocompleteEquipment({
 			<Input
 				id={id}
 				ref={inputRef}
+				aria-invalid={errorId ? true : undefined}
+				aria-describedby={errorId}
 				placeholder="Search equipment…"
 				autoComplete="off"
 				value={search}

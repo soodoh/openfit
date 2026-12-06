@@ -1,6 +1,6 @@
 import { Image } from "@unpic/react";
 import { Check, ChevronDown, Dumbbell } from "lucide-react";
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -16,7 +16,7 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { InlineFeedback } from "@/components/ui/inline-feedback";
+import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -26,6 +26,7 @@ import {
 	useSimilarExercises,
 	useUserProfile,
 } from "@/hooks";
+import { useInlineRetry } from "@/hooks/use-inline-retry";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
 
 type Exercise = {
@@ -46,6 +47,7 @@ export const ReplaceExerciseModal = ({
 	setGroupId: string;
 }): ReactNode => {
 	const searchId = useId();
+	const searchRef = useRef<HTMLInputElement>(null);
 	const [error, setError] = useState<string>();
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedGymId, setSelectedGymId] = useState<string | undefined>(
@@ -93,6 +95,12 @@ export const ReplaceExerciseModal = ({
 		search: searchTerm || undefined,
 		equipmentIds: equipmentIdsForFilter,
 		excludeExerciseId: currentExercise.id,
+	});
+	const { retryRef, retrying, retry } = useInlineRetry({
+		ready: !isError && options !== undefined,
+		isFetching,
+		refetch,
+		focusRef: searchRef,
 	});
 	const handleSelect = (exercise: Exercise) => {
 		setSelectedExercise(exercise);
@@ -144,6 +152,7 @@ export const ReplaceExerciseModal = ({
 					</Label>
 					<Input
 						id={searchId}
+						ref={searchRef}
 						placeholder="Search exercises..."
 						value={searchTerm}
 						onChange={(e) => setSearchTerm(e.target.value)}
@@ -202,28 +211,27 @@ export const ReplaceExerciseModal = ({
 					{/* Exercise List */}
 					<InlineFeedback
 						message={
-							isError
-								? "Could not load similar exercises."
-								: isLoading
-									? "Loading exercises…"
+							retrying || isLoading
+								? "Loading exercises…"
+								: isError
+									? "Could not load similar exercises."
 									: options?.length === 0
 										? searchTerm.trim()
 											? "No exercises match your search."
 											: "No similar exercises are available."
 										: undefined
 						}
-						error={isError}
+						error={isError && !retrying}
 						action={
-							isError && (
+							(isError || retrying) && (
 								<Button
+									ref={retryRef}
 									type="button"
 									variant="outline"
 									size="sm"
 									className="mt-2"
-									aria-disabled={isFetching}
-									onClick={() => {
-										if (!isFetching) void refetch();
-									}}
+									aria-disabled={isFetching || retrying}
+									onClick={() => void retry()}
 								>
 									Retry loading exercises
 								</Button>

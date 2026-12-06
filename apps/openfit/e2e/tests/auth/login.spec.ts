@@ -167,9 +167,11 @@ e2eTest.describe("Login provider-status recovery", () => {
 			});
 			try {
 				await page.goto("/register");
-				await e2eExpect(page.getByRole("status")).toHaveText(
-					"Loading sign-in options...",
-				);
+				await e2eExpect(
+					page
+						.getByRole("status")
+						.filter({ hasText: "Loading sign-in options..." }),
+				).toHaveText("Loading sign-in options...");
 				await e2eExpect(
 					page.getByText("Email/password registration is disabled"),
 				).not.toBeVisible();

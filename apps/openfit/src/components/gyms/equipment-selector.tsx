@@ -1,17 +1,20 @@
 import { X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { InlineFeedback } from "@/components/ui/inline-feedback";
+import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { useEquipment } from "@/hooks";
+import { useInlineRetry } from "@/hooks/use-inline-retry";
 import { AutocompleteEquipment } from "./autocomplete-equipment";
 
 type EquipmentSelectorProps = {
 	selectedIds: string[];
 	onSelectionChange: (ids: string[]) => void;
+	error?: string;
 };
 export function EquipmentSelector({
 	selectedIds,
 	onSelectionChange,
+	error,
 }: EquipmentSelectorProps) {
 	const {
 		data: equipment,
@@ -21,21 +24,13 @@ export function EquipmentSelector({
 		refetch,
 	} = useEquipment();
 	const searchRef = useRef<HTMLInputElement>(null);
-	const retryRef = useRef<HTMLButtonElement>(null);
-	const [retrying, setRetrying] = useState(false);
-	useEffect(() => {
-		if (retrying && equipment) {
-			if (document.activeElement === retryRef.current)
-				searchRef.current?.focus();
-			setRetrying(false);
-		}
-	}, [equipment, retrying]);
-	const retryEquipment = async () => {
-		if (isFetching || retrying) return;
-		setRetrying(true);
-		const result = await refetch();
-		if (!result.data) setRetrying(false);
-	};
+	const errorId = useId();
+	const { retryRef, retrying, retry } = useInlineRetry({
+		ready: Boolean(equipment),
+		isFetching,
+		refetch,
+		focusRef: searchRef,
+	});
 	// Get selected equipment details sorted alphabetically
 	const selectedEquipment = useMemo(() => {
 		if (!equipment) {
@@ -51,20 +46,27 @@ export function EquipmentSelector({
 	const handleRemove = (equipmentId: string) => {
 		onSelectionChange(selectedIds.filter((id) => id !== equipmentId));
 	};
-	const retry = isError && !equipment;
+	const unavailable = isError && !equipment;
 	return (
-		<div className="space-y-3">
+		<fieldset
+			className="min-w-0 space-y-3"
+			aria-describedby={error ? errorId : undefined}
+		>
+			<legend className="text-sm font-medium">Equipment</legend>
+			<p className="text-xs text-muted-foreground">
+				Select the equipment available at this gym
+			</p>
 			<InlineFeedback
 				message={
 					retrying || isLoading
 						? "Loading equipment…"
-						: retry
+						: unavailable
 							? "Could not load equipment."
 							: undefined
 				}
-				error={retry && !retrying}
+				error={unavailable && !retrying}
 				action={
-					(retry || retrying) && (
+					(unavailable || retrying) && (
 						<Button
 							ref={retryRef}
 							type="button"
@@ -72,7 +74,7 @@ export function EquipmentSelector({
 							size="sm"
 							className="mt-2"
 							aria-disabled={isFetching || retrying}
-							onClick={() => void retryEquipment()}
+							onClick={() => void retry()}
 						>
 							Retry loading equipment
 						</Button>
@@ -85,8 +87,10 @@ export function EquipmentSelector({
 					selectedIds={selectedIds}
 					onSelect={handleSelect}
 					searchRef={searchRef}
+					errorId={error ? errorId : undefined}
 				/>
 			)}
+			<InlineFeedback id={errorId} message={error} error />
 
 			{/* Selected equipment list */}
 			{selectedEquipment.length > 0 && (
@@ -119,7 +123,7 @@ export function EquipmentSelector({
 			>
 				{selectedIds.length} equipment selected
 			</p>
-		</div>
+		</fieldset>
 	);
 }
 

@@ -16,6 +16,7 @@ import {
 import { DeleteGymModal } from "@/components/gyms/delete-gym-modal";
 import { EquipmentSelector } from "@/components/gyms/equipment-selector";
 import { GymCard } from "@/components/gyms/gym-card";
+import { GYM_FIELD_ERRORS } from "@/components/gyms/gym-validation";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -25,7 +26,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import { InlineFeedback } from "@/components/ui/inline-feedback";
+import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -96,7 +97,7 @@ export const ProfileModal = ({
 		open,
 		onClose,
 	});
-	const gymNameError = gymError === "Gym name is required";
+	const gymNameError = gymError?.kind === "name-required";
 	const gymNameErrorId = useId();
 	const addGymRef = useRef<HTMLButtonElement>(null);
 	const focusAddGym = useRef(false);
@@ -327,24 +328,29 @@ export const ProfileModal = ({
 											/>
 											<InlineFeedback
 												id={gymNameErrorId}
-												message={gymNameError ? gymError : undefined}
+												message={
+													gymNameError
+														? GYM_FIELD_ERRORS["name-required"]
+														: undefined
+												}
 												error
 											/>
 										</div>
 
-										<div className="space-y-2">
-											<Label className="text-sm font-medium">Equipment</Label>
-											<p className="text-xs text-muted-foreground">
-												Select the equipment available at this gym
-											</p>
-											<EquipmentSelector
-												selectedIds={selectedEquipmentIds}
-												onSelectionChange={setSelectedEquipmentIds}
-											/>
-										</div>
+										<EquipmentSelector
+											selectedIds={selectedEquipmentIds}
+											onSelectionChange={setSelectedEquipmentIds}
+											error={
+												gymError?.kind === "equipment-required"
+													? GYM_FIELD_ERRORS["equipment-required"]
+													: undefined
+											}
+										/>
 
 										<InlineFeedback
-											message={gymNameError ? undefined : gymError}
+											message={
+												gymError?.kind === "save" ? gymError.message : undefined
+											}
 											error
 										/>
 										<InlineFeedback

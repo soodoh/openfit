@@ -9,12 +9,17 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import { InlineFeedback } from "@/components/ui/inline-feedback";
+import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCreateGym, useUpdateGym } from "@/hooks";
 import type { Gym } from "@/lib/types";
 import { EquipmentSelector } from "./equipment-selector";
+import {
+	GYM_FIELD_ERRORS,
+	type GymFormError,
+	validateGymDraft,
+} from "./gym-validation";
 
 type GymFormModalProps = {
 	open: boolean;
@@ -34,11 +39,11 @@ export function GymFormModal({
 	const [selectedEquipmentIds, setSelectedEquipmentIds] = useState<string[]>(
 		[],
 	);
-	const [error, setError] = useState<string | undefined>(undefined);
+	const [error, setError] = useState<GymFormError>();
 	const [isPending, setIsPending] = useState(false);
 	const isEditMode = Boolean(gym);
 	const nameErrorId = useId();
-	const nameError = error === "Gym name is required";
+	const nameError = error?.kind === "name-required";
 	const dirty =
 		name !== (gym?.name ?? "") ||
 		JSON.stringify(selectedEquipmentIds) !==
@@ -62,15 +67,9 @@ export function GymFormModal({
 	}, [open, gym]);
 	const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
 		e.preventDefault();
-		setError(undefined);
-		if (!name.trim()) {
-			setError("Gym name is required");
-			return;
-		}
-		if (selectedEquipmentIds.length === 0) {
-			setError("Select at least one piece of equipment");
-			return;
-		}
+		const validationError = validateGymDraft(name, selectedEquipmentIds);
+		setError(validationError);
+		if (validationError) return;
 		setIsPending(true);
 		try {
 			await (gym
@@ -85,11 +84,13 @@ export function GymFormModal({
 					}));
 			onClose();
 		} catch (caughtError) {
-			setError(
-				caughtError instanceof Error
-					? caughtError.message
-					: `Failed to ${gym ? "update" : "create"} gym`,
-			);
+			setError({
+				kind: "save",
+				message:
+					caughtError instanceof Error
+						? caughtError.message
+						: `Failed to ${gym ? "update" : "create"} gym`,
+			});
 		} finally {
 			setIsPending(false);
 		}
@@ -132,29 +133,37 @@ export function GymFormModal({
 								value={name}
 								onChange={(e) => {
 									setName(e.target.value);
-									if (nameError) setError(undefined);
+									if (nameError && e.target.value.trim()) setError(undefined);
 								}}
 								className="h-11"
 							/>
 							<InlineFeedback
 								id={nameErrorId}
-								message={nameError ? error : undefined}
+								message={
+									nameError ? GYM_FIELD_ERRORS["name-required"] : undefined
+								}
 								error
 							/>
 						</div>
 
-						<div className="space-y-2">
-							<Label className="text-sm font-medium">Equipment</Label>
-							<p className="text-xs text-muted-foreground">
-								Select the equipment available at this gym
-							</p>
-							<EquipmentSelector
-								selectedIds={selectedEquipmentIds}
-								onSelectionChange={setSelectedEquipmentIds}
-							/>
-						</div>
+						<EquipmentSelector
+							selectedIds={selectedEquipmentIds}
+							error={
+								error?.kind === "equipment-required"
+									? GYM_FIELD_ERRORS["equipment-required"]
+									: undefined
+							}
+							onSelectionChange={(ids) => {
+								setSelectedEquipmentIds(ids);
+								if (ids.length && error?.kind === "equipment-required")
+									setError(undefined);
+							}}
+						/>
 
-						<InlineFeedback message={nameError ? undefined : error} error />
+						<InlineFeedback
+							message={error?.kind === "save" ? error.message : undefined}
+							error
+						/>
 						<InlineFeedback message={isPending ? "Saving gym…" : undefined} />
 					</div>
 

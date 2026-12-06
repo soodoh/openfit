@@ -214,7 +214,10 @@ describe("useProfileSettingsForm", () => {
 			} as never);
 		});
 
-		expect(result.current.gymError).toBe("Failed to update gym");
+		expect(result.current.gymError).toEqual({
+			kind: "save",
+			message: "Failed to update gym",
+		});
 	});
 
 	it("falls back to the first available units when preferred unit names are missing", async () => {
@@ -330,7 +333,7 @@ describe("useProfileSettingsForm", () => {
 			} as never);
 		});
 
-		expect(result.current.gymError).toBe("Gym name is required");
+		expect(result.current.gymError).toEqual({ kind: "name-required" });
 		expect(mockCreateGym).not.toHaveBeenCalled();
 	});
 
@@ -356,6 +359,9 @@ describe("useProfileSettingsForm", () => {
 			} as never);
 		});
 
-		expect(result.current.gymError).toBe("Failed to create gym");
+		expect(result.current.gymError).toEqual({
+			kind: "save",
+			message: "Failed to create gym",
+		});
 	});
 });

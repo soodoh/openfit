@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import type { RoutineResult } from "@/lib/api-types";
 
 test("keeps the gym draft and equipment recovery in one named overlay", async ({
 	page,
@@ -31,6 +33,13 @@ test("keeps the gym draft and equipment recovery in one named overlay", async ({
 	await expect(name).toHaveAccessibleDescription("Gym name is required");
 	await name.fill("Unsaved test gym");
 	const search = profile.getByRole("textbox", { name: "Find equipment" });
+	await save.click();
+	await expect(search).toHaveAccessibleDescription(
+		"Select at least one piece of equipment",
+	);
+	await expect(
+		profile.getByRole("group", { name: "Equipment", exact: true }),
+	).toHaveAccessibleDescription("Select at least one piece of equipment");
 	await search.fill("no-such-equipment-81");
 	await expect(
 		profile.getByRole("status").filter({ hasText: "No equipment matches" }),
@@ -40,6 +49,7 @@ test("keeps the gym draft and equipment recovery in one named overlay", async ({
 	await expect(
 		profile.getByRole("button", { name: "Remove Barbell" }),
 	).toBeVisible();
+	await expect(search).not.toHaveAttribute("aria-invalid", "true");
 	await expect(page.getByRole("dialog")).toHaveCount(1);
 	await page.keyboard.press("Escape");
 	if (hasTouch) await page.touchscreen.tap(2, 2);
@@ -95,6 +105,47 @@ test("announces equipment loading and failure without moving focus and retries i
 	const search = profile.getByRole("textbox", { name: "Find equipment" });
 	await expect(search).toBeFocused();
 	await expect(name).toHaveValue("Test draft");
+});
+
+test("keeps Close clear of the scrollable routine tabs", async ({
+	page,
+	hasTouch,
+}) => {
+	const name = `Routine tabs ${randomUUID()}`;
+	const response = await page.request.post("/api/routines", { data: { name } });
+	await expect(response).toBeOK();
+	const routine: RoutineResult = await response.json();
+	try {
+		for (const description of [
+			"First training day",
+			"Second training day",
+			"Third training day",
+		]) {
+			await expect(
+				await page.request.post("/api/routine-days", {
+					data: { routineId: routine.id, description },
+				}),
+			).toBeOK();
+		}
+		await page.setViewportSize({ width: 320, height: 640 });
+		await page.goto("/routines");
+		await page.getByText(name, { exact: true }).click();
+		const dialog = page.getByRole("dialog", { name, exact: true });
+		const tabs = dialog.getByRole("tablist", { name: "Routine days" });
+		const close = dialog.getByRole("button", { name: "Close", exact: true });
+		const strip = await tabs.boundingBox();
+		const dismissal = await close.boundingBox();
+		if (!strip || !dismissal) throw new Error("Missing routine tabs or Close");
+		expect(strip.x + strip.width).toBeLessThanOrEqual(dismissal.x);
+		const thirdDay = tabs.getByRole("tab", { name: /^Day 3:/ });
+		if (hasTouch) await thirdDay.tap();
+		else await thirdDay.click();
+		await expect(thirdDay).toHaveAttribute("aria-selected", "true");
+	} finally {
+		await expect(
+			await page.request.delete(`/api/routines/${routine.id}`),
+		).toBeOK();
+	}
 });
 
 test.describe("wide touch layout", () => {

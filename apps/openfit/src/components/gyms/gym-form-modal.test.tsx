@@ -84,12 +84,15 @@ vi.mock("./equipment-selector", () => ({
 	EquipmentSelector: ({
 		onSelectionChange,
 		selectedIds,
+		error,
 	}: {
+		error?: string;
 		onSelectionChange: (ids: string[]) => void;
 		selectedIds: string[];
 	}) => (
 		<div>
 			<span>{selectedIds.join(",")}</span>
+			{error && <p>{error}</p>}
 			<button type="button" onClick={() => onSelectionChange(["equipment-1"])}>
 				Select equipment
 			</button>

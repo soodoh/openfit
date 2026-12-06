@@ -111,9 +111,12 @@
 }
 
 @utility tempo-focus {
+	/* Set the color before focus so color transitions can't delay the ring. */
+	outline-color: var(--primary);
 	&:focus-visible {
-		outline: 2px solid var(--primary);
 		outline-offset: 2px;
+		outline-style: solid;
+		outline-width: 2px;
 	}
 }
 

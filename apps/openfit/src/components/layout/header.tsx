@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Check, Menu, Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import {
@@ -69,7 +69,11 @@ export const Header = (): ReactNode => {
 	const { data: profile } = useUserProfile({ enabled: isAuthenticated });
 	const updateUserProfile = useUpdateUserProfile();
 	const { theme, setTheme } = useTheme();
-	const currentTheme = resolveTheme(theme);
+	// The preference is available only on the client. Keep the icon and trigger
+	// stable until hydration so an early input cannot toggle an inert menu.
+	const [mounted, setMounted] = useState(false);
+	useEffect(() => setMounted(true), []);
+	const currentTheme = resolveTheme(mounted ? theme : undefined);
 
 	const handleSelectTheme = (nextTheme: ThemeOption) => {
 		setTheme(nextTheme);
@@ -133,6 +137,7 @@ export const Header = (): ReactNode => {
 									variant="ghost"
 									size="icon"
 									aria-label="Change theme"
+									disabled={!mounted}
 									className="size-11"
 								>
 									<ThemeToggleIcon theme={currentTheme} />
