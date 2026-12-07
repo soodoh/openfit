@@ -1,5 +1,5 @@
 import type { ReactNode, RefObject } from "react";
-import { ConfirmDeletion } from "@/components/routines/ConfirmDeletion";
+import { ConfirmDeletion } from "@/components/ui/ConfirmDeletion";
 import { useDeleteSetGroup } from "@/hooks";
 import type { WorkoutSetGroup } from "@/lib/types";
 
@@ -26,8 +26,8 @@ export const DeleteSetGroupModal = ({
 		<ConfirmDeletion
 			open={open}
 			onClose={onClose}
-			target={groupTitle}
-			detail={`This removes the exercise and its ${setCount} ${setCount === 1 ? "set" : "sets"}.`}
+			title={`Delete ${groupTitle}?`}
+			description={`This removes the exercise and its ${setCount} ${setCount === 1 ? "set" : "sets"}.`}
 			action="Delete exercise"
 			returnFocusRef={returnFocusRef}
 			onConfirm={async () => {

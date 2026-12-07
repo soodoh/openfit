@@ -1,6 +1,5 @@
 import { ChevronLeft, Plus, Trash2 } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import { ConfirmDeletion } from "@/components/routines/ConfirmDeletion";
 import { EditDayModal } from "@/components/routines/EditDayModal";
 import {
 	hasUncommittedFocus,
@@ -8,6 +7,7 @@ import {
 } from "@/components/routines/InlineField";
 import { RoutineDayEditor } from "@/components/routines/RoutineDayEditor";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDeletion } from "@/components/ui/ConfirmDeletion";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/Dialog";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { useDeleteRoutine, useUpdateRoutine } from "@/hooks";
@@ -278,8 +278,8 @@ export function RoutineBuilder({
 				<ConfirmDeletion
 					open={isDeleting}
 					onClose={() => setIsDeleting(false)}
-					target={routine.name}
-					detail={`This removes ${days.length} workout ${days.length === 1 ? "day" : "days"} and their exercises. Logged workouts stay in Logs.`}
+					title={`Delete ${routine.name}?`}
+					description={`This removes ${days.length} workout ${days.length === 1 ? "day" : "days"} and their exercises. Logged workouts stay in Logs.`}
 					action="Delete routine"
 					onConfirm={async () => {
 						await deleteRoutine.mutateAsync(routine.id);

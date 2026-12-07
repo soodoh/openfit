@@ -162,7 +162,9 @@ test("an administrator adds, edits and safely deletes equipment", async ({
 		});
 		await more.click();
 		await page.getByRole("menuitem", { name: "Delete" }).click();
-		const confirm = page.getByRole("dialog", { name: "Delete equipment?" });
+		const confirm = page.getByRole("alertdialog", {
+			name: "Delete equipment?",
+		});
 		await expect(confirm).toHaveAccessibleDescription(
 			`“${renamed}” will be permanently removed. This action cannot be undone.`,
 		);
@@ -218,7 +220,7 @@ test("Admin rows stay reachable by touch at 320px", async ({
 	// The confirmation is a bottom sheet that starts on Cancel.
 	await more.tap();
 	await page.getByRole("menuitem", { name: "Delete" }).tap();
-	const confirm = page.getByRole("dialog", { name: "Delete exercise?" });
+	const confirm = page.getByRole("alertdialog", { name: "Delete exercise?" });
 	const cancel = confirm.getByRole("button", { name: "Cancel" });
 	await expect(cancel).toBeFocused();
 	const sheet = await confirm.boundingBox();

@@ -76,7 +76,8 @@ function ProfileDialog({
 	}, []);
 
 	const handleOpenChange = (open: boolean) => {
-		if (open) return;
+		// A pending deletion settles before the dialog can close or go back.
+		if (open || (task?.kind === "delete" && taskBusy)) return;
 		// Any close request from a gym task returns to the gym list first.
 		if (task) cancelTask();
 		else onClose();

@@ -1,9 +1,9 @@
 import { Loader2, Trash2 } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
-import { ConfirmDeletion } from "@/components/routines/ConfirmDeletion";
 import { InlineField } from "@/components/routines/InlineField";
 import { WeekdaySelector } from "@/components/routines/WeekdaySelector";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDeletion } from "@/components/ui/ConfirmDeletion";
 import { WorkoutList } from "@/components/workoutSet/WorkoutList";
 import {
 	useDeleteRoutineDay,
@@ -109,8 +109,8 @@ export function RoutineDayEditor({
 			<ConfirmDeletion
 				open={isDeleting}
 				onClose={() => setIsDeleting(false)}
-				target={day.description}
-				detail="This removes the day's exercises and sets from the routine. Logged workouts stay in Logs."
+				title={`Delete ${day.description}?`}
+				description="This removes the day's exercises and sets from the routine. Logged workouts stay in Logs."
 				action="Delete day"
 				returnFocusRef={returnFocus}
 				onConfirm={async () => {
