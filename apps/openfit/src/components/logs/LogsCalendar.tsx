@@ -13,32 +13,30 @@ import type { WorkoutSessionSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import {
 	calendarDays,
+	DAY_KEY,
 	formatWorkoutDuration,
 	moveDayFocus,
 	workoutsOnDay,
 } from "@/lib/workout-logs";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const DAY_KEY = "YYYY-MM-DD";
 
 export function workoutCountLabel(count: number): string {
 	return `${count} ${count === 1 ? "workout" : "workouts"}`;
 }
 
-export function dayLabel(day: dayjs.Dayjs): string {
+function dayLabel(day: dayjs.Dayjs): string {
 	return day.format("dddd, MMMM D");
 }
 
-/** One workout in a day or list summary; `data-workout-id` lets Logs restore focus to it. */
-export function WorkoutSummaryRow({
+/** One workout in the selected-day panel. */
+function WorkoutSummaryRow({
 	workout,
 	isActive,
-	showDate = false,
 	onOpen,
 }: {
 	workout: WorkoutSessionSummary;
 	isActive: boolean;
-	showDate?: boolean;
 	onOpen: () => void;
 }): ReactNode {
 	const start = dayjs(workout.startTime);
@@ -46,7 +44,6 @@ export function WorkoutSummaryRow({
 	return (
 		<button
 			type="button"
-			data-workout-id={workout.id}
 			onClick={onOpen}
 			className="tempo-focus grid min-h-13 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-control border bg-card px-3 py-2 text-left hover:bg-accent hover:text-accent-foreground"
 		>
@@ -55,9 +52,7 @@ export function WorkoutSummaryRow({
 					{workout.name}
 				</strong>
 				<small className="tempo-numeric block text-xs text-muted-foreground">
-					{[showDate && start.format("MMM D"), start.format("h:mm A"), duration]
-						.filter(Boolean)
-						.join(" · ")}
+					{[start.format("h:mm A"), duration].filter(Boolean).join(" · ")}
 					{" · "}
 					{workout.impression ? (
 						<span className="whitespace-nowrap">
@@ -74,7 +69,7 @@ export function WorkoutSummaryRow({
 					{isActive && (
 						<span className="ms-1.5 inline-flex items-center gap-1 rounded-full bg-primary px-2 font-medium text-primary-foreground">
 							<Play aria-hidden="true" className="size-2.5 fill-current" />
-							In progress
+							In Progress
 						</span>
 					)}
 				</small>
@@ -174,7 +169,7 @@ export function LogsCalendar({
 		dayContent = (
 			<ul className="grid gap-1.5">
 				{dayWorkouts.map((workout) => (
-					<li key={workout.id}>
+					<li key={workout.id} data-workout-id={workout.id}>
 						<WorkoutSummaryRow
 							workout={workout}
 							isActive={workout.id === currentWorkoutId}

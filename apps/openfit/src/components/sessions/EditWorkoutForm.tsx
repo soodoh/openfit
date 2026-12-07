@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { useUpdateSession } from "@/hooks";
 import type { WorkoutSessionWithData } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { DAY_KEY } from "@/lib/workout-logs";
 
 type Draft = {
 	name: string;
@@ -30,7 +31,6 @@ type Draft = {
 type Field = "name" | "start" | "end";
 type Errors = Partial<Record<Field | "save", string>>;
 
-const DATE = "YYYY-MM-DD";
 const TIME = "HH:mm";
 
 function draftFrom(session: WorkoutSessionWithData): Draft {
@@ -38,9 +38,9 @@ function draftFrom(session: WorkoutSessionWithData): Draft {
 	const end = session.endTime ? dayjs(session.endTime) : undefined;
 	return {
 		name: session.name,
-		startDate: start.format(DATE),
+		startDate: start.format(DAY_KEY),
 		startTime: start.format(TIME),
-		endDate: end?.format(DATE) ?? "",
+		endDate: end?.format(DAY_KEY) ?? "",
 		endTime: end?.format(TIME) ?? "",
 		rating: session.impression ?? undefined,
 		notes: session.notes ?? "",

@@ -27,6 +27,7 @@ import {
 	useUnits,
 } from "@/hooks";
 import {
+	calendarDays,
 	filterWorkouts,
 	isRatingFilter,
 	RATING_FILTER_OPTIONS,
@@ -85,8 +86,9 @@ function LogsPage() {
 	const dayHeading = useRef<HTMLHeadingElement>(null);
 	const listHeading = useRef<HTMLHeadingElement>(null);
 
-	const rangeStart = month.startOf("month").startOf("week");
-	const rangeEnd = month.endOf("month").endOf("week");
+	const days = calendarDays(month);
+	const rangeStart = days[0];
+	const rangeEnd = days[days.length - 1].endOf("day");
 	const calendarQuery = useSessionsByDateRange(
 		rangeStart.valueOf(),
 		rangeEnd.valueOf(),
@@ -131,13 +133,11 @@ function LogsPage() {
 		const id = lastOpenedId.current;
 		const summary = id
 			? results.current?.querySelector<HTMLElement>(
-					`[data-workout-id="${CSS.escape(id)}"]`,
+					`[data-workout-id="${CSS.escape(id)}"] button`,
 				)
 			: null;
 		const target =
-			(summary?.matches("button")
-				? summary
-				: summary?.querySelector<HTMLElement>("button")) ??
+			summary ??
 			(view === "calendar" ? dayHeading.current : listHeading.current);
 		target?.focus();
 	};

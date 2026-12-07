@@ -128,7 +128,7 @@ export function useUpdateSession(options?: {
 				queryKey: queryKeys.sessions.current(),
 			});
 			// Logs restores focus once the browsing results reflect the edit.
-			const browsing = Promise.all([
+			const browsingRefresh = Promise.all([
 				queryClient.invalidateQueries({
 					queryKey: queryKeys.sessions.lists(),
 				}),
@@ -145,7 +145,7 @@ export function useUpdateSession(options?: {
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.exercises.lastPerformanceAll(),
 			});
-			await browsing;
+			await browsingRefresh;
 		},
 	});
 }
@@ -159,7 +159,7 @@ export function useDeleteSession(): UseMutationResult<
 		mutationFn: deleteSession,
 		onSuccess: async (_result, id) => {
 			clearCurrentSession(queryClient, id);
-			const sessions = queryClient.invalidateQueries({
+			const sessionsRefresh = queryClient.invalidateQueries({
 				queryKey: queryKeys.sessions.all,
 			});
 			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
@@ -169,7 +169,7 @@ export function useDeleteSession(): UseMutationResult<
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.exercises.lastPerformanceAll(),
 			});
-			await sessions;
+			await sessionsRefresh;
 		},
 	});
 }

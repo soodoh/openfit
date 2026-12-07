@@ -1,5 +1,8 @@
 import dayjs from "dayjs";
 
+/** The date format that identifies a calendar day. */
+export const DAY_KEY = "YYYY-MM-DD";
+
 export type RatingFilter = "all" | "5" | "4+" | "3+" | "unrated";
 
 export const RATING_FILTER_OPTIONS: Array<{
