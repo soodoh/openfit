@@ -207,6 +207,17 @@ test.for(matrix)(
 				await userEvent.keyboard("{Enter}");
 				await expect.element(region.getByRole("table")).toBeVisible();
 				(summary.element() as HTMLElement).blur();
+				// Opening the disclosure grows the card. Chromium then either reuses the
+				// raster tile under the card's top corners or repaints it, and the two
+				// differ by one shade along the rounded edge from run to run. Repaint the
+				// whole surface so every run captures the same pixels.
+				const surface = screen.getByRole("main").element() as HTMLElement;
+				surface.style.display = "none";
+				surface.getBoundingClientRect();
+				surface.style.display = "";
+				await new Promise((resolve) =>
+					requestAnimationFrame(() => requestAnimationFrame(resolve)),
+				);
 			}
 
 			await expect
