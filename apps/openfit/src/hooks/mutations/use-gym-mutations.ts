@@ -46,9 +46,9 @@ export function useCreateGym(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: createGym,
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: queryKeys.gyms.all });
-		},
+		// Profile restores focus to the gym once the list shows it.
+		onSuccess: () =>
+			queryClient.invalidateQueries({ queryKey: queryKeys.gyms.all }),
 	});
 }
 export function useUpdateGym(): UseMutationResult<
@@ -59,11 +59,11 @@ export function useUpdateGym(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: updateGym,
-		onSuccess: (_data, variables) => {
+		onSuccess: async (_data, variables) => {
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.gyms.detail(variables.id),
 			});
-			void queryClient.invalidateQueries({ queryKey: queryKeys.gyms.list() });
+			await queryClient.invalidateQueries({ queryKey: queryKeys.gyms.list() });
 		},
 	});
 }
@@ -75,8 +75,15 @@ export function useDeleteGym(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: deleteGym,
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: queryKeys.gyms.all });
+		onSuccess: async () => {
+			const list = queryClient.invalidateQueries({
+				queryKey: queryKeys.gyms.all,
+			});
+			// Deleting the default gym clears the profile's default.
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.userProfile.all,
+			});
+			await list;
 		},
 	});
 }

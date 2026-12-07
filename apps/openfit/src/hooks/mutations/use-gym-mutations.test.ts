@@ -1,6 +1,7 @@
 import { act } from "react";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
+import { useGyms } from "@/hooks/queries/use-gyms";
 import type { GymDto, MutationSuccessResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
@@ -135,9 +136,58 @@ describe("use-gym-mutations", () => {
 			}),
 		);
 		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
-			[{ queryKey: queryKeys.gyms.all }],
+			[
+				{ queryKey: queryKeys.gyms.all },
+				{ queryKey: queryKeys.userProfile.all },
+			],
 		);
 	});
+
+	it.each([
+		["an addition", "create"],
+		["an edit", "update"],
+		["a deletion", "remove"],
+	] as const)(
+		"refreshes the gym list before %s resolves",
+		async (_label, action) => {
+			let saved = false;
+			vi.stubGlobal(
+				"fetch",
+				vi.fn(async (_url: string, init?: RequestInit) => {
+					if (init?.method) {
+						saved = true;
+						return Response.json(gymResponse);
+					}
+					// Let the mutation settle first unless it waits for this refresh.
+					await new Promise((resolve) => setTimeout(resolve, 20));
+					return Response.json(saved ? [gymResponse] : []);
+				}),
+			);
+			const { wrapper } = createTestQueryWrapper();
+			const { result } = await renderHook(
+				() => ({
+					list: useGyms(),
+					create: useCreateGym(),
+					update: useUpdateGym(),
+					remove: useDeleteGym(),
+				}),
+				{ wrapper },
+			);
+			await vi.waitFor(() => {
+				expect(result.current.list.data).toEqual([]);
+			});
+
+			await act(async () => {
+				if (action === "create")
+					await result.current.create.mutateAsync({ name: "Home Gym" });
+				else if (action === "update")
+					await result.current.update.mutateAsync({ id: "gym-1", name: "Gym" });
+				else await result.current.remove.mutateAsync("gym-1");
+			});
+
+			expect(result.current.list.data).toHaveLength(1);
+		},
+	);
 
 	it("propagates gym update errors without invalidating caches", async () => {
 		const fetchMock = mockJsonError("Gym name already exists", { status: 409 });
