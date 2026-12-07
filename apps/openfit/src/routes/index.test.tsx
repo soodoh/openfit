@@ -70,8 +70,8 @@ vi.mock("@/components/dashboard/ProgressAnalytics", () => ({
 	),
 }));
 
-vi.mock("@/components/sessions/SessionDetailModal", () => ({
-	SessionDetailModal: ({
+vi.mock("@/components/sessions/WorkoutDetailDialog", () => ({
+	WorkoutDetailDialog: ({
 		sessionId,
 		open,
 		prCount,

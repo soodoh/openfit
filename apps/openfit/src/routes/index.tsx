@@ -17,8 +17,8 @@ import { ProgressAnalytics } from "@/components/dashboard/ProgressAnalytics";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { CreateSessionButton } from "@/components/sessions/CreateSession";
 import { ResumeSessionButton } from "@/components/sessions/ResumeSessionButton";
-import { SessionDetailModal } from "@/components/sessions/SessionDetailModal";
 import { SessionSummaryCard } from "@/components/sessions/SessionSummaryCard";
+import { WorkoutDetailDialog } from "@/components/sessions/WorkoutDetailDialog";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import {
@@ -402,7 +402,7 @@ function DashboardContent() {
 
 			{/* Session Detail Modal */}
 			{units && (
-				<SessionDetailModal
+				<WorkoutDetailDialog
 					sessionId={selectedSessionId}
 					units={units}
 					open={Boolean(selectedSessionId)}
