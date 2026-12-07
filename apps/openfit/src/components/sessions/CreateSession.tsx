@@ -2,6 +2,7 @@ import { Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { EditSessionModal } from "@/components/sessions/EditSessionModal";
 import { Button, type ButtonProps } from "@/components/ui/Button";
+import { focusOpener } from "@/lib/focus-opener";
 import type { WorkoutOrigin } from "@/lib/workout-origin";
 export const CreateSessionButton = ({
 	workoutOrigin,
@@ -25,8 +26,7 @@ export const CreateSessionButton = ({
 
 			<Button
 				onClick={(event) => {
-					// WebKit doesn't focus a clicked button; the dialog returns focus here.
-					event.currentTarget.focus({ preventScroll: true });
+					focusOpener(event);
 					setOpen(true);
 				}}
 				variant={variant}

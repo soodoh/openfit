@@ -4,6 +4,7 @@ import { CalendarDays, ChevronRight, Dumbbell } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { PersonalRecordBadge } from "@/components/progress/PersonalRecordBadge";
 import { Button } from "@/components/ui/Button";
+import { focusOpener } from "@/lib/focus-opener";
 import type { DashboardRecentSession } from "@/lib/types";
 import { formatWorkoutDuration } from "@/lib/workout-logs";
 import { SectionError } from "./SectionError";
@@ -33,8 +34,7 @@ function RecentWorkoutRow({
 			<button
 				type="button"
 				onClick={(event) => {
-					// WebKit doesn't focus a clicked button; detail returns focus here.
-					event.currentTarget.focus({ preventScroll: true });
+					focusOpener(event);
 					onOpen();
 				}}
 				className="tempo-focus flex min-h-11 w-full items-center gap-2.5 rounded-control border bg-card p-3 text-left hover:bg-muted"
