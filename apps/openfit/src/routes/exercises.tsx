@@ -295,7 +295,7 @@ function ExercisesContent(): JSX.Element {
 							id="exercise-search"
 							type="search"
 							autoComplete="off"
-							placeholder="Search exercises by name…"
+							placeholder="Search by name…"
 							value={searchQuery}
 							onChange={(event) => setSearchQuery(event.target.value)}
 							className="h-11 pr-12 pl-10 [&::-webkit-search-cancel-button]:hidden"
@@ -350,7 +350,12 @@ function ExercisesContent(): JSX.Element {
 							<h2
 								id="exercise-results-heading"
 								aria-live="polite"
-								className="text-sm font-semibold text-muted-foreground"
+								// Without rows, the empty or no-match state carries the visible message.
+								className={
+									!isLoading && exercises.length === 0
+										? "sr-only"
+										: "text-sm font-semibold text-muted-foreground"
+								}
 							>
 								{isLoading
 									? "Loading exercises"
