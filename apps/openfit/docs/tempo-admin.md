@@ -46,11 +46,16 @@ apps/openfit/scripts/visual-test.sh app
 apps/openfit/scripts/visual-test.sh components
 ```
 
-RESULTS_PLACEHOLDER
+Local results, after merging the integration branch with Login, Profile and the screenshot retirement:
+
+- Lint and typecheck passed.
+- Vitest passed 1,306 tests (`test:coverage` met all thresholds; 90.51% branches).
+- PR E2E passed 98 cases. Five were skipped: the four existing fixture-dependent skips and the Admin touch case, which runs only with touch input.
+- Mobile WebKit passed 12 of 12 run cases in `admin`, `shell` and `shared-controls` (the desktop ledger case is skipped there by design).
+- The app visual suite matched every reference on two repeats (32 comparisons), and the component suite matched all 7 references.
 
 ## Known limits
 
 - The references were generated in the pinned Linux/amd64 visual image under local ARM emulation and reviewed by eye. Compare them on native Linux/amd64 in CI.
-- Mobile WebKit emulation covers the 320px layout, touch targets and focus return, not a physical device. In emulation, after resizing to 320 × 640 the delete sheet's lower edge measures about 9px below the viewport while both actions stay fully in view. On a physical iPhone, open a lookup editor with the software keyboard displayed and check that Name, Cancel and Save stay reachable in portrait and landscape.
-- The Vitest screenshots under `src/components/admin/__screenshots__/` for the removed `AdminModalsAndHooks`, `AdminTables`, `DeleteExerciseModal` and `SharedEntitiesView` tests are now unreferenced historical artifacts; retire them in the separate cleanup.
+- Mobile WebKit emulation covers the 320px layout, touch targets and focus return, not a physical device. In WebKit emulation after resizing to 320 × 640, Playwright measured the delete sheet's lower edge up to 9px beyond the viewport, with both actions at least 99% in view (the remainder is sub-pixel rounding). On a physical iPhone, open a lookup editor with the software keyboard displayed and check that Name, Cancel and Save stay reachable in portrait and landscape.
 - The exercise form still shows a spinner rather than an error if its lookups fail to load; its fields and behavior are out of scope here.
