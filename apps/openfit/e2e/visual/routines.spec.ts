@@ -206,9 +206,22 @@ test("split workspace on desktop in dark", async ({
 		const lastSet = builder.getByRole("button", {
 			name: "Move set 3 in Barbell Back Squat",
 		});
-		// Scroll the workspace as a lifter would, so the expanded group's sets show.
-		await lastSet.scrollIntoViewIfNeeded();
-		await expect(lastSet).toBeInViewport();
+		// The group opens with a height animation that clips its sets until it ends, so
+		// scrollIntoViewIfNeeded scrolled by however far the animation had got. Let it
+		// finish, then scroll the workspace as a lifter would, the same way every run.
+		await builder.evaluate((dialog) =>
+			Promise.all(
+				dialog
+					.getAnimations({ subtree: true })
+					.filter(
+						(animation) =>
+							animation.effect?.getComputedTiming().iterations !== Infinity,
+					)
+					.map((animation) => animation.finished),
+			),
+		);
+		await lastSet.evaluate((grip) => grip.scrollIntoView({ block: "center" }));
+		await expect(lastSet).toBeInViewport({ ratio: 1 });
 		await expect(page).toHaveScreenshot("routines-split-workspace-dark.png");
 	});
 });
