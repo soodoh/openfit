@@ -1,449 +1,459 @@
-import { createContext, type ReactNode, useContext } from "react";
+import "@/styles/globals.css";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import type { Exercise } from "@/lib/types";
+import { createExercise } from "@/test/fixtures";
 import { getRouteComponent } from "@/test/route";
 import ExercisesRoute from "./exercises";
 
 const ExercisesPage = getRouteComponent(ExercisesRoute);
 
-const mockFetchNextPage = vi.fn();
-const mockUseAuth = vi.fn();
-const mockUseCategories = vi.fn();
-const mockUseEquipment = vi.fn();
-const mockUseExercises = vi.fn();
-const mockUseGym = vi.fn();
-const mockUseGyms = vi.fn();
-const mockUseInView = vi.fn();
-const mockUseMuscleGroups = vi.fn();
-const mockUseUserProfile = vi.fn();
-
-const SelectValueContext = createContext<(value: string) => void>(() => {});
-
-vi.mock("@/components/exercises/ExerciseCard", () => ({
-	ExerciseCard: ({ exercise }: { exercise: { id: string; name: string } }) => (
-		<div data-testid="exercise-card">{exercise.name}</div>
-	),
+const hooks = vi.hoisted(() => ({
+	auth: vi.fn(),
+	exercises: vi.fn(),
+	exercise: vi.fn(),
+	history: vi.fn(),
+	gyms: vi.fn(),
+	gym: vi.fn(),
+	profile: vi.fn(),
+	inView: vi.fn(),
+	fetchNextPage: vi.fn(),
+	createExercise: vi.fn(),
+	updateExercise: vi.fn(),
+	deleteExercise: vi.fn(),
 }));
 
-vi.mock("@/components/exercises/CustomExerciseModal", () => ({
-	CustomExerciseModal: ({
-		open,
-		onClose,
-	}: {
-		open: boolean;
-		onClose: () => void;
-	}) =>
-		open ? (
-			<div>
-				<span>Custom exercise modal open</span>
-				<button type="button" onClick={onClose}>
-					Close custom modal
-				</button>
-			</div>
-		) : null,
-}));
-
-vi.mock("@/components/ui/Button", () => ({
-	Button: ({
-		children,
-		onClick,
-		...props
-	}: {
-		children: ReactNode;
-		onClick?: () => void;
-		[key: string]: unknown;
-	}) => (
-		<button type="button" onClick={onClick} {...props}>
-			{children}
-		</button>
-	),
-}));
-
-vi.mock("@/components/ui/Input", () => ({
-	Input: ({
-		value,
-		onChange,
-		...props
-	}: {
-		value: string;
-		onChange: (event: { target: { value: string } }) => void;
-		[key: string]: unknown;
-	}) => (
-		<input
-			aria-label="Search exercises"
-			value={value}
-			onChange={onChange}
-			{...props}
-		/>
-	),
-}));
-
-vi.mock("@/components/ui/Select", () => ({
-	Select: ({
-		children,
-		onValueChange,
-		value,
-	}: {
-		children: ReactNode;
-		onValueChange?: (value: string) => void;
-		value?: string;
-	}) => (
-		<SelectValueContext.Provider value={onValueChange ?? (() => undefined)}>
-			<div data-value={value}>{children}</div>
-		</SelectValueContext.Provider>
-	),
-	SelectContent: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	SelectItem: ({ children, value }: { children: ReactNode; value: string }) => {
-		const onValueChange = useContext(SelectValueContext);
-		return (
-			<button type="button" onClick={() => onValueChange(value)}>
-				{children}
-			</button>
-		);
-	},
-	SelectTrigger: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	SelectValue: ({ placeholder }: { placeholder?: string }) => (
-		<span>{placeholder}</span>
-	),
+vi.mock("@unpic/react", () => ({
+	Image: ({ alt }: { alt: string }) => <img alt={alt} />,
 }));
 
 vi.mock("@/components/providers/AuthProvider", () => ({
-	useAuth: () => mockUseAuth(),
+	useAuth: () => hooks.auth(),
 }));
 
 vi.mock("@/hooks", () => ({
-	useCategories: () => mockUseCategories(),
-	useEquipment: () => mockUseEquipment(),
-	useExercises: (...args: unknown[]) => mockUseExercises(...args),
-	useGym: (...args: unknown[]) => mockUseGym(...args),
-	useGyms: (...args: unknown[]) => mockUseGyms(...args),
-	useInView: () => mockUseInView(),
-	useMuscleGroups: () => mockUseMuscleGroups(),
-	useUserProfile: (...args: unknown[]) => mockUseUserProfile(...args),
+	useCategories: () => ({
+		data: [
+			{ id: "strength", name: "strength" },
+			{ id: "stretching", name: "stretching" },
+		],
+	}),
+	useEquipment: () => ({
+		data: [
+			{ id: "barbell", name: "barbell" },
+			{ id: "dumbbell", name: "dumbbell" },
+		],
+	}),
+	useMuscleGroups: () => ({
+		data: [
+			{ id: "chest", name: "chest" },
+			{ id: "lats", name: "lats" },
+		],
+	}),
+	useExercises: (...args: unknown[]) => hooks.exercises(...args),
+	useExercise: (id: string | undefined) => hooks.exercise(id),
+	useExerciseHistory: (...args: unknown[]) => hooks.history(...args),
+	useGyms: (...args: unknown[]) => hooks.gyms(...args),
+	useGym: (...args: unknown[]) => hooks.gym(...args),
+	useUserProfile: (...args: unknown[]) => hooks.profile(...args),
+	useInView: () => hooks.inView(),
+	useCreateUserExercise: () => ({ mutateAsync: hooks.createExercise }),
+	useUpdateUserExercise: () => ({ mutateAsync: hooks.updateExercise }),
+	useDeleteUserExercise: () => ({
+		mutateAsync: hooks.deleteExercise,
+		isPending: false,
+	}),
 }));
 
-describe("exercises route", () => {
+const bench = createExercise({
+	id: "bench",
+	name: "Barbell Bench Press",
+	categoryId: "strength",
+	equipmentId: "barbell",
+	level: "intermediate",
+	primaryMuscleIds: ["chest"],
+});
+const press = createExercise({
+	id: "press",
+	name: "Landmine Press",
+	categoryId: "strength",
+	equipmentId: null,
+	level: "beginner",
+	primaryMuscleIds: ["chest"],
+	createdByUserId: "user-1",
+});
+
+let catalog: Exercise[];
+
+function listResult(items: Exercise[], overrides: object = {}) {
+	return {
+		data: { pages: [{ page: items }] },
+		isLoading: false,
+		fetchNextPage: hooks.fetchNextPage,
+		hasNextPage: false,
+		isFetchingNextPage: false,
+		...overrides,
+	};
+}
+
+async function renderPage({ signedIn = true, width = 1280 } = {}) {
+	hooks.auth.mockReturnValue({ isAuthenticated: signedIn, isLoading: false });
+	await page.viewport(width, 800);
+	return render(
+		<QueryClientProvider client={new QueryClient()}>
+			<ExercisesPage />
+		</QueryClientProvider>,
+	);
+}
+
+function lastFilters() {
+	return hooks.exercises.mock.lastCall?.[0];
+}
+
+describe("Exercises browser", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: false });
-		mockUseGyms.mockReturnValue({ data: [] });
-		mockUseGym.mockReturnValue({ data: undefined });
-		mockUseUserProfile.mockReturnValue({ data: undefined });
-		mockUseCategories.mockReturnValue({
-			data: [{ id: "category-1", name: "Back" }],
-		});
-		mockUseEquipment.mockReturnValue({
-			data: [{ id: "equipment-1", name: "Barbell" }],
-		});
-		mockUseMuscleGroups.mockReturnValue({
-			data: [{ id: "muscle-1", name: "Lats" }],
-		});
-		mockUseInView.mockReturnValue({ ref: vi.fn(), inView: false });
-		mockUseExercises.mockReturnValue({
-			data: { pages: [] },
-			isLoading: false,
-			fetchNextPage: mockFetchNextPage,
-			hasNextPage: false,
-			isFetchingNextPage: false,
-		});
-	});
-
-	it("shows a loading skeleton while exercises are pending", async () => {
-		mockUseExercises.mockReturnValue({
+		catalog = [bench, press];
+		hooks.exercises.mockImplementation(() => listResult(catalog));
+		hooks.exercise.mockImplementation((id: string | undefined) => ({
+			data: catalog.find((item) => item.id === id),
+		}));
+		hooks.history.mockReturnValue({
 			data: undefined,
-			isLoading: true,
-			fetchNextPage: mockFetchNextPage,
-			hasNextPage: false,
-			isFetchingNextPage: false,
-		});
-
-		const screen = await render(<ExercisesPage />);
-
-		await vi.waitFor(() => {
-			expect(screen.container.querySelector(".animate-pulse")).not.toBeNull();
-		});
-	});
-
-	it("renders the empty library state when no exercises exist", async () => {
-		const screen = await render(<ExercisesPage />);
-
-		await expect
-			.element(screen.getByText("No exercises available"))
-			.toBeInTheDocument();
-		await expect
-			.element(
-				screen.getByText(
-					"Exercise library is empty. Contact your administrator to seed the exercise database.",
-				),
-			)
-			.toBeInTheDocument();
-	});
-
-	it("renders exercises and fetches the next page when the sentinel is visible", async () => {
-		mockUseExercises.mockReturnValue({
-			data: {
-				pages: [
-					{
-						page: [
-							{ id: "exercise-1", name: "Barbell Row" },
-							{ id: "exercise-2", name: "Bench Press" },
-						],
-					},
-				],
-			},
 			isLoading: false,
-			fetchNextPage: mockFetchNextPage,
-			hasNextPage: true,
-			isFetchingNextPage: false,
+			isError: false,
 		});
-		mockUseInView.mockReturnValue({ ref: vi.fn(), inView: true });
-
-		const screen = await render(<ExercisesPage />);
-
-		await expect
-			.element(screen.getByText("2 exercises total"))
-			.toBeInTheDocument();
-		await expect.element(screen.getByText("Barbell Row")).toBeInTheDocument();
-		await expect.element(screen.getByText("Bench Press")).toBeInTheDocument();
-
-		await vi.waitFor(() => {
-			expect(mockFetchNextPage).toHaveBeenCalledTimes(1);
-		});
+		hooks.gyms.mockReturnValue({ data: [] });
+		hooks.gym.mockReturnValue({ data: undefined });
+		hooks.profile.mockReturnValue({ data: undefined });
+		hooks.inView.mockReturnValue({ ref: vi.fn(), inView: false });
 	});
 
-	it("shows search results empty state when the search input has no matches", async () => {
-		const screen = await render(<ExercisesPage />);
-
-		await screen.getByLabelText("Search exercises").fill("missing");
-
-		await vi.waitFor(() => {
-			expect(mockUseExercises).toHaveBeenLastCalledWith(
-				expect.objectContaining({ search: "missing" }),
-			);
+	it("lists compact labeled rows with their muscle, equipment, level and Custom badge", async () => {
+		await renderPage();
+		const results = page.getByRole("list", { name: "Exercises" });
+		const benchRow = results.getByRole("listitem").filter({
+			hasText: "Barbell Bench Press",
 		});
 		await expect
-			.element(screen.getByText("No exercises found"))
-			.toBeInTheDocument();
+			.element(benchRow.getByText("Chest · Barbell · Intermediate"))
+			.toBeVisible();
+		const pressRow = results.getByRole("listitem").filter({
+			hasText: "Landmine Press",
+		});
 		await expect
-			.element(screen.getByText('No exercises match "missing"'))
-			.toBeInTheDocument();
-		expect(mockFetchNextPage).not.toHaveBeenCalled();
+			.element(pressRow.getByText("Chest · Bodyweight · Beginner"))
+			.toBeVisible();
+		await expect.element(pressRow.getByText("Custom")).toBeVisible();
+		await expect.element(benchRow.getByText("Custom")).not.toBeInTheDocument();
 	});
 
-	it("combines search with filters and supports infinite scroll while searching", async () => {
-		mockUseExercises.mockReturnValue({
-			data: {
-				pages: [
-					{
-						page: [{ id: "exercise-1", name: "Barbell Press" }],
-					},
-				],
-			},
-			isLoading: false,
-			fetchNextPage: mockFetchNextPage,
-			hasNextPage: true,
-			isFetchingNextPage: false,
+	it("opens Overview from the row and returns focus to it on Close", async () => {
+		await renderPage();
+		const open = page.getByRole("button", {
+			name: "Barbell Bench Press",
+			exact: true,
 		});
-		mockUseInView.mockReturnValue({ ref: vi.fn(), inView: true });
+		await userEvent.click(open);
+		const dialog = page.getByRole("dialog", { name: "Barbell Bench Press" });
+		await expect.element(dialog).toBeVisible();
+		await expect
+			.element(dialog.getByRole("tab", { name: "Overview" }))
+			.toHaveAttribute("aria-selected", "true");
+		await userEvent.click(
+			dialog.getByRole("button", { name: "Close", exact: true }),
+		);
+		await expect.element(dialog).not.toBeInTheDocument();
+		await expect.element(open).toHaveFocus();
+	});
 
-		const screen = await render(<ExercisesPage />);
+	it("gives signed-in users a separate History action that opens History directly", async () => {
+		await renderPage();
+		const history = page.getByRole("button", {
+			name: "History for Barbell Bench Press",
+		});
+		await userEvent.click(history);
+		const dialog = page.getByRole("dialog", { name: "Barbell Bench Press" });
+		await expect
+			.element(dialog.getByRole("tab", { name: "History" }))
+			.toHaveAttribute("aria-selected", "true");
+		expect(hooks.history).toHaveBeenLastCalledWith("bench", {
+			enabled: true,
+		});
+		await userEvent.keyboard("{Escape}");
+		await expect.element(dialog).not.toBeInTheDocument();
+		await expect.element(history).toHaveFocus();
+	});
 
-		await screen.getByLabelText("Search exercises").fill("press");
-		await userEvent.click(screen.getByRole("button", { name: "Barbell" }));
-		await userEvent.click(screen.getByRole("button", { name: "Beginner" }));
-		await userEvent.click(screen.getByRole("button", { name: "Back" }));
-		await userEvent.click(screen.getByRole("button", { name: "Lats" }));
+	it("keeps the filters in a labeled rail on desktop and preserves search while removing them", async () => {
+		await renderPage();
+		await expect
+			.element(page.getByRole("button", { name: "Filters" }))
+			.not.toBeInTheDocument();
+		const rail = page.getByRole("complementary", { name: "Filters" });
+		const search = page.getByRole("searchbox", { name: "Search exercises" });
+		await search.fill("press");
 
+		await userEvent.click(rail.getByRole("combobox", { name: "Equipment" }));
+		await userEvent.click(page.getByRole("option", { name: "Barbell" }));
+		await userEvent.click(rail.getByRole("combobox", { name: "Level" }));
+		await userEvent.click(page.getByRole("option", { name: "Beginner" }));
 		await vi.waitFor(() => {
-			expect(mockUseExercises).toHaveBeenLastCalledWith({
+			expect(lastFilters()).toEqual({
 				search: "press",
-				equipmentId: "equipment-1",
+				equipmentId: "barbell",
 				equipmentIds: undefined,
 				level: "beginner",
-				categoryId: "category-1",
-				primaryMuscleId: "muscle-1",
+				categoryId: undefined,
+				primaryMuscleId: undefined,
 			});
 		});
 
-		await expect
-			.element(screen.getByText("1 exercise found"))
-			.toBeInTheDocument();
-		await expect.element(screen.getByText("Barbell Press")).toBeInTheDocument();
-		await vi.waitFor(() => {
-			expect(mockFetchNextPage).toHaveBeenCalled();
-		});
-	});
-
-	it("applies filters and clears them from the empty state", async () => {
-		mockUseExercises.mockReturnValue({
-			data: { pages: [] },
-			isLoading: false,
-			fetchNextPage: mockFetchNextPage,
-			hasNextPage: false,
-			isFetchingNextPage: false,
-		});
-
-		const screen = await render(<ExercisesPage />);
-
-		await userEvent.click(screen.getByRole("button", { name: "Beginner" }));
-
-		await vi.waitFor(() => {
-			expect(mockUseExercises).toHaveBeenLastCalledWith(
-				expect.objectContaining({ level: "beginner" }),
-			);
-		});
-
-		await expect
-			.element(screen.getByRole("button", { name: "Clear filters" }).nth(0))
-			.toBeInTheDocument();
-
+		const applied = page.getByRole("group", { name: "Applied filters" });
 		await userEvent.click(
-			screen.getByRole("button", { name: "Clear filters" }).nth(0),
+			applied.getByRole("button", { name: "Remove Equipment filter: Barbell" }),
 		);
-
-		await vi.waitFor(() => {
-			expect(mockUseExercises).toHaveBeenLastCalledWith(
-				expect.objectContaining({
-					equipmentId: undefined,
-					equipmentIds: undefined,
-					level: undefined,
-					categoryId: undefined,
-					primaryMuscleId: undefined,
-				}),
-			);
+		await expect
+			.element(
+				applied.getByRole("button", { name: "Remove Level filter: Beginner" }),
+			)
+			.toHaveFocus();
+		await userEvent.click(
+			applied.getByRole("button", { name: "Clear all filters" }),
+		);
+		await expect.element(applied).not.toBeInTheDocument();
+		await expect.element(search).toHaveValue("press");
+		await expect.element(search).toHaveFocus();
+		expect(lastFilters()).toMatchObject({
+			search: "press",
+			equipmentId: undefined,
+			level: undefined,
 		});
 	});
 
-	it("hides the gym filter when unauthenticated or when the user has no gyms", async () => {
-		const screen = await render(<ExercisesPage />);
-
-		expect(mockUseGyms).toHaveBeenCalledWith({ enabled: false });
-		expect(mockUseUserProfile).toHaveBeenCalledWith({ enabled: false });
-		expect(mockUseGym).toHaveBeenCalledWith(undefined);
-		await expect.element(screen.getByText("Gym")).not.toBeInTheDocument();
+	it("uses a counted Filters sheet on phones with Clear all and Apply filters", async () => {
+		await renderPage({ width: 390 });
 		await expect
-			.element(screen.getByRole("button", { name: "All Equipment" }))
+			.element(page.getByRole("complementary", { name: "Filters" }))
 			.not.toBeInTheDocument();
+		const search = page.getByRole("searchbox", { name: "Search exercises" });
+		await search.fill("bench");
+		const trigger = page.getByRole("button", { name: "Filters" });
+		await userEvent.click(trigger);
+
+		let sheet = page.getByRole("dialog", { name: "Filters" });
+		await userEvent.click(sheet.getByRole("combobox", { name: "Muscle" }));
+		await userEvent.click(page.getByRole("option", { name: "Chest" }));
+		await userEvent.click(sheet.getByRole("combobox", { name: "Category" }));
+		await userEvent.click(page.getByRole("option", { name: "Strength" }));
+		// The draft only applies on Apply filters.
+		expect(lastFilters()).toMatchObject({ primaryMuscleId: undefined });
+		await userEvent.click(sheet.getByRole("button", { name: "Apply filters" }));
+		await expect.element(sheet).not.toBeInTheDocument();
+		const counted = page.getByRole("button", { name: "Filters, 2 applied" });
+		await expect.element(counted).toHaveFocus();
+		await expect.element(counted).toHaveTextContent("Filters2");
+		expect(lastFilters()).toMatchObject({
+			search: "bench",
+			primaryMuscleId: "chest",
+			categoryId: "strength",
+		});
+
+		await userEvent.click(counted);
+		sheet = page.getByRole("dialog", { name: "Filters" });
+		await expect
+			.element(sheet.getByRole("combobox", { name: "Muscle" }))
+			.toHaveTextContent("Chest");
+		await userEvent.click(sheet.getByRole("button", { name: "Clear all" }));
+		await expect
+			.element(sheet.getByRole("combobox", { name: "Muscle" }))
+			.toHaveTextContent("All muscles");
+		await userEvent.click(sheet.getByRole("button", { name: "Apply filters" }));
+		await expect
+			.element(page.getByRole("button", { name: "Filters", exact: true }))
+			.toHaveFocus();
+		await expect.element(search).toHaveValue("bench");
+		expect(lastFilters()).toMatchObject({
+			search: "bench",
+			primaryMuscleId: undefined,
+			categoryId: undefined,
+		});
 	});
 
-	it("renders the My Gym filter for authenticated users with gyms and forwards equipmentIds", async () => {
-		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
-		mockUseGyms.mockReturnValue({
+	it("discards a filter draft when the sheet closes without applying", async () => {
+		await renderPage({ width: 390 });
+		await userEvent.click(page.getByRole("button", { name: "Filters" }));
+		const sheet = page.getByRole("dialog", { name: "Filters" });
+		await userEvent.click(sheet.getByRole("combobox", { name: "Level" }));
+		await userEvent.click(page.getByRole("option", { name: "Expert" }));
+		await userEvent.click(
+			sheet.getByRole("button", { name: "Close", exact: true }),
+		);
+		await expect
+			.element(page.getByRole("button", { name: "Filters", exact: true }))
+			.toHaveFocus();
+		expect(lastFilters()).toMatchObject({ level: undefined });
+	});
+
+	it("keeps loading, empty-library and no-match states distinct", async () => {
+		hooks.exercises.mockReturnValue({
+			...listResult([]),
+			data: undefined,
+			isLoading: true,
+		});
+		const screen = await renderPage();
+		await expect
+			.element(page.getByRole("status", { name: "Loading exercises" }))
+			.toBeVisible();
+
+		hooks.exercises.mockReturnValue(listResult([]));
+		screen.rerender(
+			<QueryClientProvider client={new QueryClient()}>
+				<ExercisesPage />
+			</QueryClientProvider>,
+		);
+		await expect
+			.element(page.getByRole("heading", { name: "No exercises available" }))
+			.toBeVisible();
+
+		const search = page.getByRole("searchbox", { name: "Search exercises" });
+		await search.fill("zzz");
+		await expect
+			.element(page.getByRole("heading", { name: "No matching exercises" }))
+			.toBeVisible();
+		await expect
+			.element(page.getByText("No exercises match “zzz”."))
+			.toBeVisible();
+		await userEvent.click(
+			page
+				.getByRole("complementary", { name: "Filters" })
+				.getByRole("combobox", { name: "Equipment" }),
+		);
+		await userEvent.click(page.getByRole("option", { name: "Dumbbell" }));
+		await expect
+			.element(page.getByText("No exercises match “zzz” with these filters."))
+			.toBeVisible();
+		await userEvent.click(
+			page.getByRole("button", { name: "Clear filters", exact: true }),
+		);
+		await expect.element(search).toHaveValue("zzz");
+		await expect.element(search).toHaveFocus();
+		await userEvent.click(
+			page.getByRole("button", { name: "Clear search", exact: true }).last(),
+		);
+		await expect.element(search).toHaveValue("");
+		await expect
+			.element(page.getByRole("heading", { name: "No exercises available" }))
+			.toBeVisible();
+	});
+
+	it("labels loaded rows as shown rather than a catalog total and loads more on scroll", async () => {
+		hooks.exercises.mockReturnValue(
+			listResult(catalog, { hasNextPage: true, isFetchingNextPage: false }),
+		);
+		hooks.inView.mockReturnValue({ ref: vi.fn(), inView: true });
+		await renderPage();
+		await expect
+			.element(
+				page.getByRole("heading", {
+					name: "2 exercises shown, more load as you scroll",
+				}),
+			)
+			.toBeVisible();
+		await vi.waitFor(() => expect(hooks.fetchNextPage).toHaveBeenCalledOnce());
+	});
+
+	it("offers signed-in users their gyms, marking the default, and filters by its equipment", async () => {
+		hooks.gyms.mockReturnValue({
 			data: [
-				{ id: "gym-1", name: "Home Gym" },
-				{ id: "gym-2", name: "Commercial Gym" },
+				{ id: "home", name: "Home Gym" },
+				{ id: "club", name: "Club" },
 			],
 		});
-		mockUseUserProfile.mockReturnValue({
-			data: { id: "profile-1", defaultGymId: "gym-1" },
-		});
-		mockUseGym.mockImplementation((gymId: string | undefined) => {
-			if (gymId === "gym-1") {
-				return {
-					data: {
-						id: "gym-1",
-						name: "Home Gym",
-						equipmentIds: ["equipment-1", "equipment-2"],
-					},
-				};
-			}
-			if (gymId === "gym-2") {
-				return {
-					data: {
-						id: "gym-2",
-						name: "Commercial Gym",
-						equipmentIds: ["equipment-3"],
-					},
-				};
-			}
-			return { data: undefined };
-		});
-
-		const screen = await render(<ExercisesPage />);
-
-		expect(mockUseGyms).toHaveBeenCalledWith({ enabled: true });
-		expect(mockUseUserProfile).toHaveBeenCalledWith({ enabled: true });
-		await expect.element(screen.getByText("Gym")).toBeInTheDocument();
+		hooks.profile.mockReturnValue({ data: { defaultGymId: "home" } });
+		hooks.gym.mockImplementation((id: string | undefined) => ({
+			data: id === "club" ? { id, equipmentIds: ["dumbbell"] } : undefined,
+		}));
+		await renderPage();
+		const rail = page.getByRole("complementary", { name: "Filters" });
+		await userEvent.click(rail.getByRole("combobox", { name: "Gym" }));
 		await expect
-			.element(screen.getByRole("button", { name: "Home Gym (Default)" }))
-			.toBeInTheDocument();
+			.element(page.getByRole("option", { name: "Home Gym (Default)" }))
+			.toBeVisible();
+		await userEvent.click(page.getByRole("option", { name: "Club" }));
+		await vi.waitFor(() =>
+			expect(lastFilters()).toMatchObject({ equipmentIds: ["dumbbell"] }),
+		);
 		await expect
-			.element(screen.getByRole("button", { name: "Commercial Gym" }))
-			.toBeInTheDocument();
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Home Gym (Default)" }),
-		);
-
-		await vi.waitFor(() => {
-			expect(mockUseGym).toHaveBeenLastCalledWith("gym-1");
-			expect(mockUseExercises).toHaveBeenLastCalledWith(
-				expect.objectContaining({
-					equipmentIds: ["equipment-1", "equipment-2"],
-				}),
-			);
-		});
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "All Equipment" }),
-		);
-
-		await vi.waitFor(() => {
-			expect(mockUseGym).toHaveBeenLastCalledWith(undefined);
-			expect(mockUseExercises).toHaveBeenLastCalledWith(
-				expect.objectContaining({
-					equipmentIds: undefined,
-				}),
-			);
-		});
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Commercial Gym" }),
-		);
-		await vi.waitFor(() => {
-			expect(mockUseExercises).toHaveBeenLastCalledWith(
-				expect.objectContaining({
-					equipmentIds: ["equipment-3"],
-				}),
-			);
-		});
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Clear filters" }).nth(0),
-		);
-		await vi.waitFor(() => {
-			expect(mockUseExercises).toHaveBeenLastCalledWith(
-				expect.objectContaining({
-					equipmentIds: undefined,
-				}),
-			);
-		});
+			.element(page.getByRole("button", { name: "Remove Gym filter: Club" }))
+			.toBeVisible();
 	});
 
-	it("shows New Exercise button only when authenticated and opens CustomExerciseModal", async () => {
-		const guestScreen = await render(<ExercisesPage />);
-		await expect
-			.element(guestScreen.getByRole("button", { name: "New Exercise" }))
-			.not.toBeInTheDocument();
+	it("opens New exercise from the header and returns focus to it", async () => {
+		await renderPage();
+		const create = page.getByRole("button", { name: "New exercise" });
+		await userEvent.click(create);
+		const dialog = page.getByRole("dialog", { name: "New custom exercise" });
+		await expect.element(dialog).toBeVisible();
+		await userEvent.click(
+			dialog.getByRole("button", { name: "Cancel", exact: true }),
+		);
+		await expect.element(dialog).not.toBeInTheDocument();
+		await expect.element(create).toHaveFocus();
+	});
 
-		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
-		const authedScreen = await render(<ExercisesPage />);
+	it("moves focus to search after deleting a custom exercise", async () => {
+		hooks.deleteExercise.mockImplementation(async (id: string) => {
+			catalog = catalog.filter((item) => item.id !== id);
+			return { success: true };
+		});
+		await renderPage();
+		await page
+			.getByRole("searchbox", { name: "Search exercises" })
+			.fill("press");
 		await userEvent.click(
-			authedScreen.getByRole("button", { name: "New Exercise" }),
+			page.getByRole("button", { name: "Landmine Press", exact: true }),
 		);
-		await expect
-			.element(authedScreen.getByText("Custom exercise modal open"))
-			.toBeInTheDocument();
+		await userEvent.click(page.getByRole("button", { name: "Delete" }));
 		await userEvent.click(
-			authedScreen.getByRole("button", { name: "Close custom modal" }),
+			page
+				.getByRole("dialog", { name: "Delete Landmine Press?" })
+				.getByRole("button", { name: "Delete exercise" }),
 		);
+		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 		await expect
-			.element(authedScreen.getByText("Custom exercise modal open"))
+			.element(page.getByRole("searchbox", { name: "Search exercises" }))
+			.toHaveFocus();
+		await expect
+			.element(page.getByRole("searchbox", { name: "Search exercises" }))
+			.toHaveValue("press");
+	});
+
+	it("lets guests browse and read Overview without personal controls", async () => {
+		await renderPage({ signedIn: false });
+		await expect
+			.element(page.getByRole("button", { name: /^History for/ }).first())
+			.not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole("button", { name: "New exercise" }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole("combobox", { name: "Gym" }))
+			.not.toBeInTheDocument();
+		expect(hooks.gyms).toHaveBeenCalledWith({ enabled: false });
+
+		await userEvent.click(
+			page.getByRole("button", { name: "Barbell Bench Press", exact: true }),
+		);
+		const dialog = page.getByRole("dialog", { name: "Barbell Bench Press" });
+		await expect.element(dialog.getByText("Intermediate")).toBeVisible();
+		await expect
+			.element(dialog.getByRole("tab", { name: "History" }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(dialog.getByRole("button", { name: "Edit exercise" }))
 			.not.toBeInTheDocument();
 	});
 });
