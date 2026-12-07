@@ -4,6 +4,7 @@ import {
 	expect as e2eExpect,
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
+import { waitForAnimations } from "@/e2e/utils/wait.helper";
 import type {
 	RoutineDayDetailDto,
 	RoutineDayResult,
@@ -359,6 +360,10 @@ e2eTest.describe("Routine builder", () => {
 					await touch("touchMove", startY + ((endY - startY) * step) / 12);
 				}
 				await touch("touchEnd");
+				// dnd-kit swallows clicks for 50ms (longer on a busy main thread) after a drop.
+				// A lifter's next tap comes after the dragged copy settles, so wait for that
+				// rather than racing the window, as CI's quicker run did.
+				await waitForAnimations(builder);
 				e2eExpect((await reordered).ok()).toBe(true);
 				e2eExpect(
 					(await dayOrder(page, fixture.lower.id)).map((group) => group.name),
