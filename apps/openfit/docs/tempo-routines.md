@@ -17,7 +17,7 @@ New references, with no earlier Routines assertions to replace:
 - [390px phone](../e2e/visual/__screenshots__/chromium-phone-390/routines.spec.ts/) `routines-day-editor-light.png`: the Lower body day editor with All days, inline fields, weekday toggles and Add exercise above the first group.
 - [1280px desktop](../e2e/visual/__screenshots__/chromium-desktop-1280/routines.spec.ts/) `routines-split-workspace-dark.png`: day rail with the selected day, workspace scrolled to an expanded group with set grips, and a superset.
 
-The fixture registers its own user, stores the palette, fixes the clock at `2026-04-08T12:00:00Z` and removes the user and lookups afterward.
+The fixture registers its own user, stores the palette, fixes the clock at `2026-04-08T12:00:00Z` and removes the user and lookups afterward. The desktop capture waits for the group's opening animation before centering set 3. CI once failed it with 25% of pixels different: `scrollIntoViewIfNeeded` ran while the animation still clipped the sets, so the scroll offset depended on timing (0, 22 or 81px across runs). The reference was not changed.
 
 ```sh
 apps/openfit/scripts/visual-test.sh app --repeat 2 routines.spec.ts
@@ -56,6 +56,7 @@ Local results, after merging the integration branch with Signal, Login, Profile 
 
 ## Limits
 
+- After a drop, dnd-kit swallows clicks for 50ms, or longer on a busy main thread. The touch-drag test waits for the drop animation before tapping All days. In CI, the tap that followed the drop too quickly was lost.
 - The touch drag is dispatched through the Chromium DevTools protocol, so it doesn't run in mobile WebKit; WebKit covers the tap-and-picker path instead. On a physical phone, drag a group and a set, and check that the page doesn't scroll under the grip and that auto-scroll reaches the last group.
 - The references were generated in the pinned Linux/amd64 visual image under local ARM emulation and reviewed by eye. Compare them on native Linux/amd64 in CI.
 - The builder header (name, description, All days, Delete routine) takes about 260px on a 390×844 phone, so the day's first exercise group starts below the fold. It follows the approved always-visible fields.

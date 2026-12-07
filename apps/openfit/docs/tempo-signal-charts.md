@@ -59,3 +59,4 @@ No PR E2E spec asserts these charts, so no page objects or selectors changed.
 - The references were generated in the pinned Linux/amd64 visual image under local ARM emulation and reviewed by eye; compare them on native Linux/amd64 in CI.
 - Touch operation relies on native `<details>`/`<summary>` and is exercised by click in Chromium, not on a physical device. On an iPhone, open **Session estimates** in the exercise dialog and **Weekly values** on the dashboard and check that the tables scroll within their surfaces.
 - The history API returns the 20 most recent sessions, so an older Est. 1RM record is reported in text but never plotted.
+- The personal-best record carries no session id, so the PR is matched by its date and value. Two sessions with the same start time and the same Est. 1RM would both be marked; strict identity needs the API to return the record's session, which #85 does not change.
