@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { assert, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
 	getSession: vi.fn(),
@@ -71,9 +71,9 @@ describe("auth-middleware", () => {
 
 		const thrown = await requireAuth(
 			new Request("http://localhost/api/protected"),
-		).catch((error) => error as Response);
+		).catch((error: unknown) => error);
 
-		expect(thrown).toBeInstanceOf(Response);
+		assert(thrown instanceof Response, "expected a thrown Response");
 		expect(thrown.status).toBe(401);
 		await expect(thrown.json()).resolves.toEqual({ error: "Unauthorized" });
 	});
@@ -109,9 +109,9 @@ describe("auth-middleware", () => {
 
 		const thrown = await requireAdmin(
 			new Request("http://localhost/api/admin"),
-		).catch((error) => error as Response);
+		).catch((error: unknown) => error);
 
-		expect(thrown).toBeInstanceOf(Response);
+		assert(thrown instanceof Response, "expected a thrown Response");
 		expect(thrown.status).toBe(403);
 		await expect(thrown.json()).resolves.toEqual({ error: "Forbidden" });
 	});

@@ -2,9 +2,10 @@ import { act } from "react";
 import { describe, expect, it } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import type { ExerciseWithRelations } from "@/hooks";
+import { createAdminExercise } from "@/test/fixtures";
 import { useExerciseFormState } from "./use-exercise-form-state";
 
-const mockExercise = {
+const mockExercise = createAdminExercise({
 	id: "exercise-1",
 	name: "Bench Press",
 	equipmentId: "equipment-1",
@@ -15,22 +16,26 @@ const mockExercise = {
 	primaryMuscleIds: ["muscle-1"],
 	secondaryMuscleIds: ["muscle-2"],
 	instructions: [],
-} as ExerciseWithRelations;
+});
+
+type FormStateProps = {
+	open: boolean;
+	exercise: ExerciseWithRelations | undefined;
+};
+
+function renderFormState(initialProps: FormStateProps) {
+	return renderHook(
+		(props?: FormStateProps) => useExerciseFormState(props ?? initialProps),
+		{ initialProps },
+	);
+}
 
 describe("useExerciseFormState", () => {
 	it("resets the form when an exercise opens", async () => {
-		const { result, rerender } = await renderHook(
-			({
-				open,
-				exercise,
-			}: {
-				open: boolean;
-				exercise?: ExerciseWithRelations;
-			}) => useExerciseFormState({ open, exercise }),
-			{
-				initialProps: { open: false, exercise: undefined },
-			},
-		);
+		const { result, rerender } = await renderFormState({
+			open: false,
+			exercise: undefined,
+		});
 
 		expect(result.current.name).toBe("");
 		expect(result.current.instructions).toEqual([""]);
@@ -98,18 +103,10 @@ describe("useExerciseFormState", () => {
 	});
 
 	it("resets the form when a different exercise opens and removes secondary muscles", async () => {
-		const { result, rerender } = await renderHook(
-			({
-				open,
-				exercise,
-			}: {
-				open: boolean;
-				exercise?: ExerciseWithRelations;
-			}) => useExerciseFormState({ open, exercise }),
-			{
-				initialProps: { open: true, exercise: mockExercise },
-			},
-		);
+		const { result, rerender } = await renderFormState({
+			open: true,
+			exercise: mockExercise,
+		});
 
 		act(() => {
 			result.current.setName("Changed");

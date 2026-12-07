@@ -1,5 +1,5 @@
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { useCurrentSession } from "@/hooks/queries/use-sessions";
 import type {
@@ -20,7 +20,7 @@ import {
 function getRequest(fetchMock: { mock: { calls: Array<unknown[]> } }) {
 	const [input, init] = fetchMock.mock.calls[0] ?? [];
 
-	expect(typeof input).toBe("string");
+	assert(typeof input === "string", "fetch input should be a URL string");
 
 	return {
 		url: new URL(input, "http://localhost"),
@@ -46,7 +46,13 @@ const setResponse = {
 	exercise: {
 		id: "exercise-1",
 		name: "Bench Press",
+		equipmentId: null,
+		force: null,
+		level: "beginner",
+		mechanic: null,
+		categoryId: "category-1",
 		createdAt: "2026-02-01T10:00:00.000Z",
+		updatedAt: "2026-02-01T10:00:00.000Z",
 	},
 	repetitionUnit: {
 		id: "reps",

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
+import { createGym } from "@/test/fixtures";
 import { GymCard } from "./GymCard";
 
 vi.mock("./GymMenu", () => ({
@@ -15,11 +16,11 @@ describe("GymCard", () => {
 	it("shows the default badge and equipment count", async () => {
 		const screen = await render(
 			<GymCard
-				gym={{
+				gym={createGym({
 					id: "gym-1",
 					name: "Home Gym",
 					equipmentIds: ["equipment-1"],
-				}}
+				})}
 				isDefault
 			/>,
 		);
@@ -35,11 +36,11 @@ describe("GymCard", () => {
 	it("uses the plural equipment label for non-default gyms", async () => {
 		const screen = await render(
 			<GymCard
-				gym={{
+				gym={createGym({
 					id: "gym-2",
 					name: "Garage Gym",
 					equipmentIds: ["equipment-1", "equipment-2"],
-				}}
+				})}
 			/>,
 		);
 

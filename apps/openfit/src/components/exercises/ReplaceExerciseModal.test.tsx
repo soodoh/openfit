@@ -343,11 +343,9 @@ describe("ReplaceExerciseModal", () => {
 
 		resolveReplace?.();
 
-		await vi.waitFor(() => {
-			expect(
-				screen.getByRole("button", { name: "Replace" }).element().disabled,
-			).toBe(false);
-		});
+		await expect
+			.element(screen.getByRole("button", { name: "Replace" }))
+			.toBeEnabled();
 	});
 
 	it("switches gym filters and closes through the dialog control", async () => {

@@ -55,7 +55,7 @@ describe("DeleteDayModal", () => {
 	});
 
 	it("deletes the day, notifies callbacks, and shows the pending state", async () => {
-		let resolveDelete: () => void;
+		let resolveDelete: (() => void) | undefined;
 		mockDeleteRoutineDay.mockReturnValue(
 			new Promise<void>((resolve) => {
 				resolveDelete = resolve;

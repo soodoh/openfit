@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { createWorkoutSession } from "@/test/fixtures";
 import { SessionSummaryCard } from "./SessionSummaryCard";
 
 dayjs.extend(duration);
@@ -50,7 +51,7 @@ describe("SessionSummaryCard", () => {
 	it("links completed sessions to logs and shows the edit menu by default", async () => {
 		const screen = await render(
 			<SessionSummaryCard
-				session={{
+				session={createWorkoutSession({
 					id: "session-3",
 					name: "Pull Day",
 					startTime: new Date("2026-04-01T08:00:00.000Z"),
@@ -58,7 +59,7 @@ describe("SessionSummaryCard", () => {
 					impression: null,
 					notes: null,
 					setGroups: [],
-				}}
+				})}
 			/>,
 		);
 
@@ -76,14 +77,14 @@ describe("SessionSummaryCard", () => {
 
 		const screen = await render(
 			<SessionSummaryCard
-				session={{
+				session={createWorkoutSession({
 					id: "session-2",
 					name: "Push Day",
 					startTime: new Date("2026-04-01T08:00:00.000Z"),
 					endTime: null,
 					impression: null,
 					setGroups: [],
-				}}
+				})}
 				onClick={onClick}
 				showEditMenu
 			/>,
@@ -98,7 +99,7 @@ describe("SessionSummaryCard", () => {
 
 		const screen = await render(
 			<SessionSummaryCard
-				session={{
+				session={createWorkoutSession({
 					id: "session-4",
 					name: "Accessory Day",
 					startTime: new Date("2026-04-01T08:00:00.000Z"),
@@ -106,7 +107,7 @@ describe("SessionSummaryCard", () => {
 					impression: null,
 					notes: null,
 					setGroups: [],
-				}}
+				})}
 				onClick={onClick}
 				showEditMenu
 			/>,
@@ -132,6 +133,7 @@ describe("SessionSummaryCard", () => {
 					notes: null,
 					setGroups: [{ sets: [1] }],
 				}}
+				showEditMenu={false}
 			/>,
 		);
 
@@ -143,7 +145,7 @@ describe("SessionSummaryCard", () => {
 	it("renders both filled and unfilled stars for partial impressions", async () => {
 		const { container } = await render(
 			<SessionSummaryCard
-				session={{
+				session={createWorkoutSession({
 					id: "session-6",
 					name: "Mixed Rating Day",
 					startTime: new Date("2026-04-01T08:00:00.000Z"),
@@ -151,7 +153,7 @@ describe("SessionSummaryCard", () => {
 					impression: 3,
 					notes: null,
 					setGroups: [],
-				}}
+				})}
 			/>,
 		);
 
@@ -162,7 +164,7 @@ describe("SessionSummaryCard", () => {
 	it("renders singular and plural PR badges when prCount is positive and hides when zero", async () => {
 		const screen = await render(
 			<SessionSummaryCard
-				session={{
+				session={createWorkoutSession({
 					id: "session-pr-1",
 					name: "Upper Body",
 					startTime: new Date("2026-04-01T08:00:00.000Z"),
@@ -170,7 +172,7 @@ describe("SessionSummaryCard", () => {
 					impression: null,
 					notes: null,
 					setGroups: [],
-				}}
+				})}
 				showEditMenu={false}
 				prCount={1}
 			/>,
@@ -179,7 +181,7 @@ describe("SessionSummaryCard", () => {
 
 		await screen.rerender(
 			<SessionSummaryCard
-				session={{
+				session={createWorkoutSession({
 					id: "session-pr-2",
 					name: "Lower Body",
 					startTime: new Date("2026-04-01T08:00:00.000Z"),
@@ -187,7 +189,7 @@ describe("SessionSummaryCard", () => {
 					impression: null,
 					notes: null,
 					setGroups: [],
-				}}
+				})}
 				showEditMenu={false}
 				prCount={3}
 			/>,
@@ -196,7 +198,7 @@ describe("SessionSummaryCard", () => {
 
 		await screen.rerender(
 			<SessionSummaryCard
-				session={{
+				session={createWorkoutSession({
 					id: "session-pr-0",
 					name: "Recovery Session",
 					startTime: new Date("2026-04-01T08:00:00.000Z"),
@@ -204,7 +206,7 @@ describe("SessionSummaryCard", () => {
 					impression: null,
 					notes: null,
 					setGroups: [],
-				}}
+				})}
 				showEditMenu={false}
 				prCount={0}
 			/>,

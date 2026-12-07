@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
 import type { ExerciseWithImageUrl } from "@/lib/types";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
+import type { Jsonified } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import {
 	buildExerciseQueryString,
@@ -23,7 +24,7 @@ type FetchMock = {
 function getFetchRequest(fetchMock: FetchMock) {
 	const [input, init] = fetchMock.mock.calls[0] ?? [];
 
-	expect(typeof input).toBe("string");
+	assert(typeof input === "string", "fetch input should be a URL string");
 
 	return {
 		url: new URL(input, "http://localhost"),
@@ -55,7 +56,7 @@ const exercise = {
 	secondaryMuscleIds: ["muscle-2"],
 	instructions: ["Press"],
 	imageUrls: ["/bench.jpg"],
-} satisfies ExerciseWithImageUrl;
+} satisfies Jsonified<ExerciseWithImageUrl>;
 
 const originalFetch = globalThis.fetch;
 
@@ -320,7 +321,8 @@ describe("use-exercises queries", () => {
 		const { queryClient, wrapper } = createTestQueryWrapper();
 
 		const { result, rerender } = await renderHook(
-			({ term }) => useExerciseSearch(term, ["equipment-1"], 5),
+			(props?: { term: string }) =>
+				useExerciseSearch(props?.term ?? "bench", ["equipment-1"], 5),
 			{
 				initialProps: { term: "bench" },
 				wrapper,

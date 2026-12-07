@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
 import type { UserProfileWithDefaults } from "@/lib/types";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
+import type { Jsonified } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import useUserProfile, {
 	useUserProfile as useUserProfileNamed,
@@ -19,7 +20,7 @@ type FetchMock = {
 function getFetchRequest(fetchMock: FetchMock, callIndex = 0) {
 	const [input] = fetchMock.mock.calls[callIndex] ?? [];
 
-	expect(typeof input).toBe("string");
+	assert(typeof input === "string", "fetch input should be a URL string");
 
 	return new URL(input, "http://localhost");
 }
@@ -45,7 +46,7 @@ describe("use-user-profile query", () => {
 			defaultRepetitionUnit: { id: "reps", name: "Reps" },
 			defaultWeightUnit: { id: "lb", name: "lb" },
 			defaultGym: { id: "gym-1", name: "Home Gym" },
-		} as UserProfileWithDefaults;
+		} satisfies Jsonified<UserProfileWithDefaults>;
 		const fetchMock = mockJsonSuccess(profile);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();

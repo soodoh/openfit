@@ -3,6 +3,7 @@ import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const APP_ROOT = path.resolve(
@@ -103,7 +104,7 @@ async function waitForHealth(
 		} catch {
 			// Server still starting
 		}
-		await Bun.sleep(100);
+		await sleep(100);
 	}
 	throw new Error(
 		`Server did not become healthy within ${STARTUP_TIMEOUT_MS}ms`,
@@ -165,7 +166,7 @@ async function runShutdownCycle(dbPath: string, cycle: number): Promise<void> {
 
 		const result = await Promise.race([
 			exitPromise,
-			Bun.sleep(SHUTDOWN_TIMEOUT_MS).then(() => null),
+			sleep(SHUTDOWN_TIMEOUT_MS).then(() => null),
 		]);
 
 		if (!result) {

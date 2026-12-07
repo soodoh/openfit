@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { createExercise } from "@/test/fixtures";
 import { ExerciseCard } from "./ExerciseCard";
 
 const mockGetCategoryName = vi.fn();
@@ -57,7 +58,7 @@ describe("ExerciseCard", () => {
 	it("renders summary details and opens the detail modal when clicked", async () => {
 		const screen = await render(
 			<ExerciseCard
-				exercise={{
+				exercise={createExercise({
 					id: "exercise-1",
 					name: "Bench Press",
 					categoryId: "category-1",
@@ -65,7 +66,7 @@ describe("ExerciseCard", () => {
 					primaryMuscleIds: ["muscle-1"],
 					level: "intermediate",
 					imageUrl: "/bench.jpg",
-				}}
+				})}
 			/>,
 		);
 
@@ -90,12 +91,12 @@ describe("ExerciseCard", () => {
 
 		const screen = await render(
 			<ExerciseCard
-				exercise={{
+				exercise={createExercise({
 					id: "exercise-2",
 					name: "Push Up",
 					categoryId: "category-1",
 					primaryMuscleIds: [],
-				}}
+				})}
 			/>,
 		);
 
@@ -110,12 +111,12 @@ describe("ExerciseCard", () => {
 	it("closes the detail modal when the modal requests to close", async () => {
 		const screen = await render(
 			<ExerciseCard
-				exercise={{
+				exercise={createExercise({
 					id: "exercise-3",
 					name: "Incline Press",
 					categoryId: "category-1",
 					primaryMuscleIds: ["muscle-1"],
-				}}
+				})}
 			/>,
 		);
 
@@ -132,14 +133,14 @@ describe("ExerciseCard", () => {
 	it("renders a Custom badge only when createdByUserId is set", async () => {
 		const globalScreen = await render(
 			<ExerciseCard
-				exercise={{
+				exercise={createExercise({
 					id: "exercise-global",
 					name: "Barbell Row",
 					categoryId: "category-1",
 					primaryMuscleIds: ["muscle-1"],
 					createdByUserId: null,
 					imageUrl: null,
-				}}
+				})}
 			/>,
 		);
 		await expect
@@ -148,14 +149,14 @@ describe("ExerciseCard", () => {
 
 		const customScreen = await render(
 			<ExerciseCard
-				exercise={{
+				exercise={createExercise({
 					id: "exercise-custom",
 					name: "My Landmine Row",
 					categoryId: "category-1",
 					primaryMuscleIds: ["muscle-1"],
 					createdByUserId: "user-1",
 					imageUrl: null,
-				}}
+				})}
 			/>,
 		);
 		await expect.element(customScreen.getByText("Custom")).toBeInTheDocument();

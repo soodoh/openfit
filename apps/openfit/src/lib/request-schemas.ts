@@ -25,42 +25,39 @@ function normalizeParamString(value: unknown) {
 	return typeof value === "string" ? value.trim() : value;
 }
 
+function boundedInteger({ max, min = 0 }: { max?: number; min?: number }) {
+	const schema = number().int().min(min);
+	return max === undefined ? schema : schema.max(max);
+}
+
+/** Parses a query param string to an integer, substituting `missing` when absent or blank. */
+function parseIntegerParam(value: unknown, missing: number | undefined) {
+	const normalized = normalizeParamString(value);
+	if (normalized === undefined || normalized === "") {
+		return missing;
+	}
+	if (typeof normalized === "string" && /^-?\d+$/.test(normalized)) {
+		return Number.parseInt(normalized, 10);
+	}
+	return normalized;
+}
+
 function integerQueryParam(options: {
-	defaultValue?: number;
+	defaultValue: number;
 	max?: number;
 	min?: number;
-	optional?: boolean;
 }) {
-	const { defaultValue, max, min = 0, optional = false } = options;
-	let schema = number().int().min(min);
+	return preprocess(
+		(value) => parseIntegerParam(value, options.defaultValue),
+		boundedInteger(options),
+	);
+}
 
-	if (max !== undefined) {
-		schema = schema.max(max);
-	}
-
-	if (optional) {
-		return preprocess((value) => {
-			const normalized = normalizeParamString(value);
-			if (normalized === undefined || normalized === "") {
-				return undefined;
-			}
-			if (typeof normalized === "string" && /^-?\d+$/.test(normalized)) {
-				return Number.parseInt(normalized, 10);
-			}
-			return normalized;
-		}, schema.optional());
-	}
-
-	return preprocess((value) => {
-		const normalized = normalizeParamString(value);
-		if (normalized === undefined || normalized === "") {
-			return defaultValue;
-		}
-		if (typeof normalized === "string" && /^-?\d+$/.test(normalized)) {
-			return Number.parseInt(normalized, 10);
-		}
-		return normalized;
-	}, schema);
+function optionalIntegerQueryParam(options: { max?: number; min?: number }) {
+	return preprocess(
+		(value) => parseIntegerParam(value, undefined),
+		boundedInteger(options).optional(),
+	);
 }
 
 function requireAtLeastOneField<T extends Record<string, unknown>>(value: T) {
@@ -132,14 +129,17 @@ const optionalExerciseLevelQueryParam = preprocess((value) => {
 	const normalized = normalizeParamString(value);
 	return normalized === "" ? undefined : normalized;
 }, exerciseLevelSchema.optional());
-const optionalLookupTypeQueryParam = preprocess((value) => {
-	const normalized = normalizeParamString(value);
-	return normalized === "" ? undefined : normalized;
-}, lookupTypeSchema.optional());
-const timestampQueryParam = integerQueryParam({
-	min: 0,
-	optional: true,
-});
+const lookupTypeQueryParam = preprocess(
+	(value) => {
+		const normalized = normalizeParamString(value);
+		return normalized === "" ? undefined : normalized;
+	},
+	string({
+		error: (issue) =>
+			issue.input === undefined ? "Type is required" : undefined,
+	}).pipe(lookupTypeSchema),
+);
+const timestampQueryParam = optionalIntegerQueryParam({ min: 0 });
 const trimmedStringArraySchema = nonEmptyString.array();
 const sessionTimestampSchema = number().finite().or(nonEmptyString);
 const sessionImpressionSchema = number().int().min(1).max(5);
@@ -177,7 +177,7 @@ export const adminLookupMutationSchema = object({
 });
 
 export const adminLookupListQuerySchema = object({
-	type: optionalLookupTypeQueryParam,
+	type: lookupTypeQueryParam,
 	page: integerQueryParam({
 		defaultValue: 1,
 		min: 1,
@@ -188,16 +188,10 @@ export const adminLookupListQuerySchema = object({
 		max: 100,
 	}),
 	search: trimmedStringQueryParam,
-}).refine((value) => value.type !== undefined, {
-	message: "Type is required",
-	path: ["type"],
 });
 
 export const adminLookupDeleteQuerySchema = object({
-	type: optionalLookupTypeQueryParam,
-}).refine((value) => value.type !== undefined, {
-	message: "Type is required",
-	path: ["type"],
+	type: lookupTypeQueryParam,
 });
 
 export const adminUserListQuerySchema = object({
@@ -221,9 +215,8 @@ export const createGymSchema = object({
 });
 
 export const exercisesListQuerySchema = object({
-	cursor: integerQueryParam({
+	cursor: optionalIntegerQueryParam({
 		min: 0,
-		optional: true,
 	}),
 	limit: integerQueryParam({
 		defaultValue: 20,
@@ -275,9 +268,8 @@ export const routineDaysListQuerySchema = object({
 });
 
 export const routinesListQuerySchema = object({
-	cursor: integerQueryParam({
+	cursor: optionalIntegerQueryParam({
 		min: 0,
-		optional: true,
 	}),
 	limit: integerQueryParam({
 		defaultValue: 20,
@@ -410,10 +402,9 @@ export const sessionListQuerySchema = object({
 );
 
 export const todayWorkoutsQuerySchema = object({
-	weekday: integerQueryParam({
+	weekday: optionalIntegerQueryParam({
 		min: 0,
 		max: 6,
-		optional: true,
 	}),
 });
 

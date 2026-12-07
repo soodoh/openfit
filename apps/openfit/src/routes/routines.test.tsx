@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
+import { getRouteComponent } from "@/test/route";
 import RoutinesRoute from "./routines";
+
+const RoutinesPage = getRouteComponent(RoutinesRoute);
 
 const mockFetchNextPage = vi.fn();
 const mockUseCurrentSession = vi.fn();
@@ -71,13 +74,13 @@ describe("routines route", () => {
 			isFetchingNextPage: false,
 		});
 
-		await render(<RoutinesRoute.options.component />);
+		await render(<RoutinesPage />);
 
 		expect(document.querySelector(".animate-pulse")).toBeInTheDocument();
 	});
 
 	it("renders the empty state when there are no routines", async () => {
-		const screen = await render(<RoutinesRoute.options.component />);
+		const screen = await render(<RoutinesPage />);
 
 		await expect
 			.element(screen.getByText("No routines yet"))
@@ -109,7 +112,7 @@ describe("routines route", () => {
 			isFetchingNextPage: false,
 		});
 
-		const screen = await render(<RoutinesRoute.options.component />);
+		const screen = await render(<RoutinesPage />);
 
 		await expect
 			.element(screen.getByText("Create routine"))
@@ -152,7 +155,7 @@ describe("routines route", () => {
 			};
 		});
 
-		const screen = await render(<RoutinesRoute.options.component />);
+		const screen = await render(<RoutinesPage />);
 
 		await screen.getByLabelText("Search routines").fill("missing");
 

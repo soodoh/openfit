@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { createGym } from "@/test/fixtures";
 import { GymMenu } from "./GymMenu";
 
 const mockSetDefaultGym = vi.fn();
@@ -92,11 +93,11 @@ describe("GymMenu", () => {
 	it("shows actions, opens the internal modals, and sets the default gym", async () => {
 		const screen = await render(
 			<GymMenu
-				gym={{
+				gym={createGym({
 					id: "gym-1",
 					name: "Home Gym",
 					equipmentIds: [],
-				}}
+				})}
 			/>,
 		);
 
@@ -119,11 +120,11 @@ describe("GymMenu", () => {
 	it("hides the default action when the gym is already default", async () => {
 		const screen = await render(
 			<GymMenu
-				gym={{
+				gym={createGym({
 					id: "gym-1",
 					name: "Home Gym",
 					equipmentIds: [],
-				}}
+				})}
 				isDefault
 			/>,
 		);
@@ -139,11 +140,11 @@ describe("GymMenu", () => {
 
 		const screen = await render(
 			<GymMenu
-				gym={{
+				gym={createGym({
 					id: "gym-1",
 					name: "Home Gym",
 					equipmentIds: [],
-				}}
+				})}
 				onEdit={onEdit}
 				onDelete={onDelete}
 			/>,
@@ -165,11 +166,11 @@ describe("GymMenu", () => {
 	it("closes the internal modals when they request to close", async () => {
 		const screen = await render(
 			<GymMenu
-				gym={{
+				gym={createGym({
 					id: "gym-1",
 					name: "Home Gym",
 					equipmentIds: [],
-				}}
+				})}
 			/>,
 		);
 

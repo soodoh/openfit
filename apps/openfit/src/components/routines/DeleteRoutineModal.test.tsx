@@ -55,7 +55,7 @@ describe("DeleteRoutineModal", () => {
 	});
 
 	it("deletes the routine and closes once the mutation resolves", async () => {
-		let resolveDelete: () => void;
+		let resolveDelete: (() => void) | undefined;
 		mockDeleteRoutine.mockReturnValue(
 			new Promise<void>((resolve) => {
 				resolveDelete = resolve;

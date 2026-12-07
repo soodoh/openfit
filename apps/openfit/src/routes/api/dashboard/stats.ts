@@ -84,7 +84,7 @@ export const Route = createFileRoute("/api/dashboard/stats")({
 					const sessionDate = parseLocalDate(sessionDates[i].date);
 					sessionDate.setHours(0, 0, 0, 0);
 					if (lastMatchedDate) {
-						const expectedDate = new Date(lastMatchedDate);
+						const expectedDate: Date = new Date(lastMatchedDate);
 						expectedDate.setDate(lastMatchedDate.getDate() - 1);
 						expectedDate.setHours(0, 0, 0, 0);
 						if (sessionDate.getTime() !== expectedDate.getTime()) {

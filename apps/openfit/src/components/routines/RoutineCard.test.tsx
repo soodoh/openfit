@@ -29,7 +29,7 @@ const routine = {
 	id: "routine-1",
 	userId: "user-1",
 	name: "Strength Plan",
-	description: undefined,
+	description: null,
 	createdAt: new Date("2026-03-01T00:00:00.000Z"),
 	updatedAt: new Date("2026-03-02T00:00:00.000Z"),
 	routineDays: [

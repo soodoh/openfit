@@ -42,7 +42,7 @@ vi.mock("@/components/ui/Popover", () => ({
 	),
 	PopoverTrigger: ({ children }: { children: ReactNode }) => {
 		const context = useContext(PopoverContext);
-		if (!context || !isValidElement(children)) {
+		if (!context || !isValidElement<{ onClick?: () => void }>(children)) {
 			return <>{children}</>;
 		}
 

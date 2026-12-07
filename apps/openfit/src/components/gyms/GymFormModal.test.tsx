@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { createGym } from "@/test/fixtures";
 import { GymFormModal } from "./GymFormModal";
 
 const mockCreateGym = vi.fn();
@@ -159,11 +160,11 @@ describe("GymFormModal", () => {
 			<GymFormModal
 				open
 				onClose={onClose}
-				gym={{
+				gym={createGym({
 					id: "gym-1",
 					name: "Garage Gym",
 					equipmentIds: ["equipment-2"],
-				}}
+				})}
 			/>,
 		);
 
@@ -224,11 +225,11 @@ describe("GymFormModal", () => {
 			<GymFormModal
 				open
 				onClose={vi.fn()}
-				gym={{
+				gym={createGym({
 					id: "gym-1",
 					name: "Garage Gym",
 					equipmentIds: ["equipment-2"],
-				}}
+				})}
 			/>,
 		);
 
@@ -249,11 +250,11 @@ describe("GymFormModal", () => {
 			<GymFormModal
 				open
 				onClose={onClose}
-				gym={{
+				gym={createGym({
 					id: "gym-1",
 					name: "Garage Gym",
 					equipmentIds: ["equipment-2"],
-				}}
+				})}
 			/>,
 		);
 

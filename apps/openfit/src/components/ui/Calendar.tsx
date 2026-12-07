@@ -159,7 +159,6 @@ function Calendar({
 						? "text-sm"
 						: "[&>svg]:text-muted-foreground flex h-8 items-center gap-1 rounded-md pl-2 pr-1 text-sm [&>svg]:size-3.5",
 				),
-				table: "w-full border-collapse",
 				weekdays: "flex",
 				weekday:
 					"text-muted-foreground flex-1 select-none rounded-md text-[0.8rem] font-normal",
