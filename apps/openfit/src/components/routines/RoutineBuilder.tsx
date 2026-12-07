@@ -104,6 +104,15 @@ export function RoutineBuilder({
 			<DialogContent
 				mobile="tall"
 				className="flex max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:h-[min(56rem,calc(100dvh-2rem))]"
+				onOpenAutoFocus={(event) => {
+					// Start on Close rather than editing the routine name.
+					const close = (
+						event.target as HTMLElement
+					).querySelector<HTMLElement>("[data-dialog-close]");
+					if (!close) return;
+					event.preventDefault();
+					close.focus({ preventScroll: true });
+				}}
 				onEscapeKeyDown={(event) => {
 					if (hasUncommittedFocus()) event.preventDefault();
 				}}

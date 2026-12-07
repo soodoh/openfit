@@ -1,11 +1,8 @@
 import "@/styles/globals.css";
-import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { WorkoutList } from "@/components/workoutSet/WorkoutList";
-import type { SetGroupWithRelations, Units } from "@/lib/types";
-import { ListView, SetType } from "@/lib/types";
+import { RoutineDayHarness } from "@/test/routine-day";
 
 const hooks = vi.hoisted(() => ({
 	reorderGroups: vi.fn(),
@@ -46,93 +43,6 @@ vi.mock("@/components/workoutSet/EditSetCommentModal", () => ({
 	EditSetCommentModal: () => null,
 }));
 
-const units: Units = {
-	repetitionUnits: [{ id: "reps", name: "Reps" }],
-	weightUnits: [{ id: "lb", name: "lb" }],
-};
-
-const group = (
-	id: string,
-	name: string,
-	weights: number[],
-): SetGroupWithRelations =>
-	({
-		id,
-		userId: "user",
-		routineDayId: "lower",
-		sessionId: null,
-		type: "NORMAL",
-		order: 0,
-		comment: null,
-		sets: weights.map((weight, order) => ({
-			id: `${id}-${order + 1}`,
-			userId: "user",
-			setGroupId: id,
-			exerciseId: `${id}-exercise`,
-			type: SetType.NORMAL,
-			order,
-			reps: 5,
-			repetitionUnitId: "reps",
-			weight,
-			weightUnitId: "lb",
-			restTime: 0,
-			rpe: null,
-			completed: false,
-			exercise: { id: `${id}-exercise`, name, imageUrl: null },
-			repetitionUnit: units.repetitionUnits[0],
-			weightUnit: units.weightUnits[0],
-		})),
-	}) as SetGroupWithRelations;
-
-/** Applies each reorder or deletion the way a refreshed routine day would. */
-function Day() {
-	const [groups, setGroups] = useState([
-		group("squat", "Barbell back squat", [185, 205, 225]),
-		group("rdl", "Romanian deadlift", [135, 155]),
-		group("lunge", "Walking lunge", [40]),
-	]);
-	hooks.reorderGroups.mockImplementation(
-		async ({ setGroupIds }: { setGroupIds: string[] }) => {
-			setGroups((current) =>
-				setGroupIds.flatMap((id) => current.filter((item) => item.id === id)),
-			);
-		},
-	);
-	hooks.reorderSets.mockImplementation(
-		async ({
-			setGroupId,
-			setIds,
-		}: {
-			setGroupId: string;
-			setIds: string[];
-		}) => {
-			setGroups((current) =>
-				current.map((item) =>
-					item.id === setGroupId
-						? {
-								...item,
-								sets: setIds.flatMap((id) =>
-									item.sets.filter((set) => set.id === id),
-								),
-							}
-						: item,
-				),
-			);
-		},
-	);
-	hooks.deleteGroup.mockImplementation(async (id: string) => {
-		setGroups((current) => current.filter((item) => item.id !== id));
-	});
-	return (
-		<WorkoutList
-			view={ListView.EditTemplate}
-			sessionOrDayId="lower"
-			setGroups={groups}
-			units={units}
-		/>
-	);
-}
-
 const groupTitles = () =>
 	Array.from(
 		document.querySelectorAll("[data-group-title]"),
@@ -146,7 +56,7 @@ describe("Routine day ordering", () => {
 	});
 
 	it("moves a group to a chosen position from its grip and keeps focus on that grip", async () => {
-		const screen = await render(<Day />);
+		const screen = await render(<RoutineDayHarness hooks={hooks} />);
 		await expect
 			.element(screen.getByRole("switch", { name: "Reorder exercises" }))
 			.not.toBeInTheDocument();
@@ -177,7 +87,7 @@ describe("Routine day ordering", () => {
 	});
 
 	it("opens the position picker from the keyboard and returns to the grip on Cancel", async () => {
-		const screen = await render(<Day />);
+		const screen = await render(<RoutineDayHarness hooks={hooks} />);
 		const grip = screen.getByRole("button", { name: "Move Romanian deadlift" });
 		grip.element().focus();
 
@@ -192,7 +102,7 @@ describe("Routine day ordering", () => {
 	});
 
 	it("scopes a set's positions to its own group", async () => {
-		const screen = await render(<Day />);
+		const screen = await render(<RoutineDayHarness hooks={hooks} />);
 		await userEvent.click(
 			screen.getByRole("button", { name: /^Barbell back squat/ }),
 		);
@@ -225,7 +135,7 @@ describe("Routine day ordering", () => {
 	});
 
 	it("confirms a named group deletion, then focuses a nearby group or Add exercise", async () => {
-		const screen = await render(<Day />);
+		const screen = await render(<RoutineDayHarness hooks={hooks} />);
 		const remove = screen.getByRole("button", {
 			name: "Delete Romanian deadlift",
 		});

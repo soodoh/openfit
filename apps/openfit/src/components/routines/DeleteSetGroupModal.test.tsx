@@ -89,4 +89,23 @@ describe("DeleteSetGroupModal", () => {
 		expect(onClose).not.toHaveBeenCalled();
 		expect(onDeleted).not.toHaveBeenCalled();
 	});
+
+	it("offers a retry message for an unexplained failure and dismisses on Escape", async () => {
+		mockDeleteSetGroup.mockRejectedValue("offline");
+		const { onClose, rendered } = renderModal();
+		await rendered;
+		const confirm = page.getByRole("alertdialog", {
+			name: "Delete Barbell Row?",
+		});
+
+		await userEvent.click(
+			confirm.getByRole("button", { name: "Delete exercise" }),
+		);
+		await expect
+			.element(confirm.getByRole("status"))
+			.toHaveTextContent("Couldn't delete. Try again.");
+		await userEvent.keyboard("{Escape}");
+
+		expect(onClose).toHaveBeenCalledTimes(1);
+	});
 });

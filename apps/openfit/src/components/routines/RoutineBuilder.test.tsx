@@ -3,6 +3,7 @@ import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { RoutineWithDays } from "@/lib/types";
 import { RoutineBuilder } from "./RoutineBuilder";
 
@@ -72,6 +73,7 @@ async function openBuilder(onClose = vi.fn()) {
 describe("RoutineBuilder", () => {
 	beforeEach(async () => {
 		vi.clearAllMocks();
+		toast.clear();
 		hooks.updateRoutine.mockResolvedValue({});
 		hooks.updateDay.mockResolvedValue({});
 		hooks.deleteDay.mockResolvedValue({ success: true });
@@ -279,5 +281,116 @@ describe("RoutineBuilder", () => {
 
 		expect(hooks.deleteRoutine).toHaveBeenCalledWith("strength");
 		await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+	});
+
+	it("adds a day from the day list and opens it once the routine lists it", async () => {
+		hooks.createDay.mockResolvedValue({ id: "conditioning" });
+		const { screen, builder } = await openBuilder();
+
+		await userEvent.click(builder.getByRole("button", { name: "Add day" }));
+		const form = page.getByRole("dialog", { name: "Add Workout Day" });
+		await form.getByRole("textbox", { name: "Day Name" }).fill("Conditioning");
+		await userEvent.click(form.getByRole("button", { name: "Add Day" }));
+		expect(hooks.createDay).toHaveBeenCalledWith({
+			routineId: "strength",
+			description: "Conditioning",
+			weekdays: [],
+		});
+		await expect.element(form).not.toBeInTheDocument();
+
+		await screen.rerender(
+			<RoutineBuilder
+				open
+				onClose={vi.fn()}
+				routine={{
+					...strength,
+					routineDays: [
+						...strength.routineDays,
+						day("conditioning", "Conditioning", []),
+					],
+				}}
+			/>,
+		);
+
+		const added = builder
+			.getByRole("navigation", { name: "Workout days" })
+			.getByRole("button", { name: /Conditioning/ });
+		await expect.element(added).toHaveAttribute("aria-current", "true");
+		await expect.element(added).toHaveFocus();
+		await expect
+			.element(builder.getByRole("textbox", { name: "Day name" }))
+			.toHaveValue("Conditioning");
+	});
+
+	it("shows refreshed names unless the field has an uncommitted edit", async () => {
+		const { screen, builder } = await openBuilder();
+		// The builder is renamed with the routine, so hold on to the fields themselves.
+		const name = builder
+			.getByRole("textbox", { name: "Routine name" })
+			.element();
+		const description = builder
+			.getByRole("textbox", { name: "Routine description" })
+			.element();
+		await userEvent.fill(description, "Still typing");
+
+		await screen.rerender(
+			<RoutineBuilder
+				open
+				onClose={vi.fn()}
+				routine={{
+					...strength,
+					name: "Strength block",
+					description: "Renamed elsewhere",
+				}}
+			/>,
+		);
+
+		await expect.element(name).toHaveValue("Strength block");
+		await expect.element(description).toHaveValue("Still typing");
+	});
+
+	it("keeps a rejected rename in the field and reports the failure", async () => {
+		hooks.updateRoutine.mockRejectedValue(new Error("Server unavailable"));
+		hooks.updateDay.mockRejectedValue(new Error("Server unavailable"));
+		const { builder } = await openBuilder();
+		const name = builder.getByRole("textbox", { name: "Routine name" });
+
+		await name.fill("Strength block");
+		await userEvent.keyboard("{Enter}");
+
+		await vi.waitFor(() =>
+			expect(getToastsSnapshot()).toEqual([
+				expect.objectContaining({
+					title: "Couldn't update routine name",
+					description: "Server unavailable",
+				}),
+			]),
+		);
+		await expect.element(name).toHaveValue("Strength block");
+
+		await userEvent.click(
+			builder
+				.getByRole("navigation", { name: "Workout days" })
+				.getByRole("button", { name: /Upper body/ }),
+		);
+		const monday = builder.getByRole("button", { name: "Monday" });
+		await userEvent.click(monday);
+		await expect.element(monday).toHaveAttribute("aria-pressed", "true");
+		await vi.waitFor(() =>
+			expect(getToastsSnapshot()).toContainEqual(
+				expect.objectContaining({ title: "Couldn't update the schedule" }),
+			),
+		);
+	});
+
+	it("closes on Escape when no field has an uncommitted edit", async () => {
+		const { builder, onClose } = await openBuilder();
+		await userEvent.click(
+			builder.getByRole("textbox", { name: "Routine name" }),
+		);
+
+		await userEvent.keyboard("{Escape}");
+
+		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 });

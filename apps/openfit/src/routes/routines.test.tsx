@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { RoutineWithDays } from "@/lib/types";
 import { getRouteComponent } from "@/test/route";
 import RoutinesRoute from "./routines";
@@ -90,6 +91,7 @@ function listRoutines(page: RoutineWithDays[]) {
 describe("routines route", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		toast.clear();
 		hooks.useCurrentSession.mockReturnValue({ data: undefined });
 		hooks.useInView.mockReturnValue({ ref: vi.fn(), inView: false });
 		hooks.createSession.mockResolvedValue({ id: "session-1" });
@@ -181,6 +183,28 @@ describe("routines route", () => {
 			});
 		});
 		expect(hooks.createSession).toHaveBeenCalledTimes(1);
+	});
+
+	it("reports a failed start and lets the lifter try again", async () => {
+		hooks.createSession.mockRejectedValueOnce(new Error("Server unavailable"));
+		listRoutines([strength]);
+		const screen = await render(<RoutinesPage />);
+		const start = screen.getByRole("button", {
+			name: "Start Lower body · Squat focus",
+		});
+
+		await userEvent.click(start);
+
+		await vi.waitFor(() =>
+			expect(getToastsSnapshot()).toEqual([
+				expect.objectContaining({
+					title: "Couldn't start the workout",
+					description: "Server unavailable",
+				}),
+			]),
+		);
+		expect(hooks.navigate).not.toHaveBeenCalled();
+		await expect.element(start).toBeEnabled();
 	});
 
 	it("explains why Start is disabled during a workout and leaves Resume to the shell", async () => {

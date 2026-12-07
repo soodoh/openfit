@@ -107,7 +107,7 @@ test("announces equipment loading and failure without moving focus and retries i
 	await expect(name).toHaveValue("Test draft");
 });
 
-test("keeps Close clear of the scrollable routine tabs", async ({
+test("keeps Close clear of the routine builder fields and day list", async ({
 	page,
 	hasTouch,
 }) => {
@@ -129,18 +129,30 @@ test("keeps Close clear of the scrollable routine tabs", async ({
 		}
 		await page.setViewportSize({ width: 320, height: 640 });
 		await page.goto("/routines");
-		await page.getByText(name, { exact: true }).click();
-		const dialog = page.getByRole("dialog", { name, exact: true });
-		const tabs = dialog.getByRole("tablist", { name: "Routine days" });
+		await page
+			.getByRole("button", { name: `Build routine: ${name}`, exact: true })
+			.click();
+		const dialog = page.getByRole("dialog", {
+			name: `Build routine: ${name}`,
+			exact: true,
+		});
+		const field = dialog.getByRole("textbox", { name: "Routine name" });
 		const close = dialog.getByRole("button", { name: "Close", exact: true });
-		const strip = await tabs.boundingBox();
+		const input = await field.boundingBox();
 		const dismissal = await close.boundingBox();
-		if (!strip || !dismissal) throw new Error("Missing routine tabs or Close");
-		expect(strip.x + strip.width).toBeLessThanOrEqual(dismissal.x);
-		const thirdDay = tabs.getByRole("tab", { name: /^Day 3:/ });
+		if (!input || !dismissal) throw new Error("Missing routine name or Close");
+		expect(input.x + input.width).toBeLessThanOrEqual(dismissal.x);
+		const thirdDay = dialog
+			.getByRole("navigation", { name: "Workout days" })
+			.getByRole("button", { name: /^3\. Third training day/ });
 		if (hasTouch) await thirdDay.tap();
 		else await thirdDay.click();
-		await expect(thirdDay).toHaveAttribute("aria-selected", "true");
+		await expect(dialog.getByRole("textbox", { name: "Day name" })).toHaveValue(
+			"Third training day",
+		);
+		await expect(
+			dialog.getByRole("button", { name: "All days", exact: true }),
+		).toBeFocused();
 	} finally {
 		await expect(
 			await page.request.delete(`/api/routines/${routine.id}`),
