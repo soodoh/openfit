@@ -40,12 +40,19 @@ apps/openfit/scripts/visual-test.sh app --update routines.spec.ts
 bun run lint
 bun run test:coverage
 apps/openfit/scripts/e2e-pr.sh --port 3113
-apps/openfit/scripts/e2e-pr.sh --image openfit:e2e-88 --port 3113 -- --project=mobile-safari --retries=0 routines/ shared-controls.spec.ts
+apps/openfit/scripts/e2e-pr.sh --image openfit:e2e-local --port 3113 -- --project=mobile-safari --retries=0 routines/ shared-controls.spec.ts
 apps/openfit/scripts/visual-test.sh app --repeat 2
 apps/openfit/scripts/visual-test.sh components
 ```
 
-RESULTS_PLACEHOLDER
+Local results, after merging the integration branch with Signal, Login, Profile and Admin:
+
+- Lint and typecheck passed.
+- Vitest passed 1,332 tests; `test:coverage` met all thresholds (branches 90.47%).
+- PR E2E passed 104 cases with four existing skips (three fixture-dependent Dashboard and Active workout checks and the Admin touch check, which runs only on touch projects).
+- Mobile WebKit passed 24 of 25 Routines and shared-controls cases; the Chromium-only touch drag was skipped by design. The first WebKit run caught dialogs that lost their return focus because WebKit doesn't focus clicked buttons; the openers now focus themselves.
+- The app visual suite matched every reference on two repeats (36 captures), including the two new Routines references.
+- The component suite matched 10 of 11 references. The Dark foundations specimen showed the [previously documented](tempo-shared-controls.md#visual-evidence) one-pixel ARM-emulation difference, as in the Logs, Login, Profile and Signal slices; this slice changes no token, style or primitive in that specimen.
 
 ## Limits
 
