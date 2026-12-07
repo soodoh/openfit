@@ -10,7 +10,6 @@
 .claude/worktrees/
 .claude/sessions/
 .claude/plans/
-.pi-lens/
 
 # Database
 /data/
