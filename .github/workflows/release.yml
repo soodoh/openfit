@@ -43,6 +43,8 @@ jobs:
           bun run changeset status --output=/tmp/changeset-status.json
           PENDING=$(node -p "JSON.parse(require('fs').readFileSync('/tmp/changeset-status.json', 'utf8')).releases.length > 0")
           echo "pending=$PENDING" >> "$GITHUB_OUTPUT"
+          BEFORE_VERSION=$(node -p "require('./apps/openfit/package.json').version")
+          echo "before_version=$BEFORE_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Version packages
         if: steps.changesets.outputs.pending == 'true'
@@ -56,16 +58,21 @@ jobs:
             git add .
             git commit -m "chore: release"
             git push
-            echo "changed=true" >> $GITHUB_OUTPUT
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "No changes to commit"
-            echo "changed=false" >> $GITHUB_OUTPUT
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Create GitHub Release
         if: steps.commit.outputs.changed == 'true'
         run: |
           VERSION=$(node -p "require('./apps/openfit/package.json').version")
-          gh release create "v${VERSION}" --generate-notes
+          if [[ "$VERSION" != "$BEFORE_VERSION" ]]; then
+            gh release create "v${VERSION}" --generate-notes
+          else
+            echo "OpenFit package version unchanged (${VERSION}); skipping GitHub Release"
+          fi
         env:
+          BEFORE_VERSION: ${{ steps.changesets.outputs.before_version }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
