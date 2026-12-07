@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { test as base } from "@playwright/test";
+import { AdminPage } from "@/e2e/pages/admin.page";
 import { DashboardPage } from "@/e2e/pages/dashboard.page";
 import { ExercisesPage } from "@/e2e/pages/exercises.page";
 import { LoginPage } from "@/e2e/pages/login.page";
@@ -10,6 +11,7 @@ import { WorkoutPage } from "@/e2e/pages/workout.page";
  * Type definitions for page fixtures
  */
 export type PageFixtures = {
+	adminPage: AdminPage;
 	loginPage: LoginPage;
 	dashboardPage: DashboardPage;
 	routinesPage: RoutinesPage;
@@ -38,6 +40,9 @@ export const test = base.extend<PageFixtures>({
 			...extraHTTPHeaders,
 			"x-forwarded-for": `198.18.${clientId[0]}.${clientId[1]}`,
 		});
+	},
+	adminPage: async ({ page }, applyFixture) => {
+		await applyFixture(new AdminPage(page));
 	},
 	loginPage: async ({ page }, applyFixture) => {
 		const loginPage = new LoginPage(page);

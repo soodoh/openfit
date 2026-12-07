@@ -395,7 +395,7 @@ describe("use-admin queries", () => {
 				items: [...items],
 				total: items.length,
 				page: 1,
-				pageSize: 1000,
+				pageSize: 100,
 			} satisfies PaginatedResponse<LookupItem>;
 			const fetchMock = mockJsonSuccess(response);
 			vi.stubGlobal("fetch", fetchMock);
@@ -411,10 +411,51 @@ describe("use-admin queries", () => {
 			const request = getFetchRequest(fetchMock);
 			expect(request.url.pathname).toBe("/api/admin/lookups");
 			expect(request.url.searchParams.get("type")).toBe(_type);
-			expect(request.url.searchParams.get("pageSize")).toBe("1000");
+			// The lookups API accepts at most 100 per page.
+			expect(request.url.searchParams.get("pageSize")).toBe("100");
+			expect(fetchMock.mock.calls).toHaveLength(1);
 			expect(queryClient.getQueryData(queryKey)).toEqual(items);
 		},
 	);
+
+	it("collects every page of a long lookup list for the exercise form", async () => {
+		const page = (start: number, count: number) =>
+			Array.from({ length: count }, (_, index) => ({
+				id: `muscle-${start + index}`,
+				name: `Muscle ${start + index}`,
+			}));
+		const fetchMock = vi.fn(async (input: string) => {
+			const pageNumber = Number(
+				new URL(input, "http://localhost").searchParams.get("page"),
+			);
+			return Response.json({
+				items: pageNumber === 1 ? page(1, 100) : page(101, 30),
+				total: 130,
+				page: pageNumber,
+				pageSize: 100,
+			});
+		});
+		vi.stubGlobal("fetch", fetchMock);
+		const { wrapper } = createTestQueryWrapper();
+
+		const { result } = await renderHook(() => useAdminMuscleGroups(), {
+			wrapper,
+		});
+
+		await vi.waitFor(() => {
+			expect(result.current.isSuccess).toBe(true);
+		});
+		expect(result.current.data).toHaveLength(130);
+		expect(result.current.data?.at(-1)).toEqual({
+			id: "muscle-130",
+			name: "Muscle 130",
+		});
+		expect(
+			fetchMock.mock.calls.map(([input]) =>
+				new URL(input, "http://localhost").searchParams.get("page"),
+			),
+		).toEqual(["1", "2"]);
+	});
 
 	it("surfaces lookup fetch errors", async () => {
 		const fetchMock = mockJsonError("Lookup request failed", { status: 500 });
