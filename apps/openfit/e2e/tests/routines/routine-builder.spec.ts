@@ -216,7 +216,8 @@ e2eTest.describe("Routine builder", () => {
 			const dayName = builder.getByRole("textbox", { name: "Day name" });
 			await dayName.fill("Lower body · Squat focus");
 			patch = saved(`/api/routine-days/${fixture.lower.id}`);
-			await dayName.press("Tab");
+			// Leave the field the way a phone user would: press outside it.
+			await builder.getByText("(optional)", { exact: true }).click();
 			e2eExpect((await patch).ok()).toBe(true);
 			patch = saved(`/api/routine-days/${fixture.lower.id}`);
 			await builder.getByRole("button", { name: "Wednesday" }).click();

@@ -57,6 +57,7 @@ import {
 } from "@/components/ui/DropdownMenu";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { useCreateSet, useReorderSets } from "@/hooks";
+import { focusOpener } from "@/lib/focus-opener";
 import { resolvePlateUnit } from "@/lib/plate-calculator";
 import { toast } from "@/lib/toast";
 import type {
@@ -643,7 +644,10 @@ export const WorkoutSetGroup = ({
 							size="icon"
 							aria-label={`Delete ${groupTitle}`}
 							className="shrink-0 text-muted-foreground hover:text-destructive"
-							onClick={() => openDelete()}
+							onClick={(event) => {
+								focusOpener(event);
+								openDelete();
+							}}
 						>
 							<Trash2 aria-hidden="true" />
 						</Button>
@@ -868,7 +872,10 @@ export const WorkoutSetGroup = ({
 									</Button>
 									{!template && (
 										<Button
-											onClick={() => openDelete()}
+											onClick={(event) => {
+												focusOpener(event);
+												openDelete();
+											}}
 											variant="ghost"
 											size="icon"
 											className="h-8 w-8 text-muted-foreground hover:text-destructive"

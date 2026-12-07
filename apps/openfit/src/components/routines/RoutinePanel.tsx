@@ -4,6 +4,7 @@ import { type ReactNode, useId, useState } from "react";
 import { RoutineBuilder } from "@/components/routines/RoutineBuilder";
 import { Button } from "@/components/ui/Button";
 import { useCreateSession } from "@/hooks";
+import { focusOpener } from "@/lib/focus-opener";
 import { formatSchedule } from "@/lib/routine-schedule";
 import { toast } from "@/lib/toast";
 import type { RoutineWithDays } from "@/lib/types";
@@ -74,7 +75,10 @@ export function RoutinePanel({
 					variant="outline"
 					size="sm"
 					aria-label={`${buildLabel}: ${routine.name}`}
-					onClick={() => setIsBuilding(true)}
+					onClick={(event) => {
+						focusOpener(event);
+						setIsBuilding(true);
+					}}
 				>
 					{buildLabel}
 				</Button>

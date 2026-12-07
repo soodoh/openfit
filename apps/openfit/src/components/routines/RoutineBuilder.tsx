@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/Dialog";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { useDeleteRoutine, useUpdateRoutine } from "@/hooks";
+import { focusOpener } from "@/lib/focus-opener";
 import { formatSchedule } from "@/lib/routine-schedule";
 import type { RoutineWithDays } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -166,7 +167,10 @@ export function RoutineBuilder({
 							size="sm"
 							className="ms-auto text-destructive"
 							aria-label={`Delete routine: ${routine.name}`}
-							onClick={() => setIsDeleting(true)}
+							onClick={(event) => {
+								focusOpener(event);
+								setIsDeleting(true);
+							}}
 						>
 							<Trash2 aria-hidden="true" />
 							Delete routine
@@ -216,7 +220,10 @@ export function RoutineBuilder({
 							ref={addDay}
 							type="button"
 							className="mt-3 w-full"
-							onClick={() => setIsAddingDay(true)}
+							onClick={(event) => {
+								focusOpener(event);
+								setIsAddingDay(true);
+							}}
 						>
 							<Plus aria-hidden="true" />
 							Add day

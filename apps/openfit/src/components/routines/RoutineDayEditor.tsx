@@ -11,6 +11,7 @@ import {
 	useUnits,
 	useUpdateRoutineDay,
 } from "@/hooks";
+import { focusOpener } from "@/lib/focus-opener";
 import { toast } from "@/lib/toast";
 import type { RoutineDay } from "@/lib/types";
 import { ListView } from "@/lib/types";
@@ -70,7 +71,8 @@ export function RoutineDayEditor({
 					variant="ghost"
 					className="text-destructive"
 					aria-label={`Delete day: ${day.description}`}
-					onClick={() => {
+					onClick={(event) => {
+						focusOpener(event);
 						returnFocus.current = null;
 						setIsDeleting(true);
 					}}
