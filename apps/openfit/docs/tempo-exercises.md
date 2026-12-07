@@ -67,6 +67,8 @@ Local results:
 
 The first Exercises runs failed on the three bugs this slice fixes (see Robustness). Each has a unit test that fails without its fix.
 
+After merging the integration branch (Routines and Admin): lint and typecheck passed; `test:coverage` passed 1,338 tests (97.12% statements, 90.69% branches); PR E2E passed 95 with the same four skips; the app visual suite matched on two repeats (40 passed) and the component suite matched all 11. One mobile WebKit Profile journey failed once when its first `goto("/")` was interrupted by a redirect to `/signin` right after registration; Profile and Exercises then passed 41 of 41 over two repeats in Chromium and mobile WebKit.
+
 The changed shell and Profile references differ only in the `/exercises` page behind the shell chrome or the Profile dialog. The new references were generated in the pinned Linux/amd64 visual image under local ARM emulation and reviewed by eye. Compare them on native Linux/amd64 in CI.
 
 ## Known limits
