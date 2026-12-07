@@ -9,7 +9,7 @@ import {
 	Plus,
 	X,
 } from "lucide-react";
-import { useRef } from "react";
+import { type RefObject, useRef } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import {
@@ -59,6 +59,7 @@ type ExerciseFormModalProps = {
 	open: boolean;
 	onClose: () => void;
 	exercise: ExerciseWithRelations | undefined;
+	returnFocusRef?: RefObject<HTMLElement | null>;
 };
 function getExerciseFormText(isEditMode: boolean): {
 	title: string;
@@ -89,6 +90,7 @@ export function ExerciseFormModal({
 	open,
 	onClose,
 	exercise,
+	returnFocusRef,
 }: ExerciseFormModalProps) {
 	const createExerciseMutation = useAdminCreateExercise();
 	const updateExerciseMutation = useAdminUpdateExercise();
@@ -226,6 +228,7 @@ export function ExerciseFormModal({
 		<Dialog open={open} onOpenChange={() => onClose()}>
 			<DialogContent
 				mobile="tall"
+				returnFocusRef={returnFocusRef}
 				dirty={dirty || imagesDirty || isPending}
 				className="sm:max-w-[600px] flex flex-col"
 			>

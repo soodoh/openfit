@@ -1,5 +1,5 @@
-import { AlertCircle, Loader2, Shield } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
+import { type RefObject, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import {
 	Dialog,
@@ -9,6 +9,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/Dialog";
+import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Label } from "@/components/ui/Label";
 import {
 	Select,
@@ -24,13 +25,19 @@ import { useUpdateUserRole } from "@/hooks";
 type UserRoleModalProps = {
 	user: UserWithProfile | undefined;
 	onClose: () => void;
+	returnFocusRef?: RefObject<HTMLElement | null>;
 };
 
 function isRole(value: string): value is Role {
 	return value === RoleEnum.USER || value === RoleEnum.ADMIN;
 }
 
-export function UserRoleModal({ user, onClose }: UserRoleModalProps) {
+export function UserRoleModal({
+	user,
+	onClose,
+	returnFocusRef,
+}: UserRoleModalProps) {
+	const id = useId();
 	const open = Boolean(user);
 	const updateUserRoleMutation = useUpdateUserRole();
 	const [role, setRole] = useState<Role>(RoleEnum.USER);
@@ -45,7 +52,7 @@ export function UserRoleModal({ user, onClose }: UserRoleModalProps) {
 	}, [open, user]);
 	const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
 		e.preventDefault();
-		if (!user) {
+		if (!user || isPending) {
 			return;
 		}
 		setError(undefined);
@@ -75,73 +82,63 @@ export function UserRoleModal({ user, onClose }: UserRoleModalProps) {
 		<Dialog open={open} onOpenChange={handleClose}>
 			<DialogContent
 				dirty={isPending || role !== (user?.role ?? RoleEnum.USER)}
-				className="sm:max-w-[400px]"
+				returnFocusRef={returnFocusRef}
+				className="sm:max-w-md"
 			>
-				<form onSubmit={handleSubmit}>
-					<DialogHeader className="pb-4">
-						<div className="flex items-center gap-3">
-							<div className="w-10 h-10 rounded-xl bg-primary/10 dark:bg-foreground/10 flex items-center justify-center">
-								<Shield className="h-5 w-5 text-primary dark:text-foreground" />
-							</div>
-							<div>
-								<DialogTitle className="text-xl">Change User Role</DialogTitle>
-								<DialogDescription className="text-sm">
-									Update role for {user?.email}
-								</DialogDescription>
-							</div>
-						</div>
+				<form onSubmit={handleSubmit} className="grid gap-4">
+					<DialogHeader>
+						<DialogTitle>Edit role</DialogTitle>
+						<DialogDescription>
+							Update the role for {user?.email}.
+						</DialogDescription>
 					</DialogHeader>
 
-					<div className="py-4 space-y-4">
-						<div className="space-y-2">
-							<Label>Role</Label>
-							<Select
-								value={role}
-								onValueChange={(value) => {
-									if (isRole(value)) {
-										setRole(value);
-									}
-								}}
+					<div className="grid gap-2">
+						<Label htmlFor={`${id}-role`}>Role</Label>
+						<Select
+							value={role}
+							onValueChange={(value) => {
+								if (isRole(value)) {
+									setRole(value);
+								}
+							}}
+						>
+							<SelectTrigger
+								id={`${id}-role`}
+								aria-describedby={`${id}-hint ${id}-feedback`}
 							>
-								<SelectTrigger>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value="USER">User</SelectItem>
-									<SelectItem value="ADMIN">Admin</SelectItem>
-								</SelectContent>
-							</Select>
-							<p className="text-xs text-muted-foreground">
-								{role === "ADMIN"
-									? "Admins can manage all global data and users"
-									: "Users can only manage their own data"}
-							</p>
-						</div>
-
-						{error && (
-							<p className="text-sm text-destructive flex items-center gap-1.5">
-								<AlertCircle className="h-3.5 w-3.5" />
-								{error}
-							</p>
-						)}
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem value="USER">User</SelectItem>
+								<SelectItem value="ADMIN">Admin</SelectItem>
+							</SelectContent>
+						</Select>
+						<p id={`${id}-hint`} className="text-xs text-muted-foreground">
+							{role === "ADMIN"
+								? "Admins can manage all global data and users"
+								: "Users can only manage their own data"}
+						</p>
+						<InlineFeedback id={`${id}-feedback`} error message={error} />
 					</div>
 
-					<DialogFooter className="pt-4 border-t border-border/50">
-						<Button type="button" variant="ghost" onClick={handleClose}>
+					<DialogFooter>
+						<Button type="button" variant="outline" onClick={handleClose}>
 							Cancel
 						</Button>
 						<Button
 							type="submit"
-							disabled={isPending || !hasChanged}
-							className="min-w-[100px]"
+							disabled={!hasChanged}
+							aria-disabled={isPending || undefined}
+							className="aria-disabled:opacity-70"
 						>
 							{isPending ? (
 								<>
-									<Loader2 className="mr-2 h-4 w-4 animate-spin" />
-									Saving...
+									<Loader2 aria-hidden="true" className="animate-spin" />
+									Saving…
 								</>
 							) : (
-								"Save Changes"
+								"Save changes"
 							)}
 						</Button>
 					</DialogFooter>
