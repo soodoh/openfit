@@ -16,7 +16,7 @@ Implements [#85](https://github.com/soodoh/openfit/issues/85), following the app
 
 New references, with no earlier chart assertions to replace:
 
-- [`signal.visual.tsx`](../visual/components/__screenshots__/signal.visual.tsx/) `signal-progress-light-1280.png` and `signal-progress-dark-390.png`: Progress & Analytics with a zero week, outlined current week, peak week, muscle balance and a PR row; the Dark phone capture has **Weekly values** open.
+- [`signal.visual.tsx`](../visual/components/__screenshots__/signal.visual.tsx/) `signal-progress-light-1280.png` and `signal-progress-dark-390.png`: Progress & Analytics with a zero week, outlined current week, peak week, muscle balance and a PR row; the Dark phone capture has **Weekly values** open. Opening it grows the card, and Chromium either reused the raster tile under the card's top corners or repainted it. The two states differ by one shade on 57 edge pixels, so this reference failed intermittently in CI (runs 47904246423, 47909274135 and 47927688649). The capture now repaints the whole surface after opening the disclosure. The reference was replaced with CI's native Linux/amd64 capture of the repainted state, which is pixel-identical to the local runner's output.
 - `signal-history-light-390.png` and `signal-history-dark-1280.png`: exercise history with a missing estimate (line break) and the PR diamond and badge; the Light phone capture has **Session estimates** open.
 
 The same test asserts contrast on the rendered surfaces: series mark, zero dash and PR diamond at 3:1, tick labels, disclosure labels and PR badge text at 4.5:1.
