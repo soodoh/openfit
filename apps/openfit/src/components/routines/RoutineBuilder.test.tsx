@@ -1,0 +1,283 @@
+import "@/styles/globals.css";
+import { useState } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
+import type { RoutineWithDays } from "@/lib/types";
+import { RoutineBuilder } from "./RoutineBuilder";
+
+const hooks = vi.hoisted(() => ({
+	updateRoutine: vi.fn(),
+	deleteRoutine: vi.fn(),
+	createDay: vi.fn(),
+	updateDay: vi.fn(),
+	deleteDay: vi.fn(),
+}));
+
+vi.mock("@/hooks", () => ({
+	useRoutineDay: (id: string) => ({
+		data: { id, setGroups: [] },
+	}),
+	useUnits: () => ({ data: { repetitionUnits: [], weightUnits: [] } }),
+	useUpdateRoutine: () => ({ mutateAsync: hooks.updateRoutine }),
+	useDeleteRoutine: () => ({ mutateAsync: hooks.deleteRoutine }),
+	useCreateRoutineDay: () => ({ mutateAsync: hooks.createDay }),
+	useUpdateRoutineDay: () => ({ mutateAsync: hooks.updateDay }),
+	useDeleteRoutineDay: () => ({ mutateAsync: hooks.deleteDay }),
+}));
+
+/** Stands in for the day's exercise groups, with one expandable group. */
+vi.mock("@/components/workoutSet/WorkoutList", () => ({
+	WorkoutList: ({ sessionOrDayId }: { sessionOrDayId: string }) => {
+		const [expanded, setExpanded] = useState(false);
+		return (
+			<div style={{ height: 2000 }}>
+				<button
+					type="button"
+					aria-expanded={expanded}
+					onClick={() => setExpanded(!expanded)}
+				>
+					{`Group in ${sessionOrDayId}`}
+				</button>
+			</div>
+		);
+	},
+}));
+
+const day = (id: string, description: string, weekdays: number[]) =>
+	({ id, description, weekdays, routineId: "strength" }) as never;
+
+const strength = {
+	id: "strength",
+	name: "Strength foundations",
+	description: "Simple, repeatable strength work.",
+	updatedAt: new Date("2026-04-08T12:00:00Z"),
+	routineDays: [
+		day("upper", "Upper body · Push + pull", [1, 4]),
+		day("lower", "Lower body · Squat focus", []),
+	],
+} as unknown as RoutineWithDays;
+
+async function openBuilder(onClose = vi.fn()) {
+	const screen = await render(
+		<RoutineBuilder open onClose={onClose} routine={strength} />,
+	);
+	const builder = screen.getByRole("dialog", {
+		name: "Build routine: Strength foundations",
+	});
+	await expect.element(builder).toBeVisible();
+	return { screen, builder, onClose };
+}
+
+describe("RoutineBuilder", () => {
+	beforeEach(async () => {
+		vi.clearAllMocks();
+		hooks.updateRoutine.mockResolvedValue({});
+		hooks.updateDay.mockResolvedValue({});
+		hooks.deleteDay.mockResolvedValue({ success: true });
+		hooks.deleteRoutine.mockResolvedValue({ success: true });
+		await page.viewport(1280, 800);
+	});
+
+	it("edits one day at a time from the desktop day rail without offering Start", async () => {
+		const { builder } = await openBuilder();
+		const days = builder.getByRole("navigation", { name: "Workout days" });
+
+		await expect
+			.element(builder.getByRole("textbox", { name: "Routine name" }))
+			.toHaveValue("Strength foundations");
+		await expect
+			.element(builder.getByRole("textbox", { name: "Routine description" }))
+			.toHaveValue("Simple, repeatable strength work.");
+		await expect
+			.element(days.getByRole("button", { name: /Upper body.*Mon · Thu/ }))
+			.toBeVisible();
+		await expect
+			.element(builder.getByText("Choose a day to edit."))
+			.toBeVisible();
+		await expect
+			.element(builder.getByRole("button", { name: /^Start/ }))
+			.not.toBeInTheDocument();
+
+		const lower = days.getByRole("button", { name: /Lower body.*Unscheduled/ });
+		await userEvent.click(lower);
+
+		await expect.element(lower).toHaveAttribute("aria-current", "true");
+		await expect
+			.element(builder.getByRole("textbox", { name: "Day name" }))
+			.toHaveValue("Lower body · Squat focus");
+		await expect
+			.element(builder.getByRole("button", { name: "Wednesday" }))
+			.toHaveAttribute("aria-pressed", "false");
+		await expect.element(days).toBeVisible();
+		await expect
+			.element(builder.getByRole("button", { name: "All days" }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(builder.getByRole("button", { name: /^Start/ }))
+			.not.toBeInTheDocument();
+	});
+
+	it("keeps each day's scroll position and expanded groups across day switches", async () => {
+		const { builder } = await openBuilder();
+		const days = builder.getByRole("navigation", { name: "Workout days" });
+		await userEvent.click(days.getByRole("button", { name: /Lower body/ }));
+		const group = builder.getByRole("button", { name: "Group in lower" });
+		await userEvent.click(group);
+		const workspace = builder.getByRole("region", {
+			name: "Lower body · Squat focus",
+		});
+		workspace.element().scrollTop = 160;
+		console.log(
+			"DBG",
+			workspace.element().scrollTop,
+			workspace.element().scrollHeight,
+			workspace.element().clientHeight,
+		);
+
+		await userEvent.click(days.getByRole("button", { name: /Upper body/ }));
+		await expect
+			.element(builder.getByRole("button", { name: "Group in upper" }))
+			.toHaveAttribute("aria-expanded", "false");
+		await userEvent.click(days.getByRole("button", { name: /Lower body/ }));
+
+		await expect.element(group).toHaveAttribute("aria-expanded", "true");
+		expect(workspace.element().scrollTop).toBe(160);
+	});
+
+	it("switches a phone between the day list and one day with a persistent All days return", async () => {
+		await page.viewport(390, 844);
+		const { builder } = await openBuilder();
+		const days = builder.getByRole("navigation", { name: "Workout days" });
+		const lower = days.getByRole("button", { name: /Lower body/ });
+
+		await userEvent.click(lower);
+
+		const allDays = builder.getByRole("button", { name: "All days" });
+		await expect.element(allDays).toHaveFocus();
+		await expect.element(days).not.toBeInTheDocument();
+		await expect
+			.element(builder.getByRole("textbox", { name: "Day name" }))
+			.toBeVisible();
+
+		await userEvent.click(allDays);
+
+		await expect.element(days).toBeVisible();
+		await expect.element(lower).toHaveFocus();
+		await expect
+			.element(builder.getByRole("textbox", { name: "Day name" }))
+			.not.toBeInTheDocument();
+	});
+
+	it("applies names on Enter and blur, the description on Ctrl+Enter, and reverts on Escape without closing", async () => {
+		const { builder, onClose } = await openBuilder();
+		const name = builder.getByRole("textbox", { name: "Routine name" });
+
+		await name.fill("Strength block");
+		await userEvent.keyboard("{Enter}");
+		expect(hooks.updateRoutine).toHaveBeenCalledWith({
+			id: "strength",
+			name: "Strength block",
+		});
+
+		await name.fill("Oops");
+		await userEvent.keyboard("{Escape}");
+		await expect.element(name).toHaveValue("Strength block");
+		await expect.element(builder).toBeVisible();
+		expect(onClose).not.toHaveBeenCalled();
+		expect(hooks.updateRoutine).toHaveBeenCalledTimes(1);
+
+		await name.fill("   ");
+		await userEvent.keyboard("{Tab}");
+		await expect.element(name).toHaveValue("Strength block");
+		expect(hooks.updateRoutine).toHaveBeenCalledTimes(1);
+
+		const description = builder.getByRole("textbox", {
+			name: "Routine description",
+		});
+		await description.fill("Heavy");
+		await userEvent.keyboard("{Enter}lifts");
+		expect(hooks.updateRoutine).toHaveBeenCalledTimes(1);
+		await userEvent.keyboard("{Control>}{Enter}{/Control}");
+		expect(hooks.updateRoutine).toHaveBeenLastCalledWith({
+			id: "strength",
+			description: "Heavy\nlifts",
+		});
+
+		await userEvent.click(
+			builder
+				.getByRole("navigation", { name: "Workout days" })
+				.getByRole("button", { name: /Lower body/ }),
+		);
+		const dayName = builder.getByRole("textbox", { name: "Day name" });
+		await dayName.fill("Leg day");
+		await userEvent.keyboard("{Tab}");
+		expect(hooks.updateDay).toHaveBeenCalledWith({
+			id: "lower",
+			description: "Leg day",
+		});
+
+		await userEvent.click(builder.getByRole("button", { name: "Wednesday" }));
+		expect(hooks.updateDay).toHaveBeenLastCalledWith({
+			id: "lower",
+			weekdays: [3],
+		});
+		await expect.element(builder).toBeVisible();
+	});
+
+	it("confirms a named day deletion and returns to the day list", async () => {
+		const { builder } = await openBuilder();
+		await userEvent.click(
+			builder
+				.getByRole("navigation", { name: "Workout days" })
+				.getByRole("button", { name: /Lower body/ }),
+		);
+		const remove = builder.getByRole("button", {
+			name: "Delete day: Lower body · Squat focus",
+		});
+
+		await userEvent.click(remove);
+		const confirm = page.getByRole("alertdialog", {
+			name: "Delete Lower body · Squat focus?",
+		});
+		await userEvent.click(confirm.getByRole("button", { name: "Cancel" }));
+		await expect.element(confirm).not.toBeInTheDocument();
+		await expect.element(remove).toHaveFocus();
+		expect(hooks.deleteDay).not.toHaveBeenCalled();
+
+		await userEvent.click(remove);
+		await userEvent.click(confirm.getByRole("button", { name: "Delete day" }));
+
+		expect(hooks.deleteDay).toHaveBeenCalledWith("lower");
+		await expect
+			.element(builder.getByRole("textbox", { name: "Day name" }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(builder.getByRole("button", { name: "Add day" }))
+			.toHaveFocus();
+	});
+
+	it("confirms a named routine deletion and closes the builder", async () => {
+		const { builder, onClose } = await openBuilder();
+
+		await userEvent.click(
+			builder.getByRole("button", {
+				name: "Delete routine: Strength foundations",
+			}),
+		);
+		const confirm = page.getByRole("alertdialog", {
+			name: "Delete Strength foundations?",
+		});
+		await expect
+			.element(confirm)
+			.toHaveAccessibleDescription(
+				"This removes 2 workout days and their exercises. Logged workouts stay in Logs.",
+			);
+		await userEvent.click(
+			confirm.getByRole("button", { name: "Delete routine" }),
+		);
+
+		expect(hooks.deleteRoutine).toHaveBeenCalledWith("strength");
+		await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+	});
+});
