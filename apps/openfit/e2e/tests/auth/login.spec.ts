@@ -33,7 +33,9 @@ e2eTest.describe("Login Page", () => {
 			await loginPage.login(email, password);
 			// Should redirect to dashboard
 			await e2eExpect(page).toHaveURL("/", { timeout: 15_000 });
-			await e2eExpect(page.getByText(/welcome back/i)).toBeVisible({
+			await e2eExpect(
+				page.getByRole("heading", { level: 1, name: "Dashboard", exact: true }),
+			).toBeVisible({
 				timeout: 10_000,
 			});
 		},

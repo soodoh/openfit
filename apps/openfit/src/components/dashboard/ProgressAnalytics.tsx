@@ -17,19 +17,19 @@ function formatWeight(value: number, unit: string): string {
 function ProgressAnalyticsSkeleton(): ReactNode {
 	return (
 		<div
-			className="mb-12"
+			className="@container mb-12"
 			role="status"
 			aria-busy="true"
 			aria-label="Loading analytics"
 		>
 			<div className="h-7 w-48 bg-muted rounded animate-pulse mb-4" />
-			<div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-				<Card className="p-5 lg:col-span-7">
+			<div className="grid grid-cols-1 @3xl:grid-cols-12 gap-4">
+				<Card className="p-5 @3xl:col-span-7">
 					<div className="h-5 w-36 bg-muted rounded animate-pulse mb-2" />
 					<div className="h-4 w-48 bg-muted rounded animate-pulse mb-6" />
 					<div className="h-40 w-full bg-muted rounded animate-pulse" />
 				</Card>
-				<Card className="p-5 lg:col-span-5">
+				<Card className="p-5 @3xl:col-span-5">
 					<div className="h-5 w-44 bg-muted rounded animate-pulse mb-2" />
 					<div className="h-4 w-32 bg-muted rounded animate-pulse mb-6" />
 					<div className="space-y-3">
@@ -41,7 +41,7 @@ function ProgressAnalyticsSkeleton(): ReactNode {
 						))}
 					</div>
 				</Card>
-				<Card className="p-5 lg:col-span-12">
+				<Card className="p-5 @3xl:col-span-12">
 					<div className="h-5 w-40 bg-muted rounded animate-pulse mb-4" />
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-3">
 						{["p1", "p2", "p3", "p4"].map((id) => (
@@ -69,7 +69,7 @@ function PersonalRecordsCard({
 		<Card
 			role="region"
 			aria-labelledby={headingId}
-			className="p-4 lg:col-span-12"
+			className="p-4 @3xl:col-span-12"
 		>
 			<div className="mb-3">
 				<h3 id={headingId} className="text-tempo-body font-bold">
@@ -204,19 +204,20 @@ export function ProgressAnalytics({
 		);
 	}
 
+	// Columns follow the space given, so the cards stack beside Recent workouts.
 	return (
-		<div className="mb-12">
+		<div className="@container mb-12">
 			<h2 className="text-xl font-semibold mb-4">Progress &amp; Analytics</h2>
-			<div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+			<div className="grid grid-cols-1 @3xl:grid-cols-12 gap-4">
 				<WeeklyVolumeCard
 					weeklyVolume={analytics.weeklyVolume}
 					totalVolume30d={analytics.totalVolume30d}
 					unit={analytics.primaryWeightUnit}
-					className="lg:col-span-7"
+					className="@3xl:col-span-7"
 				/>
 				<MuscleGroupBalanceCard
 					muscleGroupDistribution={analytics.muscleGroupDistribution}
-					className="lg:col-span-5"
+					className="@3xl:col-span-5"
 				/>
 				<PersonalRecordsCard
 					personalRecords={analytics.personalRecords}

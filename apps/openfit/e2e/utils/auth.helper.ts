@@ -94,7 +94,9 @@ export async function loginAsTestUser(page: Page): Promise<void> {
 	await page.getByRole("button", { name: "Sign in", exact: true }).click();
 	// Wait for successful login
 	await expect(page).toHaveURL("/", { timeout: 15_000 });
-	await expect(page.getByText(/welcome back/i)).toBeVisible({
+	await expect(
+		page.getByRole("heading", { level: 1, name: "Dashboard", exact: true }),
+	).toBeVisible({
 		timeout: 10_000,
 	});
 }
@@ -122,13 +124,12 @@ export async function isAuthenticated(page: Page): Promise<boolean> {
 	try {
 		await page.goto("/");
 		await page.waitForLoadState("networkidle");
-		// If redirected to signin, not authenticated
-		const url = page.url();
-		if (url.includes("/signin")) {
-			return false;
-		}
-		// Check for dashboard content
-		const dashboard = page.getByText(/welcome back/i);
+		// Guests see the public landing at `/`; only signed-in users get the dashboard.
+		const dashboard = page.getByRole("heading", {
+			level: 1,
+			name: "Dashboard",
+			exact: true,
+		});
 		return await dashboard.isVisible({ timeout: 5000 });
 	} catch {
 		return false;

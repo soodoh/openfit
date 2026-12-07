@@ -28,7 +28,9 @@ export const AccountNavItem = (): ReactNode => {
 		const result = await signOut();
 		if (result.error) return;
 		queryClient.clear();
-		void navigate({ to: "/signin" });
+		// Load Sign in afresh: a client-side visit can still see the old
+		// session and redirect to `/`, which now keeps guests on the landing.
+		window.location.assign("/signin");
 	};
 	return (
 		<>

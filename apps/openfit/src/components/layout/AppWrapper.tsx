@@ -15,7 +15,7 @@ export const AppWrapper = ({
 }: Readonly<{
 	children: ReactNode;
 }>): ReactNode => {
-	const { isAuthenticated } = useAuth();
+	const { isAuthenticated, isLoading: authPending } = useAuth();
 	const pathname = useLocation({
 		select: (location) => location.pathname.replace(/\/$/, ""),
 	});
@@ -28,7 +28,11 @@ export const AppWrapper = ({
 	return (
 		<div className="flex min-h-dvh flex-col pb-(--shell-bottom)">
 			<ThemeSync />
-			<Header signedIn={signedIn} showResume={showResume} />
+			<Header
+				signedIn={signedIn}
+				authPending={authPending}
+				showResume={showResume}
+			/>
 			{children}
 			{signedIn && (
 				<div
