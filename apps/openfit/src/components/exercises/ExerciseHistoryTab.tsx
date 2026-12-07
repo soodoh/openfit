@@ -1,17 +1,12 @@
 import dayjs from "dayjs";
-import {
-	Award,
-	History,
-	Layers,
-	Loader2,
-	TrendingUp,
-	Trophy,
-} from "lucide-react";
-import type { ReactNode } from "react";
+import { Award, History, Layers, Loader2, Trophy } from "lucide-react";
+import { type ReactNode, useId } from "react";
+import { EstimateProgressionCard } from "@/components/progress/EstimateProgressionCard";
+import { PersonalRecordBadge } from "@/components/progress/PersonalRecordBadge";
 import { formatLastSetHint } from "@/lib/exercise-metrics";
+import { estimateSeries } from "@/lib/signal-charts";
 import type {
 	ExerciseHistoryResponse,
-	ExerciseHistorySessionDto,
 	ExercisePersonalBestRecord,
 } from "@/lib/types";
 import { SetType } from "@/lib/types";
@@ -39,120 +34,6 @@ function getSetBadgeLabel(type: string, normalIndex: number): string {
 	}
 }
 
-function ProgressionChart({
-	sessions,
-	unit,
-}: {
-	sessions: ExerciseHistorySessionDto[];
-	unit: string;
-}): ReactNode {
-	// Sessions arrive newest-first; plot chronologically oldest -> newest
-	const points = [...sessions]
-		.reverse()
-		.map((session) => ({
-			sessionId: session.sessionId,
-			date: session.date,
-			value: session.bestE1rm > 0 ? session.bestE1rm : session.bestWeight,
-		}))
-		.filter((point) => point.value > 0);
-
-	if (points.length < 2) {
-		return null;
-	}
-
-	const width = 320;
-	const height = 104;
-	const padX = 16;
-	const padY = 14;
-	const plotWidth = width - padX * 2;
-	const plotHeight = height - padY * 2;
-
-	const values = points.map((p) => p.value);
-	const minValue = Math.min(...values);
-	const maxValue = Math.max(...values);
-	const valueRange = maxValue - minValue;
-
-	const coords = points.map((point, index) => {
-		const x = padX + (index / (points.length - 1)) * plotWidth;
-		const normalizedY =
-			valueRange === 0 ? 0.5 : (point.value - minValue) / valueRange;
-		const y = padY + plotHeight - normalizedY * plotHeight;
-		return { ...point, x, y };
-	});
-
-	const polylinePoints = coords
-		.map((coord) => `${coord.x.toFixed(1)},${coord.y.toFixed(1)}`)
-		.join(" ");
-
-	const firstDate = dayjs(points[0].date).format("MMM D");
-	const lastDate = dayjs(points[points.length - 1].date).format("MMM D");
-	const unitSuffix = unit ? ` ${unit}` : "";
-
-	return (
-		<div className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-2">
-			<div className="flex items-center justify-between text-xs">
-				<span className="font-medium text-foreground flex items-center gap-1.5">
-					<TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
-					Est. 1RM Progression
-				</span>
-				<span className="text-muted-foreground tempo-numeric">
-					{minValue.toLocaleString()}
-					{unitSuffix} – {maxValue.toLocaleString()}
-					{unitSuffix}
-				</span>
-			</div>
-			<svg
-				role="img"
-				aria-label={`Estimated 1RM progression across ${points.length} sessions, from ${minValue}${unitSuffix} to ${maxValue}${unitSuffix}`}
-				viewBox={`0 0 ${width} ${height}`}
-				className="w-full h-24 overflow-visible"
-			>
-				<line
-					x1={padX}
-					y1={padY}
-					x2={width - padX}
-					y2={padY}
-					stroke="currentColor"
-					strokeOpacity={0.12}
-					strokeDasharray="3 3"
-				/>
-				<line
-					x1={padX}
-					y1={height - padY}
-					x2={width - padX}
-					y2={height - padY}
-					stroke="currentColor"
-					strokeOpacity={0.12}
-					strokeDasharray="3 3"
-				/>
-				<polyline
-					fill="none"
-					stroke="hsl(var(--chart-1))"
-					strokeWidth={2.25}
-					strokeLinecap="round"
-					strokeLinejoin="round"
-					points={polylinePoints}
-				/>
-				{coords.map((coord) => (
-					<circle
-						key={coord.sessionId}
-						cx={coord.x}
-						cy={coord.y}
-						r={3.5}
-						fill="hsl(var(--chart-1))"
-						stroke="var(--background)"
-						strokeWidth={1.5}
-					/>
-				))}
-			</svg>
-			<div className="flex items-center justify-between text-[11px] text-muted-foreground">
-				<span>{firstDate}</span>
-				<span>{lastDate}</span>
-			</div>
-		</div>
-	);
-}
-
 export function ExerciseHistoryTab({
 	history,
 	isLoading,
@@ -162,6 +43,7 @@ export function ExerciseHistoryTab({
 	isLoading: boolean;
 	isError: boolean;
 }): ReactNode {
+	const sessionsHeadingId = useId();
 	if (isLoading) {
 		return (
 			<div
@@ -208,6 +90,8 @@ export function ExerciseHistoryTab({
 	const { personalBests, sessions } = history;
 	const chartUnit =
 		personalBests.bestE1rm?.unit ?? personalBests.maxWeight?.unit ?? "";
+	const series = estimateSeries(sessions, personalBests.bestE1rm);
+	const recordSessionId = series.find((point) => point.isRecord)?.sessionId;
 
 	return (
 		<div className="space-y-5">
@@ -259,24 +143,28 @@ export function ExerciseHistoryTab({
 				</div>
 			</div>
 
-			{/* Progression Sparkline Chart */}
-			<ProgressionChart sessions={sessions} unit={chartUnit} />
+			<EstimateProgressionCard
+				series={series}
+				record={personalBests.bestE1rm}
+				unit={chartUnit}
+			/>
 
-			{/* Past Sessions List */}
-			<div className="space-y-3">
+			<section aria-labelledby={sessionsHeadingId} className="space-y-3">
 				<div className="flex items-center justify-between">
-					<h4 className="text-sm font-medium">Recent Sessions</h4>
+					<h4 id={sessionsHeadingId} className="text-sm font-medium">
+						Recent sessions
+					</h4>
 					<span className="text-xs text-muted-foreground">
 						{personalBests.totalSessions}{" "}
 						{personalBests.totalSessions === 1 ? "session" : "sessions"} total
 					</span>
 				</div>
 
-				<div className="space-y-2.5">
+				<ol className="space-y-2.5">
 					{sessions.map((session) => {
 						let normalSetCount = 0;
 						return (
-							<div
+							<li
 								key={session.sessionId}
 								className="rounded-lg border border-border/60 bg-card p-3 space-y-2"
 							>
@@ -288,6 +176,9 @@ export function ExerciseHistoryTab({
 										{dayjs(session.date).format("MMM D, YYYY")}
 									</span>
 								</div>
+								{recordSessionId === session.sessionId ? (
+									<PersonalRecordBadge>Est. 1RM PR</PersonalRecordBadge>
+								) : null}
 								<ul className="space-y-1">
 									{session.sets.map((set) => {
 										if (set.type === SetType.NORMAL) {
@@ -312,11 +203,11 @@ export function ExerciseHistoryTab({
 										);
 									})}
 								</ul>
-							</div>
+							</li>
 						);
 					})}
-				</div>
-			</div>
+				</ol>
+			</section>
 		</div>
 	);
 }
