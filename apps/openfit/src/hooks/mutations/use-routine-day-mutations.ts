@@ -62,6 +62,10 @@ export function useCreateRoutineDay(): UseMutationResult<
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.routines.detail(data.routineId),
 			});
+			// The library lists each day's name and schedule.
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.routines.lists(),
+			});
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.dashboard.all,
 			});
@@ -85,6 +89,9 @@ export function useUpdateRoutineDay(): UseMutationResult<
 					queryKey: queryKeys.routines.detail(data.routineId),
 				});
 			}
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.routines.lists(),
+			});
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.dashboard.all,
 			});

@@ -1,6 +1,7 @@
 import type { DragEndEvent } from "@dnd-kit/core";
 import {
 	DndContext,
+	DragOverlay,
 	KeyboardSensor,
 	MouseSensor,
 	TouchSensor,
@@ -16,8 +17,10 @@ import { ArrowUpDown, Dumbbell } from "lucide-react";
 import {
 	memo,
 	type ReactNode,
+	useId,
 	useMemo,
 	useOptimistic,
+	useRef,
 	useState,
 	useTransition,
 } from "react";
@@ -30,10 +33,13 @@ import { resolvePlateUnit } from "@/lib/plate-calculator";
 import { toast } from "@/lib/toast";
 import type { RoutineDayId, SetGroupWithRelations, Units } from "@/lib/types";
 import { ListView } from "@/lib/types";
+import { getGroupTitle } from "./group-title";
 import {
 	PlateCalculatorDialog,
 	PlateCalculatorPopover,
 } from "./PlateCalculator";
+import { REORDER_ACTIVATION } from "./ReorderGrip";
+import { useReducedMotion } from "./use-reduced-motion";
 import { WorkoutSetGroup } from "./WorkoutSetGroup";
 
 const noRest = () => {};
@@ -67,6 +73,11 @@ export const WorkoutList = memo(function WorkoutList({
 	>(setGroups, (_, newSetGroups) => newSetGroups);
 	const [isReorderActive, setReorderActive] = useState(false);
 	const activeWorkout = view === ListView.CurrentSession;
+	const template = view === ListView.EditTemplate;
+	const reducedMotion = useReducedMotion();
+	const dragHelpId = useId();
+	const [draggingGroupId, setDraggingGroupId] = useState<string>();
+	const container = useRef<HTMLDivElement>(null);
 	const PlateCalculator = activeWorkout
 		? PlateCalculatorDialog
 		: PlateCalculatorPopover;
@@ -107,7 +118,26 @@ export const WorkoutList = memo(function WorkoutList({
 	const mouseSensor = useSensor(MouseSensor);
 	const touchSensor = useSensor(TouchSensor);
 	const keyboardSensor = useSensor(KeyboardSensor);
-	const sensors = useSensors(mouseSensor, touchSensor, keyboardSensor);
+	// A routine grip's tap or keypress opens the position picker instead of dragging.
+	const gripMouseSensor = useSensor(MouseSensor, {
+		activationConstraint: REORDER_ACTIVATION,
+	});
+	const gripTouchSensor = useSensor(TouchSensor, {
+		activationConstraint: REORDER_ACTIVATION,
+	});
+	const sensors = useSensors(
+		...(template
+			? [gripMouseSensor, gripTouchSensor]
+			: [mouseSensor, touchSensor, keyboardSensor]),
+	);
+	const groupPositions = useMemo(
+		() =>
+			optimisticSetGroups.map((group) => ({
+				id: group.id,
+				label: getGroupTitle(group),
+			})),
+		[optimisticSetGroups],
+	);
 	const moveGroup = (id: string, newIndex: number) => {
 		if (reorderSetGroupsMutation.isPending) return;
 		const oldIndex = optimisticSetGroups.findIndex((group) => group.id === id);
@@ -125,9 +155,9 @@ export const WorkoutList = memo(function WorkoutList({
 				await reorderSetGroupsMutation.mutateAsync({
 					setGroupIds: newSetGroups.map((group) => group.id),
 				});
-				if (activeWorkout)
+				if (activeWorkout || template)
 					setPositionMessage(
-						`${newSetGroups[newIndex].sets[0]?.exercise?.name ?? "Exercise"} moved to position ${newIndex + 1} of ${newSetGroups.length}.`,
+						`${getGroupTitle(newSetGroups[newIndex])} moved to position ${newIndex + 1} of ${newSetGroups.length}.`,
 					);
 			} catch (error) {
 				toast.error({
@@ -138,6 +168,7 @@ export const WorkoutList = memo(function WorkoutList({
 		});
 	};
 	const handleSort = ({ active, over }: DragEndEvent) => {
+		setDraggingGroupId(undefined);
 		if (over)
 			moveGroup(String(active.id), setGroupIds.indexOf(String(over.id)));
 	};
@@ -147,7 +178,7 @@ export const WorkoutList = memo(function WorkoutList({
 				?.sets.find((set) => !set.completed)?.id
 		: undefined;
 	const exerciseForm = (
-		<div className="py-4">
+		<div className="py-4" data-add-exercise="">
 			<div className="rounded-xl border bg-card p-4">
 				<div className="flex items-center gap-3 mb-4">
 					<div className="w-8 h-8 rounded-lg bg-primary/10 dark:bg-foreground/10 flex items-center justify-center">
@@ -167,28 +198,38 @@ export const WorkoutList = memo(function WorkoutList({
 			</div>
 		</div>
 	);
+	const draggingIndex = draggingGroupId
+		? setGroupIds.indexOf(draggingGroupId)
+		: -1;
+	const draggingGroup = optimisticSetGroups[draggingIndex];
 	return (
-		<div className="pb-4">
+		<div ref={container} className="pb-4">
 			{(!activeWorkout || optimisticSetGroups.length === 0) && exerciseForm}
 			{/* Controls Section */}
 			<div className="py-2">
 				<div className="flex flex-wrap items-center justify-between gap-2">
-					<div className="flex items-center gap-3 px-1">
-						<div className="flex items-center gap-2">
-							<Switch
-								id="reorder-switch"
-								checked={isReorderActive}
-								onCheckedChange={setReorderActive}
-							/>
-							<Label
-								htmlFor="reorder-switch"
-								className="tempo-touch-target text-sm text-muted-foreground flex items-center gap-1.5 cursor-pointer"
-							>
-								<ArrowUpDown className="h-3.5 w-3.5" />
-								Reorder exercises
-							</Label>
+					{template ? (
+						<p id={dragHelpId} className="px-1 text-xs text-muted-foreground">
+							Drag a grip to move it, or press it to choose a position.
+						</p>
+					) : (
+						<div className="flex items-center gap-3 px-1">
+							<div className="flex items-center gap-2">
+								<Switch
+									id="reorder-switch"
+									checked={isReorderActive}
+									onCheckedChange={setReorderActive}
+								/>
+								<Label
+									htmlFor="reorder-switch"
+									className="tempo-touch-target text-sm text-muted-foreground flex items-center gap-1.5 cursor-pointer"
+								>
+									<ArrowUpDown className="h-3.5 w-3.5" />
+									Reorder exercises
+								</Label>
+							</div>
 						</div>
-					</div>
+					)}
 
 					<div className="flex items-center gap-2">
 						<PlateCalculator defaultUnit={defaultPlateUnit} />
@@ -196,7 +237,7 @@ export const WorkoutList = memo(function WorkoutList({
 				</div>
 			</div>
 
-			{activeWorkout && (
+			{(activeWorkout || template) && (
 				<div className="sr-only">
 					<InlineFeedback message={positionMessage} />
 				</div>
@@ -227,6 +268,10 @@ export const WorkoutList = memo(function WorkoutList({
 						)}
 						<DndContext
 							id="set-groups"
+							onDragStart={({ active }) =>
+								setDraggingGroupId(String(active.id))
+							}
+							onDragCancel={() => setDraggingGroupId(undefined)}
 							onDragEnd={handleSort}
 							sensors={sensors}
 						>
@@ -254,6 +299,28 @@ export const WorkoutList = memo(function WorkoutList({
 											}
 											moveGroupUp={index > 0}
 											moveGroupDown={index + 1 < optimisticSetGroups.length}
+											placement={
+												template
+													? {
+															positions: groupPositions,
+															index,
+															moveTo: (to) => moveGroup(setGroup.id, to),
+														}
+													: undefined
+											}
+											dragHelpId={template ? dragHelpId : undefined}
+											onDeleted={(returnFocus) => {
+												// Focus the group that takes its place, or Add exercise.
+												const neighbor =
+													setGroupIds[index + 1] ?? setGroupIds[index - 1];
+												returnFocus.current = neighbor
+													? (container.current?.querySelector<HTMLElement>(
+															`[data-group-toggle="${CSS.escape(neighbor)}"]`,
+														) ?? null)
+													: (container.current?.querySelector<HTMLElement>(
+															"[data-add-exercise] input, [data-add-exercise] button",
+														) ?? null);
+											}}
 											lastPerformance={lastPerformance}
 											lastPerformanceByExercise={
 												view === ListView.CurrentSession
@@ -264,6 +331,21 @@ export const WorkoutList = memo(function WorkoutList({
 									);
 								})}
 							</SortableContext>
+							{template && (
+								<DragOverlay dropAnimation={reducedMotion ? null : undefined}>
+									{draggingGroup && (
+										<div className="rounded-control bg-card px-4 py-3 shadow-raised ring-2 ring-primary">
+											<p className="text-sm font-medium">
+												{groupPositions[draggingIndex]?.label}
+											</p>
+											<p className="text-xs text-muted-foreground">
+												{draggingGroup.sets.length}{" "}
+												{draggingGroup.sets.length === 1 ? "set" : "sets"}
+											</p>
+										</div>
+									)}
+								</DragOverlay>
+							)}
 						</DndContext>
 					</section>
 				</div>

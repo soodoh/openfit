@@ -1,6 +1,5 @@
-import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { WorkoutSetGroup } from "@/lib/types";
 import { DeleteSetGroupModal } from "./DeleteSetGroupModal";
@@ -13,134 +12,100 @@ vi.mock("@/hooks", () => ({
 	}),
 }));
 
-vi.mock("@/components/ui/Dialog", () => ({
-	Dialog: ({
-		children,
-		open,
-		onOpenChange,
-	}: {
-		children: ReactNode;
-		open: boolean;
-		onOpenChange?: (open: boolean) => void;
-	}) =>
-		open ? (
-			<div>
-				{children}
-				<button type="button" onClick={() => onOpenChange?.(true)}>
-					Stay open
-				</button>
-				<button type="button" onClick={() => onOpenChange?.(false)}>
-					Close dialog
-				</button>
-			</div>
-		) : null,
-	DialogContent: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	DialogDescription: ({ children }: { children: ReactNode }) => (
-		<p>{children}</p>
-	),
-	DialogFooter: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	DialogHeader: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	DialogTitle: ({ children }: { children: ReactNode }) => <h2>{children}</h2>,
-}));
+const setGroup = {
+	id: "set-group-1",
+	sets: [{}, {}, {}],
+} as unknown as WorkoutSetGroup;
+
+function renderModal(onClose = vi.fn(), onDeleted = vi.fn()) {
+	return {
+		onClose,
+		onDeleted,
+		rendered: render(
+			<DeleteSetGroupModal
+				open
+				onClose={onClose}
+				setGroup={setGroup}
+				groupTitle="Barbell Row"
+				onDeleted={onDeleted}
+				returnFocusRef={{ current: null }}
+			/>,
+		),
+	};
+}
 
 describe("DeleteSetGroupModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 	});
 
-	it("deletes the set group and closes the dialog", async () => {
+	it("names the exercise and its sets, then deletes it on confirmation", async () => {
 		mockDeleteSetGroup.mockResolvedValue({});
-		const onClose = vi.fn();
-		const setGroup = {
-			id: "set-group-1",
-		} as WorkoutSetGroup;
-
-		const screen = await render(
-			<DeleteSetGroupModal open onClose={onClose} setGroup={setGroup} />,
-		);
+		const { onClose, onDeleted, rendered } = renderModal();
+		await rendered;
+		const confirm = page.getByRole("alertdialog", {
+			name: "Delete Barbell Row?",
+		});
+		await expect
+			.element(confirm)
+			.toHaveAccessibleDescription("This removes the exercise and its 3 sets.");
 
 		await userEvent.click(
-			screen.getByRole("button", { name: "Delete exercise", exact: true }),
+			confirm.getByRole("button", { name: "Delete exercise" }),
 		);
 
 		await vi.waitFor(() => {
 			expect(mockDeleteSetGroup).toHaveBeenCalledWith("set-group-1");
+			expect(onDeleted).toHaveBeenCalledTimes(1);
 			expect(onClose).toHaveBeenCalledTimes(1);
 		});
 	});
 
-	it("closes without deleting when No is clicked", async () => {
-		const onClose = vi.fn();
+	it("closes without deleting on Cancel", async () => {
+		const { onClose, rendered } = renderModal();
+		await rendered;
 
-		const screen = await render(
-			<DeleteSetGroupModal
-				open
-				onClose={onClose}
-				setGroup={{ id: "set-group-1" } as WorkoutSetGroup}
-			/>,
-		);
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Cancel", exact: true }),
-		);
+		await userEvent.click(page.getByRole("button", { name: "Cancel" }));
 
 		expect(onClose).toHaveBeenCalledTimes(1);
 		expect(mockDeleteSetGroup).not.toHaveBeenCalled();
 	});
 
-	it("closes from the dialog close button", async () => {
-		const onClose = vi.fn();
+	it("keeps the confirmation open with the error when deletion fails", async () => {
+		mockDeleteSetGroup.mockRejectedValue(new Error("Server unavailable"));
+		const { onClose, onDeleted, rendered } = renderModal();
+		await rendered;
+		const confirm = page.getByRole("alertdialog", {
+			name: "Delete Barbell Row?",
+		});
 
-		const screen = await render(
-			<DeleteSetGroupModal
-				open
-				onClose={onClose}
-				setGroup={{ id: "set-group-1" } as WorkoutSetGroup}
-			/>,
-		);
-
-		await userEvent.click(screen.getByRole("button", { name: "Close dialog" }));
-
-		expect(onClose).toHaveBeenCalledTimes(1);
-	});
-
-	it("keeps the dialog open when no close event is dispatched", async () => {
-		const onClose = vi.fn();
-
-		const screen = await render(
-			<DeleteSetGroupModal
-				open
-				onClose={onClose}
-				setGroup={{ id: "set-group-1" } as WorkoutSetGroup}
-			/>,
+		await userEvent.click(
+			confirm.getByRole("button", { name: "Delete exercise" }),
 		);
 
 		await expect
-			.element(
-				screen.getByRole("button", { name: "Delete exercise", exact: true }),
-			)
-			.toBeInTheDocument();
+			.element(confirm.getByRole("status"))
+			.toHaveTextContent("Server unavailable");
 		expect(onClose).not.toHaveBeenCalled();
+		expect(onDeleted).not.toHaveBeenCalled();
 	});
 
-	it("does not close when the dialog reports staying open", async () => {
-		const onClose = vi.fn();
+	it("offers a retry message for an unexplained failure and dismisses on Escape", async () => {
+		mockDeleteSetGroup.mockRejectedValue("offline");
+		const { onClose, rendered } = renderModal();
+		await rendered;
+		const confirm = page.getByRole("alertdialog", {
+			name: "Delete Barbell Row?",
+		});
 
-		const screen = await render(
-			<DeleteSetGroupModal
-				open
-				onClose={onClose}
-				setGroup={{ id: "set-group-1" } as WorkoutSetGroup}
-			/>,
+		await userEvent.click(
+			confirm.getByRole("button", { name: "Delete exercise" }),
 		);
+		await expect
+			.element(confirm.getByRole("status"))
+			.toHaveTextContent("Couldn't delete. Try again.");
+		await userEvent.keyboard("{Escape}");
 
-		await userEvent.click(screen.getByRole("button", { name: "Stay open" }));
-		expect(onClose).not.toHaveBeenCalled();
+		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 });
