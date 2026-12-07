@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { LogOut, Settings, Shield, User } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { ProfileModal } from "@/components/profile/ProfileModal";
-import { signOut, useSession } from "@/components/providers/AuthProvider";
+import { signOut } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import {
 	DropdownMenu,
@@ -24,15 +24,13 @@ export const AccountNavItem = (): ReactNode => {
 	const [profileModalOpen, setProfileModalOpen] = useState(false);
 	const { data: profile } = useUserProfile();
 	const updateProfile = useUpdateUserProfile();
-	const { refetch: refetchSession } = useSession();
 	const handleSignOut = async () => {
 		const result = await signOut();
 		if (result.error) return;
 		queryClient.clear();
-		// Sign in redirects a session it still sees back to `/`, which now
-		// keeps guests on the landing; wait until the session is gone.
-		await refetchSession();
-		void navigate({ to: "/signin" });
+		// Load Sign in afresh: a client-side visit can still see the old
+		// session and redirect to `/`, which now keeps guests on the landing.
+		window.location.assign("/signin");
 	};
 	return (
 		<>
