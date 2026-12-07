@@ -1,42 +1,16 @@
 import dayjs from "dayjs";
-import { BarChart3, Layers, TrendingUp, Trophy } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { TrendingUp } from "lucide-react";
+import { type ReactNode, useId, useState } from "react";
 import { ExerciseDetailModal } from "@/components/exercises/ExerciseDetailModal";
+import { MuscleGroupBalanceCard } from "@/components/progress/MuscleGroupBalanceCard";
+import { PersonalRecordBadge } from "@/components/progress/PersonalRecordBadge";
+import { WeeklyVolumeCard } from "@/components/progress/WeeklyVolumeCard";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import type {
-	DashboardAnalytics,
-	MuscleGroupDistributionItem,
-	PersonalRecordItem,
-	WeeklyVolumeBucket,
-} from "@/lib/types";
-
-const CHART_COLORS = [
-	"hsl(var(--chart-1))",
-	"hsl(var(--chart-2))",
-	"hsl(var(--chart-3))",
-	"hsl(var(--chart-4))",
-	"hsl(var(--chart-5))",
-] as const;
-
-function formatCompactVolume(value: number): string {
-	if (value >= 1_000_000) {
-		return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
-	}
-	if (value >= 1_000) {
-		return `${(value / 1_000).toFixed(1).replace(/\.0$/, "")}k`;
-	}
-	return value.toLocaleString();
-}
-
-function formatDisplayName(value: string): string {
-	return value
-		.split(" ")
-		.map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-		.join(" ");
-}
+import type { DashboardAnalytics, PersonalRecordItem } from "@/lib/types";
 
 function formatWeight(value: number, unit: string): string {
-	const formatted = value.toLocaleString();
+	const formatted = value.toLocaleString("en-US");
 	return unit ? `${formatted} ${unit}` : formatted;
 }
 
@@ -83,202 +57,6 @@ function ProgressAnalyticsSkeleton(): ReactNode {
 	);
 }
 
-function WeeklyVolumeCard({
-	weeklyVolume,
-	totalVolume30d,
-	primaryWeightUnit,
-}: {
-	weeklyVolume: WeeklyVolumeBucket[];
-	totalVolume30d: number;
-	primaryWeightUnit: string;
-}): ReactNode {
-	const width = 440;
-	const height = 180;
-	const padTop = 24;
-	const padBottom = 30;
-	const padX = 12;
-	const chartHeight = height - padTop - padBottom;
-	const plotWidth = width - padX * 2;
-	const bucketCount = Math.max(weeklyVolume.length, 1);
-	const slotWidth = plotWidth / bucketCount;
-	const barWidth = Math.min(34, slotWidth * 0.56);
-
-	const peakVolume = Math.max(
-		...weeklyVolume.map((bucket) => bucket.volume),
-		0,
-	);
-	const chartMaxVolume = Math.max(peakVolume, 1);
-	const totalSessions = weeklyVolume.reduce(
-		(sum, bucket) => sum + bucket.sessions,
-		0,
-	);
-	const currentWeek = weeklyVolume[weeklyVolume.length - 1];
-	const currentWeekSessions = currentWeek?.sessions ?? 0;
-
-	return (
-		<Card className="p-5 lg:col-span-7 flex flex-col">
-			<div className="flex flex-wrap items-start justify-between gap-2 mb-4">
-				<div>
-					<h3 className="font-semibold text-base flex items-center gap-2">
-						<BarChart3 className="h-4 w-4 text-muted-foreground" />
-						Weekly Volume
-					</h3>
-					<p className="text-xs text-muted-foreground mt-0.5">
-						Last {weeklyVolume.length}{" "}
-						{weeklyVolume.length === 1 ? "week" : "weeks"} · {totalSessions}{" "}
-						{totalSessions === 1 ? "session" : "sessions"} total
-					</p>
-				</div>
-				<div className="text-right">
-					<p className="text-sm font-semibold tempo-numeric">
-						{formatWeight(totalVolume30d, primaryWeightUnit)}
-					</p>
-					<p className="text-xs text-muted-foreground">30-day volume</p>
-				</div>
-			</div>
-
-			<div className="flex-1 flex flex-col justify-end">
-				<svg
-					role="img"
-					aria-label={`Weekly training volume across ${weeklyVolume.length} weeks, ${totalVolume30d.toLocaleString()} ${primaryWeightUnit} lifted in the last 30 days`}
-					viewBox={`0 0 ${width} ${height}`}
-					className="w-full h-44 overflow-visible"
-				>
-					{/* Horizontal guide lines */}
-					{[0, 0.5, 1].map((ratio) => {
-						const y = padTop + chartHeight * (1 - ratio);
-						return (
-							<line
-								key={ratio}
-								x1={padX}
-								y1={y}
-								x2={width - padX}
-								y2={y}
-								stroke="currentColor"
-								strokeOpacity={ratio === 0 ? 0.2 : 0.1}
-								strokeDasharray={ratio === 0 ? undefined : "3 3"}
-							/>
-						);
-					})}
-
-					{weeklyVolume.map((bucket, index) => {
-						const centerX = padX + slotWidth * index + slotWidth / 2;
-						const barX = centerX - barWidth / 2;
-						const rawHeight =
-							bucket.volume > 0
-								? (bucket.volume / chartMaxVolume) * chartHeight
-								: 0;
-						const barHeight = bucket.volume > 0 ? Math.max(rawHeight, 4) : 2;
-						const barY = padTop + chartHeight - barHeight;
-						const isEmpty = bucket.volume === 0;
-
-						return (
-							<g key={bucket.weekStart}>
-								<title>
-									{`${bucket.label}: ${formatWeight(bucket.volume, primaryWeightUnit)} (${bucket.sessions} ${bucket.sessions === 1 ? "session" : "sessions"}, ${bucket.sets} ${bucket.sets === 1 ? "set" : "sets"})`}
-								</title>
-								<rect
-									x={barX}
-									y={barY}
-									width={barWidth}
-									height={barHeight}
-									rx={isEmpty ? 1 : 4}
-									fill={isEmpty ? "currentColor" : "hsl(var(--chart-1))"}
-									fillOpacity={isEmpty ? 0.15 : 0.9}
-								/>
-								{!isEmpty && (
-									<text
-										x={centerX}
-										y={barY - 6}
-										textAnchor="middle"
-										className="fill-muted-foreground text-[10px] tempo-numeric"
-									>
-										{formatCompactVolume(bucket.volume)}
-									</text>
-								)}
-								<text
-									x={centerX}
-									y={height - 8}
-									textAnchor="middle"
-									className="fill-muted-foreground text-[10px]"
-								>
-									{bucket.label}
-								</text>
-							</g>
-						);
-					})}
-				</svg>
-
-				<div className="flex items-center justify-between text-xs text-muted-foreground pt-2 mt-2 border-t border-border/50">
-					<span>
-						This week: {currentWeekSessions}{" "}
-						{currentWeekSessions === 1 ? "session" : "sessions"}
-					</span>
-					<span className="tempo-numeric">
-						Peak week: {formatWeight(peakVolume, primaryWeightUnit)}
-					</span>
-				</div>
-			</div>
-		</Card>
-	);
-}
-
-function MuscleGroupBalanceCard({
-	muscleGroupDistribution,
-}: {
-	muscleGroupDistribution: MuscleGroupDistributionItem[];
-}): ReactNode {
-	return (
-		<Card className="p-5 lg:col-span-5 flex flex-col">
-			<div className="mb-4">
-				<h3 className="font-semibold text-base flex items-center gap-2">
-					<Layers className="h-4 w-4 text-muted-foreground" />
-					Muscle Group Balance (30d)
-				</h3>
-				<p className="text-xs text-muted-foreground mt-0.5">
-					Completed sets by primary muscle group
-				</p>
-			</div>
-
-			{muscleGroupDistribution.length === 0 ? (
-				<div className="flex-1 flex items-center justify-center py-8 text-center">
-					<p className="text-sm text-muted-foreground">
-						No completed sets logged in the last 30 days.
-					</p>
-				</div>
-			) : (
-				<div className="space-y-3">
-					{muscleGroupDistribution.map((item, index) => {
-						const color = CHART_COLORS[index % CHART_COLORS.length];
-						return (
-							<div key={item.muscleGroupId} className="space-y-1">
-								<div className="flex items-center justify-between text-xs">
-									<span className="font-medium truncate pr-2">
-										{formatDisplayName(item.name)}
-									</span>
-									<span className="text-muted-foreground tempo-numeric shrink-0">
-										{item.sets} {item.sets === 1 ? "set" : "sets"} (
-										{item.percentage}%)
-									</span>
-								</div>
-								<div className="h-2 w-full rounded-full bg-muted/50 overflow-hidden">
-									<div
-										className="h-full rounded-full transition-all"
-										style={{
-											width: `${Math.max(item.percentage, 2)}%`,
-											backgroundColor: color,
-										}}
-									/>
-								</div>
-							</div>
-						);
-					})}
-				</div>
-			)}
-		</Card>
-	);
-}
-
 function PersonalRecordsCard({
 	personalRecords,
 	onSelectExercise,
@@ -286,28 +64,31 @@ function PersonalRecordsCard({
 	personalRecords: PersonalRecordItem[];
 	onSelectExercise: (exercise: { id: string; name: string }) => void;
 }): ReactNode {
+	const headingId = useId();
 	return (
-		<Card className="p-5 lg:col-span-12">
-			<div className="flex items-center justify-between mb-4">
-				<div>
-					<h3 className="font-semibold text-base flex items-center gap-2">
-						<Trophy className="h-4 w-4 text-amber-500" />
-						Personal Records
-					</h3>
-					<p className="text-xs text-muted-foreground mt-0.5">
-						All-time best lifts across completed sessions
-					</p>
-				</div>
+		<Card
+			role="region"
+			aria-labelledby={headingId}
+			className="p-4 lg:col-span-12"
+		>
+			<div className="mb-3">
+				<h3 id={headingId} className="text-tempo-body font-bold">
+					Personal records
+				</h3>
+				<p className="text-tempo-caption text-muted-foreground">
+					All-time best lifts across completed workouts
+				</p>
 			</div>
 
 			{personalRecords.length === 0 ? (
-				<div className="py-6 text-center">
-					<p className="text-sm text-muted-foreground">
-						Log weighted sets to start tracking personal records.
+				<div className="rounded-inset bg-muted px-3 py-4 text-tempo-small text-muted-foreground">
+					<p className="font-semibold text-foreground">
+						No personal records yet
 					</p>
+					<p>Log weighted sets to start tracking personal records.</p>
 				</div>
 			) : (
-				<div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+				<div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
 					{personalRecords.map((record) => (
 						<button
 							key={record.exerciseId}
@@ -318,26 +99,22 @@ function PersonalRecordsCard({
 									name: record.exerciseName,
 								})
 							}
-							className="flex items-center justify-between gap-3 p-3 rounded-lg border border-border/60 bg-background/50 hover:bg-muted/40 hover:border-foreground/20 transition-colors text-left w-full"
+							className="tempo-focus flex min-h-11 w-full items-center justify-between gap-3 rounded-control border border-border bg-background p-3 text-left transition-colors hover:bg-muted"
 						>
-							<div className="flex items-center gap-3 min-w-0">
-								<div className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-									<Trophy className="h-4 w-4" />
-								</div>
-								<div className="min-w-0">
-									<p className="text-sm font-medium truncate">
-										{record.exerciseName}
-									</p>
-									<p className="text-xs text-muted-foreground">
-										{dayjs(record.date).format("MMM D, YYYY")}
-									</p>
-								</div>
+							<div className="min-w-0">
+								<PersonalRecordBadge className="mb-1" />
+								<p className="truncate text-tempo-small font-semibold">
+									{record.exerciseName}
+								</p>
+								<p className="text-tempo-caption text-muted-foreground">
+									{dayjs(record.date).format("MMM D, YYYY")}
+								</p>
 							</div>
-							<div className="text-right shrink-0 tempo-numeric">
-								<p className="text-sm font-semibold">
+							<div className="shrink-0 text-right tempo-numeric">
+								<p className="text-tempo-small font-bold">
 									{formatWeight(record.maxWeight, record.unit)}
 								</p>
-								<p className="text-xs text-muted-foreground">
+								<p className="text-tempo-caption text-muted-foreground">
 									Est. 1RM {formatWeight(record.bestE1rm, record.unit)}
 								</p>
 							</div>
@@ -349,12 +126,42 @@ function PersonalRecordsCard({
 	);
 }
 
+function ProgressMessage({
+	title,
+	children,
+	action,
+}: {
+	title: string;
+	children: ReactNode;
+	action?: ReactNode;
+}): ReactNode {
+	return (
+		<div className="mb-12">
+			<h2 className="text-xl font-semibold mb-4">Progress &amp; Analytics</h2>
+			<Card className="border-dashed p-8 flex flex-col items-center justify-center text-center">
+				<div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center mb-4">
+					<TrendingUp className="w-7 h-7 text-primary" aria-hidden="true" />
+				</div>
+				<h3 className="text-base font-semibold text-foreground mb-1">
+					{title}
+				</h3>
+				<p className="text-sm text-muted-foreground max-w-md">{children}</p>
+				{action}
+			</Card>
+		</div>
+	);
+}
+
 export function ProgressAnalytics({
 	analytics,
 	isLoading = false,
+	isError = false,
+	onRetry,
 }: {
 	analytics: DashboardAnalytics | undefined;
 	isLoading?: boolean;
+	isError?: boolean;
+	onRetry?: () => void;
 }): ReactNode {
 	const [selectedExercise, setSelectedExercise] = useState<{
 		id: string;
@@ -365,6 +172,23 @@ export function ProgressAnalytics({
 		return <ProgressAnalyticsSkeleton />;
 	}
 
+	if (isError && !analytics) {
+		return (
+			<ProgressMessage
+				title="Couldn't load progress"
+				action={
+					onRetry ? (
+						<Button variant="outline" className="mt-4" onClick={onRetry}>
+							Try again
+						</Button>
+					) : null
+				}
+			>
+				Your workouts are safe. Check your connection and try again.
+			</ProgressMessage>
+		);
+	}
+
 	const hasAnalyticsData =
 		analytics !== undefined &&
 		(analytics.weeklyVolume.some((bucket) => bucket.volume > 0) ||
@@ -373,21 +197,10 @@ export function ProgressAnalytics({
 
 	if (!analytics || !hasAnalyticsData) {
 		return (
-			<div className="mb-12">
-				<h2 className="text-xl font-semibold mb-4">Progress &amp; Analytics</h2>
-				<Card className="border-dashed p-8 flex flex-col items-center justify-center text-center">
-					<div className="w-14 h-14 rounded-full bg-linear-to-br from-primary/10 to-accent/20 dark:from-primary/20 dark:to-accent/30 flex items-center justify-center mb-4">
-						<TrendingUp className="w-7 h-7 text-primary/70 dark:text-foreground" />
-					</div>
-					<h3 className="text-base font-semibold text-foreground mb-1">
-						No progress data yet
-					</h3>
-					<p className="text-sm text-muted-foreground max-w-md">
-						Complete weighted workouts to see your weekly volume trends, muscle
-						group balance, and personal records.
-					</p>
-				</Card>
-			</div>
+			<ProgressMessage title="No progress data yet">
+				Complete weighted workouts to see your weekly volume trends, muscle
+				group balance, and personal records.
+			</ProgressMessage>
 		);
 	}
 
@@ -398,10 +211,12 @@ export function ProgressAnalytics({
 				<WeeklyVolumeCard
 					weeklyVolume={analytics.weeklyVolume}
 					totalVolume30d={analytics.totalVolume30d}
-					primaryWeightUnit={analytics.primaryWeightUnit}
+					unit={analytics.primaryWeightUnit}
+					className="lg:col-span-7"
 				/>
 				<MuscleGroupBalanceCard
 					muscleGroupDistribution={analytics.muscleGroupDistribution}
+					className="lg:col-span-5"
 				/>
 				<PersonalRecordsCard
 					personalRecords={analytics.personalRecords}

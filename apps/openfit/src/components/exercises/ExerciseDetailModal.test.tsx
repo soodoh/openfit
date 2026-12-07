@@ -402,7 +402,10 @@ describe("ExerciseDetailModal", () => {
 		await expect.element(screen.getByText("Max Weight")).toBeInTheDocument();
 		await expect.element(screen.getByText("205 lbs")).toBeInTheDocument();
 		await expect.element(screen.getByText("Est. 1RM")).toBeInTheDocument();
-		await expect.element(screen.getByText("239.2 lbs")).toBeInTheDocument();
+		// Personal best card and the latest estimate readout.
+		expect(
+			await screen.getByText("239.2 lbs", { exact: true }).all(),
+		).toHaveLength(2);
 		await expect
 			.element(screen.getByText("Best Set Volume"))
 			.toBeInTheDocument();
@@ -410,7 +413,7 @@ describe("ExerciseDetailModal", () => {
 		await expect
 			.element(
 				screen.getByRole("img", {
-					name: /Estimated 1RM progression across 2 sessions/,
+					name: /^Estimated 1RM in lbs across 2 sessions/,
 				}),
 			)
 			.toBeInTheDocument();
@@ -426,7 +429,7 @@ describe("ExerciseDetailModal", () => {
 		await expect.element(screen.getByText("F")).toBeInTheDocument();
 	});
 
-	it("handles flat progression values in the chart", async () => {
+	it("does not plot measured weights as estimated 1RMs", async () => {
 		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
 		mockUseExerciseHistory.mockReturnValue({
 			data: {
@@ -475,15 +478,15 @@ describe("ExerciseDetailModal", () => {
 		);
 		await userEvent.click(flatScreen.getByRole("tab", { name: "History" }));
 		await expect
-			.element(
-				flatScreen.getByRole("img", {
-					name: /Estimated 1RM progression across 2 sessions/,
-				}),
-			)
-			.toBeInTheDocument();
+			.element(flatScreen.getByText("No weighted estimates yet"))
+			.toBeVisible();
+		await expect
+			.element(flatScreen.getByRole("img", { name: /Estimated 1RM/ }))
+			.not.toBeInTheDocument();
+		await expect.element(flatScreen.getByText("Session 1")).toBeVisible();
 	});
 
-	it("hides the progression chart when fewer than 2 weighted sessions exist", async () => {
+	it("hides the progression chart when no session has a weighted estimate", async () => {
 		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
 		mockUseExerciseHistory.mockReturnValue({
 			data: {
@@ -535,7 +538,7 @@ describe("ExerciseDetailModal", () => {
 		await expect
 			.element(
 				singleScreen.getByRole("img", {
-					name: /Estimated 1RM progression/,
+					name: /Estimated 1RM/,
 				}),
 			)
 			.not.toBeInTheDocument();

@@ -217,8 +217,12 @@ function DashboardContent() {
 	const [startingDayId, setStartingDayId] = useState<string | null>(null);
 	const todayWeekday = new Date().getDay();
 	const { data: stats, isLoading: statsLoading } = useDashboardStats();
-	const { data: analytics, isLoading: analyticsLoading } =
-		useDashboardAnalytics();
+	const {
+		data: analytics,
+		isLoading: analyticsLoading,
+		isError: analyticsError,
+		refetch: refetchAnalytics,
+	} = useDashboardAnalytics();
 	const { data: recentSessions, isLoading: recentLoading } =
 		useRecentSessions();
 	const { data: todayWorkouts } = useTodayWorkouts(todayWeekday);
@@ -379,7 +383,12 @@ function DashboardContent() {
 				</section>
 
 				{/* Progress & Analytics */}
-				<ProgressAnalytics analytics={analytics} isLoading={analyticsLoading} />
+				<ProgressAnalytics
+					analytics={analytics}
+					isLoading={analyticsLoading}
+					isError={analyticsError}
+					onRetry={() => void refetchAnalytics()}
+				/>
 
 				{/* Recent Activity */}
 				<div>

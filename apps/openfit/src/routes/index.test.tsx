@@ -60,13 +60,28 @@ vi.mock("@/components/dashboard/ProgressAnalytics", () => ({
 	ProgressAnalytics: ({
 		analytics,
 		isLoading,
+		isError,
+		onRetry,
 	}: {
 		analytics: { totalVolume30d?: number } | undefined;
 		isLoading?: boolean;
+		isError?: boolean;
+		onRetry?: () => void;
 	}) => (
-		<div data-testid="progress-analytics">
-			{isLoading ? "loading" : `volume:${analytics?.totalVolume30d ?? 0}`}
-		</div>
+		<>
+			<div data-testid="progress-analytics">
+				{isLoading
+					? "loading"
+					: isError
+						? "error"
+						: `volume:${analytics?.totalVolume30d ?? 0}`}
+			</div>
+			{onRetry ? (
+				<button type="button" onClick={onRetry}>
+					Retry analytics
+				</button>
+			) : null}
+		</>
 	),
 }));
 
@@ -273,6 +288,27 @@ describe("home route", () => {
 		await expect
 			.element(screen.getByTestId("session-detail-modal"))
 			.toHaveTextContent("recent-session-1:pr=2");
+	});
+
+	it("passes an analytics load failure and its retry to progress analytics", async () => {
+		const refetch = vi.fn();
+		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
+		mockUseDashboardAnalytics.mockReturnValue({
+			data: undefined,
+			isLoading: false,
+			isError: true,
+			refetch,
+		});
+
+		const screen = await render(<HomePage />);
+
+		await expect
+			.element(screen.getByTestId("progress-analytics"))
+			.toHaveTextContent("error");
+		await userEvent.click(
+			screen.getByRole("button", { name: "Retry analytics" }),
+		);
+		expect(refetch).toHaveBeenCalledOnce();
 	});
 
 	it("renders Today's Scheduled Workout section and starts a scheduled session on click", async () => {
