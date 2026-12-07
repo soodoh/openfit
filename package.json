@@ -30,12 +30,12 @@
 		"version": "changeset version"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.6.9",
+		"@biomejs/biome": "^2.6.10",
 		"@changesets/cli": "^3.1.0",
 		"@commitlint/cli": "^21.3.0",
 		"@commitlint/config-conventional": "^21.3.0",
 		"@commitlint/types": "^21.3.0",
-		"lefthook": "^2.2.4",
-		"turbo": "^2.11.13"
+		"lefthook": "^2.3.2",
+		"turbo": "^2.11.14"
 	}
 }
