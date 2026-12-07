@@ -48,7 +48,6 @@ class MockIntersectionObserver {
 			boundingClientRect: {} as DOMRectReadOnly,
 			intersectionRatio: entry.isIntersecting ? 1 : 0,
 			intersectionRect: {} as DOMRectReadOnly,
-			isIntersecting: false,
 			rootBounds: null,
 			target: document.createElement("div"),
 			time: 0,

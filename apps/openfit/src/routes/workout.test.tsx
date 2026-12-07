@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { getRouteComponent } from "@/test/route";
 import WorkoutRoute from "./workout";
+
+const WorkoutPage = getRouteComponent(WorkoutRoute);
 
 const mockNavigate = vi.fn();
 const mockUseCurrentSession = vi.fn();
@@ -80,7 +83,7 @@ describe("workout route", () => {
 	it("shows a loading message while session data is pending", async () => {
 		mockUseCurrentSession.mockReturnValue({ data: undefined, isLoading: true });
 
-		const screen = await render(<WorkoutRoute.options.component />);
+		const screen = await render(<WorkoutPage />);
 
 		await expect.element(screen.getByText("Loading...")).toBeInTheDocument();
 	});
@@ -88,13 +91,13 @@ describe("workout route", () => {
 	it("shows a loading message while units are pending", async () => {
 		mockUseUnits.mockReturnValue({ data: undefined, isLoading: true });
 
-		const screen = await render(<WorkoutRoute.options.component />);
+		const screen = await render(<WorkoutPage />);
 
 		await expect.element(screen.getByText("Loading...")).toBeInTheDocument();
 	});
 
 	it("shows the empty workout state and opens the new-session modal", async () => {
-		const screen = await render(<WorkoutRoute.options.component />);
+		const screen = await render(<WorkoutPage />);
 
 		await expect
 			.element(screen.getByText("No Active Workout"))
@@ -121,7 +124,7 @@ describe("workout route", () => {
 	});
 
 	it("closes the new-session modal when it requests to close", async () => {
-		const screen = await render(<WorkoutRoute.options.component />);
+		const screen = await render(<WorkoutPage />);
 
 		await userEvent.click(
 			screen.getByRole("button", { name: "Start New Workout" }),
@@ -143,7 +146,7 @@ describe("workout route", () => {
 			isLoading: false,
 		});
 
-		const screen = await render(<WorkoutRoute.options.component />);
+		const screen = await render(<WorkoutPage />);
 
 		await expect
 			.element(screen.getByTestId("current-session-page"))

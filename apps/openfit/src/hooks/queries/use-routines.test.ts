@@ -1,5 +1,5 @@
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import type { CursorPage, RoutineQueryDto } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
@@ -18,7 +18,7 @@ type FetchMock = {
 function getFetchRequest(fetchMock: FetchMock, callIndex = 0) {
 	const [input, init] = fetchMock.mock.calls[callIndex] ?? [];
 
-	expect(typeof input).toBe("string");
+	assert(typeof input === "string", "fetch input should be a URL string");
 
 	return {
 		url: new URL(input, "http://localhost"),

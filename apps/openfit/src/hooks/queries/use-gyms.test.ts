@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
@@ -16,7 +16,7 @@ type FetchMock = {
 function getFetchRequest(fetchMock: FetchMock, callIndex = 0) {
 	const [input] = fetchMock.mock.calls[callIndex] ?? [];
 
-	expect(typeof input).toBe("string");
+	assert(typeof input === "string", "fetch input should be a URL string");
 
 	return new URL(input, "http://localhost");
 }

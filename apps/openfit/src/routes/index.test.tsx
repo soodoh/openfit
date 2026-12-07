@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { getToastsSnapshot, toast } from "@/lib/toast";
+import { getRouteComponent } from "@/test/route";
 import HomeRoute from "./index";
+
+const HomePage = getRouteComponent(HomeRoute);
 
 const mockNavigate = vi.fn();
 const mockUseAuth = vi.fn();
@@ -140,13 +143,13 @@ describe("home route", () => {
 	it("shows a loader while auth is still pending", async () => {
 		mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: true });
 
-		await render(<HomeRoute.options.component />);
+		await render(<HomePage />);
 
 		expect(document.querySelector(".animate-spin")).toBeInTheDocument();
 	});
 
 	it("redirects anonymous users to sign in", async () => {
-		const screen = await render(<HomeRoute.options.component />);
+		const screen = await render(<HomePage />);
 
 		await vi.waitFor(() => {
 			expect(mockNavigate).toHaveBeenCalledWith({ to: "/signin" });
@@ -177,7 +180,7 @@ describe("home route", () => {
 			isLoading: false,
 		});
 
-		const screen = await render(<HomeRoute.options.component />);
+		const screen = await render(<HomePage />);
 
 		await expect.element(screen.getByText("Welcome back")).toBeInTheDocument();
 		await expect
@@ -207,7 +210,7 @@ describe("home route", () => {
 			isLoading: false,
 		});
 
-		await render(<HomeRoute.options.component />);
+		await render(<HomePage />);
 
 		expect(document.querySelectorAll(".animate-pulse").length).toBeGreaterThan(
 			0,
@@ -249,7 +252,7 @@ describe("home route", () => {
 			isLoading: false,
 		});
 
-		const screen = await render(<HomeRoute.options.component />);
+		const screen = await render(<HomePage />);
 
 		await expect
 			.element(screen.getByTestId("resume-session-button"))
@@ -311,7 +314,7 @@ describe("home route", () => {
 			isLoading: false,
 		});
 
-		const screen = await render(<HomeRoute.options.component />);
+		const screen = await render(<HomePage />);
 
 		await expect
 			.element(
@@ -379,7 +382,7 @@ describe("home route", () => {
 			isLoading: false,
 		});
 
-		const screen = await render(<HomeRoute.options.component />);
+		const screen = await render(<HomePage />);
 
 		const inProgressLink = screen.getByRole("link", { name: "In Progress" });
 		await expect.element(inProgressLink).toHaveAttribute("href", "/workout");
@@ -419,7 +422,7 @@ describe("home route", () => {
 			isLoading: false,
 		});
 
-		const screen = await render(<HomeRoute.options.component />);
+		const screen = await render(<HomePage />);
 
 		await userEvent.click(screen.getByRole("button", { name: "Start" }));
 

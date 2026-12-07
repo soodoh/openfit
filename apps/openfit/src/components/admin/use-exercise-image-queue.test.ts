@@ -70,7 +70,8 @@ describe("useExerciseImageQueue", () => {
 	it("revokes queued blob URLs when the queue is cleared by closing", async () => {
 		const file = new File(["preview"], "preview.png", { type: "image/png" });
 		const { result, rerender } = await renderHook(
-			({ open }: { open: boolean }) => useExerciseImageQueue({ open }),
+			(props?: { open: boolean }) =>
+				useExerciseImageQueue({ open: props?.open ?? true }),
 			{
 				initialProps: { open: true },
 			},
