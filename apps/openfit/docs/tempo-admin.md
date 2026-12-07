@@ -46,13 +46,13 @@ apps/openfit/scripts/visual-test.sh app
 apps/openfit/scripts/visual-test.sh components
 ```
 
-Local results, after merging the integration branch with Login, Profile and the screenshot retirement:
+Local results, after merging the integration branch with Login, Profile, Signal and the screenshot retirement:
 
 - Lint and typecheck passed.
-- Vitest passed 1,306 tests (`test:coverage` met all thresholds; 90.51% branches).
+- Vitest passed 1,342 tests (`test:coverage` met all thresholds; 90.59% branches).
 - PR E2E passed 98 cases. Five were skipped: the four existing fixture-dependent skips and the Admin touch case, which runs only with touch input.
-- Mobile WebKit passed 12 of 12 run cases in `admin`, `shell` and `shared-controls` (the desktop ledger case is skipped there by design).
-- The app visual suite matched every reference on two repeats (32 comparisons), and the component suite matched all 7 references.
+- Mobile WebKit passed the four Admin cases that run there; the desktop ledger case is skipped by design. Before the Signal merge, `admin`, `shell` and `shared-controls` passed 12 of 12 run cases in mobile WebKit.
+- The app visual suite matched every reference (twice with `--repeat 2` before the Signal merge, once after), and the component suite matched all 11 references.
 
 ## Known limits
 
