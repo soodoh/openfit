@@ -42,7 +42,7 @@ apps/openfit/scripts/visual-test.sh app --update home.spec.ts
 
 Playwright updates the named app case for both widths. Inspect each candidate against the intended UI, review the Git diff, then rerun the compare commands. Commit only the affected reviewed PNGs with the change; never commit the failure output. Do not copy or regenerate historical screenshots under `src/**/__screenshots__/` or `.vitest-attachments/`; retire them separately.
 
-`Visual CI` runs `Visual / components` and `Visual / app` for PRs targeting `main`, without a path filter. It passes no update flag and keeps existing behavior workflows unchanged. The wrapper rejects `--update` in CI and does not export references in compare mode. Both checks are required by `main`’s ruleset.
+The `CI` workflow runs `Visual / components` and `Visual / app` on every PR targeting `main`, without a path filter, and on pushes to `main`. It passes no update flag and keeps existing behavior workflows unchanged. The wrapper rejects `--update` in CI and does not export references in compare mode. Both jobs feed `CI gate`, which `main`’s ruleset requires along with `PR title`.
 
 ## Capture inputs
 
