@@ -46,6 +46,13 @@ let adminDataSeed = {
 	categories: [{ id: "category-1", name: "Chest" }],
 	muscleGroups: [{ id: "muscle-1", name: "Pectorals" }],
 };
+let failedLookups: string[] = [];
+const mockRefetch = vi.fn();
+const lookupQuery = (key: keyof typeof adminDataSeed) => ({
+	data: failedLookups.includes(key) ? undefined : adminDataSeed[key],
+	isError: failedLookups.includes(key),
+	refetch: () => mockRefetch(key),
+});
 let latestFormState: ReturnType<typeof mockUseExerciseFormState> | undefined;
 
 const mockUseExerciseFormState = vi.fn(() => {
@@ -252,18 +259,12 @@ vi.mock("./use-exercise-image-queue", () => ({
 }));
 
 vi.mock("@/hooks", () => ({
-	useAdminCategories: () => ({
-		data: adminDataSeed.categories,
-	}),
+	useAdminCategories: () => lookupQuery("categories"),
 	useAdminCreateExercise: () => ({
 		mutateAsync: mockCreateExercise,
 	}),
-	useAdminEquipment: () => ({
-		data: adminDataSeed.equipment,
-	}),
-	useAdminMuscleGroups: () => ({
-		data: adminDataSeed.muscleGroups,
-	}),
+	useAdminEquipment: () => lookupQuery("equipment"),
+	useAdminMuscleGroups: () => lookupQuery("muscleGroups"),
 	useAdminUpdateExercise: () => ({
 		mutateAsync: mockUpdateExercise,
 	}),
@@ -275,6 +276,7 @@ vi.mock("@/hooks", () => ({
 describe("ExerciseFormModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		failedLookups = [];
 		latestFormState = undefined;
 		formSeed = {
 			name: "Bench Press",
@@ -324,6 +326,28 @@ describe("ExerciseFormModal", () => {
 
 		await expect.element(screen.getByText("Name *")).not.toBeInTheDocument();
 		await expect.element(screen.getByText("Add Exercise")).toBeInTheDocument();
+	});
+
+	it("explains a failed lookup inline and retries only what failed", async () => {
+		failedLookups = ["categories", "muscleGroups"];
+
+		const screen = await render(
+			<ExerciseFormModal open onClose={vi.fn()} exercise={undefined} />,
+		);
+
+		await expect
+			.element(
+				screen.getByText(
+					"Couldn’t load the categories, equipment and muscle groups this form needs.",
+				),
+			)
+			.toBeVisible();
+		await expect.element(screen.getByText("Name *")).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole("button", { name: "Create" }))
+			.toBeDisabled();
+		await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+		expect(mockRefetch.mock.calls).toEqual([["categories"], ["muscleGroups"]]);
 	});
 
 	it("shows a no-preview placeholder for blank image entries and ignores empty file selections", async () => {

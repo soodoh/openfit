@@ -34,14 +34,16 @@ setup("authenticate", async ({ page }) => {
 	await waitForAuthPageHydration(page);
 
 	// Fill in credentials
-	await page.getByLabel(/email/i).fill(adminUser);
-	await page.getByLabel(/password/i).fill(adminPassword);
+	await page.getByLabel("Email", { exact: true }).fill(adminUser);
+	await page.getByLabel("Password", { exact: true }).fill(adminPassword);
 
 	// Submit the form
-	await page.getByRole("button", { name: /login/i }).click();
+	await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
 	// Wait for dashboard content
-	await expect(page.getByText(/welcome back/i)).toBeVisible({
+	await expect(
+		page.getByRole("heading", { level: 1, name: "Dashboard", exact: true }),
+	).toBeVisible({
 		timeout: 30_000,
 	});
 

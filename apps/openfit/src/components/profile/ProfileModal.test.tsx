@@ -1,344 +1,568 @@
-import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useRef, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { Gym, Units, UserProfile } from "@/lib/types";
 import { ProfileModal } from "./ProfileModal";
 
-const mockSetTheme = vi.fn();
-const mockUpdateProfile = vi.fn();
-const mockCreateGym = vi.fn();
-const mockUpdateGym = vi.fn();
-const mockUseUserProfile = vi.fn();
-const mockUseGyms = vi.fn();
-const mockUseUnits = vi.fn();
+const hooks = vi.hoisted(() => ({
+	setTheme: vi.fn(),
+	updateProfile: vi.fn(),
+	createGym: vi.fn(),
+	updateGym: vi.fn(),
+	deleteGym: vi.fn(),
+	setDefaultGym: vi.fn(),
+	profile: vi.fn(),
+	gyms: vi.fn(),
+	units: vi.fn(),
+}));
 
-const mockProfile: UserProfile = {
+vi.mock("next-themes", () => ({
+	useTheme: () => ({ setTheme: hooks.setTheme }),
+}));
+
+vi.mock("@/hooks", () => ({
+	useUserProfile: () => hooks.profile(),
+	useGyms: () => hooks.gyms(),
+	useUnits: () => hooks.units(),
+	useEquipment: () => ({
+		data: [
+			{ id: "rack", name: "Squat rack" },
+			{ id: "bench", name: "Bench" },
+		],
+		isFetching: false,
+		isLoading: false,
+		isError: false,
+		refetch: vi.fn(),
+	}),
+	useUpdateUserProfile: () => ({ mutateAsync: hooks.updateProfile }),
+	useCreateGym: () => ({ mutateAsync: hooks.createGym }),
+	useUpdateGym: () => ({ mutateAsync: hooks.updateGym }),
+	useDeleteGym: () => ({ mutateAsync: hooks.deleteGym }),
+	useSetDefaultGym: () => ({ mutateAsync: hooks.setDefaultGym }),
+}));
+
+const profile: UserProfile = {
 	id: "profile-1",
 	userId: "user-1",
 	role: "USER",
-	defaultGymId: "gym-1",
-	defaultWeightUnitId: "weight-lb",
-	defaultRepetitionUnitId: "rep-reps",
+	defaultGymId: "home",
+	defaultWeightUnitId: "lb",
+	defaultRepetitionUnitId: "reps",
 	theme: "system",
 	createdAt: new Date("2026-04-01T00:00:00.000Z"),
 	updatedAt: new Date("2026-04-01T00:00:00.000Z"),
 };
 
-const mockUnits: Units = {
-	repetitionUnits: [{ id: "rep-reps", name: "Repetitions" }],
-	weightUnits: [{ id: "weight-lb", name: "lb" }],
+const units: Units = {
+	repetitionUnits: [
+		{ id: "reps", name: "Repetitions" },
+		{ id: "seconds", name: "Seconds" },
+	],
+	weightUnits: [
+		{ id: "lb", name: "lb" },
+		{ id: "kg", name: "kg" },
+	],
 };
 
-const baseGyms: Gym[] = [
-	{
-		id: "gym-1",
-		userId: "user-1",
-		name: "Home Gym",
-		equipmentIds: ["rack"],
-		createdAt: new Date("2026-04-01T00:00:00.000Z"),
-		updatedAt: new Date("2026-04-01T00:00:00.000Z"),
-	},
-];
-let mockGyms: Gym[] = [...baseGyms];
+const gym = (id: string, name: string, equipmentIds: string[]): Gym => ({
+	id,
+	userId: "user-1",
+	name,
+	equipmentIds,
+	createdAt: new Date("2026-04-01T00:00:00.000Z"),
+	updatedAt: new Date("2026-04-01T00:00:00.000Z"),
+});
 
-vi.mock("next-themes", () => ({
-	useTheme: () => ({
-		setTheme: mockSetTheme,
-	}),
-}));
+let gyms: Gym[];
 
-vi.mock("@/hooks", () => ({
-	useUserProfile: (...args: unknown[]) => mockUseUserProfile(...args),
-	useGyms: (...args: unknown[]) => mockUseGyms(...args),
-	useUnits: (...args: unknown[]) => mockUseUnits(...args),
-	useUpdateUserProfile: () => ({
-		mutateAsync: mockUpdateProfile,
-	}),
-	useCreateGym: () => ({
-		mutateAsync: mockCreateGym,
-	}),
-	useUpdateGym: () => ({
-		mutateAsync: mockUpdateGym,
-	}),
-}));
-
-vi.mock("@/components/gyms/DeleteGymModal", () => ({
-	DeleteGymModal: ({
-		gym,
-		onClose,
-	}: {
-		gym?: { name: string };
-		onClose: () => void;
-	}) =>
-		gym ? (
-			<div>
-				<span>Delete modal for {gym.name}</span>
-				<button type="button" onClick={onClose}>
-					Close delete modal
-				</button>
-			</div>
-		) : null,
-}));
-
-vi.mock("@/components/ui/Dialog", () => ({
-	Dialog: ({
-		children,
-		open,
-		onOpenChange,
-	}: {
-		children: ReactNode;
-		open: boolean;
-		onOpenChange?: () => void;
-	}) =>
-		open ? (
-			<div>
-				<button type="button" onClick={onOpenChange}>
-					Close dialog
-				</button>
-				{children}
-			</div>
-		) : null,
-	DialogContent: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	DialogDescription: ({ children }: { children: ReactNode }) => (
-		<p>{children}</p>
-	),
-	DialogFooter: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	DialogHeader: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	DialogTitle: ({ children }: { children: ReactNode }) => <h2>{children}</h2>,
-}));
-
-vi.mock("@/components/gyms/GymCard", () => ({
-	GymCard: ({
-		gym,
-		onEdit,
-		onDelete,
-	}: {
-		gym: Gym;
-		onEdit: () => void;
-		onDelete: () => void;
-	}) => (
-		<div>
-			<span>{gym.name}</span>
-			<button type="button" onClick={onEdit}>
-				Edit {gym.name}
+function Harness({ onClose = vi.fn() }: { onClose?: () => void }) {
+	const [open, setOpen] = useState(false);
+	const account = useRef<HTMLButtonElement>(null);
+	return (
+		<>
+			<button ref={account} type="button" onClick={() => setOpen(true)}>
+				Account
 			</button>
-			<button type="button" onClick={onDelete}>
-				Delete {gym.name}
-			</button>
-		</div>
-	),
-}));
+			<ProfileModal
+				open={open}
+				returnFocusRef={account}
+				onClose={() => {
+					onClose();
+					setOpen(false);
+				}}
+			/>
+		</>
+	);
+}
 
-vi.mock("@/components/gyms/EquipmentSelector", () => ({
-	EquipmentSelector: ({
-		selectedIds,
-		onSelectionChange,
-	}: {
-		selectedIds: string[];
-		onSelectionChange: (ids: string[]) => void;
-	}) => (
-		<div>
-			<div>Selected equipment: {selectedIds.join(",") || "none"}</div>
-			<button type="button" onClick={() => onSelectionChange(["bench"])}>
-				Choose bench
-			</button>
-		</div>
-	),
-}));
-
-vi.mock("./DataPortabilityTab", () => ({
-	DataPortabilityTab: ({ onClose }: { onClose: () => void }) => (
-		<div>
-			<span>Data portability panel</span>
-			<button type="button" onClick={onClose}>
-				Close data tab
-			</button>
-		</div>
-	),
-}));
+async function openProfile(onClose?: () => void) {
+	const screen = await render(
+		<QueryClientProvider client={new QueryClient()}>
+			<Harness onClose={onClose} />
+		</QueryClientProvider>,
+	);
+	await userEvent.click(screen.getByRole("button", { name: "Account" }));
+	const dialog = page.getByRole("dialog", { name: "Profile", exact: true });
+	await expect.element(dialog).toBeVisible();
+	return { screen, dialog };
+}
 
 describe("ProfileModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mockGyms = [...baseGyms];
-		mockUseUserProfile.mockReturnValue({
-			data: mockProfile,
+		gyms = [
+			gym("home", "Home Gym", ["rack", "bench"]),
+			gym("garage", "Garage", ["bench"]),
+		];
+		hooks.profile.mockImplementation(() => ({
+			data: profile,
 			isLoading: false,
-		});
-		mockUseGyms.mockReturnValue({
-			data: mockGyms,
-			isLoading: false,
-		});
-		mockUseUnits.mockReturnValue({
-			data: mockUnits,
-			isLoading: false,
-		});
-		mockUpdateProfile.mockResolvedValue({});
-		mockCreateGym.mockResolvedValue({});
-		mockUpdateGym.mockResolvedValue({});
+		}));
+		hooks.gyms.mockImplementation(() => ({ data: gyms, isLoading: false }));
+		hooks.units.mockReturnValue({ data: units, isLoading: false });
+		hooks.updateProfile.mockResolvedValue({});
+		hooks.createGym.mockResolvedValue({});
+		hooks.updateGym.mockResolvedValue({});
+		hooks.deleteGym.mockResolvedValue({ success: true });
+		hooks.setDefaultGym.mockResolvedValue({});
 	});
 
-	it("resets the gym draft when switching away from the equipment tab", async () => {
-		const screen = await render(<ProfileModal open onClose={vi.fn()} />);
+	it("opens on Settings with every section reachable", async () => {
+		const { dialog } = await openProfile();
+		const sections = dialog.getByRole("tablist", { name: "Profile sections" });
+		await expect
+			.element(sections.getByRole("tab", { name: "Settings" }))
+			.toHaveAttribute("aria-selected", "true");
+		await expect
+			.element(dialog.getByRole("group", { name: "Workout defaults" }))
+			.toBeVisible();
+		await expect
+			.element(dialog.getByRole("radiogroup", { name: "Appearance" }))
+			.toBeVisible();
 
-		await userEvent.click(screen.getByRole("tab", { name: "Equipment" }));
+		await userEvent.click(sections.getByRole("tab", { name: "Equipment" }));
+		await expect
+			.element(dialog.getByRole("heading", { name: "Gyms" }))
+			.toBeVisible();
+		await userEvent.click(sections.getByRole("tab", { name: "Data" }));
+		await expect
+			.element(dialog.getByRole("heading", { name: "Export data" }))
+			.toBeVisible();
+		await expect
+			.element(dialog.getByRole("heading", { name: "Import data" }))
+			.toBeVisible();
+	});
+
+	it("keeps and marks a Settings draft across sections and applies appearance only on save", async () => {
+		const onClose = vi.fn();
+		const { screen, dialog } = await openProfile(onClose);
 		await userEvent.click(
-			screen.getByRole("button", { name: "Edit Home Gym" }),
+			dialog.getByRole("combobox", { name: "Default weight unit" }),
 		);
+		await userEvent.click(page.getByRole("option", { name: "kg" }));
+		await userEvent.click(dialog.getByRole("radio", { name: "Dark" }));
+		expect(hooks.setTheme).not.toHaveBeenCalled();
 
-		const gymNameInput = screen.getByLabelText("Gym Name");
-		await expect.element(gymNameInput).toHaveValue("Home Gym");
-		await expect
-			.element(screen.getByText("Selected equipment: rack"))
-			.toBeInTheDocument();
-
-		await gymNameInput.fill("Changed Gym Name");
-		await userEvent.click(screen.getByRole("button", { name: "Choose bench" }));
-
-		await expect
-			.element(screen.getByLabelText("Gym Name"))
-			.toHaveValue("Changed Gym Name");
-		await expect
-			.element(screen.getByText("Selected equipment: bench"))
-			.toBeInTheDocument();
-
-		await userEvent.click(screen.getByRole("tab", { name: "Settings" }));
-		await userEvent.click(screen.getByRole("tab", { name: "Equipment" }));
-
-		await expect
-			.element(screen.getByLabelText("Gym Name"))
-			.not.toBeInTheDocument();
-
-		await userEvent.click(screen.getByRole("button", { name: "Add Gym" }));
-
-		await expect
-			.element(screen.getByRole("heading", { name: "Add New Gym" }))
-			.toBeInTheDocument();
-		await expect.element(screen.getByLabelText("Gym Name")).toHaveValue("");
-		await expect
-			.element(screen.getByText("Selected equipment: none"))
-			.toBeInTheDocument();
-	});
-
-	it("shows empty gym state and opens add form from first gym CTA", async () => {
-		mockGyms = [];
-		mockUseGyms.mockReturnValue({
-			data: mockGyms,
-			isLoading: false,
-		});
-
-		const screen = await render(<ProfileModal open onClose={vi.fn()} />);
-
-		await userEvent.click(screen.getByRole("tab", { name: "Equipment" }));
-
-		await expect
-			.element(screen.getByText("No gyms created yet"))
-			.toBeInTheDocument();
+		const sections = dialog.getByRole("tablist", { name: "Profile sections" });
 		await expect
 			.element(
-				screen.getByText(
-					/create a gym to filter exercises by available equipment/i,
-				),
+				sections.getByRole("tab", { name: /^Settings, unsaved changes$/ }),
 			)
-			.toBeInTheDocument();
+			.toBeVisible();
+		await userEvent.click(sections.getByRole("tab", { name: "Data" }));
+		await expect
+			.element(dialog.getByText("Settings has unsaved changes."))
+			.toBeVisible();
+		await userEvent.keyboard("{Escape}");
+		await expect.element(dialog).toBeVisible();
+		expect(onClose).not.toHaveBeenCalled();
 
 		await userEvent.click(
-			screen.getByRole("button", { name: "Add Your First Gym" }),
+			dialog.getByRole("button", { name: "Review settings" }),
 		);
-
 		await expect
-			.element(screen.getByRole("heading", { name: "Add New Gym" }))
-			.toBeInTheDocument();
-		await expect.element(screen.getByLabelText("Gym Name")).toHaveValue("");
-	});
-
-	it("shows a loading indicator while the settings data is still loading", async () => {
-		mockUseUserProfile.mockReturnValue({
-			data: undefined,
-			isLoading: true,
-		});
-		mockUseUnits.mockReturnValue({
-			data: undefined,
-			isLoading: true,
-		});
-
-		await render(<ProfileModal open onClose={vi.fn()} />);
-
-		await vi.waitFor(() => {
-			expect(document.querySelector(".animate-spin")).not.toBeNull();
-		});
-	});
-
-	it("shows a loading indicator for gym data on the equipment tab", async () => {
-		mockUseGyms.mockReturnValue({
-			data: undefined,
-			isLoading: true,
-		});
-
-		const screen = await render(<ProfileModal open onClose={vi.fn()} />);
-
-		await userEvent.click(screen.getByRole("tab", { name: "Equipment" }));
-
-		await vi.waitFor(() => {
-			expect(document.querySelector(".animate-spin")).not.toBeNull();
-		});
-	});
-
-	it("opens the delete gym modal from the gym list", async () => {
-		const screen = await render(<ProfileModal open onClose={vi.fn()} />);
-
-		await userEvent.click(screen.getByRole("tab", { name: "Equipment" }));
+			.element(dialog.getByRole("combobox", { name: "Default weight unit" }))
+			.toHaveTextContent("kg");
+		await expect
+			.element(dialog.getByRole("radio", { name: "Dark" }))
+			.toBeChecked();
 		await userEvent.click(
-			screen.getByRole("button", { name: "Delete Home Gym" }),
+			dialog.getByRole("button", { name: "Save settings" }),
 		);
-
+		expect(hooks.updateProfile).toHaveBeenCalledWith({
+			defaultRepetitionUnitId: "reps",
+			defaultWeightUnitId: "kg",
+			theme: "dark",
+		});
+		expect(hooks.setTheme).toHaveBeenCalledWith("dark");
+		await expect.element(dialog).not.toBeInTheDocument();
 		await expect
-			.element(screen.getByText("Delete modal for Home Gym"))
-			.toBeInTheDocument();
+			.element(screen.getByRole("button", { name: "Account" }))
+			.toHaveFocus();
 	});
 
-	it("closes through the dialog and delete modal controls", async () => {
+	it("keeps the draft inline after a failed save and discards it only on Cancel", async () => {
+		hooks.updateProfile.mockRejectedValueOnce(new Error("offline"));
 		const onClose = vi.fn();
+		const { dialog } = await openProfile(onClose);
+		await userEvent.click(dialog.getByRole("radio", { name: "Light" }));
+		await userEvent.click(
+			dialog.getByRole("button", { name: "Save settings" }),
+		);
+		await expect
+			.element(dialog.getByText(/Couldn't save your settings/))
+			.toBeVisible();
+		await expect
+			.element(dialog.getByRole("radio", { name: "Light" }))
+			.toBeChecked();
+		expect(hooks.setTheme).not.toHaveBeenCalled();
+		expect(onClose).not.toHaveBeenCalled();
 
-		const screen = await render(<ProfileModal open onClose={onClose} />);
-
-		await userEvent.click(screen.getByRole("button", { name: "Close dialog" }));
+		await userEvent.click(dialog.getByRole("button", { name: "Cancel edits" }));
 		expect(onClose).toHaveBeenCalledTimes(1);
-
-		await userEvent.click(screen.getByRole("tab", { name: "Equipment" }));
-		await userEvent.click(
-			screen.getByRole("button", { name: "Delete Home Gym" }),
-		);
+		await userEvent.click(page.getByRole("button", { name: "Account" }));
 		await expect
-			.element(screen.getByText("Delete modal for Home Gym"))
-			.toBeInTheDocument();
-		await userEvent.click(
-			screen.getByRole("button", { name: "Close delete modal" }),
-		);
-		await expect
-			.element(screen.getByText("Delete modal for Home Gym"))
-			.not.toBeInTheDocument();
+			.element(page.getByRole("radio", { name: "System" }))
+			.toBeChecked();
 	});
 
-	it("renders the Data tab for exporting and importing user data", async () => {
-		const onClose = vi.fn();
-		const screen = await render(<ProfileModal open onClose={onClose} />);
-
-		await userEvent.click(screen.getByRole("tab", { name: "Data" }));
-		await expect
-			.element(screen.getByText("Data portability panel"))
-			.toBeInTheDocument();
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Close data tab" }),
+	it("keeps the Settings draft and section when the profile refreshes", async () => {
+		const { screen, dialog } = await openProfile();
+		await userEvent.click(dialog.getByRole("radio", { name: "Dark" }));
+		await userEvent.click(dialog.getByRole("tab", { name: /^Equipment$/ }));
+		hooks.profile.mockImplementation(() => ({
+			data: { ...profile, defaultGymId: "garage" },
+			isLoading: false,
+		}));
+		await screen.rerender(
+			<QueryClientProvider client={new QueryClient()}>
+				<Harness />
+			</QueryClientProvider>,
 		);
-		expect(onClose).toHaveBeenCalledTimes(1);
+		await expect
+			.element(dialog.getByRole("tab", { name: /^Equipment$/ }))
+			.toHaveAttribute("aria-selected", "true");
+		await userEvent.click(dialog.getByRole("tab", { name: /^Settings/ }));
+		await expect
+			.element(dialog.getByRole("radio", { name: "Dark" }))
+			.toBeChecked();
+	});
+
+	describe("gyms", () => {
+		async function openEquipment() {
+			const opened = await openProfile();
+			await userEvent.click(
+				opened.dialog.getByRole("tab", { name: /^Equipment$/ }),
+			);
+			return opened;
+		}
+
+		it("names each gym, its equipment and the default", async () => {
+			const { dialog } = await openEquipment();
+			const list = dialog.getByRole("list", { name: "Gyms" });
+			const home = list.getByRole("listitem").first();
+			await expect.element(home.getByText("Home Gym")).toBeVisible();
+			await expect.element(home.getByText("Default")).toBeVisible();
+			await expect.element(home.getByText("2 equipment items")).toBeVisible();
+			const garage = list.getByRole("listitem").nth(1);
+			await expect.element(garage.getByText("Garage")).toBeVisible();
+			await expect.element(garage.getByText("1 equipment item")).toBeVisible();
+			await expect.element(garage.getByText("Default")).not.toBeInTheDocument();
+			await userEvent.click(
+				dialog.getByRole("button", { name: "Actions for Home Gym" }),
+			);
+			await expect
+				.element(page.getByRole("menuitem", { name: "Edit gym" }))
+				.toBeVisible();
+			await expect
+				.element(page.getByRole("menuitem", { name: "Set as default" }))
+				.not.toBeInTheDocument();
+			await expect
+				.element(page.getByRole("menuitem", { name: "Delete gym" }))
+				.toBeVisible();
+			await userEvent.keyboard("{Escape}");
+
+			await userEvent.click(
+				dialog.getByRole("button", { name: "Actions for Garage" }),
+			);
+			await userEvent.click(
+				page.getByRole("menuitem", { name: "Set as default" }),
+			);
+			expect(hooks.setDefaultGym).toHaveBeenCalledWith("garage");
+			await expect
+				.element(dialog.getByText("Garage is now your default gym."))
+				.toBeVisible();
+			await expect
+				.element(dialog.getByRole("button", { name: "Actions for Garage" }))
+				.toHaveFocus();
+		});
+
+		it("edits a gym in the same overlay and returns focus to its actions", async () => {
+			const { dialog } = await openEquipment();
+			await userEvent.click(
+				dialog.getByRole("button", { name: "Actions for Garage" }),
+			);
+			await userEvent.click(page.getByRole("menuitem", { name: "Edit gym" }));
+			const form = page.getByRole("dialog", { name: "Edit gym" });
+			await expect.element(form).toBeVisible();
+			await expect.poll(() => page.getByRole("dialog").all()).toHaveLength(1);
+			const name = form.getByRole("textbox", { name: "Gym name" });
+			await expect.element(name).toHaveFocus();
+			await expect.element(name).toHaveValue("Garage");
+			await expect
+				.element(form.getByRole("tablist", { name: "Profile sections" }))
+				.not.toBeInTheDocument();
+
+			await name.fill("Garage gym");
+			await userEvent.keyboard("{Escape}");
+			await expect.element(name).toHaveValue("Garage gym");
+			hooks.updateGym.mockImplementationOnce(async (input: Gym) => {
+				gyms = gyms.map((item) =>
+					item.id === input.id ? { ...item, name: "Garage gym" } : item,
+				);
+				return { ...input };
+			});
+			await userEvent.click(form.getByRole("button", { name: "Save gym" }));
+			expect(hooks.updateGym).toHaveBeenCalledWith({
+				id: "garage",
+				name: "Garage gym",
+				equipmentIds: ["bench"],
+			});
+			const profileDialog = page.getByRole("dialog", { name: "Profile" });
+			await expect
+				.element(
+					profileDialog.getByRole("button", { name: "Actions for Garage gym" }),
+				)
+				.toHaveFocus();
+			await expect
+				.element(profileDialog.getByText("Garage gym saved."))
+				.toBeVisible();
+		});
+
+		it("validates a new gym, keeps its draft on dismissal and focuses the added row", async () => {
+			const { dialog } = await openEquipment();
+			await userEvent.click(dialog.getByRole("button", { name: "Add gym" }));
+			const form = page.getByRole("dialog", { name: "Add gym" });
+			await userEvent.click(form.getByRole("button", { name: "Add gym" }));
+			const name = form.getByRole("textbox", { name: "Gym name" });
+			await expect
+				.element(name)
+				.toHaveAccessibleDescription("Gym name is required");
+			await expect.element(name).toHaveFocus();
+			await name.fill("Travel");
+			await userEvent.click(form.getByRole("button", { name: "Add gym" }));
+			await expect
+				.element(form.getByRole("textbox", { name: "Find equipment" }))
+				.toHaveAccessibleDescription("Select at least one piece of equipment");
+			await form.getByRole("textbox", { name: "Find equipment" }).fill("Bench");
+			await userEvent.click(
+				form.getByRole("button", { name: "Bench", exact: true }),
+			);
+			await userEvent.click(page.getByRole("button", { name: "Cancel edits" }));
+			await expect
+				.element(page.getByRole("dialog", { name: "Profile" }))
+				.toBeVisible();
+			await expect
+				.element(page.getByRole("button", { name: "Add gym" }))
+				.toHaveFocus();
+
+			await userEvent.click(page.getByRole("button", { name: "Add gym" }));
+			const again = page.getByRole("dialog", { name: "Add gym" });
+			await again.getByRole("textbox", { name: "Gym name" }).fill("Travel");
+			await again
+				.getByRole("textbox", { name: "Find equipment" })
+				.fill("Bench");
+			await userEvent.click(
+				again.getByRole("button", { name: "Bench", exact: true }),
+			);
+			hooks.createGym.mockImplementationOnce(
+				async (input: { name: string; equipmentIds: string[] }) => {
+					const created = gym("travel", input.name, input.equipmentIds);
+					gyms = [...gyms, created];
+					return created;
+				},
+			);
+			await userEvent.click(again.getByRole("button", { name: "Add gym" }));
+			expect(hooks.createGym).toHaveBeenCalledWith({
+				name: "Travel",
+				equipmentIds: ["bench"],
+			});
+			await expect
+				.element(page.getByRole("button", { name: "Actions for Travel" }))
+				.toHaveFocus();
+		});
+
+		it("keeps a failed save inline with the draft", async () => {
+			hooks.updateGym.mockRejectedValueOnce(new Error("Failed to update gym"));
+			const { dialog } = await openEquipment();
+			await userEvent.click(
+				dialog.getByRole("button", { name: "Actions for Garage" }),
+			);
+			await userEvent.click(page.getByRole("menuitem", { name: "Edit gym" }));
+			const form = page.getByRole("dialog", { name: "Edit gym" });
+			await form.getByRole("textbox", { name: "Gym name" }).fill("Shed");
+			await userEvent.click(form.getByRole("button", { name: "Save gym" }));
+			await expect
+				.element(form.getByText(/Failed to update gym\. Your changes are kept/))
+				.toBeVisible();
+			await expect
+				.element(form.getByRole("textbox", { name: "Gym name" }))
+				.toHaveValue("Shed");
+			await userEvent.click(
+				form.getByRole("button", { name: "Cancel", exact: true }),
+			);
+			await expect
+				.element(page.getByRole("button", { name: "Actions for Garage" }))
+				.toHaveFocus();
+		});
+
+		it("confirms a named deletion and focuses a remaining gym", async () => {
+			const { dialog } = await openEquipment();
+			await userEvent.click(
+				dialog.getByRole("button", { name: "Actions for Home Gym" }),
+			);
+			await userEvent.click(page.getByRole("menuitem", { name: "Delete gym" }));
+			const confirm = page.getByRole("dialog", { name: "Delete Home Gym?" });
+			await expect
+				.element(
+					confirm.getByText(
+						/permanently removes Home Gym and its equipment list \(2 items\)/,
+					),
+				)
+				.toBeVisible();
+			await expect.element(confirm.getByText(/your default gym/)).toBeVisible();
+			const cancel = confirm.getByRole("button", {
+				name: "Cancel",
+				exact: true,
+			});
+			await expect.element(cancel).toHaveFocus();
+			await userEvent.click(cancel);
+			await expect
+				.element(page.getByRole("button", { name: "Actions for Home Gym" }))
+				.toHaveFocus();
+
+			await userEvent.click(
+				page.getByRole("button", { name: "Actions for Home Gym" }),
+			);
+			await userEvent.click(page.getByRole("menuitem", { name: "Delete gym" }));
+			hooks.deleteGym.mockRejectedValueOnce(new Error("Failed to delete gym"));
+			await userEvent.click(page.getByRole("button", { name: "Delete gym" }));
+			await expect
+				.element(
+					page.getByText(
+						"Couldn't delete Home Gym. Nothing was removed; try again.",
+					),
+				)
+				.toBeVisible();
+			hooks.deleteGym.mockImplementationOnce(async (id: string) => {
+				gyms = gyms.filter((item) => item.id !== id);
+				return { success: true };
+			});
+			await userEvent.click(page.getByRole("button", { name: "Delete gym" }));
+			expect(hooks.deleteGym).toHaveBeenLastCalledWith("home");
+			await expect
+				.element(page.getByRole("button", { name: "Actions for Garage" }))
+				.toHaveFocus();
+			await expect.element(page.getByText("Home Gym deleted.")).toBeVisible();
+		});
+
+		it("ignores close requests while a gym deletion is pending", async () => {
+			let finish: () => void = () => undefined;
+			hooks.deleteGym.mockReturnValueOnce(
+				new Promise((resolve) => {
+					finish = () => resolve({ success: true });
+				}),
+			);
+			const { dialog } = await openEquipment();
+			await userEvent.click(
+				dialog.getByRole("button", { name: "Actions for Home Gym" }),
+			);
+			await userEvent.click(page.getByRole("menuitem", { name: "Delete gym" }));
+			const confirm = page.getByRole("dialog", { name: "Delete Home Gym?" });
+			await userEvent.click(
+				confirm.getByRole("button", { name: "Delete gym" }),
+			);
+			await expect
+				.element(confirm.getByRole("button", { name: "Cancel", exact: true }))
+				.toBeDisabled();
+			await userEvent.click(
+				confirm.getByRole("button", { name: /^(Close|Cancel edits)$/ }),
+			);
+			await expect
+				.element(confirm.getByRole("button", { name: "Deleting…" }))
+				.toBeVisible();
+			finish();
+			await expect.element(page.getByText("Home Gym deleted.")).toBeVisible();
+		});
+
+		it("explains the last-gym guard without a final delete action", async () => {
+			gyms = [gym("home", "Home Gym", ["rack"])];
+			const { dialog } = await openEquipment();
+			await userEvent.click(
+				dialog.getByRole("button", { name: "Actions for Home Gym" }),
+			);
+			await userEvent.click(page.getByRole("menuitem", { name: "Delete gym" }));
+			const guard = page.getByRole("dialog", { name: "Delete Home Gym?" });
+			await expect
+				.element(
+					guard.getByText(
+						/is your only gym, so it can’t be deleted\. Add another gym first/,
+					),
+				)
+				.toBeVisible();
+			await expect
+				.element(guard.getByRole("button", { name: "Delete gym" }))
+				.not.toBeInTheDocument();
+			await userEvent.click(guard.getByRole("button", { name: "Add gym" }));
+			await expect
+				.element(page.getByRole("dialog", { name: "Add gym" }))
+				.toBeVisible();
+			await userEvent.keyboard("{Escape}");
+			await expect
+				.element(page.getByRole("button", { name: "Add gym" }))
+				.toHaveFocus();
+			expect(hooks.deleteGym).not.toHaveBeenCalled();
+		});
+
+		it("offers Add gym from an empty list and reports a failed default inline", async () => {
+			gyms = [];
+			const { dialog } = await openEquipment();
+			await expect.element(dialog.getByText(/^No gyms yet\./)).toBeVisible();
+			await expect
+				.element(dialog.getByRole("button", { name: "Add gym" }))
+				.toBeVisible();
+
+			gyms = [gym("home", "Home Gym", ["rack"]), gym("shed", "Shed", ["rack"])];
+			hooks.setDefaultGym.mockRejectedValueOnce(new Error("offline"));
+			await userEvent.click(dialog.getByRole("tab", { name: "Settings" }));
+			await userEvent.click(dialog.getByRole("tab", { name: /^Equipment$/ }));
+			await userEvent.click(
+				dialog.getByRole("button", { name: "Actions for Shed" }),
+			);
+			await userEvent.click(
+				page.getByRole("menuitem", { name: "Set as default" }),
+			);
+			await expect
+				.element(
+					dialog.getByText(
+						"Couldn't set Shed as your default gym. Try again from its actions.",
+					),
+				)
+				.toBeVisible();
+		});
+	});
+
+	it("shows loading states for settings and gyms", async () => {
+		hooks.profile.mockReturnValue({ data: undefined, isLoading: true });
+		hooks.gyms.mockReturnValue({ data: undefined, isLoading: true });
+		const { dialog } = await openProfile();
+		await expect.element(dialog.getByText("Loading settings…")).toBeVisible();
+		await expect
+			.element(dialog.getByRole("button", { name: "Save settings" }))
+			.toBeDisabled();
+		await userEvent.click(dialog.getByRole("tab", { name: "Equipment" }));
+		await expect.element(dialog.getByText("Loading gyms…")).toBeVisible();
 	});
 });

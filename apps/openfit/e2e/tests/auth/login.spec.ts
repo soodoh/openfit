@@ -33,54 +33,45 @@ e2eTest.describe("Login Page", () => {
 			await loginPage.login(email, password);
 			// Should redirect to dashboard
 			await e2eExpect(page).toHaveURL("/", { timeout: 15_000 });
-			await e2eExpect(page.getByText(/welcome back/i)).toBeVisible({
+			await e2eExpect(
+				page.getByRole("heading", { level: 1, name: "Dashboard", exact: true }),
+			).toBeVisible({
 				timeout: 10_000,
 			});
 		},
 	);
 	e2eTest(
-		"should show error for invalid credentials",
+		"should show a rejected sign-in by its action and keep the draft",
 		async ({ loginPage }) => {
-			// Try to login with invalid credentials
 			await loginPage.login("invalid@example.com", "wrongpassword123!");
-			// Wait for error to appear
-			await loginPage.page.waitForTimeout(1000);
-			// Should show an error message
-			const hasError = await loginPage.hasError();
-			e2eExpect(hasError).toBe(true);
-			// Should still be on login page
-			const path = await loginPage.getCurrentPath();
-			e2eExpect(path).toBe("/signin");
+			await e2eExpect(loginPage.attemptError).toBeVisible();
+			await e2eExpect(loginPage.emailInput).toHaveValue("invalid@example.com");
+			await e2eExpect(loginPage.passwordInput).toHaveValue("wrongpassword123!");
+			await e2eExpect(loginPage.emailInput).not.toHaveAttribute("aria-invalid");
+			await e2eExpect(loginPage.loginButton).toBeEnabled();
+			e2eExpect(loginPage.getCurrentPath()).toBe("/signin");
 		},
 	);
 	e2eTest(
-		"should show validation error for invalid email",
+		"should focus the first invalid field on a rejected validation submit",
 		async ({ loginPage }) => {
-			// Enter invalid email
 			await loginPage.fillEmail("not-an-email");
-			await loginPage.fillPassword("validpassword123!");
-			await loginPage.clickLogin();
-			// Wait for validation
-			await loginPage.page.waitForTimeout(500);
-			const isInvalid = await loginPage.emailInput.evaluate(
-				(element) => !(element as HTMLInputElement).checkValidity(),
-			);
-			const hasError = await loginPage.hasError();
-			e2eExpect(isInvalid || hasError).toBe(true);
-		},
-	);
-	e2eTest(
-		"should show validation error for empty password",
-		async ({ loginPage }) => {
-			// Enter email but leave password empty
-			await loginPage.fillEmail("test@example.com");
 			await loginPage.fillPassword("");
 			await loginPage.clickLogin();
-			// Wait for validation
-			await loginPage.page.waitForTimeout(500);
-			// Should show validation error
-			const hasError = await loginPage.hasError();
-			e2eExpect(hasError).toBe(true);
+			await loginPage.expectFieldError(loginPage.emailInput, "Invalid email");
+			await e2eExpect(loginPage.emailInput).toBeFocused();
+			await e2eExpect(loginPage.passwordInput).toHaveAttribute(
+				"aria-invalid",
+				"true",
+			);
+			await loginPage.fillEmail("test@example.com");
+			await loginPage.clickLogin();
+			await loginPage.expectFieldError(
+				loginPage.passwordInput,
+				"Password is required",
+			);
+			await e2eExpect(loginPage.passwordInput).toBeFocused();
+			await e2eExpect(loginPage.emailInput).toHaveValue("test@example.com");
 		},
 	);
 	e2eTest("should navigate to register page", async ({ loginPage }) => {
@@ -121,28 +112,30 @@ e2eTest.describe("Login Page", () => {
 		},
 	);
 	e2eTest(
-		"should show loading state while logging in",
+		"should show the pending sign-in without moving the form",
 		async ({ loginPage, page }) => {
 			const email = process.env.ADMIN_USER;
 			const password = process.env.ADMIN_PASSWORD;
 			if (!email || !password) {
-				e2eTest.skip();
-				return;
+				throw new Error("ADMIN_USER and ADMIN_PASSWORD are required");
 			}
-			// Fill credentials
+			let release!: () => void;
+			const held = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			await page.route("**/api/auth/sign-in/email", async (route) => {
+				await held;
+				await route.continue();
+			});
 			await loginPage.fillEmail(email);
 			await loginPage.fillPassword(password);
-			// Click login and check for loading state
+			const before = await loginPage.loginButton.boundingBox();
 			await loginPage.clickLogin();
-			const outcome = await Promise.race([
-				page.waitForURL("/", { timeout: 15_000 }).then(() => "redirect"),
-				page
-					.getByRole("button", { name: /loading/i })
-					.waitFor({ state: "visible", timeout: 2_000 })
-					.then(() => "loading")
-					.catch(() => null),
-			]);
-			e2eExpect(outcome).toBeTruthy();
+			const pending = page.getByRole("button", { name: "Signing in…" });
+			await e2eExpect(pending).toBeDisabled();
+			e2eExpect(await pending.boundingBox()).toEqual(before);
+			release();
+			await e2eExpect(page).toHaveURL("/", { timeout: 15_000 });
 		},
 	);
 });
@@ -170,19 +163,19 @@ e2eTest.describe("Login provider-status recovery", () => {
 				await e2eExpect(
 					page
 						.getByRole("status")
-						.filter({ hasText: "Loading sign-in options..." }),
-				).toHaveText("Loading sign-in options...");
+						.filter({ hasText: "Checking sign-in options…" }),
+				).toBeVisible();
 				await e2eExpect(
-					page.getByText("Email/password registration is disabled"),
+					page.getByText("Email registration is disabled"),
 				).not.toBeVisible();
 				await e2eExpect(
-					page.getByRole("button", { name: "Register", exact: true }),
+					page.getByRole("button", { name: "Create account", exact: true }),
 				).not.toBeVisible();
 			} finally {
 				release();
 			}
 			await e2eExpect(
-				page.getByRole("button", { name: "Register", exact: true }),
+				page.getByRole("button", { name: "Create account", exact: true }),
 			).toBeVisible();
 		},
 	);
@@ -210,19 +203,21 @@ e2eTest.describe("Login provider-status recovery", () => {
 				);
 			});
 			await page.goto("/signin");
-			await e2eExpect(
-				page.getByText("Could not load sign-in options. Please try again."),
-			).toBeVisible();
+			await e2eExpect(page.getByRole("alert")).toContainText(
+				"Could not load sign-in options. Please try again.",
+			);
 			await e2eExpect(
 				page.getByRole("link", { name: "Create an account" }),
 			).not.toBeVisible();
-			await e2eExpect(page.getByLabel("Email")).toBeVisible();
+			const email = page.getByLabel("Email", { exact: true });
+			await email.fill("draft@example.com");
 			const initialRequests = requests;
 			available = true;
 			await page.getByRole("button", { name: "Retry sign-in options" }).click();
 			await e2eExpect(
 				page.getByRole("link", { name: "Create an account" }),
 			).toBeVisible();
+			await e2eExpect(email).toHaveValue("draft@example.com");
 			e2eExpect(requests).toBeGreaterThan(initialRequests);
 		},
 	);
@@ -258,11 +253,136 @@ e2eTest.describe("Login provider-status recovery", () => {
 				name: "Continue with Company",
 			});
 			await provider.click();
-			await e2eExpect(page.getByRole("alert")).toHaveText(
+			const options = page.getByRole("group", {
+				name: "Other sign-in options",
+			});
+			await e2eExpect(options.getByRole("alert")).toHaveText(
 				"Provider denied sign-in",
 			);
 			await e2eExpect(provider).toBeEnabled();
+			await e2eExpect(provider).toHaveAccessibleDescription(
+				"This provider can also create accounts.",
+			);
+			await e2eExpect(
+				page.getByText("Email registration is disabled"),
+			).toBeVisible();
 			await e2eExpect(page.getByLabel("Email")).not.toBeVisible();
+		},
+	);
+});
+
+const providerStatus = (overrides: Record<string, unknown> = {}) => ({
+	emailPassword: { signInEnabled: true, registrationEnabled: true },
+	bootstrapAvailable: false,
+	providers: [
+		{ id: "google", name: "Google", type: "social", requestSignUp: false },
+	],
+	...overrides,
+});
+
+e2eTest.describe("Login provider and policy states", () => {
+	e2eTest(
+		"hands provider sign-in to the returned redirect without live OAuth",
+		async ({ page, baseURL }) => {
+			await page.route("**/api/auth/providers", (route) =>
+				route.fulfill({ json: providerStatus() }),
+			);
+			const idp = `${baseURL}/e2e-identity-provider`;
+			let body: unknown;
+			await page.route("**/api/auth/sign-in/social", (route) => {
+				body = route.request().postDataJSON();
+				return route.fulfill({ json: { url: idp, redirect: true } });
+			});
+			await page.route("**/e2e-identity-provider", (route) =>
+				route.fulfill({ contentType: "text/html", body: "<p>Provider</p>" }),
+			);
+			await page.goto("/signin");
+			await page.getByLabel("Email", { exact: true }).fill("draft@example.com");
+			await page.getByRole("button", { name: "Continue with Google" }).click();
+			await e2eExpect(page).toHaveURL(idp);
+			e2eExpect(body).toMatchObject({ provider: "google", callbackURL: "/" });
+			e2eExpect(body).not.toHaveProperty("requestSignUp");
+		},
+	);
+
+	e2eTest(
+		"keeps First-user bootstrap distinct and passes its sign-up instruction",
+		async ({ page }) => {
+			await page.route("**/api/auth/providers", (route) =>
+				route.fulfill({
+					json: providerStatus({
+						bootstrapAvailable: true,
+						providers: [
+							{
+								id: "google",
+								name: "Google",
+								type: "social",
+								requestSignUp: true,
+							},
+						],
+					}),
+				}),
+			);
+			let body: unknown;
+			await page.route("**/api/auth/sign-in/social", (route) => {
+				body = route.request().postDataJSON();
+				return route.fulfill({
+					status: 403,
+					json: { message: "Bootstrap closed", code: "DENIED" },
+				});
+			});
+			await page.goto("/signin");
+			await e2eExpect(
+				page.getByText(
+					"The first user to set up OpenFit becomes its administrator.",
+				),
+			).toBeVisible();
+			await page.getByRole("link", { name: "Set up OpenFit" }).click();
+			await e2eExpect(page).toHaveURL("/register");
+			await e2eExpect(page.getByRole("heading", { level: 1 })).toHaveText(
+				"Set up OpenFit",
+			);
+			await page.getByRole("button", { name: "Continue with Google" }).click();
+			await e2eExpect(page.getByRole("alert")).toHaveText("Bootstrap closed");
+			e2eExpect(body).toMatchObject({
+				provider: "google",
+				callbackURL: "/",
+				requestSignUp: true,
+			});
+		},
+	);
+
+	e2eTest(
+		"keeps the form reachable on a short screen with the keyboard open",
+		async ({ page }) => {
+			// 320×400 approximates a small phone with the software keyboard covering the rest.
+			await page.setViewportSize({ width: 320, height: 400 });
+			await page.route("**/api/auth/providers", (route) =>
+				route.fulfill({ json: providerStatus() }),
+			);
+			await page.goto("/register");
+			const submit = page.getByRole("button", {
+				name: "Create account",
+				exact: true,
+			});
+			await page.getByLabel("Email", { exact: true }).fill("short@example.com");
+			await page.getByLabel("Password", { exact: true }).focus();
+			await page.keyboard.press("Tab");
+			await e2eExpect(submit).toBeFocused();
+			await e2eExpect(submit).toBeInViewport();
+			const box = await submit.boundingBox();
+			e2eExpect(box?.height).toBeGreaterThanOrEqual(44);
+			e2eExpect(
+				await page.evaluate(
+					() =>
+						document.documentElement.scrollWidth <=
+						document.documentElement.clientWidth,
+				),
+			).toBe(true);
+			await page.getByRole("button", { name: "Continue with Google" }).focus();
+			await e2eExpect(
+				page.getByRole("button", { name: "Continue with Google" }),
+			).toBeInViewport();
 		},
 	);
 });

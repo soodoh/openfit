@@ -55,8 +55,9 @@ export const queryKeys = {
 		details: () => [...queryKeys.sessions.all, "detail"] as const,
 		detail: (id: string) => [...queryKeys.sessions.details(), id] as const,
 		current: () => [...queryKeys.sessions.all, "current"] as const,
+		dateRanges: () => [...queryKeys.sessions.all, "dateRange"] as const,
 		byDateRange: (startDate: number, endDate: number) =>
-			[...queryKeys.sessions.all, "dateRange", startDate, endDate] as const,
+			[...queryKeys.sessions.dateRanges(), startDate, endDate] as const,
 	},
 	// Gyms
 	gyms: {

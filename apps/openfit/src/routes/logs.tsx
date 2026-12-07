@@ -1,12 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import dayjs from "dayjs";
 import { CalendarDays, List, Loader2, Search, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import {
+	LogsCalendar,
+	workoutCountLabel,
+} from "@/components/logs/LogsCalendar";
 import { CreateSessionButton } from "@/components/sessions/CreateSession";
-import { MonthlyCalendar } from "@/components/sessions/MonthlyCalendar";
+import { EditSessionModal } from "@/components/sessions/EditSessionModal";
 import { ResumeSessionButton } from "@/components/sessions/ResumeSessionButton";
-import { SessionDetailModal } from "@/components/sessions/SessionDetailModal";
 import { SessionSummaryCard } from "@/components/sessions/SessionSummaryCard";
+import { WorkoutDetailDialog } from "@/components/sessions/WorkoutDetailDialog";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import {
@@ -22,71 +26,17 @@ import {
 	useSessionsByDateRange,
 	useUnits,
 } from "@/hooks";
+import {
+	calendarDays,
+	filterWorkouts,
+	isRatingFilter,
+	RATING_FILTER_OPTIONS,
+	type RatingFilter,
+	selectionForMonth,
+} from "@/lib/workout-logs";
 
 type LogsView = "calendar" | "list";
-type RatingFilter = "all" | "5" | "4+" | "3+" | "unrated";
 
-const RATING_FILTER_OPTIONS: Array<{ value: RatingFilter; label: string }> = [
-	{ value: "all", label: "All ratings" },
-	{ value: "5", label: "5 stars" },
-	{ value: "4+", label: "4+ stars" },
-	{ value: "3+", label: "3+ stars" },
-	{ value: "unrated", label: "Unrated" },
-];
-
-function isRatingFilter(value: string): value is RatingFilter {
-	return RATING_FILTER_OPTIONS.some((option) => option.value === value);
-}
-
-type FilterableSession = {
-	name: string;
-	impression: number | null | undefined;
-	notes?: string | null | undefined;
-};
-
-function matchesRatingFilter(
-	impression: number | null | undefined,
-	ratingFilter: RatingFilter,
-): boolean {
-	switch (ratingFilter) {
-		case "5":
-			return impression === 5;
-		case "4+":
-			return (impression ?? 0) >= 4;
-		case "3+":
-			return (impression ?? 0) >= 3;
-		case "unrated":
-			return impression === null || impression === undefined;
-		case "all":
-			return true;
-	}
-}
-
-function filterSessions<T extends FilterableSession>(
-	sessions: T[],
-	searchQuery: string,
-	ratingFilter: RatingFilter,
-): T[] {
-	const trimmedQuery = searchQuery.trim().toLowerCase();
-	return sessions.filter((session) => {
-		const matchesSearch =
-			trimmedQuery.length === 0 ||
-			session.name.toLowerCase().includes(trimmedQuery) ||
-			(session.notes ?? "").toLowerCase().includes(trimmedQuery);
-		return (
-			matchesSearch && matchesRatingFilter(session.impression, ratingFilter)
-		);
-	});
-}
-
-function LoadingSkeleton() {
-	return (
-		<div className="flex flex-col items-center justify-center py-16">
-			<Loader2 className="h-8 w-8 animate-spin text-muted-foreground mb-4" />
-			<p className="text-muted-foreground">Loading sessions...</p>
-		</div>
-	);
-}
 function EmptyState() {
 	return (
 		<div className="flex flex-col items-center justify-center py-16 px-4">
@@ -100,7 +50,6 @@ function EmptyState() {
 				Start your first workout session to begin tracking your fitness journey.
 				Log your exercises, track progress, and build consistent habits.
 			</p>
-			<CreateSessionButton workoutOrigin="/logs" />
 		</div>
 	);
 }
@@ -122,30 +71,32 @@ function FilteredEmptyState({ onClear }: { onClear: () => void }) {
 		</div>
 	);
 }
+
 function LogsPage() {
+	const today = dayjs();
 	const [view, setView] = useState<LogsView>("calendar");
-	const [currentMonth, setCurrentMonth] = useState(() => dayjs());
+	const [month, setMonth] = useState(() => today.startOf("month"));
+	const [selectedDay, setSelectedDay] = useState(() => today.startOf("day"));
 	const [searchQuery, setSearchQuery] = useState("");
 	const [ratingFilter, setRatingFilter] = useState<RatingFilter>("all");
-	const [selectedSessionId, setSelectedSessionId] = useState<
-		string | undefined
-	>(undefined);
+	const [detailId, setDetailId] = useState<string | undefined>(undefined);
+	const [addDay, setAddDay] = useState<dayjs.Dayjs | undefined>(undefined);
+	const lastOpenedId = useRef<string | undefined>(undefined);
+	const results = useRef<HTMLDivElement>(null);
+	const dayHeading = useRef<HTMLHeadingElement>(null);
+	const listHeading = useRef<HTMLHeadingElement>(null);
 
-	const startOfCalendar = currentMonth.startOf("month").startOf("week");
-	const endOfCalendar = currentMonth.endOf("month").endOf("week");
-	const { data: calendarSessions, isLoading: calendarLoading } =
-		useSessionsByDateRange(startOfCalendar.valueOf(), endOfCalendar.valueOf(), {
-			enabled: view === "calendar",
-		});
-	const { data: allSessions, isLoading: allSessionsLoading } = useSessions({
-		enabled: view === "list",
-	});
+	const days = calendarDays(month);
+	const rangeStart = days[0];
+	const rangeEnd = days[days.length - 1].endOf("day");
+	const calendarQuery = useSessionsByDateRange(
+		rangeStart.valueOf(),
+		rangeEnd.valueOf(),
+		{ enabled: view === "calendar", keepPrevious: true },
+	);
+	const listQuery = useSessions({ enabled: view === "list" });
 	const { data: currentSession } = useCurrentSession();
-	const { data: units, isLoading: unitsLoading } = useUnits();
-
-	const isLoading =
-		unitsLoading ||
-		(view === "calendar" ? calendarLoading : allSessionsLoading);
+	const { data: units } = useUnits();
 
 	const hasActiveFilters =
 		searchQuery.trim().length > 0 || ratingFilter !== "all";
@@ -153,83 +104,96 @@ function LogsPage() {
 		setSearchQuery("");
 		setRatingFilter("all");
 	};
-
-	const rawSessionsCount =
-		view === "calendar"
-			? (calendarSessions?.length ?? 0)
-			: (allSessions?.length ?? 0);
-
-	const filteredCalendarSessions = useMemo(
-		() =>
-			calendarSessions
-				? filterSessions(calendarSessions, searchQuery, ratingFilter)
-				: [],
-		[calendarSessions, searchQuery, ratingFilter],
+	const calendarWorkouts = useMemo(
+		() => filterWorkouts(calendarQuery.data ?? [], searchQuery, ratingFilter),
+		[calendarQuery.data, searchQuery, ratingFilter],
+	);
+	const listWorkouts = useMemo(
+		() => filterWorkouts(listQuery.data ?? [], searchQuery, ratingFilter),
+		[listQuery.data, searchQuery, ratingFilter],
 	);
 
-	const filteredListSessions = useMemo(
-		() =>
-			allSessions ? filterSessions(allSessions, searchQuery, ratingFilter) : [],
-		[allSessions, searchQuery, ratingFilter],
+	// A stable date keeps the create form from resetting while it is open.
+	const addDayStart = useMemo(
+		() => addDay?.hour(9).minute(0).second(0).toDate(),
+		[addDay],
 	);
-
-	const sessionsThisMonth = filteredCalendarSessions.filter((session) =>
-		dayjs(session.startTime).isSame(currentMonth, "month"),
-	).length;
+	const changeMonth = (next: dayjs.Dayjs) => {
+		setMonth(next.startOf("month"));
+		setSelectedDay(selectionForMonth(next, dayjs()));
+	};
+	const openDetail = (id: string) => {
+		lastOpenedId.current = id;
+		setDetailId(id);
+	};
+	// Return to the summary that opened detail; if an edit moved or filtered it out, keep the
+	// browsing context and land on the selected day (or the list) instead.
+	const restoreFocus = (event: Event) => {
+		event.preventDefault();
+		const id = lastOpenedId.current;
+		const summary = id
+			? results.current?.querySelector<HTMLElement>(
+					`[data-workout-id="${CSS.escape(id)}"] button`,
+				)
+			: null;
+		const target =
+			summary ??
+			(view === "calendar" ? dayHeading.current : listHeading.current);
+		target?.focus();
+	};
 
 	return (
 		<div className="min-h-[calc(100vh-4rem)]">
 			<div className="border-b border-border/50 bg-linear-to-b from-accent/5 to-transparent">
-				<div className="mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-(--breakpoint-xl) py-8">
-					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+				<div className="mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-(--breakpoint-xl) py-6 sm:py-8">
+					<div className="flex flex-wrap items-center justify-between gap-3">
 						<div>
-							<h1 className="text-3xl font-bold tracking-tight text-foreground">
+							<h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
 								Workout Logs
 							</h1>
-							<p className="text-muted-foreground mt-1">
+							<p className="text-muted-foreground mt-1 hidden sm:block">
 								Track your progress and review past sessions
 							</p>
 						</div>
-						<div className="flex flex-wrap items-center gap-3">
-							<fieldset
-								className="inline-flex items-center rounded-lg border border-border bg-muted/40 p-1"
-								aria-label="View mode"
-							>
-								<Button
-									type="button"
-									variant={view === "calendar" ? "default" : "ghost"}
-									size="sm"
-									onClick={() => setView("calendar")}
-									aria-pressed={view === "calendar"}
-									className="h-8 gap-1.5"
-								>
-									<CalendarDays className="h-4 w-4" />
-									Calendar
-								</Button>
-								<Button
-									type="button"
-									variant={view === "list" ? "default" : "ghost"}
-									size="sm"
-									onClick={() => setView("list")}
-									aria-pressed={view === "list"}
-									className="h-8 gap-1.5"
-								>
-									<List className="h-4 w-4" />
-									List
-								</Button>
-							</fieldset>
-							{rawSessionsCount > 0 && (
-								<CreateSessionButton workoutOrigin="/logs" />
-							)}
-						</div>
+						<CreateSessionButton workoutOrigin="/logs" />
 					</div>
 
-					{(rawSessionsCount > 0 || hasActiveFilters) && (
-						<div className="mt-6 flex flex-wrap items-center gap-3">
-							<div className="relative flex-1 min-w-[200px] max-w-md">
-								<Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+					<div className="mt-4 sm:mt-6 flex flex-wrap items-center gap-2 sm:gap-3">
+						<fieldset
+							className="inline-flex items-center rounded-control border border-border bg-muted/40 p-1"
+							aria-label="View mode"
+						>
+							<Button
+								type="button"
+								variant={view === "calendar" ? "default" : "ghost"}
+								size="sm"
+								onClick={() => setView("calendar")}
+								aria-pressed={view === "calendar"}
+								className="gap-1.5"
+							>
+								<CalendarDays aria-hidden="true" />
+								Calendar
+							</Button>
+							<Button
+								type="button"
+								variant={view === "list" ? "default" : "ghost"}
+								size="sm"
+								onClick={() => setView("list")}
+								aria-pressed={view === "list"}
+								className="gap-1.5"
+							>
+								<List aria-hidden="true" />
+								List
+							</Button>
+						</fieldset>
+						<div className="flex flex-1 basis-full sm:basis-auto flex-wrap items-center gap-2 sm:gap-3">
+							<div className="relative flex-1 min-w-44 max-w-md">
+								<Search
+									aria-hidden="true"
+									className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+								/>
 								<Input
-									type="text"
+									type="search"
 									placeholder={
 										view === "list"
 											? "Search sessions by name or notes..."
@@ -241,7 +205,6 @@ function LogsPage() {
 									className="pl-10"
 								/>
 							</div>
-
 							<Select
 								value={ratingFilter}
 								onValueChange={(value) => {
@@ -264,27 +227,29 @@ function LogsPage() {
 									))}
 								</SelectContent>
 							</Select>
-
 							{hasActiveFilters && (
 								<Button
 									type="button"
 									variant="ghost"
 									size="sm"
 									onClick={clearFilters}
-									className="h-10 px-3 text-muted-foreground hover:text-foreground"
+									className="text-muted-foreground hover:text-foreground"
 								>
-									<X className="h-4 w-4 mr-1" />
+									<X aria-hidden="true" />
 									Clear filters
 								</Button>
 							)}
 						</div>
-					)}
+					</div>
 				</div>
 			</div>
 
-			<div className="mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-(--breakpoint-xl) py-8">
+			<div
+				ref={results}
+				className="mx-auto w-full px-1 sm:px-6 lg:px-8 max-w-(--breakpoint-xl) py-4 sm:py-8"
+			>
 				{currentSession && (
-					<div className="mb-8">
+					<div className="mb-6 px-3 sm:px-0">
 						<ResumeSessionButton
 							session={currentSession}
 							workoutOrigin="/logs"
@@ -292,93 +257,83 @@ function LogsPage() {
 					</div>
 				)}
 
-				{isLoading && <LoadingSkeleton />}
-
-				{!isLoading &&
-					view === "calendar" &&
-					calendarSessions &&
-					calendarSessions.length === 0 &&
-					sessionsThisMonth === 0 &&
-					currentMonth.isSame(dayjs(), "month") &&
-					!hasActiveFilters && <EmptyState />}
-
-				{!isLoading && view === "calendar" && calendarSessions && units && (
-					<>
-						<p className="text-sm text-muted-foreground mb-4">
-							{sessionsThisMonth}{" "}
-							{sessionsThisMonth === 1 ? "session" : "sessions"} in{" "}
-							{currentMonth.format("MMMM YYYY")}
-							{hasActiveFilters ? " (filtered)" : ""}
-						</p>
-
-						{hasActiveFilters && sessionsThisMonth === 0 && (
-							<div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/30 px-4 py-3 text-sm">
-								<span className="text-muted-foreground">
-									No sessions match your filters in{" "}
-									{currentMonth.format("MMMM YYYY")}.
-								</span>
-								<Button
-									type="button"
-									variant="ghost"
-									size="sm"
-									onClick={clearFilters}
-								>
-									Clear filters
-								</Button>
-							</div>
-						)}
-
-						<MonthlyCalendar
-							currentMonth={currentMonth}
-							sessions={filteredCalendarSessions}
-							currentSessionId={currentSession?.id}
-							units={units}
-							onMonthChange={setCurrentMonth}
-						/>
-					</>
+				{view === "calendar" && (
+					<LogsCalendar
+						month={month}
+						today={today}
+						selectedDay={selectedDay}
+						workouts={calendarWorkouts}
+						loggedWorkouts={calendarQuery.data ?? []}
+						pending={calendarQuery.isLoading || calendarQuery.isPlaceholderData}
+						hasActiveFilters={hasActiveFilters}
+						currentWorkoutId={currentSession?.id}
+						panelHeadingRef={dayHeading}
+						onMonthStep={(step) => changeMonth(month.add(step, "month"))}
+						onToday={() => changeMonth(dayjs())}
+						onSelectDay={(day) => setSelectedDay(day.startOf("day"))}
+						onOpenWorkout={openDetail}
+						onAddWorkout={setAddDay}
+						onClearFilters={clearFilters}
+					/>
 				)}
 
-				{!isLoading && view === "list" && allSessions && units && (
-					<>
-						{allSessions.length === 0 && <EmptyState />}
-
-						{allSessions.length > 0 && filteredListSessions.length === 0 && (
+				{view === "list" && (
+					<section aria-labelledby="logs-list-heading" className="px-3 sm:px-0">
+						<h2
+							id="logs-list-heading"
+							ref={listHeading}
+							tabIndex={-1}
+							className="tempo-focus mb-4 text-sm font-normal text-muted-foreground"
+						>
+							<span className="sr-only">All workouts: </span>
+							{workoutCountLabel(listWorkouts.length)}{" "}
+							{hasActiveFilters ? "found" : "total"}
+						</h2>
+						{listQuery.isLoading && (
+							<div className="flex flex-col items-center justify-center py-16">
+								<Loader2 className="h-8 w-8 animate-spin text-muted-foreground mb-4" />
+								<p className="text-muted-foreground">Loading sessions...</p>
+							</div>
+						)}
+						{listQuery.data?.length === 0 && <EmptyState />}
+						{Boolean(listQuery.data?.length) && listWorkouts.length === 0 && (
 							<FilteredEmptyState onClear={clearFilters} />
 						)}
-
-						{filteredListSessions.length > 0 && (
-							<>
-								<p className="text-sm text-muted-foreground mb-4">
-									{filteredListSessions.length}{" "}
-									{filteredListSessions.length === 1 ? "session" : "sessions"}{" "}
-									{hasActiveFilters ? "found" : "total"}
-								</p>
-								<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-									{filteredListSessions.map((session) => (
+						{listWorkouts.length > 0 && (
+							<ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+								{listWorkouts.map((session) => (
+									<li key={session.id} data-workout-id={session.id}>
 										<SessionSummaryCard
-											key={session.id}
 											session={session}
 											isActive={session.id === currentSession?.id}
-											onClick={() => setSelectedSessionId(session.id)}
+											onClick={() => openDetail(session.id)}
 											showEditMenu={false}
 										/>
-									))}
-								</div>
-							</>
+									</li>
+								))}
+							</ul>
 						)}
-					</>
+					</section>
 				)}
 			</div>
 
 			{units && (
-				<SessionDetailModal
-					sessionId={selectedSessionId}
+				<WorkoutDetailDialog
+					sessionId={detailId}
 					units={units}
-					open={Boolean(selectedSessionId)}
-					onClose={() => setSelectedSessionId(undefined)}
-					isActive={selectedSessionId === currentSession?.id}
+					open={Boolean(detailId)}
+					onClose={() => setDetailId(undefined)}
+					isActive={detailId !== undefined && detailId === currentSession?.id}
+					onCloseAutoFocus={restoreFocus}
 				/>
 			)}
+
+			<EditSessionModal
+				workoutOrigin="/logs"
+				open={Boolean(addDay)}
+				onClose={() => setAddDay(undefined)}
+				defaultStartDate={addDayStart}
+			/>
 		</div>
 	);
 }

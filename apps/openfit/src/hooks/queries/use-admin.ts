@@ -48,13 +48,23 @@ async function fetchPaginatedLookup(
 	);
 }
 // --- Non-paginated fetch helpers (for dropdowns / form selects) ---
+// The lookups API serves at most 100 records per page.
+const LOOKUP_PAGE_SIZE = 100;
 async function fetchAdminLookups(type: string): Promise<LookupItem[]> {
-	const response = await fetch(`/api/admin/lookups?type=${type}&pageSize=1000`);
-	const result = await fetchJson<PaginatedResponse<LookupItem>>(
-		response,
-		"Failed to fetch lookups",
-	);
-	return result.items;
+	const items: LookupItem[] = [];
+	for (let page = 1; ; page += 1) {
+		const response = await fetch(
+			`/api/admin/lookups?type=${type}&page=${page}&pageSize=${LOOKUP_PAGE_SIZE}`,
+		);
+		const result = await fetchJson<PaginatedResponse<LookupItem>>(
+			response,
+			"Failed to fetch lookups",
+		);
+		items.push(...result.items);
+		if (result.items.length === 0 || items.length >= result.total) {
+			return items;
+		}
+	}
 }
 // --- Paginated hooks (for admin tables) ---
 export function useAdminUsersPaginated(

@@ -1,6 +1,5 @@
-import { randomUUID } from "node:crypto";
 import { expect, test } from "@/e2e/fixtures/base.fixture";
-import { logout } from "@/e2e/utils/auth.helper";
+import { logout, registerFreshUser } from "@/e2e/utils/auth.helper";
 
 const destinations = [
 	["Routines", "/routines"],
@@ -36,7 +35,7 @@ for (const width of [320, 1280]) {
 			await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
 		}
 
-		await expect(dashboardPage.workoutLogsCard).toBeVisible();
+		await expect(dashboardPage.progress).toBeVisible();
 		await page.evaluate(() =>
 			window.scrollTo(0, document.documentElement.scrollHeight),
 		);
@@ -44,7 +43,15 @@ for (const width of [320, 1280]) {
 			.poll(() => page.evaluate(() => window.scrollY))
 			.toBeGreaterThan(0);
 		await expect(nav).toBeInViewport();
-		await dashboardPage.workoutLogsCard.click({ trial: true });
+		// The page reserves space so its last section clears the phone tabs.
+		const [content, tabs] = await Promise.all([
+			dashboardPage.progress.boundingBox(),
+			nav.boundingBox(),
+		]);
+		if (!content || !tabs) throw new Error("Missing progress or tabs");
+		if (width === 320) {
+			expect(content.y + content.height).toBeLessThanOrEqual(tabs.y);
+		}
 	});
 }
 
@@ -67,16 +74,7 @@ test("regular Account saves theme overrides, follows System and signs out to gue
 	page,
 	baseURL,
 }) => {
-	await page.context().clearCookies();
-	const registration = await page.request.post("/api/auth/sign-up/email", {
-		headers: { origin: baseURL ?? "" },
-		data: {
-			name: "Shell Tester",
-			email: `shell-${randomUUID()}@example.com`,
-			password: "shell-test-only-password",
-		},
-	});
-	await expect(registration).toBeOK();
+	await registerFreshUser(page, baseURL, "shell", "Shell Tester");
 	await page.emulateMedia({ colorScheme: "dark" });
 	await page.goto("/exercises");
 	const html = page.locator("html");
@@ -96,7 +94,7 @@ test("regular Account saves theme overrides, follows System and signs out to gue
 	).toBeEnabled();
 	await expect(page.getByRole("menuitem", { name: "Admin" })).toHaveCount(0);
 	await page.getByRole("menuitem", { name: "Profile" }).click();
-	const profile = page.getByRole("dialog", { name: "Profile Settings" });
+	const profile = page.getByRole("dialog", { name: "Profile", exact: true });
 	await expect(profile).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(profile).toBeHidden();

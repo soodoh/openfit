@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { DashboardAnalytics } from "@/lib/types";
 import { ProgressAnalytics } from "./ProgressAnalytics";
+import "@/styles/globals.css";
 
 vi.mock("@/components/exercises/ExerciseDetailModal", () => ({
 	ExerciseDetailModal: ({
@@ -158,7 +159,297 @@ describe("ProgressAnalytics", () => {
 		await expect.element(screen.getByRole("img")).not.toBeInTheDocument();
 	});
 
-	it("renders the weekly volume chart, muscle group balance, and opens ExerciseDetailModal on PR click", async () => {
+	describe("weekly volume", () => {
+		it("labels the measure, the separate 30-day total, this week and the peak week", async () => {
+			const screen = await render(
+				<ProgressAnalytics analytics={sampleAnalytics} isLoading={false} />,
+			);
+			const card = screen.getByRole("region", { name: "Weekly volume" });
+
+			await expect
+				.element(card.getByText("Weight × reps · lbs · last 8 weeks"))
+				.toBeInTheDocument();
+			await expect
+				.element(card.getByText("1,263,500 lbs", { exact: true }))
+				.toBeInTheDocument();
+			await expect
+				.element(card.getByText("30-day volume", { exact: true }))
+				.toBeInTheDocument();
+			await expect
+				.element(card.getByText("This week", { exact: true }))
+				.toBeInTheDocument();
+			await expect
+				.element(card.getByText("10,000 lbs · 1 session"))
+				.toBeInTheDocument();
+			await expect
+				.element(card.getByText("Peak week · Mar 30", { exact: true }))
+				.toBeInTheDocument();
+			await expect
+				.element(card.getByText("1,200,000 lbs", { exact: true }))
+				.toBeInTheDocument();
+			await expect.element(card.getByText(/record|PR/)).not.toBeInTheDocument();
+		});
+
+		it("plots eight columns on a labeled zero-based scale with a true-zero mark", async () => {
+			const screen = await render(
+				<ProgressAnalytics analytics={sampleAnalytics} isLoading={false} />,
+			);
+			const chart = screen.getByRole("img", {
+				name: "Weekly volume in lbs for 8 weeks from Feb 16 to Apr 6. This week 10,000 lbs. Peak week Mar 30, 1,200,000 lbs.",
+			});
+			await expect.element(chart).toBeInTheDocument();
+
+			const svg = chart.element();
+			const tickLabels = [...svg.querySelectorAll("[data-tick]")].map(
+				(tick) => tick.textContent,
+			);
+			expect(tickLabels).toEqual(["0", "500k", "1M", "1.5M"]);
+			expect(svg.querySelectorAll("[data-week]")).toHaveLength(8);
+			expect(
+				svg
+					.querySelector('[data-week="2026-02-16"]')
+					?.getAttribute("data-mark"),
+			).toBe("zero");
+			expect(
+				svg
+					.querySelector('[data-week="2026-04-06"]')
+					?.getAttribute("data-mark"),
+			).toBe("current");
+			expect(
+				svg
+					.querySelector('[data-week="2026-03-30"]')
+					?.getAttribute("data-mark"),
+			).toBe("bar");
+		});
+
+		it("reveals exact dated values from a keyboard-operable disclosure", async () => {
+			const screen = await render(
+				<ProgressAnalytics analytics={sampleAnalytics} isLoading={false} />,
+			);
+			const card = screen.getByRole("region", { name: "Weekly volume" });
+			const table = card.getByRole("table", { name: "Weekly values" });
+			// Collapsed: the table is not exposed until the disclosure opens.
+			await expect.element(table).not.toBeInTheDocument();
+
+			const toggle = card.getByText("Weekly values", { exact: true });
+			(toggle.element() as HTMLElement).focus();
+			await userEvent.keyboard("{Enter}");
+			await expect.element(table).toBeVisible();
+
+			const rows = [...table.element().querySelectorAll("tbody tr")].map(
+				(row) =>
+					[...row.querySelectorAll("th, td")].map((cell) => cell.textContent),
+			);
+			expect(rows[0]).toEqual(["Feb 16", "0", "0", "0"]);
+			expect(rows[6]).toEqual(["Mar 30 · Peak week", "1,200,000", "3", "26"]);
+			expect(rows[7]).toEqual(["Apr 6 · This week", "10,000", "1", "10"]);
+			await expect
+				.element(table.getByRole("columnheader", { name: "Volume (lbs)" }))
+				.toBeInTheDocument();
+		});
+
+		it("keeps a zero current week labeled rather than hidden", async () => {
+			const weeklyVolume = sampleAnalytics.weeklyVolume.map((bucket, index) =>
+				index === 7 ? { ...bucket, sessions: 0, sets: 0, volume: 0 } : bucket,
+			);
+			const screen = await render(
+				<ProgressAnalytics
+					analytics={{ ...sampleAnalytics, weeklyVolume }}
+					isLoading={false}
+				/>,
+			);
+			const card = screen.getByRole("region", { name: "Weekly volume" });
+			await expect
+				.element(card.getByText("0 lbs · 0 sessions"))
+				.toBeInTheDocument();
+			const chart = card.getByRole("img");
+			await expect.element(chart).toBeVisible();
+			const svg = chart.element();
+			expect(
+				svg
+					.querySelector('[data-week="2026-04-06"]')
+					?.getAttribute("data-mark"),
+			).toBe("zero");
+		});
+
+		it("shows workouts without weighted volume instead of an empty grid", async () => {
+			const weeklyVolume = sampleAnalytics.weeklyVolume.map((bucket) => ({
+				...bucket,
+				volume: 0,
+			}));
+			const screen = await render(
+				<ProgressAnalytics
+					analytics={{ ...sampleAnalytics, weeklyVolume, totalVolume30d: 0 }}
+					isLoading={false}
+				/>,
+			);
+			const card = screen.getByRole("region", { name: "Weekly volume" });
+			await expect
+				.element(card.getByText("No weighted volume in this period"))
+				.toBeInTheDocument();
+			await expect
+				.element(card.getByText("14 completed sessions had no weighted sets."))
+				.toBeVisible();
+			await expect.element(card.getByRole("img")).not.toBeInTheDocument();
+		});
+
+		it("does not imply prior workouts when the period has none", async () => {
+			const weeklyVolume = sampleAnalytics.weeklyVolume.map((bucket) => ({
+				...bucket,
+				sessions: 0,
+				sets: 0,
+				volume: 0,
+			}));
+			const screen = await render(
+				<ProgressAnalytics
+					analytics={{ ...sampleAnalytics, weeklyVolume, totalVolume30d: 0 }}
+					isLoading={false}
+				/>,
+			);
+			const card = screen.getByRole("region", { name: "Weekly volume" });
+			await expect
+				.element(
+					card.getByText(
+						"Finish a workout with weighted sets to see weekly volume here.",
+					),
+				)
+				.toBeVisible();
+		});
+
+		it("omits the unit when none is reported", async () => {
+			const screen = await render(
+				<ProgressAnalytics
+					analytics={{ ...sampleAnalytics, primaryWeightUnit: "" }}
+					isLoading={false}
+				/>,
+			);
+			const card = screen.getByRole("region", { name: "Weekly volume" });
+			await expect
+				.element(card.getByText("Weight × reps · last 8 weeks"))
+				.toBeVisible();
+			await expect
+				.element(card.getByText("1,263,500", { exact: true }))
+				.toBeVisible();
+			await expect
+				.element(
+					card.getByRole("img", {
+						name: "Weekly volume for 8 weeks from Feb 16 to Apr 6. This week 10,000. Peak week Mar 30, 1,200,000.",
+					}),
+				)
+				.toBeVisible();
+			await userEvent.click(card.getByText("Weekly values", { exact: true }));
+			await expect
+				.element(card.getByRole("columnheader", { name: "Volume" }))
+				.toBeVisible();
+		});
+
+		it("keeps the plot inside a 320px card with 12px labels and a 44px disclosure", async () => {
+			await page.viewport(320, 800);
+			try {
+				const screen = await render(
+					<ProgressAnalytics analytics={sampleAnalytics} isLoading={false} />,
+				);
+				const card = screen.getByRole("region", { name: "Weekly volume" });
+				const chart = card.getByRole("img");
+				await expect.element(chart).toBeVisible();
+				const svg = chart.element();
+				const cardBox = card.element().getBoundingClientRect();
+				await expect
+					.poll(() => svg.getBoundingClientRect().right)
+					.toBeLessThanOrEqual(cardBox.right);
+				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+				for (const text of svg.querySelectorAll("text")) {
+					expect(getComputedStyle(text).fontSize).toBe("12px");
+				}
+				const labels = [...svg.querySelectorAll("[data-week-label]")].map(
+					(label) => label.textContent,
+				);
+				expect(labels.at(-1)).toBe("Apr 6");
+				expect(labels.length).toBeLessThan(8);
+				const toggle = card.getByText("Weekly values", { exact: true });
+				expect(
+					toggle.element().getBoundingClientRect().height,
+				).toBeGreaterThanOrEqual(44);
+			} finally {
+				await page.viewport(1280, 800);
+			}
+		});
+	});
+
+	describe("muscle group balance", () => {
+		function shareRows(region: HTMLElement) {
+			return [...region.querySelectorAll("li")].map((row) => {
+				const track = row.querySelector("[data-share-track]");
+				const fill = track?.firstElementChild;
+				if (!track || !fill) throw new Error("Missing share track");
+				return {
+					text: row.querySelector("p")?.textContent,
+					ratio:
+						fill.getBoundingClientRect().width /
+						track.getBoundingClientRect().width,
+				};
+			});
+		}
+
+		it("keeps the supplied order with exact counts and shares on a shared 0–100% scale", async () => {
+			const screen = await render(
+				<ProgressAnalytics analytics={sampleAnalytics} isLoading={false} />,
+			);
+			const region = screen.getByRole("region", {
+				name: "Muscle group balance",
+			});
+			await expect
+				.element(
+					region.getByText(
+						"Completed sets by primary muscle group · last 30 days",
+					),
+				)
+				.toBeInTheDocument();
+			await expect
+				.element(region.getByText("0%", { exact: true }))
+				.toBeVisible();
+			await expect
+				.element(region.getByText("100%", { exact: true }))
+				.toBeVisible();
+
+			const rows = shareRows(region.element() as HTMLElement);
+			expect(rows.map((row) => row.text)).toEqual([
+				"Chest18 sets · 45%",
+				"Upper Back14 sets · 35%",
+				"Quadriceps7 sets · 18%",
+				"Biceps1 set · 2%",
+			]);
+			expect(rows.map((row) => Number(row.ratio.toFixed(2)))).toEqual([
+				0.45, 0.35, 0.18, 0.02,
+			]);
+		});
+
+		it("lets a single group fill its whole track", async () => {
+			const screen = await render(
+				<ProgressAnalytics
+					analytics={{
+						...sampleAnalytics,
+						muscleGroupDistribution: [
+							{
+								muscleGroupId: "mg-1",
+								name: "chest",
+								sets: 3,
+								percentage: 100,
+							},
+						],
+					}}
+					isLoading={false}
+				/>,
+			);
+			const region = screen.getByRole("region", {
+				name: "Muscle group balance",
+			});
+			await expect.element(region.getByText("3 sets · 100%")).toBeVisible();
+			expect(shareRows(region.element() as HTMLElement)[0].ratio).toBe(1);
+		});
+	});
+
+	it("opens ExerciseDetailModal from a personal record row", async () => {
 		const screen = await render(
 			<ProgressAnalytics analytics={sampleAnalytics} isLoading={false} />,
 		);
@@ -166,40 +457,12 @@ describe("ProgressAnalytics", () => {
 		await expect
 			.element(screen.getByRole("heading", { name: "Progress & Analytics" }))
 			.toBeInTheDocument();
+		const records = screen.getByRole("region", { name: "Personal records" });
+		const bench = records.getByRole("button", { name: /Bench Press/ });
+		await expect.element(bench.getByText("PR", { exact: true })).toBeVisible();
 		await expect
-			.element(screen.getByRole("heading", { name: "Weekly Volume" }))
-			.toBeInTheDocument();
-		await expect
-			.element(
-				screen.getByRole("heading", { name: "Muscle Group Balance (30d)" }),
-			)
-			.toBeInTheDocument();
-		await expect
-			.element(screen.getByRole("heading", { name: "Personal Records" }))
-			.toBeInTheDocument();
-
-		// Accessible SVG bar chart
-		const chart = screen.getByRole("img", {
-			name: /Weekly training volume across 8 weeks/i,
-		});
-		await expect.element(chart).toBeInTheDocument();
-		await expect.element(screen.getByText("Feb 16")).toBeInTheDocument();
-		await expect.element(screen.getByText("Apr 6")).toBeInTheDocument();
-		await expect.element(screen.getByText("1.2M")).toBeInTheDocument();
-		await expect.element(screen.getByText("12.5k")).toBeInTheDocument();
-		await expect.element(screen.getByText("850")).toBeInTheDocument();
-		await expect
-			.element(screen.getByText("This week: 1 session"))
-			.toBeInTheDocument();
-
-		// Muscle group balance rows
-		await expect.element(screen.getByText("Chest")).toBeInTheDocument();
-		await expect.element(screen.getByText("18 sets (45%)")).toBeInTheDocument();
-		await expect.element(screen.getByText("Upper Back")).toBeInTheDocument();
-		await expect.element(screen.getByText("1 set (2%)")).toBeInTheDocument();
-
-		// Personal records list + modal interaction
-		await expect.element(screen.getByText("Bench Press")).toBeInTheDocument();
+			.element(bench.getByText("Apr 7, 2026", { exact: true }))
+			.toBeVisible();
 		await expect.element(screen.getByText("225 lbs")).toBeInTheDocument();
 		await expect
 			.element(screen.getByText("Est. 1RM 262.5 lbs"))
@@ -217,6 +480,21 @@ describe("ProgressAnalytics", () => {
 		await expect
 			.element(screen.getByTestId("exercise-detail-modal"))
 			.not.toBeInTheDocument();
+	});
+
+	it("shows a load failure with retry instead of empty progress", async () => {
+		const onRetry = vi.fn();
+		const screen = await render(
+			<ProgressAnalytics analytics={undefined} isError onRetry={onRetry} />,
+		);
+		await expect
+			.element(screen.getByText("Couldn't load progress"))
+			.toBeVisible();
+		await expect
+			.element(screen.getByText("No progress data yet"))
+			.not.toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+		expect(onRetry).toHaveBeenCalledOnce();
 	});
 
 	it("renders section-level empty states when muscle groups or PRs are missing individually", async () => {
@@ -242,12 +520,10 @@ describe("ProgressAnalytics", () => {
 		);
 
 		await expect
-			.element(screen.getByText("Last 1 week · 1 session total"))
+			.element(screen.getByText("Weight × reps · kg · last 1 week"))
 			.toBeInTheDocument();
 		await expect
-			.element(
-				screen.getByText("No completed sets logged in the last 30 days."),
-			)
+			.element(screen.getByText("No completed sets in this period"))
 			.toBeInTheDocument();
 		await expect
 			.element(

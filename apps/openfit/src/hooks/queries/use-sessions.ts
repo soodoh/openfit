@@ -1,5 +1,5 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 import type {
@@ -63,12 +63,15 @@ export function useSessionsByDateRange(
 	endDate: number,
 	options?: {
 		enabled?: boolean;
+		/** Keep showing the previous range while the next one loads. */
+		keepPrevious?: boolean;
 	},
 ): UseQueryResult<WorkoutSessionSummary[]> {
 	return useQuery({
 		queryKey: queryKeys.sessions.byDateRange(startDate, endDate),
 		queryFn: async () => fetchSessionsByDateRange(startDate, endDate),
 		enabled: options?.enabled ?? true,
+		placeholderData: options?.keepPrevious ? keepPreviousData : undefined,
 	});
 }
 // Hook for current active session

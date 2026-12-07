@@ -198,3 +198,21 @@ export async function pollUntil(
 	}
 	throw new Error(errorMessage);
 }
+/**
+ * Wait for the finite animations under `scope` to end, such as a collapsible opening or
+ * dnd-kit's drop animation. Endless ones, such as spinners, are ignored.
+ */
+export async function waitForAnimations(scope: Locator): Promise<void> {
+	await scope.evaluate((element) =>
+		Promise.all(
+			element
+				.getAnimations({ subtree: true })
+				.filter(
+					(animation) =>
+						animation.effect?.getComputedTiming().iterations !== Infinity,
+				)
+				// A removed element cancels its animation, which also counts as ended.
+				.map((animation) => animation.finished.catch(() => undefined)),
+		),
+	);
+}
