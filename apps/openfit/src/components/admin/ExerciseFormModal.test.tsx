@@ -5,9 +5,10 @@ import {
 	useContext,
 	useState,
 } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { assert, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { createAdminExercise } from "@/test/fixtures";
 import { ExerciseFormModal } from "./ExerciseFormModal";
 
 const mockCreateExercise = vi.fn();
@@ -365,7 +366,7 @@ describe("ExerciseFormModal", () => {
 			<ExerciseFormModal
 				open
 				onClose={vi.fn()}
-				exercise={{
+				exercise={createAdminExercise({
 					id: "exercise-1",
 					name: "Bench Press",
 					equipmentId: "equipment-1",
@@ -377,7 +378,7 @@ describe("ExerciseFormModal", () => {
 					secondaryMuscleIds: ["muscle-2"],
 					instructions: ["Set up"],
 					imageUrls: ["/existing.jpg"],
-				}}
+				})}
 			/>,
 		);
 
@@ -557,7 +558,7 @@ describe("ExerciseFormModal", () => {
 			<ExerciseFormModal
 				open
 				onClose={onClose}
-				exercise={{
+				exercise={createAdminExercise({
 					id: "exercise-1",
 					name: "Bench Press",
 					equipmentId: "equipment-1",
@@ -569,7 +570,7 @@ describe("ExerciseFormModal", () => {
 					secondaryMuscleIds: ["muscle-2"],
 					instructions: ["Set up", "Drive up"],
 					imageUrls: ["/existing.jpg"],
-				}}
+				})}
 			/>,
 		);
 
@@ -604,7 +605,7 @@ describe("ExerciseFormModal", () => {
 			<ExerciseFormModal
 				open
 				onClose={onClose}
-				exercise={{
+				exercise={createAdminExercise({
 					id: "exercise-1",
 					name: "Bench Press",
 					equipmentId: "equipment-1",
@@ -616,7 +617,7 @@ describe("ExerciseFormModal", () => {
 					secondaryMuscleIds: ["muscle-2"],
 					instructions: ["Set up"],
 					imageUrls: [],
-				}}
+				})}
 			/>,
 		);
 
@@ -701,13 +702,14 @@ describe("ExerciseFormModal", () => {
 			<ExerciseFormModal open onClose={vi.fn()} exercise={undefined} />,
 		);
 
-		expect(latestFormState).toBeDefined();
+		const formState = latestFormState;
+		assert(formState, "form state should be captured");
 		act(() => {
-			latestFormState.toggleMuscle("muscle-1", true, true);
-			latestFormState.toggleMuscle("muscle-1", true, false);
-			latestFormState.toggleMuscle("muscle-2", false, true);
-			latestFormState.toggleMuscle("muscle-2", false, false);
-			latestFormState.removeInstruction(0);
+			formState.toggleMuscle("muscle-1", true, true);
+			formState.toggleMuscle("muscle-1", true, false);
+			formState.toggleMuscle("muscle-2", false, true);
+			formState.toggleMuscle("muscle-2", false, false);
+			formState.removeInstruction(0);
 		});
 
 		expect(screen.getByPlaceholder("Enter instruction step")).toHaveLength(1);

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
 import type {
@@ -8,6 +8,7 @@ import type {
 	PaginatedResponse,
 } from "@/lib/types";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
+import { createAdminExercise } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import {
 	useAdminCategories,
@@ -29,7 +30,7 @@ type FetchMock = {
 function getFetchRequest(fetchMock: FetchMock) {
 	const [input, init] = fetchMock.mock.calls[0] ?? [];
 
-	expect(typeof input).toBe("string");
+	assert(typeof input === "string", "fetch input should be a URL string");
 
 	return {
 		url: new URL(input, "http://localhost"),
@@ -174,7 +175,7 @@ describe("use-admin queries", () => {
 	it("keeps paginated exercise data cached under the current page key", async () => {
 		const params = { page: 1, pageSize: 25 };
 		const response = {
-			items: [{ id: "exercise-1", name: "Bench Press" }],
+			items: [createAdminExercise({ id: "exercise-1", name: "Bench Press" })],
 			total: 1,
 			page: 1,
 			pageSize: 25,
@@ -203,7 +204,7 @@ describe("use-admin queries", () => {
 		const firstParams = { page: 1, pageSize: 25, search: "bench" };
 		const secondParams = { page: 2, pageSize: 25, search: "bench" };
 		const firstPage = {
-			items: [{ id: "exercise-1", name: "Bench Press" }],
+			items: [createAdminExercise({ id: "exercise-1", name: "Bench Press" })],
 			total: 2,
 			page: 1,
 			pageSize: 25,
@@ -217,7 +218,8 @@ describe("use-admin queries", () => {
 		const { queryClient, wrapper } = createTestQueryWrapper();
 
 		const { result, rerender } = await renderHook(
-			({ params }) => useAdminExercisesPaginated(params),
+			(props?: { params: typeof firstParams }) =>
+				useAdminExercisesPaginated(props?.params ?? firstParams),
 			{
 				initialProps: { params: firstParams },
 				wrapper,
@@ -242,7 +244,9 @@ describe("use-admin queries", () => {
 
 		secondPage.resolve(
 			Response.json({
-				items: [{ id: "exercise-2", name: "Incline Press" }],
+				items: [
+					createAdminExercise({ id: "exercise-2", name: "Incline Press" }),
+				],
 				total: 2,
 				page: 2,
 				pageSize: 25,
@@ -388,7 +392,7 @@ describe("use-admin queries", () => {
 		"requests the non-paginated admin %s lookup list",
 		async (_type, hook, queryKey, items) => {
 			const response = {
-				items,
+				items: [...items],
 				total: items.length,
 				page: 1,
 				pageSize: 1000,

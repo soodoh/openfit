@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
 import type {
@@ -6,6 +6,7 @@ import type {
 	WorkoutSessionWithData,
 } from "@/lib/types";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
+import type { Jsonified } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import {
 	useCurrentSession,
@@ -23,7 +24,7 @@ type FetchMock = {
 function getFetchRequest(fetchMock: FetchMock) {
 	const [input] = fetchMock.mock.calls[0] ?? [];
 
-	expect(typeof input).toBe("string");
+	assert(typeof input === "string", "fetch input should be a URL string");
 
 	return new URL(input, "http://localhost");
 }
@@ -40,7 +41,7 @@ const session = {
 	createdAt: "2026-02-01T10:00:00.000Z",
 	updatedAt: "2026-02-01T10:00:00.000Z",
 	setGroups: [],
-} satisfies WorkoutSessionWithData;
+} satisfies Jsonified<WorkoutSessionWithData>;
 
 const originalFetch = globalThis.fetch;
 
@@ -216,7 +217,7 @@ describe("use-sessions queries", () => {
 		expect(
 			queryClient.getQueryCache().find({
 				queryKey: queryKeys.sessions.current(),
-			})?.options.refetchInterval,
+			})?.observers[0]?.options.refetchInterval,
 		).toBe(30_000);
 	});
 

@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
+import { getRouteComponent } from "@/test/route";
 import AdminRoute from "./admin";
+
+const AdminPage = getRouteComponent(AdminRoute);
 
 const mockNavigate = vi.fn();
 const mockUseAuth = vi.fn();
@@ -40,7 +43,7 @@ describe("admin route", () => {
 	});
 
 	it("redirects anonymous users to sign in", async () => {
-		await render(<AdminRoute.options.component />);
+		await render(<AdminPage />);
 
 		await vi.waitFor(() => {
 			expect(mockNavigate).toHaveBeenCalledWith({ to: "/signin" });
@@ -51,7 +54,7 @@ describe("admin route", () => {
 	it("shows a loading spinner while auth is still loading", async () => {
 		mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: true });
 
-		const screen = await render(<AdminRoute.options.component />);
+		const screen = await render(<AdminPage />);
 
 		// Loading spinner is shown; admin-page is not present
 		await vi.waitFor(() => {
@@ -65,7 +68,7 @@ describe("admin route", () => {
 		mockFetch.mockResolvedValue({ ok: true });
 		mockParseResponseJson.mockResolvedValue({ isAdmin: true });
 
-		await render(<AdminRoute.options.component />);
+		await render(<AdminPage />);
 
 		await vi.waitFor(() =>
 			expect(document.querySelector("[data-testid='admin-page']")).toBeTruthy(),
@@ -80,7 +83,7 @@ describe("admin route", () => {
 		mockFetch.mockResolvedValue({ ok: true });
 		mockParseResponseJson.mockResolvedValue({ isAdmin: false });
 
-		await render(<AdminRoute.options.component />);
+		await render(<AdminPage />);
 
 		await vi.waitFor(() => {
 			expect(mockNavigate).toHaveBeenCalledWith({ to: "/" });

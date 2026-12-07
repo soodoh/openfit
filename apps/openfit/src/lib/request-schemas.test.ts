@@ -305,7 +305,9 @@ describe("query schemas", () => {
 			pageSize: 25,
 			search: "rack",
 		});
-		expect(adminLookupDeleteQuerySchema.safeParse({}).success).toBe(false);
+		expect(adminLookupDeleteQuerySchema.safeParse({}).error?.issues).toEqual([
+			expect.objectContaining({ message: "Type is required", path: ["type"] }),
+		]);
 	});
 
 	it("rejects blank admin lookup types", () => {

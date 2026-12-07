@@ -395,21 +395,10 @@ describe("admin tables", () => {
 	});
 
 	it("shows loading skeletons and empty states when tables have no data", async () => {
-		usersSeed = {
-			data: undefined,
-			isLoading: true,
-		} as typeof usersSeed;
-		exercisesSeed = {
-			data: undefined,
-			isLoading: true,
-		} as typeof exercisesSeed;
-		lookupsSeed = {
-			data: undefined,
-			isLoading: true,
-		} as typeof lookupsSeed;
-		mockUseAdminUsersPaginated.mockReturnValue(usersSeed);
-		mockUseAdminExercisesPaginated.mockReturnValue(exercisesSeed);
-		mockUseAdminLookupPaginated.mockReturnValue(lookupsSeed);
+		const loading = { data: undefined, isLoading: true };
+		mockUseAdminUsersPaginated.mockReturnValue(loading);
+		mockUseAdminExercisesPaginated.mockReturnValue(loading);
+		mockUseAdminLookupPaginated.mockReturnValue(loading);
 
 		await render(
 			<div>

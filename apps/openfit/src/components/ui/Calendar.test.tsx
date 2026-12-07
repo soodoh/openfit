@@ -72,7 +72,8 @@ const mockDayPicker = vi.fn(
 );
 
 vi.mock("react-day-picker", () => ({
-	DayPicker: (...args: unknown[]) => mockDayPicker(...args),
+	DayPicker: (props: Parameters<typeof mockDayPicker>[0]) =>
+		mockDayPicker(props),
 }));
 
 describe("calendar wrappers", () => {

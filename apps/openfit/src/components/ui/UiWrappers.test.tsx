@@ -297,7 +297,7 @@ describe("shared ui wrappers", () => {
 			.element(screen.getByText("Footer"))
 			.toHaveClass("custom-footer");
 		await expect
-			.element(container.firstElementChild)
+			.element(container.querySelector<HTMLElement>(":scope > *"))
 			.toHaveClass("custom-card");
 	});
 
@@ -445,7 +445,7 @@ describe("shared ui wrappers", () => {
 			.element(screen.getByRole("button", { name: "Close" }))
 			.toBeInTheDocument();
 		await expect
-			.element(container.querySelector(".custom-sheet"))
+			.element(container.querySelector<HTMLElement>(".custom-sheet"))
 			.toBeInTheDocument();
 	});
 
@@ -461,7 +461,7 @@ describe("shared ui wrappers", () => {
 				<DropdownMenuCheckboxItem checked className="custom-check">
 					Checked
 				</DropdownMenuCheckboxItem>
-				<DropdownMenuRadioItem className="custom-radio">
+				<DropdownMenuRadioItem value="radio" className="custom-radio">
 					Radio
 				</DropdownMenuRadioItem>
 				<DropdownMenuShortcut className="custom-shortcut">
@@ -519,7 +519,9 @@ describe("shared ui wrappers", () => {
 		await expect.element(screen.getByText("Item")).toHaveClass("custom-item");
 		await expect.element(screen.getByText("⌘J")).toHaveClass("custom-shortcut");
 		await expect
-			.element(container.querySelector("[data-cmdk-input-wrapper]"))
+			.element(
+				container.querySelector<HTMLElement>("[data-cmdk-input-wrapper]"),
+			)
 			.toBeInTheDocument();
 	});
 
@@ -540,7 +542,7 @@ describe("shared ui wrappers", () => {
 		const { container } = screen;
 
 		await expect
-			.element(container.firstElementChild)
+			.element(container.querySelector<HTMLElement>(":scope > *"))
 			.toHaveClass("custom-command");
 		await expect
 			.element(screen.getByPlaceholder("Search commands"))
@@ -549,15 +551,15 @@ describe("shared ui wrappers", () => {
 			.element(screen.getByText("Nothing found"))
 			.toHaveClass("custom-empty");
 		await expect
-			.element(container.querySelector(".custom-group"))
+			.element(container.querySelector<HTMLElement>(".custom-group"))
 			.toBeInTheDocument();
 		await expect.element(screen.getByText("Open")).toHaveClass("custom-item");
 		await expect.element(screen.getByText("⌘K")).toHaveClass("custom-shortcut");
 		await expect
-			.element(container.querySelector(".custom-list"))
+			.element(container.querySelector<HTMLElement>(".custom-list"))
 			.toBeInTheDocument();
 		await expect
-			.element(container.querySelector(".custom-separator"))
+			.element(container.querySelector<HTMLElement>(".custom-separator"))
 			.toBeInTheDocument();
 	});
 });

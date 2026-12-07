@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	type MockInstance,
+	vi,
+} from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
 import { createTestQueryWrapper } from "@/test/query-client";
@@ -22,7 +30,7 @@ const RETAINED_CACHE_CONFIG = {
 };
 
 describe("use-admin-mutations", () => {
-	let fetchSpy: ReturnType<typeof vi.spyOn<typeof globalThis, "fetch">>;
+	let fetchSpy: MockInstance<typeof fetch>;
 
 	beforeEach(() => {
 		fetchSpy = vi.spyOn(globalThis, "fetch");

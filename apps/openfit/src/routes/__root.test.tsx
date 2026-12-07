@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
+import { getRouteComponent } from "@/test/route";
 import RootRoute from "./__root";
+
+const RootPage = getRouteComponent(RootRoute);
 
 const mockHeadContent = vi.fn(() => null);
 
@@ -39,7 +42,10 @@ vi.mock("@/components/providers/ThemeProvider", () => ({
 describe("root route", () => {
 	it("declares the document head metadata and wraps the shell providers", async () => {
 		mockHeadContent.mockClear();
-		const head = RootRoute.options.head?.();
+		// The root head() ignores its match context, so an empty one is enough here.
+		const head = await RootRoute.options.head?.(
+			{} as Parameters<NonNullable<typeof RootRoute.options.head>>[0],
+		);
 
 		expect(head?.meta).toEqual(
 			expect.arrayContaining([
@@ -77,13 +83,13 @@ describe("root route", () => {
 		expect(
 			head?.links?.some(
 				(link) =>
-					typeof link.href === "string" &&
+					typeof link?.href === "string" &&
 					(link.href.includes("fonts.googleapis.com") ||
 						link.href.includes("fonts.gstatic.com")),
 			),
 		).toBe(false);
 
-		const screen = await render(<RootRoute.options.component />);
+		const screen = await render(<RootPage />);
 
 		expect(mockHeadContent).toHaveBeenCalledTimes(1);
 		await expect.element(screen.getByTestId("scripts")).toBeInTheDocument();

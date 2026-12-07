@@ -2,7 +2,10 @@ import { createContext, type ReactNode, useContext } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { getRouteComponent } from "@/test/route";
 import ExercisesRoute from "./exercises";
+
+const ExercisesPage = getRouteComponent(ExercisesRoute);
 
 const mockFetchNextPage = vi.fn();
 const mockUseAuth = vi.fn();
@@ -159,7 +162,7 @@ describe("exercises route", () => {
 			isFetchingNextPage: false,
 		});
 
-		const screen = await render(<ExercisesRoute.options.component />);
+		const screen = await render(<ExercisesPage />);
 
 		await vi.waitFor(() => {
 			expect(screen.container.querySelector(".animate-pulse")).not.toBeNull();
@@ -167,7 +170,7 @@ describe("exercises route", () => {
 	});
 
 	it("renders the empty library state when no exercises exist", async () => {
-		const screen = await render(<ExercisesRoute.options.component />);
+		const screen = await render(<ExercisesPage />);
 
 		await expect
 			.element(screen.getByText("No exercises available"))
@@ -200,7 +203,7 @@ describe("exercises route", () => {
 		});
 		mockUseInView.mockReturnValue({ ref: vi.fn(), inView: true });
 
-		const screen = await render(<ExercisesRoute.options.component />);
+		const screen = await render(<ExercisesPage />);
 
 		await expect
 			.element(screen.getByText("2 exercises total"))
@@ -214,7 +217,7 @@ describe("exercises route", () => {
 	});
 
 	it("shows search results empty state when the search input has no matches", async () => {
-		const screen = await render(<ExercisesRoute.options.component />);
+		const screen = await render(<ExercisesPage />);
 
 		await screen.getByLabelText("Search exercises").fill("missing");
 
@@ -248,7 +251,7 @@ describe("exercises route", () => {
 		});
 		mockUseInView.mockReturnValue({ ref: vi.fn(), inView: true });
 
-		const screen = await render(<ExercisesRoute.options.component />);
+		const screen = await render(<ExercisesPage />);
 
 		await screen.getByLabelText("Search exercises").fill("press");
 		await userEvent.click(screen.getByRole("button", { name: "Barbell" }));
@@ -285,7 +288,7 @@ describe("exercises route", () => {
 			isFetchingNextPage: false,
 		});
 
-		const screen = await render(<ExercisesRoute.options.component />);
+		const screen = await render(<ExercisesPage />);
 
 		await userEvent.click(screen.getByRole("button", { name: "Beginner" }));
 
@@ -317,7 +320,7 @@ describe("exercises route", () => {
 	});
 
 	it("hides the gym filter when unauthenticated or when the user has no gyms", async () => {
-		const screen = await render(<ExercisesRoute.options.component />);
+		const screen = await render(<ExercisesPage />);
 
 		expect(mockUseGyms).toHaveBeenCalledWith({ enabled: false });
 		expect(mockUseUserProfile).toHaveBeenCalledWith({ enabled: false });
@@ -361,7 +364,7 @@ describe("exercises route", () => {
 			return { data: undefined };
 		});
 
-		const screen = await render(<ExercisesRoute.options.component />);
+		const screen = await render(<ExercisesPage />);
 
 		expect(mockUseGyms).toHaveBeenCalledWith({ enabled: true });
 		expect(mockUseUserProfile).toHaveBeenCalledWith({ enabled: true });
@@ -423,13 +426,13 @@ describe("exercises route", () => {
 	});
 
 	it("shows New Exercise button only when authenticated and opens CustomExerciseModal", async () => {
-		const guestScreen = await render(<ExercisesRoute.options.component />);
+		const guestScreen = await render(<ExercisesPage />);
 		await expect
 			.element(guestScreen.getByRole("button", { name: "New Exercise" }))
 			.not.toBeInTheDocument();
 
 		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
-		const authedScreen = await render(<ExercisesRoute.options.component />);
+		const authedScreen = await render(<ExercisesPage />);
 		await userEvent.click(
 			authedScreen.getByRole("button", { name: "New Exercise" }),
 		);

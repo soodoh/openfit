@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { WorkoutSessionWithData } from "@/lib/types";
+import { getRouteComponent } from "@/test/route";
 import LogsRoute from "./logs";
+
+const LogsPage = getRouteComponent(LogsRoute);
 
 const mockUseCurrentSession = vi.fn();
 const mockUseSessions = vi.fn();
@@ -123,7 +126,7 @@ describe("logs route", () => {
 			isLoading: true,
 		});
 
-		await render(<LogsRoute.options.component />);
+		await render(<LogsPage />);
 
 		await vi.waitFor(() =>
 			expect(document.querySelector(".animate-spin")).toBeTruthy(),
@@ -131,7 +134,7 @@ describe("logs route", () => {
 	});
 
 	it("renders the empty state when there are no sessions in the current month", async () => {
-		const screen = await render(<LogsRoute.options.component />);
+		const screen = await render(<LogsPage />);
 
 		await expect
 			.element(screen.getByText("No workout logs yet"))
@@ -160,7 +163,7 @@ describe("logs route", () => {
 			isLoading: false,
 		});
 
-		const screen = await render(<LogsRoute.options.component />);
+		const screen = await render(<LogsPage />);
 
 		await expect
 			.element(screen.getByTestId("resume-session-button"))
@@ -210,7 +213,7 @@ describe("logs route", () => {
 			isLoading: false,
 		});
 
-		const screen = await render(<LogsRoute.options.component />);
+		const screen = await render(<LogsPage />);
 
 		await expect
 			.element(screen.getByTestId("monthly-calendar"))
@@ -281,7 +284,7 @@ describe("logs route", () => {
 			isLoading: false,
 		});
 
-		const screen = await render(<LogsRoute.options.component />);
+		const screen = await render(<LogsPage />);
 
 		await userEvent.click(screen.getByRole("button", { name: "List" }));
 
@@ -375,7 +378,7 @@ describe("logs route", () => {
 			isLoading: false,
 		});
 
-		const screen = await render(<LogsRoute.options.component />);
+		const screen = await render(<LogsPage />);
 
 		const searchInput = screen.getByLabelText("Search sessions");
 		await userEvent.type(searchInput, "push");
@@ -408,7 +411,7 @@ describe("logs route", () => {
 			isLoading: true,
 		});
 
-		const screen = await render(<LogsRoute.options.component />);
+		const screen = await render(<LogsPage />);
 
 		await userEvent.click(screen.getByRole("button", { name: "List" }));
 		await vi.waitFor(() =>
