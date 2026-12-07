@@ -56,6 +56,7 @@ Use Bun for package management and scripts:
 - Follow Conventional Commits (`feat:`, `fix:`, `chore:`, `ci:`, `refactor:`), matching existing history.
 - Keep commits focused and descriptive; include schema or seed updates when behavior depends on them.
 - PRs should include: clear summary, linked issue (if any), testing notes, and UI screenshots for visual changes.
+- `main` requires the `CI gate` and `PR title` checks. Squash merges use the PR title as the commit subject, so it must pass commitlint. `CI gate` runs `scripts/ci-gate.sh`; test changes to it with `bun run test:workflow`.
 - For release-worthy changes, add a changeset via `bun run changeset`.
 
 ## Security & Configuration Tips

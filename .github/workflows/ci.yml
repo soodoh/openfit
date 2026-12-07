@@ -4,9 +4,12 @@ on:
   push:
     branches:
       - main
+    # Preserve which pushes trigger the downstream Release workflow. Match
+    # this list to the openfit group in scripts/ci-gate.sh for PRs.
     paths:
       - ".nvmrc"
       - "apps/openfit/**"
+      - "scripts/**"
       - "package.json"
       - "bun.lock"
       - "turbo.json"
@@ -17,24 +20,48 @@ on:
   pull_request:
     branches:
       - main
-    paths:
-      - ".nvmrc"
-      - "apps/openfit/**"
-      - "package.json"
-      - "bun.lock"
-      - "turbo.json"
-      - ".changeset/**"
-      - ".github/workflows/ci.yml"
-      - ".github/workflows/release.yml"
-      - ".github/workflows/docker-publish.yml"
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  scope:
+    name: Determine CI scope
+    runs-on: ubuntu-latest
+    outputs:
+      openfit: ${{ steps.scope.outputs.openfit }}
+      docs: ${{ steps.scope.outputs.docs }}
+      mobile_app: ${{ steps.scope.outputs.mobile_app }}
+      visual: ${{ steps.scope.outputs.visual }}
+    steps:
+      - name: Checkout PR history
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Determine which job groups to run
+        id: scope
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            scope=$(bash scripts/ci-gate.sh pr-scope "$PR_BASE" "$PR_HEAD")
+          else
+            scope=$'openfit=true\ndocs=true\nmobile_app=true\nvisual=true'
+          fi
+          printf '%s\n' "$scope" | tee -a "$GITHUB_OUTPUT"
+
   lint:
     name: Lint
+    needs: scope
+    if: needs.scope.outputs.openfit == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -54,8 +81,13 @@ jobs:
       - name: Run lint
         run: bunx turbo run lint --filter=openfit
 
+      - name: Test workflow scripts
+        run: bun run test:workflow
+
   unit-tests:
     name: Unit Tests
+    needs: scope
+    if: needs.scope.outputs.openfit == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -81,6 +113,8 @@ jobs:
 
   e2e-docker:
     name: Docker Playwright E2E
+    needs: scope
+    if: needs.scope.outputs.openfit == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -127,3 +161,114 @@ jobs:
             apps/openfit/test-results
           if-no-files-found: ignore
           retention-days: 7
+
+  visual:
+    # Keep these display names while main's ruleset still requires
+    # "Visual / app" and "Visual / components".
+    name: Visual / ${{ matrix.suite }}
+    needs: scope
+    if: needs.scope.outputs.visual == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [components, app]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Compare reviewed references
+        run: bash apps/openfit/scripts/visual-test.sh ${{ matrix.suite }}
+
+      - name: Upload visual failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-${{ matrix.suite }}-failure
+          path: apps/openfit/visual-results/${{ matrix.suite }}/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  docs:
+    name: Docs Workspace
+    needs: scope
+    if: needs.scope.outputs.docs == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint docs workspace
+        run: bunx turbo run lint --filter=docs
+
+      - name: Run docs tests
+        run: bunx turbo run test:run --filter=docs
+
+      - name: Build docs workspace
+        run: bunx turbo run build --filter=docs
+
+  mobile-app:
+    name: Mobile App Workspace
+    needs: scope
+    if: needs.scope.outputs.mobile_app == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint mobile workspace
+        run: bunx turbo run lint --filter=mobile-app
+
+      - name: Run mobile tests
+        run: bunx turbo run test:run --filter=mobile-app
+
+      - name: Build mobile workspace
+        run: bunx turbo run build --filter=mobile-app
+
+  gate:
+    name: CI gate
+    needs: [scope, lint, unit-tests, e2e-docker, visual, docs, mobile-app]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Verify required jobs
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          OPENFIT: ${{ needs.scope.outputs.openfit }}
+          DOCS: ${{ needs.scope.outputs.docs }}
+          MOBILE_APP: ${{ needs.scope.outputs.mobile_app }}
+          VISUAL: ${{ needs.scope.outputs.visual }}
+          LINT: ${{ needs.lint.result }}
+          UNIT_TESTS: ${{ needs.unit-tests.result }}
+          E2E_DOCKER: ${{ needs.e2e-docker.result }}
+          VISUAL_RESULT: ${{ needs.visual.result }}
+          DOCS_RESULT: ${{ needs.docs.result }}
+          MOBILE_APP_RESULT: ${{ needs.mobile-app.result }}
+        run: |
+          bash scripts/ci-gate.sh verify "$SCOPE_RESULT" \
+            "Lint=$OPENFIT:$LINT" \
+            "Unit Tests=$OPENFIT:$UNIT_TESTS" \
+            "Docker Playwright E2E=$OPENFIT:$E2E_DOCKER" \
+            "Visual=$VISUAL:$VISUAL_RESULT" \
+            "Docs Workspace=$DOCS:$DOCS_RESULT" \
+            "Mobile App Workspace=$MOBILE_APP:$MOBILE_APP_RESULT"
