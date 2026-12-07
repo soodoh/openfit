@@ -2,24 +2,33 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Dumbbell, Loader2, Plus, Search, X } from "lucide-react";
 import {
 	type JSX,
-	type ReactNode,
 	type RefCallback,
 	useEffect,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
 import { CustomExerciseModal } from "@/components/exercises/CustomExerciseModal";
-import { ExerciseCard } from "@/components/exercises/ExerciseCard";
+import { ExerciseDetailModal } from "@/components/exercises/ExerciseDetailModal";
+import {
+	AppliedFilters,
+	appliedFilters,
+	type ExerciseFilterOptions,
+	type ExerciseFilterValues,
+	FilterFields,
+	type FilterKey,
+	FilterSheet,
+	FiltersButton,
+} from "@/components/exercises/ExerciseFilters";
+import {
+	ExerciseRow,
+	type ExerciseView,
+	exerciseSummary,
+} from "@/components/exercises/ExerciseRow";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/Select";
+import type { ExerciseLevel } from "@/db/schema/exercises";
 import {
 	useCategories,
 	useEquipment,
@@ -32,63 +41,41 @@ import {
 } from "@/hooks";
 import type { ExerciseWithImageUrl } from "@/lib/types";
 
-const ALL_GYMS_VALUE = "all";
-
-const LEVEL_OPTIONS = [
-	{ value: "beginner", label: "Beginner" },
-	{ value: "intermediate", label: "Intermediate" },
-	{ value: "expert", label: "Expert" },
-] as const;
-
-type Level = (typeof LEVEL_OPTIONS)[number]["value"];
-
-function isLevel(value: string): value is Level {
-	return LEVEL_OPTIONS.some((option) => option.value === value);
+function isLevel(value: string | undefined): value is ExerciseLevel {
+	return value === "beginner" || value === "intermediate" || value === "expert";
 }
 
-type FiltersProps = {
-	gymId: string | undefined;
-	defaultGymId: string | null | undefined;
-	gymOptions: Array<{ id: string; name: string }>;
-	equipmentId: string | undefined;
-	level: Level | undefined;
-	categoryId: string | undefined;
-	primaryMuscleId: string | undefined;
-	equipmentOptions: Array<{ id: string; name: string }>;
-	categoryOptions: Array<{ id: string; name: string }>;
-	muscleOptions: Array<{ id: string; name: string }>;
-	hasFilters: boolean;
-	onGymChange: (value: string | undefined) => void;
-	onEquipmentChange: (value: string | undefined) => void;
-	onLevelChange: (value: Level | undefined) => void;
-	onCategoryChange: (value: string | undefined) => void;
-	onPrimaryMuscleChange: (value: string | undefined) => void;
-	onClearFilters: () => void;
-};
-
-function LoadingSkeleton(): JSX.Element {
+function LoadingRows(): JSX.Element {
 	return (
-		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-			{[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-				<div
-					key={i}
-					className="h-48 rounded-xl bg-linear-to-br from-muted/50 to-muted/30 animate-pulse"
-				/>
+		<div
+			role="status"
+			aria-label="Loading exercises"
+			className="divide-y rounded-raised border bg-card"
+		>
+			{[1, 2, 3, 4, 5, 6].map((i) => (
+				<div key={i} className="flex items-center gap-3 px-3 py-3">
+					<div className="size-10 shrink-0 rounded-inset bg-muted animate-pulse sm:size-12" />
+					<div className="grid flex-1 gap-2">
+						<div className="h-4 w-1/2 rounded bg-muted animate-pulse" />
+						<div className="h-3 w-1/3 rounded bg-muted/70 animate-pulse" />
+					</div>
+				</div>
 			))}
 		</div>
 	);
 }
 
-function EmptyState(): JSX.Element {
+function EmptyLibrary(): JSX.Element {
 	return (
-		<div className="flex flex-col items-center justify-center py-16 px-4">
-			<div className="w-20 h-20 rounded-full bg-linear-to-br from-primary/10 to-accent/20 flex items-center justify-center mb-6">
-				<Dumbbell className="w-10 h-10 text-primary/60" />
+		<div className="flex flex-col items-center justify-center rounded-raised border bg-card px-4 py-16 text-center">
+			<div className="mb-4 flex size-16 items-center justify-center rounded-full bg-primary/10 dark:bg-foreground/10">
+				<Dumbbell
+					aria-hidden="true"
+					className="size-8 text-primary dark:text-foreground"
+				/>
 			</div>
-			<h3 className="text-xl font-semibold text-foreground mb-2">
-				No exercises available
-			</h3>
-			<p className="text-muted-foreground text-center max-w-md">
+			<h2 className="mb-1 text-xl font-semibold">No exercises available</h2>
+			<p className="max-w-md text-muted-foreground">
 				Exercise library is empty. Contact your administrator to seed the
 				exercise database.
 			</p>
@@ -96,302 +83,106 @@ function EmptyState(): JSX.Element {
 	);
 }
 
-function NoResults({
-	title,
-	description,
-	showClear,
-	onClear,
-}: {
-	title: string;
-	description: ReactNode;
-	showClear: boolean;
-	onClear: () => void;
-}): JSX.Element {
-	return (
-		<div className="flex flex-col items-center justify-center py-16 px-4">
-			<div className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center mb-4">
-				<Search className="w-8 h-8 text-muted-foreground/60" />
-			</div>
-			<h3 className="text-lg font-medium text-foreground mb-1">{title}</h3>
-			<p className="text-muted-foreground text-center text-sm">{description}</p>
-			{showClear && (
-				<Button variant="outline" size="sm" onClick={onClear} className="mt-4">
-					Clear filters
-				</Button>
-			)}
-		</div>
-	);
-}
-
-function ExercisesFilters({
-	gymId,
-	defaultGymId,
-	gymOptions,
-	equipmentId,
-	level,
-	categoryId,
-	primaryMuscleId,
-	equipmentOptions,
-	categoryOptions,
-	muscleOptions,
+function NoMatches({
+	search,
 	hasFilters,
-	onGymChange,
-	onEquipmentChange,
-	onLevelChange,
-	onCategoryChange,
-	onPrimaryMuscleChange,
-	onClearFilters,
-}: FiltersProps): JSX.Element {
-	return (
-		<div className="mt-4 flex flex-wrap items-center gap-3">
-			{gymOptions.length > 0 && (
-				<Select
-					value={gymId ?? ""}
-					onValueChange={(value) =>
-						onGymChange(
-							value === "" || value === ALL_GYMS_VALUE ? undefined : value,
-						)
-					}
-				>
-					<SelectTrigger className="w-[180px]">
-						<SelectValue placeholder="Gym" />
-					</SelectTrigger>
-					<SelectContent>
-						<SelectItem value={ALL_GYMS_VALUE}>All Equipment</SelectItem>
-						{gymOptions.map((gym) => (
-							<SelectItem key={gym.id} value={gym.id}>
-								{gym.id === defaultGymId ? `${gym.name} (Default)` : gym.name}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-			)}
-
-			<Select
-				value={equipmentId ?? ""}
-				onValueChange={(value) =>
-					onEquipmentChange(value === "" ? undefined : value)
-				}
-			>
-				<SelectTrigger className="w-[150px]">
-					<SelectValue placeholder="Equipment" />
-				</SelectTrigger>
-				<SelectContent>
-					{equipmentOptions.map((option) => (
-						<SelectItem key={option.id} value={option.id}>
-							{option.name}
-						</SelectItem>
-					))}
-				</SelectContent>
-			</Select>
-
-			<Select
-				value={level ?? ""}
-				onValueChange={(value) =>
-					onLevelChange(value === "" || !isLevel(value) ? undefined : value)
-				}
-			>
-				<SelectTrigger className="w-[140px]">
-					<SelectValue placeholder="Level" />
-				</SelectTrigger>
-				<SelectContent>
-					{LEVEL_OPTIONS.map((option) => (
-						<SelectItem key={option.value} value={option.value}>
-							{option.label}
-						</SelectItem>
-					))}
-				</SelectContent>
-			</Select>
-
-			<Select
-				value={categoryId ?? ""}
-				onValueChange={(value) =>
-					onCategoryChange(value === "" ? undefined : value)
-				}
-			>
-				<SelectTrigger className="w-[180px]">
-					<SelectValue placeholder="Category" />
-				</SelectTrigger>
-				<SelectContent>
-					{categoryOptions.map((option) => (
-						<SelectItem key={option.id} value={option.id}>
-							{option.name}
-						</SelectItem>
-					))}
-				</SelectContent>
-			</Select>
-
-			<Select
-				value={primaryMuscleId ?? ""}
-				onValueChange={(value) =>
-					onPrimaryMuscleChange(value === "" ? undefined : value)
-				}
-			>
-				<SelectTrigger className="w-[150px]">
-					<SelectValue placeholder="Muscle" />
-				</SelectTrigger>
-				<SelectContent>
-					{muscleOptions.map((option) => (
-						<SelectItem key={option.id} value={option.id}>
-							{option.name}
-						</SelectItem>
-					))}
-				</SelectContent>
-			</Select>
-
-			{hasFilters && (
-				<Button
-					variant="ghost"
-					size="sm"
-					onClick={onClearFilters}
-					className="h-10 px-3 text-muted-foreground hover:text-foreground"
-				>
-					<X className="h-4 w-4 mr-1" />
-					Clear filters
-				</Button>
-			)}
-		</div>
-	);
-}
-
-function getResultsSuffix(isSearching: boolean, hasFilters: boolean): string {
-	if (isSearching || hasFilters) {
-		return "found";
-	}
-	return "total";
-}
-
-function ExercisesBody({
-	isLoading,
-	exercises,
-	isSearching,
-	hasFilters,
-	searchQuery,
-	hasNextPage,
-	isFetchingNextPage,
-	sentinelRef,
+	onClearSearch,
 	onClearFilters,
 }: {
-	isLoading: boolean;
-	exercises: ExerciseWithImageUrl[];
-	isSearching: boolean;
+	search: string;
 	hasFilters: boolean;
-	searchQuery: string;
-	hasNextPage: boolean;
-	isFetchingNextPage: boolean;
-	sentinelRef: RefCallback<HTMLElement>;
+	onClearSearch: () => void;
 	onClearFilters: () => void;
 }): JSX.Element {
-	if (isLoading) {
-		return <LoadingSkeleton />;
-	}
-
-	if (exercises.length === 0) {
-		if (isSearching) {
-			return (
-				<NoResults
-					title="No exercises found"
-					description={
-						<>
-							No exercises match &quot;{searchQuery}&quot;
-							{hasFilters && " with the selected filters"}
-						</>
-					}
-					showClear={hasFilters}
-					onClear={onClearFilters}
-				/>
-			);
-		}
-
-		if (hasFilters) {
-			return (
-				<NoResults
-					title="No exercises found"
-					description="No exercises match your selected filters"
-					showClear
-					onClear={onClearFilters}
-				/>
-			);
-		}
-
-		return <EmptyState />;
-	}
-
-	const listCount = exercises.length;
-	const suffix = getResultsSuffix(isSearching, hasFilters);
-
 	return (
-		<>
-			<p className="text-sm text-muted-foreground mb-6">
-				{listCount} {listCount === 1 ? "exercise" : "exercises"} {suffix}
+		<div className="flex flex-col items-center justify-center rounded-raised border bg-card px-4 py-12 text-center">
+			<Search
+				aria-hidden="true"
+				className="mb-3 size-8 text-muted-foreground"
+			/>
+			<h2 className="mb-1 text-lg font-semibold">No matching exercises</h2>
+			<p className="text-sm text-muted-foreground">
+				{search
+					? `No exercises match “${search}”${hasFilters ? " with these filters" : ""}.`
+					: "No exercises match these filters."}
 			</p>
-
-			<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-				{exercises.map((exercise) => (
-					<ExerciseCard key={exercise.id} exercise={exercise} />
-				))}
+			<div className="mt-4 flex flex-wrap justify-center gap-2">
+				{search ? (
+					<Button type="button" variant="outline" onClick={onClearSearch}>
+						Clear search
+					</Button>
+				) : null}
+				{hasFilters ? (
+					<Button type="button" variant="outline" onClick={onClearFilters}>
+						Clear filters
+					</Button>
+				) : null}
 			</div>
-
-			{hasNextPage && (
-				<div ref={sentinelRef} className="flex justify-center mt-8">
-					{isFetchingNextPage && (
-						<Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-					)}
-				</div>
-			)}
-		</>
+		</div>
 	);
+}
+
+/** Loaded rows are a page of the catalog, so never present them as its total. */
+function resultHeading(count: number, hasMore: boolean): string {
+	const noun = count === 1 ? "exercise" : "exercises";
+	return hasMore
+		? `${count} ${noun} shown, more load as you scroll`
+		: `${count} ${noun}`;
 }
 
 function ExercisesContent(): JSX.Element {
 	const { isAuthenticated } = useAuth();
+	const searchRef = useRef<HTMLInputElement>(null);
+	const deletedFocusRef = useRef<HTMLElement | null>(null);
 	const [showCreateModal, setShowCreateModal] = useState(false);
+	const [showFilterSheet, setShowFilterSheet] = useState(false);
 	const [searchQuery, setSearchQuery] = useState("");
-	const [selectedGymId, setSelectedGymId] = useState<string | undefined>(
-		undefined,
-	);
-	const [equipmentId, setEquipmentId] = useState<string | undefined>(undefined);
-	const [level, setLevel] = useState<Level | undefined>(undefined);
-	const [categoryId, setCategoryId] = useState<string | undefined>(undefined);
-	const [primaryMuscleId, setPrimaryMuscleId] = useState<string | undefined>(
-		undefined,
-	);
+	const [filters, setFilters] = useState<ExerciseFilterValues>({});
+	const [detail, setDetail] = useState<{
+		exercise: ExerciseWithImageUrl;
+		view: ExerciseView;
+		key: number;
+	}>();
+	const [detailOpen, setDetailOpen] = useState(false);
 
 	const { data: userGyms = [] } = useGyms({ enabled: isAuthenticated });
 	const { data: profile } = useUserProfile({ enabled: isAuthenticated });
-	const { data: selectedGym } = useGym(
-		isAuthenticated ? selectedGymId : undefined,
-	);
+	const gymId = isAuthenticated ? filters.gymId : undefined;
+	const { data: selectedGym } = useGym(gymId);
 	const { data: equipmentOptions = [] } = useEquipment();
 	const { data: categoryOptions = [] } = useCategories();
 	const { data: muscleOptions = [] } = useMuscleGroups();
 
-	const hasFilters =
-		selectedGymId !== undefined ||
-		equipmentId !== undefined ||
-		level !== undefined ||
-		categoryId !== undefined ||
-		primaryMuscleId !== undefined;
+	const filterOptions: ExerciseFilterOptions = {
+		gyms: isAuthenticated ? userGyms : [],
+		defaultGymId: profile?.defaultGymId,
+		equipment: equipmentOptions,
+		muscles: muscleOptions,
+		categories: categoryOptions,
+	};
+	const applied = appliedFilters(filters, filterOptions);
+	const hasFilters = applied.length > 0;
 	const trimmedSearch = searchQuery.trim();
 	const isSearching = trimmedSearch.length > 0;
-	const equipmentIds = selectedGymId ? selectedGym?.equipmentIds : undefined;
+	const equipmentIds = gymId ? selectedGym?.equipmentIds : undefined;
+	const level = isLevel(filters.level) ? filters.level : undefined;
 
 	const filterArgs = useMemo(
 		() => ({
 			search: isSearching ? trimmedSearch : undefined,
-			equipmentId,
+			equipmentId: filters.equipmentId,
 			equipmentIds,
 			level,
-			categoryId,
-			primaryMuscleId,
+			categoryId: filters.categoryId,
+			primaryMuscleId: filters.primaryMuscleId,
 		}),
 		[
-			categoryId,
-			equipmentId,
 			equipmentIds,
+			filters.categoryId,
+			filters.equipmentId,
+			filters.primaryMuscleId,
 			isSearching,
 			level,
-			primaryMuscleId,
 			trimmedSearch,
 		],
 	);
@@ -404,22 +195,12 @@ function ExercisesContent(): JSX.Element {
 		isFetchingNextPage,
 	} = useExercises(filterArgs);
 
-	const exercises = useMemo(() => {
-		if (!exercisesData?.pages) {
-			return [];
-		}
-		return exercisesData.pages.flatMap((page) => page.page);
-	}, [exercisesData]);
+	const exercises = useMemo(
+		() => exercisesData?.pages.flatMap((page) => page.page) ?? [],
+		[exercisesData],
+	);
 
 	const { ref: sentinelRef, inView } = useInView();
-
-	const clearFilters = () => {
-		setSelectedGymId(undefined);
-		setEquipmentId(undefined);
-		setLevel(undefined);
-		setCategoryId(undefined);
-		setPrimaryMuscleId(undefined);
-	};
 
 	useEffect(() => {
 		if (inView && hasNextPage && !isFetchingNextPage) {
@@ -427,79 +208,278 @@ function ExercisesContent(): JSX.Element {
 		}
 	}, [fetchNextPage, hasNextPage, inView, isFetchingNextPage]);
 
+	const nameOf = (
+		options: { id: string; name: string }[],
+		id?: string | null,
+	) => (id ? options.find((option) => option.id === id)?.name : undefined);
+
+	const focusSearch = () => searchRef.current?.focus({ preventScroll: true });
+	const setFilter = (key: FilterKey, value: string | undefined) =>
+		setFilters((current) => ({ ...current, [key]: value }));
+	const removeFilter = (key: FilterKey, index: number) => {
+		const remaining = applied.filter((filter) => filter.key !== key);
+		setFilter(key, undefined);
+		const next = remaining[index] ?? remaining[index - 1];
+		// Keep focus on the next chip, or move it to search once none remain.
+		requestAnimationFrame(() => {
+			const chip = next
+				? document.querySelector<HTMLElement>(
+						`[data-applied-filter="${next.key}"]`,
+					)
+				: undefined;
+			if (chip) chip.focus();
+			else focusSearch();
+		});
+	};
+	const clearFilters = () => {
+		setFilters({});
+		focusSearch();
+	};
+	const clearSearch = () => {
+		setSearchQuery("");
+		focusSearch();
+	};
+
+	const openDetail = (exercise: ExerciseWithImageUrl, view: ExerciseView) => {
+		deletedFocusRef.current = null;
+		setDetail((current) => ({
+			exercise,
+			view,
+			key: (current?.key ?? 0) + 1,
+		}));
+		setDetailOpen(true);
+	};
+
 	return (
 		<div className="min-h-[calc(100vh-4rem)]">
-			<div className="border-b border-border/50 bg-linear-to-b from-accent/5 to-transparent">
-				<div className="mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-(--breakpoint-xl) py-8">
-					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-						<div>
-							<h1 className="text-3xl font-bold tracking-tight text-foreground">
-								Exercises
-							</h1>
-							<p className="text-muted-foreground mt-1">
-								Browse and discover exercises for your workouts
-							</p>
-						</div>
-						{isAuthenticated && (
-							<Button onClick={() => setShowCreateModal(true)}>
-								<Plus className="h-4 w-4 mr-2" />
-								New Exercise
-							</Button>
-						)}
+			<div className="mx-auto w-full max-w-(--breakpoint-xl) px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+				<header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+					<div>
+						<p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+							Movement library
+						</p>
+						<h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+							Exercises
+						</h1>
+						<p className="mt-1 text-muted-foreground">
+							Find an exercise for your next workout.
+						</p>
 					</div>
+					{isAuthenticated && (
+						<Button
+							type="button"
+							variant="outline"
+							onClick={() => setShowCreateModal(true)}
+						>
+							<Plus aria-hidden="true" />
+							New exercise
+						</Button>
+					)}
+				</header>
 
-					<div className="relative mt-6 max-w-md">
-						<Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+				<div className="mb-4 flex items-center gap-2">
+					<div className="relative min-w-0 flex-1 md:max-w-xl">
+						<label htmlFor="exercise-search" className="sr-only">
+							Search exercises
+						</label>
+						<Search
+							aria-hidden="true"
+							className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+						/>
 						<Input
-							type="text"
-							placeholder="Search exercises by name..."
+							ref={searchRef}
+							id="exercise-search"
+							type="search"
+							autoComplete="off"
+							placeholder="Search exercises by name…"
 							value={searchQuery}
 							onChange={(event) => setSearchQuery(event.target.value)}
-							className="pl-10"
+							className="h-11 pr-12 pl-10 [&::-webkit-search-cancel-button]:hidden"
+						/>
+						{searchQuery ? (
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon"
+								aria-label="Clear search"
+								onClick={clearSearch}
+								className="absolute inset-y-0 right-0 h-11 w-11"
+							>
+								<X aria-hidden="true" />
+							</Button>
+						) : null}
+					</div>
+					<div className="md:hidden">
+						<FiltersButton
+							count={applied.length}
+							onOpen={() => setShowFilterSheet(true)}
+							className="h-11"
 						/>
 					</div>
+				</div>
 
-					<ExercisesFilters
-						gymId={selectedGymId}
-						defaultGymId={profile?.defaultGymId}
-						gymOptions={userGyms}
-						equipmentId={equipmentId}
-						level={level}
-						categoryId={categoryId}
-						primaryMuscleId={primaryMuscleId}
-						equipmentOptions={equipmentOptions}
-						categoryOptions={categoryOptions}
-						muscleOptions={muscleOptions}
-						hasFilters={hasFilters}
-						onGymChange={setSelectedGymId}
-						onEquipmentChange={setEquipmentId}
-						onLevelChange={setLevel}
-						onCategoryChange={setCategoryId}
-						onPrimaryMuscleChange={setPrimaryMuscleId}
-						onClearFilters={clearFilters}
-					/>
+				<div className="grid gap-5 md:grid-cols-[14rem_minmax(0,1fr)]">
+					<aside
+						aria-labelledby="exercise-filters-heading"
+						className="hidden self-start rounded-raised border bg-card p-4 md:grid md:gap-3"
+					>
+						<h2 id="exercise-filters-heading" className="font-semibold">
+							Filters
+						</h2>
+						<FilterFields
+							values={filters}
+							options={filterOptions}
+							onChange={setFilter}
+						/>
+					</aside>
+
+					<section
+						aria-labelledby="exercise-results-heading"
+						className="min-w-0"
+					>
+						<div className="mb-3 grid gap-3">
+							<AppliedFilters
+								filters={applied}
+								onRemove={removeFilter}
+								onClear={clearFilters}
+							/>
+							<h2
+								id="exercise-results-heading"
+								aria-live="polite"
+								className="text-sm font-semibold text-muted-foreground"
+							>
+								{isLoading
+									? "Loading exercises"
+									: resultHeading(exercises.length, Boolean(hasNextPage))}
+							</h2>
+						</div>
+						<ExercisesBody
+							isLoading={isLoading}
+							exercises={exercises}
+							search={trimmedSearch}
+							hasFilters={hasFilters}
+							hasNextPage={Boolean(hasNextPage)}
+							isFetchingNextPage={isFetchingNextPage}
+							sentinelRef={sentinelRef}
+							showHistory={isAuthenticated}
+							summary={(exercise) =>
+								exerciseSummary(exercise.level, {
+									muscle: nameOf(muscleOptions, exercise.primaryMuscleIds?.[0]),
+									equipment: nameOf(equipmentOptions, exercise.equipmentId),
+								})
+							}
+							onOpen={openDetail}
+							onClearSearch={clearSearch}
+							onClearFilters={clearFilters}
+						/>
+					</section>
 				</div>
 			</div>
 
-			<div className="mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-(--breakpoint-xl) py-8">
-				<ExercisesBody
-					isLoading={isLoading}
-					exercises={exercises}
-					isSearching={isSearching}
-					hasFilters={hasFilters}
-					searchQuery={searchQuery}
-					hasNextPage={Boolean(hasNextPage)}
-					isFetchingNextPage={isFetchingNextPage}
-					sentinelRef={sentinelRef}
-					onClearFilters={clearFilters}
+			<FilterSheet
+				open={showFilterSheet}
+				values={filters}
+				options={filterOptions}
+				onClose={() => setShowFilterSheet(false)}
+				onApply={(values) => {
+					setFilters(values);
+					setShowFilterSheet(false);
+				}}
+			/>
+
+			{detail ? (
+				<ExerciseDetailModal
+					key={detail.key}
+					exercise={detail.exercise}
+					initialView={detail.view}
+					open={detailOpen}
+					returnFocusRef={deletedFocusRef}
+					onDeleted={() => {
+						// The deleted row disappears, so land on search instead.
+						deletedFocusRef.current = searchRef.current;
+					}}
+					onClose={() => setDetailOpen(false)}
 				/>
-			</div>
+			) : null}
 
 			<CustomExerciseModal
 				open={showCreateModal}
 				onClose={() => setShowCreateModal(false)}
 			/>
 		</div>
+	);
+}
+
+function ExercisesBody({
+	isLoading,
+	exercises,
+	search,
+	hasFilters,
+	hasNextPage,
+	isFetchingNextPage,
+	sentinelRef,
+	showHistory,
+	summary,
+	onOpen,
+	onClearSearch,
+	onClearFilters,
+}: {
+	isLoading: boolean;
+	exercises: ExerciseWithImageUrl[];
+	search: string;
+	hasFilters: boolean;
+	hasNextPage: boolean;
+	isFetchingNextPage: boolean;
+	sentinelRef: RefCallback<HTMLElement>;
+	showHistory: boolean;
+	summary: (exercise: ExerciseWithImageUrl) => string;
+	onOpen: (exercise: ExerciseWithImageUrl, view: ExerciseView) => void;
+	onClearSearch: () => void;
+	onClearFilters: () => void;
+}): JSX.Element {
+	if (isLoading) {
+		return <LoadingRows />;
+	}
+	if (exercises.length === 0) {
+		return search || hasFilters ? (
+			<NoMatches
+				search={search}
+				hasFilters={hasFilters}
+				onClearSearch={onClearSearch}
+				onClearFilters={onClearFilters}
+			/>
+		) : (
+			<EmptyLibrary />
+		);
+	}
+	return (
+		<>
+			<ul
+				aria-label="Exercises"
+				className="divide-y rounded-raised border bg-card"
+			>
+				{exercises.map((exercise) => (
+					<ExerciseRow
+						key={exercise.id}
+						exercise={exercise}
+						summary={summary(exercise)}
+						showHistory={showHistory}
+						onOpen={(view) => onOpen(exercise, view)}
+					/>
+				))}
+			</ul>
+			{hasNextPage && (
+				<div ref={sentinelRef} className="mt-6 flex justify-center">
+					{isFetchingNextPage && (
+						<Loader2
+							role="status"
+							aria-label="Loading more exercises"
+							className="size-6 animate-spin text-muted-foreground"
+						/>
+					)}
+				</div>
+			)}
+		</>
 	);
 }
 

@@ -1,216 +1,263 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@/e2e/fixtures/base.fixture";
 import {
-	expect as e2eExpect,
-	test as e2eTest,
-} from "@/e2e/fixtures/base.fixture";
+	expectSeparateTargets,
+	registerFreshUser,
+} from "@/e2e/utils/journey.helper";
 
 /**
- * Exercises Library E2E tests
+ * Exercises library journeys against the seeded catalog. Signed-in journeys register their own
+ * user, so history and custom exercises start empty and never touch the shared account.
  */
-e2eTest.describe("Exercises Library", () => {
-	e2eTest.beforeEach(async ({ exercisesPage }) => {
+const BENCH = "Barbell Bench Press - Medium Grip";
+
+test.describe("Exercises as a guest", () => {
+	test.use({ storageState: { cookies: [], origins: [] } });
+
+	test("searches, filters and reads Overview without personal controls", async ({
+		page,
+		exercisesPage,
+	}) => {
 		await exercisesPage.goto();
+		await expect(exercisesPage.results).toBeVisible();
+		await expect(exercisesPage.resultsHeading).toHaveText(
+			/^\d+ exercises shown, more load as you scroll$/,
+		);
+		await expect(exercisesPage.newExerciseButton).toHaveCount(0);
+		await expect(
+			page.getByRole("button", { name: /^History for / }),
+		).toHaveCount(0);
+
+		await exercisesPage.search("Bench Press - Medium");
+		await exercisesPage.selectFilter("Muscle", "Chest");
+		await exercisesPage.selectFilter("Equipment", "Barbell");
+		await expect(exercisesPage.searchInput).toHaveValue("Bench Press - Medium");
+		await expect(page.getByRole("combobox", { name: "Gym" })).toHaveCount(0);
+
+		const row = exercisesPage.row(BENCH);
+		await expect(row).toHaveAccessibleDescription("Chest · Barbell · Beginner");
+		await row.click();
+		const detail = exercisesPage.detail(BENCH);
+		await expect(detail).toBeVisible();
+		await expect(detail.getByText("Compound", { exact: true })).toBeVisible();
+		await expect(detail.getByRole("tab")).toHaveCount(0);
+		await expect(
+			detail.getByRole("button", { name: "Edit exercise" }),
+		).toHaveCount(0);
+		await detail.getByRole("button", { name: "Close", exact: true }).click();
+		await expect(detail).toBeHidden();
+		await expect(row).toBeFocused();
 	});
-	e2eTest("should display exercises page", async ({ exercisesPage }) => {
-		await e2eExpect(exercisesPage.pageHeading).toBeVisible();
-		await e2eExpect(exercisesPage.pageSubtext).toBeVisible();
+});
+
+test.describe("Exercises when signed in", () => {
+	test.beforeEach(async ({ page, baseURL }) => {
+		await registerFreshUser(page, baseURL, "exercises");
 	});
-	e2eTest("should display search input", async ({ exercisesPage }) => {
-		await e2eExpect(exercisesPage.searchInput).toBeVisible();
-	});
-	e2eTest("should search exercises", async ({ exercisesPage }) => {
-		await exercisesPage.waitForConvexData();
-		const hasEmpty = await exercisesPage.hasEmptyState();
-		if (hasEmpty) {
-			e2eTest.skip();
-			return;
+
+	test("keeps the search while filters are applied, removed and cleared", async ({
+		exercisesPage,
+	}) => {
+		await exercisesPage.goto();
+		await exercisesPage.search("Bench Press");
+		await exercisesPage.selectFilter("Muscle", "Chest");
+		await exercisesPage.selectFilter("Equipment", "Barbell");
+		await expect(exercisesPage.row(BENCH)).toBeVisible();
+
+		const sheet = await exercisesPage.usesFilterSheet();
+		if (sheet) {
+			await expect(exercisesPage.filtersButton).toHaveAccessibleName(
+				"Filters, 2 applied",
+			);
+			await expect(exercisesPage.filtersButton).toBeFocused();
 		}
-		// Search for "bench"
-		await exercisesPage.search("bench");
-		// Wait for results
-		await exercisesPage.page.waitForTimeout(500);
-		// Should show filtered results or no results
-		const resultsText = await exercisesPage.getResultsCountText();
-		const hasNoResults = await exercisesPage.hasNoResults();
-		// Either has results or shows no results message
-		e2eExpect(resultsText !== null || hasNoResults).toBe(true);
-	});
-	e2eTest("should clear search", async ({ exercisesPage }) => {
-		await exercisesPage.waitForConvexData();
-		// Perform search
-		await exercisesPage.search("test");
-		await exercisesPage.page.waitForTimeout(500);
-		// Clear search
-		await exercisesPage.clearSearch();
-		await exercisesPage.page.waitForTimeout(500);
-		// Search input should be empty
-		const inputValue = await exercisesPage.searchInput.inputValue();
-		e2eExpect(inputValue).toBe("");
-	});
-	e2eTest("should filter by equipment", async ({ exercisesPage }) => {
-		await exercisesPage.waitForConvexData();
-		const hasEmpty = await exercisesPage.hasEmptyState();
-		if (hasEmpty) {
-			e2eTest.skip();
-			return;
+		await exercisesPage.removeFilterButton("Equipment", "Barbell").click();
+		await expect(
+			exercisesPage.removeFilterButton("Muscle", "Chest"),
+		).toBeFocused();
+		await expect(exercisesPage.searchInput).toHaveValue("Bench Press");
+		if (sheet) {
+			await expect(exercisesPage.filtersButton).toHaveAccessibleName(
+				"Filters, 1 applied",
+			);
 		}
-		// Select equipment filter
-		await exercisesPage.selectFilter("equipment", "Barbell");
-		// Wait for filter to apply
-		await exercisesPage.page.waitForTimeout(500);
-		// Filtered views report matching results as "found".
-		const resultsText = await exercisesPage.getResultsCountText();
-		const hasNoResults = await exercisesPage.hasNoResults();
-		e2eExpect(resultsText?.includes("found") || hasNoResults).toBe(true);
-		// Clear filters button should be visible
-		const hasFilters = await exercisesPage.hasActiveFilters();
-		e2eExpect(hasFilters).toBe(true);
+
+		await exercisesPage.search("zz-no-such-exercise");
+		await expect(exercisesPage.noMatches).toBeVisible();
+		await exercisesPage.page
+			.getByRole("button", { name: "Clear filters", exact: true })
+			.click();
+		await expect(exercisesPage.appliedFilters).toHaveCount(0);
+		await expect(exercisesPage.searchInput).toHaveValue("zz-no-such-exercise");
+		await expect(exercisesPage.searchInput).toBeFocused();
+		await exercisesPage.page
+			.getByRole("button", { name: "Clear search", exact: true })
+			.last()
+			.click();
+		await expect(exercisesPage.searchInput).toHaveValue("");
+		await expect(exercisesPage.results).toBeVisible();
 	});
-	e2eTest("should filter by level", async ({ exercisesPage }) => {
-		await exercisesPage.waitForConvexData();
-		const hasEmpty = await exercisesPage.hasEmptyState();
-		if (hasEmpty) {
-			e2eTest.skip();
-			return;
-		}
-		// Select level filter
-		await exercisesPage.selectFilter("level", "Beginner");
-		await exercisesPage.page.waitForTimeout(500);
-		// Clear filters button should be visible
-		const hasFilters = await exercisesPage.hasActiveFilters();
-		e2eExpect(hasFilters).toBe(true);
+
+	test("opens History directly from its own action and returns focus to it", async ({
+		page,
+		exercisesPage,
+	}) => {
+		await exercisesPage.goto();
+		await exercisesPage.search(BENCH);
+		const history = exercisesPage.historyButton(BENCH);
+		await history.click();
+		const detail = exercisesPage.detail(BENCH);
+		await expect(detail.getByRole("tab", { name: "History" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		await expect(detail.getByText("No workout history yet")).toBeVisible();
+		await detail.getByRole("tab", { name: "Overview" }).click();
+		await expect(
+			detail.getByRole("heading", { name: "Instructions" }),
+		).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(detail).toBeHidden();
+		await expect(history).toBeFocused();
+
+		const row = exercisesPage.row(BENCH);
+		await row.click();
+		await expect(detail.getByRole("tab", { name: "Overview" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		await detail.getByRole("button", { name: "Close", exact: true }).click();
+		await expect(row).toBeFocused();
 	});
-	e2eTest("should filter by category", async ({ exercisesPage }) => {
-		await exercisesPage.waitForConvexData();
-		const hasEmpty = await exercisesPage.hasEmptyState();
-		if (hasEmpty) {
-			e2eTest.skip();
-			return;
-		}
-		// Select category filter
-		await exercisesPage.selectFilter("category", "Strength");
-		await exercisesPage.page.waitForTimeout(500);
-		// Clear filters button should be visible
-		const hasFilters = await exercisesPage.hasActiveFilters();
-		e2eExpect(hasFilters).toBe(true);
+
+	test("creates, edits and deletes a custom exercise", async ({
+		page,
+		exercisesPage,
+	}) => {
+		const name = `Landmine press ${randomUUID().slice(0, 8)}`;
+		const renamed = `${name} (half-kneeling)`;
+		await exercisesPage.goto();
+		await exercisesPage.newExerciseButton.click();
+		const form = page.getByRole("dialog", { name: "New custom exercise" });
+		await form.getByRole("button", { name: "Create exercise" }).click();
+		const nameField = form.getByRole("textbox", { name: "Name (required)" });
+		await expect(nameField).toBeFocused();
+		await expect(nameField).toHaveAccessibleDescription("Enter a name.");
+
+		await nameField.fill(name);
+		await page.keyboard.press("Escape");
+		await expect(form).toBeVisible();
+		await form.getByRole("combobox", { name: "Category (required)" }).click();
+		await page.getByRole("option", { name: "Strength", exact: true }).click();
+		await form
+			.getByRole("group", { name: "Primary muscles (required)" })
+			.getByRole("button", { name: "Shoulders", exact: true })
+			.click();
+		await form.getByRole("button", { name: "Create exercise" }).click();
+		await expect(form).toBeHidden();
+		await expect(exercisesPage.newExerciseButton).toBeFocused();
+
+		await exercisesPage.search(name);
+		const row = exercisesPage.row(name);
+		await expect(row).toHaveAccessibleDescription(
+			"Shoulders · Bodyweight · Beginner Custom",
+		);
+		await row.click();
+		const detail = exercisesPage.detail(name);
+		await detail.getByRole("button", { name: "Edit exercise" }).click();
+		const edit = page.getByRole("dialog", { name: "Edit custom exercise" });
+		await expect(edit.getByRole("combobox", { name: "Force" })).toBeVisible();
+		await edit.getByRole("textbox", { name: "Name (required)" }).fill(renamed);
+		await edit.getByRole("button", { name: "Save changes" }).click();
+		const renamedDetail = exercisesPage.detail(renamed);
+		await expect(renamedDetail).toBeVisible();
+		await expect(
+			renamedDetail.getByRole("button", { name: "Edit exercise" }),
+		).toBeFocused();
+
+		await renamedDetail.getByRole("button", { name: "Delete" }).click();
+		const confirm = page.getByRole("dialog", { name: `Delete ${renamed}?` });
+		await expect(
+			confirm.getByText(`permanently deletes ${renamed}`),
+		).toBeVisible();
+		await confirm.getByRole("button", { name: "Cancel" }).click();
+		await expect(
+			renamedDetail.getByRole("button", { name: "Delete", exact: true }),
+		).toBeFocused();
+		await renamedDetail
+			.getByRole("button", { name: "Delete", exact: true })
+			.click();
+		await confirm.getByRole("button", { name: "Delete exercise" }).click();
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+		await expect(exercisesPage.searchInput).toBeFocused();
+		await exercisesPage.search(renamed);
+		await expect(exercisesPage.noMatches).toBeVisible();
 	});
-	e2eTest("should filter by muscle", async ({ exercisesPage }) => {
-		await exercisesPage.waitForConvexData();
-		const hasEmpty = await exercisesPage.hasEmptyState();
-		if (hasEmpty) {
-			e2eTest.skip();
-			return;
-		}
-		// Select muscle filter
-		await exercisesPage.selectFilter("muscle", "Chest");
-		await exercisesPage.page.waitForTimeout(500);
-		// Clear filters button should be visible
-		const hasFilters = await exercisesPage.hasActiveFilters();
-		e2eExpect(hasFilters).toBe(true);
+});
+
+test.describe("Exercises on a touch screen", () => {
+	test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+	test.beforeEach(async ({ page, baseURL }) => {
+		await registerFreshUser(page, baseURL, "exercises-touch");
 	});
-	e2eTest("should clear all filters", async ({ exercisesPage }) => {
-		await exercisesPage.waitForConvexData();
-		const hasEmpty = await exercisesPage.hasEmptyState();
-		if (hasEmpty) {
-			e2eTest.skip();
-			return;
-		}
-		// Apply a filter first
-		await exercisesPage.selectFilter("equipment", "Dumbbell");
-		await exercisesPage.page.waitForTimeout(500);
-		// Verify filter is active
-		let hasFilters = await exercisesPage.hasActiveFilters();
-		e2eExpect(hasFilters).toBe(true);
-		// Clear filters
-		await exercisesPage.clearFilters();
-		await exercisesPage.page.waitForTimeout(500);
-		// Clear filters button should be hidden
-		hasFilters = await exercisesPage.hasActiveFilters();
-		e2eExpect(hasFilters).toBe(false);
+
+	test("applies and clears filters from the phone sheet without losing the search", async ({
+		exercisesPage,
+	}) => {
+		await exercisesPage.goto();
+		await exercisesPage.search("Bench Press");
+		await expect(exercisesPage.filterRail).toBeHidden();
+		await exercisesPage.filtersButton.click();
+		const sheet = exercisesPage.filterSheet;
+		await sheet.getByRole("combobox", { name: "Level", exact: true }).click();
+		await exercisesPage.page
+			.getByRole("option", { name: "Beginner", exact: true })
+			.click();
+		await sheet.getByRole("button", { name: "Apply filters" }).click();
+		await expect(sheet).toBeHidden();
+		await expect(exercisesPage.filtersButton).toHaveAccessibleName(
+			"Filters, 1 applied",
+		);
+		await expect(exercisesPage.filtersButton).toBeFocused();
+		await expect(
+			exercisesPage.removeFilterButton("Level", "Beginner"),
+		).toBeVisible();
+
+		await exercisesPage.filtersButton.click();
+		await sheet.getByRole("button", { name: "Clear all" }).click();
+		await expect(
+			sheet.getByRole("combobox", { name: "Level", exact: true }),
+		).toHaveText("All levels");
+		await sheet.getByRole("button", { name: "Apply filters" }).click();
+		await expect(exercisesPage.filtersButton).toHaveAccessibleName("Filters");
+		await expect(exercisesPage.appliedFilters).toHaveCount(0);
+		await expect(exercisesPage.searchInput).toHaveValue("Bench Press");
 	});
-	e2eTest("should combine multiple filters", async ({ exercisesPage }) => {
-		await exercisesPage.waitForConvexData();
-		const hasEmpty = await exercisesPage.hasEmptyState();
-		if (hasEmpty) {
-			e2eTest.skip();
-			return;
-		}
-		// Apply multiple filters
-		await exercisesPage.selectFilter("equipment", "Barbell");
-		await exercisesPage.page.waitForTimeout(300);
-		await exercisesPage.selectFilter("category", "Strength");
-		await exercisesPage.page.waitForTimeout(300);
-		// Both filters should be active
-		const hasFilters = await exercisesPage.hasActiveFilters();
-		e2eExpect(hasFilters).toBe(true);
+
+	test("keeps row, History and browse controls at least 44px and apart", async ({
+		page,
+		exercisesPage,
+	}) => {
+		await exercisesPage.goto();
+		await exercisesPage.search("Bench Press");
+		await expect(exercisesPage.row(BENCH)).toBeVisible();
+		await expectSeparateTargets([
+			exercisesPage.newExerciseButton,
+			exercisesPage.filtersButton,
+			page.getByRole("button", { name: "Clear search" }),
+			exercisesPage.row(BENCH),
+			exercisesPage.historyButton(BENCH),
+		]);
+
+		// Touch-capable wider layouts keep the rail and the same separate row actions.
+		await page.setViewportSize({ width: 1024, height: 768 });
+		await expect(exercisesPage.filterRail).toBeVisible();
+		await expectSeparateTargets([
+			exercisesPage.newExerciseButton,
+			exercisesPage.filterRail.getByRole("combobox", { name: "Equipment" }),
+			exercisesPage.row(BENCH),
+			exercisesPage.historyButton(BENCH),
+		]);
 	});
-	e2eTest("should combine search with filters", async ({ exercisesPage }) => {
-		await exercisesPage.waitForConvexData();
-		const hasEmpty = await exercisesPage.hasEmptyState();
-		if (hasEmpty) {
-			e2eTest.skip();
-			return;
-		}
-		// Apply filter first
-		await exercisesPage.selectFilter("equipment", "Barbell");
-		await exercisesPage.page.waitForTimeout(300);
-		// Then search
-		await exercisesPage.search("press");
-		await exercisesPage.page.waitForTimeout(500);
-		// Should show results or no results
-		const resultsText = await exercisesPage.getResultsCountText();
-		const hasNoResults = await exercisesPage.hasNoResults();
-		e2eExpect(resultsText !== null || hasNoResults).toBe(true);
-	});
-	e2eTest(
-		"should display exercise cards in grid",
-		async ({ exercisesPage }) => {
-			await exercisesPage.waitForConvexData();
-			const hasEmpty = await exercisesPage.hasEmptyState();
-			if (hasEmpty) {
-				e2eTest.skip();
-				return;
-			}
-			// Should have exercise cards
-			const cardCount = await exercisesPage.getExerciseCardsCount();
-			e2eExpect(cardCount).toBeGreaterThan(0);
-		},
-	);
-	e2eTest("should display results count", async ({ exercisesPage }) => {
-		await exercisesPage.waitForConvexData();
-		const hasEmpty = await exercisesPage.hasEmptyState();
-		if (hasEmpty) {
-			e2eTest.skip();
-			return;
-		}
-		// Should show count text
-		const countText = await exercisesPage.getResultsCountText();
-		e2eExpect(countText).toMatch(/\d+ exercises?/i);
-	});
-	e2eTest(
-		"should show empty state when no exercises",
-		async ({ exercisesPage }) => {
-			await exercisesPage.waitForConvexData();
-			const hasEmpty = await exercisesPage.hasEmptyState();
-			const cardCount = await exercisesPage.getExerciseCardsCount();
-			// Either has empty state or has cards
-			e2eExpect(hasEmpty || cardCount > 0).toBe(true);
-		},
-	);
-	e2eTest(
-		"should show no results for non-matching search",
-		async ({ exercisesPage }) => {
-			await exercisesPage.waitForConvexData();
-			const hasEmpty = await exercisesPage.hasEmptyState();
-			if (hasEmpty) {
-				e2eTest.skip();
-				return;
-			}
-			// Search for something that shouldn't exist
-			await exercisesPage.search("xyznonexistent12345abc");
-			await exercisesPage.page.waitForTimeout(500);
-			// Should show no results
-			const hasNoResults = await exercisesPage.hasNoResults();
-			e2eExpect(hasNoResults).toBe(true);
-		},
-	);
 });

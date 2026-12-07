@@ -1,223 +1,115 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { BasePage } from "./base.page";
+
+export type ExerciseFilter =
+	| "Gym"
+	| "Equipment"
+	| "Muscle"
+	| "Category"
+	| "Level";
+
 /**
- * Page object for the Exercises library page
+ * Page object for the Exercises library. Locators use accessible roles and names scoped to the
+ * results list, the filter rail or sheet, and the exercise dialog.
  */
 export class ExercisesPage extends BasePage {
 	readonly pageHeading: Locator;
-	readonly pageSubtext: Locator;
 	readonly searchInput: Locator;
-	readonly equipmentFilter: Locator;
-	readonly levelFilter: Locator;
-	readonly categoryFilter: Locator;
-	readonly muscleFilter: Locator;
-	readonly clearFiltersButton: Locator;
-	readonly exerciseCards: Locator;
-	readonly emptyState: Locator;
-	readonly noResultsState: Locator;
-	readonly resultsCount: Locator;
+	readonly results: Locator;
+	readonly resultsHeading: Locator;
+	readonly filterRail: Locator;
+	readonly filtersButton: Locator;
+	readonly filterSheet: Locator;
+	readonly appliedFilters: Locator;
+	readonly newExerciseButton: Locator;
+	readonly emptyLibrary: Locator;
+	readonly noMatches: Locator;
+
 	constructor(page: Page) {
 		super(page);
-		this.pageHeading = page.getByRole("heading", { name: /^exercises$/i });
-		this.pageSubtext = page.getByText(
-			/browse and discover exercises for your workouts/i,
-		);
-		this.searchInput = page.getByPlaceholder(/search exercises/i);
-		// Filter dropdowns - use trigger buttons
-		this.equipmentFilter = page.getByRole("combobox").filter({
-			has: page.locator("text=/equipment/i"),
+		this.pageHeading = page.getByRole("heading", {
+			name: "Exercises",
+			exact: true,
 		});
-		this.levelFilter = page.getByRole("combobox").filter({
-			has: page.locator("text=/level/i"),
+		this.searchInput = page.getByRole("searchbox", {
+			name: "Search exercises",
 		});
-		this.categoryFilter = page.getByRole("combobox").filter({
-			has: page.locator("text=/category/i"),
+		this.results = page.getByRole("list", { name: "Exercises", exact: true });
+		this.resultsHeading = page.locator("#exercise-results-heading");
+		this.filterRail = page.getByRole("complementary", { name: "Filters" });
+		this.filtersButton = page.getByRole("button", { name: /^Filters/ });
+		this.filterSheet = page.getByRole("dialog", { name: "Filters" });
+		this.appliedFilters = page.getByRole("group", { name: "Applied filters" });
+		this.newExerciseButton = page.getByRole("button", {
+			name: "New exercise",
 		});
-		this.muscleFilter = page.getByRole("combobox").filter({
-			has: page.locator("text=/muscle/i"),
+		this.emptyLibrary = page.getByRole("heading", {
+			name: "No exercises available",
 		});
-		this.clearFiltersButton = page.getByRole("button", {
-			name: /clear filters/i,
+		this.noMatches = page.getByRole("heading", {
+			name: "No matching exercises",
 		});
-		this.exerciseCards = page.locator("button[type='button']").filter({
-			has: page.locator("h3"),
-		});
-		this.emptyState = page.getByText(/no exercises available/i);
-		this.noResultsState = page.getByText(/no exercises found/i);
-		this.resultsCount = page.locator(
-			String.raw`text=/\d+ exercises? (total|found)/i`,
-		);
 	}
-	/**
-	 * Navigate to the exercises page
-	 */
+
 	async goto(): Promise<void> {
 		await this.navigateTo("/exercises");
 		await this.waitForExercisesReady();
 	}
-	/**
-	 * Wait for exercises page to be fully loaded
-	 */
+
+	/** Wait for the first page of results (or an empty state) instead of a fixed delay. */
 	async waitForExercisesReady(): Promise<void> {
-		await this.waitForLoadingComplete();
 		await expect(this.pageHeading).toBeVisible({ timeout: 15_000 });
+		await expect(this.resultsHeading).not.toHaveText("Loading exercises");
 	}
-	/**
-	 * Check if the exercises page is displayed
-	 */
-	async isExercisesPageVisible(): Promise<boolean> {
-		return this.isVisible(this.pageHeading);
-	}
-	/**
-	 * Search for exercises
-	 */
+
 	async search(query: string): Promise<void> {
 		await this.searchInput.fill(query);
-		// Wait for debounce
-		await this.page.waitForTimeout(350);
-		await this.waitForLoadingComplete();
+		await this.waitForExercisesReady();
 	}
-	/**
-	 * Clear the search input
-	 */
-	async clearSearch(): Promise<void> {
-		await this.searchInput.clear();
-		// Wait for debounce
-		await this.page.waitForTimeout(350);
-		await this.waitForLoadingComplete();
+
+	/** The main row button, which opens Overview. */
+	row(name: string): Locator {
+		return this.results.getByRole("button", { name, exact: true });
 	}
-	/**
-	 * Select a filter option from a dropdown
-	 */
-	async selectFilter(
-		filterType: "equipment" | "level" | "category" | "muscle",
-		value: string,
-	): Promise<void> {
-		// Get the specific combobox by position/placeholder
-		const comboboxes = this.page.getByRole("combobox");
-		const filterIndex = {
-			equipment: 0,
-			level: 1,
-			category: 2,
-			muscle: 3,
-		} as const;
-		const trigger = comboboxes.nth(filterIndex[filterType]);
-		await trigger.click();
-		await this.page
-			.getByRole("option", { name: new RegExp(value, "i") })
-			.click();
-		await this.waitForLoadingComplete();
-	}
-	/**
-	 * Clear all filters
-	 */
-	async clearFilters(): Promise<void> {
-		if (await this.isVisible(this.clearFiltersButton)) {
-			await this.clearFiltersButton.click();
-			await this.waitForLoadingComplete();
-		}
-	}
-	/**
-	 * Check if clear filters button is visible
-	 */
-	async hasActiveFilters(): Promise<boolean> {
-		return this.isVisible(this.clearFiltersButton);
-	}
-	/**
-	 * Get the number of visible exercise cards
-	 */
-	async getExerciseCardsCount(): Promise<number> {
-		await this.waitForConvexData();
-		return this.exerciseCards.count();
-	}
-	/**
-	 * Check if the empty state is displayed
-	 */
-	async hasEmptyState(): Promise<boolean> {
-		return this.isVisible(this.emptyState);
-	}
-	/**
-	 * Check if no results state is displayed
-	 */
-	async hasNoResults(): Promise<boolean> {
-		return this.isVisible(this.noResultsState);
-	}
-	/**
-	 * Get the results count text
-	 */
-	async getResultsCountText(): Promise<string | undefined> {
-		if (await this.isVisible(this.resultsCount, 2000)) {
-			return this.resultsCount.textContent();
-		}
-		return null;
-	}
-	/**
-	 * Click on an exercise card by name
-	 */
-	async clickExerciseByName(name: string): Promise<void> {
-		const card = this.page.locator('[class*="rounded-xl"]').filter({
-			hasText: name,
+
+	historyButton(name: string): Locator {
+		return this.results.getByRole("button", {
+			name: `History for ${name}`,
+			exact: true,
 		});
-		await card.click();
 	}
-	/**
-	 * Click on an exercise card by index
-	 */
-	async clickExerciseByIndex(index: number): Promise<void> {
-		await this.exerciseCards.nth(index).click();
+
+	detail(name: string): Locator {
+		return this.page.getByRole("dialog", { name, exact: true });
 	}
-	/**
-	 * Get visible exercise names
-	 */
-	async getVisibleExerciseNames(): Promise<string[]> {
-		const names: string[] = [];
-		const count = await this.exerciseCards.count();
-		for (let i = 0; i < Math.min(count, 10); i += 1) {
-			const card = this.exerciseCards.nth(i);
-			const nameElement = card.locator("h3, [class*='font-semibold']").first();
-			const name = await nameElement.textContent();
-			if (name) {
-				names.push(name.trim());
-			}
+
+	/** Phones use the Filters sheet; wider layouts the always-visible rail. */
+	async usesFilterSheet(): Promise<boolean> {
+		return this.filtersButton.isVisible();
+	}
+
+	/** Choose one filter value through the rail, or apply it through the sheet. */
+	async selectFilter(filter: ExerciseFilter, option: string): Promise<void> {
+		const sheet = await this.usesFilterSheet();
+		if (sheet) await this.filtersButton.click();
+		const scope = sheet ? this.filterSheet : this.filterRail;
+		await scope.getByRole("combobox", { name: filter, exact: true }).click();
+		await this.page.getByRole("option", { name: option, exact: true }).click();
+		if (sheet) {
+			await this.filterSheet
+				.getByRole("button", { name: "Apply filters" })
+				.click();
+			await expect(this.filterSheet).toBeHidden();
 		}
-		return names;
+		await this.waitForExercisesReady();
 	}
-	/**
-	 * Check if exercise detail modal is open
-	 */
-	async isExerciseDetailOpen(): Promise<boolean> {
-		return this.isVisible(
-			this.page.getByRole("dialog").filter({ hasText: /exercise/i }),
-		);
-	}
-	/**
-	 * Close exercise detail modal
-	 */
-	async closeExerciseDetail(): Promise<void> {
-		const closeButton = this.page.getByRole("button", {
-			name: /close|cancel|x/i,
+
+	removeFilterButton(filter: ExerciseFilter, value: string): Locator {
+		return this.appliedFilters.getByRole("button", {
+			name: `Remove ${filter} filter: ${value}`,
 		});
-		await ((await this.isVisible(closeButton))
-			? closeButton.click()
-			: this.page.keyboard.press("Escape"));
-	}
-	/**
-	 * Check if search is visible
-	 */
-	async isSearchVisible(): Promise<boolean> {
-		return this.isVisible(this.searchInput);
-	}
-	/**
-	 * Get number of exercise results displayed
-	 */
-	async getResultsNumber(): Promise<number | undefined> {
-		const text = await this.getResultsCountText();
-		if (text) {
-			const match = text.match(/(\d+)/);
-			return match ? Number.parseInt(match[1], 10) : null;
-		}
-		return null;
 	}
 }
+
 export default ExercisesPage;
