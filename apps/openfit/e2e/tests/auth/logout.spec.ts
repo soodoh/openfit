@@ -14,7 +14,7 @@ e2eTest.describe("Logout", () => {
 		// Each test needs its own session because logout revokes the auth token.
 		await clearAuth(page);
 		await loginAsTestUser(page);
-		await e2eExpect(dashboardPage.welcomeHeading).toBeVisible();
+		await e2eExpect(dashboardPage.heading).toBeVisible();
 	});
 	e2eTest("should successfully logout", async ({ page }) => {
 		// Perform logout
@@ -33,14 +33,19 @@ e2eTest.describe("Logout", () => {
 		).toBeVisible();
 	});
 	e2eTest(
-		"should not be able to access protected pages after logout",
-		async ({ page }) => {
-			// Logout first
+		"shows the guest landing, not the dashboard, at / after logout",
+		async ({ dashboardPage, page }) => {
 			await logout(page);
-			// Try to access dashboard
 			await page.goto("/");
-			// Should be redirected to signin
-			await e2eExpect(page).toHaveURL("/signin", { timeout: 10_000 });
+			await e2eExpect(
+				page.getByRole("heading", {
+					level: 1,
+					name: "Your training. Your terms.",
+				}),
+			).toBeVisible({ timeout: 10_000 });
+			await e2eExpect(page).toHaveURL("/");
+			await e2eExpect(dashboardPage.heading).toHaveCount(0);
+			await e2eExpect(dashboardPage.launchArea).toHaveCount(0);
 		},
 	);
 	e2eTest(
@@ -88,7 +93,9 @@ e2eTest.describe("Logout", () => {
 		await loginAsTestUser(page);
 		// Should be back on dashboard
 		await e2eExpect(page).toHaveURL("/", { timeout: 15_000 });
-		await e2eExpect(page.getByText(/welcome back/i)).toBeVisible({
+		await e2eExpect(
+			page.getByRole("heading", { level: 1, name: "Dashboard", exact: true }),
+		).toBeVisible({
 			timeout: 10_000,
 		});
 	});

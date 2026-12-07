@@ -41,7 +41,9 @@ setup("authenticate", async ({ page }) => {
 	await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
 	// Wait for dashboard content
-	await expect(page.getByText(/welcome back/i)).toBeVisible({
+	await expect(
+		page.getByRole("heading", { level: 1, name: "Dashboard", exact: true }),
+	).toBeVisible({
 		timeout: 30_000,
 	});
 

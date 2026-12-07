@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import { getRouteComponent } from "@/test/route";
 import HomeRoute from "./index";
+import "@/styles/globals.css";
 
 const HomePage = getRouteComponent(HomeRoute);
 
@@ -28,16 +29,23 @@ vi.mock("@tanstack/react-router", async () => {
 		Link: ({
 			children,
 			to,
+			activeOptions: _activeOptions,
 			...props
 		}: {
 			children: ReactNode;
 			to: string;
+			activeOptions?: unknown;
 			[key: string]: unknown;
 		}) => (
 			<a href={to} {...props}>
 				{children}
 			</a>
 		),
+		useLocation: ({
+			select,
+		}: {
+			select: (location: { pathname: string }) => unknown;
+		}) => select({ pathname: "/" }),
 		useNavigate: () => mockNavigate,
 	};
 });
@@ -47,12 +55,8 @@ vi.mock("@/components/providers/AuthProvider", () => ({
 }));
 
 vi.mock("@/components/sessions/CreateSession", () => ({
-	CreateSessionButton: () => <button type="button">Create session</button>,
-}));
-
-vi.mock("@/components/sessions/ResumeSessionButton", () => ({
-	ResumeSessionButton: ({ session }: { session: { id: string } }) => (
-		<div data-testid="resume-session-button">{session.id}</div>
+	CreateSessionButton: ({ label = "New Session" }: { label?: string }) => (
+		<button type="button">{label}</button>
 	),
 }));
 
@@ -68,7 +72,7 @@ vi.mock("@/components/dashboard/ProgressAnalytics", () => ({
 		isError?: boolean;
 		onRetry?: () => void;
 	}) => (
-		<>
+		<div>
 			<div data-testid="progress-analytics">
 				{isLoading
 					? "loading"
@@ -81,7 +85,7 @@ vi.mock("@/components/dashboard/ProgressAnalytics", () => ({
 					Retry analytics
 				</button>
 			) : null}
-		</>
+		</div>
 	),
 }));
 
@@ -103,22 +107,6 @@ vi.mock("@/components/sessions/WorkoutDetailDialog", () => ({
 		) : null,
 }));
 
-vi.mock("@/components/sessions/SessionSummaryCard", () => ({
-	SessionSummaryCard: ({
-		session,
-		onClick,
-		prCount,
-	}: {
-		session: { id: string; name?: string };
-		onClick: () => void;
-		prCount?: number;
-	}) => (
-		<button type="button" onClick={onClick} data-pr-count={prCount ?? 0}>
-			{session.name ?? session.id}
-		</button>
-	),
-}));
-
 vi.mock("@/hooks", () => ({
 	useCreateSession: () => ({
 		mutateAsync: mockCreateSession,
@@ -132,347 +120,584 @@ vi.mock("@/hooks", () => ({
 	useUnits: () => mockUseUnits(),
 }));
 
+function query<T>(data: T, overrides: Record<string, unknown> = {}) {
+	return {
+		data,
+		isLoading: false,
+		isError: false,
+		refetch: vi.fn(),
+		...overrides,
+	};
+}
+
+const pushDay = {
+	id: "day-1",
+	routineId: "routine-1",
+	routineName: "PPL Split",
+	description: "Push Day",
+	weekdays: [1, 4],
+	exerciseCount: 4,
+	setCount: 12,
+};
+const coreDay = {
+	id: "day-2",
+	routineId: "routine-2",
+	routineName: "Core",
+	description: "Core Finisher",
+	weekdays: [1],
+	exerciseCount: 1,
+	setCount: 1,
+};
+
+function recentSession(id: string, name: string, start: string, sets = 2) {
+	return {
+		id,
+		name,
+		startTime: start,
+		endTime: new Date(Date.parse(start) + 46 * 60_000).toISOString(),
+		impression: null,
+		setGroups: [{ id: `${id}-g`, sets: Array.from({ length: sets }) }],
+	};
+}
+
+function signedIn() {
+	mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
+}
+
 describe("home route", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		toast.clear();
 		mockCreateSession.mockResolvedValue({ id: "new-session-1" });
 		mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: false });
-		mockUseCurrentSession.mockReturnValue({
-			data: undefined,
-			isLoading: false,
-		});
-		mockUseDashboardAnalytics.mockReturnValue({
-			data: undefined,
-			isLoading: false,
-		});
-		mockUseDashboardStats.mockReturnValue({
-			data: undefined,
-			isLoading: false,
-		});
-		mockUseRecentSessions.mockReturnValue({ data: [], isLoading: false });
-		mockUseTodayWorkouts.mockReturnValue({ data: [], isLoading: false });
-		mockUseUnits.mockReturnValue({ data: undefined, isLoading: false });
-	});
-
-	it("shows a loader while auth is still pending", async () => {
-		mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: true });
-
-		await render(<HomePage />);
-
-		expect(document.querySelector(".animate-spin")).toBeInTheDocument();
-	});
-
-	it("redirects anonymous users to sign in", async () => {
-		const screen = await render(<HomePage />);
-
-		await vi.waitFor(() => {
-			expect(mockNavigate).toHaveBeenCalledWith({ to: "/signin" });
-		});
-		await expect
-			.element(screen.getByText("Welcome back"))
-			.not.toBeInTheDocument();
-	});
-
-	it("renders the empty recent activity state when there are no sessions", async () => {
-		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
-		mockUseDashboardStats.mockReturnValue({
-			data: {
+		mockUseCurrentSession.mockReturnValue(query(undefined));
+		mockUseDashboardAnalytics.mockReturnValue(query(undefined));
+		mockUseDashboardStats.mockReturnValue(
+			query({
 				totalSessions: 12,
 				thisWeekSessions: 3,
 				currentStreak: 5,
 				totalRoutines: 4,
-			},
-			isLoading: false,
-		});
-		mockUseRecentSessions.mockReturnValue({ data: [], isLoading: false });
-		mockUseCurrentSession.mockReturnValue({
-			data: undefined,
-			isLoading: false,
-		});
-		mockUseUnits.mockReturnValue({
-			data: { repetitionUnits: [], weightUnits: [] },
-			isLoading: false,
-		});
-
-		const screen = await render(<HomePage />);
-
-		await expect.element(screen.getByText("Welcome back")).toBeInTheDocument();
-		await expect
-			.element(screen.getByText("No workouts yet"))
-			.toBeInTheDocument();
-		await expect
-			.element(screen.getByRole("link", { name: "View all" }))
-			.not.toBeInTheDocument();
-	});
-
-	it("renders the recent activity skeleton while session data is loading", async () => {
-		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
-		mockUseDashboardStats.mockReturnValue({
-			data: undefined,
-			isLoading: true,
-		});
-		mockUseRecentSessions.mockReturnValue({
-			data: undefined,
-			isLoading: true,
-		});
-		mockUseCurrentSession.mockReturnValue({
-			data: undefined,
-			isLoading: false,
-		});
-		mockUseUnits.mockReturnValue({
-			data: { repetitionUnits: [], weightUnits: [] },
-			isLoading: false,
-		});
-
-		await render(<HomePage />);
-
-		expect(document.querySelectorAll(".animate-pulse").length).toBeGreaterThan(
-			0,
+			}),
+		);
+		mockUseRecentSessions.mockReturnValue(query([]));
+		mockUseTodayWorkouts.mockReturnValue(query([]));
+		mockUseUnits.mockReturnValue(
+			query({ repetitionUnits: [], weightUnits: [] }),
 		);
 	});
 
-	it("renders dashboard cards and opens session details for a recent session", async () => {
-		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
-		mockUseCurrentSession.mockReturnValue({
-			data: { id: "current-session-1" },
-			isLoading: false,
-		});
-		mockUseDashboardStats.mockReturnValue({
-			data: {
-				totalSessions: 12,
-				thisWeekSessions: 3,
-				currentStreak: 5,
-				totalRoutines: 4,
-			},
-			isLoading: false,
-		});
-		mockUseDashboardAnalytics.mockReturnValue({
-			data: {
-				weeklyVolume: [],
-				muscleGroupDistribution: [],
-				personalRecords: [],
-				sessionPrCounts: { "recent-session-1": 2 },
-				primaryWeightUnit: "lbs",
-				totalVolume30d: 15000,
-			},
-			isLoading: false,
-		});
-		mockUseRecentSessions.mockReturnValue({
-			data: [{ id: "recent-session-1", name: "Leg Day" }],
-			isLoading: false,
-		});
-		mockUseUnits.mockReturnValue({
-			data: { repetitionUnits: [], weightUnits: [] },
-			isLoading: false,
+	describe("auth readiness", () => {
+		it("shows a neutral pending state, neither home, while auth is unresolved", async () => {
+			mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: true });
+
+			const screen = await render(<HomePage />);
+
+			await expect
+				.element(screen.getByRole("status", { name: "Loading OpenFit" }))
+				.toBeInTheDocument();
+			expect(screen.getByRole("heading").elements()).toHaveLength(0);
+			expect(screen.getByRole("link").elements()).toHaveLength(0);
+			expect(mockNavigate).not.toHaveBeenCalled();
 		});
 
-		const screen = await render(<HomePage />);
+		it("keeps signed-in data requests off the guest landing", async () => {
+			await render(<HomePage />);
 
-		await expect
-			.element(screen.getByTestId("resume-session-button"))
-			.toHaveTextContent("current-session-1");
-		await expect
-			.element(screen.getByTestId("progress-analytics"))
-			.toHaveTextContent("volume:15000");
-		await expect.element(screen.getByText("Leg Day")).toBeInTheDocument();
-		await expect
-			.element(screen.getByRole("button", { name: "Leg Day" }))
-			.toHaveAttribute("data-pr-count", "2");
-		await expect
-			.element(screen.getByRole("link", { name: "View all" }))
-			.toHaveAttribute("href", "/logs");
-
-		await userEvent.click(screen.getByRole("button", { name: "Leg Day" }));
-
-		await expect
-			.element(screen.getByTestId("session-detail-modal"))
-			.toHaveTextContent("recent-session-1:pr=2");
-	});
-
-	it("passes an analytics load failure and its retry to progress analytics", async () => {
-		const refetch = vi.fn();
-		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
-		mockUseDashboardAnalytics.mockReturnValue({
-			data: undefined,
-			isLoading: false,
-			isError: true,
-			refetch,
-		});
-
-		const screen = await render(<HomePage />);
-
-		await expect
-			.element(screen.getByTestId("progress-analytics"))
-			.toHaveTextContent("error");
-		await userEvent.click(
-			screen.getByRole("button", { name: "Retry analytics" }),
-		);
-		expect(refetch).toHaveBeenCalledOnce();
-	});
-
-	it("renders Today's Scheduled Workout section and starts a scheduled session on click", async () => {
-		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
-		mockUseDashboardStats.mockReturnValue({
-			data: {
-				totalSessions: 5,
-				thisWeekSessions: 2,
-				currentStreak: 2,
-				totalRoutines: 1,
-			},
-			isLoading: false,
-		});
-		mockUseTodayWorkouts.mockReturnValue({
-			data: [
-				{
-					id: "day-1",
-					routineId: "routine-1",
-					routineName: "PPL Split",
-					description: "Push Day",
-					weekdays: [1, 4],
-					exerciseCount: 4,
-					setCount: 12,
-				},
-				{
-					id: "day-2",
-					routineId: "routine-2",
-					routineName: "",
-					description: "Core Finisher",
-					weekdays: [1],
-					exerciseCount: 1,
-					setCount: 1,
-				},
-			],
-			isLoading: false,
-		});
-		mockUseUnits.mockReturnValue({
-			data: { repetitionUnits: [], weightUnits: [] },
-			isLoading: false,
-		});
-
-		const screen = await render(<HomePage />);
-
-		await expect
-			.element(
-				screen.getByRole("heading", { name: "Today's Scheduled Workout" }),
-			)
-			.toBeInTheDocument();
-		await expect.element(screen.getByText("PPL Split")).toBeInTheDocument();
-		await expect.element(screen.getByText("Push Day")).toBeInTheDocument();
-		await expect
-			.element(screen.getByText("4 exercises · 12 sets"))
-			.toBeInTheDocument();
-		await expect
-			.element(screen.getByText("1 exercise · 1 set"))
-			.toBeInTheDocument();
-
-		const startButtons = screen.getByRole("button", { name: "Start" }).all();
-		await userEvent.click(startButtons[0]);
-
-		await vi.waitFor(() => {
-			expect(mockCreateSession).toHaveBeenCalledWith({ templateId: "day-1" });
-			expect(mockNavigate).toHaveBeenCalledWith({ to: "/workout" });
+			expect(mockUseDashboardStats).not.toHaveBeenCalled();
+			expect(mockUseRecentSessions).not.toHaveBeenCalled();
+			expect(mockUseCurrentSession).not.toHaveBeenCalled();
 		});
 	});
 
-	it("shows In Progress link for active template day and disables Start for other scheduled days", async () => {
-		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
-		mockUseCurrentSession.mockReturnValue({
-			data: { id: "active-1", templateId: "day-1" },
-			isLoading: false,
-		});
-		mockUseDashboardStats.mockReturnValue({
-			data: {
-				totalSessions: 5,
-				thisWeekSessions: 2,
-				currentStreak: 2,
-				totalRoutines: 1,
-			},
-			isLoading: false,
-		});
-		mockUseTodayWorkouts.mockReturnValue({
-			data: [
-				{
-					id: "day-1",
-					routineId: "routine-1",
-					routineName: "PPL Split",
-					description: "Push Day",
-					weekdays: [1],
-					exerciseCount: 3,
-					setCount: 9,
-				},
-				{
-					id: "day-2",
-					routineId: "routine-1",
-					routineName: "PPL Split",
-					description: "Pull Day",
-					weekdays: [1],
-					exerciseCount: 4,
-					setCount: 12,
-				},
-			],
-			isLoading: false,
-		});
-		mockUseUnits.mockReturnValue({
-			data: { repetitionUnits: [], weightUnits: [] },
-			isLoading: false,
-		});
+	describe("guest landing", () => {
+		it("introduces OpenFit with Sign in and public Browse exercises, without redirecting", async () => {
+			const screen = await render(<HomePage />);
 
-		const screen = await render(<HomePage />);
-
-		const inProgressLink = screen.getByRole("link", { name: "In Progress" });
-		await expect.element(inProgressLink).toHaveAttribute("href", "/workout");
-		await expect
-			.element(screen.getByRole("button", { name: "Start" }))
-			.toBeDisabled();
-	});
-
-	it("shows an error toast when starting a scheduled workout fails", async () => {
-		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
-		mockCreateSession.mockRejectedValueOnce(new Error("Active session exists"));
-		mockUseDashboardStats.mockReturnValue({
-			data: {
-				totalSessions: 1,
-				thisWeekSessions: 1,
-				currentStreak: 1,
-				totalRoutines: 1,
-			},
-			isLoading: false,
-		});
-		mockUseTodayWorkouts.mockReturnValue({
-			data: [
-				{
-					id: "day-1",
-					routineId: "routine-1",
-					routineName: "PPL Split",
-					description: "Push Day",
-					weekdays: [1],
-					exerciseCount: 3,
-					setCount: 9,
-				},
-			],
-			isLoading: false,
-		});
-		mockUseUnits.mockReturnValue({
-			data: { repetitionUnits: [], weightUnits: [] },
-			isLoading: false,
-		});
-
-		const screen = await render(<HomePage />);
-
-		await userEvent.click(screen.getByRole("button", { name: "Start" }));
-
-		await vi.waitFor(() => {
-			expect(getToastsSnapshot()).toEqual(
-				expect.arrayContaining([
-					expect.objectContaining({
-						title: "Could not start workout",
-						description: "Active session exists",
-						variant: "destructive",
+			await expect
+				.element(
+					screen.getByRole("heading", {
+						level: 1,
+						name: "Your training. Your terms.",
 					}),
+				)
+				.toBeInTheDocument();
+			await expect
+				.element(screen.getByRole("link", { name: "Sign in" }))
+				.toHaveAttribute("href", "/signin");
+			await expect
+				.element(screen.getByRole("link", { name: "Browse exercises" }))
+				.toHaveAttribute("href", "/exercises");
+			expect(mockNavigate).not.toHaveBeenCalled();
+			await expect
+				.element(screen.getByRole("heading", { name: "Dashboard" }))
+				.not.toBeInTheDocument();
+		});
+
+		it("shows a clearly labeled, static example of logging sets", async () => {
+			const screen = await render(<HomePage />);
+
+			const example = screen.getByRole("figure", {
+				name: "Example workout: Upper Body A",
+			});
+			await expect.element(example).toBeInTheDocument();
+			await expect
+				.element(example.getByText("Sample data", { exact: true }))
+				.toBeInTheDocument();
+			const rows = example.getByRole("row").all();
+			expect(rows.map((row) => row.element().textContent)).toEqual([
+				"SetWeightRepsStatus",
+				"160 kg8Logged",
+				"260 kg8Next",
+			]);
+			expect(example.getByRole("button").elements()).toHaveLength(0);
+			expect(example.getByRole("textbox").elements()).toHaveLength(0);
+			expect(example.getByRole("link").elements()).toHaveLength(0);
+		});
+
+		it("explains routines, logging and progress", async () => {
+			const screen = await render(<HomePage />);
+
+			const features = screen.getByRole("region", {
+				name: "What you can do with OpenFit",
+			});
+			expect(
+				features
+					.getByRole("heading", { level: 2 })
+					.all()
+					.map((heading) => heading.element().textContent),
+			).toEqual([
+				"Plan your training",
+				"Log as you lift",
+				"See what’s changing",
+			]);
+		});
+	});
+
+	describe("launch area", () => {
+		beforeEach(signedIn);
+
+		it("leads with Today's workouts in their existing order, each with a labeled Start", async () => {
+			mockUseTodayWorkouts.mockReturnValue(query([pushDay, coreDay]));
+
+			const screen = await render(<HomePage />);
+
+			await expect
+				.element(screen.getByRole("heading", { level: 1, name: "Dashboard" }))
+				.toBeInTheDocument();
+			const launch = screen.getByRole("region", { name: "Today's workouts" });
+			const entries = launch.getByRole("listitem").all();
+			expect(entries.map((entry) => entry.element().textContent)).toEqual([
+				expect.stringContaining("Push DayPPL Split · 4 exercises · 12 sets"),
+				expect.stringContaining("Core FinisherCore · 1 exercise · 1 set"),
+			]);
+			await expect
+				.element(launch.getByRole("button", { name: "Start Push Day" }))
+				.toBeEnabled();
+			await expect
+				.element(launch.getByRole("button", { name: "Start Core Finisher" }))
+				.toBeEnabled();
+			await expect
+				.element(launch.getByRole("button", { name: "New workout" }))
+				.toBeInTheDocument();
+			await expect
+				.element(launch.getByRole("link", { name: "Browse routines" }))
+				.toHaveAttribute("href", "/routines");
+		});
+
+		it("starts a scheduled workout through its existing direct entry and blocks a second start meanwhile", async () => {
+			let finish: (value: { id: string }) => void = () => {};
+			mockCreateSession.mockReturnValue(
+				new Promise((resolve) => {
+					finish = resolve;
+				}),
+			);
+			mockUseTodayWorkouts.mockReturnValue(query([pushDay, coreDay]));
+
+			const screen = await render(<HomePage />);
+			await userEvent.click(
+				screen.getByRole("button", { name: "Start Push Day" }),
+			);
+
+			await expect
+				.element(screen.getByRole("button", { name: "Start Core Finisher" }))
+				.toBeDisabled();
+			expect(mockCreateSession).toHaveBeenCalledExactlyOnceWith({
+				templateId: "day-1",
+			});
+			finish({ id: "new-session-1" });
+			await vi.waitFor(() => {
+				expect(mockNavigate).toHaveBeenCalledWith({ to: "/workout" });
+			});
+		});
+
+		it("shows a start failure without leaving the dashboard", async () => {
+			mockCreateSession.mockRejectedValueOnce(
+				new Error("Active session exists"),
+			);
+			mockUseTodayWorkouts.mockReturnValue(query([pushDay]));
+
+			const screen = await render(<HomePage />);
+			await userEvent.click(
+				screen.getByRole("button", { name: "Start Push Day" }),
+			);
+
+			await vi.waitFor(() => {
+				expect(getToastsSnapshot()).toEqual(
+					expect.arrayContaining([
+						expect.objectContaining({
+							title: "Could not start workout",
+							description: "Active session exists",
+							variant: "destructive",
+						}),
+					]),
+				);
+			});
+			expect(mockNavigate).not.toHaveBeenCalled();
+			await expect
+				.element(screen.getByRole("button", { name: "Start Push Day" }))
+				.toBeEnabled();
+		});
+
+		it("names the workout in progress, marks its scheduled entry and offers no concurrent start", async () => {
+			mockUseCurrentSession.mockReturnValue(
+				query({ id: "active-1", name: "Push Day", templateId: "day-1" }),
+			);
+			mockUseTodayWorkouts.mockReturnValue(query([pushDay, coreDay]));
+
+			const screen = await render(<HomePage />);
+
+			const launch = screen.getByRole("region", { name: "Today's workouts" });
+			const current = launch.getByRole("region", { name: "In progress" });
+			await expect.element(current).toBeInTheDocument();
+			expect(current.element().textContent).toContain("Push Day");
+			const [push, core] = launch.getByRole("listitem").all();
+			expect(push.element().textContent).toContain("In progress");
+			expect(push.getByRole("button").elements()).toHaveLength(0);
+			await expect
+				.element(core.getByRole("button", { name: "Start Core Finisher" }))
+				.toBeDisabled();
+			await expect
+				.element(
+					launch.getByText(
+						"Finish the active workout before starting another.",
+					),
+				)
+				.toBeInTheDocument();
+			await expect
+				.element(screen.getByRole("button", { name: "New workout" }))
+				.not.toBeInTheDocument();
+		});
+
+		it("offers Resume in the launch area on desktop only; phones use the shell's Resume", async () => {
+			mockUseCurrentSession.mockReturnValue(
+				query({ id: "active-1", name: "Evening lift", templateId: null }),
+			);
+
+			await page.viewport(1280, 800);
+			const screen = await render(<HomePage />);
+			const resume = screen
+				.getByRole("region", { name: "Today's workouts" })
+				.getByRole("link", { name: "Resume workout" });
+			await expect.element(resume).toHaveAttribute("href", "/workout");
+			await expect.element(resume).toBeVisible();
+
+			const link = resume.element();
+			await page.viewport(390, 844);
+			await vi.waitFor(() => expect(link.checkVisibility()).toBe(false));
+			expect(
+				screen.getByRole("region", { name: "In progress" }).element()
+					.textContent,
+			).toContain("Evening lift");
+		});
+
+		it("keeps starts unavailable until the active-workout check resolves", async () => {
+			mockUseCurrentSession.mockReturnValue(
+				query(undefined, { isLoading: true }),
+			);
+			mockUseTodayWorkouts.mockReturnValue(query([pushDay]));
+
+			const screen = await render(<HomePage />);
+
+			await expect
+				.element(screen.getByRole("button", { name: "Start Push Day" }))
+				.toBeDisabled();
+			await expect
+				.element(screen.getByRole("button", { name: "New workout" }))
+				.not.toBeInTheDocument();
+		});
+
+		it("recovers inline when the active-workout check fails", async () => {
+			const refetch = vi.fn();
+			mockUseCurrentSession.mockReturnValue(
+				query(undefined, { isError: true, refetch }),
+			);
+			mockUseTodayWorkouts.mockReturnValue(query([pushDay]));
+
+			const screen = await render(<HomePage />);
+
+			const launch = screen.getByRole("region", { name: "Today's workouts" });
+			await expect
+				.element(launch.getByText("Couldn't check for a workout in progress."))
+				.toBeInTheDocument();
+			await expect
+				.element(launch.getByRole("button", { name: "Start Push Day" }))
+				.toBeDisabled();
+			await userEvent.click(launch.getByRole("button", { name: "Try again" }));
+			expect(refetch).toHaveBeenCalledOnce();
+		});
+
+		it("distinguishes loading and failed schedules from an empty one", async () => {
+			mockUseTodayWorkouts.mockReturnValue(
+				query(undefined, { isLoading: true }),
+			);
+			const screen = await render(<HomePage />);
+			const launch = screen.getByRole("region", { name: "Today's workouts" });
+			await expect
+				.element(
+					launch.getByRole("status", { name: "Loading today's workouts" }),
+				)
+				.toBeInTheDocument();
+			await expect
+				.element(launch.getByText("No workouts scheduled for today."))
+				.not.toBeInTheDocument();
+
+			const refetch = vi.fn();
+			mockUseTodayWorkouts.mockReturnValue(
+				query(undefined, { isError: true, refetch }),
+			);
+			screen.rerender(<HomePage />);
+			await expect
+				.element(launch.getByText("Couldn't load today's workouts."))
+				.toBeInTheDocument();
+			await expect
+				.element(launch.getByText("No workouts scheduled for today."))
+				.not.toBeInTheDocument();
+			await expect
+				.element(launch.getByRole("button", { name: "New workout" }))
+				.toBeInTheDocument();
+			await userEvent.click(launch.getByRole("button", { name: "Try again" }));
+			expect(refetch).toHaveBeenCalledOnce();
+		});
+
+		it("separates nothing scheduled from a first workout", async () => {
+			mockUseRecentSessions.mockReturnValue(
+				query([recentSession("s1", "Leg Day", "2026-04-06T17:00:00Z")]),
+			);
+			const screen = await render(<HomePage />);
+			const launch = screen.getByRole("region", { name: "Today's workouts" });
+			await expect
+				.element(launch.getByText("No workouts scheduled for today."))
+				.toBeInTheDocument();
+			await expect
+				.element(launch.getByRole("button", { name: "New workout" }))
+				.toBeInTheDocument();
+
+			mockUseRecentSessions.mockReturnValue(query([]));
+			mockUseDashboardStats.mockReturnValue(
+				query({
+					totalSessions: 0,
+					thisWeekSessions: 0,
+					currentStreak: 0,
+					totalRoutines: 0,
+				}),
+			);
+			screen.rerender(<HomePage />);
+			await expect
+				.element(launch.getByText("Log your first workout"))
+				.toBeInTheDocument();
+			await expect
+				.element(
+					launch.getByText(
+						"Start empty, or create a routine to reuse next time.",
+					),
+				)
+				.toBeInTheDocument();
+			await expect
+				.element(launch.getByRole("button", { name: "New workout" }))
+				.toBeInTheDocument();
+		});
+	});
+
+	describe("history, summary and progress", () => {
+		beforeEach(signedIn);
+
+		it("lists recent workouts with date, duration, sets and PR cue, opening the shared detail", async () => {
+			mockUseRecentSessions.mockReturnValue(
+				query([
+					recentSession("s1", "Leg Day", "2026-04-06T17:00:00Z", 3),
+					recentSession("s2", "Pull Day", "2026-04-04T17:00:00Z", 1),
 				]),
 			);
+			mockUseDashboardAnalytics.mockReturnValue(
+				query({ sessionPrCounts: { s1: 2 }, totalVolume30d: 100 }),
+			);
+
+			const screen = await render(<HomePage />);
+
+			const recent = screen.getByRole("region", { name: "Recent workouts" });
+			const rows = recent.getByRole("listitem").all();
+			expect(rows.map((row) => row.element().textContent)).toEqual([
+				"Leg DayApr 6, 2026 · 46 min · 3 sets2 PRs",
+				"Pull DayApr 4, 2026 · 46 min · 1 set",
+			]);
+			await expect
+				.element(recent.getByRole("link", { name: "View logs" }))
+				.toHaveAttribute("href", "/logs");
+
+			const leg = recent.getByRole("button", { name: /^Leg Day/ });
+			await userEvent.click(leg);
+			await expect
+				.element(screen.getByTestId("session-detail-modal"))
+				.toHaveTextContent("s1:pr=2");
+			await expect.element(leg).toHaveFocus();
 		});
-		expect(mockNavigate).not.toHaveBeenCalled();
+
+		it("explains where finished workouts appear on a first visit", async () => {
+			const screen = await render(<HomePage />);
+
+			const recent = screen.getByRole("region", { name: "Recent workouts" });
+			await expect
+				.element(recent.getByText("No workouts yet"))
+				.toBeInTheDocument();
+			await expect
+				.element(recent.getByText("Finished workouts will appear here."))
+				.toBeInTheDocument();
+			await expect
+				.element(recent.getByRole("link", { name: "View logs" }))
+				.not.toBeInTheDocument();
+		});
+
+		it("never shows pending or failed history as empty", async () => {
+			mockUseRecentSessions.mockReturnValue(
+				query(undefined, { isLoading: true }),
+			);
+			const screen = await render(<HomePage />);
+			const recent = screen.getByRole("region", { name: "Recent workouts" });
+			await expect
+				.element(
+					recent.getByRole("status", { name: "Loading recent workouts" }),
+				)
+				.toBeInTheDocument();
+			await expect
+				.element(recent.getByText("No workouts yet"))
+				.not.toBeInTheDocument();
+
+			const refetch = vi.fn();
+			mockUseRecentSessions.mockReturnValue(
+				query(undefined, { isError: true, refetch }),
+			);
+			screen.rerender(<HomePage />);
+			await expect
+				.element(recent.getByText("Couldn't load recent workouts."))
+				.toBeInTheDocument();
+			await expect
+				.element(recent.getByText("No workouts yet"))
+				.not.toBeInTheDocument();
+			await userEvent.click(recent.getByRole("button", { name: "Try again" }));
+			expect(refetch).toHaveBeenCalledOnce();
+		});
+
+		it("keeps the summary metrics, without turning pending or failed data into zeros", async () => {
+			const screen = await render(<HomePage />);
+			const summary = screen.getByRole("region", { name: "Training summary" });
+			const terms = summary.getByRole("term").all();
+			const values = summary.getByRole("definition").all();
+			expect(
+				terms.map(
+					(term, index) =>
+						`${term.element().textContent}=${values[index]?.element().textContent}`,
+				),
+			).toEqual([
+				"Sessions this week=3",
+				"Total sessions=12",
+				"Day streak=5",
+				"Routines=4",
+			]);
+
+			mockUseDashboardStats.mockReturnValue(
+				query(undefined, { isLoading: true }),
+			);
+			screen.rerender(<HomePage />);
+			await expect
+				.element(
+					summary.getByRole("status", { name: "Loading training summary" }),
+				)
+				.toBeInTheDocument();
+			expect(summary.getByRole("definition").elements()).toHaveLength(0);
+
+			const refetch = vi.fn();
+			mockUseDashboardStats.mockReturnValue(
+				query(undefined, { isError: true, refetch }),
+			);
+			screen.rerender(<HomePage />);
+			await expect
+				.element(summary.getByText("Couldn't load your training summary."))
+				.toBeInTheDocument();
+			expect(summary.getByRole("definition").elements()).toHaveLength(0);
+			await userEvent.click(summary.getByRole("button", { name: "Try again" }));
+			expect(refetch).toHaveBeenCalledOnce();
+		});
+
+		it("passes an analytics load failure and its retry to progress analytics", async () => {
+			const refetch = vi.fn();
+			mockUseDashboardAnalytics.mockReturnValue(
+				query(undefined, { isError: true, refetch }),
+			);
+
+			const screen = await render(<HomePage />);
+
+			await expect
+				.element(screen.getByTestId("progress-analytics"))
+				.toHaveTextContent("error");
+			await userEvent.click(
+				screen.getByRole("button", { name: "Retry analytics" }),
+			);
+			expect(refetch).toHaveBeenCalledOnce();
+		});
+
+		it("reads launch, recent workouts, summary, then progress on a phone", async () => {
+			mockUseRecentSessions.mockReturnValue(
+				query([recentSession("s1", "Leg Day", "2026-04-06T17:00:00Z")]),
+			);
+			await page.viewport(390, 844);
+			const screen = await render(<HomePage />);
+
+			const boxes = [
+				screen.getByRole("region", { name: "Today's workouts" }),
+				screen.getByRole("region", { name: "Recent workouts" }),
+				screen.getByRole("region", { name: "Training summary" }),
+				screen.getByRole("region", { name: "Progress & analytics" }),
+			].map((region) => region.element().getBoundingClientRect());
+			for (let index = 1; index < boxes.length; index++) {
+				expect(boxes[index].top).toBeGreaterThanOrEqual(
+					boxes[index - 1].bottom,
+				);
+			}
+		});
+
+		it("places progress beside recent workouts on desktop", async () => {
+			mockUseRecentSessions.mockReturnValue(
+				query([recentSession("s1", "Leg Day", "2026-04-06T17:00:00Z")]),
+			);
+			await page.viewport(1280, 800);
+			const screen = await render(<HomePage />);
+
+			const launch = screen
+				.getByRole("region", { name: "Today's workouts" })
+				.element()
+				.getBoundingClientRect();
+			const recent = screen
+				.getByRole("region", { name: "Recent workouts" })
+				.element()
+				.getBoundingClientRect();
+			const progress = screen
+				.getByRole("region", { name: "Progress & analytics" })
+				.element()
+				.getBoundingClientRect();
+			expect(recent.top).toBeGreaterThanOrEqual(launch.bottom);
+			expect(progress.left).toBeGreaterThanOrEqual(recent.right);
+			expect(progress.top).toBe(recent.top);
+		});
 	});
 });

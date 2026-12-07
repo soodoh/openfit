@@ -36,7 +36,7 @@ for (const width of [320, 1280]) {
 			await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
 		}
 
-		await expect(dashboardPage.workoutLogsCard).toBeVisible();
+		await expect(dashboardPage.progress).toBeVisible();
 		await page.evaluate(() =>
 			window.scrollTo(0, document.documentElement.scrollHeight),
 		);
@@ -44,7 +44,15 @@ for (const width of [320, 1280]) {
 			.poll(() => page.evaluate(() => window.scrollY))
 			.toBeGreaterThan(0);
 		await expect(nav).toBeInViewport();
-		await dashboardPage.workoutLogsCard.click({ trial: true });
+		// The page reserves space so its last section clears the phone tabs.
+		const [content, tabs] = await Promise.all([
+			dashboardPage.progress.boundingBox(),
+			nav.boundingBox(),
+		]);
+		if (!content || !tabs) throw new Error("Missing progress or tabs");
+		if (width === 320) {
+			expect(content.y + content.height).toBeLessThanOrEqual(tabs.y);
+		}
 	});
 }
 

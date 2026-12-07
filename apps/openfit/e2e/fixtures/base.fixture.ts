@@ -26,7 +26,7 @@ export type PageFixtures = {
  *
  * test("example test", async ({ dashboardPage }) => {
  *   await dashboardPage.goto();
- *   await expect(dashboardPage.welcomeHeading).toBeVisible();
+ *   await expect(dashboardPage.heading).toBeVisible();
  * });
  * ```
  */
