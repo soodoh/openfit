@@ -1,34 +1,27 @@
-import { Database, Users } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { SharedEntitiesView } from "./SharedEntitiesView";
 import { UserTable } from "./UserTable";
 export function AdminPage() {
 	return (
-		<div className="mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-(--breakpoint-xl) mt-8 pb-8">
-			<div className="mb-6">
-				<h1 className="text-2xl font-bold">Admin Panel</h1>
+		<div className="mx-auto w-full max-w-(--breakpoint-xl) px-4 pt-6 pb-8 sm:px-6 lg:px-8">
+			<div className="mb-4">
+				<h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Admin</h1>
 				<p className="text-muted-foreground">
-					Manage global lookup data and users
+					Manage shared workout data and user roles.
 				</p>
 			</div>
 
-			<Tabs defaultValue="entities" className="w-full">
-				<TabsList className="grid w-full grid-cols-2 mb-6">
-					<TabsTrigger value="entities" className="flex items-center gap-2">
-						<Database className="h-4 w-4" />
-						<span>Shared Entities</span>
-					</TabsTrigger>
-					<TabsTrigger value="users" className="flex items-center gap-2">
-						<Users className="h-4 w-4" />
-						<span>Users</span>
-					</TabsTrigger>
+			<Tabs defaultValue="entities" className="grid gap-4">
+				<TabsList aria-label="Admin areas" className="w-fit">
+					<TabsTrigger value="entities">Shared Entities</TabsTrigger>
+					<TabsTrigger value="users">Users</TabsTrigger>
 				</TabsList>
 
-				<TabsContent value="entities">
+				<TabsContent value="entities" className="mt-0">
 					<SharedEntitiesView />
 				</TabsContent>
 
-				<TabsContent value="users">
+				<TabsContent value="users" className="mt-0">
 					<UserTable />
 				</TabsContent>
 			</Tabs>

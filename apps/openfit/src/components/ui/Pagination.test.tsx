@@ -1,125 +1,56 @@
-import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { Pagination } from "./Pagination";
 
-vi.mock("./Select", () => ({
-	Select: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-	SelectContent: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	SelectItem: ({ children, value }: { children: ReactNode; value: string }) => (
-		<button type="button" onClick={() => undefined} data-value={value}>
-			{children}
-		</button>
-	),
-	SelectTrigger: ({ children }: { children: ReactNode }) => (
-		<button type="button">{children}</button>
-	),
-	SelectValue: () => <span>page size</span>,
-}));
-
 describe("Pagination", () => {
-	it("shows the no-results state and disables navigation on a single page", async () => {
+	it("shows the no-results state without page navigation", async () => {
 		const screen = await render(
 			<Pagination
+				label="Users pages"
 				currentPage={1}
 				totalPages={1}
 				startIndex={0}
 				endIndex={0}
 				totalItems={0}
-				pageSize={10}
 				onPageChange={vi.fn()}
-				onPrevPage={vi.fn()}
-				onNextPage={vi.fn()}
-				onPageSizeChange={vi.fn()}
 			/>,
 		);
-
-		await expect.element(screen.getByText("No results")).toBeInTheDocument();
+		const nav = screen.getByRole("navigation", { name: "Users pages" });
+		await expect.element(nav.getByText("No results")).toBeVisible();
 		await expect
-			.element(screen.getByRole("button", { name: "Previous page" }))
+			.element(nav.getByRole("button", { name: "Previous page" }))
 			.toBeDisabled();
 		await expect
-			.element(screen.getByRole("button", { name: "Next page" }))
+			.element(nav.getByRole("button", { name: "Next page" }))
 			.toBeDisabled();
 		await expect
-			.element(screen.getByRole("button", { name: "1", exact: true }))
-			.toBeDisabled();
+			.element(nav.getByRole("combobox", { name: "Page" }))
+			.not.toBeInTheDocument();
 	});
 
-	it("renders ellipses around middle pages and delegates navigation", async () => {
+	it("moves to the previous, next or a chosen page", async () => {
 		const onPageChange = vi.fn();
-		const onPrevPage = vi.fn();
-		const onNextPage = vi.fn();
-
 		const screen = await render(
 			<Pagination
+				label="Exercises pages"
 				currentPage={4}
 				totalPages={8}
 				startIndex={31}
 				endIndex={40}
 				totalItems={80}
-				pageSize={10}
 				onPageChange={onPageChange}
-				onPrevPage={onPrevPage}
-				onNextPage={onNextPage}
-				onPageSizeChange={vi.fn()}
 			/>,
 		);
-
-		await expect
-			.element(screen.getByText("Showing 31-40 of 80"))
-			.toBeInTheDocument();
-		expect(screen.getByText("...").elements()).toHaveLength(2);
-
-		await userEvent.click(screen.getByRole("button", { name: "3" }));
+		await expect.element(screen.getByText("Showing 31–40 of 80")).toBeVisible();
 		await userEvent.click(
 			screen.getByRole("button", { name: "Previous page" }),
 		);
 		await userEvent.click(screen.getByRole("button", { name: "Next page" }));
-
-		expect(onPageChange).toHaveBeenCalledWith(3);
-		expect(onPrevPage).toHaveBeenCalledTimes(1);
-		expect(onNextPage).toHaveBeenCalledTimes(1);
-	});
-
-	it("renders only a trailing ellipsis near the beginning", async () => {
-		const screen = await render(
-			<Pagination
-				currentPage={2}
-				totalPages={8}
-				startIndex={11}
-				endIndex={20}
-				totalItems={80}
-				pageSize={10}
-				onPageChange={vi.fn()}
-				onPrevPage={vi.fn()}
-				onNextPage={vi.fn()}
-				onPageSizeChange={vi.fn()}
-			/>,
-		);
-
-		expect(screen.getByText("...").elements()).toHaveLength(1);
-	});
-
-	it("renders only a leading ellipsis near the end", async () => {
-		const screen = await render(
-			<Pagination
-				currentPage={7}
-				totalPages={8}
-				startIndex={61}
-				endIndex={70}
-				totalItems={80}
-				pageSize={10}
-				onPageChange={vi.fn()}
-				onPrevPage={vi.fn()}
-				onNextPage={vi.fn()}
-				onPageSizeChange={vi.fn()}
-			/>,
-		);
-
-		expect(screen.getByText("...").elements()).toHaveLength(1);
+		const pageChoice = screen.getByRole("combobox", { name: "Page" });
+		await expect.element(pageChoice).toHaveTextContent("4 of 8");
+		await userEvent.click(pageChoice);
+		await userEvent.click(page.getByRole("option", { name: "7 of 8" }));
+		expect(onPageChange.mock.calls).toEqual([[3], [5], [7]]);
 	});
 });
