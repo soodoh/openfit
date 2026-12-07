@@ -18,7 +18,10 @@ async function isOnSigninPage(page: Page): Promise<boolean> {
 }
 
 async function loadSigninPage(page: Page): Promise<void> {
-	const loginButton = page.getByRole("button", { name: /login/i });
+	const loginButton = page.getByRole("button", {
+		name: "Sign in",
+		exact: true,
+	});
 
 	if (await isOnSigninPage(page)) {
 		await page.reload({ waitUntil: "domcontentloaded" });
@@ -30,7 +33,10 @@ async function loadSigninPage(page: Page): Promise<void> {
 }
 
 export async function waitForAuthPageHydration(page: Page): Promise<void> {
-	const loginButton = page.getByRole("button", { name: /login/i });
+	const loginButton = page.getByRole("button", {
+		name: "Sign in",
+		exact: true,
+	});
 
 	const sessionRequest = page
 		.waitForResponse(
@@ -82,10 +88,10 @@ export async function loginAsTestUser(page: Page): Promise<void> {
 	await loadSigninPage(page);
 	await waitForAuthPageHydration(page);
 	// Fill credentials
-	await page.getByLabel(/email/i).fill(email);
-	await page.getByLabel(/password/i).fill(password);
+	await page.getByLabel("Email", { exact: true }).fill(email);
+	await page.getByLabel("Password", { exact: true }).fill(password);
 	// Submit
-	await page.getByRole("button", { name: /login/i }).click();
+	await page.getByRole("button", { name: "Sign in", exact: true }).click();
 	// Wait for successful login
 	await expect(page).toHaveURL("/", { timeout: 15_000 });
 	await expect(page.getByText(/welcome back/i)).toBeVisible({

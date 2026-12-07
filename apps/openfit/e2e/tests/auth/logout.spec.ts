@@ -28,7 +28,9 @@ e2eTest.describe("Logout", () => {
 		// Verify on signin page
 		await e2eExpect(page).toHaveURL("/signin");
 		// Should see login form
-		await e2eExpect(page.getByRole("button", { name: /login/i })).toBeVisible();
+		await e2eExpect(
+			page.getByRole("button", { name: "Sign in", exact: true }),
+		).toBeVisible();
 	});
 	e2eTest(
 		"should not be able to access protected pages after logout",
