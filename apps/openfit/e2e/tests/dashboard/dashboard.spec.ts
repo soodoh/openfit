@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import {
 	expect as e2eExpect,
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
+import type { SessionResult } from "@/lib/api-types";
 
 /**
  * Dashboard E2E tests
@@ -110,18 +112,15 @@ e2eTest.describe("Dashboard", () => {
 		"should show empty state or recent sessions",
 		async ({ dashboardPage, page }) => {
 			await dashboardPage.waitForConvexData();
-			// Either empty state or session cards should be visible
-			const emptyState = page.getByText(/no workouts yet/i);
-			const sessionCards = page.locator('[class*="cursor-pointer"]');
-			const hasEmpty = await emptyState
-				.isVisible({ timeout: 2000 })
-				.catch(() => false);
-			const hasCards = await sessionCards
-				.first()
-				.isVisible({ timeout: 2000 })
-				.catch(() => false);
-			// One of them should be visible
-			e2eExpect(hasEmpty ?? hasCards).toBe(true);
+			// Recent workout cards show their date; other tests may add or remove workouts.
+			await e2eExpect(
+				page
+					.getByText(/no workouts yet/i)
+					.or(
+						page.getByRole("button", { name: /[A-Z][a-z]{2} \d{1,2}, \d{4}/ }),
+					)
+					.first(),
+			).toBeVisible();
 		},
 	);
 	e2eTest(
@@ -148,6 +147,41 @@ e2eTest.describe("Dashboard", () => {
 			const nav = page.getByRole("navigation", { name: "Primary" });
 			await e2eExpect(nav).toBeVisible();
 			await e2eExpect(nav.getByRole("link")).toHaveCount(4);
+		},
+	);
+	e2eTest(
+		"opens the shared workout detail from recent activity",
+		async ({ page }) => {
+			const name = `Dashboard detail ${randomUUID().slice(0, 8)}`;
+			// The latest start keeps this workout in recent activity despite other fixtures.
+			const start = Date.UTC(9000, 0, 1, 8);
+			const response = await page.request.post("/api/sessions", {
+				data: { name, startTime: start, endTime: start + 45 * 60_000 },
+			});
+			await e2eExpect(response).toBeOK();
+			const session: SessionResult = await response.json();
+			try {
+				await page.reload();
+				const card = page.getByRole("button", { name: new RegExp(name) });
+				await card.click();
+				const detail = page.getByRole("dialog", { name, exact: true });
+				await e2eExpect(detail.getByText("45 min")).toBeVisible();
+				await detail.getByRole("button", { name: "Edit workout" }).click();
+				await e2eExpect(
+					page.getByRole("dialog", { name: "Edit workout" }),
+				).toBeVisible();
+				await page.keyboard.press("Escape");
+				await e2eExpect(
+					detail.getByRole("button", { name: "Edit workout" }),
+				).toBeFocused();
+				await detail.getByRole("button", { name: "Close" }).click();
+				await e2eExpect(page.getByRole("dialog")).toHaveCount(0);
+				await e2eExpect(card).toBeFocused();
+			} finally {
+				await e2eExpect(
+					await page.request.delete(`/api/sessions/${session.id}`),
+				).toBeOK();
+			}
 		},
 	);
 });
