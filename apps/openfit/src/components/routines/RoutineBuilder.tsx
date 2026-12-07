@@ -14,6 +14,7 @@ import { useDeleteRoutine, useUpdateRoutine } from "@/hooks";
 import { focusOpener } from "@/lib/focus-opener";
 import { formatSchedule } from "@/lib/routine-schedule";
 import type { RoutineWithDays } from "@/lib/types";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 
 /** Matches the md breakpoint where the day rail sits beside the workspace. */
@@ -38,6 +39,7 @@ export function RoutineBuilder({
 }): ReactNode {
 	const updateRoutine = useUpdateRoutine();
 	const deleteRoutine = useDeleteRoutine();
+	const phone = useMediaQuery(PHONE_LAYOUT);
 	const [selectedId, setSelectedId] = useState<string>();
 	// Visited days stay mounted, so their expanded groups survive a switch.
 	const [visited, setVisited] = useState<string[]>([]);
@@ -65,7 +67,6 @@ export function RoutineBuilder({
 				workspaces.current.get(selected.id)?.scrollTop ?? 0,
 			);
 		}
-		const phone = matchMedia(PHONE_LAYOUT).matches;
 		const previous = selected?.id;
 		if (id) {
 			setVisited((ids) => (ids.includes(id) ? ids : [...ids, id]));

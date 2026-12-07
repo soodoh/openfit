@@ -18,13 +18,13 @@ import type {
 	Units,
 } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { ActiveWorkoutSet } from "./ActiveWorkoutSet";
 import { ReorderGrip } from "./ReorderGrip";
 import { RepUnitMenu } from "./RepUnitMenu";
 import { SetDetailsDialog } from "./SetDetailsDialog";
 import { SetRestEditor } from "./SetRestEditor";
 import { SetTypeMenu } from "./SetTypeMenu";
-import { useReducedMotion } from "./use-reduced-motion";
 import { useReorderFocus } from "./use-reorder-focus";
 import { WeightUnitMenu } from "./WeightUnitMenu";
 
