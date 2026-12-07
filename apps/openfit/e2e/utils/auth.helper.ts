@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
@@ -18,7 +19,10 @@ async function isOnSigninPage(page: Page): Promise<boolean> {
 }
 
 async function loadSigninPage(page: Page): Promise<void> {
-	const loginButton = page.getByRole("button", { name: /login/i });
+	const loginButton = page.getByRole("button", {
+		name: "Sign in",
+		exact: true,
+	});
 
 	if (await isOnSigninPage(page)) {
 		await page.reload({ waitUntil: "domcontentloaded" });
@@ -30,7 +34,10 @@ async function loadSigninPage(page: Page): Promise<void> {
 }
 
 export async function waitForAuthPageHydration(page: Page): Promise<void> {
-	const loginButton = page.getByRole("button", { name: /login/i });
+	const loginButton = page.getByRole("button", {
+		name: "Sign in",
+		exact: true,
+	});
 
 	const sessionRequest = page
 		.waitForResponse(
@@ -82,13 +89,15 @@ export async function loginAsTestUser(page: Page): Promise<void> {
 	await loadSigninPage(page);
 	await waitForAuthPageHydration(page);
 	// Fill credentials
-	await page.getByLabel(/email/i).fill(email);
-	await page.getByLabel(/password/i).fill(password);
+	await page.getByLabel("Email", { exact: true }).fill(email);
+	await page.getByLabel("Password", { exact: true }).fill(password);
 	// Submit
-	await page.getByRole("button", { name: /login/i }).click();
+	await page.getByRole("button", { name: "Sign in", exact: true }).click();
 	// Wait for successful login
 	await expect(page).toHaveURL("/", { timeout: 15_000 });
-	await expect(page.getByText(/welcome back/i)).toBeVisible({
+	await expect(
+		page.getByRole("heading", { level: 1, name: "Dashboard", exact: true }),
+	).toBeVisible({
 		timeout: 10_000,
 	});
 }
@@ -116,13 +125,12 @@ export async function isAuthenticated(page: Page): Promise<boolean> {
 	try {
 		await page.goto("/");
 		await page.waitForLoadState("networkidle");
-		// If redirected to signin, not authenticated
-		const url = page.url();
-		if (url.includes("/signin")) {
-			return false;
-		}
-		// Check for dashboard content
-		const dashboard = page.getByText(/welcome back/i);
+		// Guests see the public landing at `/`; only signed-in users get the dashboard.
+		const dashboard = page.getByRole("heading", {
+			level: 1,
+			name: "Dashboard",
+			exact: true,
+		});
 		return await dashboard.isVisible({ timeout: 5000 });
 	} catch {
 		return false;
@@ -138,4 +146,30 @@ export async function clearAuth(page: Page): Promise<void> {
 		localStorage.clear();
 		sessionStorage.clear();
 	});
+}
+/**
+ * Replace the current session with a new account, so a test's data never leaks into
+ * another's. Sign-up is rate limited, so parallel tests wait for the window the server
+ * names. Returns the new account's email.
+ */
+export async function registerFreshUser(
+	page: Page,
+	baseURL: string | undefined,
+	prefix: string,
+	name = "E2E Tester",
+): Promise<string> {
+	await page.context().clearCookies();
+	const email = `${prefix}-${randomUUID()}@example.com`;
+	for (let attempt = 0; ; attempt++) {
+		const registration = await page.request.post("/api/auth/sign-up/email", {
+			headers: { origin: baseURL ?? "" },
+			data: { name, email, password: `${prefix}-test-only-password` },
+		});
+		const retryAfter = Number(registration.headers()["x-retry-after"]);
+		if (registration.status() !== 429 || attempt === 3 || !retryAfter) {
+			await expect(registration).toBeOK();
+			return email;
+		}
+		await page.waitForTimeout(retryAfter * 1000);
+	}
 }

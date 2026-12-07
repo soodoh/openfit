@@ -1,58 +1,40 @@
-import type { ReactNode } from "react";
-
-import { Button } from "@/components/ui/Button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/Dialog";
+import type { ReactNode, RefObject } from "react";
+import { ConfirmDeletion } from "@/components/ui/ConfirmDeletion";
 import { useDeleteSetGroup } from "@/hooks";
 import type { WorkoutSetGroup } from "@/lib/types";
+
 export const DeleteSetGroupModal = ({
 	open,
 	onClose,
 	setGroup,
+	groupTitle,
+	onDeleted,
+	returnFocusRef,
 }: {
 	open: boolean;
 	onClose: () => void;
-	setGroup: WorkoutSetGroup;
+	setGroup: WorkoutSetGroup & { sets?: unknown[] };
+	/** The exercise or superset being deleted, named in the confirmation. */
+	groupTitle: string;
+	/** Chooses where focus returns once the group is gone. */
+	onDeleted?: (returnFocus: RefObject<HTMLElement | null>) => void;
+	returnFocusRef?: RefObject<HTMLElement | null>;
 }): ReactNode => {
 	const deleteSetGroupMutation = useDeleteSetGroup();
+	const setCount = setGroup.sets?.length ?? 0;
 	return (
-		<Dialog
+		<ConfirmDeletion
 			open={open}
-			onOpenChange={(isOpen) => {
-				if (!isOpen) {
-					onClose();
-				}
+			onClose={onClose}
+			title={`Delete ${groupTitle}?`}
+			description={`This removes the exercise and its ${setCount} ${setCount === 1 ? "set" : "sets"}.`}
+			action="Delete exercise"
+			returnFocusRef={returnFocusRef}
+			onConfirm={async () => {
+				await deleteSetGroupMutation.mutateAsync(setGroup.id);
+				if (returnFocusRef) onDeleted?.(returnFocusRef);
 			}}
-		>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>Delete Exercise</DialogTitle>
-					<DialogDescription>
-						Are you sure you want to delete this exercise and its group of sets?
-					</DialogDescription>
-				</DialogHeader>
-				<DialogFooter>
-					<Button variant="outline" onClick={onClose}>
-						Cancel
-					</Button>
-					<Button
-						variant="destructive"
-						onClick={async () => {
-							await deleteSetGroupMutation.mutateAsync(setGroup.id);
-							onClose();
-						}}
-					>
-						Delete exercise
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+		/>
 	);
 };
 

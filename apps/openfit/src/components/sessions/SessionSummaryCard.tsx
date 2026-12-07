@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { WorkoutSessionWithData } from "@/lib/types";
+import { formatWorkoutDuration } from "@/lib/workout-logs";
 import { EditSessionMenu } from "./EditSessionMenu";
 
 type SessionSummaryCardSession = {
@@ -45,21 +46,7 @@ export const SessionSummaryCard = (
 	props: SessionSummaryCardProps,
 ): ReactNode => {
 	const { session, isActive = false, onClick, prCount } = props;
-	const durationDate =
-		session.startTime && session.endTime
-			? dayjs.duration(dayjs(session.endTime).diff(dayjs(session.startTime)))
-			: null;
-	const formatDuration = () => {
-		if (!durationDate) {
-			return null;
-		}
-		const hours = durationDate.hours();
-		const mins = durationDate.minutes();
-		if (hours > 0) {
-			return `${hours}h ${mins}m`;
-		}
-		return `${mins} min`;
-	};
+	const duration = formatWorkoutDuration(session.startTime, session.endTime);
 	const totalSets = session.setGroups.reduce(
 		(acc, group) => acc + group.sets.length,
 		0,
@@ -99,10 +86,10 @@ export const SessionSummaryCard = (
 
 			{/* Stats Row */}
 			<div className="flex items-center flex-wrap gap-3 mb-4">
-				{formatDuration() && (
+				{duration && (
 					<div className="flex items-center gap-1.5 text-sm text-muted-foreground">
 						<Clock className="w-3.5 h-3.5" />
-						<span>{formatDuration()}</span>
+						<span>{duration}</span>
 					</div>
 				)}
 				{totalSets > 0 && (
@@ -157,7 +144,11 @@ export const SessionSummaryCard = (
 		return (
 			<button
 				type="button"
-				onClick={onClick}
+				onClick={(event) => {
+					// WebKit doesn't focus a clicked button; detail returns focus here.
+					event.currentTarget.focus({ preventScroll: true });
+					onClick();
+				}}
 				className="group block w-full text-left"
 			>
 				{cardContent}

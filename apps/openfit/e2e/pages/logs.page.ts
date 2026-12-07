@@ -1,246 +1,115 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { BasePage } from "./base.page";
+
+/** Long weekday and date, as Logs names a day ("Tuesday, May 19"). */
+function dayName(date: Date): string {
+	return date.toLocaleDateString("en-US", {
+		weekday: "long",
+		month: "long",
+		day: "numeric",
+		timeZone: "UTC",
+	});
+}
+
 /**
- * Page object for the Workout Logs (calendar) page
+ * Page object for Workout Logs: the month calendar, the selected-day panel, List, and the
+ * shared workout detail. Locators use accessible names; the tests run in UTC.
  */
 export class LogsPage extends BasePage {
 	readonly pageHeading: Locator;
 	readonly pageSubtext: Locator;
-	readonly calendar: Locator;
-	readonly calendarHeader: Locator;
 	readonly previousMonthButton: Locator;
 	readonly nextMonthButton: Locator;
 	readonly todayButton: Locator;
-	readonly calendarDays: Locator;
-	readonly sessionCount: Locator;
-	readonly emptyState: Locator;
+	readonly calendarButton: Locator;
+	readonly listButton: Locator;
+	readonly searchInput: Locator;
+	readonly ratingFilter: Locator;
 	readonly newSessionButton: Locator;
 	constructor(page: Page) {
 		super(page);
 		this.pageHeading = page.getByRole("heading", {
-			name: /^workout logs$/i,
+			name: "Workout Logs",
+			exact: true,
 		});
 		this.pageSubtext = page.getByText(
 			/track your progress and review past sessions/i,
 		);
-		// Calendar elements
-		this.calendar = page
-			.locator('[class*="calendar"], [class*="grid"]')
-			.first();
-		this.calendarHeader = page
-			.getByRole("heading")
-			.filter({ hasText: /^[A-Za-z]+ \d{4}$/ })
-			.first();
 		this.previousMonthButton = page.getByRole("button", {
-			name: /previous|prev|left|</i,
+			name: "Previous month",
 		});
-		this.nextMonthButton = page.getByRole("button", {
-			name: /next|right|>/i,
+		this.nextMonthButton = page.getByRole("button", { name: "Next month" });
+		this.todayButton = page.getByRole("button", { name: "Today", exact: true });
+		this.calendarButton = page.getByRole("button", {
+			name: "Calendar",
+			exact: true,
 		});
-		this.todayButton = page.getByRole("button", { name: /today/i });
-		this.calendarDays = page.locator("[class*='day'], button").filter({
-			has: page.locator(String.raw`text=/^\d{1,2}$/`),
+		this.listButton = page.getByRole("button", { name: "List", exact: true });
+		this.searchInput = page.getByRole("searchbox", { name: "Search sessions" });
+		this.ratingFilter = page.getByRole("combobox", {
+			name: "Filter by rating",
 		});
-		// Session info
-		this.sessionCount = page.locator(String.raw`text=/\d+ sessions? in/i`);
-		// Empty state
-		this.emptyState = page.getByText(/no workout logs yet/i);
-		this.newSessionButton = page
-			.getByRole("button", { name: /^new session$/i })
-			.first();
+		this.newSessionButton = page.getByRole("button", {
+			name: "New Session",
+			exact: true,
+		});
 	}
-	/**
-	 * Navigate to the logs page
-	 */
+
 	async goto(): Promise<void> {
 		await this.navigateTo("/logs");
-		await this.waitForLogsReady();
-	}
-	/**
-	 * Wait for logs page to be fully loaded
-	 */
-	async waitForLogsReady(): Promise<void> {
-		await this.waitForLoadingComplete();
 		await expect(this.pageHeading).toBeVisible({ timeout: 15_000 });
 	}
-	/**
-	 * Check if the logs page is displayed
-	 */
-	async isLogsPageVisible(): Promise<boolean> {
-		return this.isVisible(this.pageHeading);
+
+	/** The month heading ("May 2026"). */
+	monthHeading(label: string): Locator {
+		return this.page.getByRole("heading", { name: label, exact: true });
 	}
-	/**
-	 * Get the current month/year displayed
-	 */
-	async getCurrentMonthYear(): Promise<string | undefined> {
-		if (await this.isVisible(this.calendarHeader)) {
-			return this.calendarHeader.textContent();
-		}
-		// Try to find it in session count text
-		const sessionCountText = await this.sessionCount.textContent();
-		if (sessionCountText) {
-			const match = sessionCountText.match(/in (\w+ \d{4})/i);
-			return match ? match[1] : null;
-		}
-		return null;
-	}
-	/**
-	 * Navigate to the previous month
-	 */
-	async goToPreviousMonth(): Promise<void> {
-		// Find the previous month button (usually a chevron left)
-		const prevButton = this.page
-			.locator('button:has([class*="lucide-chevron-left"])')
-			.first();
-		await prevButton.click();
-		await this.waitForLoadingComplete();
-	}
-	/**
-	 * Navigate to the next month
-	 */
-	async goToNextMonth(): Promise<void> {
-		// Find the next month button (usually a chevron right)
-		const nextButton = this.page
-			.locator('button:has([class*="lucide-chevron-right"])')
-			.first();
-		await nextButton.click();
-		await this.waitForLoadingComplete();
-	}
-	/**
-	 * Return to today's month
-	 */
-	async goToToday(): Promise<void> {
-		if (await this.isVisible(this.todayButton)) {
-			await this.todayButton.click();
-			await this.waitForLoadingComplete();
-		}
-	}
-	/**
-	 * Check if today button is visible
-	 */
-	async isTodayButtonVisible(): Promise<boolean> {
-		return this.isVisible(this.todayButton);
-	}
-	/**
-	 * Get the session count for the current month
-	 */
-	async getSessionCount(): Promise<number> {
-		if (await this.isVisible(this.sessionCount, 2000)) {
-			const text = await this.sessionCount.textContent();
-			const match = text?.match(/(\d+)/);
-			return match ? Number.parseInt(match[1], 10) : 0;
-		}
-		return 0;
-	}
-	/**
-	 * Check if the empty state is displayed
-	 */
-	async hasEmptyState(): Promise<boolean> {
-		return this.isVisible(this.emptyState);
-	}
-	/**
-	 * Check if calendar is visible
-	 */
-	async isCalendarVisible(): Promise<boolean> {
-		return this.isVisible(this.calendarHeader);
-	}
-	/**
-	 * Click on a specific day in the calendar
-	 */
-	async clickDay(day: number): Promise<void> {
-		const dayButton = this.page
-			.locator("[class*='day'], button, div")
-			.filter({
-				hasText: new RegExp(`^${day}$`),
-			})
-			.first();
-		await dayButton.click();
-	}
-	/**
-	 * Check if a day has sessions (has indicator)
-	 */
-	async dayHasSessions(day: number): Promise<boolean> {
-		const dayCell = this.page.locator("[class*='day'], td, div").filter({
-			hasText: new RegExp(`^${day}$`),
+
+	/** A day in the month grid, named by date and matching workout count. */
+	day(date: Date, count?: number): Locator {
+		const label = dayName(date);
+		return this.page.getByRole("button", {
+			name:
+				count === undefined
+					? new RegExp(`^${label}, \\d+ workouts?$`)
+					: `${label}, ${count} ${count === 1 ? "workout" : "workouts"}`,
 		});
-		// Check for session indicator (dot, color, badge, etc.)
-		const hasIndicator = await dayCell
-			.locator("[class*='indicator'], [class*='dot'], [class*='badge']")
-			.count();
-		return hasIndicator > 0;
 	}
-	/**
-	 * Click the new session button
-	 */
-	async clickNewSession(): Promise<void> {
-		await this.newSessionButton.click();
-	}
-	/**
-	 * Check if new session modal is open
-	 */
-	async isNewSessionModalOpen(): Promise<boolean> {
-		return this.isVisible(
-			this.page.getByRole("dialog").filter({ hasText: /session|workout/i }),
-		);
-	}
-	/**
-	 * Check if session detail modal is open
-	 */
-	async isSessionDetailModalOpen(): Promise<boolean> {
-		return this.isVisible(this.page.getByRole("dialog"));
-	}
-	/**
-	 * Close any open modal
-	 */
-	async closeModal(): Promise<void> {
-		const closeButton = this.page.getByRole("button", {
-			name: /close|cancel|x/i,
+
+	/** Every day target in the visible month grid. */
+	allDays(): Locator {
+		return this.page.getByRole("button", {
+			name: /^[A-Z][a-z]+day, [A-Z][a-z]+ \d{1,2}, \d+ workouts?$/,
 		});
-		await ((await this.isVisible(closeButton))
-			? closeButton.click()
-			: this.page.keyboard.press("Escape"));
 	}
-	/**
-	 * Get the days with sessions in the current view
-	 */
-	async getDaysWithSessions(): Promise<number[]> {
-		const days: number[] = [];
-		// Find days that have session indicators
-		const indicators = this.page.locator(
-			"[class*='indicator'], [class*='dot'], [class*='session']",
-		);
-		const count = await indicators.count();
-		for (let i = 0; i < count; i += 1) {
-			const parent = indicators.nth(i).locator("..").first();
-			const text = await parent.textContent();
-			const match = text?.match(/(\d{1,2})/);
-			if (match) {
-				days.push(Number.parseInt(match[1], 10));
-			}
-		}
-		return [...new Set(days)];
+
+	/** The selected-day panel. */
+	dayPanel(date: Date): Locator {
+		return this.page.getByRole("region", { name: dayName(date), exact: true });
 	}
-	/**
-	 * Navigate to a specific month/year
-	 */
-	async navigateToMonth(month: string, year: number): Promise<void> {
-		const targetMonthYear = `${month} ${year}`;
-		// Navigate until we reach the target month
-		let attempts = 0;
-		while (attempts < 24) {
-			const current = await this.getCurrentMonthYear();
-			if (current?.includes(targetMonthYear)) {
-				break;
-			}
-			// Determine direction
-			const currentDate = new Date(current ?? "");
-			const targetDate = new Date(`${month} 1, ${year}`);
-			await (currentDate < targetDate
-				? this.goToNextMonth()
-				: this.goToPreviousMonth());
-			attempts += 1;
-		}
+
+	/** A workout summary in the selected-day panel. */
+	workoutRow(date: Date, name: string): Locator {
+		return this.dayPanel(date).getByRole("button", { name: new RegExp(name) });
+	}
+
+	/** A workout card in List. */
+	listCard(name: string): Locator {
+		return this.page
+			.getByRole("listitem")
+			.filter({ hasText: name })
+			.getByRole("button");
+	}
+
+	/** The shared workout detail, named by the workout or the current task. */
+	dialog(name: string): Locator {
+		return this.page.getByRole("dialog", { name, exact: true });
+	}
+
+	async filterByRating(label: string): Promise<void> {
+		await this.ratingFilter.click();
+		await this.page.getByRole("option", { name: label, exact: true }).click();
 	}
 }
 export default LogsPage;

@@ -1,110 +1,116 @@
+import { useId, useState } from "react";
+import { Label } from "@/components/ui/Label";
 import {
-	Dumbbell,
-	FolderOpen,
-	PersonStanding,
-	Repeat,
-	Scale,
-	Wrench,
-} from "lucide-react";
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/Select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { ExerciseTable } from "./ExerciseTable";
 import { LookupTable } from "./LookupTable";
+
+const lookups = [
+	{
+		value: "equipment",
+		label: "Equipment",
+		title: "Equipment",
+		singularTitle: "Equipment",
+		description: "Manage equipment names used by shared exercises.",
+		lookupType: "equipment",
+	},
+	{
+		value: "muscles",
+		label: "Muscles",
+		title: "Muscle Groups",
+		singularTitle: "Muscle Group",
+		description: "Manage muscle names used by shared exercises.",
+		lookupType: "muscleGroups",
+	},
+	{
+		value: "categories",
+		label: "Categories",
+		title: "Categories",
+		singularTitle: "Category",
+		description: "Manage exercise categories.",
+		lookupType: "categories",
+	},
+	{
+		value: "weightUnits",
+		label: "Weight Units",
+		title: "Weight Units",
+		singularTitle: "Weight Unit",
+		description: "Manage available weight units.",
+		lookupType: "weightUnits",
+	},
+	{
+		value: "repUnits",
+		label: "Rep Units",
+		title: "Repetition Units",
+		singularTitle: "Repetition Unit",
+		description: "Manage available repetition units.",
+		lookupType: "repetitionUnits",
+	},
+] as const;
+const collections = [
+	{ value: "exercises", label: "Exercises" },
+	...lookups,
+] as const;
+
+/** A sidebar where it fits and a labeled collection picker on narrow screens. */
 export function SharedEntitiesView() {
+	const id = useId();
+	const [collection, setCollection] = useState("exercises");
 	return (
 		<Tabs
-			defaultValue="exercises"
+			value={collection}
+			onValueChange={setCollection}
 			orientation="vertical"
-			className="flex gap-6"
+			className="grid gap-4 lg:grid-cols-[11rem_minmax(0,1fr)] lg:items-start"
 		>
-			<TabsList className="flex flex-col h-fit w-48 shrink-0">
-				<TabsTrigger
-					value="exercises"
-					className="w-full justify-start gap-2 px-3"
-				>
-					<Dumbbell className="h-4 w-4" />
-					Exercises
-				</TabsTrigger>
-				<TabsTrigger
-					value="equipment"
-					className="w-full justify-start gap-2 px-3"
-				>
-					<Wrench className="h-4 w-4" />
-					Equipment
-				</TabsTrigger>
-				<TabsTrigger
-					value="muscles"
-					className="w-full justify-start gap-2 px-3"
-				>
-					<PersonStanding className="h-4 w-4" />
-					Muscles
-				</TabsTrigger>
-				<TabsTrigger
-					value="categories"
-					className="w-full justify-start gap-2 px-3"
-				>
-					<FolderOpen className="h-4 w-4" />
-					Categories
-				</TabsTrigger>
-				<TabsTrigger
-					value="weightUnits"
-					className="w-full justify-start gap-2 px-3"
-				>
-					<Scale className="h-4 w-4" />
-					Weight Units
-				</TabsTrigger>
-				<TabsTrigger
-					value="repUnits"
-					className="w-full justify-start gap-2 px-3"
-				>
-					<Repeat className="h-4 w-4" />
-					Rep Units
-				</TabsTrigger>
+			<TabsList
+				aria-label="Shared entity types"
+				className="hidden h-fit flex-col items-stretch lg:flex"
+			>
+				{collections.map(({ value, label }) => (
+					<TabsTrigger key={value} value={value} className="justify-start">
+						{label}
+					</TabsTrigger>
+				))}
 			</TabsList>
+			<div className="grid gap-1 lg:hidden">
+				<Label htmlFor={`${id}-collection`}>Collection</Label>
+				<Select value={collection} onValueChange={setCollection}>
+					<SelectTrigger id={`${id}-collection`}>
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent>
+						{collections.map(({ value, label }) => (
+							<SelectItem key={value} value={value}>
+								{label}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+			</div>
 
-			<div className="flex-1 min-w-0">
+			<div className="min-w-0">
 				<TabsContent value="exercises" className="mt-0">
 					<ExerciseTable />
 				</TabsContent>
-
-				<TabsContent value="equipment" className="mt-0">
-					<LookupTable
-						title="Equipment"
-						singularTitle="Equipment"
-						lookupType="equipment"
-					/>
-				</TabsContent>
-
-				<TabsContent value="muscles" className="mt-0">
-					<LookupTable
-						title="Muscle Groups"
-						singularTitle="Muscle Group"
-						lookupType="muscleGroups"
-					/>
-				</TabsContent>
-
-				<TabsContent value="categories" className="mt-0">
-					<LookupTable
-						title="Categories"
-						singularTitle="Category"
-						lookupType="categories"
-					/>
-				</TabsContent>
-
-				<TabsContent value="weightUnits" className="mt-0">
-					<LookupTable
-						title="Weight Units"
-						singularTitle="Weight Unit"
-						lookupType="weightUnits"
-					/>
-				</TabsContent>
-
-				<TabsContent value="repUnits" className="mt-0">
-					<LookupTable
-						title="Repetition Units"
-						singularTitle="Repetition Unit"
-						lookupType="repetitionUnits"
-					/>
-				</TabsContent>
+				{lookups.map(
+					({ value, title, singularTitle, description, lookupType }) => (
+						<TabsContent key={value} value={value} className="mt-0">
+							<LookupTable
+								title={title}
+								singularTitle={singularTitle}
+								description={description}
+								lookupType={lookupType}
+							/>
+						</TabsContent>
+					),
+				)}
 			</div>
 		</Tabs>
 	);

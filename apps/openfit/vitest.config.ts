@@ -88,11 +88,7 @@ export default defineConfig({
 					name: "unit-node",
 					environment: "node",
 					include: ["src/lib/**/*.test.ts", "src/routes/api/**/*.test.ts"],
-					exclude: [
-						"node_modules",
-						".output",
-						"src/lib/use-exercise-lookups.test.ts",
-					],
+					exclude: ["node_modules", ".output", "src/lib/use-*.test.ts"],
 				},
 			},
 			{
@@ -117,7 +113,7 @@ export default defineConfig({
 						"src/components/**/*.test.{ts,tsx}",
 						"src/hooks/**/*.test.{ts,tsx}",
 						"src/routes/**/*.test.{ts,tsx}",
-						"src/lib/use-exercise-lookups.test.ts",
+						"src/lib/use-*.test.ts",
 					],
 					exclude: [
 						"node_modules",

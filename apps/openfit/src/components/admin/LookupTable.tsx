@@ -1,9 +1,4 @@
-import { Edit2, Plus, Search, Trash2 } from "lucide-react";
-import { useCallback, useState } from "react";
-import { Button } from "@/components/ui/Button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
-import { Pagination } from "@/components/ui/Pagination";
+import { useRef, useState } from "react";
 import type { LookupItem } from "@/hooks";
 import {
 	useAdminLookupPaginated,
@@ -11,10 +6,12 @@ import {
 	useDeleteLookup,
 	useUpdateLookup,
 } from "@/hooks";
-import { DeleteLookupModal } from "./DeleteLookupModal";
+import { AdminCollection } from "./AdminCollection";
+import { DeleteRecordDialog } from "./DeleteRecordDialog";
 import { LookupFormModal } from "./LookupFormModal";
+import { RecordActions } from "./RecordActions";
+import { useAdminPaging } from "./use-admin-paging";
 
-const DEFAULT_PAGE_SIZE = 10;
 type LookupType =
 	| "equipment"
 	| "categories"
@@ -24,88 +21,28 @@ type LookupType =
 type LookupTableProps = {
 	title: string;
 	singularTitle: string;
+	description: string;
 	lookupType: LookupType;
 };
-function LookupTableSkeleton({ title }: { title: string }) {
-	return (
-		<Card>
-			<CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-				<CardTitle>{title}</CardTitle>
-				<div className="h-9 w-24 rounded-md bg-linear-to-br from-muted/50 to-muted/30 animate-pulse" />
-			</CardHeader>
-			<CardContent>
-				<div className="mb-4">
-					<div className="h-10 w-full rounded-md bg-linear-to-br from-muted/50 to-muted/30 animate-pulse" />
-				</div>
-				<div className="space-y-2">
-					{Array.from({ length: 5 }, (_, i) => (
-						<div
-							// biome-ignore lint/suspicious/noArrayIndexKey: static skeleton list, never reordered
-							key={i}
-							className="flex items-center justify-between p-3 rounded-lg border"
-						>
-							<div className="h-4 w-32 rounded bg-linear-to-br from-muted/50 to-muted/30 animate-pulse" />
-							<div className="flex items-center gap-2">
-								<div className="h-8 w-8 rounded bg-linear-to-br from-muted/50 to-muted/30 animate-pulse" />
-								<div className="h-8 w-8 rounded bg-linear-to-br from-muted/50 to-muted/30 animate-pulse" />
-							</div>
-						</div>
-					))}
-				</div>
-			</CardContent>
-		</Card>
-	);
-}
 export function LookupTable({
 	title,
 	singularTitle,
+	description,
 	lookupType,
 }: LookupTableProps) {
-	const [searchQuery, setSearchQuery] = useState("");
-	const [currentPage, setCurrentPage] = useState(1);
-	const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+	const paging = useAdminPaging();
+	const headingRef = useRef<HTMLHeadingElement>(null);
+	const triggerRef = useRef<HTMLElement | null>(null);
 	const [formModalOpen, setFormModalOpen] = useState(false);
 	const [editItem, setEditItem] = useState<LookupItem | undefined>(undefined);
 	const [deleteItem, setDeleteItem] = useState<LookupItem | undefined>(
 		undefined,
 	);
-	const { data, isLoading } = useAdminLookupPaginated(lookupType, {
-		page: currentPage,
-		pageSize,
-		search: searchQuery || undefined,
-	});
+	const query = useAdminLookupPaginated(lookupType, paging.params);
 	const createLookupMutation = useCreateLookup();
 	const updateLookupMutation = useUpdateLookup();
 	const deleteLookupMutation = useDeleteLookup();
-	const total = data?.total ?? 0;
-	const items = data?.items ?? [];
-	const totalPages = Math.max(1, Math.ceil(total / pageSize));
-	const startIndex = total === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-	const endIndex = Math.min(currentPage * pageSize, total);
-	const goToPage = useCallback(
-		(page: number) => setCurrentPage(Math.max(1, Math.min(page, totalPages))),
-		[totalPages],
-	);
-	const nextPage = useCallback(
-		() => goToPage(currentPage + 1),
-		[currentPage, goToPage],
-	);
-	const prevPage = useCallback(
-		() => goToPage(currentPage - 1),
-		[currentPage, goToPage],
-	);
-	const handlePageSizeChange = useCallback((size: number) => {
-		setPageSize(size);
-		setCurrentPage(1);
-	}, []);
-	const handleCreate = () => {
-		setEditItem(undefined);
-		setFormModalOpen(true);
-	};
-	const handleEdit = (item: LookupItem) => {
-		setEditItem(item);
-		setFormModalOpen(true);
-	};
+	const noun = singularTitle.toLowerCase();
 	const handleCloseForm = () => {
 		setFormModalOpen(false);
 		setEditItem(undefined);
@@ -123,97 +60,40 @@ export function LookupTable({
 				}));
 		handleCloseForm();
 	};
-	const handleDelete = async (item: LookupItem) => {
-		await deleteLookupMutation.mutateAsync({
-			id: item.id,
-			type: lookupType,
-		});
-		setDeleteItem(undefined);
-	};
-	if (isLoading && !data) {
-		return <LookupTableSkeleton title={title} />;
-	}
-	const paginationProps = {
-		currentPage,
-		totalPages,
-		startIndex,
-		endIndex,
-		totalItems: total,
-		pageSize,
-		onPageChange: goToPage,
-		onPrevPage: prevPage,
-		onNextPage: nextPage,
-		onPageSizeChange: handlePageSizeChange,
-	};
 	return (
 		<>
-			<Card>
-				<CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-					<CardTitle>{title}</CardTitle>
-					<Button onClick={handleCreate} size="sm">
-						<Plus className="h-4 w-4 mr-2" />
-						Add {singularTitle}
-					</Button>
-				</CardHeader>
-				<CardContent>
-					<div className="mb-4">
-						<div className="relative">
-							<Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-							<Input
-								placeholder={`Search ${title.toLowerCase()}...`}
-								value={searchQuery}
-								onChange={(e) => {
-									setSearchQuery(e.target.value);
-									setCurrentPage(1);
-								}}
-								className="pl-9"
-							/>
-						</div>
-					</div>
-
-					<Pagination {...paginationProps} />
-
-					{items.length === 0 ? (
-						<div className="text-center py-8 text-muted-foreground">
-							{searchQuery
-								? `No ${title.toLowerCase()} found matching "${searchQuery}"`
-								: `No ${title.toLowerCase()} yet`}
-						</div>
-					) : (
-						<div className="space-y-2">
-							{items.map((item) => (
-								<div
-									key={item.id}
-									className="flex items-center justify-between p-3 rounded-lg border bg-card hover:bg-accent/50 transition-colors"
-								>
-									<span className="font-medium">{item.name}</span>
-									<div className="flex items-center gap-2">
-										<Button
-											variant="ghost"
-											size="icon"
-											aria-label={`Edit ${singularTitle} ${item.name}`}
-											onClick={() => handleEdit(item)}
-										>
-											<Edit2 className="h-4 w-4" />
-										</Button>
-										<Button
-											variant="ghost"
-											size="icon"
-											aria-label={`Delete ${singularTitle} ${item.name}`}
-											onClick={() => setDeleteItem(item)}
-											className="text-destructive hover:text-destructive"
-										>
-											<Trash2 className="h-4 w-4" />
-										</Button>
-									</div>
-								</div>
-							))}
-						</div>
-					)}
-
-					<Pagination {...paginationProps} />
-				</CardContent>
-			</Card>
+			<AdminCollection
+				title={title}
+				description={description}
+				headingRef={headingRef}
+				add={{
+					label: `Add ${noun}`,
+					onAdd: (trigger) => {
+						triggerRef.current = trigger;
+						setEditItem(undefined);
+						setFormModalOpen(true);
+					},
+				}}
+				query={query}
+				paging={paging}
+				nameHeader="Name"
+				getName={(item) => item.name}
+				renderActions={(item) => (
+					<RecordActions
+						name={item.name}
+						editLabel={`Edit ${noun} ${item.name}`}
+						onEdit={(trigger) => {
+							triggerRef.current = trigger;
+							setEditItem(item);
+							setFormModalOpen(true);
+						}}
+						onDelete={(trigger) => {
+							triggerRef.current = trigger;
+							setDeleteItem(item);
+						}}
+					/>
+				)}
+			/>
 
 			<LookupFormModal
 				open={formModalOpen}
@@ -224,14 +104,26 @@ export function LookupTable({
 				isPending={
 					createLookupMutation.isPending || updateLookupMutation.isPending
 				}
+				returnFocusRef={triggerRef}
 			/>
 
-			<DeleteLookupModal
-				item={deleteItem}
-				title={singularTitle}
-				onClose={() => setDeleteItem(undefined)}
-				onDelete={handleDelete}
-				isPending={deleteLookupMutation.isPending}
+			<DeleteRecordDialog
+				noun={noun}
+				name={deleteItem?.name}
+				returnFocusRef={triggerRef}
+				onConfirm={async () => {
+					if (deleteItem) {
+						await deleteLookupMutation.mutateAsync({
+							id: deleteItem.id,
+							type: lookupType,
+						});
+					}
+				}}
+				onClose={(deleted) => {
+					// The row and its menu are gone; continue from the collection heading.
+					if (deleted) triggerRef.current = headingRef.current;
+					setDeleteItem(undefined);
+				}}
 			/>
 		</>
 	);

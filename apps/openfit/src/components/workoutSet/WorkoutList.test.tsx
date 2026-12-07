@@ -89,6 +89,7 @@ vi.mock("@dnd-kit/core", () => ({
 			</button>
 		</div>
 	),
+	DragOverlay: () => null,
 	KeyboardSensor: class KeyboardSensor {},
 	MouseSensor: class MouseSensor {},
 	TouchSensor: class TouchSensor {},

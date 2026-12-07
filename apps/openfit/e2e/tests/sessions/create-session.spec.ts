@@ -54,8 +54,8 @@ e2eTest.describe("Create Session", () => {
 		async ({ dashboardPage, page }) => {
 			await dashboardPage.goto();
 			await dashboardPage.waitForConvexData();
-			// Click new session button
-			await dashboardPage.clickNewSession();
+			// Click New workout
+			await dashboardPage.clickNewWorkout();
 			// Modal should be open
 			await e2eExpect(page.getByRole("dialog")).toBeVisible({ timeout: 5000 });
 		},
@@ -77,7 +77,7 @@ e2eTest.describe("Create Session", () => {
 	);
 	e2eTest("should create an empty session", async ({ dashboardPage, page }) => {
 		await dashboardPage.goto();
-		await dashboardPage.clickNewSession();
+		await dashboardPage.clickNewWorkout();
 		const dialog = page.getByRole("dialog", { name: "New Session" });
 		const name = "E2E Empty Session";
 		await dialog.getByLabel("Session Name").fill(name);
@@ -160,7 +160,7 @@ e2eTest.describe("Create Session", () => {
 			});
 			await page.setViewportSize({ width: 320, height: 700 });
 			await dashboardPage.goto();
-			await dashboardPage.clickNewSession();
+			await dashboardPage.clickNewWorkout();
 			const setup = page.getByRole("dialog", { name: "New Session" });
 			await setup.getByLabel("Session Name").fill(name);
 			const [sessionResponse] = await Promise.all([
@@ -559,7 +559,7 @@ e2eTest.describe("Create Session", () => {
 				const day: RoutineDayResult = await dayResponse.json();
 
 				await dashboardPage.goto();
-				await dashboardPage.clickNewSession();
+				await dashboardPage.clickNewWorkout();
 				const dialog = page.getByRole("dialog", { name: "New Session" });
 				await e2eExpect(
 					dialog.getByRole("button", { name: "Create Session" }),
@@ -586,7 +586,7 @@ e2eTest.describe("Create Session", () => {
 			await dashboardPage.goto();
 			await dashboardPage.waitForConvexData();
 			// Open modal
-			await dashboardPage.clickNewSession();
+			await dashboardPage.clickNewWorkout();
 			await e2eExpect(page.getByRole("dialog")).toBeVisible({ timeout: 5000 });
 			// Close with escape
 			await page.keyboard.press("Escape");
@@ -600,7 +600,7 @@ e2eTest.describe("Create Session", () => {
 			await dashboardPage.goto();
 			await dashboardPage.waitForConvexData();
 			// Open modal
-			await dashboardPage.clickNewSession();
+			await dashboardPage.clickNewWorkout();
 			await e2eExpect(page.getByRole("dialog")).toBeVisible({ timeout: 5000 });
 			// Find and click close button
 			const closeButton = page.getByRole("button", { name: /close|cancel|x/i });

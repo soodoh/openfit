@@ -63,6 +63,7 @@ vi.mock("@dnd-kit/core", () => ({
 			</button>
 		</div>
 	),
+	DragOverlay: () => null,
 	KeyboardSensor: class KeyboardSensor {},
 	MouseSensor: class MouseSensor {},
 	TouchSensor: class TouchSensor {},
@@ -93,6 +94,9 @@ vi.mock("@dnd-kit/sortable", () => ({
 vi.mock("@dnd-kit/utilities", () => ({
 	CSS: {
 		Transform: {
+			toString: () => "",
+		},
+		Translate: {
 			toString: () => "",
 		},
 	},
@@ -308,7 +312,7 @@ describe("WorkoutSetGroup", () => {
 		await screen.getByRole("button", { name: "Tools for Barbell Row" }).click();
 		await screen.getByRole("menuitem", { name: "Delete exercise" }).click();
 		await expect
-			.element(screen.getByRole("heading", { name: "Delete Exercise" }))
+			.element(screen.getByRole("heading", { name: "Delete Barbell Row?" }))
 			.toBeInTheDocument();
 	});
 
@@ -481,13 +485,13 @@ describe("WorkoutSetGroup", () => {
 		await screen.getByRole("button", { name: "Tools for Barbell Row" }).click();
 		await screen.getByRole("menuitem", { name: "Delete exercise" }).click();
 		await expect
-			.element(screen.getByRole("heading", { name: "Delete Exercise" }))
+			.element(screen.getByRole("heading", { name: "Delete Barbell Row?" }))
 			.toBeInTheDocument();
 		await userEvent.click(
 			screen.getByRole("button", { name: "Cancel", exact: true }),
 		);
 		await expect
-			.element(screen.getByRole("heading", { name: "Delete Exercise" }))
+			.element(screen.getByRole("heading", { name: "Delete Barbell Row?" }))
 			.not.toBeInTheDocument();
 	});
 

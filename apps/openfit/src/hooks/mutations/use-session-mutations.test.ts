@@ -1,6 +1,10 @@
 import { act } from "react";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
+import {
+	useSessions,
+	useSessionsByDateRange,
+} from "@/hooks/queries/use-sessions";
 import type {
 	MutationSuccessResult,
 	SaveSessionAsRoutineResult,
@@ -91,7 +95,7 @@ describe("use-session-mutations", () => {
 		);
 	});
 
-	it("updates a session and invalidates detail, current, list, and dashboard keys", async () => {
+	it("updates a session and invalidates detail, current, list, calendar, and dashboard keys", async () => {
 		const fetchMock = mockJsonSuccess(sessionResponse);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
@@ -133,12 +137,59 @@ describe("use-session-mutations", () => {
 				{ queryKey: queryKeys.sessions.detail("session-1") },
 				{ queryKey: queryKeys.sessions.current() },
 				{ queryKey: queryKeys.sessions.lists() },
+				{ queryKey: queryKeys.sessions.dateRanges() },
 				{ queryKey: queryKeys.dashboard.all },
 				{ queryKey: queryKeys.exercises.historyAll() },
 				{ queryKey: queryKeys.exercises.lastPerformanceAll() },
 			],
 		);
 	});
+
+	it.each([
+		["an edit", (id: string) => ({ id, name: "Moved workout" })],
+		["a deletion", (id: string) => id],
+	] as const)(
+		"refreshes the visible calendar and list before %s resolves",
+		async (_label, input) => {
+			let saved = false;
+			vi.stubGlobal(
+				"fetch",
+				vi.fn(async (_url: string, init?: RequestInit) => {
+					if (init?.method) {
+						saved = true;
+						return Response.json(sessionResponse);
+					}
+					// Let the mutation settle first unless it waits for this refresh.
+					await new Promise((resolve) => setTimeout(resolve, 20));
+					return Response.json(saved ? [sessionResponse] : []);
+				}),
+			);
+			const { wrapper } = createTestQueryWrapper();
+			const { result } = await renderHook(
+				() => ({
+					calendar: useSessionsByDateRange(1, 2),
+					list: useSessions(),
+					update: useUpdateSession(),
+					remove: useDeleteSession(),
+				}),
+				{ wrapper },
+			);
+			await vi.waitFor(() => {
+				expect(result.current.calendar.data).toEqual([]);
+				expect(result.current.list.data).toEqual([]);
+			});
+
+			await act(async () => {
+				const value = input("session-1");
+				await (typeof value === "string"
+					? result.current.remove.mutateAsync(value)
+					: result.current.update.mutateAsync(value));
+			});
+
+			expect(result.current.calendar.data).toHaveLength(1);
+			expect(result.current.list.data).toHaveLength(1);
+		},
+	);
 
 	it("deletes a session and invalidates sessions and dashboard", async () => {
 		const response = { success: true } satisfies MutationSuccessResult;

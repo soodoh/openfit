@@ -5,7 +5,6 @@ import { render } from "vitest-browser-react";
 import type { WorkoutSessionWithData } from "@/lib/types";
 import { CreateSessionButton } from "./CreateSession";
 import { DeleteSessionModal } from "./DeleteSessionModal";
-import { EditNamePopover } from "./EditNamePopover";
 import { ResumeSessionButton } from "./ResumeSessionButton";
 
 const mockCreateSession = vi.fn();
@@ -154,25 +153,6 @@ describe("session controls", () => {
 			expect(mockDeleteSession).toHaveBeenCalledWith("session-1");
 		});
 		expect(onClose).toHaveBeenCalledTimes(1);
-	});
-
-	it("updates the session name", async () => {
-		const screen = await render(
-			<div>
-				<EditNamePopover session={session} />
-			</div>,
-		);
-
-		await userEvent.click(screen.getByRole("button").nth(0));
-		await screen.getByLabelText("Session Name").fill("Updated Name");
-		await userEvent.click(screen.getByRole("button", { name: "Save" }).nth(0));
-
-		await vi.waitFor(() => {
-			expect(mockUpdateSession).toHaveBeenCalledWith({
-				id: "session-1",
-				name: "Updated Name",
-			});
-		});
 	});
 
 	it("shows set count only when sets exist in resume session button", async () => {

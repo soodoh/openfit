@@ -13,7 +13,7 @@ test("keeps the gym draft and equipment recovery in one named overlay", async ({
 	const account = page.getByRole("button", { name: "Account", exact: true });
 	await account.click();
 	await page.getByRole("menuitem", { name: "Profile", exact: true }).click();
-	const profile = page.getByRole("dialog", { name: "Profile Settings" });
+	const profile = page.getByRole("dialog", { name: "Profile", exact: true });
 	await expect(profile).toBeVisible();
 	await expect(profile).toHaveCSS("animation-name", "none");
 	if (isMobile) {
@@ -24,30 +24,29 @@ test("keeps the gym draft and equipment recovery in one named overlay", async ({
 	}
 	const tab = profile.getByRole("tab", { name: "Equipment" });
 	await tab.click();
-	await profile
-		.getByRole("button", { name: /^Add (Your First )?Gym$/ })
-		.click();
-	const save = profile.getByRole("button", { name: "Add Gym", exact: true });
+	await profile.getByRole("button", { name: "Add gym", exact: true }).click();
+	const form = page.getByRole("dialog", { name: "Add gym", exact: true });
+	const save = form.getByRole("button", { name: "Add gym", exact: true });
 	await save.click();
-	const name = profile.getByRole("textbox", { name: "Gym Name" });
+	const name = form.getByRole("textbox", { name: "Gym name" });
 	await expect(name).toHaveAccessibleDescription("Gym name is required");
 	await name.fill("Unsaved test gym");
-	const search = profile.getByRole("textbox", { name: "Find equipment" });
+	const search = form.getByRole("textbox", { name: "Find equipment" });
 	await save.click();
 	await expect(search).toHaveAccessibleDescription(
 		"Select at least one piece of equipment",
 	);
 	await expect(
-		profile.getByRole("group", { name: "Equipment", exact: true }),
+		form.getByRole("group", { name: "Equipment", exact: true }),
 	).toHaveAccessibleDescription("Select at least one piece of equipment");
 	await search.fill("no-such-equipment-81");
 	await expect(
-		profile.getByRole("status").filter({ hasText: "No equipment matches" }),
+		form.getByRole("status").filter({ hasText: "No equipment matches" }),
 	).toBeVisible();
 	await search.fill("Barbell");
-	await profile.getByRole("button", { name: "Barbell", exact: true }).click();
+	await form.getByRole("button", { name: "Barbell", exact: true }).click();
 	await expect(
-		profile.getByRole("button", { name: "Remove Barbell" }),
+		form.getByRole("button", { name: "Remove Barbell" }),
 	).toBeVisible();
 	await expect(search).not.toHaveAttribute("aria-invalid", "true");
 	await expect(page.getByRole("dialog")).toHaveCount(1);
@@ -55,9 +54,9 @@ test("keeps the gym draft and equipment recovery in one named overlay", async ({
 	if (hasTouch) await page.touchscreen.tap(2, 2);
 	else await page.mouse.click(2, 2);
 	await expect(name).toHaveValue("Unsaved test gym");
-	await profile.getByRole("button", { name: "Cancel", exact: true }).click();
+	await form.getByRole("button", { name: "Cancel", exact: true }).click();
 	await expect(
-		profile.getByRole("button", { name: /^Add (Your First )?Gym$/ }),
+		profile.getByRole("button", { name: "Add gym", exact: true }),
 	).toBeFocused();
 	await page.keyboard.press("Escape");
 	await expect(profile).toBeHidden();
@@ -78,14 +77,13 @@ test("announces equipment loading and failure without moving focus and retries i
 	await page.goto("/");
 	await page.getByRole("button", { name: "Account", exact: true }).click();
 	await page.getByRole("menuitem", { name: "Profile", exact: true }).click();
-	const profile = page.getByRole("dialog", { name: "Profile Settings" });
+	const profile = page.getByRole("dialog", { name: "Profile", exact: true });
 	await profile.getByRole("tab", { name: "Equipment" }).click();
-	await profile
-		.getByRole("button", { name: /^Add (Your First )?Gym$/ })
-		.click();
-	const name = profile.getByRole("textbox", { name: "Gym Name" });
+	await profile.getByRole("button", { name: "Add gym", exact: true }).click();
+	const form = page.getByRole("dialog", { name: "Add gym", exact: true });
+	const name = form.getByRole("textbox", { name: "Gym name" });
 	await name.fill("Test draft");
-	const status = profile.getByRole("status");
+	const status = form.getByRole("status");
 	try {
 		await expect(
 			status.filter({ hasText: "Loading equipment…" }),
@@ -98,16 +96,16 @@ test("announces equipment loading and failure without moving focus and retries i
 	).toBeVisible();
 	await expect(name).toBeFocused();
 	shouldFail = false;
-	const retry = profile.getByRole("button", {
+	const retry = form.getByRole("button", {
 		name: "Retry loading equipment",
 	});
 	await retry.press("Enter");
-	const search = profile.getByRole("textbox", { name: "Find equipment" });
+	const search = form.getByRole("textbox", { name: "Find equipment" });
 	await expect(search).toBeFocused();
 	await expect(name).toHaveValue("Test draft");
 });
 
-test("keeps Close clear of the scrollable routine tabs", async ({
+test("keeps Close clear of the routine builder fields and day list", async ({
 	page,
 	hasTouch,
 }) => {
@@ -129,18 +127,30 @@ test("keeps Close clear of the scrollable routine tabs", async ({
 		}
 		await page.setViewportSize({ width: 320, height: 640 });
 		await page.goto("/routines");
-		await page.getByText(name, { exact: true }).click();
-		const dialog = page.getByRole("dialog", { name, exact: true });
-		const tabs = dialog.getByRole("tablist", { name: "Routine days" });
+		await page
+			.getByRole("button", { name: `Build routine: ${name}`, exact: true })
+			.click();
+		const dialog = page.getByRole("dialog", {
+			name: `Build routine: ${name}`,
+			exact: true,
+		});
+		const field = dialog.getByRole("textbox", { name: "Routine name" });
 		const close = dialog.getByRole("button", { name: "Close", exact: true });
-		const strip = await tabs.boundingBox();
+		const input = await field.boundingBox();
 		const dismissal = await close.boundingBox();
-		if (!strip || !dismissal) throw new Error("Missing routine tabs or Close");
-		expect(strip.x + strip.width).toBeLessThanOrEqual(dismissal.x);
-		const thirdDay = tabs.getByRole("tab", { name: /^Day 3:/ });
+		if (!input || !dismissal) throw new Error("Missing routine name or Close");
+		expect(input.x + input.width).toBeLessThanOrEqual(dismissal.x);
+		const thirdDay = dialog
+			.getByRole("navigation", { name: "Workout days" })
+			.getByRole("button", { name: /^3\. Third training day/ });
 		if (hasTouch) await thirdDay.tap();
 		else await thirdDay.click();
-		await expect(thirdDay).toHaveAttribute("aria-selected", "true");
+		await expect(dialog.getByRole("textbox", { name: "Day name" })).toHaveValue(
+			"Third training day",
+		);
+		await expect(
+			dialog.getByRole("button", { name: "All days", exact: true }),
+		).toBeFocused();
 	} finally {
 		await expect(
 			await page.request.delete(`/api/routines/${routine.id}`),
@@ -177,14 +187,15 @@ test.describe("wide touch layout", () => {
 		await profileItem.tap();
 		const tabs = await page.getByRole("tab").all();
 		expect(tabs).toHaveLength(3);
-		let right = 0;
+		// Profile's sections form a left rail here, so tabs stack instead of sharing a row.
+		let bottom = 0;
 		for (const tab of tabs) {
 			const box = await tab.boundingBox();
 			if (!box) throw new Error("Tab not visible");
 			expect(box.width).toBeGreaterThanOrEqual(44);
 			expect(box.height).toBeGreaterThanOrEqual(44);
-			expect(box.x).toBeGreaterThanOrEqual(right);
-			right = box.x + box.width;
+			expect(box.y).toBeGreaterThanOrEqual(bottom);
+			bottom = box.y + box.height;
 		}
 	});
 });

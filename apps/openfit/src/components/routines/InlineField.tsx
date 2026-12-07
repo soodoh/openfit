@@ -1,0 +1,117 @@
+import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import { Input } from "@/components/ui/Input";
+import { Textarea } from "@/components/ui/Textarea";
+import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
+
+/** Marks a field whose Escape reverts text, so an enclosing dialog stays open. */
+export const UNCOMMITTED_ATTRIBUTE = "data-uncommitted";
+
+export function hasUncommittedFocus(): boolean {
+	return Boolean(document.activeElement?.closest(`[${UNCOMMITTED_ATTRIBUTE}]`));
+}
+
+/**
+ * An always-visible labeled field that applies on blur or Enter (Ctrl/Cmd+Enter when
+ * multiline). Escape reverts uncommitted text. A required field never applies blank text.
+ */
+export function InlineField({
+	label,
+	value,
+	onCommit,
+	announce,
+	multiline = false,
+	required = false,
+	placeholder,
+	className,
+}: {
+	label: string;
+	value: string;
+	onCommit: (value: string) => Promise<unknown>;
+	announce: (message: string) => void;
+	multiline?: boolean;
+	required?: boolean;
+	placeholder?: string;
+	className?: string;
+}): ReactNode {
+	const id = useId();
+	// The last applied text: the source value, or a commit that hasn't refreshed it yet.
+	const [saved, setSaved] = useState(value);
+	const [draft, setDraft] = useState(value);
+	const [source, setSource] = useState(value);
+	if (value !== source) {
+		setSource(value);
+		setSaved(value);
+		if (draft === saved) setDraft(value);
+	}
+	const commit = () => {
+		const proposed = draft.trim();
+		if (required && !proposed) {
+			setDraft(saved);
+			announce(`${label} unchanged. Enter a name to rename it.`);
+			return;
+		}
+		setDraft(proposed);
+		if (proposed === saved) return;
+		const previous = saved;
+		setSaved(proposed);
+		onCommit(proposed).then(
+			() => announce(`${label} updated.`),
+			(error: unknown) => {
+				setSaved(previous);
+				toast.error({
+					title: `Couldn't update ${label.toLowerCase()}`,
+					description: error instanceof Error ? error.message : undefined,
+				});
+			},
+		);
+	};
+	const onKeyDown = (
+		event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
+	) => {
+		if (event.nativeEvent.isComposing) return;
+		if (event.key === "Escape") {
+			if (draft !== saved) setDraft(saved);
+			return;
+		}
+		if (
+			event.key === "Enter" &&
+			(!multiline || event.ctrlKey || event.metaKey)
+		) {
+			event.preventDefault();
+			commit();
+		}
+	};
+	const field = {
+		id,
+		value: draft,
+		placeholder,
+		onKeyDown,
+		onBlur: commit,
+		[UNCOMMITTED_ATTRIBUTE]: draft === saved ? undefined : "",
+	};
+	return (
+		<div className={cn("grid min-w-0 gap-1", className)}>
+			<label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+				{label}
+			</label>
+			{multiline ? (
+				<Textarea
+					{...field}
+					rows={2}
+					maxLength={1000}
+					onChange={(event) => setDraft(event.target.value)}
+					className="min-h-11 resize-y"
+				/>
+			) : (
+				<Input
+					{...field}
+					maxLength={200}
+					enterKeyHint="done"
+					onChange={(event) => setDraft(event.target.value)}
+					className="text-lg font-semibold md:pointer-fine:text-lg"
+				/>
+			)}
+		</div>
+	);
+}

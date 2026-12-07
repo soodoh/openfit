@@ -89,11 +89,25 @@ function Harness({ register = false }: { register?: boolean }) {
 			>
 				Unknown provider
 			</button>
-			{[flow.error, ...flow.emailErrors, ...flow.passwordErrors]
-				.filter(Boolean)
-				.map((error) => (
-					<p key={error}>{error}</p>
-				))}
+			{flow.error && (
+				<section aria-label={`${flow.errorFor} attempt`}>
+					<p>{flow.error}</p>
+				</section>
+			)}
+			{flow.emailErrors.length > 0 && (
+				<section aria-label="email field">
+					{flow.emailErrors.map((error) => (
+						<p key={error}>{error}</p>
+					))}
+				</section>
+			)}
+			{flow.passwordErrors.length > 0 && (
+				<section aria-label="password field">
+					{flow.passwordErrors.map((error) => (
+						<p key={error}>{error}</p>
+					))}
+				</section>
+			)}
 		</div>
 	);
 }
@@ -305,6 +319,38 @@ describe("login-flow interface", () => {
 			await vi.waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
 		},
 	);
+
+	it.each([false, true])(
+		"reports a rejected email attempt by the email action, not as a field error (register=%s)",
+		async (register) => {
+			const signIn = register ? adapter.signUpEmail : adapter.signInEmail;
+			vi.mocked(signIn).mockResolvedValueOnce({ error: { message: "denied" } });
+			const screen = await render(<Harness register={register} />);
+			await expect
+				.element(screen.getByText("Registration available"))
+				.toBeInTheDocument();
+			await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+			await expect
+				.element(screen.getByRole("region", { name: "email attempt" }))
+				.toHaveTextContent("denied");
+			await expect
+				.element(screen.getByRole("region", { name: "password field" }))
+				.not.toBeInTheDocument();
+		},
+	);
+
+	it("reports provider failures as provider attempts", async () => {
+		vi.mocked(adapter.signInProvider).mockResolvedValueOnce({
+			error: { message: "Provider denied sign-in" },
+		});
+		const screen = await render(<Harness />);
+		await userEvent.click(
+			screen.getByRole("button", { name: "Company", exact: true }),
+		);
+		await expect
+			.element(screen.getByRole("region", { name: "provider attempt" }))
+			.toHaveTextContent("Provider denied sign-in");
+	});
 
 	it.each([
 		{ data: null },
