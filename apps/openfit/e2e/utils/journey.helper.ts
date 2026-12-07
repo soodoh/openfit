@@ -1,34 +1,4 @@
-import { randomUUID } from "node:crypto";
-import { expect, type Locator, type Page } from "@playwright/test";
-
-/**
- * Replace the shared session with a new account, so a journey's data never leaks between tests.
- * Sign-up is rate limited, so parallel journeys wait for the window the server names.
- */
-export async function registerFreshUser(
-	page: Page,
-	baseURL: string | undefined,
-	prefix: string,
-): Promise<void> {
-	await page.context().clearCookies();
-	const email = `${prefix}-${randomUUID()}@example.com`;
-	for (let attempt = 0; ; attempt++) {
-		const registration = await page.request.post("/api/auth/sign-up/email", {
-			headers: { origin: baseURL ?? "" },
-			data: {
-				name: "Journey Tester",
-				email,
-				password: "journey-test-only-password",
-			},
-		});
-		const retryAfter = Number(registration.headers()["x-retry-after"]);
-		if (registration.status() !== 429 || attempt === 3 || !retryAfter) {
-			await expect(registration).toBeOK();
-			return;
-		}
-		await page.waitForTimeout(retryAfter * 1000);
-	}
-}
+import { expect, type Locator } from "@playwright/test";
 
 /** Measure actual hit areas: at least 44 × 44 CSS px, hit where drawn, and clear of each other. */
 export async function expectSeparateTargets(targets: Locator[]): Promise<void> {

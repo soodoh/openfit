@@ -1,6 +1,5 @@
-import { randomUUID } from "node:crypto";
 import { expect, test } from "@/e2e/fixtures/base.fixture";
-import { logout } from "@/e2e/utils/auth.helper";
+import { logout, registerFreshUser } from "@/e2e/utils/auth.helper";
 
 const destinations = [
 	["Routines", "/routines"],
@@ -75,16 +74,7 @@ test("regular Account saves theme overrides, follows System and signs out to gue
 	page,
 	baseURL,
 }) => {
-	await page.context().clearCookies();
-	const registration = await page.request.post("/api/auth/sign-up/email", {
-		headers: { origin: baseURL ?? "" },
-		data: {
-			name: "Shell Tester",
-			email: `shell-${randomUUID()}@example.com`,
-			password: "shell-test-only-password",
-		},
-	});
-	await expect(registration).toBeOK();
+	await registerFreshUser(page, baseURL, "shell", "Shell Tester");
 	await page.emulateMedia({ colorScheme: "dark" });
 	await page.goto("/exercises");
 	const html = page.locator("html");

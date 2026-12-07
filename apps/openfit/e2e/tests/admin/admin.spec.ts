@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { APIRequestContext, Locator } from "@playwright/test";
 import { expect, test } from "@/e2e/fixtures/base.fixture";
+import { registerFreshUser } from "@/e2e/utils/auth.helper";
 
 async function expectTouchTarget(control: Locator, width: number) {
 	const box = await control.boundingBox();
@@ -30,16 +31,7 @@ test("a regular user can't open Admin or its API", async ({
 	page,
 	baseURL,
 }) => {
-	await page.context().clearCookies();
-	const registration = await page.request.post("/api/auth/sign-up/email", {
-		headers: { origin: baseURL ?? "" },
-		data: {
-			name: "Admin Gate",
-			email: `admin-gate-${randomUUID()}@example.com`,
-			password: "admin-gate-test-only-password",
-		},
-	});
-	await expect(registration).toBeOK();
+	await registerFreshUser(page, baseURL, "admin-gate", "Admin Gate");
 	await page.goto("/admin");
 	await expect(page).toHaveURL("/");
 	await expect(

@@ -1,9 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@/e2e/fixtures/base.fixture";
-import {
-	expectSeparateTargets,
-	registerFreshUser,
-} from "@/e2e/utils/journey.helper";
+import { registerFreshUser } from "@/e2e/utils/auth.helper";
+import { expectSeparateTargets } from "@/e2e/utils/journey.helper";
 
 /**
  * Exercises library journeys against the seeded catalog. Signed-in journeys register their own

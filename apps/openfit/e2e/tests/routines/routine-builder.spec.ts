@@ -4,6 +4,7 @@ import {
 	expect as e2eExpect,
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
+import { registerFreshUser } from "@/e2e/utils/auth.helper";
 import { waitForAnimations } from "@/e2e/utils/wait.helper";
 import type {
 	RoutineDayDetailDto,
@@ -20,26 +21,6 @@ type Fixture = {
 	lower: RoutineDayResult;
 	exercises: Exercise[];
 };
-
-/**
- * Each test signs in as its own lifter, so starting a workout can't collide with the
- * shared behavioral account's current workout in parallel projects.
- */
-async function registerLifter(
-	page: Page,
-	baseURL: string | undefined,
-): Promise<void> {
-	await page.context().clearCookies();
-	const registration = await page.request.post("/api/auth/sign-up/email", {
-		headers: { origin: baseURL ?? "" },
-		data: {
-			name: "Routine Tester",
-			email: `routines-${randomUUID()}@example.com`,
-			password: "routines-test-only-password",
-		},
-	});
-	await e2eExpect(registration).toBeOK();
-}
 
 async function post<T>(
 	page: Page,
@@ -111,7 +92,9 @@ function waitForReorder(
 
 e2eTest.describe("Routine builder", () => {
 	e2eTest.beforeEach(async ({ page, baseURL }) => {
-		await registerLifter(page, baseURL);
+		// Each test signs in as its own lifter, so starting a workout can't collide with the
+		// shared behavioral account's current workout in parallel projects.
+		await registerFreshUser(page, baseURL, "routines", "Routine Tester");
 	});
 
 	e2eTest(

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
@@ -145,4 +146,30 @@ export async function clearAuth(page: Page): Promise<void> {
 		localStorage.clear();
 		sessionStorage.clear();
 	});
+}
+/**
+ * Replace the current session with a new account, so a test's data never leaks into
+ * another's. Sign-up is rate limited, so parallel tests wait for the window the server
+ * names. Returns the new account's email.
+ */
+export async function registerFreshUser(
+	page: Page,
+	baseURL: string | undefined,
+	prefix: string,
+	name = "E2E Tester",
+): Promise<string> {
+	await page.context().clearCookies();
+	const email = `${prefix}-${randomUUID()}@example.com`;
+	for (let attempt = 0; ; attempt++) {
+		const registration = await page.request.post("/api/auth/sign-up/email", {
+			headers: { origin: baseURL ?? "" },
+			data: { name, email, password: `${prefix}-test-only-password` },
+		});
+		const retryAfter = Number(registration.headers()["x-retry-after"]);
+		if (registration.status() !== 429 || attempt === 3 || !retryAfter) {
+			await expect(registration).toBeOK();
+			return email;
+		}
+		await page.waitForTimeout(retryAfter * 1000);
+	}
 }
