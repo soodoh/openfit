@@ -40,7 +40,7 @@ describe("use-routine-day-mutations", () => {
 		expect(globalThis.fetch).toBe(originalFetch);
 	});
 
-	it("creates a routine day and invalidates routine day and routine detail keys", async () => {
+	it("creates a routine day and refreshes the day, its routine and the routine library", async () => {
 		const fetchMock = mockJsonSuccess(routineDayResponse);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
@@ -76,12 +76,13 @@ describe("use-routine-day-mutations", () => {
 			[
 				{ queryKey: queryKeys.routineDays.all },
 				{ queryKey: queryKeys.routines.detail("routine-1") },
+				{ queryKey: queryKeys.routines.lists() },
 				{ queryKey: queryKeys.dashboard.all },
 			],
 		);
 	});
 
-	it("updates a routine day and invalidates routine day detail and parent routine detail", async () => {
+	it("updates a routine day and refreshes the day, its routine and the routine library", async () => {
 		const fetchMock = mockJsonSuccess(routineDayResponse);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
@@ -120,6 +121,7 @@ describe("use-routine-day-mutations", () => {
 			[
 				{ queryKey: queryKeys.routineDays.detail("routine-day-1") },
 				{ queryKey: queryKeys.routines.detail("routine-1") },
+				{ queryKey: queryKeys.routines.lists() },
 				{ queryKey: queryKeys.dashboard.all },
 			],
 		);
@@ -152,6 +154,7 @@ describe("use-routine-day-mutations", () => {
 		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
 			[
 				{ queryKey: queryKeys.routineDays.detail("routine-day-1") },
+				{ queryKey: queryKeys.routines.lists() },
 				{ queryKey: queryKeys.dashboard.all },
 			],
 		);

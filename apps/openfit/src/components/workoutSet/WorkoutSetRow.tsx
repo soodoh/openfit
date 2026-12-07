@@ -19,10 +19,12 @@ import type {
 } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
 import { ActiveWorkoutSet } from "./ActiveWorkoutSet";
+import { ReorderGrip } from "./ReorderGrip";
 import { RepUnitMenu } from "./RepUnitMenu";
 import { SetDetailsDialog } from "./SetDetailsDialog";
 import { SetRestEditor } from "./SetRestEditor";
 import { SetTypeMenu } from "./SetTypeMenu";
+import { useReducedMotion } from "./use-reduced-motion";
 import { useReorderFocus } from "./use-reorder-focus";
 import { WeightUnitMenu } from "./WeightUnitMenu";
 
@@ -71,6 +73,7 @@ export const WorkoutSetRow = ({
 	onMove,
 	moveUp = false,
 	moveDown = false,
+	placement,
 }: {
 	view: ListView;
 	set: SetWithRelations;
@@ -86,12 +89,22 @@ export const WorkoutSetRow = ({
 	onMove?: (delta: number) => void;
 	moveUp?: boolean;
 	moveDown?: boolean;
+	/** Routine days: a grip with a position picker scoped to this set's group. */
+	placement?: {
+		label: string;
+		positions: { id: string; label: string }[];
+		index: number;
+		moveTo: (index: number) => void;
+		describedBy?: string;
+	};
 }): ReactNode => {
 	const active = view === ListView.CurrentSession;
+	const reducedMotion = useReducedMotion();
 	const {
 		attributes,
 		listeners,
 		setNodeRef,
+		setActivatorNodeRef,
 		transform,
 		transition,
 		isDragging,
@@ -101,7 +114,7 @@ export const WorkoutSetRow = ({
 	} = useSortable({
 		id: set.id,
 		disabled: active && !isReorderActive,
-		transition: active ? null : undefined,
+		transition: active || reducedMotion ? null : undefined,
 	});
 	const keepMoveFocus = useReorderFocus(index);
 	const isRowDisabled = set.completed && view === ListView.CurrentSession;
@@ -460,10 +473,27 @@ export const WorkoutSetRow = ({
 	return (
 		<div
 			ref={setNodeRef}
-			style={{ transform: CSS.Transform.toString(transform), transition }}
-			className="flex items-center gap-1.5 sm:gap-3 px-2 sm:px-4 py-3 min-h-[56px] hover:bg-muted/20"
+			style={{
+				transform: placement
+					? CSS.Translate.toString(transform)
+					: CSS.Transform.toString(transform),
+				transition,
+			}}
+			className={`flex items-center gap-1.5 sm:gap-3 px-2 sm:px-4 py-3 min-h-[56px] hover:bg-muted/20 ${isDragging && placement ? "relative bg-card opacity-40 outline-2 outline-dashed outline-primary -outline-offset-2" : ""}`}
 		>
-			{handle}
+			{placement ? (
+				<ReorderGrip
+					label={placement.label}
+					positions={placement.positions}
+					index={placement.index}
+					onMove={placement.moveTo}
+					listeners={listeners}
+					setActivatorNodeRef={setActivatorNodeRef}
+					describedBy={placement.describedBy}
+				/>
+			) : (
+				handle
+			)}
 
 			<SetTypeMenu set={set} setNum={setNum} />
 

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import * as React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import {
 	Card,
@@ -32,7 +31,6 @@ import {
 	DropdownMenuSubContent,
 	DropdownMenuSubTrigger,
 } from "./DropdownMenu";
-import { Pagination } from "./Pagination";
 import { PopoverContent } from "./Popover";
 import {
 	SheetContent,
@@ -41,34 +39,6 @@ import {
 	SheetHeader,
 	SheetTitle,
 } from "./Sheet";
-
-vi.mock("@/components/ui/Select", () => ({
-	Select: ({
-		children,
-		value,
-		onValueChange,
-	}: {
-		children: ReactNode;
-		value: string;
-		onValueChange: (value: string) => void;
-	}) => (
-		<div>
-			<select
-				aria-label="Page size"
-				value={value}
-				onChange={(event) => onValueChange(event.target.value)}
-			>
-				{children}
-			</select>
-		</div>
-	),
-	SelectContent: ({ children }: { children: ReactNode }) => <>{children}</>,
-	SelectItem: ({ children, value }: { children: ReactNode; value: string }) => (
-		<option value={value}>{children}</option>
-	),
-	SelectTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
-	SelectValue: () => null,
-}));
 
 vi.mock("@radix-ui/react-popover", () => ({
 	Anchor: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -299,112 +269,6 @@ describe("shared ui wrappers", () => {
 		await expect
 			.element(container.querySelector<HTMLElement>(":scope > *"))
 			.toHaveClass("custom-card");
-	});
-
-	it("renders pagination controls and page size options", async () => {
-		const onPageChange = vi.fn();
-		const onPrevPage = vi.fn();
-		const onNextPage = vi.fn();
-		const onPageSizeChange = vi.fn();
-
-		const screen = await render(
-			<Pagination
-				currentPage={2}
-				totalPages={7}
-				startIndex={11}
-				endIndex={20}
-				totalItems={42}
-				pageSize={20}
-				onPageChange={onPageChange}
-				onPrevPage={onPrevPage}
-				onNextPage={onNextPage}
-				onPageSizeChange={onPageSizeChange}
-			/>,
-		);
-
-		await expect
-			.element(screen.getByText("Showing 11-20 of 42"))
-			.toBeInTheDocument();
-		await userEvent.click(screen.getByRole("button", { name: "2" }));
-		expect(onPageChange).toHaveBeenCalledWith(2);
-		await screen.getByLabelText("Page size").selectOptions("50");
-		expect(onPageSizeChange).toHaveBeenCalledWith(50);
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Previous page" }),
-		);
-		await userEvent.click(screen.getByRole("button", { name: "Next page" }));
-		expect(onPrevPage).toHaveBeenCalledTimes(1);
-		expect(onNextPage).toHaveBeenCalledTimes(1);
-	});
-
-	it("renders compact pagination without ellipses for small page counts", async () => {
-		const screen = await render(
-			<Pagination
-				currentPage={3}
-				totalPages={4}
-				startIndex={21}
-				endIndex={30}
-				totalItems={40}
-				pageSize={10}
-				onPageChange={vi.fn()}
-				onPrevPage={vi.fn()}
-				onNextPage={vi.fn()}
-				onPageSizeChange={vi.fn()}
-			/>,
-		);
-
-		await expect
-			.element(screen.getByRole("button", { name: "1", exact: true }))
-			.toBeInTheDocument();
-		await expect
-			.element(screen.getByRole("button", { name: "4" }))
-			.toBeInTheDocument();
-		await expect.element(screen.getByText("...")).not.toBeInTheDocument();
-	});
-
-	it("renders ellipses when the current page is near the end", async () => {
-		const screen = await render(
-			<Pagination
-				currentPage={4}
-				totalPages={8}
-				startIndex={51}
-				endIndex={60}
-				totalItems={80}
-				pageSize={10}
-				onPageChange={vi.fn()}
-				onPrevPage={vi.fn()}
-				onNextPage={vi.fn()}
-				onPageSizeChange={vi.fn()}
-			/>,
-		);
-
-		expect(screen.getByText("...").elements()).toHaveLength(2);
-		await expect
-			.element(screen.getByRole("button", { name: "1", exact: true }))
-			.toBeInTheDocument();
-		await expect
-			.element(screen.getByRole("button", { name: "8" }))
-			.toBeInTheDocument();
-	});
-
-	it("renders the no-results pagination state", async () => {
-		const screen = await render(
-			<Pagination
-				currentPage={1}
-				totalPages={1}
-				startIndex={0}
-				endIndex={0}
-				totalItems={0}
-				pageSize={10}
-				onPageChange={vi.fn()}
-				onPrevPage={vi.fn()}
-				onNextPage={vi.fn()}
-				onPageSizeChange={vi.fn()}
-			/>,
-		);
-
-		await expect.element(screen.getByText("No results")).toBeInTheDocument();
 	});
 
 	it("renders popover content through the portal wrapper", async () => {

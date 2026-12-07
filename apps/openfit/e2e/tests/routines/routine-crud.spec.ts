@@ -34,49 +34,33 @@ e2eTest.describe("Routine CRUD", () => {
 		const exists = await routinesPage.routineExists(testRoutineName);
 		e2eExpect(exists).toBe(true);
 	});
-	e2eTest("should edit an existing routine", async ({ routinesPage, page }) => {
-		await routinesPage.goto();
-		await routinesPage.waitForConvexData();
-		// Find the test routine we created
-		const routineCard = page.locator('[class*="rounded-xl"]').filter({
-			hasText: testRoutineName,
-		});
-		// Check if our test routine exists
-		const exists = await routineCard
-			.isVisible({ timeout: 5000 })
-			.catch(() => false);
-		if (!exists) {
-			e2eTest.skip();
-			return;
-		}
-		// Click on the routine to open it
-		await routineCard.click();
-		// Wait for modal/detail view
-		await e2eExpect(page.getByRole("dialog")).toBeVisible({ timeout: 5000 });
-		// Find and click edit button
-		const editButton = page.getByRole("button", { name: /edit/i });
-		if (await editButton.isVisible({ timeout: 2000 }).catch(() => false)) {
-			await editButton.click();
-			// Update the name
-			const nameInput = page.getByLabel(/name/i);
-			await nameInput.clear();
-			await nameInput.fill(updatedRoutineName);
-			// Save
-			const saveButton = page.getByRole("button", {
-				name: /save|update|submit/i,
-			});
-			await saveButton.click();
-			// Wait for update
-			await e2eExpect(page.getByRole("dialog")).toBeHidden({ timeout: 10_000 });
-			await routinesPage.waitForConvexData();
-			// Verify update
-			const updatedExists =
-				await routinesPage.routineExists(updatedRoutineName);
-			e2eExpect(updatedExists).toBe(true);
-		}
-	});
 	e2eTest(
-		"should show routine details when clicking a routine card",
+		"should rename an existing routine inline",
+		async ({ routinesPage, page }) => {
+			await routinesPage.goto();
+			await routinesPage.waitForConvexData();
+			// Depends on the routine created by the previous serial test.
+			e2eTest.skip(
+				!(await routinesPage.routineExists(testRoutineName)),
+				"The created routine is unavailable",
+			);
+			const builder = await routinesPage.openBuilder(testRoutineName);
+			const nameInput = builder.getByRole("textbox", { name: "Routine name" });
+			await nameInput.fill(updatedRoutineName);
+			const saved = page.waitForResponse(
+				(response) =>
+					new URL(response.url()).pathname.startsWith("/api/routines/") &&
+					response.request().method() === "PATCH",
+			);
+			await nameInput.press("Enter");
+			e2eExpect((await saved).ok()).toBe(true);
+			await builder.getByRole("button", { name: "Close", exact: true }).click();
+			await e2eExpect(builder).toBeHidden();
+			await e2eExpect(routinesPage.panel(updatedRoutineName)).toBeVisible();
+		},
+	);
+	e2eTest(
+		"should open the builder from a routine panel",
 		async ({ routinesPage, page }) => {
 			await routinesPage.goto();
 			await routinesPage.waitForConvexData();
@@ -85,10 +69,10 @@ e2eTest.describe("Routine CRUD", () => {
 				e2eTest.skip();
 				return;
 			}
-			// Click first routine
 			await routinesPage.clickRoutineByIndex(0);
-			// Modal should open
-			await e2eExpect(page.getByRole("dialog")).toBeVisible({ timeout: 5000 });
+			await e2eExpect(
+				page.getByRole("dialog", { name: /^Build routine: / }),
+			).toBeVisible({ timeout: 5000 });
 		},
 	);
 	e2eTest(
