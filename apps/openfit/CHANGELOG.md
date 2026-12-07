@@ -1,5 +1,22 @@
 # openfit
 
+## 0.9.0
+
+### Minor Changes
+
+- 3e7329f: Use larger touch targets, responsive dialogs and sheets, and clearer keyboard focus across OpenFit. Keep unsaved edits on Escape or backdrop taps, show equipment recovery inline, and respect the system’s reduced-motion preference.
+- 4c4f199: Log sets in open exercise cards on phones or an aligned ledger on wider screens. Rest starts in the workout dock after a set is saved, and Finish opens a review before the workout moves to Logs.
+- 67aa0a3: Reach Dashboard, Routines, Exercises, and Logs from phone tabs or the sticky desktop bar. Resume the same unfinished workout after leaving or reloading, and find appearance settings in Account.
+- bb782e8: Scan Admin collections and users in a compact table on wider screens or divided rows on phones. Each row has a named Edit or Edit role action, Delete moves under More actions and asks for confirmation by name, and lookup and role editors keep drafts and show errors inline.
+- bb782e8: Sign in and Register use one email-first card under the OpenFit lockup, with named providers below the form. The pages say when sign-in options are still loading or unavailable (with Retry), when email registration is disabled, and when the first account will become the administrator. Errors appear beside the field or action they belong to, and your entries are kept so you can try again.
+- bb782e8: Browse exercises as compact rows with a filter rail on wider screens and a counted Filters sheet on phones. Filters can be removed or cleared without losing your search. Signed-in users can jump straight to an exercise's History from its row, and create, edit and delete custom exercises in one form with inline errors and a named delete confirmation.
+- bb782e8: Logs shows matching workout counts on each calendar day and lists every workout for the selected day beside or below the month, with an Add workout action even on empty days. Calendar and List open the same workout detail, where one Edit workout form updates the name, start and end, rating and notes without leaving the detail.
+- bb782e8: Profile opens on Settings with Settings, Equipment and Data always reachable, and keeps unsaved settings while you browse. Appearance changes apply when you save. Gyms are added, edited and deleted inside Profile from each gym's actions menu, with a named delete confirmation. Data describes what each export contains and what an import adds, and shows each export's or import's progress, result and retry next to it.
+- bb782e8: Routines lists each routine's named workout days with their schedules and a Start for each day, so you can start exactly the day you choose; Start explains why it is unavailable while a workout is in progress. Build routine edits one day at a time, with a day rail beside the workspace on wider screens and a day list with an All days return on phones. Routine and day names, the description and weekdays are edited in place, deletions name what they remove, and exercise groups and sets move by dragging their grips or by choosing a position.
+- bb782e8: Progress charts show exact values without hover. Weekly volume uses a labeled zero-based scale with a visible zero mark, an outlined current week and a separate peak week, and Weekly values lists each week's volume, sessions and sets. Muscle group balance uses one shared 0–100% scale. Exercise history plots dated estimated 1RMs with gaps for sessions without an estimate, marks the PR only on the session that holds it, and lists every session in Session estimates. The dashboard now shows a retryable error when progress fails to load.
+- fedf6be: Give OpenFit a new Tempo Violet palette, locally hosted Plus Jakarta Sans typography, and the Spotter wordmark and install icons. Browser chrome now follows the resolved Light, Dark, or System preference where supported.
+- bb782e8: Signed-out visitors to `/` now see a short introduction with Sign in, Browse exercises and a labeled example of logging sets, instead of being sent straight to Sign in. Signed in, the Dashboard leads with today's scheduled workouts, New workout and Browse routines, names the workout in progress and blocks a second start, then shows recent workouts (each opening its workout detail) and your summary before progress charts on phones, with progress beside them on wider screens. Loading and failed sections say so, with Try again, instead of looking empty.
+
 ## 0.8.0
 
 ### Minor Changes
