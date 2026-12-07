@@ -48,7 +48,8 @@ Use Bun for package management and scripts:
 - Keep test files as `*.test.ts` or `*.test.tsx` near related code (see `apps/openfit/src/lib` and `apps/openfit/src/components/ui`).
 - E2E tests use Playwright under `apps/openfit/e2e/tests/**` with `*.spec.ts` naming.
 - Visual tests use dedicated suites: Vitest `apps/openfit/visual/components/*.visual.tsx` and Playwright `apps/openfit/e2e/visual/*.spec.ts`. See the [visual testing guide](apps/openfit/docs/visual-testing.md) for compare and update commands.
-- Run `bun run test:run` plus relevant `bun run test:e2e` flows for user-facing changes.
+- For the full suite, run `bun run test:coverage`: it is CI's unit-test gate and enforces the coverage thresholds `test:run` skips. Add relevant `bun run test:e2e` flows for user-facing changes.
+- When a component or route test fails in browser mode, check [Vitest browser mode](apps/openfit/docs/vitest-browser-mode.md) for locator API differences and known pitfalls.
 
 ## Commit & Pull Request Guidelines
 
