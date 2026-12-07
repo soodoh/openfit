@@ -269,7 +269,11 @@ function ExercisesContent(): JSX.Element {
 						<Button
 							type="button"
 							variant="outline"
-							onClick={() => setShowCreateModal(true)}
+							onClick={(event) => {
+								// WebKit does not focus a clicked button; focus returns to the opener.
+								event.currentTarget.focus({ preventScroll: true });
+								setShowCreateModal(true);
+							}}
 						>
 							<Plus aria-hidden="true" />
 							New exercise

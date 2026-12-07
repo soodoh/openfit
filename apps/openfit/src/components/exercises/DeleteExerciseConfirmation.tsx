@@ -44,7 +44,7 @@ export function DeleteExerciseConfirmation({
 
 	return (
 		<>
-			<div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-5">
+			<div className="relative min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-5">
 				<p className="text-sm">
 					This permanently deletes <strong>{exercise.name}</strong> from your
 					library. Its sets in your routines and workout logs are deleted too.

@@ -224,6 +224,7 @@ export function ExerciseForm({
 	const focusStep = useRef<number | undefined>(undefined);
 	const [initial] = useState(() => initialDraft(exercise));
 	const [draft, setDraft] = useState(initial);
+	const latest = useRef(draft);
 	const [errors, setErrors] = useState<FieldError[]>([]);
 	const [saveError, setSaveError] = useState<string>();
 	const [pending, setPending] = useState(false);
@@ -249,14 +250,22 @@ export function ExerciseForm({
 			next.primaryMuscleIds.length === 0 && "primary",
 		].filter((field): field is FieldError => Boolean(field));
 
-	const update = (patch: Partial<Draft>) => {
-		const next = { ...draft, ...patch };
+	const update = (
+		patch: Partial<Draft> | ((current: Draft) => Partial<Draft>),
+	) => {
+		// Build on the latest draft, not this render's: two inputs can land before a re-render.
+		const current = latest.current;
+		const next = {
+			...current,
+			...(typeof patch === "function" ? patch(current) : patch),
+		};
+		latest.current = next;
 		setDraft(next);
+		// Report in the same event, so an immediate Escape already meets a dirty dialog.
+		onDirtyChange(comparable(next) !== comparable(initial));
 		// Once shown, an error clears as soon as its field becomes valid.
-		if (errors.length) {
-			const still = missing(next);
-			setErrors(errors.filter((field) => still.includes(field)));
-		}
+		const still = missing(next);
+		setErrors((shown) => shown.filter((field) => still.includes(field)));
 	};
 
 	const toggle = (
@@ -265,13 +274,12 @@ export function ExerciseForm({
 	) => {
 		const other =
 			key === "primaryMuscleIds" ? "secondaryMuscleIds" : "primaryMuscleIds";
-		const on = draft[key].includes(id);
-		update({
-			[key]: on
-				? draft[key].filter((item) => item !== id)
-				: [...draft[key], id],
-			[other]: draft[other].filter((item) => item !== id),
-		});
+		update((current) => ({
+			[key]: current[key].includes(id)
+				? current[key].filter((item) => item !== id)
+				: [...current[key], id],
+			[other]: current[other].filter((item) => item !== id),
+		}));
 	};
 
 	const submit = async (event: React.SubmitEvent<HTMLFormElement>) => {
@@ -333,7 +341,7 @@ export function ExerciseForm({
 			onSubmit={(event) => void submit(event)}
 			className="flex min-h-0 flex-1 flex-col"
 		>
-			<div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
+			<div className="relative min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
 				<div className="space-y-2">
 					<Label htmlFor={`${ids}-name`}>Name (required)</Label>
 					<Input
@@ -465,15 +473,16 @@ export function ExerciseForm({
 										placeholder={`Step ${index + 1}`}
 										aria-label={`Instruction step ${index + 1}`}
 										value={item.text}
-										onChange={(event) =>
-											update({
-												steps: draft.steps.map((current) =>
+										onChange={(event) => {
+											const text = event.target.value;
+											update(({ steps }) => ({
+												steps: steps.map((current) =>
 													current.id === item.id
-														? { ...current, text: event.target.value }
+														? { ...current, text }
 														: current,
 												),
-											})
-										}
+											}));
+										}}
 									/>
 									{draft.steps.length > 1 ? (
 										<Button
@@ -486,11 +495,11 @@ export function ExerciseForm({
 													index,
 													draft.steps.length - 2,
 												);
-												update({
-													steps: draft.steps.filter(
+												update(({ steps }) => ({
+													steps: steps.filter(
 														(current) => current.id !== item.id,
 													),
-												});
+												}));
 											}}
 											className="shrink-0"
 										>
@@ -506,7 +515,7 @@ export function ExerciseForm({
 								onClick={() => {
 									const added = step();
 									focusStep.current = draft.steps.length;
-									update({ steps: [...draft.steps, added] });
+									update(({ steps }) => ({ steps: [...steps, added] }));
 								}}
 							>
 								<Plus aria-hidden="true" />

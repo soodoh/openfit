@@ -8,6 +8,7 @@ import { CustomExerciseModal } from "./CustomExerciseModal";
 const hooks = vi.hoisted(() => ({
 	create: vi.fn(),
 	toast: vi.fn(),
+	extraMuscles: [] as Array<{ id: string; name: string }>,
 }));
 
 vi.mock("@/hooks", () => ({
@@ -26,6 +27,7 @@ vi.mock("@/hooks", () => ({
 		data: [
 			{ id: "shoulders", name: "shoulders" },
 			{ id: "triceps", name: "triceps" },
+			...hooks.extraMuscles,
 		],
 	}),
 }));
@@ -59,6 +61,7 @@ async function openForm() {
 describe("CustomExerciseModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		hooks.extraMuscles = [];
 		hooks.create.mockResolvedValue({ id: "new-1" });
 	});
 
@@ -226,6 +229,70 @@ describe("CustomExerciseModal", () => {
 		);
 		await expect.element(dialog).not.toBeInTheDocument();
 		await expect.element(trigger).toHaveFocus();
+	});
+
+	it("keeps a draft when Escape arrives right after the first keystroke", async () => {
+		const { dialog } = await openForm();
+		const input = dialog
+			.getByRole("textbox", { name: "Name (required)" })
+			.element() as HTMLInputElement;
+		const setValue = Object.getOwnPropertyDescriptor(
+			HTMLInputElement.prototype,
+			"value",
+		)?.set;
+		// Like a fast typist: only microtasks run between the keystroke and Escape, not a render
+		// scheduled from a passive effect.
+		setValue?.call(input, "D");
+		input.dispatchEvent(new Event("input", { bubbles: true }));
+		for (let i = 0; i < 5; i++) await Promise.resolve();
+		input.dispatchEvent(
+			new KeyboardEvent("keydown", {
+				key: "Escape",
+				bubbles: true,
+				cancelable: true,
+			}),
+		);
+		await expect.element(dialog).toBeVisible();
+		await expect
+			.element(dialog.getByRole("textbox", { name: "Name (required)" }))
+			.toHaveValue("D");
+	});
+
+	it("keeps every change when two arrive before the form re-renders", async () => {
+		const { dialog } = await openForm();
+		const primary = dialog.getByRole("group", {
+			name: "Primary muscles (required)",
+		});
+		const shoulders = primary.getByRole("button", { name: "Shoulders" });
+		const triceps = primary.getByRole("button", { name: "Triceps" });
+		// One task, so React has not re-rendered between the two clicks.
+		(shoulders.element() as HTMLButtonElement).click();
+		(triceps.element() as HTMLButtonElement).click();
+		await expect.element(shoulders).toHaveAttribute("aria-pressed", "true");
+		await expect.element(triceps).toHaveAttribute("aria-pressed", "true");
+	});
+
+	it("keeps the header and footer fixed while only the form body scrolls", async () => {
+		// A full catalog of muscles makes the form taller than the sheet.
+		hooks.extraMuscles = Array.from({ length: 24 }, (_, index) => ({
+			id: `muscle-${index}`,
+			name: `muscle group ${index}`,
+		}));
+		await page.viewport(390, 664);
+		await render(<Harness />);
+		await userEvent.click(page.getByRole("button", { name: "New exercise" }));
+		const dialog = page.getByRole("dialog", { name: "New custom exercise" });
+		await expect.element(dialog).toBeVisible();
+		const surface = dialog.element() as HTMLElement;
+		// WebKit scrolls clipped ancestors into view on focus; the surface must not move.
+		surface.scrollTop = 200;
+		expect(surface.scrollTop).toBe(0);
+		await expect
+			.element(dialog.getByRole("heading", { name: "New custom exercise" }))
+			.toBeInViewport();
+		await expect
+			.element(dialog.getByRole("button", { name: "Create exercise" }))
+			.toBeInViewport();
 	});
 
 	it("keeps the draft and shows a failed save inline", async () => {

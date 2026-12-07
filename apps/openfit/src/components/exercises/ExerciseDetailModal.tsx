@@ -307,13 +307,13 @@ function ExerciseDialog({
 						</TabsList>
 						<TabsContent
 							value="overview"
-							className="mt-0 min-h-0 flex-1 overflow-y-auto px-6 py-5"
+							className="relative mt-0 min-h-0 flex-1 overflow-y-auto px-6 py-5"
 						>
 							{overview}
 						</TabsContent>
 						<TabsContent
 							value="history"
-							className="mt-0 min-h-0 flex-1 overflow-y-auto px-6 py-5"
+							className="relative mt-0 min-h-0 flex-1 overflow-y-auto px-6 py-5"
 						>
 							<ExerciseHistoryTab
 								history={historyQuery?.data}
@@ -323,7 +323,7 @@ function ExerciseDialog({
 						</TabsContent>
 					</Tabs>
 				) : (
-					<div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+					<div className="relative min-h-0 flex-1 overflow-y-auto px-6 py-5">
 						{overview}
 					</div>
 				)}
@@ -377,7 +377,7 @@ function ExerciseDialog({
 				mobile="tall"
 				dirty={task ? taskBusy : false}
 				returnFocusRef={returnFocusRef}
-				className="flex flex-col gap-0 overflow-hidden p-0 sm:h-[min(48rem,calc(100dvh-4rem))] sm:max-w-[40rem]"
+				className="flex flex-col gap-0 overflow-clip p-0 sm:h-[min(48rem,calc(100dvh-4rem))] sm:max-w-[40rem]"
 			>
 				<DialogHeader className="shrink-0 border-b px-6 pt-5 pb-4">
 					<div className="flex items-center gap-3">

@@ -149,10 +149,18 @@ test.describe("Exercises when signed in", () => {
 		await expect(form).toBeVisible();
 		await form.getByRole("combobox", { name: "Category (required)" }).click();
 		await page.getByRole("option", { name: "Strength", exact: true }).click();
-		await form
+		await expect(
+			form.getByRole("combobox", { name: "Category (required)" }),
+		).toHaveText("Strength");
+		// The sheet itself never scrolls, so its title stays in view.
+		await expect(
+			form.getByRole("heading", { name: "New custom exercise" }),
+		).toBeInViewport();
+		const shoulders = form
 			.getByRole("group", { name: "Primary muscles (required)" })
-			.getByRole("button", { name: "Shoulders", exact: true })
-			.click();
+			.getByRole("button", { name: "Shoulders", exact: true });
+		await shoulders.click();
+		await expect(shoulders).toHaveAttribute("aria-pressed", "true");
 		await form.getByRole("button", { name: "Create exercise" }).click();
 		await expect(form).toBeHidden();
 		await expect(exercisesPage.newExerciseButton).toBeFocused();
