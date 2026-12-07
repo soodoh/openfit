@@ -41,9 +41,12 @@ type ProviderStatus =
 	| { state: "ready"; data: AuthProviderStatus }
 	| { state: "error"; message: string };
 
+type AttemptKind = "email" | "provider";
+
 type Attempt = {
 	pending: { type: "email" } | { type: "provider"; id: string } | null;
-	error?: string;
+	/** Attempt-level failures belong beside the action that started them. */
+	error?: { for: AttemptKind; message: string };
 	emailErrors: string[];
 	passwordErrors: string[];
 };
@@ -121,7 +124,8 @@ export function useLoginFlow(
 		emailLoading: attempt.pending?.type === "email",
 		oauthLoading:
 			attempt.pending?.type === "provider" ? attempt.pending.id : undefined,
-		error: attempt.error,
+		error: attempt.error?.message,
+		errorFor: attempt.error?.for,
 		emailErrors: attempt.emailErrors,
 		passwordErrors: attempt.passwordErrors,
 		retryProviders() {
@@ -140,7 +144,10 @@ export function useLoginFlow(
 			) {
 				fail({
 					...idleAttempt,
-					error: "Registration is currently unavailable",
+					error: {
+						for: "email",
+						message: "Registration is currently unavailable",
+					},
 				});
 				return;
 			}
@@ -165,11 +172,13 @@ export function useLoginFlow(
 				if (!mounted.current) return;
 				if (result.error) {
 					fail({
-						emailErrors: [],
-						passwordErrors: [
-							result.error.message ??
+						...idleAttempt,
+						error: {
+							for: "email",
+							message:
+								result.error.message ??
 								(register ? "Registration failed" : "Authentication failed"),
-						],
+						},
 					});
 					return;
 				}
@@ -177,10 +186,11 @@ export function useLoginFlow(
 				if (!mounted.current) return;
 				if (session.error || !session.data) {
 					fail({
-						emailErrors: [],
-						passwordErrors: [
-							"Authentication succeeded but session was not ready",
-						],
+						...idleAttempt,
+						error: {
+							for: "email",
+							message: "Authentication succeeded but session was not ready",
+						},
 					});
 					return;
 				}
@@ -190,8 +200,11 @@ export function useLoginFlow(
 			} catch (error) {
 				fail({
 					...idleAttempt,
-					error:
-						error instanceof Error ? error.message : "Authentication failed",
+					error: {
+						for: "email",
+						message:
+							error instanceof Error ? error.message : "Authentication failed",
+					},
 				});
 			}
 		},
@@ -205,7 +218,10 @@ export function useLoginFlow(
 			if (!provider) {
 				fail({
 					...idleAttempt,
-					error: "This sign-in option is currently unavailable",
+					error: {
+						for: "provider",
+						message: "This sign-in option is currently unavailable",
+					},
 				});
 				return;
 			}
@@ -223,15 +239,21 @@ export function useLoginFlow(
 				if (result.error) {
 					fail({
 						...idleAttempt,
-						error: result.error.message ?? "OAuth sign-in failed",
+						error: {
+							for: "provider",
+							message: result.error.message ?? "OAuth sign-in failed",
+						},
 					});
 				}
 				// The real adapter starts the browser redirect on success.
 			} catch (error) {
 				fail({
 					...idleAttempt,
-					error:
-						error instanceof Error ? error.message : "OAuth sign-in failed",
+					error: {
+						for: "provider",
+						message:
+							error instanceof Error ? error.message : "OAuth sign-in failed",
+					},
 				});
 			}
 		},
