@@ -28,6 +28,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/Dialog";
+import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import {
@@ -79,13 +80,6 @@ function getExerciseFormText(isEditMode: boolean): {
 		submitLabel: "Create",
 	};
 }
-function isExerciseFormLoading(
-	equipment: unknown,
-	categories: unknown,
-	muscleGroups: unknown,
-): boolean {
-	return !equipment || !categories || !muscleGroups;
-}
 export function ExerciseFormModal({
 	open,
 	onClose,
@@ -95,9 +89,13 @@ export function ExerciseFormModal({
 	const createExerciseMutation = useAdminCreateExercise();
 	const updateExerciseMutation = useAdminUpdateExercise();
 	const uploadFileMutation = useUploadFile();
-	const { data: equipment } = useAdminEquipment();
-	const { data: categories } = useAdminCategories();
-	const { data: muscleGroups } = useAdminMuscleGroups();
+	const equipmentQuery = useAdminEquipment();
+	const categoriesQuery = useAdminCategories();
+	const muscleGroupsQuery = useAdminMuscleGroups();
+	const lookupQueries = [categoriesQuery, equipmentQuery, muscleGroupsQuery];
+	const equipment = equipmentQuery.data;
+	const categories = categoriesQuery.data;
+	const muscleGroups = muscleGroupsQuery.data;
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const {
 		dirty,
@@ -223,7 +221,8 @@ export function ExerciseFormModal({
 			fileInputRef.current.value = "";
 		}
 	};
-	const isLoading = isExerciseFormLoading(equipment, categories, muscleGroups);
+	const isLoading = !equipment || !categories || !muscleGroups;
+	const lookupsFailed = lookupQueries.some((query) => query.isError);
 	return (
 		<Dialog open={open} onOpenChange={() => onClose()}>
 			<DialogContent
@@ -247,7 +246,29 @@ export function ExerciseFormModal({
 						</div>
 					</DialogHeader>
 
-					{isLoading ? (
+					{lookupsFailed && isLoading ? (
+						<div className="py-6">
+							<InlineFeedback
+								error
+								message="Couldn’t load the categories, equipment and muscle groups this form needs."
+								action={
+									<Button
+										type="button"
+										variant="outline"
+										size="sm"
+										className="mt-2"
+										onClick={() => {
+											for (const query of lookupQueries) {
+												if (query.isError) void query.refetch();
+											}
+										}}
+									>
+										Retry
+									</Button>
+								}
+							/>
+						</div>
+					) : isLoading ? (
 						<div className="flex items-center justify-center py-12">
 							<Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
 						</div>

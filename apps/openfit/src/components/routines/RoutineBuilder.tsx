@@ -1,6 +1,5 @@
 import { ChevronLeft, Plus, Trash2 } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import { ConfirmDeletion } from "@/components/routines/ConfirmDeletion";
 import { EditDayModal } from "@/components/routines/EditDayModal";
 import {
 	hasUncommittedFocus,
@@ -8,12 +7,14 @@ import {
 } from "@/components/routines/InlineField";
 import { RoutineDayEditor } from "@/components/routines/RoutineDayEditor";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDeletion } from "@/components/ui/ConfirmDeletion";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/Dialog";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { useDeleteRoutine, useUpdateRoutine } from "@/hooks";
 import { focusOpener } from "@/lib/focus-opener";
 import { formatSchedule } from "@/lib/routine-schedule";
 import type { RoutineWithDays } from "@/lib/types";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 
 /** Matches the md breakpoint where the day rail sits beside the workspace. */
@@ -38,6 +39,7 @@ export function RoutineBuilder({
 }): ReactNode {
 	const updateRoutine = useUpdateRoutine();
 	const deleteRoutine = useDeleteRoutine();
+	const phone = useMediaQuery(PHONE_LAYOUT);
 	const [selectedId, setSelectedId] = useState<string>();
 	// Visited days stay mounted, so their expanded groups survive a switch.
 	const [visited, setVisited] = useState<string[]>([]);
@@ -65,7 +67,6 @@ export function RoutineBuilder({
 				workspaces.current.get(selected.id)?.scrollTop ?? 0,
 			);
 		}
-		const phone = matchMedia(PHONE_LAYOUT).matches;
 		const previous = selected?.id;
 		if (id) {
 			setVisited((ids) => (ids.includes(id) ? ids : [...ids, id]));
@@ -277,8 +278,8 @@ export function RoutineBuilder({
 				<ConfirmDeletion
 					open={isDeleting}
 					onClose={() => setIsDeleting(false)}
-					target={routine.name}
-					detail={`This removes ${days.length} workout ${days.length === 1 ? "day" : "days"} and their exercises. Logged workouts stay in Logs.`}
+					title={`Delete ${routine.name}?`}
+					description={`This removes ${days.length} workout ${days.length === 1 ? "day" : "days"} and their exercises. Logged workouts stay in Logs.`}
 					action="Delete routine"
 					onConfirm={async () => {
 						await deleteRoutine.mutateAsync(routine.id);

@@ -1,118 +1,77 @@
-import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import {
+	preferTheme,
+	settle,
+	type Theme,
+	withVisualUser,
+} from "@/e2e/visual/visual-fixture";
 
 /** Each case registers its own user and removes it, with its gyms and lookups. */
 async function withProfileFixture(
 	page: Page,
 	baseURL: string | undefined,
-	theme: "light" | "dark",
+	theme: Theme,
 	capture: (profile: Locator) => Promise<void>,
 ): Promise<void> {
-	const database = process.env.DATABASE_URL;
-	if (!database?.startsWith("file:") || !database.endsWith("/visual.sqlite")) {
-		throw new Error(
-			"Use the disposable database in scripts/visual-test.sh app",
-		);
-	}
-	const email = `visual-profile-${randomUUID()}@example.com`;
-	const lookupIds: string[] = [];
-	const post = async <T>(
-		path: string,
-		data: Record<string, unknown>,
-	): Promise<T> => {
-		const response = await page.request.post(path, { data });
-		await expect(response).toBeOK();
-		return response.json();
-	};
-	const lookup = async (type: string, name: string) => {
-		const { id } = await post<{ id: string }>("/api/admin/lookups", {
-			type,
-			name,
-		});
-		lookupIds.push(id);
-		return id;
-	};
-	try {
-		await expect(
-			await page.request.post("/api/auth/sign-up/email", {
-				headers: { origin: baseURL ?? "" },
-				data: { email, name: "Tempo", password: "visual-test-only-password" },
-			}),
-		).toBeOK();
-		const reps = await lookup("repetitionUnits", "Repetitions");
-		await lookup("repetitionUnits", "Seconds");
-		const lb = await lookup("weightUnits", "lb");
-		await lookup("weightUnits", "kg");
-		const equipment = [];
-		for (const name of [
-			"Barbell",
-			"Bench",
-			"Cable machine",
-			"Dumbbells",
-			"Squat rack",
-		]) {
-			equipment.push(await lookup("equipment", name));
-		}
-		const downtown = await post<{ id: string }>("/api/gyms", {
-			name: "Downtown Strength",
-			equipmentIds: equipment,
-		});
-		await post("/api/gyms", {
-			name: "Home gym",
-			equipmentIds: [equipment[3]],
-		});
-		await expect(
-			await page.request.patch("/api/user-profile", {
-				data: {
-					theme,
-					defaultGymId: downtown.id,
-					defaultRepetitionUnitId: reps,
-					defaultWeightUnitId: lb,
-				},
-			}),
-		).toBeOK();
-
-		await page.clock.setFixedTime(new Date("2026-04-08T12:00:00Z"));
-		await page.addInitScript(
-			(preference) => localStorage.setItem("theme", preference),
-			theme,
-		);
-		await page.goto("/exercises");
-		await expect(page.locator("html")).toHaveClass(
-			new RegExp(`\\b${theme}\\b`),
-		);
-		await page.getByRole("button", { name: "Account", exact: true }).click();
-		await page.getByRole("menuitem", { name: "Profile", exact: true }).click();
-		const profile = page.getByRole("dialog", { name: "Profile", exact: true });
-		await expect(
-			profile.getByRole("combobox", { name: "Default weight unit" }),
-		).toHaveText("lb");
-		await page.evaluate(async () => {
-			const logo = new Image();
-			logo.src = "/logo.svg";
-			await logo.decode();
-			await document.fonts.ready;
-		});
-		await capture(profile);
-	} finally {
-		execFileSync("bun", [
-			"-e",
-			`
-			import { Database } from "bun:sqlite";
-			const database = new Database(process.argv[1], { create: false });
-			database.exec("PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000");
-			database.run("DELETE FROM users WHERE email = ?", [process.argv[2]]);
-			for (const table of ["equipment", "repetition_units", "weight_units"]) {
-				for (const id of process.argv.slice(3)) database.run("DELETE FROM " + table + " WHERE id = ?", [id]);
+	await withVisualUser(
+		page,
+		baseURL,
+		{ prefix: "profile", theme },
+		async ({ post, lookup }) => {
+			const reps = await lookup("repetitionUnits", "Repetitions");
+			await lookup("repetitionUnits", "Seconds");
+			const lb = await lookup("weightUnits", "lb");
+			await lookup("weightUnits", "kg");
+			const equipment = [];
+			for (const name of [
+				"Barbell",
+				"Bench",
+				"Cable machine",
+				"Dumbbells",
+				"Squat rack",
+			]) {
+				equipment.push(await lookup("equipment", name));
 			}
-			database.close();
-		`,
-			database.slice(5),
-			email,
-			...lookupIds,
-		]);
-	}
+			const downtown = await post<{ id: string }>("/api/gyms", {
+				name: "Downtown Strength",
+				equipmentIds: equipment,
+			});
+			await post("/api/gyms", {
+				name: "Home gym",
+				equipmentIds: [equipment[3]],
+			});
+			await expect(
+				await page.request.patch("/api/user-profile", {
+					data: {
+						theme,
+						defaultGymId: downtown.id,
+						defaultRepetitionUnitId: reps,
+						defaultWeightUnitId: lb,
+					},
+				}),
+			).toBeOK();
+
+			await page.clock.setFixedTime(new Date("2026-04-08T12:00:00Z"));
+			await preferTheme(page, theme);
+			await page.goto("/exercises");
+			await expect(page.locator("html")).toHaveClass(
+				new RegExp(`\\b${theme}\\b`),
+			);
+			await page.getByRole("button", { name: "Account", exact: true }).click();
+			await page
+				.getByRole("menuitem", { name: "Profile", exact: true })
+				.click();
+			const profile = page.getByRole("dialog", {
+				name: "Profile",
+				exact: true,
+			});
+			await expect(
+				profile.getByRole("combobox", { name: "Default weight unit" }),
+			).toHaveText("lb");
+			await settle(page, theme);
+			await capture(profile);
+		},
+	);
 }
 
 test("Profile sheet with a Settings draft on a phone in light", async ({

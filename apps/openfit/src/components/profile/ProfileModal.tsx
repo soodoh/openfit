@@ -1,10 +1,4 @@
-import {
-	type ReactNode,
-	type RefObject,
-	useCallback,
-	useState,
-	useSyncExternalStore,
-} from "react";
+import { type ReactNode, type RefObject, useCallback, useState } from "react";
 import { DeleteGymConfirmation } from "@/components/gyms/DeleteGymConfirmation";
 import { GymForm } from "@/components/gyms/GymForm";
 import { GymList, type GymListFocus } from "@/components/gyms/GymList";
@@ -19,6 +13,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { useGyms, useUserProfile } from "@/hooks";
 import type { Gym } from "@/lib/types";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { DataPortabilityPanel } from "./DataPortabilityPanel";
 import { SettingsSection } from "./SettingsSection";
 import { useProfileSettingsForm } from "./use-profile-settings-form";
@@ -36,11 +31,6 @@ const SECTIONS: { value: Section; label: string }[] = [
 ];
 
 const RAIL_QUERY = "(min-width: 40rem)";
-function subscribeToRail(onChange: () => void) {
-	const query = matchMedia(RAIL_QUERY);
-	query.addEventListener("change", onChange);
-	return () => query.removeEventListener("change", onChange);
-}
 
 function isSection(value: string): value is Section {
 	return SECTIONS.some((section) => section.value === value);
@@ -69,11 +59,7 @@ function ProfileDialog({
 	const settings = useProfileSettingsForm({ onSaved: onClose });
 	const { data: profile } = useUserProfile();
 	const { data: gyms, isLoading: gymsLoading } = useGyms();
-	const rail = useSyncExternalStore(
-		subscribeToRail,
-		() => matchMedia(RAIL_QUERY).matches,
-		() => false,
-	);
+	const rail = useMediaQuery(RAIL_QUERY);
 
 	const endTask = (focus: GymListFocus, status?: string) => {
 		setTask(undefined);
@@ -90,7 +76,8 @@ function ProfileDialog({
 	}, []);
 
 	const handleOpenChange = (open: boolean) => {
-		if (open) return;
+		// A pending deletion settles before the dialog can close or go back.
+		if (open || (task?.kind === "delete" && taskBusy)) return;
 		// Any close request from a gym task returns to the gym list first.
 		if (task) cancelTask();
 		else onClose();

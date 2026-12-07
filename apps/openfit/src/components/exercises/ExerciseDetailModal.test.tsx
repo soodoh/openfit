@@ -387,4 +387,33 @@ describe("ExerciseDetailModal", () => {
 			)
 			.toBeVisible();
 	});
+
+	it("ignores close requests while the deletion is pending", async () => {
+		let finish: () => void = () => undefined;
+		hooks.remove.mockReturnValueOnce(
+			new Promise<void>((resolve) => {
+				finish = resolve;
+			}),
+		);
+		const onDeleted = vi.fn();
+		const { dialog } = await openDetail(landmine, { onDeleted });
+		await userEvent.click(dialog.getByRole("button", { name: "Delete" }));
+		const confirm = page.getByRole("dialog", {
+			name: "Delete Landmine Press?",
+		});
+		await userEvent.click(
+			confirm.getByRole("button", { name: "Delete exercise" }),
+		);
+		await expect
+			.element(confirm.getByRole("button", { name: "Cancel" }))
+			.toBeDisabled();
+		await userEvent.click(
+			confirm.getByRole("button", { name: /^(Close|Cancel edits)$/ }),
+		);
+		await expect
+			.element(confirm.getByRole("button", { name: "Deleting…" }))
+			.toBeVisible();
+		finish();
+		await vi.waitFor(() => expect(onDeleted).toHaveBeenCalledOnce());
+	});
 });

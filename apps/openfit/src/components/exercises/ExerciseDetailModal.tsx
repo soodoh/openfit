@@ -367,7 +367,8 @@ function ExerciseDialog({
 		<Dialog
 			open={open}
 			onOpenChange={(next) => {
-				if (next) return;
+				// A pending deletion settles before the dialog can close or go back.
+				if (next || (task === "delete" && taskBusy)) return;
 				// Any close request from a task returns to the exercise first.
 				if (task) endTask();
 				else onClose();

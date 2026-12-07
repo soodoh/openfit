@@ -1,15 +1,16 @@
 import { expect, type Page, test } from "@playwright/test";
+import {
+	preferTheme,
+	settle as settleTheme,
+	type Theme,
+} from "@/e2e/visual/visual-fixture";
 
-async function prepare(page: Page, theme: "light" | "dark") {
+async function prepare(page: Page, theme: Theme) {
 	await page.clock.setFixedTime(new Date("2026-04-08T12:00:00Z"));
-	await page.addInitScript(
-		(value) => localStorage.setItem("theme", value),
-		theme,
-	);
+	await preferTheme(page, theme);
 }
 
-async function settle(page: Page, theme: "light" | "dark") {
-	await expect(page.locator("html")).toHaveClass(new RegExp(`\\b${theme}\\b`));
+async function settle(page: Page, theme: Theme) {
 	await expect(page.getByText("OpenFit", { exact: true })).toHaveCount(2);
 	await expect(
 		page.getByRole("link", { name: "Browse exercises" }),
@@ -17,13 +18,8 @@ async function settle(page: Page, theme: "light" | "dark") {
 	await expect(page.getByRole("navigation", { name: "Primary" })).toHaveCount(
 		0,
 	);
-	// Wait for both lockups' shared SVG to be loaded before capturing.
-	await page.evaluate(async () => {
-		const logo = new Image();
-		logo.src = "/logo.svg";
-		await logo.decode();
-	});
-	await page.evaluate(() => document.fonts.ready.then(() => undefined));
+	// Both lockups share the logo the settle step decodes.
+	await settleTheme(page, theme);
 }
 
 test("phone email-first Sign in card at First-user bootstrap", async ({

@@ -9,6 +9,7 @@ import {
 	useState,
 } from "react";
 import { Button } from "@/components/ui/Button";
+import { DeletionPanel } from "@/components/ui/DeletionPanel";
 import {
 	Dialog,
 	DialogContent,
@@ -17,7 +18,6 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/Dialog";
-import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { WorkoutList } from "@/components/workoutSet/WorkoutList";
 import { useDeleteSession, useSession } from "@/hooks";
 import { useWorkoutRest } from "@/hooks/use-workout-rest";
@@ -64,58 +64,28 @@ function DeleteConfirmation({
 	session,
 	onCancel,
 	onDeleted,
+	onPendingChange,
 }: {
 	session: WorkoutSessionWithData;
 	onCancel: () => void;
 	onDeleted: () => void;
+	onPendingChange: (pending: boolean) => void;
 }) {
 	const deleteSession = useDeleteSession();
-	const [pending, setPending] = useState(false);
-	const [error, setError] = useState<string | undefined>(undefined);
-	const cancel = useRef<HTMLButtonElement>(null);
-	useEffect(() => {
-		cancel.current?.focus();
-	}, []);
-	const confirm = async () => {
-		setPending(true);
-		setError(undefined);
-		try {
-			await deleteSession.mutateAsync(session.id);
-			onDeleted();
-		} catch {
-			setPending(false);
-			setError("Couldn't delete this workout. Try again.");
-		}
-	};
 	return (
-		<>
-			<div className="flex-1 space-y-3 overflow-y-auto px-6 py-5">
-				<p className="text-sm">
-					Delete <strong>{session.name}</strong> and its logged sets? This can’t
-					be undone.
-				</p>
-				<InlineFeedback message={error} error />
-			</div>
-			<DialogFooter className="border-t bg-muted/30 px-6 py-4">
-				<Button
-					ref={cancel}
-					type="button"
-					variant="ghost"
-					onClick={onCancel}
-					disabled={pending}
-				>
-					Cancel
-				</Button>
-				<Button
-					type="button"
-					variant="destructive"
-					onClick={confirm}
-					disabled={pending}
-				>
-					{pending ? "Deleting…" : "Delete workout"}
-				</Button>
-			</DialogFooter>
-		</>
+		<DeletionPanel
+			action="Delete workout"
+			failure="Couldn't delete this workout. Try again."
+			onConfirm={() => deleteSession.mutateAsync(session.id)}
+			onCancel={onCancel}
+			onDeleted={onDeleted}
+			onPendingChange={onPendingChange}
+		>
+			<p className="text-sm">
+				Delete <strong>{session.name}</strong> and its logged sets? This can’t
+				be undone.
+			</p>
+		</DeletionPanel>
 	);
 }
 
@@ -150,6 +120,7 @@ export const WorkoutDetailDialog = ({
 	}
 	const view = state.id === sessionId ? state.view : "detail";
 	const [editDirty, setEditDirty] = useState(false);
+	const [deleting, setDeleting] = useState(false);
 	const returnFocus = useRef<"edit" | "delete" | null>(null);
 	const editButton = useRef<HTMLButtonElement>(null);
 	const deleteButton = useRef<HTMLButtonElement>(null);
@@ -164,6 +135,7 @@ export const WorkoutDetailDialog = ({
 	const showView = (next: View) => {
 		if (next === "detail" && view !== "detail") returnFocus.current = view;
 		if (next !== "edit") setEditDirty(false);
+		if (next !== "delete") setDeleting(false);
 		setState({ id: sessionId, view: next });
 	};
 	useEffect(() => {
@@ -180,7 +152,8 @@ export const WorkoutDetailDialog = ({
 	}, []);
 
 	const handleOpenChange = (next: boolean) => {
-		if (next) return;
+		// A pending deletion settles before the dialog can close or go back.
+		if (next || (view === "delete" && deleting)) return;
 		if (view === "detail") onClose();
 		else showView("detail");
 	};
@@ -211,6 +184,7 @@ export const WorkoutDetailDialog = ({
 				session={session}
 				onCancel={() => showView("detail")}
 				onDeleted={onClose}
+				onPendingChange={setDeleting}
 			/>
 		);
 	} else {

@@ -290,4 +290,33 @@ describe("WorkoutDetailDialog", () => {
 		expect(hooks.deleteSession).toHaveBeenLastCalledWith("push");
 		await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
 	});
+
+	it("ignores Escape and Close while the deletion is pending", async () => {
+		let finish: () => void = () => undefined;
+		hooks.deleteSession.mockReturnValueOnce(
+			new Promise<void>((resolve) => {
+				finish = resolve;
+			}),
+		);
+		const { screen, onClose } = renderDetail();
+		const view = await screen;
+
+		await view.getByRole("button", { name: "Delete workout" }).click();
+		const confirm = view.getByRole("dialog", { name: "Delete workout?" });
+		await confirm.getByRole("button", { name: "Delete workout" }).click();
+		await expect
+			.element(confirm.getByRole("button", { name: "Cancel" }))
+			.toBeDisabled();
+		await userEvent.keyboard("{Escape}");
+		await confirm
+			.getByRole("button", { name: /^(Close|Cancel edits)$/ })
+			.click();
+		await expect
+			.element(confirm.getByRole("button", { name: "Deleting…" }))
+			.toBeVisible();
+		expect(onClose).not.toHaveBeenCalled();
+
+		finish();
+		await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+	});
 });

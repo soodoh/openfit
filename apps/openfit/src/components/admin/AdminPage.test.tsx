@@ -303,7 +303,9 @@ describe("Admin ledger", () => {
 		await userEvent.click(more);
 		await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
 
-		const dialog = screen.getByRole("dialog", { name: "Delete exercise?" });
+		const dialog = screen.getByRole("alertdialog", {
+			name: "Delete exercise?",
+		});
 		await expect
 			.element(dialog)
 			.toHaveAccessibleDescription(
@@ -554,7 +556,9 @@ describe("Admin ledger", () => {
 		const more = screen.getByRole("button", { name: "More actions for kg" });
 		await userEvent.click(more);
 		await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
-		const dialog = screen.getByRole("dialog", { name: "Delete weight unit?" });
+		const dialog = screen.getByRole("alertdialog", {
+			name: "Delete weight unit?",
+		});
 		await userEvent.keyboard("{Escape}");
 		await expect.element(dialog).not.toBeInTheDocument();
 		await expect.element(more).toHaveFocus();

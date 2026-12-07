@@ -284,6 +284,7 @@ export function DataPortabilityPanel(): ReactNode {
 						id={`${id}-import-rules`}
 						className="list-disc space-y-1 ps-5 text-xs text-muted-foreground"
 					>
+						<li>Files can be up to 5 MB.</li>
 						<li>Imports add records. Nothing you already have is replaced.</li>
 						<li>Unmatched exercises become custom exercises.</li>
 						<li>

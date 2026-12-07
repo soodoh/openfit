@@ -115,7 +115,9 @@ describe("Admin dialogs", () => {
 				returnFocusRef={createRef()}
 			/>,
 		);
-		const dialog = screen.getByRole("dialog", { name: "Delete weight unit?" });
+		const dialog = screen.getByRole("alertdialog", {
+			name: "Delete weight unit?",
+		});
 		await expect
 			.element(dialog)
 			.toHaveAccessibleDescription(

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { APIRequestContext, Locator } from "@playwright/test";
 import { expect, test } from "@/e2e/fixtures/base.fixture";
+import { registerFreshUser } from "@/e2e/utils/auth.helper";
 
 async function expectTouchTarget(control: Locator, width: number) {
 	const box = await control.boundingBox();
@@ -30,16 +31,7 @@ test("a regular user can't open Admin or its API", async ({
 	page,
 	baseURL,
 }) => {
-	await page.context().clearCookies();
-	const registration = await page.request.post("/api/auth/sign-up/email", {
-		headers: { origin: baseURL ?? "" },
-		data: {
-			name: "Admin Gate",
-			email: `admin-gate-${randomUUID()}@example.com`,
-			password: "admin-gate-test-only-password",
-		},
-	});
-	await expect(registration).toBeOK();
+	await registerFreshUser(page, baseURL, "admin-gate", "Admin Gate");
 	await page.goto("/admin");
 	await expect(page).toHaveURL("/");
 	await expect(
@@ -170,7 +162,9 @@ test("an administrator adds, edits and safely deletes equipment", async ({
 		});
 		await more.click();
 		await page.getByRole("menuitem", { name: "Delete" }).click();
-		const confirm = page.getByRole("dialog", { name: "Delete equipment?" });
+		const confirm = page.getByRole("alertdialog", {
+			name: "Delete equipment?",
+		});
 		await expect(confirm).toHaveAccessibleDescription(
 			`“${renamed}” will be permanently removed. This action cannot be undone.`,
 		);
@@ -226,7 +220,7 @@ test("Admin rows stay reachable by touch at 320px", async ({
 	// The confirmation is a bottom sheet that starts on Cancel.
 	await more.tap();
 	await page.getByRole("menuitem", { name: "Delete" }).tap();
-	const confirm = page.getByRole("dialog", { name: "Delete exercise?" });
+	const confirm = page.getByRole("alertdialog", { name: "Delete exercise?" });
 	const cancel = confirm.getByRole("button", { name: "Cancel" });
 	await expect(cancel).toBeFocused();
 	const sheet = await confirm.boundingBox();

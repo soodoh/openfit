@@ -468,6 +468,35 @@ describe("ProfileModal", () => {
 			await expect.element(page.getByText("Home Gym deleted.")).toBeVisible();
 		});
 
+		it("ignores close requests while a gym deletion is pending", async () => {
+			let finish: () => void = () => undefined;
+			hooks.deleteGym.mockReturnValueOnce(
+				new Promise((resolve) => {
+					finish = () => resolve({ success: true });
+				}),
+			);
+			const { dialog } = await openEquipment();
+			await userEvent.click(
+				dialog.getByRole("button", { name: "Actions for Home Gym" }),
+			);
+			await userEvent.click(page.getByRole("menuitem", { name: "Delete gym" }));
+			const confirm = page.getByRole("dialog", { name: "Delete Home Gym?" });
+			await userEvent.click(
+				confirm.getByRole("button", { name: "Delete gym" }),
+			);
+			await expect
+				.element(confirm.getByRole("button", { name: "Cancel", exact: true }))
+				.toBeDisabled();
+			await userEvent.click(
+				confirm.getByRole("button", { name: /^(Close|Cancel edits)$/ }),
+			);
+			await expect
+				.element(confirm.getByRole("button", { name: "Deleting…" }))
+				.toBeVisible();
+			finish();
+			await expect.element(page.getByText("Home Gym deleted.")).toBeVisible();
+		});
+
 		it("explains the last-gym guard without a final delete action", async () => {
 			gyms = [gym("home", "Home Gym", ["rack"])];
 			const { dialog } = await openEquipment();

@@ -1,30 +1,5 @@
-import { randomUUID } from "node:crypto";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-
-/**
- * Each journey owns a new account, so gyms and settings never leak between tests. Sign-up is
- * rate limited, so parallel journeys wait for the window the server names.
- */
-async function registerUser(page: Page, baseURL: string | undefined) {
-	await page.context().clearCookies();
-	const email = `profile-${randomUUID()}@example.com`;
-	for (let attempt = 0; ; attempt++) {
-		const registration = await page.request.post("/api/auth/sign-up/email", {
-			headers: { origin: baseURL ?? "" },
-			data: {
-				name: "Profile Tester",
-				email,
-				password: "profile-test-only-password",
-			},
-		});
-		const retryAfter = Number(registration.headers()["x-retry-after"]);
-		if (registration.status() !== 429 || attempt === 3 || !retryAfter) {
-			await expect(registration).toBeOK();
-			return;
-		}
-		await page.waitForTimeout(retryAfter * 1000);
-	}
-}
+import { registerFreshUser } from "@/e2e/utils/auth.helper";
 
 async function openProfile(page: Page) {
 	await page.goto("/");
@@ -92,7 +67,7 @@ test("keeps a Settings draft across sections and applies appearance only on Save
 	baseURL,
 	hasTouch,
 }) => {
-	await registerUser(page, baseURL);
+	await registerFreshUser(page, baseURL, "profile", "Profile Tester");
 	await page.emulateMedia({ colorScheme: "light" });
 	const { account, profile } = await openProfile(page);
 	const html = page.locator("html");
@@ -142,7 +117,7 @@ test("manages gyms in one overlay with default and last-gym guards", async ({
 	page,
 	baseURL,
 }) => {
-	await registerUser(page, baseURL);
+	await registerFreshUser(page, baseURL, "profile", "Profile Tester");
 	const { account, profile } = await openProfile(page);
 	await profile.getByRole("tab", { name: "Equipment" }).click();
 	await expect(profile.getByText("No gyms yet.")).toBeVisible();
@@ -212,7 +187,7 @@ test("explains data operations and reports export and import inline", async ({
 	page,
 	baseURL,
 }) => {
-	await registerUser(page, baseURL);
+	await registerFreshUser(page, baseURL, "profile", "Profile Tester");
 	const { profile } = await openProfile(page);
 	await profile.getByRole("tab", { name: "Data" }).click();
 	const exporting = profile.getByRole("region", { name: "Export data" });
@@ -270,7 +245,7 @@ test.describe("wide touch layout", () => {
 		page,
 		baseURL,
 	}) => {
-		await registerUser(page, baseURL);
+		await registerFreshUser(page, baseURL, "profile", "Profile Tester");
 		const { profile } = await openProfile(page);
 		await expectSeparateTargets(await profile.getByRole("tab").all());
 		await profile.getByRole("tab", { name: "Equipment" }).tap();

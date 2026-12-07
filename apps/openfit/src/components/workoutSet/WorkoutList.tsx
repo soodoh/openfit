@@ -33,13 +33,13 @@ import { resolvePlateUnit } from "@/lib/plate-calculator";
 import { toast } from "@/lib/toast";
 import type { RoutineDayId, SetGroupWithRelations, Units } from "@/lib/types";
 import { ListView } from "@/lib/types";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { getGroupTitle } from "./group-title";
 import {
 	PlateCalculatorDialog,
 	PlateCalculatorPopover,
 } from "./PlateCalculator";
 import { REORDER_ACTIVATION } from "./ReorderGrip";
-import { useReducedMotion } from "./use-reduced-motion";
 import { WorkoutSetGroup } from "./WorkoutSetGroup";
 
 const noRest = () => {};

@@ -67,6 +67,7 @@ import type {
 	Units,
 } from "@/lib/types";
 import { ListView, SetGroupType, SetType } from "@/lib/types";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { AddSupersetExerciseModal } from "./AddSupersetExerciseModal";
 import { BulkEditSetModal } from "./BulkEditSetModal";
 import { EditSetCommentModal } from "./EditSetCommentModal";
@@ -78,7 +79,6 @@ import {
 } from "./group-title";
 import { PlateCalculatorDialog } from "./PlateCalculator";
 import { REORDER_ACTIVATION, ReorderGrip } from "./ReorderGrip";
-import { useReducedMotion } from "./use-reduced-motion";
 import { useReorderFocus } from "./use-reorder-focus";
 import { WorkoutSetRow } from "./WorkoutSetRow";
 
