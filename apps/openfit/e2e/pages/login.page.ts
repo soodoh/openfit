@@ -6,26 +6,36 @@ import { BasePage } from "./base.page";
  * Page object for the Login/Register pages
  */
 export class LoginPage extends BasePage {
+	readonly heading: Locator;
 	readonly emailInput: Locator;
 	readonly passwordInput: Locator;
 	readonly loginButton: Locator;
 	readonly registerButton: Locator;
 	readonly registerLink: Locator;
 	readonly backToSignInLink: Locator;
-	readonly emailError: Locator;
-	readonly passwordError: Locator;
+	readonly providerOptions: Locator;
+	readonly attemptError: Locator;
 	constructor(page: Page) {
 		super(page);
-		this.emailInput = page.getByLabel(/email/i);
-		this.passwordInput = page.getByLabel(/password/i);
-		this.loginButton = page.getByRole("button", { name: /login/i });
-		this.registerButton = page.getByRole("button", { name: /register/i });
-		this.registerLink = page.getByRole("link", { name: /create an account/i });
-		this.backToSignInLink = page.getByRole("link", {
-			name: /back to sign in/i,
+		this.heading = page.getByRole("heading", { level: 1 });
+		this.emailInput = page.getByLabel("Email", { exact: true });
+		this.passwordInput = page.getByLabel("Password", { exact: true });
+		this.loginButton = page.getByRole("button", {
+			name: "Sign in",
+			exact: true,
 		});
-		this.emailError = page.locator("text=Invalid email");
-		this.passwordError = page.locator(".text-destructive");
+		this.registerButton = page.getByRole("button", {
+			name: "Create account",
+			exact: true,
+		});
+		this.registerLink = page.getByRole("link", { name: "Create an account" });
+		this.backToSignInLink = page.getByRole("link", {
+			name: "Back to sign in",
+		});
+		this.providerOptions = page.getByRole("group", {
+			name: "Other sign-in options",
+		});
+		this.attemptError = page.getByRole("alert");
 	}
 	/**
 	 * Navigate to the sign in page
@@ -88,33 +98,11 @@ export class LoginPage extends BasePage {
 		return this.isVisible(this.loginButton);
 	}
 	/**
-	 * Get the email validation error message
+	 * Expect a field to be marked invalid and described by its error.
 	 */
-	async getEmailError(): Promise<string | undefined> {
-		const errorLocator = this.page.locator(".text-destructive").first();
-		if (await this.isVisible(errorLocator, 2000)) {
-			return errorLocator.textContent();
-		}
-		return null;
-	}
-	/**
-	 * Get the password/general error message
-	 */
-	async getPasswordError(): Promise<string | undefined> {
-		const errorLocator = this.page
-			.locator(".space-y-2")
-			.filter({ hasText: /password/i })
-			.locator(".text-destructive");
-		if (await this.isVisible(errorLocator, 2000)) {
-			return errorLocator.textContent();
-		}
-		return null;
-	}
-	/**
-	 * Check if any error message is displayed
-	 */
-	async hasError(): Promise<boolean> {
-		return this.isVisible(this.page.locator(".text-destructive").first(), 2000);
+	async expectFieldError(field: Locator, message: string): Promise<void> {
+		await expect(field).toHaveAttribute("aria-invalid", "true");
+		await expect(field).toHaveAccessibleDescription(message);
 	}
 	/**
 	 * Click the register link
