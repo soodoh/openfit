@@ -20,6 +20,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          # main's ruleset requires status checks, which a fresh release commit
+          # can't have. GITHUB_TOKEN can't bypass rulesets, but deploy keys can,
+          # so the version commit is pushed over SSH with this write deploy key.
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
