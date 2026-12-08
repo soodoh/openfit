@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/Carousel";
 import {
 	Dialog,
+	DialogBody,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
@@ -305,27 +306,21 @@ function ExerciseDialog({
 								History
 							</TabsTrigger>
 						</TabsList>
-						<TabsContent
-							value="overview"
-							className="relative mt-0 min-h-0 flex-1 overflow-y-auto px-6 py-5"
-						>
-							{overview}
-						</TabsContent>
-						<TabsContent
-							value="history"
-							className="relative mt-0 min-h-0 flex-1 overflow-y-auto px-6 py-5"
-						>
-							<ExerciseHistoryTab
-								history={historyQuery?.data}
-								isLoading={Boolean(historyQuery?.isLoading)}
-								isError={Boolean(historyQuery?.isError)}
-							/>
-						</TabsContent>
+						<DialogBody asChild className="mt-0 px-6 py-5">
+							<TabsContent value="overview">{overview}</TabsContent>
+						</DialogBody>
+						<DialogBody asChild className="mt-0 px-6 py-5">
+							<TabsContent value="history">
+								<ExerciseHistoryTab
+									history={historyQuery?.data}
+									isLoading={Boolean(historyQuery?.isLoading)}
+									isError={Boolean(historyQuery?.isError)}
+								/>
+							</TabsContent>
+						</DialogBody>
 					</Tabs>
 				) : (
-					<div className="relative min-h-0 flex-1 overflow-y-auto px-6 py-5">
-						{overview}
-					</div>
+					<DialogBody className="px-6 py-5">{overview}</DialogBody>
 				)}
 				{owner ? (
 					<div className="flex shrink-0 flex-wrap items-center gap-2 border-t bg-muted/30 px-6 py-3">
@@ -378,7 +373,8 @@ function ExerciseDialog({
 				mobile="tall"
 				dirty={task ? taskBusy : false}
 				returnFocusRef={returnFocusRef}
-				className="flex flex-col gap-0 overflow-clip p-0 sm:h-[min(48rem,calc(100dvh-4rem))] sm:max-w-[40rem]"
+				scroll="body"
+				className="sm:h-[min(48rem,calc(100dvh-4rem))] sm:max-w-[40rem]"
 			>
 				<DialogHeader className="shrink-0 border-b px-6 pt-5 pb-4">
 					<div className="flex items-center gap-3">

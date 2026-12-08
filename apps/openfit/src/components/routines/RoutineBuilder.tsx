@@ -105,7 +105,8 @@ export function RoutineBuilder({
 		>
 			<DialogContent
 				mobile="tall"
-				className="flex max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:h-[min(56rem,calc(100dvh-2rem))]"
+				scroll="body"
+				className="max-w-5xl sm:h-[min(56rem,calc(100dvh-2rem))]"
 				onOpenAutoFocus={(event) => {
 					// Start on Close rather than editing the routine name.
 					const close = (

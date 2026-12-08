@@ -74,5 +74,5 @@ The changed shell and Profile references differ only in the `/exercises` page be
 ## Known limits
 
 - Mobile WebKit emulation covers the sheet, filters, focus return and touch targets, not a physical device. On an iPhone, open Filters and New exercise with the software keyboard up and check that Apply filters, Create exercise and Cancel stay reachable above the keyboard and home indicator.
-- Other dialogs that use `overflow-hidden` on the shared dialog surface (for example Profile) may have the same WebKit scroll offset; this slice changes only the Exercises dialogs, not the shared primitive.
+- Other dialogs that used `overflow-hidden` on the shared dialog surface (for example Profile) had the same WebKit scroll offset. [#110](https://github.com/soodoh/openfit/issues/110) moved this fix into the shared primitive as `scroll="body"` and `DialogBody`, and the Exercises dialogs now use it.
 - Lookup names are shown as stored, title-cased; the seeded “Body Only” equipment appears as such, and an exercise without equipment as Bodyweight.

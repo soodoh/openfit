@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { DialogBody } from "@/components/ui/Dialog";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -87,7 +88,7 @@ export function GymForm({
 			className="flex min-h-0 flex-1 flex-col"
 			noValidate
 		>
-			<div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
+			<DialogBody className="space-y-5 px-6 py-5">
 				<div className="space-y-2">
 					<Label htmlFor={nameId}>Gym name</Label>
 					<Input
@@ -126,7 +127,7 @@ export function GymForm({
 					message={error?.kind === "save" ? error.message : undefined}
 					error
 				/>
-			</div>
+			</DialogBody>
 			<div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t bg-muted/30 px-6 py-4">
 				<Button type="button" variant="ghost" onClick={onCancel}>
 					Cancel

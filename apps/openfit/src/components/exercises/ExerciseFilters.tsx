@@ -3,6 +3,7 @@ import { type ReactNode, useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import {
 	Dialog,
+	DialogBody,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
@@ -241,29 +242,30 @@ export function FilterSheet({
 	}
 	return (
 		<Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-			<DialogContent className="flex flex-col gap-0 overflow-clip p-0 sm:max-w-md">
+			<DialogContent scroll="body" className="sm:max-w-md">
 				<DialogHeader className="shrink-0 border-b px-5 pt-5 pb-4">
 					<DialogTitle className="text-xl font-bold">Filters</DialogTitle>
 					<DialogDescription>
 						Narrow the library. Your search is kept.
 					</DialogDescription>
 				</DialogHeader>
-				<form
-					id="exercise-filter-sheet"
-					className="relative grid min-h-0 flex-1 gap-4 overflow-y-auto px-5 py-4"
-					onSubmit={(event) => {
-						event.preventDefault();
-						onApply(draft);
-					}}
-				>
-					<FilterFields
-						values={draft}
-						options={options}
-						onChange={(key, value) =>
-							setDraft((current) => ({ ...current, [key]: value }))
-						}
-					/>
-				</form>
+				<DialogBody asChild className="grid gap-4 px-5 py-4">
+					<form
+						id="exercise-filter-sheet"
+						onSubmit={(event) => {
+							event.preventDefault();
+							onApply(draft);
+						}}
+					>
+						<FilterFields
+							values={draft}
+							options={options}
+							onChange={(key, value) =>
+								setDraft((current) => ({ ...current, [key]: value }))
+							}
+						/>
+					</form>
+				</DialogBody>
 				<DialogFooter className="justify-between border-t bg-muted/30 px-5 py-3">
 					<Button type="button" variant="ghost" onClick={() => setDraft({})}>
 						Clear all

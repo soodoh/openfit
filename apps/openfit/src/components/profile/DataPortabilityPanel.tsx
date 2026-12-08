@@ -9,6 +9,7 @@ import {
 	useState,
 } from "react";
 import { Button } from "@/components/ui/Button";
+import { DialogBody } from "@/components/ui/Dialog";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import type { ImportDataResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
@@ -208,7 +209,7 @@ export function DataPortabilityPanel(): ReactNode {
 	else importMessage = importing?.message;
 
 	return (
-		<div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+		<DialogBody className="px-6 py-5">
 			<div className="grid gap-4 lg:grid-cols-2">
 				<section
 					aria-labelledby={`${id}-export`}
@@ -335,7 +336,7 @@ export function DataPortabilityPanel(): ReactNode {
 					/>
 				</section>
 			</div>
-		</div>
+		</DialogBody>
 	);
 }
 

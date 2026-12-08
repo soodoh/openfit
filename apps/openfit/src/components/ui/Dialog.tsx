@@ -1,4 +1,5 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Slot } from "@radix-ui/react-slot";
 import * as React from "react";
 import { buttonVariants } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -42,6 +43,12 @@ type DialogContentProps = React.ComponentPropsWithoutRef<
 	typeof DialogPrimitive.Content
 > & {
 	mobile?: "short" | "tall";
+	/**
+	 * `surface` (default) scrolls the whole dialog. `body` keeps the header and Close put:
+	 * the surface clips instead of scrolling, and only its `DialogBody` scrolls. Mobile WebKit
+	 * scrolls even an `overflow: hidden` surface to reveal a field, which hid both.
+	 */
+	scroll?: "surface" | "body";
 	/** Require an explicit Close or Cancel while this task has unsaved changes. */
 	dirty?: boolean;
 	/** Supply a stable control when opening from a menu or replacing the trigger. */
@@ -57,6 +64,7 @@ const DialogSurface = React.forwardRef<
 			className,
 			children,
 			mobile = "short",
+			scroll = "surface",
 			side,
 			dirty = false,
 			returnFocusRef,
@@ -110,7 +118,10 @@ const DialogSurface = React.forwardRef<
 				<DialogPrimitive.Content
 					ref={setSurface}
 					className={cn(
-						"tempo-dialog tempo-overlay-enter fixed z-50 grid content-start max-w-lg gap-4 border bg-popover p-6 shadow-raised overflow-y-auto",
+						"tempo-dialog tempo-overlay-enter fixed z-50 max-w-lg border bg-popover shadow-raised",
+						scroll === "body"
+							? "flex flex-col overflow-clip"
+							: "grid content-start gap-4 p-6 overflow-y-auto",
 						className,
 					)}
 					data-side={side}
@@ -214,6 +225,25 @@ const DialogFooter = ({
 	/>
 );
 DialogFooter.displayName = "DialogFooter";
+/** The scrolling part of a `scroll="body"` dialog, between its header and footer. */
+const DialogBody = ({
+	className,
+	asChild = false,
+	...props
+}: React.HTMLAttributes<HTMLElement> & {
+	/** Make a form or tab panel the scroll area instead of wrapping it. */
+	asChild?: boolean;
+}): React.JSX.Element => {
+	const Comp = asChild ? Slot : "div";
+	return (
+		// Positioned so visually hidden live regions stay inside the scroll area.
+		<Comp
+			className={cn("relative min-h-0 flex-1 overflow-y-auto", className)}
+			{...props}
+		/>
+	);
+};
+DialogBody.displayName = "DialogBody";
 const DialogTitle = React.forwardRef<
 	React.ComponentRef<typeof DialogPrimitive.Title>,
 	React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
@@ -242,6 +272,7 @@ DialogDescription.displayName = DialogPrimitive.Description.displayName;
 
 export {
 	Dialog,
+	DialogBody,
 	DialogClose,
 	DialogContent,
 	DialogDescription,
