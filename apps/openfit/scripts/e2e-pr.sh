@@ -53,6 +53,7 @@ cleanup() {
   if [[ -z $container ]]; then return; fi
   if (( status != 0 )); then
     if mkdir -p "$(dirname "$log")" && docker logs "$container" > "$log" 2>&1; then
+      tail -n 40 "$log" >&2
       echo "Docker logs: $log" >&2
     fi
   fi

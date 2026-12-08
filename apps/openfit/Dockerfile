@@ -19,6 +19,10 @@ RUN bun install --frozen-lockfile --ignore-scripts
 # Copy source and build the openfit workspace
 COPY . .
 RUN bun run build:openfit
+# Bundle the seed script with the app modules it imports (such as @/lib/auth), so
+# the runtime image never has to list them; npm packages stay external.
+RUN bun build apps/openfit/db/seed.ts --target=bun --packages=external \
+  --outfile=apps/openfit/.seed/seed.js
 
 # Stage 2: Runtime
 FROM oven/bun:1-alpine AS runner
@@ -40,11 +44,8 @@ COPY --from=builder /repo/apps/openfit/tsconfig.json ./tsconfig.json
 # Copy db source (scripts, schema, migrations, seed data)
 COPY --from=builder /repo/apps/openfit/db ./db
 
-# Copy auth helpers imported by db/seed.ts via @/lib/auth
-COPY --from=builder /repo/apps/openfit/src/lib/auth.ts ./src/lib/auth.ts
-COPY --from=builder /repo/apps/openfit/src/lib/auth-config.ts ./src/lib/auth-config.ts
-COPY --from=builder /repo/apps/openfit/src/lib/auth-policy.ts ./src/lib/auth-policy.ts
-COPY --from=builder /repo/apps/openfit/src/lib/client-ip.ts ./src/lib/client-ip.ts
+# Copy the bundled seed script; scripts/init.sh runs it via SEED_SCRIPT
+COPY --from=builder /repo/apps/openfit/.seed/seed.js ./db/seed.js
 
 # Copy public assets
 COPY --from=builder /repo/apps/openfit/public ./public
@@ -58,6 +59,7 @@ RUN mkdir -p /app/data/uploads
 
 ENV NODE_ENV=production
 ENV DATABASE_URL=file:/app/data/openfit.db
+ENV SEED_SCRIPT=db/seed.js
 
 EXPOSE 3000
 
