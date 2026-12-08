@@ -29,7 +29,7 @@
 		"test:shutdown": "bun scripts/verify-shutdown.ts",
 		"test:coverage": "vitest run --coverage --fileParallelism=false",
 		"test:e2e": "playwright test",
-		"test:e2e:pr": "playwright test --project=chromium --project=chromium-no-auth",
+		"test:e2e:pr": "E2E_WEBKIT_TAGGED=1 playwright test --project=chromium --project=chromium-no-auth --project=mobile-safari",
 		"test:e2e:ui": "playwright test --ui",
 		"test:e2e:headed": "playwright test --headed",
 		"test:e2e:debug": "playwright test --debug",

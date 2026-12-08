@@ -1,6 +1,6 @@
 # Run production E2E locally
 
-Use the [Docker E2E runner](../scripts/e2e-pr.sh) to reproduce the CI job against the production app, not the Vite dev server. Run from the repository root with Docker, Bun, curl, OpenSSL, installed workspace dependencies, and Playwright Chromium (`cd apps/openfit && bunx playwright install chromium`).
+Use the [Docker E2E runner](../scripts/e2e-pr.sh) to reproduce the CI job against the production app, not the Vite dev server. Run from the repository root with Docker, Bun, curl, OpenSSL, installed workspace dependencies, and Playwright Chromium and WebKit (`cd apps/openfit && bunx playwright install chromium webkit`). By default it runs the Chromium projects plus the tests tagged `@webkit` (phone sheets and touch) in iPhone WebKit, as CI does.
 
 ```sh
 # One spec, with an optional test-name filter.

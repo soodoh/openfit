@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   printf 'Usage: %s [--image <local-image>] [--port <port>] [--verify-shutdown] [-- <Playwright args...>]\n' "$0"
-  printf 'An explicit Playwright --project replaces the default Chromium projects.\n'
+  printf 'An explicit Playwright --project replaces the default projects (Chromium, plus @webkit tests in iPhone WebKit).\n'
 }
 
 invalid_usage() {
@@ -67,7 +67,14 @@ trap 'exit 143' TERM
 
 if [[ -z $image ]]; then
   echo 'Building the production OpenFit image for E2E…'
-  image=$(docker build --quiet --tag openfit:e2e-local --file "$app/Dockerfile" "$root")
+  build_log="$app/test-results/docker-build.log"
+  mkdir -p "$(dirname "$build_log")"
+  if ! docker build --tag openfit:e2e-local --file "$app/Dockerfile" "$root" > "$build_log" 2>&1; then
+    tail -n 40 "$build_log" >&2
+    echo "The E2E image did not build. Full log: $build_log" >&2
+    exit 1
+  fi
+  image=openfit:e2e-local
 fi
 
 # A fresh container owns all database state. Never mount local data or load its credentials.
