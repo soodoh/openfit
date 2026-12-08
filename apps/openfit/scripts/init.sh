@@ -18,7 +18,8 @@ bun run db/migrate.ts
 
 # Seed database
 echo "Seeding database..."
-bun run db/seed.ts
+# The Docker image sets SEED_SCRIPT to its bundled seed; local dev runs the source.
+bun run "${SEED_SCRIPT:-db/seed.ts}"
 
 echo ""
 echo "Initialization complete!"
