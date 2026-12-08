@@ -51,6 +51,14 @@ export const auth = betterAuth({
 		expiresIn: 60 * 60 * 24 * 7, // 7 days
 		updateAge: 60 * 60 * 24, // 1 day
 	},
+	rateLimit: {
+		customRules: {
+			// Every page load reads the session. Without a trusted client IP, all
+			// visitors share one bucket, which only resets after 10 quiet seconds; a
+			// 429 here would show signed-in users the guest landing.
+			"/get-session": false,
+		},
+	},
 	callbacks: {
 		session: ({
 			session,
