@@ -62,6 +62,67 @@ async function expectSeparateTargets(targets: Locator[]) {
 	}
 }
 
+/**
+ * Reveal a lower field the way mobile WebKit does above the soft keyboard, scrolling every
+ * scrollable ancestor, and check that the sheet's title and Close don't move.
+ */
+async function expectHeaderStaysWhileRevealing(
+	sheet: Locator,
+	title: string,
+	field: Locator,
+) {
+	const pinned = [
+		sheet.getByRole("heading", { name: title, exact: true }),
+		sheet.locator("[data-dialog-close]"),
+	];
+	const before = await Promise.all(
+		pinned.map((target) => target.boundingBox()),
+	);
+	await field.focus();
+	await field.evaluate((node) => node.scrollIntoView({ block: "end" }));
+	await expect(field).toBeFocused();
+	await expect(field).toBeInViewport();
+	// Nothing else may scroll the surface either, such as a live region below the fold.
+	expect(
+		await sheet.evaluate((node) => {
+			node.scrollTop = node.scrollHeight;
+			return node.scrollTop;
+		}),
+	).toBe(0);
+	for (const [index, target] of pinned.entries()) {
+		await expect(target).toBeInViewport();
+		expect((await target.boundingBox())?.y).toBe(before[index]?.y);
+	}
+}
+
+test("keeps Profile and gym form headers in view while revealing lower fields", async ({
+	page,
+	baseURL,
+	isMobile,
+}) => {
+	if (!isMobile) await page.setViewportSize({ width: 390, height: 664 });
+	// Compare resting positions, not the sheet's entrance.
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await registerFreshUser(page, baseURL, "profile", "Profile Tester");
+	const { profile } = await openProfile(page);
+	await expectHeaderStaysWhileRevealing(
+		profile,
+		"Profile",
+		profile.getByRole("radio", { name: "Dark" }),
+	);
+
+	await profile.getByRole("tab", { name: "Equipment" }).click();
+	await profile.getByRole("button", { name: "Add gym", exact: true }).click();
+	const form = page.getByRole("dialog", { name: "Add gym", exact: true });
+	const search = form.getByRole("textbox", { name: "Find equipment" });
+	for (const equipment of ["Barbell", "Dumbbell", "Kettlebells", "Cable"]) {
+		await search.fill(equipment);
+		await form.getByRole("button", { name: equipment, exact: true }).click();
+	}
+	await search.fill("a");
+	await expectHeaderStaysWhileRevealing(form, "Add gym", search);
+});
+
 test("keeps a Settings draft across sections and applies appearance only on Save", async ({
 	page,
 	baseURL,

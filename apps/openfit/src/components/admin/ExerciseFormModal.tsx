@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/Command";
 import {
 	Dialog,
+	DialogBody,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
@@ -229,7 +230,8 @@ export function ExerciseFormModal({
 				mobile="tall"
 				returnFocusRef={returnFocusRef}
 				dirty={dirty || imagesDirty || isPending}
-				className="sm:max-w-[600px] flex flex-col"
+				scroll="body"
+				className="gap-4 p-6 sm:max-w-[600px]"
 			>
 				<form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
 					<DialogHeader className="pb-4 bg-linear-to-br from-accent/10 via-transparent to-primary/5 -mx-6 -mt-6 px-6 pt-6">
@@ -273,7 +275,7 @@ export function ExerciseFormModal({
 							<Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
 						</div>
 					) : (
-						<div className="flex-1 overflow-y-auto py-4 space-y-4 min-h-0">
+						<DialogBody className="space-y-4 py-4">
 							{/* Name */}
 							<div className="space-y-2">
 								<Label htmlFor="name">Name *</Label>
@@ -640,7 +642,7 @@ export function ExerciseFormModal({
 									{error}
 								</p>
 							)}
-						</div>
+						</DialogBody>
 					)}
 
 					<DialogFooter className="pt-4 border-t border-border/50">

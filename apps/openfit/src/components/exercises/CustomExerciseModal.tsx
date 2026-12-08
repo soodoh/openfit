@@ -29,7 +29,8 @@ export function CustomExerciseModal({
 			<DialogContent
 				mobile="tall"
 				dirty={dirty}
-				className="flex flex-col gap-0 overflow-clip p-0 sm:max-w-[40rem]"
+				scroll="body"
+				className="sm:max-w-[40rem]"
 			>
 				<DialogHeader className="shrink-0 border-b px-6 pt-5 pb-4">
 					<p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">

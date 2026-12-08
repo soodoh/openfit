@@ -9,6 +9,7 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { DialogBody } from "@/components/ui/Dialog";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -147,7 +148,7 @@ export function GymList({
 	};
 
 	return (
-		<div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+		<DialogBody className="space-y-4 px-6 py-5">
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div>
 					<h3 className="text-base font-semibold">Gyms</h3>
@@ -189,7 +190,7 @@ export function GymList({
 					))}
 				</ul>
 			)}
-		</div>
+		</DialogBody>
 	);
 }
 

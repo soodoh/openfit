@@ -210,7 +210,8 @@ function ProfileDialog({
 				mobile="tall"
 				dirty={task ? taskBusy : settings.dirty || settings.pending}
 				returnFocusRef={returnFocusRef}
-				className="flex flex-col gap-0 overflow-hidden p-0 sm:h-[44rem] sm:max-w-[56rem]"
+				scroll="body"
+				className="sm:h-[44rem] sm:max-w-[56rem]"
 			>
 				<DialogHeader className="shrink-0 border-b px-6 pt-5 pb-4">
 					<p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">

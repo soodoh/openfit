@@ -1,6 +1,7 @@
 import { Loader2 } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { Button } from "@/components/ui/Button";
+import { DialogBody } from "@/components/ui/Dialog";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Label } from "@/components/ui/Label";
 import {
@@ -36,7 +37,7 @@ export function SettingsSection({
 			className="flex min-h-0 flex-1 flex-col"
 			noValidate
 		>
-			<div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
+			<DialogBody className="space-y-6 px-6 py-5">
 				{form.isLoading || !values || !units ? (
 					<p className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
 						<Loader2 aria-hidden="true" className="size-5 animate-spin" />
@@ -155,7 +156,7 @@ export function SettingsSection({
 					</>
 				)}
 				<InlineFeedback message={form.error} error />
-			</div>
+			</DialogBody>
 			<div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t bg-muted/30 px-6 py-4">
 				<Button type="button" variant="ghost" onClick={onCancel}>
 					Cancel

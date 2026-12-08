@@ -32,6 +32,7 @@ vi.mock("@/components/ui/Dialog", () => ({
 				{children}
 			</div>
 		) : null,
+	DialogBody: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 	DialogContent: ({ children }: { children: ReactNode }) => (
 		<div>{children}</div>
 	),

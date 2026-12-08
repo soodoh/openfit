@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import {
 	Dialog,
+	DialogBody,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
@@ -136,7 +137,8 @@ export const ReplaceExerciseModal = ({
 			<DialogContent
 				mobile="tall"
 				dirty={isPending || Boolean(selectedExercise)}
-				className="sm:max-w-[500px] p-0 flex flex-col"
+				scroll="body"
+				className="gap-4 sm:max-w-[500px]"
 			>
 				<DialogHeader className="px-6 pt-6 pb-4 shrink-0">
 					<DialogTitle>Replace Exercise</DialogTitle>
@@ -146,7 +148,7 @@ export const ReplaceExerciseModal = ({
 					</DialogDescription>
 				</DialogHeader>
 
-				<div className="flex-1 min-h-0 flex flex-col px-4 pt-2 pb-4">
+				<DialogBody className="flex flex-col px-4 pt-2 pb-4">
 					<Label htmlFor={searchId} className="mb-2">
 						Search exercises
 					</Label>
@@ -301,7 +303,7 @@ export const ReplaceExerciseModal = ({
 							Replace
 						</Button>
 					</div>
-				</div>
+				</DialogBody>
 			</DialogContent>
 		</Dialog>
 	);

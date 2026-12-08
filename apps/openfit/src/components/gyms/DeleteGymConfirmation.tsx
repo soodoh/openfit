@@ -2,7 +2,7 @@ import { AlertTriangle } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { DeletionPanel } from "@/components/ui/DeletionPanel";
-import { DialogFooter } from "@/components/ui/Dialog";
+import { DialogBody, DialogFooter } from "@/components/ui/Dialog";
 import { useDeleteGym } from "@/hooks";
 import type { Gym } from "@/lib/types";
 
@@ -22,7 +22,7 @@ function LastGymGuard({
 	}, []);
 	return (
 		<>
-			<div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-5">
+			<DialogBody className="space-y-3 px-6 py-5">
 				<div className="flex items-start gap-3 rounded-inset bg-destructive-bg px-3 py-3 text-sm text-destructive-fg">
 					<AlertTriangle
 						aria-hidden="true"
@@ -33,7 +33,7 @@ function LastGymGuard({
 						deleted. Add another gym first, then delete this one.
 					</p>
 				</div>
-			</div>
+			</DialogBody>
 			<DialogFooter className="border-t bg-muted/30 px-6 py-4">
 				<Button ref={backRef} type="button" variant="ghost" onClick={onCancel}>
 					Back to gyms

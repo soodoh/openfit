@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { DeleteButton } from "@/components/ui/DeleteButton";
-import { DialogFooter } from "@/components/ui/Dialog";
+import { DialogBody, DialogFooter } from "@/components/ui/Dialog";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { useDeletion } from "@/components/ui/use-deletion";
 
@@ -40,10 +40,10 @@ export function DeletionPanel({
 	}, []);
 	return (
 		<>
-			<div className="relative min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-5">
+			<DialogBody className="space-y-3 px-6 py-5">
 				{children}
 				<InlineFeedback message={error} error />
-			</div>
+			</DialogBody>
 			<DialogFooter className="border-t bg-muted/30 px-6 py-4">
 				<Button
 					ref={cancelRef}
