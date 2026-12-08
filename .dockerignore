@@ -3,12 +3,12 @@
 .env.*
 *.local
 
-# Dependencies
-node_modules
+# Dependencies (every workspace: a host install would shadow the image's)
+**/node_modules
 
-# Build artifacts
-.output
-apps/openfit/.output
+# Build artifacts and caches
+**/.output
+**/.turbo
 
 # Development
 .git
@@ -21,10 +21,10 @@ apps/openfit/.output
 tests
 e2e
 apps/openfit/e2e
-playwright-report
-test-results
-visual-results
-coverage
+**/playwright-report
+**/test-results
+**/visual-results
+**/coverage
 *.test.ts
 *.test.tsx
 *.spec.ts
