@@ -136,7 +136,8 @@ export const ReplaceExerciseModal = ({
 			<DialogContent
 				mobile="tall"
 				dirty={isPending || Boolean(selectedExercise)}
-				className="sm:max-w-[500px] p-0 flex flex-col"
+				scroll="body"
+				className="gap-4 sm:max-w-[500px]"
 			>
 				<DialogHeader className="px-6 pt-6 pb-4 shrink-0">
 					<DialogTitle>Replace Exercise</DialogTitle>

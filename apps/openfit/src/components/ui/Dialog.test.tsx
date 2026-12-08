@@ -6,6 +6,7 @@ import { render } from "vitest-browser-react";
 import { Button } from "./Button";
 import {
 	Dialog,
+	DialogBody,
 	DialogClose,
 	DialogContent,
 	DialogDescription,
@@ -141,6 +142,56 @@ it("returns focus to a useful fallback when the opener is removed", async () => 
 	await expect
 		.element(screen.getByRole("button", { name: "Back to gyms" }))
 		.toHaveFocus();
+});
+
+const FIELDS = Array.from({ length: 12 }, (_, index) => `Field ${index + 1}`);
+
+it("keeps the title and Close in view while a sheet reveals its lowest field and live region", async () => {
+	await page.viewport(390, 664);
+	const screen = await render(
+		<Dialog defaultOpen>
+			<DialogContent mobile="tall" scroll="body">
+				<DialogHeader>
+					<DialogTitle>Gym settings</DialogTitle>
+					<DialogDescription>Change the saved gym.</DialogDescription>
+				</DialogHeader>
+				<DialogBody>
+					{FIELDS.map((field) => (
+						<div key={field} className="py-4">
+							<label htmlFor={field}>{field}</label>
+							<Input id={field} />
+						</div>
+					))}
+					<p role="status" className="sr-only">
+						Saved
+					</p>
+				</DialogBody>
+			</DialogContent>
+		</Dialog>,
+	);
+	const dialog = screen.getByRole("dialog", { name: "Gym settings" }).element();
+	const title = screen.getByRole("heading", { name: "Gym settings" }).element();
+	const close = screen.getByRole("button", { name: "Close" }).element();
+	const field = screen.getByRole("textbox", { name: "Field 12" }).element();
+	const status = screen.getByRole("status").element();
+	await expect
+		.poll(() => dialog.getBoundingClientRect().top)
+		.toBeGreaterThan(0);
+	const top = dialog.getBoundingClientRect().top;
+	// WebKit reveals a focused field above the soft keyboard by scrolling every ancestor.
+	for (const target of [field, status]) {
+		if (target instanceof HTMLInputElement) target.focus();
+		target.scrollIntoView({ block: "end" });
+		dialog.scrollTop = dialog.scrollHeight;
+		expect(dialog.scrollTop).toBe(0);
+		expect(dialog.getBoundingClientRect().top).toBe(top);
+		for (const pinned of [title, close]) {
+			expect(pinned.getBoundingClientRect().top).toBeGreaterThanOrEqual(top);
+		}
+	}
+	expect(field.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+		dialog.getBoundingClientRect().bottom,
+	);
 });
 
 it("uses actual separate 44px hit areas on narrow layouts without removing the compact desktop size", async () => {

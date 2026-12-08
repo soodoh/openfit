@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { DeletionPanel } from "@/components/ui/DeletionPanel";
 import {
 	Dialog,
+	DialogBody,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
@@ -197,7 +198,7 @@ export const WorkoutDetailDialog = ({
 		const exerciseCount = session.setGroups.length;
 		content = (
 			<>
-				<div className="flex-1 overflow-y-auto px-6 pb-6">
+				<DialogBody className="px-6 pb-6">
 					<dl className="grid grid-cols-3 gap-2 py-4">
 						<Stat label="Duration">
 							{duration ?? (isActive ? "In progress" : "—")}
@@ -265,7 +266,7 @@ export const WorkoutDetailDialog = ({
 							/>
 						)}
 					</section>
-				</div>
+				</DialogBody>
 				<DialogFooter className="justify-between border-t bg-muted/30 px-6 py-4">
 					<Button
 						ref={deleteButton}
@@ -296,7 +297,8 @@ export const WorkoutDetailDialog = ({
 				mobile="tall"
 				dirty={view === "edit" && editDirty}
 				onCloseAutoFocus={onCloseAutoFocus}
-				className="flex flex-col gap-0 p-0 sm:max-w-[700px]"
+				scroll="body"
+				className="sm:max-w-[700px]"
 			>
 				<DialogHeader className="shrink-0 border-b px-6 pt-6 pb-4">
 					{session && (

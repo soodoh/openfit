@@ -9,7 +9,7 @@ import {
 	useState,
 } from "react";
 import { Button } from "@/components/ui/Button";
-import { DialogFooter } from "@/components/ui/Dialog";
+import { DialogBody, DialogFooter } from "@/components/ui/Dialog";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -160,7 +160,7 @@ export function EditWorkoutForm({
 			onSubmit={handleSubmit}
 			className="flex min-h-0 flex-1 flex-col"
 		>
-			<div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+			<DialogBody className="space-y-5 px-6 py-5">
 				<div className="space-y-2">
 					<Label htmlFor={`${id}-name`}>Workout name</Label>
 					<Input
@@ -328,7 +328,7 @@ export function EditWorkoutForm({
 
 				<InlineFeedback message={errors.save} error />
 				<InlineFeedback message={pending ? "Saving workout…" : undefined} />
-			</div>
+			</DialogBody>
 			<DialogFooter className="border-t bg-muted/30 px-6 py-4">
 				<Button
 					type="button"

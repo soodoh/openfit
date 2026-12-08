@@ -241,7 +241,7 @@ export function FilterSheet({
 	}
 	return (
 		<Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-			<DialogContent className="flex flex-col gap-0 overflow-clip p-0 sm:max-w-md">
+			<DialogContent scroll="body" className="sm:max-w-md">
 				<DialogHeader className="shrink-0 border-b px-5 pt-5 pb-4">
 					<DialogTitle className="text-xl font-bold">Filters</DialogTitle>
 					<DialogDescription>
