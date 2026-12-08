@@ -38,3 +38,46 @@ export async function expectSeparateTargets(targets: Locator[]): Promise<void> {
 		}
 	}
 }
+
+/**
+ * Focus a field, then reveal a lower control the way mobile WebKit does above the soft
+ * keyboard, scrolling every scrollable ancestor. The sheet's title and Close must not move,
+ * the surface must not scroll, and the revealed control must be in view and hit where drawn.
+ */
+export async function expectHeaderStaysWhileRevealing(
+	sheet: Locator,
+	title: string,
+	field: Locator,
+	reveal: Locator = field,
+): Promise<void> {
+	const pinned = [
+		sheet.getByRole("heading", { name: title, exact: true }),
+		sheet.locator("[data-dialog-close]"),
+	];
+	const before = await Promise.all(
+		pinned.map((target) => target.boundingBox()),
+	);
+	await field.focus();
+	await reveal.evaluate((node) => node.scrollIntoView({ block: "end" }));
+	await expect(field).toBeFocused();
+	await expect(reveal).toBeInViewport();
+	expect(
+		await reveal.evaluate((node) => {
+			const { left, top, right, bottom } = node.getBoundingClientRect();
+			return node.contains(
+				document.elementFromPoint((left + right) / 2, (top + bottom) / 2),
+			);
+		}),
+	).toBe(true);
+	// Nothing else may scroll the surface either, such as a live region below the fold.
+	expect(
+		await sheet.evaluate((node) => {
+			node.scrollTop = node.scrollHeight;
+			return node.scrollTop;
+		}),
+	).toBe(0);
+	for (const [index, target] of pinned.entries()) {
+		await expect(target).toBeInViewport();
+		expect((await target.boundingBox())?.y).toBe(before[index]?.y);
+	}
+}
