@@ -328,7 +328,13 @@ describe("registration through real Better Auth and SQLite", () => {
 });
 
 describe("rate limiting with the production limiter on", () => {
+	// Better Auth's memory store is module state that outlives vi.resetModules,
+	// so each test starts a minute later, after every earlier bucket has expired.
+	let clock = Date.now();
 	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		clock += 60_000;
+		vi.setSystemTime(clock);
 		vi.resetModules();
 		vi.stubEnv("BETTER_AUTH_BASE_URL", baseURL);
 		vi.stubEnv(
@@ -336,37 +342,117 @@ describe("rate limiting with the production limiter on", () => {
 			"test-only-secret-that-is-at-least-thirty-two-characters",
 		);
 	});
-	afterEach(() => vi.unstubAllEnvs());
+	afterEach(() => {
+		vi.unstubAllEnvs();
+		vi.useRealTimers();
+	});
 
-	// Without a trusted client IP, every visitor shares one bucket per path, and the
-	// limiter only resets after a full window with no requests. A 429 from get-session
-	// makes the client treat a signed-in user as a guest.
-	it("never limits get-session, but still limits sign-in", async () => {
+	async function limitedAuth() {
 		const { betterAuth } = await import("better-auth");
+		const { createClientIpForwarder } = await import("@/lib/client-ip");
 		const { auth } = await load();
+		const { authConfig } = await import("@/lib/auth-policy");
 		const limited = betterAuth({
 			...auth.options,
 			rateLimit: { ...auth.options.rateLimit, enabled: true },
 		});
-		const statuses = new Set<number>();
-		for (let i = 0; i < 150; i++) {
-			const response = await limited.handler(
-				new Request(`${baseURL}/api/auth/get-session`),
-			);
-			statuses.add(response.status);
-		}
-		expect([...statuses]).toEqual([200]);
+		const withClientIp = createClientIpForwarder(authConfig.clientIp, () => {});
+		return (request: Request) => limited.handler(withClientIp(request));
+	}
+	function signIn(peerIp: string | null, headers: Record<string, string> = {}) {
+		const signInRequest = request("sign-in/email", {
+			email: "nobody@example.com",
+			password: "x",
+		});
+		for (const [name, value] of Object.entries(headers))
+			signInRequest.headers.set(name, value);
+		return peerIp === null
+			? signInRequest
+			: Object.assign(signInRequest, { ip: peerIp });
+	}
+	async function statuses(
+		handle: (request: Request) => Promise<Response>,
+		requests: Request[],
+	) {
+		const result: number[] = [];
+		for (const next of requests) result.push((await handle(next)).status);
+		return result;
+	}
 
-		const signIns: number[] = [];
-		for (let i = 0; i < 4; i++) {
-			const response = await limited.handler(
-				request("sign-in/email", {
-					email: "nobody@example.com",
-					password: "x",
+	// A 429 from get-session makes the client treat a signed-in user as a guest.
+	it("never limits get-session, but still limits sign-in", async () => {
+		const handle = await limitedAuth();
+		const sessionStatuses = new Set<number>();
+		for (let i = 0; i < 150; i++) {
+			const response = await handle(
+				Object.assign(new Request(`${baseURL}/api/auth/get-session`), {
+					ip: "198.51.100.7",
 				}),
 			);
-			signIns.push(response.status);
+			sessionStatuses.add(response.status);
 		}
-		expect(signIns).toEqual([401, 401, 401, 429]);
+		expect([...sessionStatuses]).toEqual([200]);
+		expect(
+			await statuses(
+				handle,
+				[1, 2, 3, 4].map(() => signIn("198.51.100.7")),
+			),
+		).toEqual([401, 401, 401, 429]);
+	});
+
+	it("gives each connection address its own sign-in bucket", async () => {
+		const handle = await limitedAuth();
+		expect(
+			await statuses(handle, [
+				signIn("127.0.0.1"),
+				signIn("::ffff:127.0.0.1"),
+				signIn("127.0.0.1"),
+				signIn("127.0.0.1"),
+				signIn("::1"),
+			]),
+		).toEqual([401, 401, 401, 429, 401]);
+	});
+
+	it("ignores client-chosen forwarding and client IP headers", async () => {
+		const handle = await limitedAuth();
+		expect(
+			await statuses(
+				handle,
+				[1, 2, 3, 4].map((i) =>
+					signIn("198.51.100.7", {
+						"x-forwarded-for": `203.0.113.${i}`,
+						"x-openfit-client-ip": `203.0.113.${i + 10}`,
+					}),
+				),
+			),
+		).toEqual([401, 401, 401, 429]);
+	});
+
+	it("separates clients behind a trusted proxy by their forwarded address", async () => {
+		vi.stubEnv("TRUSTED_PROXIES", "172.18.0.0/16");
+		const handle = await limitedAuth();
+		const viaProxy = (client: string) =>
+			signIn("172.18.0.2", { "x-forwarded-for": `${client}, 172.18.0.3` });
+		expect(
+			await statuses(handle, [
+				viaProxy("203.0.113.1"),
+				viaProxy("203.0.113.1"),
+				viaProxy("203.0.113.1"),
+				viaProxy("203.0.113.1"),
+				viaProxy("203.0.113.2"),
+			]),
+		).toEqual([401, 401, 401, 429, 401]);
+	});
+
+	it("keeps one shared, still-limited bucket when the runtime gives no connection address", async () => {
+		const handle = await limitedAuth();
+		expect(
+			await statuses(
+				handle,
+				[1, 2, 3, 4].map((i) =>
+					signIn(null, { "x-openfit-client-ip": `203.0.113.${i}` }),
+				),
+			),
+		).toEqual([401, 401, 401, 429]);
 	});
 });

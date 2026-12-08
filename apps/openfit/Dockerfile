@@ -44,6 +44,7 @@ COPY --from=builder /repo/apps/openfit/db ./db
 COPY --from=builder /repo/apps/openfit/src/lib/auth.ts ./src/lib/auth.ts
 COPY --from=builder /repo/apps/openfit/src/lib/auth-config.ts ./src/lib/auth-config.ts
 COPY --from=builder /repo/apps/openfit/src/lib/auth-policy.ts ./src/lib/auth-policy.ts
+COPY --from=builder /repo/apps/openfit/src/lib/client-ip.ts ./src/lib/client-ip.ts
 
 # Copy public assets
 COPY --from=builder /repo/apps/openfit/public ./public

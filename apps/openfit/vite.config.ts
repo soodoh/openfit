@@ -23,7 +23,7 @@ export default defineConfig(({ mode }) => {
 		plugins: [
 			tailwindcss(),
 			tanstackStart(),
-			nitro({ preset: "bun" }),
+			nitro({ preset: "bun", plugins: ["./src/lib/auth-startup.ts"] }),
 			viteReact(),
 		],
 	};

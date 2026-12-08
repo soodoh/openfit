@@ -90,6 +90,45 @@ Use this callback URL in the OIDC provider:
 https://your-openfit-host.example.com/api/auth/callback/<provider-id>
 ```
 
+### Client IPs for sign-in rate limiting
+
+Sign-in, sign-up, and other auth requests are rate limited per client IP. Pick
+the setup that matches how requests reach OpenFit:
+
+- **Direct exposure** (clients connect straight to the container): no
+  configuration needed. OpenFit uses the connection address and ignores
+  `X-Forwarded-For`, so a client can't dodge the limit by changing it.
+- **Reverse proxy** (nginx, Caddy, Traefik): set `TRUSTED_PROXIES` to the
+  proxy's address or subnet as OpenFit sees it, for example its Docker network
+  address. OpenFit then reads the client from `X-Forwarded-For`, skipping
+  trusted hops from the right. Without it, every client shares the proxy's
+  limit, and OpenFit logs a hint once. Caddy's `reverse_proxy` sends
+  `X-Forwarded-For` by default; for nginx:
+
+  ```nginx
+  location / {
+    proxy_pass http://openfit:3000;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  }
+  ```
+
+  ```env
+  TRUSTED_PROXIES=172.18.0.2
+  ```
+
+- **Cloudflare**: set `TRUSTED_PROXIES` to whatever connects to OpenFit
+  (Cloudflare's [published ranges](https://www.cloudflare.com/ips/), or your
+  `cloudflared` or proxy container) and read Cloudflare's client header:
+
+  ```env
+  TRUSTED_PROXIES=172.18.0.3
+  CLIENT_IP_HEADER=cf-connecting-ip
+  ```
+
+List only your proxies, never a broad private range such as `10.0.0.0/8` that
+also contains clients: anything in `TRUSTED_PROXIES` can choose the client IP.
+OpenFit refuses to start if an entry isn't a valid IP or CIDR range.
+
 ---
 
 ## Project Structure
