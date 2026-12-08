@@ -1,5 +1,11 @@
 # openfit
 
+## 0.9.1
+
+### Patch Changes
+
+- 1a51763: Signed-in users no longer see the guest landing, as if signed out, when the server is busy. Session checks are no longer rate limited: with no trusted client IP, every visitor shared one limit, so enough page loads in a row from anyone made the server refuse them for up to 10 seconds.
+
 ## 0.9.0
 
 ### Minor Changes
