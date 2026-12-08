@@ -98,8 +98,14 @@ export function RoutineDayHarness({ hooks }: { hooks: RoutineDayMutations }) {
 	);
 }
 
+const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
 /** Presses a grip and moves the mouse in steps, as dnd-kit expects of a real drag. */
 export async function drag(from: Element, to: Element) {
+	// dnd-kit cancels a drag on window resize, and the browser fires the resize from
+	// `page.viewport()` at the next frame, before its animation-frame callbacks. Let
+	// that frame pass so a pending resize can't land mid-drag.
+	await frame();
 	const start = from.getBoundingClientRect();
 	const end = to.getBoundingClientRect();
 	const x = start.x + start.width / 2;
@@ -107,7 +113,6 @@ export async function drag(from: Element, to: Element) {
 	const toY = end.y + end.height / 2;
 	const mouse = (type: string, y: number) =>
 		new MouseEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y });
-	const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 	from.dispatchEvent(mouse("mousedown", fromY));
 	for (let step = 1; step <= 10; step += 1) {
 		document.dispatchEvent(
