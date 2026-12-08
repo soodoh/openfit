@@ -201,7 +201,7 @@ test.describe("Exercises when signed in", () => {
 	});
 });
 
-test.describe("Exercises on a touch screen", () => {
+test.describe("Exercises on a touch screen", { tag: "@webkit" }, () => {
 	test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
 	test.beforeEach(async ({ page, baseURL }) => {

@@ -108,6 +108,8 @@ export default defineConfig({
 			},
 			dependencies: ["setup"],
 			testIgnore: /auth\/login\.spec\.ts/,
+			// The PR lane runs only phone-sheet and touch tests in WebKit.
+			...(process.env.E2E_WEBKIT_TAGGED ? { grep: /@webkit/ } : {}),
 		},
 
 		// Tests that don't require authentication (login page tests)

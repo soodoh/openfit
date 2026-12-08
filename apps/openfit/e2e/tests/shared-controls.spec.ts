@@ -160,7 +160,7 @@ test("keeps Close clear of the routine builder fields and day list", async ({
 	}
 });
 
-test.describe("phone sheets above a soft keyboard", () => {
+test.describe("phone sheets above a soft keyboard", { tag: "@webkit" }, () => {
 	// An iPhone 12 keyboard leaves about 360 of the 664 px viewport.
 	test.beforeEach(async ({ page }) => {
 		await page.setViewportSize({ width: 390, height: 360 });
@@ -250,7 +250,7 @@ test.describe("phone sheets above a soft keyboard", () => {
 	});
 });
 
-test.describe("wide touch layout", () => {
+test.describe("wide touch layout", { tag: "@webkit" }, () => {
 	test.use({ hasTouch: true });
 	test("keeps compact menu and tab targets separate", async ({ page }) => {
 		await page.setViewportSize({ width: 1024, height: 768 });

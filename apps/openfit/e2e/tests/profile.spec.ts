@@ -63,11 +63,9 @@ async function expectSeparateTargets(targets: Locator[]) {
 	}
 }
 
-test("keeps Profile and gym form headers in view while revealing lower fields", async ({
-	page,
-	baseURL,
-	isMobile,
-}) => {
+test("keeps Profile and gym form headers in view while revealing lower fields", {
+	tag: "@webkit",
+}, async ({ page, baseURL, isMobile }) => {
 	if (!isMobile) await page.setViewportSize({ width: 390, height: 664 });
 	// Compare resting positions, not the sheet's entrance.
 	await page.emulateMedia({ reducedMotion: "reduce" });
@@ -267,7 +265,7 @@ test("explains data operations and reports export and import inline", async ({
 	await expect(choose).toBeEnabled();
 });
 
-test.describe("wide touch layout", () => {
+test.describe("wide touch layout", { tag: "@webkit" }, () => {
 	test.use({ hasTouch: true, viewport: { width: 1024, height: 768 } });
 
 	test("keeps Profile targets at least 44 px and apart", async ({
