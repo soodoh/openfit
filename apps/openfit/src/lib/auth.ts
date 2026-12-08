@@ -6,6 +6,7 @@ import { nanoid } from "nanoid";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
 import { authConfig, registrationPolicy } from "@/lib/auth-policy";
+import { CLIENT_IP_HEADER } from "@/lib/client-ip";
 
 const authBaseURL =
 	process.env.BETTER_AUTH_BASE_URL ??
@@ -51,11 +52,19 @@ export const auth = betterAuth({
 		expiresIn: 60 * 60 * 24 * 7, // 7 days
 		updateAge: 60 * 60 * 24, // 1 day
 	},
+	advanced: {
+		ipAddress: {
+			// The /api/auth route always sets or removes this header from the
+			// connection address and TRUSTED_PROXIES; a client can't choose it.
+			ipAddressHeaders: [CLIENT_IP_HEADER],
+		},
+	},
 	rateLimit: {
 		customRules: {
-			// Every page load reads the session. Without a trusted client IP, all
-			// visitors share one bucket, which only resets after 10 quiet seconds; a
-			// 429 here would show signed-in users the guest landing.
+			// Every page load reads the session. When the runtime gives no
+			// connection address, all visitors share one bucket, which only resets
+			// after 10 quiet seconds; a 429 here would show signed-in users the
+			// guest landing.
 			"/get-session": false,
 		},
 	},

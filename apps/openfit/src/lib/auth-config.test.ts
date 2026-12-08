@@ -187,4 +187,43 @@ describe("getAuthConfig", () => {
 			}),
 		]);
 	});
+
+	it("reads no proxy settings by default", () => {
+		expect(getAuthConfig({}).clientIp).toEqual({
+			trustedProxies: [],
+			clientIpHeader: null,
+		});
+	});
+
+	it("parses trusted proxies and the client IP header", () => {
+		expect(
+			getAuthConfig({
+				TRUSTED_PROXIES: " 172.18.0.0/16, ,2001:db8::1 ,10.0.0.1/32",
+				CLIENT_IP_HEADER: " CF-Connecting-IP ",
+			}).clientIp,
+		).toEqual({
+			trustedProxies: ["172.18.0.0/16", "2001:db8::1", "10.0.0.1/32"],
+			clientIpHeader: "cf-connecting-ip",
+		});
+	});
+
+	it.each([
+		"proxy.internal",
+		"10.0.0.0/33",
+		"2001:db8::/129",
+		"10.0.0.0/",
+		"10.0.0.0/8/8",
+		"10.0.0.0/-1",
+		"10.0.0.0/1e1",
+	])("rejects the invalid TRUSTED_PROXIES entry %s by name", (entry) => {
+		expect(() =>
+			getAuthConfig({ TRUSTED_PROXIES: `127.0.0.1,${entry}` }),
+		).toThrow(`TRUSTED_PROXIES entry "${entry}"`);
+	});
+
+	it("rejects a CLIENT_IP_HEADER that is not a header name", () => {
+		expect(() =>
+			getAuthConfig({ CLIENT_IP_HEADER: "cf connecting ip" }),
+		).toThrow('CLIENT_IP_HEADER "cf connecting ip"');
+	});
 });
