@@ -306,22 +306,18 @@ function ExerciseDialog({
 								History
 							</TabsTrigger>
 						</TabsList>
-						<TabsContent
-							value="overview"
-							className="relative mt-0 min-h-0 flex-1 overflow-y-auto px-6 py-5"
-						>
-							{overview}
-						</TabsContent>
-						<TabsContent
-							value="history"
-							className="relative mt-0 min-h-0 flex-1 overflow-y-auto px-6 py-5"
-						>
-							<ExerciseHistoryTab
-								history={historyQuery?.data}
-								isLoading={Boolean(historyQuery?.isLoading)}
-								isError={Boolean(historyQuery?.isError)}
-							/>
-						</TabsContent>
+						<DialogBody asChild className="mt-0 px-6 py-5">
+							<TabsContent value="overview">{overview}</TabsContent>
+						</DialogBody>
+						<DialogBody asChild className="mt-0 px-6 py-5">
+							<TabsContent value="history">
+								<ExerciseHistoryTab
+									history={historyQuery?.data}
+									isLoading={Boolean(historyQuery?.isLoading)}
+									isError={Boolean(historyQuery?.isError)}
+								/>
+							</TabsContent>
+						</DialogBody>
 					</Tabs>
 				) : (
 					<DialogBody className="px-6 py-5">{overview}</DialogBody>

@@ -1,4 +1,5 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Slot } from "@radix-ui/react-slot";
 import * as React from "react";
 import { buttonVariants } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -227,14 +228,21 @@ DialogFooter.displayName = "DialogFooter";
 /** The scrolling part of a `scroll="body"` dialog, between its header and footer. */
 const DialogBody = ({
 	className,
+	asChild = false,
 	...props
-}: React.HTMLAttributes<HTMLDivElement>): React.JSX.Element => (
-	// Positioned so visually hidden live regions stay inside the scroll area.
-	<div
-		className={cn("relative min-h-0 flex-1 overflow-y-auto", className)}
-		{...props}
-	/>
-);
+}: React.HTMLAttributes<HTMLElement> & {
+	/** Make a form or tab panel the scroll area instead of wrapping it. */
+	asChild?: boolean;
+}): React.JSX.Element => {
+	const Comp = asChild ? Slot : "div";
+	return (
+		// Positioned so visually hidden live regions stay inside the scroll area.
+		<Comp
+			className={cn("relative min-h-0 flex-1 overflow-y-auto", className)}
+			{...props}
+		/>
+	);
+};
 DialogBody.displayName = "DialogBody";
 const DialogTitle = React.forwardRef<
 	React.ComponentRef<typeof DialogPrimitive.Title>,
