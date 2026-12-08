@@ -11,6 +11,7 @@ export default defineConfig({
 	resolve: { tsconfigPaths: true },
 	test: {
 		include: ["visual/components/**/*.visual.tsx"],
+		setupFiles: ["visual/components/setup.ts"],
 		update: "none",
 		attachmentsDir: outputDir,
 		reporters: ["default", ["html", { outputDir, singleFile: true }]],
@@ -18,6 +19,8 @@ export default defineConfig({
 			enabled: true,
 			headless: true,
 			provider: playwright({
+				// Paint whole raster tiles instead of reusing partial tiles across layout updates.
+				launchOptions: { args: ["--disable-partial-raster"] },
 				contextOptions: {
 					...visualBrowserOptions,
 					colorScheme: "dark",
