@@ -85,11 +85,16 @@ export E2E_BASE_URL="http://127.0.0.1:$port"
 export BETTER_AUTH_BASE_URL="$E2E_BASE_URL"
 export ADMIN_USER=e2e-admin@example.com ADMIN_PASSWORD='e2e-admin-password-123!'
 export SKIP_EXERCISE_IMAGE_DOWNLOADS=true BETTER_AUTH_TELEMETRY=0
+# e2e/fixtures/base.fixture.ts gives each test its own x-e2e-client-ip, so rapid
+# auth tests get separate rate-limit buckets. OpenFit reads that header only from
+# TRUSTED_PROXIES; this container is reachable only from 127.0.0.1.
+export TRUSTED_PROXIES=0.0.0.0/0,::/0 CLIENT_IP_HEADER=x-e2e-client-ip
 
 # Create before starting so cleanup also covers a failed start (e.g. port in use).
 container=$(docker create --pull never --publish "127.0.0.1:$port:3000" \
   --env BETTER_AUTH_BASE_URL --env BETTER_AUTH_SECRET --env BETTER_AUTH_TELEMETRY \
   --env ADMIN_USER --env ADMIN_PASSWORD --env SKIP_EXERCISE_IMAGE_DOWNLOADS \
+  --env TRUSTED_PROXIES --env CLIENT_IP_HEADER \
   "$image")
 docker start "$container" >/dev/null
 
