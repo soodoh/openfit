@@ -126,6 +126,8 @@ async function callback(
 	);
 }
 
+afterAll(() => fixture.sqlite?.close());
+
 describe("registration through real Better Auth and SQLite", () => {
 	beforeEach(() => {
 		vi.resetModules();
@@ -146,7 +148,6 @@ describe("registration through real Better Auth and SQLite", () => {
 		vi.unstubAllEnvs();
 		vi.unstubAllGlobals();
 	});
-	afterAll(() => fixture.sqlite?.close());
 
 	it("creates the bootstrap ADMIN, closes registration, and preserves existing-user sign-in", async () => {
 		const { auth, registrationPolicy, handlers } = await load();
@@ -323,5 +324,49 @@ describe("registration through real Better Auth and SQLite", () => {
 				?.prepare("select email from users where email = 'oidc@example.com'")
 				.get(),
 		).toBeUndefined();
+	});
+});
+
+describe("rate limiting with the production limiter on", () => {
+	beforeEach(() => {
+		vi.resetModules();
+		vi.stubEnv("BETTER_AUTH_BASE_URL", baseURL);
+		vi.stubEnv(
+			"BETTER_AUTH_SECRET",
+			"test-only-secret-that-is-at-least-thirty-two-characters",
+		);
+	});
+	afterEach(() => vi.unstubAllEnvs());
+
+	// Without a trusted client IP, every visitor shares one bucket per path, and the
+	// limiter only resets after a full window with no requests. A 429 from get-session
+	// makes the client treat a signed-in user as a guest.
+	it("never limits get-session, but still limits sign-in", async () => {
+		const { betterAuth } = await import("better-auth");
+		const { auth } = await load();
+		const limited = betterAuth({
+			...auth.options,
+			rateLimit: { ...auth.options.rateLimit, enabled: true },
+		});
+		const statuses = new Set<number>();
+		for (let i = 0; i < 150; i++) {
+			const response = await limited.handler(
+				new Request(`${baseURL}/api/auth/get-session`),
+			);
+			statuses.add(response.status);
+		}
+		expect([...statuses]).toEqual([200]);
+
+		const signIns: number[] = [];
+		for (let i = 0; i < 4; i++) {
+			const response = await limited.handler(
+				request("sign-in/email", {
+					email: "nobody@example.com",
+					password: "x",
+				}),
+			);
+			signIns.push(response.status);
+		}
+		expect(signIns).toEqual([401, 401, 401, 429]);
 	});
 });
