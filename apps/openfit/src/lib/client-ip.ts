@@ -85,7 +85,7 @@ export function resolveClientIp({
 }
 
 /** The only header Better Auth reads a client IP from; OpenFit always sets or removes it. */
-export const CLIENT_IP_HEADER = "x-openfit-client-ip";
+export const RESOLVED_CLIENT_IP_HEADER = "x-openfit-client-ip";
 
 function peerIpOf(request: Request): string | null {
 	const ip = (request as Request & { ip?: unknown }).ip;
@@ -129,8 +129,8 @@ export function createClientIpForwarder(
 			trustedProxies,
 			clientIpHeader: settings.clientIpHeader,
 		});
-		if (clientIp) headers.set(CLIENT_IP_HEADER, clientIp);
-		else headers.delete(CLIENT_IP_HEADER);
+		if (clientIp) headers.set(RESOLVED_CLIENT_IP_HEADER, clientIp);
+		else headers.delete(RESOLVED_CLIENT_IP_HEADER);
 		return new Request(request, { headers });
 	};
 }

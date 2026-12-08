@@ -6,7 +6,7 @@ import { nanoid } from "nanoid";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
 import { authConfig, registrationPolicy } from "@/lib/auth-policy";
-import { CLIENT_IP_HEADER } from "@/lib/client-ip";
+import { RESOLVED_CLIENT_IP_HEADER } from "@/lib/client-ip";
 
 const authBaseURL =
 	process.env.BETTER_AUTH_BASE_URL ??
@@ -54,9 +54,11 @@ export const auth = betterAuth({
 	},
 	advanced: {
 		ipAddress: {
-			// The /api/auth route always sets or removes this header from the
-			// connection address and TRUSTED_PROXIES; a client can't choose it.
-			ipAddressHeaders: [CLIENT_IP_HEADER],
+			// The /api/auth route, the only path through the rate limiter, always
+			// sets or removes this header from the connection address and
+			// TRUSTED_PROXIES. Server code calling auth.api with raw request
+			// headers gets no such guarantee, so don't rely on the IP there.
+			ipAddressHeaders: [RESOLVED_CLIENT_IP_HEADER],
 		},
 	},
 	rateLimit: {

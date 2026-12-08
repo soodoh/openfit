@@ -20,6 +20,20 @@ describe("resolveClientIp", () => {
 		).toBe("198.51.100.7");
 	});
 
+	it("ignores forwarding headers from a connection outside TRUSTED_PROXIES", () => {
+		expect(
+			resolveClientIp({
+				peerIp: "198.51.100.7",
+				headers: new Headers({
+					"x-forwarded-for": "203.0.113.1, 172.18.0.3",
+					"cf-connecting-ip": "203.0.113.2",
+				}),
+				trustedProxies: createTrustedProxies(["172.18.0.0/16"]),
+				clientIpHeader: null,
+			}),
+		).toBe("198.51.100.7");
+	});
+
 	it("returns no client IP when the runtime gives no connection address", () => {
 		expect(
 			resolveClientIp({
