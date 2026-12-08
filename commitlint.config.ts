@@ -1,8 +1,31 @@
 import type { UserConfig } from "@commitlint/types";
 
-const Configuration: UserConfig = {
+// Shared across openfit, openbudget and openstudy; keep the copies identical.
+// Scopes are optional. When present they must be lowercase alphanumeric
+// kebab-case (e.g. `deps`, `e2e`, `anki-interop`). The built-in `kebab-case`
+// check would reject `e2e`, so this uses a small plugin rule instead.
+const KEBAB_SCOPE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+const config: UserConfig = {
 	extends: ["@commitlint/config-conventional"],
-	rules: {},
+	plugins: [
+		{
+			rules: {
+				"scope-kebab-alphanumeric": ({ scope }) => {
+					if (!scope) {
+						return [true];
+					}
+					return [
+						KEBAB_SCOPE_RE.test(scope),
+						"scope must be lowercase alphanumeric kebab-case (e.g. e2e, anki-interop)",
+					];
+				},
+			},
+		},
+	],
+	rules: {
+		"scope-kebab-alphanumeric": [2, "always"],
+	},
 };
 
-export default Configuration;
+export default config;
