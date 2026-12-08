@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { AdminPage } from "@/e2e/pages/admin.page";
+import { expectHeaderStaysWhileRevealing } from "@/e2e/utils/journey.helper";
 import type { RoutineResult } from "@/lib/api-types";
 
 test("keeps the gym draft and equipment recovery in one named overlay", async ({
@@ -156,6 +158,96 @@ test("keeps Close clear of the routine builder fields and day list", async ({
 			await page.request.delete(`/api/routines/${routine.id}`),
 		).toBeOK();
 	}
+});
+
+test.describe("phone sheets above a soft keyboard", () => {
+	// An iPhone 12 keyboard leaves about 360 of the 664 px viewport.
+	test.beforeEach(async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 360 });
+		await page.emulateMedia({ reducedMotion: "reduce" });
+	});
+
+	test("keeps Replace exercise's title and Close put and Replace reachable", async ({
+		page,
+	}) => {
+		const name = `Replace sheet ${randomUUID()}`;
+		const response = await page.request.post("/api/routines", {
+			data: { name },
+		});
+		await expect(response).toBeOK();
+		const routine: RoutineResult = await response.json();
+		try {
+			const day = await page.request.post("/api/routine-days", {
+				data: { routineId: routine.id, description: "Push day" },
+			});
+			await expect(day).toBeOK();
+			const exercises = await page.request.get("/api/exercises?limit=1");
+			await expect(exercises).toBeOK();
+			const {
+				page: [exercise],
+			}: { page: { id: string }[] } = await exercises.json();
+			await expect(
+				await page.request.post("/api/set-groups", {
+					data: {
+						routineDayId: (await day.json()).id,
+						exerciseId: exercise.id,
+						numSets: 2,
+					},
+				}),
+			).toBeOK();
+			await page.goto("/routines");
+			await page
+				.getByRole("button", { name: `Build routine: ${name}`, exact: true })
+				.click();
+			const builder = page.getByRole("dialog", {
+				name: `Build routine: ${name}`,
+				exact: true,
+			});
+			await builder
+				.getByRole("navigation", { name: "Workout days" })
+				.getByRole("button", { name: /^1\. Push day/ })
+				.click();
+			await builder
+				.getByRole("button", { name: "Replace with similar exercise" })
+				.click();
+			const sheet = page.getByRole("dialog", { name: "Replace Exercise" });
+			await expectHeaderStaysWhileRevealing(
+				sheet,
+				"Replace Exercise",
+				sheet.getByRole("textbox", { name: "Search exercises" }),
+				sheet.getByRole("button", { name: "Replace", exact: true }),
+			);
+		} finally {
+			await expect(
+				await page.request.delete(`/api/routines/${routine.id}`),
+			).toBeOK();
+		}
+	});
+
+	test("keeps the Admin exercise editor's title and Close put and Save reachable", async ({
+		page,
+	}) => {
+		const admin = new AdminPage(page);
+		await admin.goto();
+		await admin.openCollection("Exercises");
+		await admin.search("Exercises").fill("Barbell Bench Press - Medium Grip");
+		await admin
+			.record("Exercises", "Barbell Bench Press - Medium Grip")
+			.getByRole("button", {
+				name: "Edit exercise Barbell Bench Press - Medium Grip",
+			})
+			.click();
+		const sheet = page.getByRole("dialog", { name: "Edit Exercise" });
+		await expect(sheet.getByLabel("Name *")).toHaveValue(
+			"Barbell Bench Press - Medium Grip",
+		);
+		await expectHeaderStaysWhileRevealing(
+			sheet,
+			"Edit Exercise",
+			sheet.getByLabel("Name *"),
+			sheet.getByRole("button", { name: "Save Changes" }),
+		);
+	});
 });
 
 test.describe("wide touch layout", () => {

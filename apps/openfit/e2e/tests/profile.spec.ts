@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
+import { expectHeaderStaysWhileRevealing } from "@/e2e/utils/journey.helper";
 
 async function openProfile(page: Page) {
 	await page.goto("/");
@@ -59,39 +60,6 @@ async function expectSeparateTargets(targets: Locator[]) {
 				b.y < a.y + a.height;
 			expect(overlaps).toBe(false);
 		}
-	}
-}
-
-/**
- * Reveal a lower field the way mobile WebKit does above the soft keyboard, scrolling every
- * scrollable ancestor, and check that the sheet's title and Close don't move.
- */
-async function expectHeaderStaysWhileRevealing(
-	sheet: Locator,
-	title: string,
-	field: Locator,
-) {
-	const pinned = [
-		sheet.getByRole("heading", { name: title, exact: true }),
-		sheet.locator("[data-dialog-close]"),
-	];
-	const before = await Promise.all(
-		pinned.map((target) => target.boundingBox()),
-	);
-	await field.focus();
-	await field.evaluate((node) => node.scrollIntoView({ block: "end" }));
-	await expect(field).toBeFocused();
-	await expect(field).toBeInViewport();
-	// Nothing else may scroll the surface either, such as a live region below the fold.
-	expect(
-		await sheet.evaluate((node) => {
-			node.scrollTop = node.scrollHeight;
-			return node.scrollTop;
-		}),
-	).toBe(0);
-	for (const [index, target] of pinned.entries()) {
-		await expect(target).toBeInViewport();
-		expect((await target.boundingBox())?.y).toBe(before[index]?.y);
 	}
 }
 
