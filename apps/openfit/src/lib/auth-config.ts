@@ -1,3 +1,5 @@
+import { type ClientIpSettings, parseClientIpSettings } from "@/lib/client-ip";
+
 type EnvSource = Record<string, string | undefined>;
 
 export type SocialProviderConfig = {
@@ -30,6 +32,7 @@ export type AuthConfig = {
 		Record<"google" | "github" | "discord", SocialProviderConfig>
 	>;
 	oidcProviders: OidcProviderConfig[];
+	clientIp: ClientIpSettings;
 };
 
 const DEFAULT_OIDC_SCOPES = ["openid", "email", "profile"];
@@ -163,5 +166,6 @@ export function getAuthConfig(env: EnvSource): AuthConfig {
 		oidcProviders: getOidcProviderIndexes(env)
 			.map((index) => getIndexedOidcProviderConfig(env, index))
 			.filter((provider): provider is OidcProviderConfig => provider !== null),
+		clientIp: parseClientIpSettings(env.TRUSTED_PROXIES, env.CLIENT_IP_HEADER),
 	};
 }
