@@ -9,17 +9,20 @@ on:
     paths:
       - ".nvmrc"
       - "apps/openfit/**"
+      - "deploy/**"
       - "scripts/**"
       - "package.json"
       - "bun.lock"
       - "turbo.json"
+      - "biome.json"
+      - ".dockerignore"
       - ".changeset/**"
       - ".github/workflows/ci.yml"
       - ".github/workflows/release.yml"
-      - ".github/workflows/docker-publish.yml"
   pull_request:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -74,6 +77,8 @@ jobs:
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -83,6 +88,26 @@ jobs:
 
       - name: Test workflow scripts
         run: bun run test:workflow
+
+  typecheck:
+    name: Typecheck
+    needs: scope
+    if: needs.scope.outputs.openfit == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        run: bunx turbo run typecheck --filter=openfit
 
   unit-tests:
     name: Unit Tests
@@ -100,6 +125,8 @@ jobs:
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -127,6 +154,8 @@ jobs:
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -161,6 +190,45 @@ jobs:
             apps/openfit/test-results
           if-no-files-found: ignore
           retention-days: 7
+
+  container:
+    name: Container contract smoke
+    needs: scope
+    if: needs.scope.outputs.openfit == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # Reads the E2E job's layer cache without writing to it.
+      - name: Build Docker image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/openfit/Dockerfile
+          load: true
+          tags: openfit:ci-smoke
+          cache-from: type=gha
+
+      # Runs the image through deploy/compose.yaml with per-run secret files:
+      # probes, UID/GID 1000, read-only secrets, and fail-closed startup.
+      - name: Container contract smoke test
+        working-directory: apps/openfit
+        env:
+          OPENFIT_SMOKE_IMAGE: openfit:ci-smoke
+        run: bun run test:smoke
 
   visual:
     # Keep these display names while main's ruleset still requires
@@ -203,6 +271,8 @@ jobs:
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -227,6 +297,8 @@ jobs:
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -242,7 +314,18 @@ jobs:
 
   gate:
     name: CI gate
-    needs: [scope, lint, unit-tests, e2e-docker, visual, docs, mobile-app]
+    needs:
+      [
+        scope,
+        lint,
+        typecheck,
+        unit-tests,
+        e2e-docker,
+        container,
+        visual,
+        docs,
+        mobile-app,
+      ]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
@@ -259,16 +342,20 @@ jobs:
           MOBILE_APP: ${{ needs.scope.outputs.mobile_app }}
           VISUAL: ${{ needs.scope.outputs.visual }}
           LINT: ${{ needs.lint.result }}
+          TYPECHECK: ${{ needs.typecheck.result }}
           UNIT_TESTS: ${{ needs.unit-tests.result }}
           E2E_DOCKER: ${{ needs.e2e-docker.result }}
+          CONTAINER: ${{ needs.container.result }}
           VISUAL_RESULT: ${{ needs.visual.result }}
           DOCS_RESULT: ${{ needs.docs.result }}
           MOBILE_APP_RESULT: ${{ needs.mobile-app.result }}
         run: |
           bash scripts/ci-gate.sh verify "$SCOPE_RESULT" \
             "Lint=$OPENFIT:$LINT" \
+            "Typecheck=$OPENFIT:$TYPECHECK" \
             "Unit Tests=$OPENFIT:$UNIT_TESTS" \
             "Docker Playwright E2E=$OPENFIT:$E2E_DOCKER" \
+            "Container contract smoke=$OPENFIT:$CONTAINER" \
             "Visual=$VISUAL:$VISUAL_RESULT" \
             "Docs Workspace=$DOCS:$DOCS_RESULT" \
             "Mobile App Workspace=$MOBILE_APP:$MOBILE_APP_RESULT"

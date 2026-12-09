@@ -103,7 +103,7 @@ export class WorkoutPage extends BasePage {
 	/**
 	 * Get the session title
 	 */
-	async getSessionTitle(): Promise<string | undefined> {
+	async getSessionTitle(): Promise<string | null> {
 		if (await this.isVisible(this.sessionTitle)) {
 			return this.sessionTitle.textContent();
 		}

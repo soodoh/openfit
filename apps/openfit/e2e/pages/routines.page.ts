@@ -142,7 +142,7 @@ export class RoutinesPage extends BasePage {
 	/**
 	 * Get the results count text
 	 */
-	async getResultsCountText(): Promise<string | undefined> {
+	async getResultsCountText(): Promise<string | null> {
 		if (await this.isVisible(this.resultsCount, 2000)) {
 			return this.resultsCount.textContent();
 		}

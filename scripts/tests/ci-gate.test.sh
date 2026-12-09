@@ -2,6 +2,22 @@
 set -euo pipefail
 
 gate="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/ci-gate.sh"
+workflow="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/.github/workflows/ci.yml"
+
+# CI's push paths decide which pushes reach the Release workflow; PRs use the
+# gate's openfit group. They must list the same paths.
+push_paths=$(awk '
+  /^  push:/ { inside = 1; next }
+  /^  [a-z_]+:/ { inside = 0 }
+  inside && /^      - "/ { gsub(/^      - "|"$/, ""); sub(/\*\*$/, ""); print }
+' "$workflow" | sort)
+gate_paths=$(sed -n '/openfit=\$(changed/,/)$/p' "$gate" | tr -s ' \\' '\n' \
+  | grep -E '^[.a-z]' | grep -v '^openfit=' | sed 's/)$//' | sort)
+[[ -n $push_paths && $push_paths == "$gate_paths" ]] || {
+  printf 'ci.yml push paths and the ci-gate.sh openfit group differ:\n%s\n' \
+    "$(diff <(printf '%s\n' "$push_paths") <(printf '%s\n' "$gate_paths"))" >&2
+  exit 1
+}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
@@ -60,6 +76,17 @@ git switch -qc mobile main
 printf 'more mobile\n' >> apps/mobile-app/existing.ts
 git commit -qam 'change mobile'
 expect_scope mobile $'openfit=false\ndocs=false\nmobile_app=true\nvisual=true'
+
+# The deployment, image and lint inputs run the openfit group.
+for input in deploy/compose.yaml .dockerignore biome.json; do
+  branch=openfit-${input//[^a-z]/-}
+  git switch -qc "$branch" main
+  mkdir -p "$(dirname "$input")"
+  printf 'input\n' > "$input"
+  git add "$input"
+  git commit -qm "change $input"
+  expect_scope "$branch" $'openfit=true\ndocs=false\nmobile_app=false\nvisual=true'
+done
 
 # Shared inputs run every group.
 for shared in package.json bun.lock turbo.json .github/workflows/ci.yml; do

@@ -23,8 +23,8 @@ e2eTest.describe("Login Page", () => {
 	e2eTest(
 		"should login with valid credentials",
 		async ({ loginPage, page }) => {
-			const email = process.env.ADMIN_USER;
-			const password = process.env.ADMIN_PASSWORD;
+			const email = process.env.E2E_ADMIN_USER;
+			const password = process.env.E2E_ADMIN_PASSWORD;
 			if (!email || !password) {
 				e2eTest.skip();
 				return;
@@ -114,10 +114,10 @@ e2eTest.describe("Login Page", () => {
 	e2eTest(
 		"should show the pending sign-in without moving the form",
 		async ({ loginPage, page }) => {
-			const email = process.env.ADMIN_USER;
-			const password = process.env.ADMIN_PASSWORD;
+			const email = process.env.E2E_ADMIN_USER;
+			const password = process.env.E2E_ADMIN_PASSWORD;
 			if (!email || !password) {
-				throw new Error("ADMIN_USER and ADMIN_PASSWORD are required");
+				throw new Error("E2E_ADMIN_USER and E2E_ADMIN_PASSWORD are required");
 			}
 			let release!: () => void;
 			const held = new Promise<void>((resolve) => {

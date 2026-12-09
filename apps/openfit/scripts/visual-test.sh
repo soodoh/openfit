@@ -69,10 +69,14 @@ container=$(docker create --platform linux/amd64 --init --shm-size=1g \
     fi
 
     export VITE_APP_URL=http://127.0.0.1:3200
-    export BETTER_AUTH_BASE_URL="$VITE_APP_URL"
-    export BETTER_AUTH_SECRET=visual-test-only-not-a-production-secret
+    export OPENFIT_ORIGIN="$VITE_APP_URL"
     export BETTER_AUTH_TELEMETRY=0
-    export DATABASE_URL="file:$(mktemp -d)/visual.sqlite"
+    export OPENFIT_DATA_DIR="$(mktemp -d)/visual"
+    # A random, read-only secret file for this run only.
+    secret=$(mktemp)
+    bun -e "process.stdout.write(require(\"node:crypto\").randomBytes(48).toString(\"base64url\"))" > "$secret"
+    chmod 0400 "$secret"
+    export OPENFIT_BETTER_AUTH_SECRET_FILE="$secret"
     bun run build
     if [[ -n $repeat_each ]]; then set -- "--repeat-each=$repeat_each" "$@"; fi
     exec bun run playwright test --config playwright.visual.config.ts --update-snapshots="$mode" "$@"

@@ -15,6 +15,10 @@
 /data/
 /apps/openfit/data/
 
+# Secrets: generated development secrets and the reference deployment's files
+/apps/openfit/.secrets/
+/deploy/secrets/
+
 # dependencies
 /node_modules
 /apps/openfit/node_modules
@@ -33,6 +37,7 @@
 # production
 /.output
 /apps/openfit/.output
+/apps/openfit/.start
 /.turbo
 /apps/openfit/.turbo
 /apps/docs/.turbo
