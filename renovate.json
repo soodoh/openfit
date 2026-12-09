@@ -5,6 +5,17 @@
 		{
 			"matchDepTypes": ["dependencies", "devDependencies"],
 			"rangeStrategy": "bump"
+		},
+		{
+			"description": "Non-major updates merge once CI and agent-review pass",
+			"matchUpdateTypes": [
+				"minor",
+				"patch",
+				"pin",
+				"digest",
+				"lockFileMaintenance"
+			],
+			"automerge": true
 		}
 	]
 }

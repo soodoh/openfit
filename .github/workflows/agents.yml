@@ -1,0 +1,173 @@
+# Agents: the single workflow file a consumer repo adds as .github/workflows/agents.yml.
+# Source: https://github.com/soodoh/agent-workflows (templates/agents.yml)
+#
+# Per-repo settings:
+#   - on.workflow_run.workflows: the `name:` of the repo's CI workflow (all three repos use "CI").
+#   - vars.AGENT_SETUP_COMMAND (optional repo variable): dependency install command.
+#     Unset means `bun install --frozen-lockfile`; "none" skips it.
+# Keep this file named agents.yml: the automation dispatches follow-up runs to it
+# (the name is read from github.workflow_ref, so a rename also works).
+
+name: Agents
+
+on:
+  issues:
+    types: [labeled, closed]
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_run:
+    workflows: [CI] # PER-REPO: the CI workflow's name
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Stage to run
+        type: choice
+        options:
+          [triage, implement, to-tickets, fix, review, sweep, retro, smoke]
+      number:
+        description: Issue or PR number (triage, implement, to-tickets, fix, review)
+        type: string
+        default: ""
+      reason:
+        description: "fix: review, ci or owner. Others: owner-replied, or empty."
+        type: string
+        default: ""
+  schedule:
+    - cron: "17 7 * * *" # daily sweep for unblocked ready-for-agent issues
+    - cron: "41 8 * * 1" # weekly retro, Mondays
+
+permissions: {}
+
+# A ready-for-agent label starts both implement and to-tickets; their guard jobs
+# decide which one applies (to-tickets takes specs, implement takes the rest).
+
+jobs:
+  triage:
+    if: >-
+      (github.event_name == 'issues' && github.event.action == 'labeled' &&
+       github.event.label.name == 'needs-triage') ||
+      (github.event_name == 'workflow_dispatch' && inputs.task == 'triage')
+    uses: soodoh/agent-workflows/.github/workflows/triage.yml@main
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      id-token: write
+    with:
+      number: ${{ github.event.issue.number || inputs.number }}
+      reason: ${{ inputs.reason }}
+    secrets: inherit
+
+  implement:
+    if: >-
+      (github.event_name == 'issues' && github.event.action == 'labeled' &&
+       github.event.label.name == 'ready-for-agent') ||
+      (github.event_name == 'workflow_dispatch' && inputs.task == 'implement')
+    uses: soodoh/agent-workflows/.github/workflows/implement.yml@main
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      id-token: write
+    with:
+      number: ${{ github.event.issue.number || inputs.number }}
+      reason: ${{ inputs.reason }}
+    secrets: inherit
+
+  to-tickets:
+    if: >-
+      (github.event_name == 'issues' && github.event.action == 'labeled' &&
+       github.event.label.name == 'ready-for-agent') ||
+      (github.event_name == 'workflow_dispatch' && inputs.task == 'to-tickets')
+    uses: soodoh/agent-workflows/.github/workflows/to-tickets.yml@main
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      id-token: write
+    with:
+      number: ${{ github.event.issue.number || inputs.number }}
+      reason: ${{ inputs.reason }}
+    secrets: inherit
+
+  respond:
+    if: >-
+      github.event_name == 'issue_comment' &&
+      github.event.comment.user.login == 'soodoh' &&
+      contains(github.event.issue.labels.*.name, 'agent-waiting')
+    uses: soodoh/agent-workflows/.github/workflows/respond.yml@main
+    permissions: {}
+    with:
+      number: ${{ github.event.issue.number }}
+    secrets: inherit
+
+  review:
+    if: >-
+      (github.event_name == 'pull_request_target' &&
+       !github.event.pull_request.draft &&
+       (github.event.pull_request.user.login == 'soodoh-agent[bot]' ||
+        github.event.pull_request.user.login == 'renovate[bot]')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.task == 'review')
+    uses: soodoh/agent-workflows/.github/workflows/review.yml@main
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    with:
+      number: ${{ github.event.pull_request.number || inputs.number }}
+    secrets: inherit
+
+  fix:
+    if: github.event_name == 'workflow_dispatch' && inputs.task == 'fix'
+    uses: soodoh/agent-workflows/.github/workflows/fix.yml@main
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      id-token: write
+    with:
+      number: ${{ inputs.number }}
+      reason: ${{ inputs.reason }}
+    secrets: inherit
+
+  ci-failure:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      startsWith(github.event.workflow_run.head_branch, 'agent/')
+    uses: soodoh/agent-workflows/.github/workflows/ci-failure.yml@main
+    permissions: {}
+    secrets: inherit
+
+  unblock:
+    if: >-
+      (github.event_name == 'issues' && github.event.action == 'closed') ||
+      (github.event_name == 'schedule' && github.event.schedule == '17 7 * * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.task == 'sweep')
+    uses: soodoh/agent-workflows/.github/workflows/unblock.yml@main
+    permissions: {}
+    with:
+      closed: ${{ github.event_name == 'issues' && format('{0}', github.event.issue.number) || '' }}
+      limit: ${{ github.event_name == 'issues' && 3 || 5 }}
+    secrets: inherit
+
+  retro:
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '41 8 * * 1') ||
+      (github.event_name == 'workflow_dispatch' && inputs.task == 'retro')
+    uses: soodoh/agent-workflows/.github/workflows/retro.yml@main
+    permissions:
+      contents: read
+      id-token: write
+    secrets: inherit
+
+  smoke:
+    if: github.event_name == 'workflow_dispatch' && inputs.task == 'smoke'
+    uses: soodoh/agent-workflows/.github/workflows/smoke.yml@main
+    permissions:
+      contents: read
+      id-token: write
+    secrets: inherit
