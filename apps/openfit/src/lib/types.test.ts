@@ -92,6 +92,7 @@ describe("shared API types", () => {
 			startTime: Date | string;
 			endTime: Date | string | null | undefined;
 			impression: number | null | undefined;
+			notes: string;
 		}>();
 	});
 });

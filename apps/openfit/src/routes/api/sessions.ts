@@ -56,6 +56,7 @@ export const Route = createFileRoute("/api/sessions")({
 								startTime: s.startTime,
 								endTime: s.endTime,
 								impression: s.impression,
+								notes: s.notes,
 							})),
 						);
 					}

@@ -61,6 +61,7 @@ describe("use-sessions queries", () => {
 				startTime: "2026-02-01T10:00:00.000Z",
 				endTime: null,
 				impression: 4,
+				notes: "",
 			},
 		] satisfies WorkoutSessionSummary[];
 		const fetchMock = mockJsonSuccess(summaries);
