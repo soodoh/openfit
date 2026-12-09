@@ -3,6 +3,7 @@
 #
 # Per-repo settings:
 #   - on.workflow_run.workflows: the `name:` of the repo's CI workflow (all three repos use "CI").
+#   - vars.AGENT_BOT_LOGIN (repo variable, set by the bootstrap): the App's bot login.
 #   - vars.AGENT_SETUP_COMMAND (optional repo variable): dependency install command.
 #     Unset means `bun install --frozen-lockfile`; "none" skips it.
 # Keep this file named agents.yml: the automation dispatches follow-up runs to it
@@ -108,7 +109,8 @@ jobs:
     if: >-
       (github.event_name == 'pull_request_target' &&
        !github.event.pull_request.draft &&
-       (github.event.pull_request.user.login == 'soodoh-agent[bot]' ||
+       (github.event.pull_request.user.login == vars.AGENT_BOT_LOGIN ||
+        github.event.pull_request.user.login == 'soodoh' ||
         github.event.pull_request.user.login == 'renovate[bot]')) ||
       (github.event_name == 'workflow_dispatch' && inputs.task == 'review')
     uses: soodoh/agent-workflows/.github/workflows/review.yml@main
