@@ -44,7 +44,7 @@ function matchesRating(
 	}
 }
 
-/** Search matches name or notes, when the data includes notes. */
+/** Search matches name or notes. */
 export function filterWorkouts<T extends FilterableWorkout>(
 	workouts: T[],
 	search: string,
