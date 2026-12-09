@@ -136,7 +136,7 @@ describe("GET /api/sessions", () => {
 				endTime,
 				impression: 4,
 				userId: "user_123",
-				notes: "ignored",
+				notes: "Calves felt tight",
 			},
 		]);
 
@@ -155,6 +155,7 @@ describe("GET /api/sessions", () => {
 				startTime: startTime.toISOString(),
 				endTime: endTime.toISOString(),
 				impression: 4,
+				notes: "Calves felt tight",
 			},
 		]);
 		expect(mocks.withSessionsData).not.toHaveBeenCalled();

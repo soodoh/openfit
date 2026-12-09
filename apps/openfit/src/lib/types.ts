@@ -211,6 +211,7 @@ export type WorkoutSessionSummary = {
 	startTime: Date | string;
 	endTime: Date | string | null | undefined;
 	impression: number | null | undefined;
+	notes: string;
 };
 export type Units = {
 	repetitionUnits: RepetitionUnit[];

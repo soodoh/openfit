@@ -79,6 +79,7 @@ const summary = (
 	start: string,
 	end: string | null,
 	impression: number | null = null,
+	notes = "",
 ): WorkoutSessionSummary => ({
 	id,
 	name,
@@ -86,13 +87,21 @@ const summary = (
 	startTime: new Date(start).toISOString(),
 	endTime: end ? new Date(end).toISOString() : null,
 	impression,
+	notes,
 });
 
 const busyMonth = [
 	summary("walk", "Recovery walk", "2026-05-19T19:30", "2026-05-19T19:45", 3),
 	summary("push", "Push day", "2026-05-19T07:00", "2026-05-19T07:46", 4),
 	summary("lower", "Lower body", "2026-05-19T17:10", "2026-05-19T18:14", 5),
-	summary("mobility", "Lunch mobility", "2026-05-19T12:15", "2026-05-19T12:32"),
+	summary(
+		"mobility",
+		"Lunch mobility",
+		"2026-05-19T12:15",
+		"2026-05-19T12:32",
+		null,
+		"Calves felt tight",
+	),
 	summary("pull", "Pull day", "2026-05-22T17:45", "2026-05-22T18:37", 5),
 	summary("april", "Push day", "2026-04-29T17:20", "2026-04-29T18:07", 5),
 ];
@@ -277,6 +286,67 @@ describe("Logs", () => {
 					.getByText("Loading workouts…"),
 			)
 			.toBeVisible();
+	});
+
+	it("matches search text against notes in the calendar, as List does", async () => {
+		const screen = await render(<LogsPage />);
+		await screen
+			.getByRole("searchbox", { name: "Search sessions" })
+			.fill("calves");
+
+		const panel = screen.getByRole("region", { name: "Tuesday, May 19" });
+		await expect.element(panel.getByText("1 workout")).toBeVisible();
+		await expect
+			.element(panel.getByRole("button", { name: /Lunch mobility/ }))
+			.toBeVisible();
+		expect(
+			panel
+				.getByRole("button", { name: /Push day|Lower body|Recovery walk/ })
+				.elements(),
+		).toHaveLength(0);
+		await expect
+			.element(
+				screen.getByRole("button", { name: "Tuesday, May 19, 1 workout" }),
+			)
+			.toBeVisible();
+		await expect
+			.element(
+				screen.getByRole("button", { name: "Friday, May 22, 0 workouts" }),
+			)
+			.toBeVisible();
+		await expect
+			.element(screen.getByText("1 workout this month (filtered)"))
+			.toBeVisible();
+
+		await screen
+			.getByRole("searchbox", { name: "Search sessions" })
+			.fill("zzz");
+		await expect
+			.element(
+				screen.getByRole("button", { name: "Tuesday, May 19, 0 workouts" }),
+			)
+			.toBeVisible();
+	});
+
+	it("matches search text against notes in List", async () => {
+		hooks.useSessions.mockReturnValue({
+			data: busyMonth.map((workout) => ({ ...workout, setGroups: [] })),
+			isLoading: false,
+		});
+		const screen = await render(<LogsPage />);
+		await screen.getByRole("button", { name: "List" }).click();
+		await screen
+			.getByRole("searchbox", { name: "Search sessions" })
+			.fill("calves");
+		await expect
+			.element(screen.getByText("Lunch mobility").first())
+			.toBeVisible();
+		expect(screen.getByText("Push day").elements()).toHaveLength(0);
+
+		await screen
+			.getByRole("searchbox", { name: "Search sessions" })
+			.fill("zzz");
+		await expect.element(screen.getByText("No sessions found")).toBeVisible();
 	});
 
 	it("shows List's loading, empty and filtered states", async () => {
