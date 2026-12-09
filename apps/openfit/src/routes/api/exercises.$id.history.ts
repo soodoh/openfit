@@ -112,6 +112,7 @@ export const Route = createFileRoute("/api/exercises/$id/history")({
 								value: row.weight,
 								unit: weightUnit,
 								date,
+								sessionId: row.sessionId,
 							};
 						}
 						if (e1rm > 0 && (!bestE1rm || e1rm > bestE1rm.value)) {
@@ -119,6 +120,7 @@ export const Route = createFileRoute("/api/exercises/$id/history")({
 								value: e1rm,
 								unit: weightUnit,
 								date,
+								sessionId: row.sessionId,
 							};
 						}
 						if (
@@ -129,6 +131,7 @@ export const Route = createFileRoute("/api/exercises/$id/history")({
 								value: volume,
 								unit: weightUnit,
 								date,
+								sessionId: row.sessionId,
 							};
 						}
 

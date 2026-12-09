@@ -378,6 +378,7 @@ export type ExercisePersonalBestRecord = {
 	value: number;
 	unit: string;
 	date: string;
+	sessionId: string;
 };
 
 export type ExercisePersonalBests = {

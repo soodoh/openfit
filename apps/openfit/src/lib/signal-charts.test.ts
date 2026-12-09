@@ -113,11 +113,12 @@ describe("signal-charts", () => {
 			]);
 		});
 
-		it("marks the session matching the record's date and value", () => {
+		it("marks the session that holds the record", () => {
 			const series = estimateSeries(sessions, {
 				value: 221.7,
 				unit: "lbs",
 				date: "2026-03-27T12:00:00.000Z",
+				sessionId: "b",
 			});
 			expect(
 				series
@@ -126,20 +127,30 @@ describe("signal-charts", () => {
 			).toEqual(["b"]);
 		});
 
-		it("does not promote the highest visible estimate when the record is not returned", () => {
-			const series = estimateSeries(sessions, {
-				value: 250,
+		it("marks only the record's session when two sessions tie on date and estimate", () => {
+			const tied = [
+				session("newer", "2026-03-27T12:00:00.000Z", 221.7),
+				session("older", "2026-03-27T12:00:00.000Z", 221.7),
+			];
+			const series = estimateSeries(tied, {
+				value: 221.7,
 				unit: "lbs",
-				date: "2025-11-02T12:00:00.000Z",
+				date: "2026-03-27T12:00:00.000Z",
+				sessionId: "older",
 			});
-			expect(series.some((point) => point.isRecord)).toBe(false);
+			expect(
+				series
+					.filter((point) => point.isRecord)
+					.map((point) => point.sessionId),
+			).toEqual(["older"]);
 		});
 
-		it("does not mark a session that shares the record value on another date", () => {
+		it("marks no point when the record's session is not returned, even if a visible session matches its date and value", () => {
 			const series = estimateSeries(sessions, {
-				value: 212.5,
+				value: 221.7,
 				unit: "lbs",
-				date: "2025-12-01T12:00:00.000Z",
+				date: "2026-03-27T12:00:00.000Z",
+				sessionId: "not-returned",
 			});
 			expect(series.some((point) => point.isRecord)).toBe(false);
 		});
