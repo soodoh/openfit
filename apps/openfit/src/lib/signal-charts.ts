@@ -89,8 +89,8 @@ export type EstimatePoint = {
 
 /**
  * Chronological estimate series for a newest-first exercise history. The
- * record is matched by its date and value, so a record outside the returned
- * sessions is never attributed to the highest visible estimate.
+ * record is matched by its session id, so at most one point is marked and a
+ * record outside the returned sessions is never attributed to a visible one.
  */
 export function estimateSeries(
 	sessions: ExerciseHistorySessionDto[],
@@ -103,10 +103,7 @@ export function estimateSeries(
 			sessionName: session.sessionName,
 			date: session.date,
 			estimate,
-			isRecord:
-				record !== null &&
-				estimate === record.value &&
-				session.date === record.date,
+			isRecord: record !== null && session.sessionId === record.sessionId,
 		};
 	});
 }

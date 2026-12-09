@@ -196,16 +196,19 @@ describe("GET /api/exercises/$id/history", () => {
 				value: 250,
 				unit: "lbs",
 				date: "2026-04-04T10:00:00.000Z",
+				sessionId: "session_21",
 			},
 			bestE1rm: {
 				value: 333.3,
 				unit: "lbs",
 				date: "2026-04-04T10:00:00.000Z",
+				sessionId: "session_21",
 			},
 			bestSetVolume: {
 				value: 2500,
 				unit: "lbs",
 				date: "2026-04-04T10:00:00.000Z",
+				sessionId: "session_21",
 			},
 			totalSessions: 22,
 		});

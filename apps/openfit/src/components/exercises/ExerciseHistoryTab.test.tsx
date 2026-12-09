@@ -36,10 +36,15 @@ function session(
 	};
 }
 
-const record = (value: number, date: string): ExercisePersonalBestRecord => ({
+const record = (
+	value: number,
+	date: string,
+	sessionId: string,
+): ExercisePersonalBestRecord => ({
 	value,
 	unit: "lbs",
 	date: `${date}T12:00:00.000Z`,
+	sessionId,
 });
 
 function history(
@@ -49,7 +54,12 @@ function history(
 	return {
 		exerciseId: "bench",
 		personalBests: {
-			maxWeight: { value: 205, unit: "lbs", date: sessions[0]?.date ?? "" },
+			maxWeight: {
+				value: 205,
+				unit: "lbs",
+				date: sessions[0]?.date ?? "",
+				sessionId: sessions[0]?.sessionId ?? "",
+			},
 			bestE1rm,
 			bestSetVolume: null,
 			totalSessions: sessions.length,
@@ -84,7 +94,7 @@ function estimateRows(table: Element) {
 describe("ExerciseHistoryTab estimates", () => {
 	it("plots dated estimates spaced by time with a gap for a session without one", async () => {
 		const screen = await renderHistory(
-			history(manySessions, record(221.7, "2026-03-27")),
+			history(manySessions, record(221.7, "2026-03-27", "f")),
 		);
 		const region = screen.getByRole("region", { name: "Est. 1RM progression" });
 		await expect
@@ -120,7 +130,7 @@ describe("ExerciseHistoryTab estimates", () => {
 
 	it("marks only the session that holds the Est. 1RM record", async () => {
 		const screen = await renderHistory(
-			history(manySessions, record(221.7, "2026-03-27")),
+			history(manySessions, record(221.7, "2026-03-27", "f")),
 		);
 		const region = screen.getByRole("region", { name: "Est. 1RM progression" });
 		const chart = region.getByRole("img");
@@ -146,7 +156,7 @@ describe("ExerciseHistoryTab estimates", () => {
 
 	it("does not promote the highest visible estimate when the record is older than the returned sessions", async () => {
 		const screen = await renderHistory(
-			history(manySessions, record(250, "2025-11-02")),
+			history(manySessions, record(250, "2025-11-02", "old")),
 		);
 		const region = screen.getByRole("region", { name: "Est. 1RM progression" });
 		const chart = region.getByRole("img");
@@ -168,7 +178,7 @@ describe("ExerciseHistoryTab estimates", () => {
 
 	it("lists exact dated estimates, the PR and No estimate in a keyboard disclosure", async () => {
 		const screen = await renderHistory(
-			history(manySessions, record(221.7, "2026-03-27")),
+			history(manySessions, record(221.7, "2026-03-27", "f")),
 		);
 		const region = screen.getByRole("region", { name: "Est. 1RM progression" });
 		const table = region.getByRole("table", { name: "Session estimates" });
@@ -196,7 +206,10 @@ describe("ExerciseHistoryTab estimates", () => {
 
 	it("shows a single dated estimate and explains a trend needs another", async () => {
 		const screen = await renderHistory(
-			history([session("only", "2026-04-08", 184)], record(184, "2026-04-08")),
+			history(
+				[session("only", "2026-04-08", 184)],
+				record(184, "2026-04-08", "only"),
+			),
 		);
 		const region = screen.getByRole("region", { name: "Est. 1RM progression" });
 		await expect
@@ -308,7 +321,7 @@ describe("ExerciseHistoryTab estimates", () => {
 				return session(`s${i}`, day, i === 14 ? 231.5 : 193 + i);
 			}).reverse();
 			const screen = await renderHistory(
-				history(dense, record(231.5, "2026-03-20")),
+				history(dense, record(231.5, "2026-03-20", "s14")),
 			);
 			const region = screen.getByRole("region", {
 				name: "Est. 1RM progression",
