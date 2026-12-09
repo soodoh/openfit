@@ -1,6 +1,6 @@
 ---
-
-## "openfit": minor
+"openfit": minor
+---
 
 Adopt a strict self-hosting contract: secrets from files, `OPENFIT_*` settings, a non-root container with its data at `/data`, health probes, and fail-closed startup. The image is now published for linux/amd64 and linux/arm64 with provenance and an SBOM. See `docs/self-hosting.md` and the reference `deploy/compose.yaml`.
 
