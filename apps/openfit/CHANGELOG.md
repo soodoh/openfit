@@ -1,5 +1,11 @@
 # openfit
 
+## 0.10.1
+
+### Patch Changes
+
+- 085eb63: Logs search in Calendar view now matches workout notes as well as names, the same as List view.
+
 ## 0.10.0
 
 ### Minor Changes
