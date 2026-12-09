@@ -1,5 +1,11 @@
 # openfit
 
+## 0.10.3
+
+### Patch Changes
+
+- 9e57a8f: Exercise history credits the earliest session to reach a personal-record value when sessions tie, matching the dashboard.
+
 ## 0.10.2
 
 ### Patch Changes
