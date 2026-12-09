@@ -85,12 +85,23 @@ function session(
 const history: ExerciseHistoryResponse = {
 	exerciseId: "bench",
 	personalBests: {
-		maxWeight: { value: 190, unit: "lbs", date: "2026-03-27T12:00:00.000Z" },
-		bestE1rm: { value: 221.7, unit: "lbs", date: "2026-03-27T12:00:00.000Z" },
+		maxWeight: {
+			value: 190,
+			unit: "lbs",
+			date: "2026-03-27T12:00:00.000Z",
+			sessionId: "f",
+		},
+		bestE1rm: {
+			value: 221.7,
+			unit: "lbs",
+			date: "2026-03-27T12:00:00.000Z",
+			sessionId: "f",
+		},
 		bestSetVolume: {
 			value: 1330,
 			unit: "lbs",
 			date: "2026-03-27T12:00:00.000Z",
+			sessionId: "f",
 		},
 		totalSessions: 7,
 	},
