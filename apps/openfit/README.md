@@ -21,7 +21,7 @@ bun install
 
 ### 2. Configure Environment
 
-Copy `apps/openfit/.env.example` to `apps/openfit/.env.local` and configure as needed. The app uses SQLite by default, so no external database is required.
+Copy `apps/openfit/.env.example` to `apps/openfit/.env.local` and configure as needed. The app uses SQLite by default, so no external database is required. Secrets are read from files: the dev, `db:init` and `db:seed` scripts generate a Better Auth secret in `apps/openfit/.secrets/` (gitignored) on first use.
 
 ### 3. Initialize Database
 
@@ -30,7 +30,7 @@ bun run db:migrate    # Run database migrations
 bun run db:seed       # Seed exercise data (873 exercises)
 ```
 
-Set `SKIP_EXERCISE_IMAGE_DOWNLOADS=true` when running `db:seed` to skip
+Set `OPENFIT_SKIP_EXERCISE_IMAGE_DOWNLOADS=true` when running `db:seed` to skip
 external exercise image downloads for faster local setup or CI test containers.
 
 ### 4. Start Development Server
@@ -51,16 +51,18 @@ bun run db:seed-mock -- your@email.com
 
 ## Self-Hosted Auth Configuration
 
-OpenFit auth is configured with environment variables. The production Docker
-container reads these values at startup.
+To run OpenFit with Docker, follow the [self-hosting guide](../../docs/self-hosting.md).
+Auth is configured with environment variables, and each secret with a file named
+by an `OPENFIT_*_FILE` variable. The container validates them at startup and
+refuses to start on an invalid or half-configured setting.
 
 Email/password sign-in is enabled by default. Set
-`DISABLE_EMAIL_PASSWORD_REGISTRATION=true` to block new email/password signups
-while keeping existing email/password sign-in working.
+`OPENFIT_DISABLE_EMAIL_PASSWORD_REGISTRATION=true` to block new email/password
+signups while keeping existing email/password sign-in working.
 
-Set `DISABLE_REGISTRATION=true` to block self-service account creation after
-the first user is created. OIDC providers can still auto-provision users when
-their indexed provider config sets `OIDC_N_ALLOW_ACCOUNT_CREATION=true`.
+Set `OPENFIT_DISABLE_REGISTRATION=true` to block self-service account creation
+after the first user is created. OIDC providers can still auto-provision users
+when their indexed provider config sets `OPENFIT_OIDC_N_ALLOW_ACCOUNT_CREATION=true`.
 
 The first account created on a fresh install becomes an admin whether it is
 created through email/password, social login, or OIDC. Registration policy is
@@ -76,12 +78,12 @@ available.
 OIDC providers are configured with indexed variables:
 
 ```env
-OIDC_1_PROVIDER_ID=authentik
-OIDC_1_PROVIDER_NAME=Authentik
-OIDC_1_CLIENT_ID=replace-with-client-id
-OIDC_1_CLIENT_SECRET=replace-with-client-secret
-OIDC_1_ISSUER=https://auth.example.com/application/o/openfit
-OIDC_1_ALLOW_ACCOUNT_CREATION=true
+OPENFIT_OIDC_1_PROVIDER_ID=authentik
+OPENFIT_OIDC_1_PROVIDER_NAME=Authentik
+OPENFIT_OIDC_1_CLIENT_ID=replace-with-client-id
+OPENFIT_OIDC_1_CLIENT_SECRET_FILE=/run/secrets/oidc_1_client_secret
+OPENFIT_OIDC_1_ISSUER=https://auth.example.com/application/o/openfit
+OPENFIT_OIDC_1_ALLOW_ACCOUNT_CREATION=true
 ```
 
 Use this callback URL in the OIDC provider:
@@ -98,7 +100,7 @@ the setup that matches how requests reach OpenFit:
 - **Direct exposure** (clients connect straight to the container): no
   configuration needed. OpenFit uses the connection address and ignores
   `X-Forwarded-For`, so a client can't dodge the limit by changing it.
-- **Reverse proxy** (nginx, Caddy, Traefik): set `TRUSTED_PROXIES` to the
+- **Reverse proxy** (nginx, Caddy, Traefik): set `OPENFIT_TRUSTED_PROXIES` to the
   proxy's address or subnet as OpenFit sees it, for example its Docker network
   address. OpenFit then reads the client from `X-Forwarded-For`, skipping
   trusted hops from the right. Without it, every client shares the proxy's
@@ -113,20 +115,20 @@ the setup that matches how requests reach OpenFit:
   ```
 
   ```env
-  TRUSTED_PROXIES=172.18.0.2
+  OPENFIT_TRUSTED_PROXIES=172.18.0.2
   ```
 
-- **Cloudflare**: set `TRUSTED_PROXIES` to whatever connects to OpenFit
+- **Cloudflare**: set `OPENFIT_TRUSTED_PROXIES` to whatever connects to OpenFit
   (Cloudflare's [published ranges](https://www.cloudflare.com/ips/), or your
   `cloudflared` or proxy container) and read Cloudflare's client header:
 
   ```env
-  TRUSTED_PROXIES=172.18.0.3
-  CLIENT_IP_HEADER=cf-connecting-ip
+  OPENFIT_TRUSTED_PROXIES=172.18.0.3
+  OPENFIT_CLIENT_IP_HEADER=cf-connecting-ip
   ```
 
 List only your proxies, never a broad private range such as `10.0.0.0/8` that
-also contains clients: anything in `TRUSTED_PROXIES` can choose the client IP.
+also contains clients: anything in `OPENFIT_TRUSTED_PROXIES` can choose the client IP.
 OpenFit refuses to start if an entry isn't a valid IP or CIDR range.
 
 ---
@@ -188,20 +190,18 @@ Releases are automated via GitHub Actions:
 
 1. **Create changes** - Make your code changes and create a changeset
 2. **Open a PR** - Include the changeset file with your changes. CI runs lint,
-   unit tests, and a reduced Playwright suite against the Docker image.
-3. **Merge to main** - Once approved and merged, the release workflow detects pending changesets
-4. **Version PR created** - A "chore: release" PR is automatically created/updated with version bumps
-5. **Merge the release PR** - This triggers:
-   - `apps/openfit/package.json` version is updated
-   - `apps/openfit/CHANGELOG.md` is generated
-   - A git tag is created (e.g., `v1.2.0`)
-   - Docker image is built and pushed to `ghcr.io/soodoh/openfit` with the version tag
+   typecheck, unit tests, the container contract smoke test, and a reduced
+   Playwright suite against the Docker image.
+3. **Merge to main** - After CI passes on main, the Release workflow versions any
+   pending changesets and commits `chore: release` (the version bump in
+   `apps/openfit/package.json` and `apps/openfit/CHANGELOG.md`) straight to main,
+   then creates the GitHub Release and `vX.Y.Z` git tag.
+4. **Images** - Every Release run builds `linux/amd64` and `linux/arm64` images
+   with provenance and an SBOM and pushes them to `ghcr.io/soodoh/openfit`.
 
 ### Docker Image Tags
 
-Docker images are tagged with:
-
-- `latest` - Most recent main branch build
-- `x.y.z` - Semantic version from `apps/openfit/package.json` (e.g., `1.2.0`)
-- `vx.y.z` - Version tags (e.g., `v1.2.0`)
-- `main` - Latest main branch commit
+- `edge`, `main` - Latest main branch build
+- `sha-<7>` - A specific commit
+- `x.y.z`, `x.y`, `x`, `latest` - The latest stable release, moved only when the
+  version changes (a prerelease is tagged `x.y.z-pre` only)

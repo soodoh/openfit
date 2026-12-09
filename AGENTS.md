@@ -28,11 +28,13 @@ Use Bun for package management and scripts:
 - `bun run dev` or `bun run dev:openfit`: start OpenFit dev server
 - `bun run build`: build all workspaces
 - `bun run build:openfit`: build OpenFit
-- `bun run lint`: lint all workspaces
+- `bun run lint`: lint all workspaces (warnings fail)
+- `bun run typecheck`: typecheck all workspaces
 - `bun run test:run`: single-run tests across workspaces
 - `bun run test:coverage`: OpenFit coverage report
 - `apps/openfit/scripts/e2e-pr.sh`: E2E against the production Docker image, as CI runs it; needs no `.env.local`. Add `-- --project=mobile-safari` for iPhone WebKit. See [production E2E](apps/openfit/docs/production-e2e.md).
 - `bun run db:migrate` / `bun run db:seed`: run OpenFit database tasks
+- `bun run test:smoke`: container contract smoke test of `deploy/compose.yaml` (needs Docker; set `OPENFIT_SMOKE_IMAGE` to reuse a built image)
 - Before changing Turborepo config or commands, read the docs bundled with the installed `turbo` package (`node -p "require.resolve('turbo/package.json')"`, then its `docs/`); they can differ from your training data.
 
 ## Coding Style & Naming Conventions
@@ -63,6 +65,8 @@ Use Bun for package management and scripts:
 ## Security & Configuration Tips
 
 - Copy `apps/openfit/.env.example` to `apps/openfit/.env.local`; never commit secrets.
+- Only `apps/openfit/src/lib/config.ts` reads `process.env` (Biome `noProcessEnv`); add settings there as `OPENFIT_*` and secrets as `OPENFIT_*_FILE`, and update [self-hosting](docs/self-hosting.md).
+- Harnesses never pass raw secrets: they write random read-only files and pass `*_FILE` variables.
 - Validate auth/storage-related environment variables before running E2E or Docker workflows.
 
 ## Agent skills

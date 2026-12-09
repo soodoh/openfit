@@ -5,3 +5,8 @@ declare module "bun:sqlite" {
 		close(throwOnError?: boolean): void;
 	}
 }
+
+// Bun sets import.meta.main in the entry module.
+interface ImportMeta {
+	readonly main: boolean;
+}

@@ -67,11 +67,11 @@ export function getTestCredentials(): {
 	email: string;
 	password: string;
 } {
-	const email = process.env.ADMIN_USER;
-	const password = process.env.ADMIN_PASSWORD;
+	const email = process.env.E2E_ADMIN_USER;
+	const password = process.env.E2E_ADMIN_PASSWORD;
 	if (!email || !password) {
 		throw new Error(
-			"ADMIN_USER and ADMIN_PASSWORD environment variables are required",
+			"E2E_ADMIN_USER and E2E_ADMIN_PASSWORD environment variables are required",
 		);
 	}
 	return { email, password };

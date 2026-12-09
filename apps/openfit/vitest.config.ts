@@ -87,7 +87,11 @@ export default defineConfig({
 				test: {
 					name: "unit-node",
 					environment: "node",
-					include: ["src/lib/**/*.test.ts", "src/routes/api/**/*.test.ts"],
+					include: [
+						"src/lib/**/*.test.ts",
+						"src/routes/api/**/*.test.ts",
+						"scripts/**/*.test.ts",
+					],
 					exclude: ["node_modules", ".output", "src/lib/use-*.test.ts"],
 				},
 			},

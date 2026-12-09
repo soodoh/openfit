@@ -4,11 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import type { BunSQLiteDatabase } from "drizzle-orm/bun-sqlite";
 import { drizzle } from "drizzle-orm/bun-sqlite";
+import { getStorageConfig } from "@/lib/config";
 import { schema } from "./schema";
-
-const dbPath =
-	process.env.DATABASE_URL?.replace("file:", "") ??
-	path.join(process.cwd(), "data", "openfit.db");
 
 // Lazy initialization for the database connection
 let _sqlite: Database | undefined;
@@ -45,6 +42,7 @@ function registerShutdownHooks(): void {
 
 function getDb(): BunSQLiteDatabase<typeof schema> {
 	if (!_db) {
+		const dbPath = getStorageConfig().databasePath;
 		// Ensure the database directory exists
 		const dbDir = path.dirname(dbPath);
 		if (!fs.existsSync(dbDir)) {

@@ -130,7 +130,7 @@ describe("createClientIpForwarder", () => {
 		);
 		expect(warn).toHaveBeenCalledOnce();
 		expect(warn.mock.calls[0]?.[0]).toMatch(
-			/CLIENT_IP_HEADER .* TRUSTED_PROXIES/,
+			/OPENFIT_CLIENT_IP_HEADER .* OPENFIT_TRUSTED_PROXIES/,
 		);
 	});
 });

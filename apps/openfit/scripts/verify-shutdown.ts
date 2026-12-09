@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
@@ -37,9 +38,11 @@ function getAvailablePort(): Promise<number> {
 	});
 }
 
+type RunPaths = { dataDir: string; secretFile: string };
+
 function buildProductionEnv(
 	port: number,
-	dbPath: string,
+	paths: RunPaths,
 ): Record<string, string> {
 	const env: Record<string, string> = {};
 	for (const [key, value] of Object.entries(process.env)) {
@@ -51,9 +54,9 @@ function buildProductionEnv(
 	env.NODE_ENV = "production";
 	env.NITRO_HOST = "127.0.0.1";
 	env.NITRO_PORT = String(port);
-	env.DATABASE_URL = `file:${dbPath}`;
-	env.BETTER_AUTH_BASE_URL = `http://127.0.0.1:${port}`;
-	env.BETTER_AUTH_SECRET = "shutdown-verification-test-secret-0123456789";
+	env.OPENFIT_DATA_DIR = paths.dataDir;
+	env.OPENFIT_ORIGIN = `http://127.0.0.1:${port}`;
+	env.OPENFIT_BETTER_AUTH_SECRET_FILE = paths.secretFile;
 	return env;
 }
 
@@ -97,7 +100,7 @@ async function waitForHealth(
 			throw new Error("Server exited before becoming healthy");
 		}
 		try {
-			const response = await fetch(`${baseUrl}/api/health`);
+			const response = await fetch(`${baseUrl}/health/ready`);
 			if (response.ok) {
 				return;
 			}
@@ -111,10 +114,10 @@ async function waitForHealth(
 	);
 }
 
-async function runShutdownCycle(dbPath: string, cycle: number): Promise<void> {
+async function runShutdownCycle(paths: RunPaths, cycle: number): Promise<void> {
 	const port = await getAvailablePort();
 	const baseUrl = `http://127.0.0.1:${port}`;
-	const env = buildProductionEnv(port, dbPath);
+	const env = buildProductionEnv(port, paths);
 
 	const child = spawn("bun", [SERVER_ENTRY], {
 		cwd: APP_ROOT,
@@ -149,6 +152,7 @@ async function runShutdownCycle(dbPath: string, cycle: number): Promise<void> {
 			"/",
 			"/signin",
 			"/exercises",
+			"/health/ready",
 			"/api/health",
 			"/api/auth/get-session",
 		]) {
@@ -200,14 +204,21 @@ async function main(): Promise<void> {
 	}
 
 	const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "openfit-shutdown-"));
-	const dbPath = path.join(tmpDir, "openfit.db");
+	// A random, read-only secret file for this run only.
+	const paths: RunPaths = {
+		dataDir: path.join(tmpDir, "data"),
+		secretFile: path.join(tmpDir, "better_auth_secret"),
+	};
+	fs.writeFileSync(paths.secretFile, randomBytes(48).toString("base64url"), {
+		mode: 0o400,
+	});
 
 	try {
-		const migrateEnv = buildProductionEnv(0, dbPath);
+		const migrateEnv = buildProductionEnv(0, paths);
 		await runCommand("bun", ["run", "db/migrate.ts"], migrateEnv);
 
-		await runShutdownCycle(dbPath, 1);
-		await runShutdownCycle(dbPath, 2);
+		await runShutdownCycle(paths, 1);
+		await runShutdownCycle(paths, 2);
 	} finally {
 		fs.rmSync(tmpDir, { recursive: true, force: true });
 	}

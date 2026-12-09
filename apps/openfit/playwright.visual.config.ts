@@ -48,8 +48,8 @@ export default defineConfig({
 		},
 	},
 	webServer: {
-		command: "bun run db:migrate && exec bun run start",
-		url: new URL("/api/health", appURL).href,
+		command: "bun run db:migrate && exec bun .output/server/index.mjs",
+		url: new URL("/health/ready", appURL).href,
 		reuseExistingServer: false,
 		env: { HOST: appURL.hostname, PORT: appURL.port },
 	},

@@ -1,10 +1,10 @@
 pre-commit:
-  commands:
-    biome:
-      run: bunx biome check --write --staged --no-errors-on-unmatched
+  jobs:
+    - name: biome check
+      run: bunx --bun biome check --write --error-on-warnings --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
       stage_fixed: true
 
 commit-msg:
-  commands:
-    commitlint:
-      run: bunx commitlint --edit {1}
+  jobs:
+    - name: commitlint
+      run: bunx --bun commitlint --edit {1}

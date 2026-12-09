@@ -3,6 +3,7 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { auth } from "@/lib/auth";
+import { getInstanceConfig } from "@/lib/config";
 import { db } from "./index";
 import { schema } from "./schema";
 
@@ -10,11 +11,10 @@ import { schema } from "./schema";
 const IMAGE_BASE_URL =
 	"https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises";
 // Directory to store uploaded images
-const UPLOAD_DIR = path.join(process.cwd(), "data", "uploads");
+const UPLOAD_DIR = getInstanceConfig().uploadsDir;
 const IMAGE_DOWNLOAD_CONCURRENCY = 50;
 const IMAGE_INSERT_CHUNK_SIZE = 150;
-const skipExerciseImageDownloads =
-	process.env.SKIP_EXERCISE_IMAGE_DOWNLOADS === "true";
+const { skipExerciseImageDownloads } = getInstanceConfig();
 
 async function mapWithConcurrencyLimit<T, R>(
 	items: T[],
@@ -318,7 +318,7 @@ async function seedExercises(lookups: LookupMaps) {
 	if (skipExerciseImageDownloads) {
 		// oxlint-disable-next-line no-console
 		console.log(
-			`Skipping ${totalImages} exercise image downloads because SKIP_EXERCISE_IMAGE_DOWNLOADS=true.`,
+			`Skipping ${totalImages} exercise image downloads because OPENFIT_SKIP_EXERCISE_IMAGE_DOWNLOADS=true.`,
 		);
 	} else {
 		// oxlint-disable-next-line no-console
@@ -381,15 +381,16 @@ async function seedExercises(lookups: LookupMaps) {
 	);
 }
 async function seedAdminUser() {
-	const email = process.env.ADMIN_USER;
-	const password = process.env.ADMIN_PASSWORD;
-	if (!email || !password) {
+	const { admin, secrets } = getInstanceConfig();
+	const password = secrets.getAdminPassword();
+	if (!admin || !password) {
 		// oxlint-disable-next-line no-console
 		console.log(
-			"ADMIN_USER and ADMIN_PASSWORD not set, skipping admin user creation.",
+			"OPENFIT_ADMIN_USER and OPENFIT_ADMIN_PASSWORD_FILE not set, skipping admin user creation.",
 		);
 		return;
 	}
+	const { email } = admin;
 	// Check if admin already exists
 	const existing = await db.query.users.findFirst({
 		where: eq(schema.users.email, email),
@@ -422,7 +423,7 @@ async function seedAdminUser() {
 	// oxlint-disable-next-line no-console
 	console.log(`Admin user ${email} created successfully.`);
 }
-async function main() {
+export async function seedDatabase(): Promise<void> {
 	// oxlint-disable-next-line no-console
 	console.log("Starting database seed...");
 	// oxlint-disable-next-line no-console
@@ -442,4 +443,6 @@ async function main() {
 		throw new Error("Error seeding database", { cause: error });
 	}
 }
-await main();
+if (import.meta.main) {
+	await seedDatabase();
+}
