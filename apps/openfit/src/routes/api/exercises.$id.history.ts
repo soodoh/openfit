@@ -19,6 +19,34 @@ function serializeDate(value: Date | string): string {
 	return typeof value === "string" ? value : value.toISOString();
 }
 
+/**
+ * The earliest session to reach a value holds the record: a strictly greater
+ * value replaces it, and an equal value only does when it comes from an
+ * earlier session (start time, then id, as dashboard analytics orders them).
+ * Within one session the set reached first keeps it.
+ */
+function takesRecord(
+	current: ExercisePersonalBestRecord | null,
+	value: number,
+	sessionId: string,
+	date: string,
+): boolean {
+	if (!current) {
+		return true;
+	}
+	if (value !== current.value) {
+		return value > current.value;
+	}
+	if (sessionId === current.sessionId) {
+		return false;
+	}
+	const timeDiff = new Date(date).getTime() - new Date(current.date).getTime();
+	if (timeDiff !== 0) {
+		return timeDiff < 0;
+	}
+	return sessionId.localeCompare(current.sessionId) < 0;
+}
+
 export const Route = createFileRoute("/api/exercises/$id/history")({
 	server: {
 		handlers: {
@@ -106,7 +134,7 @@ export const Route = createFileRoute("/api/exercises/$id/history")({
 
 						if (
 							row.weight > 0 &&
-							(!maxWeight || row.weight > maxWeight.value)
+							takesRecord(maxWeight, row.weight, row.sessionId, date)
 						) {
 							maxWeight = {
 								value: row.weight,
@@ -115,7 +143,7 @@ export const Route = createFileRoute("/api/exercises/$id/history")({
 								sessionId: row.sessionId,
 							};
 						}
-						if (e1rm > 0 && (!bestE1rm || e1rm > bestE1rm.value)) {
+						if (e1rm > 0 && takesRecord(bestE1rm, e1rm, row.sessionId, date)) {
 							bestE1rm = {
 								value: e1rm,
 								unit: weightUnit,
@@ -125,7 +153,7 @@ export const Route = createFileRoute("/api/exercises/$id/history")({
 						}
 						if (
 							volume > 0 &&
-							(!bestSetVolume || volume > bestSetVolume.value)
+							takesRecord(bestSetVolume, volume, row.sessionId, date)
 						) {
 							bestSetVolume = {
 								value: volume,

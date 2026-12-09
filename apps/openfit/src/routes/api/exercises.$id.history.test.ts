@@ -72,6 +72,7 @@ vi.mock("@/lib/auth-middleware", () => ({
 	requireAuth: mocks.requireAuth,
 }));
 
+import { computeDashboardAnalytics } from "@/lib/analytics";
 import ExerciseHistoryRoute from "@/routes/api/exercises.$id.history";
 
 const handlers = ExerciseHistoryRoute.options.server?.handlers as {
@@ -240,6 +241,217 @@ describe("GET /api/exercises/$id/history", () => {
 			bestWeight: 185,
 			bestE1rm: 215.8,
 			totalVolume: 185 * 5 + 135 * 12,
+		});
+	});
+
+	describe("personal record ties", () => {
+		const earlier = new Date("2026-04-01T10:00:00.000Z");
+		const later = new Date("2026-04-08T10:00:00.000Z");
+
+		function setRow(
+			id: string,
+			sessionId: string,
+			sessionStartTime: Date,
+			weight: number,
+			reps: number,
+		) {
+			return {
+				id,
+				type: "NORMAL",
+				reps,
+				weight,
+				completed: true,
+				weightUnitName: "lbs",
+				repetitionUnitName: "Reps",
+				sessionId,
+				sessionName: sessionId,
+				sessionStartTime,
+			};
+		}
+
+		async function getHistory() {
+			const response = await handlers.GET({
+				request: new Request("http://localhost/api/exercises/ex_1/history"),
+				params: { id: "ex_1" },
+			});
+			return response.json();
+		}
+
+		it("credits the earlier session on an exact Est. 1RM tie", async () => {
+			// The query returns the newest session first.
+			mocks.orderBy.mockResolvedValue([
+				setRow("set_new", "session_new", later, 150, 4),
+				setRow("set_old", "session_old", earlier, 150, 4),
+			]);
+
+			const body = await getHistory();
+
+			expect(body.personalBests.bestE1rm).toEqual({
+				value: 170,
+				unit: "lbs",
+				date: earlier.toISOString(),
+				sessionId: "session_old",
+			});
+		});
+
+		it("credits the earlier session on an exact max weight tie", async () => {
+			mocks.orderBy.mockResolvedValue([
+				setRow("set_new", "session_new", later, 200, 2),
+				setRow("set_old", "session_old", earlier, 200, 1),
+			]);
+
+			const body = await getHistory();
+
+			expect(body.personalBests.maxWeight).toEqual({
+				value: 200,
+				unit: "lbs",
+				date: earlier.toISOString(),
+				sessionId: "session_old",
+			});
+			// The newer session is strictly greater on the other records.
+			expect(body.personalBests.bestE1rm.sessionId).toBe("session_new");
+			expect(body.personalBests.bestSetVolume.sessionId).toBe("session_new");
+		});
+
+		it("credits the earlier session on an exact set volume tie", async () => {
+			mocks.orderBy.mockResolvedValue([
+				setRow("set_new", "session_new", later, 200, 5),
+				setRow("set_old", "session_old", earlier, 100, 10),
+			]);
+
+			const body = await getHistory();
+
+			expect(body.personalBests.bestSetVolume).toEqual({
+				value: 1000,
+				unit: "lbs",
+				date: earlier.toISOString(),
+				sessionId: "session_old",
+			});
+			expect(body.personalBests.maxWeight.sessionId).toBe("session_new");
+		});
+
+		it("credits the earliest of three tied sessions", async () => {
+			mocks.orderBy.mockResolvedValue([
+				setRow("set_c", "session_c", later, 150, 4),
+				setRow(
+					"set_b",
+					"session_b",
+					new Date("2026-04-04T10:00:00.000Z"),
+					150,
+					4,
+				),
+				setRow("set_a", "session_a", earlier, 150, 4),
+			]);
+
+			const body = await getHistory();
+
+			expect(body.personalBests.maxWeight.sessionId).toBe("session_a");
+			expect(body.personalBests.bestE1rm.sessionId).toBe("session_a");
+			expect(body.personalBests.bestSetVolume.sessionId).toBe("session_a");
+		});
+
+		it("keeps the first set of a session when two of its sets tie", async () => {
+			mocks.orderBy.mockResolvedValue([
+				{
+					...setRow("set_1", "session_1", earlier, 150, 4),
+					weightUnitName: "kg",
+				},
+				{
+					...setRow("set_2", "session_1", earlier, 150, 4),
+					weightUnitName: "lbs",
+				},
+			]);
+
+			const body = await getHistory();
+
+			expect(body.personalBests.bestE1rm.unit).toBe("kg");
+			expect(body.personalBests.maxWeight.unit).toBe("kg");
+			expect(body.personalBests.bestSetVolume).toMatchObject({
+				unit: "kg",
+				sessionId: "session_1",
+				date: earlier.toISOString(),
+			});
+		});
+
+		it("lets a later session take the record with a strictly greater value", async () => {
+			mocks.orderBy.mockResolvedValue([
+				setRow("set_new", "session_new", later, 160, 5),
+				setRow("set_old", "session_old", earlier, 150, 4),
+			]);
+
+			const body = await getHistory();
+
+			for (const key of ["maxWeight", "bestE1rm", "bestSetVolume"]) {
+				expect(body.personalBests[key].sessionId).toBe("session_new");
+				expect(body.personalBests[key].date).toBe(later.toISOString());
+			}
+		});
+
+		it("keeps the sessions list newest first with the same contents", async () => {
+			mocks.orderBy.mockResolvedValue([
+				setRow("set_new", "session_new", later, 150, 4),
+				setRow("set_old", "session_old", earlier, 150, 4),
+			]);
+
+			const body = await getHistory();
+
+			expect(
+				body.sessions.map((entry: { sessionId: string }) => entry.sessionId),
+			).toEqual(["session_new", "session_old"]);
+			expect(body.sessions[0].sets).toEqual([
+				{
+					id: "set_new",
+					type: "NORMAL",
+					reps: 4,
+					weight: 150,
+					weightUnit: "lbs",
+					repetitionUnit: "Reps",
+					completed: true,
+				},
+			]);
+		});
+
+		it("names the same session and date as the dashboard personal record", async () => {
+			const rows = [
+				setRow("set_new", "session_new", later, 150, 4),
+				setRow("set_old", "session_old", earlier, 150, 4),
+			];
+			mocks.orderBy.mockResolvedValue(rows);
+
+			const body = await getHistory();
+			const analytics = computeDashboardAnalytics(
+				[...rows].reverse().map((row) => ({
+					id: row.sessionId,
+					startTime: row.sessionStartTime,
+					endTime: new Date(row.sessionStartTime.getTime() + 3_600_000),
+					setGroups: [
+						{
+							sets: [
+								{
+									exerciseId: "ex_1",
+									reps: row.reps,
+									weight: row.weight,
+									completed: true,
+									weightUnit: { name: row.weightUnitName },
+									exercise: {
+										id: "ex_1",
+										name: "Bench Press",
+										primaryMuscles: [],
+									},
+								},
+							],
+						},
+					],
+				})),
+				new Date("2026-04-10T00:00:00.000Z"),
+			);
+
+			const record = analytics.personalRecords.find(
+				(item) => item.exerciseId === "ex_1",
+			);
+			expect(record?.sessionId).toBe("session_old");
+			expect(body.personalBests.bestE1rm.sessionId).toBe(record?.sessionId);
+			expect(body.personalBests.bestE1rm.date).toBe(record?.date);
 		});
 	});
 
