@@ -366,6 +366,11 @@ describe("GET /api/exercises/$id/history", () => {
 
 			expect(body.personalBests.bestE1rm.unit).toBe("kg");
 			expect(body.personalBests.maxWeight.unit).toBe("kg");
+			expect(body.personalBests.bestSetVolume).toMatchObject({
+				unit: "kg",
+				sessionId: "session_1",
+				date: earlier.toISOString(),
+			});
 		});
 
 		it("lets a later session take the record with a strictly greater value", async () => {
