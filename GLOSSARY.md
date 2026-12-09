@@ -4,6 +4,25 @@ OpenFit tracks fitness activity and supports self-hosted access through email/pa
 
 ## Language
 
+### Training records
+
+**Personal record**:
+The best value an exercise has reached on one record metric (heaviest weight, best estimated 1RM, or best set volume), credited to the earliest finished session that reached it. Each record metric has its own holder; a session sets a personal record when it takes any of them.
+_Avoid_: Best, max, PR badge
+
+**Qualifying set**:
+A completed set in a finished session that is not a warmup set, counts its reps in repetitions, and has a positive number of reps and a positive load in lb or kg. Only qualifying sets can set a personal record; kg and lb are compared as the same load.
+_Avoid_: Valid set, counted set
+
+**Warmup set**:
+A set logged as preparation rather than as an attempt. It counts toward volume but never toward a personal record.
+
+**Baseline session**:
+The first finished session in which a user performs an exercise. It establishes that exercise's personal records without counting as setting any.
+_Avoid_: First PR
+
+### Access
+
 **First-user bootstrap**:
 The initial setup opportunity while no OpenFit user exists, during which the first user can register despite registration restrictions and becomes an administrator.
 _Avoid_: Registration bypass
