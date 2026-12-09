@@ -1,5 +1,11 @@
 # openfit
 
+## 0.10.2
+
+### Patch Changes
+
+- 248fa67: Exercise history marks the Est. 1RM PR by the session that holds the record, so two sessions that tie on date and estimate no longer both show a PR.
+
 ## 0.10.1
 
 ### Patch Changes
