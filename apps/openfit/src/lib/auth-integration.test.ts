@@ -1,3 +1,6 @@
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import {
 	afterAll,
@@ -47,6 +50,27 @@ vi.mock("@/db", async () => {
 	return { db };
 });
 
+// Random, read-only secret files, as every harness passes them.
+const secretsDir = mkdtempSync(join(tmpdir(), "openfit-auth-integration-"));
+function secretFile(name: string, value: string): string {
+	const file = join(secretsDir, name);
+	writeFileSync(file, `${value}\n`);
+	chmodSync(file, 0o400);
+	return file;
+}
+const betterAuthSecretFile = secretFile(
+	"better_auth_secret",
+	"test-only-secret-that-is-at-least-thirty-two-characters",
+);
+const oidcClientSecretFile = secretFile(
+	"oidc_client_secret",
+	"test-client-secret",
+);
+function stubInstanceEnv() {
+	vi.stubEnv("OPENFIT_ORIGIN", baseURL);
+	vi.stubEnv("OPENFIT_BETTER_AUTH_SECRET_FILE", betterAuthSecretFile);
+}
+
 const baseURL = "http://localhost:3000";
 const credentials = {
 	email: "first@example.com",
@@ -70,11 +94,14 @@ async function load() {
 	return { auth, registrationPolicy, handlers };
 }
 function identityProvider(allowAccountCreation: boolean) {
-	vi.stubEnv("OIDC_1_PROVIDER_ID", "company");
-	vi.stubEnv("OIDC_1_CLIENT_ID", "test-client");
-	vi.stubEnv("OIDC_1_CLIENT_SECRET", "test-client-secret");
-	vi.stubEnv("OIDC_1_ISSUER", "https://identity.example");
-	vi.stubEnv("OIDC_1_ALLOW_ACCOUNT_CREATION", String(allowAccountCreation));
+	vi.stubEnv("OPENFIT_OIDC_1_PROVIDER_ID", "company");
+	vi.stubEnv("OPENFIT_OIDC_1_CLIENT_ID", "test-client");
+	vi.stubEnv("OPENFIT_OIDC_1_CLIENT_SECRET_FILE", oidcClientSecretFile);
+	vi.stubEnv("OPENFIT_OIDC_1_ISSUER", "https://identity.example");
+	vi.stubEnv(
+		"OPENFIT_OIDC_1_ALLOW_ACCOUNT_CREATION",
+		String(allowAccountCreation),
+	);
 	vi.stubGlobal(
 		"fetch",
 		vi.fn(async (input: string | URL | Request) => {
@@ -126,23 +153,22 @@ async function callback(
 	);
 }
 
-afterAll(() => fixture.sqlite?.close());
+afterAll(() => {
+	fixture.sqlite?.close();
+	rmSync(secretsDir, { recursive: true, force: true });
+});
 
 describe("registration through real Better Auth and SQLite", () => {
 	beforeEach(() => {
 		vi.resetModules();
 		fixture.sqlite?.exec("delete from users; delete from verifications");
-		for (const key of Object.keys(process.env).filter(
-			(key) => key.startsWith("AUTH_") || /^OIDC_\d+_/.test(key),
+		for (const key of Object.keys(process.env).filter((key) =>
+			/^(OPENFIT_)?(AUTH_|OIDC_\d+_)/.test(key),
 		))
 			vi.stubEnv(key, "");
-		vi.stubEnv("DISABLE_REGISTRATION", "true");
-		vi.stubEnv("DISABLE_EMAIL_PASSWORD_REGISTRATION", "true");
-		vi.stubEnv("BETTER_AUTH_BASE_URL", baseURL);
-		vi.stubEnv(
-			"BETTER_AUTH_SECRET",
-			"test-only-secret-that-is-at-least-thirty-two-characters",
-		);
+		vi.stubEnv("OPENFIT_DISABLE_REGISTRATION", "true");
+		vi.stubEnv("OPENFIT_DISABLE_EMAIL_PASSWORD_REGISTRATION", "true");
+		stubInstanceEnv();
 	});
 	afterEach(() => {
 		vi.unstubAllEnvs();
@@ -215,8 +241,8 @@ describe("registration through real Better Auth and SQLite", () => {
 			(await handlers.POST({ request: request("sign-up/email", credentials) }))
 				.status,
 		).toBe(200);
-		vi.stubEnv("DISABLE_REGISTRATION", "false");
-		vi.stubEnv("DISABLE_EMAIL_PASSWORD_REGISTRATION", "false");
+		vi.stubEnv("OPENFIT_DISABLE_REGISTRATION", "false");
+		vi.stubEnv("OPENFIT_DISABLE_EMAIL_PASSWORD_REGISTRATION", "false");
 		expect(
 			(await registrationPolicy.getProviderStatus()).emailPassword
 				.registrationEnabled,
@@ -336,11 +362,7 @@ describe("rate limiting with the production limiter on", () => {
 		clock += 60_000;
 		vi.setSystemTime(clock);
 		vi.resetModules();
-		vi.stubEnv("BETTER_AUTH_BASE_URL", baseURL);
-		vi.stubEnv(
-			"BETTER_AUTH_SECRET",
-			"test-only-secret-that-is-at-least-thirty-two-characters",
-		);
+		stubInstanceEnv();
 	});
 	afterEach(() => {
 		vi.unstubAllEnvs();
@@ -429,7 +451,7 @@ describe("rate limiting with the production limiter on", () => {
 	});
 
 	it("separates clients behind a trusted proxy by their forwarded address", async () => {
-		vi.stubEnv("TRUSTED_PROXIES", "172.18.0.0/16");
+		vi.stubEnv("OPENFIT_TRUSTED_PROXIES", "172.18.0.0/16");
 		const handle = await limitedAuth();
 		const viaProxy = (client: string) =>
 			signIn("172.18.0.2", { "x-forwarded-for": `${client}, 172.18.0.3` });

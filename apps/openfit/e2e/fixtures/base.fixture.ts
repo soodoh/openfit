@@ -34,7 +34,7 @@ export type PageFixtures = {
  */
 export const test = base.extend<PageFixtures>({
 	// Model separate clients so rapid auth tests don't share a rate-limit bucket.
-	// scripts/e2e-pr.sh tells OpenFit to read this header via CLIENT_IP_HEADER.
+	// scripts/e2e-pr.sh tells OpenFit to read this header via OPENFIT_CLIENT_IP_HEADER.
 	extraHTTPHeaders: async ({ extraHTTPHeaders }, applyFixture, testInfo) => {
 		const clientId = createHash("sha256").update(testInfo.testId).digest();
 		await applyFixture({

@@ -16,13 +16,13 @@ type SharedTable = (typeof lookupTables)[LookupType] | "exercises";
 
 /** The disposable SQLite file `scripts/visual-test.sh app` migrates; any other is refused. */
 export function visualDatabase(): string {
-	const database = process.env.DATABASE_URL;
-	if (!database?.startsWith("file:") || !database.endsWith("/visual.sqlite")) {
+	const dataDir = process.env.OPENFIT_DATA_DIR;
+	if (!dataDir?.startsWith("/") || !dataDir.endsWith("/visual")) {
 		throw new Error(
 			"Use the disposable database in scripts/visual-test.sh app",
 		);
 	}
-	return database.slice(5);
+	return `${dataDir}/openfit.db`;
 }
 
 /** Runs a short Bun script against the visual database, passing `args` as `process.argv[2…]`. */

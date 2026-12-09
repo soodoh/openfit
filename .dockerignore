@@ -1,13 +1,16 @@
-# Environment files (may contain secrets)
+# Environment and secret files
 .env
 .env.*
 *.local
+**/.secrets
+deploy
 
 # Dependencies (every workspace: a host install would shadow the image's)
 **/node_modules
 
 # Build artifacts and caches
 **/.output
+**/.start
 **/.turbo
 
 # Development

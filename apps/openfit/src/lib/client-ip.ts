@@ -1,4 +1,5 @@
 import { BlockList, isIP } from "node:net";
+import type { ConfigIssue } from "@/lib/config-source";
 
 export type TrustedProxies = { has(ip: string): boolean };
 
@@ -21,10 +22,18 @@ function isProxyEntry(entry: string): boolean {
 	return /^\d+$/.test(prefix) && Number(prefix) <= (version === 4 ? 32 : 128);
 }
 
-/** Reads TRUSTED_PROXIES and CLIENT_IP_HEADER, failing on any entry it can't use. */
+/**
+ * Validates OPENFIT_TRUSTED_PROXIES and OPENFIT_CLIENT_IP_HEADER, recording an
+ * issue for any entry it can't use.
+ */
 export function parseClientIpSettings(
 	trustedProxies: string | undefined,
 	clientIpHeader: string | undefined,
+	issues: ConfigIssue[],
+	variables = {
+		trustedProxies: "OPENFIT_TRUSTED_PROXIES",
+		clientIpHeader: "OPENFIT_CLIENT_IP_HEADER",
+	},
 ): ClientIpSettings {
 	const entries = (trustedProxies ?? "")
 		.split(",")
@@ -32,16 +41,21 @@ export function parseClientIpSettings(
 		.filter(Boolean);
 	for (const entry of entries) {
 		if (!isProxyEntry(entry))
-			throw new Error(
-				`Invalid TRUSTED_PROXIES entry "${entry}": expected an IP address or CIDR range such as 172.18.0.2 or 172.18.0.0/16`,
-			);
+			issues.push({
+				variable: variables.trustedProxies,
+				message: `Invalid entry "${entry}": expected an IP address or CIDR range such as 172.18.0.2 or 172.18.0.0/16.`,
+			});
 	}
 	const header = clientIpHeader?.trim().toLowerCase() || null;
 	if (header && !HEADER_NAME.test(header))
-		throw new Error(
-			`Invalid CLIENT_IP_HEADER "${clientIpHeader?.trim()}": expected a header name such as cf-connecting-ip`,
-		);
-	return { trustedProxies: entries, clientIpHeader: header };
+		issues.push({
+			variable: variables.clientIpHeader,
+			message: `Invalid header name "${clientIpHeader?.trim()}": expected a header name such as cf-connecting-ip.`,
+		});
+	return {
+		trustedProxies: entries.filter(isProxyEntry),
+		clientIpHeader: header && HEADER_NAME.test(header) ? header : null,
+	};
 }
 
 /** Builds a matcher for already-validated IP and CIDR entries. */
@@ -106,7 +120,7 @@ export function createClientIpForwarder(
 			: null;
 	if (settings.clientIpHeader && !trustedProxies)
 		warn(
-			`CLIENT_IP_HEADER ${settings.clientIpHeader} is ignored because TRUSTED_PROXIES is not set. Set TRUSTED_PROXIES to the proxy addresses that send it.`,
+			`OPENFIT_CLIENT_IP_HEADER ${settings.clientIpHeader} is ignored because OPENFIT_TRUSTED_PROXIES is not set. Set OPENFIT_TRUSTED_PROXIES to the proxy addresses that send it.`,
 		);
 	let hinted = false;
 	return (request: Request): Request => {
@@ -120,7 +134,7 @@ export function createClientIpForwarder(
 		) {
 			hinted = true;
 			warn(
-				`Ignoring x-forwarded-for from ${peerIp}, which is not in TRUSTED_PROXIES. If a reverse proxy runs in front of OpenFit, set TRUSTED_PROXIES to its address; until then every client behind it shares one sign-in rate limit.`,
+				`Ignoring x-forwarded-for from ${peerIp}, which is not in OPENFIT_TRUSTED_PROXIES. If a reverse proxy runs in front of OpenFit, set OPENFIT_TRUSTED_PROXIES to its address; until then every client behind it shares one sign-in rate limit.`,
 			);
 		}
 		const clientIp = resolveClientIp({

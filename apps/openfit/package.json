@@ -19,11 +19,12 @@
 		"unrs-resolver"
 	],
 	"scripts": {
-		"dev": "bun --bun vite dev",
+		"dev": "bun scripts/dev-secrets.ts bun --bun vite dev",
 		"build": "bun --bun vite build",
-		"start": "bun run .output/server/index.mjs",
-		"lint": "biome check .",
+		"start": "bun scripts/start.ts",
+		"lint": "biome check --error-on-warnings .",
 		"lint:fix": "biome check --write .",
+		"typecheck": "tsc --noEmit",
 		"test": "vitest",
 		"test:run": "vitest run",
 		"test:shutdown": "bun scripts/verify-shutdown.ts",
@@ -33,11 +34,12 @@
 		"test:e2e:ui": "playwright test --ui",
 		"test:e2e:headed": "playwright test --headed",
 		"test:e2e:debug": "playwright test --debug",
+		"test:smoke": "vitest run --config vitest.smoke.config.ts",
 		"db:generate": "drizzle-kit generate",
 		"db:studio": "drizzle-kit studio",
-		"db:init": "./scripts/dev-init.sh",
+		"db:init": "bun scripts/dev-secrets.ts sh scripts/init.sh",
 		"db:migrate": "bun run db/migrate.ts",
-		"db:seed": "bun run db/seed.ts",
+		"db:seed": "bun scripts/dev-secrets.ts bun run db/seed.ts",
 		"db:seed-mock": "bun run db/seed-mock-user-data.ts"
 	},
 	"dependencies": {

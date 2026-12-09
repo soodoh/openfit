@@ -1,0 +1,57 @@
+# OpenFit reference Compose deployment.
+#
+# One non-root container (UID/GID 1000:1000), one named data volume at /data, and
+# the secrets as read-only Compose secret files. CI runs this exact file in the
+# container contract smoke test (apps/openfit/scripts/container-smoke/).
+# Guide: docs/self-hosting.md.
+#
+# Before `docker compose up -d`:
+#   1. Set OPENFIT_ORIGIN (and any other inputs below) in a `.env` file next to
+#      this file.
+#   2. Create the secret file, readable by UID 1000 and by nobody else:
+#        mkdir -p secrets
+#        openssl rand -base64 48 | tr -d '\n' > secrets/better_auth_secret
+#        sudo chown 1000:1000 secrets/* && sudo chmod 0400 secrets/*
+#
+# Inputs (Compose interpolation; none of them are secret):
+#   OPENFIT_ORIGIN        required  public origin, e.g. https://fit.example.com
+#   OPENFIT_IMAGE         optional  image (default ghcr.io/soodoh/openfit:latest)
+#   OPENFIT_HTTP_PORT     optional  loopback host port (default 3000)
+#   OPENFIT_SECRETS_DIR   optional  directory holding the secret files (default ./secrets)
+#   OPENFIT_DISABLE_REGISTRATION, OPENFIT_DISABLE_EMAIL_PASSWORD_REGISTRATION,
+#   OPENFIT_TRUSTED_PROXIES, OPENFIT_CLIENT_IP_HEADER  optional, see the guide
+
+name: openfit
+
+services:
+  openfit:
+    image: ${OPENFIT_IMAGE:-ghcr.io/soodoh/openfit:latest}
+    restart: unless-stopped
+    # The image already runs as 1000:1000; never override `user`.
+    environment:
+      OPENFIT_ORIGIN: ${OPENFIT_ORIGIN:?set OPENFIT_ORIGIN to the public origin, e.g. https://fit.example.com}
+      OPENFIT_BETTER_AUTH_SECRET_FILE: /run/secrets/better_auth_secret
+      OPENFIT_DISABLE_REGISTRATION: ${OPENFIT_DISABLE_REGISTRATION:-}
+      OPENFIT_DISABLE_EMAIL_PASSWORD_REGISTRATION: ${OPENFIT_DISABLE_EMAIL_PASSWORD_REGISTRATION:-}
+      OPENFIT_TRUSTED_PROXIES: ${OPENFIT_TRUSTED_PROXIES:-}
+      OPENFIT_CLIENT_IP_HEADER: ${OPENFIT_CLIENT_IP_HEADER:-}
+      # Seeded admin, OAuth and OIDC: set the non-secret variable here and point
+      # its *_FILE variable at a secret listed below, for example
+      #   OPENFIT_ADMIN_USER: admin@example.com
+      #   OPENFIT_ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+      # with `- admin_password` under `secrets:` here and an `admin_password:`
+      # entry in the top-level `secrets:`.
+    secrets:
+      - better_auth_secret
+    volumes:
+      - openfit-data:/data
+    ports:
+      # Loopback only: publish through a reverse proxy, not directly.
+      - "127.0.0.1:${OPENFIT_HTTP_PORT:-3000}:3000"
+
+volumes:
+  openfit-data:
+
+secrets:
+  better_auth_secret:
+    file: ${OPENFIT_SECRETS_DIR:-./secrets}/better_auth_secret

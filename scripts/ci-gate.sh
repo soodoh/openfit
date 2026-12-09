@@ -23,9 +23,9 @@ case ${1:-} in
     [[ $# -eq 3 ]] || fail 'usage: ci-gate.sh pr-scope <base> <head>'
     # Keep the openfit list in sync with CI's push trigger so releases are unchanged.
     openfit=$(changed "$2" "$3" \
-      .nvmrc apps/openfit/ scripts/ package.json bun.lock turbo.json .changeset/ \
-      .github/workflows/ci.yml .github/workflows/release.yml \
-      .github/workflows/docker-publish.yml)
+      .nvmrc apps/openfit/ deploy/ scripts/ package.json bun.lock turbo.json \
+      biome.json .dockerignore .changeset/ \
+      .github/workflows/ci.yml .github/workflows/release.yml)
     docs=$(changed "$2" "$3" \
       apps/docs/ package.json bun.lock turbo.json .github/workflows/ci.yml)
     mobile_app=$(changed "$2" "$3" \

@@ -1,23 +1,46 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getAuthConfig } from "@/lib/auth-config";
+import { type AuthConfig, parseAuthConfig } from "@/lib/auth-config";
 import { AuthProviderStatusSchema } from "@/lib/auth-provider-status";
+import { createConfigSource } from "@/lib/config-source";
 import { createRegistrationPolicy } from "./auth-policy";
 
+// The module's own startup instance reads the process configuration.
+vi.mock("@/lib/config", () => ({
+	getInstanceConfig: () => ({
+		auth: {
+			registration: { disableAll: false, disableEmailPassword: false },
+			emailPassword: { enabled: true },
+			socialProviders: {},
+			oidcProviders: [],
+			clientIp: { trustedProxies: [], clientIpHeader: null },
+		},
+	}),
+}));
+
 const providerEnv = {
-	AUTH_GOOGLE_ID: "google-client",
-	AUTH_GOOGLE_SECRET: "google-secret",
-	OIDC_1_PROVIDER_ID: "closed",
-	OIDC_1_CLIENT_ID: "closed-client",
-	OIDC_1_CLIENT_SECRET: "closed-secret",
-	OIDC_1_ISSUER: "https://closed.example",
-	OIDC_2_PROVIDER_ID: "open",
-	OIDC_2_PROVIDER_NAME: "Company login",
-	OIDC_2_CLIENT_ID: "open-client",
-	OIDC_2_CLIENT_SECRET: "open-secret",
-	OIDC_2_ISSUER: "https://open.example",
-	OIDC_2_ALLOW_ACCOUNT_CREATION: "true",
+	OPENFIT_AUTH_GOOGLE_ID: "google-client",
+	OPENFIT_AUTH_GOOGLE_SECRET_FILE: "/unused",
+	OPENFIT_OIDC_1_PROVIDER_ID: "closed",
+	OPENFIT_OIDC_1_CLIENT_ID: "closed-client",
+	OPENFIT_OIDC_1_ISSUER: "https://closed.example",
+	OPENFIT_OIDC_1_CLIENT_SECRET_FILE: "/unused",
+	OPENFIT_OIDC_2_PROVIDER_ID: "open",
+	OPENFIT_OIDC_2_PROVIDER_NAME: "Company login",
+	OPENFIT_OIDC_2_CLIENT_ID: "open-client",
+	OPENFIT_OIDC_2_ISSUER: "https://open.example",
+	OPENFIT_OIDC_2_CLIENT_SECRET_FILE: "/unused",
+	OPENFIT_OIDC_2_ALLOW_ACCOUNT_CREATION: "true",
 };
+
+/** Parses auth settings; the policy never sees secrets, so any value will do. */
+function getAuthConfig(env: Record<string, string>): AuthConfig {
+	const source = createConfigSource(env);
+	const secretless = Object.assign(source, { secret: () => "unused-secret" });
+	const { auth } = parseAuthConfig(secretless);
+	expect(source.issues).toEqual([]);
+	return auth;
+}
 let sqlite: DatabaseSync;
 let bootstrap: ReturnType<typeof vi.fn<() => Promise<boolean>>>;
 
@@ -91,8 +114,8 @@ describe("registration policy interface with real SQLite state", () => {
 			if (scenario.existing)
 				sqlite.exec("insert into users values ('existing')");
 			const module = policy({
-				DISABLE_REGISTRATION: scenario.global,
-				DISABLE_EMAIL_PASSWORD_REGISTRATION: scenario.email,
+				OPENFIT_DISABLE_REGISTRATION: scenario.global,
+				OPENFIT_DISABLE_EMAIL_PASSWORD_REGISTRATION: scenario.email,
 			});
 			const status = await module.getProviderStatus();
 			expect(status.emailPassword.registrationEnabled).toBe(
@@ -139,7 +162,7 @@ describe("registration policy interface with real SQLite state", () => {
 		sqlite.exec("insert into users values ('existing')");
 		const config = getAuthConfig({
 			...providerEnv,
-			DISABLE_REGISTRATION: "true",
+			OPENFIT_DISABLE_REGISTRATION: "true",
 		});
 		const module = createRegistrationPolicy(config, bootstrap);
 		config.registration.disableAll = false;
@@ -161,7 +184,7 @@ describe("registration policy interface with real SQLite state", () => {
 	});
 
 	it("rechecks bootstrap after an allowed request rather than caching permission", async () => {
-		const module = policy({ DISABLE_REGISTRATION: "true" });
+		const module = policy({ OPENFIT_DISABLE_REGISTRATION: "true" });
 		expect(await module.checkRequest(request("sign-up/email"))).toBeNull();
 		sqlite.exec("insert into users values ('first')");
 		expect(await module.checkUserCreation({ path: "/sign-up/email" })).toEqual({
@@ -174,7 +197,7 @@ describe("registration policy interface with real SQLite state", () => {
 
 	it("does not turn registration restrictions into existing-user sign-in restrictions", async () => {
 		sqlite.exec("insert into users values ('existing')");
-		const module = policy({ DISABLE_REGISTRATION: "true" });
+		const module = policy({ OPENFIT_DISABLE_REGISTRATION: "true" });
 		expect(
 			await module.checkRequest(
 				request("sign-in/social", { provider: "google" }),
@@ -240,7 +263,9 @@ describe("registration policy interface with real SQLite state", () => {
 			requestSignUp: true,
 		});
 		expect(
-			await policy({ DISABLE_REGISTRATION: "true" }).checkRequest(input),
+			await policy({ OPENFIT_DISABLE_REGISTRATION: "true" }).checkRequest(
+				input,
+			),
 		).toBeNull();
 		expect(await input.json()).toEqual({
 			provider: "open",
@@ -265,7 +290,7 @@ describe("registration policy interface with real SQLite state", () => {
 
 	it("returns safe provider status with one consistent bootstrap observation", async () => {
 		const status = await policy({
-			DISABLE_REGISTRATION: "true",
+			OPENFIT_DISABLE_REGISTRATION: "true",
 		}).getProviderStatus();
 		expect(bootstrap).toHaveBeenCalledTimes(1);
 		const json = JSON.stringify(status);
@@ -287,8 +312,8 @@ describe("registration policy interface with real SQLite state", () => {
 	it("uses the first configured OIDC match when provider IDs repeat, like Better Auth", async () => {
 		sqlite.exec("insert into users values ('existing')");
 		const module = policy({
-			OIDC_2_PROVIDER_ID: "closed",
-			DISABLE_REGISTRATION: "true",
+			OPENFIT_OIDC_2_PROVIDER_ID: "closed",
+			OPENFIT_DISABLE_REGISTRATION: "true",
 		});
 		expect(
 			await module.checkRequest(
@@ -311,8 +336,8 @@ describe("registration policy interface with real SQLite state", () => {
 	it("uses OIDC identity when an OIDC provider shadows a social provider", async () => {
 		sqlite.exec("insert into users values ('existing')");
 		const module = policy({
-			OIDC_2_PROVIDER_ID: "google",
-			DISABLE_REGISTRATION: "true",
+			OPENFIT_OIDC_2_PROVIDER_ID: "google",
+			OPENFIT_DISABLE_REGISTRATION: "true",
 		});
 		expect(
 			await module.checkRequest(

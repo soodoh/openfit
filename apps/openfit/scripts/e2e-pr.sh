@@ -45,11 +45,13 @@ root=$(git rev-parse --show-toplevel)
 app="$root/apps/openfit"
 log="$app/test-results/docker-openfit.log"
 container=
+secrets=$(mktemp -d)
 rm -f -- "$log"
 
 # shellcheck disable=SC2329 # Invoked by the EXIT trap.
 cleanup() {
   local status=$?
+  rm -rf -- "$secrets"
   if [[ -z $container ]]; then return; fi
   if (( status != 0 )); then
     if mkdir -p "$(dirname "$log")" && docker logs "$container" > "$log" 2>&1; then
@@ -78,24 +80,36 @@ if [[ -z $image ]]; then
   image=openfit:e2e-local
 fi
 
-# A fresh container owns all database state. Never mount local data or load its credentials.
-BETTER_AUTH_SECRET=$(openssl rand -hex 32)
-export BETTER_AUTH_SECRET
+# A fresh container owns all database state. Never mount local data or load its
+# credentials: every run generates its own random, read-only secret files.
+openssl rand -base64 48 | tr -d '\n' > "$secrets/better_auth_secret"
+# The sign-in form asks for upper and lower case, a digit and a special character.
+E2E_ADMIN_PASSWORD="$(openssl rand -hex 24)Aa1!"
+printf '%s' "$E2E_ADMIN_PASSWORD" > "$secrets/admin_password"
+chmod 0444 "$secrets"/*
+chmod 0755 "$secrets"
+export E2E_ADMIN_USER=e2e-admin@example.com E2E_ADMIN_PASSWORD
 export E2E_BASE_URL="http://127.0.0.1:$port"
-export BETTER_AUTH_BASE_URL="$E2E_BASE_URL"
-export ADMIN_USER=e2e-admin@example.com ADMIN_PASSWORD='e2e-admin-password-123!'
-export SKIP_EXERCISE_IMAGE_DOWNLOADS=true BETTER_AUTH_TELEMETRY=0
+export OPENFIT_ORIGIN="$E2E_BASE_URL"
+export OPENFIT_ADMIN_USER="$E2E_ADMIN_USER"
+export OPENFIT_BETTER_AUTH_SECRET_FILE=/run/secrets/better_auth_secret
+export OPENFIT_ADMIN_PASSWORD_FILE=/run/secrets/admin_password
+export OPENFIT_SKIP_EXERCISE_IMAGE_DOWNLOADS=true BETTER_AUTH_TELEMETRY=0
 # e2e/fixtures/base.fixture.ts gives each test its own x-e2e-client-ip, so rapid
 # auth tests get separate rate-limit buckets. OpenFit reads that header only from
-# TRUSTED_PROXIES; this container is reachable only from 127.0.0.1.
-export TRUSTED_PROXIES=0.0.0.0/0,::/0 CLIENT_IP_HEADER=x-e2e-client-ip
+# OPENFIT_TRUSTED_PROXIES; this container is reachable only from 127.0.0.1.
+export OPENFIT_TRUSTED_PROXIES=0.0.0.0/0,::/0 OPENFIT_CLIENT_IP_HEADER=x-e2e-client-ip
 
 # Create before starting so cleanup also covers a failed start (e.g. port in use).
 container=$(docker create --pull never --publish "127.0.0.1:$port:3000" \
-  --env BETTER_AUTH_BASE_URL --env BETTER_AUTH_SECRET --env BETTER_AUTH_TELEMETRY \
-  --env ADMIN_USER --env ADMIN_PASSWORD --env SKIP_EXERCISE_IMAGE_DOWNLOADS \
-  --env TRUSTED_PROXIES --env CLIENT_IP_HEADER \
+  --env OPENFIT_ORIGIN --env OPENFIT_BETTER_AUTH_SECRET_FILE --env BETTER_AUTH_TELEMETRY \
+  --env OPENFIT_ADMIN_USER --env OPENFIT_ADMIN_PASSWORD_FILE \
+  --env OPENFIT_SKIP_EXERCISE_IMAGE_DOWNLOADS \
+  --env OPENFIT_TRUSTED_PROXIES --env OPENFIT_CLIENT_IP_HEADER \
   "$image")
+# Copied rather than bind-mounted, so it works with any Docker daemon. The files
+# arrive root-owned and read-only; the runtime user (UID 1000) can only read them.
+docker cp --quiet "$secrets/." "$container:/run/secrets"
 docker start "$container" >/dev/null
 
 probe() {
@@ -105,7 +119,7 @@ probe() {
 wait_for_app() {
   local deadline=$((SECONDS + $1))
   local check_home=${2:-false}
-  until probe /api/health && { [[ $check_home == false ]] || probe /; }; do
+  until probe /health/ready && { [[ $check_home == false ]] || probe /; }; do
     if [[ $(docker inspect --format '{{.State.Running}}' "$container") != true ]]; then
       echo 'The E2E container exited before OpenFit was ready.' >&2
       return 1
@@ -136,7 +150,7 @@ CI=true bun run "$runner" "$@"
 if [[ $verify_shutdown == true ]]; then
   for cycle in 1 2; do
     probe /
-    probe /api/health
+    probe /health/ready
     docker stop --timeout 10 "$container" >/dev/null
     state=$(docker inspect --format '{{.State.OOMKilled}} {{.State.ExitCode}}' "$container")
     echo "Shutdown cycle $cycle: OOMKilled and ExitCode = $state"

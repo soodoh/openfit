@@ -31,6 +31,7 @@
 		"rules": {
 			"preset": "recommended",
 			"style": {
+				"noProcessEnv": "error",
 				"noRestrictedImports": {
 					"level": "error",
 					"options": {
@@ -51,6 +52,24 @@
 		}
 	},
 	"overrides": [
+		{
+			"includes": [
+				"apps/openfit/src/lib/config.ts",
+				"apps/openfit/scripts/**",
+				"apps/openfit/e2e/**",
+				"apps/openfit/*.config.ts",
+				"apps/openfit/vitest.setup.ts",
+				"**/*.test.ts",
+				"**/*.test.tsx"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noProcessEnv": "off"
+					}
+				}
+			}
+		},
 		{
 			"includes": ["apps/*/src/components/**/*.tsx"],
 			"linter": {

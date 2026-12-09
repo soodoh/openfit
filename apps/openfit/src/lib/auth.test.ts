@@ -1,10 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-const originalEnv = {
-	BETTER_AUTH_BASE_URL: process.env.BETTER_AUTH_BASE_URL,
-	VITE_APP_URL: process.env.VITE_APP_URL,
-	NODE_ENV: process.env.NODE_ENV,
-};
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const betterAuthMock = vi.fn();
 const drizzleAdapterMock = vi.fn();
@@ -34,6 +28,7 @@ const schemaMock = {
 
 type CapturedAuthConfig = {
 	baseURL?: string;
+	secret?: string;
 	emailAndPassword: {
 		enabled: boolean;
 	};
@@ -63,28 +58,12 @@ let repetitionUnitsResult: Array<{ id: string }>;
 let weightUnitsResult: Array<{ id: string }>;
 
 async function loadAuthModule(options?: {
-	betterAuthBaseUrl?: string;
-	nodeEnv?: string;
+	origin?: string;
 	authConfig?: Record<string, unknown>;
 	repetitionUnits?: Array<{ id: string }>;
-	viteAppUrl?: string;
 	weightUnits?: Array<{ id: string }>;
 }) {
 	vi.resetModules();
-
-	delete process.env.BETTER_AUTH_BASE_URL;
-	delete process.env.VITE_APP_URL;
-	delete process.env.NODE_ENV;
-
-	if (options?.betterAuthBaseUrl !== undefined) {
-		process.env.BETTER_AUTH_BASE_URL = options.betterAuthBaseUrl;
-	}
-	if (options?.viteAppUrl !== undefined) {
-		process.env.VITE_APP_URL = options.viteAppUrl;
-	}
-	if (options?.nodeEnv !== undefined) {
-		process.env.NODE_ENV = options.nodeEnv;
-	}
 
 	repetitionUnitsResult = options?.repetitionUnits ?? [{ id: "rep_unit" }];
 	weightUnitsResult = options?.weightUnits ?? [{ id: "weight_unit" }];
@@ -115,7 +94,6 @@ async function loadAuthModule(options?: {
 			socialProviders: {
 				google: {
 					clientId: "google",
-					clientSecret: "secret",
 					disableImplicitSignUp: true,
 				},
 			},
@@ -178,29 +156,21 @@ async function loadAuthModule(options?: {
 		schema: schemaMock,
 	}));
 	vi.doMock("@/lib/auth-policy", () => ({
-		authConfig: getAuthConfigMock(process.env),
+		authConfig: getAuthConfigMock(),
 		registrationPolicy: { checkUserCreation: checkUserCreationMock },
+	}));
+	vi.doMock("@/lib/config", () => ({
+		getInstanceConfig: () => ({
+			origin: options?.origin ?? "http://localhost:3000",
+			secrets: {
+				getBetterAuthSecret: () => "better-auth-secret",
+				getSocialClientSecret: (provider: string) => `${provider}-secret`,
+				getOidcClientSecret: (index: number) => `oidc-secret-${index}`,
+			},
+		}),
 	}));
 
 	return import("./auth");
-}
-
-function restoreEnv() {
-	if (originalEnv.BETTER_AUTH_BASE_URL === undefined) {
-		delete process.env.BETTER_AUTH_BASE_URL;
-	} else {
-		process.env.BETTER_AUTH_BASE_URL = originalEnv.BETTER_AUTH_BASE_URL;
-	}
-	if (originalEnv.VITE_APP_URL === undefined) {
-		delete process.env.VITE_APP_URL;
-	} else {
-		process.env.VITE_APP_URL = originalEnv.VITE_APP_URL;
-	}
-	if (originalEnv.NODE_ENV === undefined) {
-		delete process.env.NODE_ENV;
-	} else {
-		process.env.NODE_ENV = originalEnv.NODE_ENV;
-	}
 }
 
 describe("auth", () => {
@@ -208,29 +178,21 @@ describe("auth", () => {
 		vi.clearAllMocks();
 	});
 
-	afterEach(() => {
-		restoreEnv();
-	});
-
-	it("uses BETTER_AUTH_BASE_URL when configured and injects the user id into session callbacks", async () => {
-		await loadAuthModule({
-			betterAuthBaseUrl: "https://auth.example.com",
-			viteAppUrl: "https://app.example.com",
-			nodeEnv: "development",
-		});
+	it("passes the configured origin and secret explicitly and injects the user id into session callbacks", async () => {
+		await loadAuthModule({ origin: "https://auth.example.com" });
 
 		expect(betterAuthMock).toHaveBeenCalledTimes(1);
 		expect(capturedConfig.baseURL).toBe("https://auth.example.com");
+		expect(capturedConfig.secret).toBe("better-auth-secret");
 		expect(capturedConfig.emailAndPassword.enabled).toBe(true);
 		expect(capturedConfig.socialProviders).toEqual({
 			google: {
 				clientId: "google",
-				clientSecret: "secret",
+				clientSecret: "google-secret",
 				disableImplicitSignUp: true,
 			},
 		});
 		expect(capturedConfig.plugins).toEqual([]);
-		expect(getAuthConfigMock).toHaveBeenCalledWith(process.env);
 		expect(drizzleAdapterMock).toHaveBeenCalledWith(
 			expect.objectContaining({
 				select: selectMock,
@@ -254,9 +216,8 @@ describe("auth", () => {
 		});
 	});
 
-	it("falls back to the local dev base URL and skips OIDC plugins when no providers are configured", async () => {
+	it("skips OIDC plugins when no providers are configured", async () => {
 		await loadAuthModule({
-			nodeEnv: "development",
 			authConfig: {
 				registration: {
 					disableAll: false,
@@ -277,7 +238,6 @@ describe("auth", () => {
 
 	it("configures all indexed OIDC providers for generic OAuth", async () => {
 		await loadAuthModule({
-			nodeEnv: "production",
 			authConfig: {
 				registration: {
 					disableAll: true,
@@ -292,7 +252,6 @@ describe("auth", () => {
 						providerId: "authentik",
 						displayName: "Authentik",
 						clientId: "oidc-client",
-						clientSecret: "oidc-secret",
 						issuer: "https://issuer.example.com",
 						discoveryUrl:
 							"https://issuer.example.com/.well-known/openid-configuration",
@@ -304,7 +263,6 @@ describe("auth", () => {
 						providerId: "authelia",
 						displayName: "Authelia",
 						clientId: "authelia-client",
-						clientSecret: "authelia-secret",
 						issuer: "https://sso.example.com",
 						discoveryUrl:
 							"https://sso.example.com/.well-known/openid-configuration",
@@ -321,11 +279,13 @@ describe("auth", () => {
 				expect.objectContaining({
 					providerId: "authentik",
 					clientId: "oidc-client",
+					clientSecret: "oidc-secret-0",
 					disableImplicitSignUp: true,
 				}),
 				expect.objectContaining({
 					providerId: "authelia",
 					clientId: "authelia-client",
+					clientSecret: "oidc-secret-1",
 					disableImplicitSignUp: false,
 				}),
 			],
@@ -335,7 +295,6 @@ describe("auth", () => {
 	it("creates the first user profile as admin and later profiles as users", async () => {
 		findFirstMock.mockResolvedValueOnce(undefined);
 		await loadAuthModule({
-			nodeEnv: "development",
 			authConfig: {
 				registration: {
 					disableAll: false,

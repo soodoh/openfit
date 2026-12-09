@@ -13,6 +13,6 @@ apps/openfit/scripts/e2e-pr.sh --verify-shutdown
 apps/openfit/scripts/e2e-pr.sh --image openfit:e2e-local --port 3110 -- e2e/tests/dashboard/dashboard.spec.ts
 ```
 
-The runner builds the same Dockerfile as CI unless given a local `--image`. Every invocation starts a fresh container, lets its entrypoint migrate and seed SQLite, and binds to `127.0.0.1:3100` by default. Set `--port` if that port is busy. It uses test-only credentials and never mounts local data. Everything after `--` goes to the existing Playwright PR projects.
+The runner builds the same Dockerfile as CI unless given a local `--image`. Every invocation starts a fresh container, lets its start script migrate and seed SQLite, and binds to `127.0.0.1:3100` by default. Set `--port` if that port is busy. It generates random, read-only secret files for each run, copies them into the container, and never mounts local data. Everything after `--` goes to the existing Playwright PR projects.
 
 On exit, the runner removes the container and its database. On failure, look for `apps/openfit/test-results/docker-openfit.log` alongside the Playwright diagnostics.

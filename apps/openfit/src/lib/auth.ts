@@ -5,16 +5,17 @@ import { ne } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
+import type { SocialProvider } from "@/lib/auth-config";
 import { authConfig, registrationPolicy } from "@/lib/auth-policy";
 import { RESOLVED_CLIENT_IP_HEADER } from "@/lib/client-ip";
+import { getInstanceConfig } from "@/lib/config";
 
-const authBaseURL =
-	process.env.BETTER_AUTH_BASE_URL ??
-	process.env.VITE_APP_URL ??
-	(process.env.NODE_ENV === "production" ? undefined : "http://localhost:3000");
+const { origin, secrets } = getInstanceConfig();
 
 export const auth = betterAuth({
-	...(authBaseURL ? { baseURL: authBaseURL } : {}),
+	// Passed explicitly so Better Auth never reads its own environment variables.
+	baseURL: origin,
+	secret: secrets.getBetterAuthSecret(),
 	database: drizzleAdapter(db, {
 		provider: "sqlite",
 		schema: {
@@ -27,15 +28,23 @@ export const auth = betterAuth({
 	emailAndPassword: {
 		enabled: authConfig.emailPassword.enabled,
 	},
-	socialProviders: authConfig.socialProviders,
+	socialProviders: Object.fromEntries(
+		Object.entries(authConfig.socialProviders).map(([provider, config]) => [
+			provider,
+			{
+				...config,
+				clientSecret: secrets.getSocialClientSecret(provider as SocialProvider),
+			},
+		]),
+	),
 	plugins:
 		authConfig.oidcProviders.length > 0
 			? [
 					genericOAuth({
-						config: authConfig.oidcProviders.map((provider) => ({
+						config: authConfig.oidcProviders.map((provider, index) => ({
 							providerId: provider.providerId,
 							clientId: provider.clientId,
-							clientSecret: provider.clientSecret,
+							clientSecret: secrets.getOidcClientSecret(index),
 							discoveryUrl: provider.discoveryUrl,
 							issuer: provider.issuer,
 							scopes: provider.scopes,
@@ -56,7 +65,7 @@ export const auth = betterAuth({
 		ipAddress: {
 			// The /api/auth route, the only path through the rate limiter, always
 			// sets or removes this header from the connection address and
-			// TRUSTED_PROXIES. Server code calling auth.api with raw request
+			// OPENFIT_TRUSTED_PROXIES. Server code calling auth.api with raw request
 			// headers gets no such guarantee, so don't rely on the IP there.
 			ipAddressHeaders: [RESOLVED_CLIENT_IP_HEADER],
 		},

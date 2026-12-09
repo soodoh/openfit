@@ -13,18 +13,17 @@ const authFile = path.join(import.meta.dirname, ".auth/user.json");
  * storage state (cookies, local storage) to be reused by all
  * authenticated tests.
  *
- * Credentials are expected in .env.local or CI secrets:
- * - ADMIN_USER: email address
- * - ADMIN_PASSWORD: password
+ * Credentials come from E2E_ADMIN_USER and E2E_ADMIN_PASSWORD, which
+ * playwright.config.ts derives from the seeded admin in .env.local
+ * (OPENFIT_ADMIN_USER and OPENFIT_ADMIN_PASSWORD_FILE) when unset.
  */
 setup("authenticate", async ({ page }) => {
-	const adminUser = process.env.ADMIN_USER;
-	const adminPassword = process.env.ADMIN_PASSWORD;
+	const adminUser = process.env.E2E_ADMIN_USER;
+	const adminPassword = process.env.E2E_ADMIN_PASSWORD;
 
 	if (!adminUser || !adminPassword) {
 		throw new Error(
-			"ADMIN_USER and ADMIN_PASSWORD environment variables are required. " +
-				"Please set them in .env.local",
+			"E2E_ADMIN_USER and E2E_ADMIN_PASSWORD are required: set them, or set OPENFIT_ADMIN_USER and OPENFIT_ADMIN_PASSWORD_FILE in .env.local",
 		);
 	}
 

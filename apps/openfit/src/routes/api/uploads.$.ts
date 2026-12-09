@@ -1,16 +1,18 @@
 import fs from "node:fs/promises";
-import path from "node:path";
 import { createFileRoute } from "@tanstack/react-router";
+import { getStorageConfig } from "@/lib/config";
 import { getUploadContentType, resolveUploadPath } from "@/lib/uploads";
 
-const UPLOAD_DIR = path.join(process.cwd(), "data", "uploads");
 export const Route = createFileRoute("/api/uploads/$")({
 	server: {
 		handlers: {
 			GET: async ({ params }: { params: Record<string, string> }) => {
 				try {
 					const filename = params._splat;
-					const filepath = resolveUploadPath(UPLOAD_DIR, filename);
+					const filepath = resolveUploadPath(
+						getStorageConfig().uploadsDir,
+						filename,
+					);
 					if (!filepath) {
 						return new Response("Not found", { status: 404 });
 					}

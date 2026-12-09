@@ -29,6 +29,8 @@ import { Route as ApiSetGroupsRouteImport } from './routes/api/set-groups'
 import { Route as ApiSetsRouteImport } from './routes/api/sets'
 import { Route as ApiUploadRouteImport } from './routes/api/upload'
 import { Route as ApiUserProfileRouteImport } from './routes/api/user-profile'
+import { Route as HealthLiveRouteImport } from './routes/health/live'
+import { Route as HealthReadyRouteImport } from './routes/health/ready'
 import { Route as ApiAdminCheckRouteImport } from './routes/api/admin/check'
 import { Route as ApiAdminExercisesRouteImport } from './routes/api/admin/exercises'
 import { Route as ApiAdminLookupsRouteImport } from './routes/api/admin/lookups'
@@ -165,6 +167,16 @@ const ApiUploadRoute = ApiUploadRouteImport.update({
 const ApiUserProfileRoute = ApiUserProfileRouteImport.update({
   id: '/api/user-profile',
   path: '/api/user-profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HealthLiveRoute = HealthLiveRouteImport.update({
+  id: '/health/live',
+  path: '/health/live',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HealthReadyRoute = HealthReadyRouteImport.update({
+  id: '/health/ready',
+  path: '/health/ready',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminCheckRoute = ApiAdminCheckRouteImport.update({
@@ -380,6 +392,8 @@ export interface FileRoutesByFullPath {
   '/api/sets': typeof ApiSetsRouteWithChildren
   '/api/upload': typeof ApiUploadRoute
   '/api/user-profile': typeof ApiUserProfileRoute
+  '/health/live': typeof HealthLiveRoute
+  '/health/ready': typeof HealthReadyRoute
   '/api/admin/check': typeof ApiAdminCheckRoute
   '/api/admin/exercises': typeof ApiAdminExercisesRouteWithChildren
   '/api/admin/lookups': typeof ApiAdminLookupsRouteWithChildren
@@ -439,6 +453,8 @@ export interface FileRoutesByTo {
   '/api/sets': typeof ApiSetsRouteWithChildren
   '/api/upload': typeof ApiUploadRoute
   '/api/user-profile': typeof ApiUserProfileRoute
+  '/health/live': typeof HealthLiveRoute
+  '/health/ready': typeof HealthReadyRoute
   '/api/admin/check': typeof ApiAdminCheckRoute
   '/api/admin/exercises': typeof ApiAdminExercisesRouteWithChildren
   '/api/admin/lookups': typeof ApiAdminLookupsRouteWithChildren
@@ -499,6 +515,8 @@ export interface FileRoutesById {
   '/api/sets': typeof ApiSetsRouteWithChildren
   '/api/upload': typeof ApiUploadRoute
   '/api/user-profile': typeof ApiUserProfileRoute
+  '/health/live': typeof HealthLiveRoute
+  '/health/ready': typeof HealthReadyRoute
   '/api/admin/check': typeof ApiAdminCheckRoute
   '/api/admin/exercises': typeof ApiAdminExercisesRouteWithChildren
   '/api/admin/lookups': typeof ApiAdminLookupsRouteWithChildren
@@ -560,6 +578,8 @@ export interface FileRouteTypes {
     | '/api/sets'
     | '/api/upload'
     | '/api/user-profile'
+    | '/health/live'
+    | '/health/ready'
     | '/api/admin/check'
     | '/api/admin/exercises'
     | '/api/admin/lookups'
@@ -619,6 +639,8 @@ export interface FileRouteTypes {
     | '/api/sets'
     | '/api/upload'
     | '/api/user-profile'
+    | '/health/live'
+    | '/health/ready'
     | '/api/admin/check'
     | '/api/admin/exercises'
     | '/api/admin/lookups'
@@ -678,6 +700,8 @@ export interface FileRouteTypes {
     | '/api/sets'
     | '/api/upload'
     | '/api/user-profile'
+    | '/health/live'
+    | '/health/ready'
     | '/api/admin/check'
     | '/api/admin/exercises'
     | '/api/admin/lookups'
@@ -738,6 +762,8 @@ export interface RootRouteChildren {
   ApiSetsRoute: typeof ApiSetsRouteWithChildren
   ApiUploadRoute: typeof ApiUploadRoute
   ApiUserProfileRoute: typeof ApiUserProfileRoute
+  HealthLiveRoute: typeof HealthLiveRoute
+  HealthReadyRoute: typeof HealthReadyRoute
   ApiAdminCheckRoute: typeof ApiAdminCheckRoute
   ApiAdminExercisesRoute: typeof ApiAdminExercisesRouteWithChildren
   ApiAdminLookupsRoute: typeof ApiAdminLookupsRouteWithChildren
@@ -896,6 +922,20 @@ declare module '@tanstack/react-router' {
       path: '/api/user-profile'
       fullPath: '/api/user-profile'
       preLoaderRoute: typeof ApiUserProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/health/live': {
+      id: '/health/live'
+      path: '/health/live'
+      fullPath: '/health/live'
+      preLoaderRoute: typeof HealthLiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/health/ready': {
+      id: '/health/ready'
+      path: '/health/ready'
+      fullPath: '/health/ready'
+      preLoaderRoute: typeof HealthReadyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/check': {
@@ -1350,6 +1390,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSetsRoute: ApiSetsRouteWithChildren,
   ApiUploadRoute: ApiUploadRoute,
   ApiUserProfileRoute: ApiUserProfileRoute,
+  HealthLiveRoute: HealthLiveRoute,
+  HealthReadyRoute: HealthReadyRoute,
   ApiAdminCheckRoute: ApiAdminCheckRoute,
   ApiAdminExercisesRoute: ApiAdminExercisesRouteWithChildren,
   ApiAdminLookupsRoute: ApiAdminLookupsRouteWithChildren,

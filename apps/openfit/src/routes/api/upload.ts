@@ -1,8 +1,8 @@
 import fs from "node:fs/promises";
-import path from "node:path";
 import { createFileRoute } from "@tanstack/react-router";
 import { nanoid } from "nanoid";
 import { requireAdmin } from "@/lib/auth-middleware";
+import { getStorageConfig } from "@/lib/config";
 import { parseSearchParams } from "@/lib/request-helpers";
 import { uploadDeleteQuerySchema } from "@/lib/request-schemas";
 import {
@@ -12,10 +12,9 @@ import {
 	validateUploadFile,
 } from "@/lib/uploads";
 
-const UPLOAD_DIR = path.join(process.cwd(), "data", "uploads");
 // Ensure upload directory exists
 async function ensureUploadDir() {
-	await fs.mkdir(UPLOAD_DIR, { recursive: true });
+	await fs.mkdir(getStorageConfig().uploadsDir, { recursive: true });
 }
 // POST /api/upload - Upload a file
 // DELETE /api/upload - Delete a file
@@ -44,7 +43,10 @@ export const Route = createFileRoute("/api/upload")({
 					}
 					const { mimeType } = validateUploadFile(file);
 					const filename = buildUploadFilename(mimeType, nanoid);
-					const filepath = resolveUploadPath(UPLOAD_DIR, filename);
+					const filepath = resolveUploadPath(
+						getStorageConfig().uploadsDir,
+						filename,
+					);
 					if (!filepath) {
 						return Response.json(
 							{ error: "Failed to prepare upload destination" },
@@ -92,7 +94,10 @@ export const Route = createFileRoute("/api/upload")({
 							{ status: 400 },
 						);
 					}
-					const filepath = resolveUploadPath(UPLOAD_DIR, filename);
+					const filepath = resolveUploadPath(
+						getStorageConfig().uploadsDir,
+						filename,
+					);
 					if (!filepath) {
 						return Response.json(
 							{ error: "Invalid filename" },

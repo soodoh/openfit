@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import dotenv from "dotenv";
@@ -7,7 +8,19 @@ dotenv.config({ path: path.resolve(import.meta.dirname, ".env.local") });
 
 const e2eBaseUrl = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100";
 process.env.VITE_APP_URL = e2eBaseUrl;
-process.env.BETTER_AUTH_BASE_URL = e2eBaseUrl;
+process.env.OPENFIT_ORIGIN = e2eBaseUrl;
+
+// Against the local dev server, sign in as the admin `bun run db:seed` creates.
+process.env.E2E_ADMIN_USER ??= process.env.OPENFIT_ADMIN_USER;
+if (
+	!process.env.E2E_ADMIN_PASSWORD &&
+	process.env.OPENFIT_ADMIN_PASSWORD_FILE
+) {
+	process.env.E2E_ADMIN_PASSWORD = readFileSync(
+		process.env.OPENFIT_ADMIN_PASSWORD_FILE,
+		"utf8",
+	).replace(/(?:\r?\n)+$/, "");
+}
 
 /**
  * Playwright E2E Test Configuration for OpenFit

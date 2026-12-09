@@ -1,26 +1,55 @@
 name: Release
 
+# Runs after CI passes on a push to main. Pending changesets are versioned,
+# committed as `chore: release`, and pushed over SSH with the deploy key, which
+# bypasses the ruleset. That push runs CI and this workflow again, which finds
+# nothing pending. Every run publishes the multi-arch container image for main's
+# tip; a run that bumps the version also tags it with the version.
 on:
   workflow_run:
     workflows: ["CI"]
     types: [completed]
     branches: [main]
+  workflow_dispatch:
 
-concurrency: ${{ github.workflow }}-${{ github.ref }}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ghcr.io/soodoh/openfit
+  IMAGE_TITLE: OpenFit
+  IMAGE_DESCRIPTION: Self-hostable fitness tracker
+  IMAGE_REPO_URL: https://github.com/soodoh/openfit
+  IMAGE_LICENSES: GPL-3.0-only
+  IMAGE_VENDOR: OpenFit
 
 jobs:
   release:
-    name: Release
+    name: Version, Release & Metadata
+    # Only after CI passed for a push to main, or when dispatched on main.
+    if: >-
+      github.ref == 'refs/heads/main' && (
+        github.event_name == 'workflow_dispatch' || (
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
-    # Only run if CI passed and it was a push (not a PR)
-    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
+    timeout-minutes: 10
     permissions:
       contents: write
+    outputs:
+      sha: ${{ steps.meta.outputs.sha }}
+      short_sha: ${{ steps.meta.outputs.short_sha }}
+      version: ${{ steps.meta.outputs.version }}
+      created: ${{ steps.meta.outputs.created }}
+      tags_json: ${{ steps.meta.outputs.tags_json }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
+          ref: main
           # main's ruleset requires status checks, which a fresh release commit
           # can't have. GITHUB_TOKEN can't bypass rulesets, but deploy keys can,
           # so the version commit is pushed over SSH with this write deploy key.
@@ -28,6 +57,8 @@ jobs:
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -40,39 +71,209 @@ jobs:
       - name: Check for pending changesets
         id: changesets
         run: |
-          bun run changeset status --output=/tmp/changeset-status.json
-          PENDING=$(node -p "JSON.parse(require('fs').readFileSync('/tmp/changeset-status.json', 'utf8')).releases.length > 0")
-          echo "pending=$PENDING" >> "$GITHUB_OUTPUT"
-          BEFORE_VERSION=$(node -p "require('./apps/openfit/package.json').version")
-          echo "before_version=$BEFORE_VERSION" >> "$GITHUB_OUTPUT"
+          bun run changeset status --output="$RUNNER_TEMP/changeset-status.json"
+          echo "pending=$(jq '.releases | length > 0' "$RUNNER_TEMP/changeset-status.json")" >> "$GITHUB_OUTPUT"
+          echo "before_version=$(jq -r .version apps/openfit/package.json)" >> "$GITHUB_OUTPUT"
 
       - name: Version packages
         if: steps.changesets.outputs.pending == 'true'
         run: bun run changeset version
 
-      - name: Commit and push changes
-        if: steps.changesets.outputs.pending == 'true'
+      - name: Commit and push release
         id: commit
+        if: steps.changesets.outputs.pending == 'true'
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
             git add .
             git commit -m "chore: release"
-            git push
+            git push origin HEAD:main
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "No changes to commit"
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Create GitHub Release
-        if: steps.commit.outputs.changed == 'true'
-        run: |
-          VERSION=$(node -p "require('./apps/openfit/package.json').version")
-          if [[ "$VERSION" != "$BEFORE_VERSION" ]]; then
-            gh release create "v${VERSION}" --generate-notes
-          else
-            echo "OpenFit package version unchanged (${VERSION}); skipping GitHub Release"
-          fi
+      # Only a pushed version bump is a release; the image and GitHub Release share its version.
+      - name: Detect released version
+        id: version
         env:
+          CHANGED: ${{ steps.commit.outputs.changed }}
           BEFORE_VERSION: ${{ steps.changesets.outputs.before_version }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          after_version=$(jq -r .version apps/openfit/package.json)
+          if [[ "$CHANGED" == true && "$after_version" != "$BEFORE_VERSION" ]]; then
+            echo "version=$after_version" >> "$GITHUB_OUTPUT"
+          else
+            echo "OpenFit version unchanged (${after_version}); publishing edge images only"
+            echo "version=" >> "$GITHUB_OUTPUT"
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        if: steps.version.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TARGET_SHA: ${{ steps.version.outputs.sha }}
+        run: gh release create "v${VERSION}" --target "$TARGET_SHA" --generate-notes
+
+      - name: Compute container tags and metadata
+        id: meta
+        env:
+          RELEASE_SHA: ${{ steps.version.outputs.sha }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          RELEASE_BRANCH: main
+        run: bun apps/openfit/scripts/release-metadata.ts
+
+  build:
+    name: Build (${{ matrix.platform }})
+    needs: release
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-latest
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release.outputs.sha }}
+
+      - name: Prepare platform metadata
+        id: prepare
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: echo "platform_slug=${PLATFORM//\//-}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push per-arch image by digest
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/openfit/Dockerfile
+          platforms: ${{ matrix.platform }}
+          outputs: type=image,name=${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha,scope=openfit-${{ steps.prepare.outputs.platform_slug }}
+          cache-to: type=gha,mode=max,scope=openfit-${{ steps.prepare.outputs.platform_slug }}
+          labels: |
+            org.opencontainers.image.title=${{ env.IMAGE_TITLE }}
+            org.opencontainers.image.description=${{ env.IMAGE_DESCRIPTION }}
+            org.opencontainers.image.url=${{ env.IMAGE_REPO_URL }}
+            org.opencontainers.image.source=${{ env.IMAGE_REPO_URL }}
+            org.opencontainers.image.documentation=${{ env.IMAGE_REPO_URL }}
+            org.opencontainers.image.licenses=${{ env.IMAGE_LICENSES }}
+            org.opencontainers.image.vendor=${{ env.IMAGE_VENDOR }}
+            org.opencontainers.image.version=${{ needs.release.outputs.version }}
+            org.opencontainers.image.revision=${{ needs.release.outputs.sha }}
+            org.opencontainers.image.created=${{ needs.release.outputs.created }}
+
+      - name: Export architecture digest
+        env:
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${IMAGE_DIGEST#sha256:}"
+
+      - name: Upload architecture digest artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: digests-${{ steps.prepare.outputs.platform_slug }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge-manifest:
+    name: Merge Multi-Arch Manifest
+    needs: [release, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Download architecture digests
+        uses: actions/download-artifact@v8
+        with:
+          pattern: digests-*
+          path: ${{ runner.temp }}/digests
+          merge-multiple: true
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create and push multi-arch manifest list
+        env:
+          TAGS_JSON: ${{ needs.release.outputs.tags_json }}
+          SHORT_SHA: ${{ needs.release.outputs.short_sha }}
+          IMAGE_VERSION: ${{ needs.release.outputs.version }}
+          IMAGE_CREATED: ${{ needs.release.outputs.created }}
+          RELEASE_SHA: ${{ needs.release.outputs.sha }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          args=()
+          while IFS= read -r tag; do
+            [ -n "$tag" ] && args+=(-t "$tag")
+          done < <(jq -r '.[]' <<< "$TAGS_JSON")
+
+          if [ "${#args[@]}" -eq 0 ]; then
+            echo "No container tags computed for merge-manifest." >&2
+            exit 1
+          fi
+
+          args+=(
+            --annotation "index:org.opencontainers.image.title=${IMAGE_TITLE}"
+            --annotation "index:org.opencontainers.image.description=${IMAGE_DESCRIPTION}"
+            --annotation "index:org.opencontainers.image.url=${IMAGE_REPO_URL}"
+            --annotation "index:org.opencontainers.image.source=${IMAGE_REPO_URL}"
+            --annotation "index:org.opencontainers.image.documentation=${IMAGE_REPO_URL}"
+            --annotation "index:org.opencontainers.image.licenses=${IMAGE_LICENSES}"
+            --annotation "index:org.opencontainers.image.vendor=${IMAGE_VENDOR}"
+            --annotation "index:org.opencontainers.image.version=${IMAGE_VERSION}"
+            --annotation "index:org.opencontainers.image.revision=${RELEASE_SHA}"
+            --annotation "index:org.opencontainers.image.created=${IMAGE_CREATED}"
+          )
+
+          digest_files=("$RUNNER_TEMP"/digests/*)
+          if [ "${#digest_files[@]}" -ne 2 ]; then
+            echo "Expected exactly 2 architecture digests (amd64 + arm64), found ${#digest_files[@]}" >&2
+            exit 1
+          fi
+
+          for digest_file in "${digest_files[@]}"; do
+            args+=("${IMAGE_NAME}@sha256:$(basename "$digest_file")")
+          done
+
+          docker buildx imagetools create "${args[@]}"
+          docker buildx imagetools inspect "${IMAGE_NAME}:sha-${SHORT_SHA}"

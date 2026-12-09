@@ -1,5 +1,6 @@
-import { type AuthConfig, getAuthConfig } from "@/lib/auth-config";
+import type { AuthConfig } from "@/lib/auth-config";
 import type { AuthProviderStatus } from "@/lib/auth-provider-status";
+import { getInstanceConfig } from "@/lib/config";
 
 export type RegistrationDenial = { message: string };
 
@@ -120,7 +121,7 @@ export function createRegistrationPolicy(
 }
 
 // Startup configuration is shared by Better Auth, both checks, and provider status.
-export const authConfig = getAuthConfig(process.env);
+export const authConfig = getInstanceConfig().auth;
 export const registrationPolicy = createRegistrationPolicy(
 	authConfig,
 	async () => {

@@ -6,7 +6,7 @@
 		"dev": "echo 'docs dev placeholder'",
 		"build": "mkdir -p dist && echo 'docs build placeholder' > dist/.keep",
 		"start": "echo 'docs start placeholder'",
-		"lint": "biome check .",
+		"lint": "biome check --error-on-warnings .",
 		"lint:fix": "biome check --write .",
 		"test": "echo 'docs test placeholder'",
 		"test:run": "echo 'docs test:run placeholder'"

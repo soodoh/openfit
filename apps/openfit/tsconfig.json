@@ -35,7 +35,7 @@
 		"playwright.config.ts",
 		"playwright.visual.config.ts",
 		"visual/components/**/*.tsx",
-		"e2e/visual/**/*.ts"
+		"e2e/**/*.ts"
 	],
 	"exclude": ["node_modules", ".output"]
 }
