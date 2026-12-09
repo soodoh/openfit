@@ -38,7 +38,7 @@ on:
         default: ""
   schedule:
     - cron: "17 7 * * *" # daily sweep for unblocked ready-for-agent issues
-    - cron: "41 8 * * 1" # weekly retro, Mondays
+    - cron: "41 8 * * *" # daily check for a due retro
 
 permissions: {}
 
@@ -156,9 +156,14 @@ jobs:
       limit: ${{ github.event_name == 'issues' && 3 || 5 }}
     secrets: inherit
 
+  # Checked on each run-notes comment and daily; retro.yml runs the retro once
+  # 10 run notes are pending, or the oldest is a week old. Dispatch forces one.
   retro:
     if: >-
-      (github.event_name == 'schedule' && github.event.schedule == '41 8 * * 1') ||
+      (github.event_name == 'issue_comment' &&
+       github.event.comment.user.login == vars.AGENT_BOT_LOGIN &&
+       contains(github.event.comment.body, 'Run notes')) ||
+      (github.event_name == 'schedule' && github.event.schedule == '41 8 * * *') ||
       (github.event_name == 'workflow_dispatch' && inputs.task == 'retro')
     uses: soodoh/agent-workflows/.github/workflows/retro.yml@main
     permissions:
