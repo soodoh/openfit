@@ -28,6 +28,11 @@ env:
 jobs:
   release:
     name: Version, Release & Metadata
+    # RELEASE_DEPLOY_KEY lives in this environment, which only main may use, so
+    # a workflow pushed on another branch can't read the ruleset-bypassing key.
+    environment:
+      name: release
+      deployment: false
     # Only after CI passed for a push to main, or when dispatched on main.
     if: >-
       github.ref == 'refs/heads/main' && (
