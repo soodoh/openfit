@@ -82,3 +82,7 @@ Default five-role triage vocabulary (`needs-triage`, `needs-info`, `ready-for-ag
 ### Domain docs
 
 Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `docs/agents/domain.md`.
+
+### Automation
+
+Claude Code agents run in GitHub Actions from [`soodoh/agent-workflows`](https://github.com/soodoh/agent-workflows); `.github/workflows/agents.yml` is the only part that lives here. Labelling an issue `needs-triage` or `ready-for-agent` starts an agent, agent and Renovate PRs merge once the required `agent-review` check passes, and a PR that changes `.github/` always waits for the owner. When running there, also follow that repo's `prompts/unattended.md`.
