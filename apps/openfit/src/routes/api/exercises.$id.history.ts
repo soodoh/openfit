@@ -15,7 +15,7 @@ import { loadDisplayWeightUnit } from "@/lib/profile-weight-unit";
 
 const MAX_HISTORY_SESSIONS = 20;
 
-function toRecord(
+function toPersonalBestRecord(
 	holder: RecordHolder | null,
 	unit: WeightUnitName,
 ): ExercisePersonalBestRecord | null {
@@ -89,9 +89,9 @@ export const Route = createFileRoute("/api/exercises/$id/history")({
 					const history: ExerciseHistoryResponse = {
 						exerciseId: id,
 						personalBests: {
-							maxWeight: toRecord(records.heaviestWeight, unit),
-							bestE1rm: toRecord(records.estimated1RM, unit),
-							bestSetVolume: toRecord(records.setVolume, unit),
+							maxWeight: toPersonalBestRecord(records.heaviestWeight, unit),
+							bestE1rm: toPersonalBestRecord(records.estimated1RM, unit),
+							bestSetVolume: toPersonalBestRecord(records.setVolume, unit),
 							totalSessions: allSessions.length,
 						},
 						sessions: allSessions.slice(0, MAX_HISTORY_SESSIONS),

@@ -81,7 +81,10 @@ export function calculateSetVolume(weight: number, reps: number): number {
 }
 
 /** The set's load in `unit`, or null when it is not a positive load in lb or kg. */
-function loadIn(row: PerformanceSetRow, unit: WeightUnitName): number | null {
+function loadInUnit(
+	row: PerformanceSetRow,
+	unit: WeightUnitName,
+): number | null {
 	if (!Number.isFinite(row.weight) || row.weight <= 0) {
 		return null;
 	}
@@ -105,7 +108,16 @@ function liftedLoad(
 	if (row.repetitionUnitName !== REPETITIONS || !(row.reps > 0)) {
 		return null;
 	}
-	return loadIn(row, unit);
+	return loadInUnit(row, unit);
+}
+
+function getOrCreate<K, V>(map: Map<K, V>, key: K, create: () => V): V {
+	let value = map.get(key);
+	if (value === undefined) {
+		value = create();
+		map.set(key, value);
+	}
+	return value;
 }
 
 function emptyRecords(): ExerciseRecords {
@@ -137,7 +149,7 @@ function chronological(
  * (sets within a session are taken in the order the rows give them).
  * A session sets a personal record for an exercise when it takes any of that
  * exercise's record metrics, unless it is the baseline session: the first
- * session with a qualifying set of the exercise.
+ * session with any set of the exercise.
  */
 export function buildPersonalRecordLedger(
 	rows: readonly PerformanceSetRow[],
@@ -149,21 +161,19 @@ export function buildPersonalRecordLedger(
 	const recordTakers = new Map<string, Set<string>>();
 
 	for (const row of chronological(rows)) {
-		let sessionExercises = bestsBySession.get(row.sessionId);
-		if (!sessionExercises) {
-			sessionExercises = new Map();
-			bestsBySession.set(row.sessionId, sessionExercises);
+		if (!baselineSessions.has(row.exerciseId)) {
+			baselineSessions.set(row.exerciseId, row.sessionId);
 		}
-		let bests = sessionExercises.get(row.exerciseId);
-		if (!bests) {
-			bests = {
+		const bests = getOrCreate(
+			getOrCreate(bestsBySession, row.sessionId, () => new Map()),
+			row.exerciseId,
+			(): SessionBests => ({
 				heaviestWeight: null,
 				estimated1RM: null,
 				setVolume: null,
 				totalVolume: 0,
-			};
-			sessionExercises.set(row.exerciseId, bests);
-		}
+			}),
+		);
 
 		const load = liftedLoad(row, unit);
 		if (load === null) {
@@ -179,12 +189,11 @@ export function buildPersonalRecordLedger(
 			estimated1RM: roundToTenth(calculateEstimated1RM(load, row.reps)),
 			setVolume: roundToTenth(calculateSetVolume(load, row.reps)),
 		};
-		let records = recordsByExercise.get(row.exerciseId);
-		if (!records) {
-			records = emptyRecords();
-			recordsByExercise.set(row.exerciseId, records);
-			baselineSessions.set(row.exerciseId, row.sessionId);
-		}
+		const records = getOrCreate(
+			recordsByExercise,
+			row.exerciseId,
+			emptyRecords,
+		);
 		const isBaseline = baselineSessions.get(row.exerciseId) === row.sessionId;
 		for (const metric of RECORD_METRICS) {
 			const best = bests[metric];
@@ -201,12 +210,9 @@ export function buildPersonalRecordLedger(
 				sessionStartTime: row.sessionStartTime,
 			};
 			if (!isBaseline) {
-				let exercises = recordTakers.get(row.sessionId);
-				if (!exercises) {
-					exercises = new Set();
-					recordTakers.set(row.sessionId, exercises);
-				}
-				exercises.add(row.exerciseId);
+				getOrCreate(recordTakers, row.sessionId, () => new Set<string>()).add(
+					row.exerciseId,
+				);
 			}
 		}
 	}

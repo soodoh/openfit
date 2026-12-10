@@ -367,7 +367,7 @@ describe("buildPersonalRecordLedger", () => {
 			expect(ledger.records("bench").heaviestWeight?.sessionId).toBe("s3");
 		});
 
-		it("makes the first session with a qualifying set the baseline, even after a warmup-only session", () => {
+		it("makes the first session with the exercise the baseline, even when it has only warmups", () => {
 			const ledger = buildPersonalRecordLedger(
 				[
 					row({
@@ -375,13 +375,15 @@ describe("buildPersonalRecordLedger", () => {
 						sessionStartTime: day("01"),
 						type: "WARMUP",
 					}),
-					row({ sessionId: "first", sessionStartTime: day("02") }),
+					row({ sessionId: "first_working", sessionStartTime: day("02") }),
 				],
 				"lb",
 			);
 
-			expect(ledger.personalRecordCounts).toEqual({});
-			expect(ledger.records("bench").heaviestWeight?.sessionId).toBe("first");
+			expect(ledger.personalRecordCounts).toEqual({ first_working: 1 });
+			expect(ledger.records("bench").heaviestWeight?.sessionId).toBe(
+				"first_working",
+			);
 		});
 
 		it("has a baseline session per exercise", () => {
