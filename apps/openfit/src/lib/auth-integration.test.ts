@@ -1,7 +1,7 @@
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { DatabaseSync, SQLInputValue } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
 import {
 	afterAll,
 	afterEach,
@@ -19,34 +19,9 @@ const fixture = vi.hoisted(() => ({
 // Replace only the SQLite runtime adapter, not configuration, policy, routes, or Better Auth.
 // The production migrations and schema run against a disposable native SQLite database.
 vi.mock("@/db", async () => {
-	const { DatabaseSync } = await import("node:sqlite");
-	const { readFileSync, readdirSync } = await import("node:fs");
-	const { drizzle } = await import("drizzle-orm/sqlite-proxy");
-	const { schema } = await import("@/db/schema");
-	const sqlite = new DatabaseSync(":memory:");
+	const { createTestDatabase } = await import("@/test/test-db");
+	const { db, sqlite } = await createTestDatabase();
 	fixture.sqlite = sqlite;
-	const migrations = new URL("../../db/migrations/", import.meta.url);
-	for (const name of readdirSync(migrations)
-		.filter((name) => name.endsWith(".sql"))
-		.sort()) {
-		sqlite.exec(readFileSync(new URL(name, migrations), "utf8"));
-	}
-	sqlite.exec("PRAGMA foreign_keys=ON");
-	const db = drizzle(
-		async (sql, params, method) => {
-			const statement = sqlite.prepare(sql);
-			const values = params as SQLInputValue[];
-			if (method === "run") {
-				statement.run(...values);
-				return { rows: [] };
-			}
-			statement.setReturnArrays(true);
-			const rows =
-				method === "get" ? statement.get(...values) : statement.all(...values);
-			return { rows: rows as unknown as unknown[] };
-		},
-		{ schema },
-	);
 	return { db };
 });
 
