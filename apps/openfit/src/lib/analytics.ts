@@ -7,7 +7,7 @@ import type {
 import {
 	calculateEstimated1RM,
 	calculateSetVolume,
-} from "@/lib/exercise-metrics";
+} from "@/lib/personal-records";
 
 const WEEK_COUNT = 8;
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
