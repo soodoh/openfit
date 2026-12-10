@@ -1,0 +1,3 @@
+`expect($x.elements()).toHaveLength(0)` where {
+	register_diagnostic(span=$x, message="Non-retrying absence check: use `await expect.element(locator).not.toBeInTheDocument()` (see apps/openfit/docs/vitest-browser-mode.md).", severity="error")
+}
