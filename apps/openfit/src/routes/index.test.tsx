@@ -196,8 +196,8 @@ describe("home route", () => {
 			await expect
 				.element(screen.getByRole("status", { name: "Loading OpenFit" }))
 				.toBeInTheDocument();
-			expect(screen.getByRole("heading").elements()).toHaveLength(0);
-			expect(screen.getByRole("link").elements()).toHaveLength(0);
+			await expect.element(screen.getByRole("heading")).not.toBeInTheDocument();
+			await expect.element(screen.getByRole("link")).not.toBeInTheDocument();
 			expect(mockNavigate).not.toHaveBeenCalled();
 		});
 
@@ -250,9 +250,11 @@ describe("home route", () => {
 				"160 kg8Logged",
 				"260 kg8Next",
 			]);
-			expect(example.getByRole("button").elements()).toHaveLength(0);
-			expect(example.getByRole("textbox").elements()).toHaveLength(0);
-			expect(example.getByRole("link").elements()).toHaveLength(0);
+			await expect.element(example.getByRole("button")).not.toBeInTheDocument();
+			await expect
+				.element(example.getByRole("textbox"))
+				.not.toBeInTheDocument();
+			await expect.element(example.getByRole("link")).not.toBeInTheDocument();
 		});
 
 		it("explains routines, logging and progress", async () => {
@@ -373,7 +375,7 @@ describe("home route", () => {
 			expect(current.element().textContent).toContain("Push Day");
 			const [push, core] = launch.getByRole("listitem").all();
 			expect(push.element().textContent).toContain("In progress");
-			expect(push.getByRole("button").elements()).toHaveLength(0);
+			await expect.element(push.getByRole("button")).not.toBeInTheDocument();
 			await expect
 				.element(core.getByRole("button", { name: "Start Core Finisher" }))
 				.toBeDisabled();
@@ -624,7 +626,9 @@ describe("home route", () => {
 					summary.getByRole("status", { name: "Loading training summary" }),
 				)
 				.toBeInTheDocument();
-			expect(summary.getByRole("definition").elements()).toHaveLength(0);
+			await expect
+				.element(summary.getByRole("definition"))
+				.not.toBeInTheDocument();
 
 			const refetch = vi.fn();
 			mockUseDashboardStats.mockReturnValue(
@@ -634,7 +638,9 @@ describe("home route", () => {
 			await expect
 				.element(summary.getByText("Couldn't load your training summary."))
 				.toBeInTheDocument();
-			expect(summary.getByRole("definition").elements()).toHaveLength(0);
+			await expect
+				.element(summary.getByRole("definition"))
+				.not.toBeInTheDocument();
 			await userEvent.click(summary.getByRole("button", { name: "Try again" }));
 			expect(refetch).toHaveBeenCalledOnce();
 		});

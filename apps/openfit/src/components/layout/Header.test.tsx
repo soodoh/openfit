@@ -62,8 +62,10 @@ describe("shell chrome by auth state", () => {
 			.element(screen.getByRole("link", { name: "OpenFit" }))
 			.toHaveAttribute("href", "/");
 		expect(screen.getByRole("link").elements()).toHaveLength(1);
-		expect(screen.getByRole("button").elements()).toHaveLength(0);
-		expect(screen.getByRole("navigation").elements()).toHaveLength(0);
+		await expect.element(screen.getByRole("button")).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole("navigation"))
+			.not.toBeInTheDocument();
 	});
 
 	it("shows guest chrome once signed out", async () => {
@@ -77,7 +79,9 @@ describe("shell chrome by auth state", () => {
 		await expect
 			.element(screen.getByRole("button", { name: "Change theme" }))
 			.toBeInTheDocument();
-		expect(screen.getByRole("navigation").elements()).toHaveLength(0);
+		await expect
+			.element(screen.getByRole("navigation"))
+			.not.toBeInTheDocument();
 	});
 
 	it("shows signed-in chrome once signed in", async () => {
