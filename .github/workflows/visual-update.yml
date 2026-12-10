@@ -1,0 +1,297 @@
+# Visual update: regenerate one test file's visual references on a GitHub-hosted
+# Linux/amd64 runner and commit the changed PNGs to a same-repository PR branch.
+# Only the owner dispatches it, from main. See apps/openfit/docs/visual-testing.md.
+#
+# resolve  reads the PR and validates the inputs. No checkout.
+# generate renders the PR head. It runs PR code, so it has no secrets, no
+#          environment and a read-only token.
+# publish  holds the App token and runs nothing from the PR checkout: it only
+#          copies validated PNGs, commits and pushes without force.
+
+name: Visual update
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number (same repository, open)
+        type: string
+        required: true
+      suite:
+        description: Visual suite
+        type: choice
+        options: [components, app]
+        required: true
+      filter:
+        description: One test file name, e.g. signal.visual.tsx or exercises.spec.ts
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: visual-update-${{ inputs.pr }}
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: Resolve
+    if: github.actor == 'soodoh' && github.triggering_actor == 'soodoh'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      sha: ${{ steps.pr.outputs.sha }}
+      branch: ${{ steps.pr.outputs.branch }}
+    steps:
+      - name: Validate inputs and resolve the PR head
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ inputs.pr }}
+          SUITE: ${{ inputs.suite }}
+          FILTER: ${{ inputs.filter }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$*"; exit 1; }
+
+          [[ $PR =~ ^[1-9][0-9]{0,8}$ ]] || fail "pr must be a pull request number, got '$PR'."
+          case "$SUITE" in
+            components) pattern='^[A-Za-z0-9._-]+\.visual\.tsx$' ;;
+            app) pattern='^[A-Za-z0-9._-]+\.spec\.ts$' ;;
+            *) fail "suite must be components or app, got '$SUITE'." ;;
+          esac
+          [[ $FILTER =~ $pattern ]] ||
+            fail "filter must be one plain test file name matching $pattern for the $SUITE suite, got '$FILTER'."
+
+          pull=$(gh api "repos/$REPO/pulls/$PR")
+          state=$(jq -r '.state' <<<"$pull")
+          head_repo=$(jq -r '.head.repo.full_name // ""' <<<"$pull")
+          sha=$(jq -r '.head.sha' <<<"$pull")
+          branch=$(jq -r '.head.ref' <<<"$pull")
+
+          [[ $state == open ]] || fail "PR #$PR is $state. Dispatch for an open PR."
+          [[ $head_repo == "$REPO" ]] ||
+            fail "PR #$PR comes from '${head_repo:-a deleted repository}', not $REPO. Forks are refused."
+          [[ $sha =~ ^[0-9a-f]{40}$ ]] || fail "Could not resolve the head commit of PR #$PR."
+          [[ -n $branch ]] || fail "Could not resolve the head branch of PR #$PR."
+
+          {
+            echo "sha=$sha"
+            echo "branch=$branch"
+          } >>"$GITHUB_OUTPUT"
+          echo "PR #$PR head $sha on $branch" >>"$GITHUB_STEP_SUMMARY"
+
+  generate:
+    name: Generate
+    needs: resolve
+    if: github.actor == 'soodoh' && github.triggering_actor == 'soodoh'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.collect.outputs.changed }}
+    steps:
+      - name: Checkout the PR head commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+
+      - name: Check the test file exists
+        env:
+          SUITE: ${{ inputs.suite }}
+          FILTER: ${{ inputs.filter }}
+          SHA: ${{ needs.resolve.outputs.sha }}
+        run: |
+          set -euo pipefail
+          case "$SUITE" in
+            components) path="apps/openfit/visual/components/$FILTER" ;;
+            app) path="apps/openfit/e2e/visual/$FILTER" ;;
+          esac
+          [[ -f $path && ! -L $path ]] || {
+            echo "::error::$path does not exist at $SHA."
+            exit 1
+          }
+
+      - name: Regenerate references
+        env:
+          VISUAL_UPDATE_OVERRIDE: "1"
+          SUITE: ${{ inputs.suite }}
+          FILTER: ${{ inputs.filter }}
+        run: bash apps/openfit/scripts/visual-test.sh "$SUITE" --update "$FILTER"
+
+      - name: Collect changed references
+        id: collect
+        env:
+          SUITE: ${{ inputs.suite }}
+          FILTER: ${{ inputs.filter }}
+          SHA: ${{ needs.resolve.outputs.sha }}
+          STAGE: ${{ runner.temp }}/visual-update
+        run: |
+          set -euo pipefail
+          case "$SUITE" in
+            components) references=apps/openfit/visual/components/__screenshots__ ;;
+            app) references=apps/openfit/e2e/visual/__screenshots__ ;;
+          esac
+
+          mkdir -p "$STAGE/files"
+          printf '%s\n' "$SHA" >"$STAGE/head-sha"
+          : >"$STAGE/changed.txt"
+
+          while IFS= read -r -d '' file; do
+            [[ -f $file && ! -L $file ]] || continue
+            [[ $file == *"/$FILTER/"* && $file == *.png ]] || continue
+            mkdir -p "$STAGE/files/$(dirname "$file")"
+            cp -- "$file" "$STAGE/files/$file"
+            printf '%s\n' "$file" >>"$STAGE/changed.txt"
+          done < <(git ls-files -z --modified --others --exclude-standard -- "$references")
+
+          {
+            echo "## Visual update: $SUITE / $FILTER"
+            echo
+            if [[ -s $STAGE/changed.txt ]]; then
+              echo "Rendered \`$SHA\`. Changed references:"
+              echo
+              sed 's/.*/- `&`/' "$STAGE/changed.txt"
+            else
+              echo "Rendered \`$SHA\`. No references changed, so nothing is published."
+            fi
+          } >>"$GITHUB_STEP_SUMMARY"
+
+          if [[ -s $STAGE/changed.txt ]]; then
+            echo changed=true >>"$GITHUB_OUTPUT"
+          else
+            echo changed=false >>"$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload changed references
+        if: steps.collect.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-update-references
+          path: ${{ runner.temp }}/visual-update/
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Upload failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-update-failure
+          path: apps/openfit/visual-results/${{ inputs.suite }}/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publish:
+    name: Publish
+    needs: [resolve, generate]
+    if: >-
+      github.actor == 'soodoh' && github.triggering_actor == 'soodoh' &&
+      needs.generate.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: agents
+      deployment: false
+    permissions: {}
+    steps:
+      - name: Mint the Agent App token
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Checkout the PR head commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          token: ${{ steps.token.outputs.token }}
+
+      - name: Download generated references
+        uses: actions/download-artifact@v8
+        with:
+          name: visual-update-references
+          path: ${{ runner.temp }}/visual-update
+
+      # Nothing below runs a script, hook or tool from the checkout.
+      - name: Copy validated references, commit and push
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ inputs.pr }}
+          SUITE: ${{ inputs.suite }}
+          FILTER: ${{ inputs.filter }}
+          SHA: ${{ needs.resolve.outputs.sha }}
+          BRANCH: ${{ needs.resolve.outputs.branch }}
+          APP_SLUG: ${{ steps.token.outputs.app-slug }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          STAGE: ${{ runner.temp }}/visual-update
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$*"; exit 1; }
+
+          case "$SUITE" in
+            components) pattern="^apps/openfit/visual/components/__screenshots__/${FILTER//./\\.}/[A-Za-z0-9_-][A-Za-z0-9._-]*\\.png\$" ;;
+            app) pattern="^apps/openfit/e2e/visual/__screenshots__/[A-Za-z0-9_-][A-Za-z0-9._-]*/${FILTER//./\\.}/[A-Za-z0-9_-][A-Za-z0-9._-]*\\.png\$" ;;
+            *) fail "Unknown suite '$SUITE'." ;;
+          esac
+
+          [[ $(<"$STAGE/head-sha") == "$SHA" ]] ||
+            fail "The artifact was rendered for a different commit than $SHA."
+          [[ $(git rev-parse HEAD) == "$SHA" ]] || fail "Checkout is not at $SHA."
+
+          # Only regular files and plain directories may be in the artifact.
+          if [[ -n $(find "$STAGE/files" -mindepth 1 ! -type f ! -type d -print -quit) ]]; then
+            fail "The artifact holds something other than regular files and directories."
+          fi
+
+          files=()
+          while IFS= read -r -d '' path; do
+            rel=${path#"$STAGE/files/"}
+            [[ $rel =~ $pattern ]] || fail "Refusing artifact file '$rel': not a .png inside a $FILTER reference directory."
+            dest="$PWD/$rel"
+            # A symlinked directory or file in the PR branch must not redirect the copy.
+            [[ $(realpath -m -- "$dest") == "$dest" ]] || fail "Refusing '$rel': its destination path goes through a symlink."
+            files+=("$rel")
+          done < <(find "$STAGE/files" -type f -print0)
+          [[ ${#files[@]} -gt 0 ]] || fail "The artifact holds no reference files."
+
+          for rel in "${files[@]}"; do
+            mkdir -p -- "$(dirname "$rel")"
+            cp -- "$STAGE/files/$rel" "$rel"
+          done
+
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${APP_SLUG}[bot]@users.noreply.github.com"
+          git add -- "${files[@]}"
+          if git diff --cached --quiet; then
+            echo "No reference differs from the PR head; nothing to commit." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git diff --cached --name-only >"$STAGE/committed.txt"
+
+          git -c core.hooksPath=/dev/null commit --no-verify -q \
+            -m "test(visual): refresh $FILTER references"
+
+          git push origin "HEAD:refs/heads/$BRANCH" || {
+            echo "::error::The push was rejected: $BRANCH has moved since $SHA was rendered. Re-dispatch Visual update."
+            exit 1
+          }
+
+          {
+            echo "Refreshed \`$SUITE\` references for \`$FILTER\` (rendered from \`$SHA\`):"
+            echo
+            sed 's/.*/- `&`/' "$STAGE/committed.txt"
+            echo
+            echo "Inspect the PNG diff before merging. [Visual update run]($RUN_URL)"
+          } >"$STAGE/comment.md"
+          cat "$STAGE/comment.md" >>"$GITHUB_STEP_SUMMARY"
+          gh pr comment "$PR" --repo "$REPO" --body-file "$STAGE/comment.md"
