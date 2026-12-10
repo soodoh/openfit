@@ -158,7 +158,9 @@ describe("Logs", () => {
 		await expect
 			.element(screen.getByText("5 workouts this month"))
 			.toBeVisible();
-		expect(page.getByText("more", { exact: false }).elements()).toHaveLength(0);
+		await expect
+			.element(page.getByText("more", { exact: false }))
+			.not.toBeInTheDocument();
 	});
 
 	it("tells an unlogged day from one whose workouts are filtered out", async () => {
@@ -299,11 +301,13 @@ describe("Logs", () => {
 		await expect
 			.element(panel.getByRole("button", { name: /Lunch mobility/ }))
 			.toBeVisible();
-		expect(
-			panel
-				.getByRole("button", { name: /Push day|Lower body|Recovery walk/ })
-				.elements(),
-		).toHaveLength(0);
+		await expect
+			.element(
+				panel.getByRole("button", {
+					name: /Push day|Lower body|Recovery walk/,
+				}),
+			)
+			.not.toBeInTheDocument();
 		await expect
 			.element(
 				screen.getByRole("button", { name: "Tuesday, May 19, 1 workout" }),
@@ -341,7 +345,7 @@ describe("Logs", () => {
 		await expect
 			.element(screen.getByText("Lunch mobility").first())
 			.toBeVisible();
-		expect(screen.getByText("Push day").elements()).toHaveLength(0);
+		await expect.element(screen.getByText("Push day")).not.toBeInTheDocument();
 
 		await screen
 			.getByRole("searchbox", { name: "Search sessions" })

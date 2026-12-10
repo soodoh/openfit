@@ -7,7 +7,7 @@ Component and route tests run in the `unit-browser` Vitest project (Playwright C
 - `render()` and `renderHook()` are async: `await` them.
 - `screen.getByRole()`, `getByTestId()`, `getByText()` and `getByLabelText()` work.
 - Multiple matches: `screen.getByRole(...).all()`, not `getAllByRole()` or `getAllByText()`.
-- Absence: `expect.element(screen.getByText(...)).not.toBeInTheDocument()`, not `queryBy*`.
+- Absence: `expect.element(screen.getByText(...)).not.toBeInTheDocument()`, not `queryBy*`. Lint rejects one non-retrying form in `*.test.tsx`: `expect(locator.elements()).toHaveLength(0)` checks once and never retries.
 - Placeholder: `page.getByPlaceholder()` from `@vitest/browser/context`.
 - Display value: `page.locator('input[value="..."]')`.
 - Locators have no `.parentElement` or `.closest()`: scope with a parent locator or a `page.locator()` CSS selector.
