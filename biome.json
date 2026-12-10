@@ -72,7 +72,7 @@
 		},
 		{
 			"includes": ["**/*.test.tsx"],
-			"plugins": ["./no-non-retrying-absence.grit"]
+			"plugins": ["./scripts/biome/no-non-retrying-absence.grit"]
 		},
 		{
 			"includes": ["apps/*/src/components/**/*.tsx"],
