@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { schema } from "@/db/schema";
 
 export type PerformanceSetRow = {
+	setId: string;
 	exerciseId: string;
 	order: number;
 	type: (typeof schema.workoutSets.$inferSelect)["type"];
@@ -52,6 +53,7 @@ export async function loadPerformanceSetRows(
 
 	return db
 		.select({
+			setId: schema.workoutSets.id,
 			exerciseId: schema.workoutSets.exerciseId,
 			order: schema.workoutSets.order,
 			type: schema.workoutSets.type,

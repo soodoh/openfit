@@ -4,6 +4,18 @@ import type { TestDatabase } from "@/test/test-db";
 type Db = TestDatabase["db"];
 type SetType = (typeof schema.workoutSets.$inferSelect)["type"];
 
+// The unit names `db/seed.ts` seeds; each unit's id is its name.
+const WEIGHT_UNITS = ["lb", "kg", "Body Weight"] as const;
+const REPETITION_UNITS = [
+	"Repetitions",
+	"Seconds",
+	"Minutes",
+	"Miles",
+	"Kilometers",
+] as const;
+export type SeedWeightUnit = (typeof WEIGHT_UNITS)[number];
+export type SeedRepetitionUnit = (typeof REPETITION_UNITS)[number];
+
 export type SeedSet = {
 	exerciseId: string;
 	order: number;
@@ -11,8 +23,10 @@ export type SeedSet = {
 	reps?: number;
 	weight?: number;
 	completed?: boolean;
-	/** `"kg"` (default) or `"lbs"`. */
-	weightUnit?: "kg" | "lbs";
+	/** Seeded weight unit name; `"kg"` by default. */
+	weightUnit?: SeedWeightUnit;
+	/** Seeded repetition unit name; `"Repetitions"` by default. */
+	repetitionUnit?: SeedRepetitionUnit;
 };
 
 export type SeedSession = {
@@ -26,7 +40,7 @@ export type SeedSession = {
 	groups: SeedSet[][];
 };
 
-/** Users `user_1` and `user_2`, kg and lbs, Reps, and exercises `ex_1` and `ex_2`. */
+/** Users `user_1` and `user_2`, the seeded units, and exercises `ex_1` and `ex_2`. */
 export async function seedReferenceData(db: Db): Promise<void> {
 	await db.insert(schema.users).values(
 		["user_1", "user_2"].map((id) => ({
@@ -35,13 +49,12 @@ export async function seedReferenceData(db: Db): Promise<void> {
 			email: `${id}@example.com`,
 		})),
 	);
-	await db.insert(schema.weightUnits).values([
-		{ id: "kg", name: "kg" },
-		{ id: "lbs", name: "lbs" },
-	]);
+	await db
+		.insert(schema.weightUnits)
+		.values(WEIGHT_UNITS.map((name) => ({ id: name, name })));
 	await db
 		.insert(schema.repetitionUnits)
-		.values([{ id: "reps", name: "Reps" }]);
+		.values(REPETITION_UNITS.map((name) => ({ id: name, name })));
 	await db
 		.insert(schema.categories)
 		.values([{ id: "strength", name: "Strength" }]);
@@ -86,8 +99,21 @@ export async function addSession(db: Db, session: SeedSession): Promise<void> {
 				weight: set.weight ?? 100,
 				completed: set.completed ?? true,
 				weightUnitId: set.weightUnit ?? "kg",
-				repetitionUnitId: "reps",
+				repetitionUnitId: set.repetitionUnit ?? "Repetitions",
 			})),
 		);
 	}
+}
+
+/** A profile for `userId`, with `defaultWeightUnit` as its default weight unit. */
+export async function addProfile(
+	db: Db,
+	userId: string,
+	defaultWeightUnit: SeedWeightUnit | null,
+): Promise<void> {
+	await db.insert(schema.userProfiles).values({
+		id: `${userId}_profile`,
+		userId,
+		defaultWeightUnitId: defaultWeightUnit,
+	});
 }

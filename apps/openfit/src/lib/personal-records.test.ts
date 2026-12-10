@@ -1,0 +1,481 @@
+import { describe, expect, it } from "vitest";
+import type { PerformanceSetRow } from "@/lib/performance-set-rows";
+import {
+	buildPersonalRecordLedger,
+	calculateEstimated1RM,
+	calculateSetVolume,
+	displayWeightUnit,
+} from "@/lib/personal-records";
+
+const day = (date: string) => new Date(`2026-04-${date}T10:00:00.000Z`);
+
+type RowInput = Partial<PerformanceSetRow> & {
+	sessionId: string;
+	sessionStartTime: Date;
+};
+
+function row(input: RowInput): PerformanceSetRow {
+	return {
+		setId: `${input.sessionId}_${input.order ?? 0}`,
+		exerciseId: "bench",
+		order: 0,
+		type: "NORMAL",
+		reps: 5,
+		weight: 100,
+		weightUnitName: "lb",
+		repetitionUnitName: "Repetitions",
+		sessionName: input.sessionId,
+		...input,
+	};
+}
+
+describe("buildPersonalRecordLedger", () => {
+	it("credits heaviest weight and estimated 1RM to the sessions that reached them (150 × 4, then 160 × 1)", () => {
+		const ledger = buildPersonalRecordLedger(
+			[
+				row({
+					sessionId: "later",
+					sessionStartTime: day("08"),
+					weight: 160,
+					reps: 1,
+				}),
+				row({
+					sessionId: "earlier",
+					sessionStartTime: day("01"),
+					weight: 150,
+					reps: 4,
+				}),
+			],
+			"lb",
+		);
+
+		const records = ledger.records("bench");
+		expect(records.heaviestWeight).toEqual({
+			value: 160,
+			sessionId: "later",
+			sessionStartTime: day("08"),
+		});
+		expect(records.estimated1RM).toEqual({
+			value: 170,
+			sessionId: "earlier",
+			sessionStartTime: day("01"),
+		});
+		expect(records.setVolume).toEqual({
+			value: 600,
+			sessionId: "earlier",
+			sessionStartTime: day("01"),
+		});
+	});
+
+	describe("ties go to the earliest session", () => {
+		it("keeps the record with the earlier session when a later one only matches it", () => {
+			const ledger = buildPersonalRecordLedger(
+				[
+					row({ sessionId: "a_later", sessionStartTime: day("09") }),
+					row({ sessionId: "z_earlier", sessionStartTime: day("02") }),
+				],
+				"lb",
+			);
+
+			for (const holder of Object.values(ledger.records("bench"))) {
+				expect(holder?.sessionId).toBe("z_earlier");
+			}
+		});
+
+		it("breaks a same-start-time tie by session id", () => {
+			const ledger = buildPersonalRecordLedger(
+				[
+					row({ sessionId: "sess_b", sessionStartTime: day("05") }),
+					row({ sessionId: "sess_a", sessionStartTime: day("05") }),
+				],
+				"lb",
+			);
+
+			for (const holder of Object.values(ledger.records("bench"))) {
+				expect(holder?.sessionId).toBe("sess_a");
+			}
+		});
+
+		it("credits the first of two equal sets in one session", () => {
+			const ledger = buildPersonalRecordLedger(
+				[
+					row({ sessionId: "sess", sessionStartTime: day("05"), order: 0 }),
+					row({ sessionId: "sess", sessionStartTime: day("05"), order: 1 }),
+				],
+				"lb",
+			);
+
+			expect(ledger.records("bench").heaviestWeight).toEqual({
+				value: 100,
+				sessionId: "sess",
+				sessionStartTime: day("05"),
+			});
+		});
+	});
+
+	describe("only qualifying sets count", () => {
+		const baseline = row({
+			sessionId: "baseline",
+			sessionStartTime: day("01"),
+			weight: 100,
+			reps: 5,
+		});
+
+		it.each<[string, Partial<PerformanceSetRow>]>([
+			["a warmup set", { type: "WARMUP" }],
+			["a set with zero reps", { reps: 0 }],
+			["a set with zero load", { weight: 0 }],
+			["a Body Weight set", { weightUnitName: "Body Weight" }],
+			["a set without a weight unit", { weightUnitName: null }],
+			["a timed set in Seconds", { repetitionUnitName: "Seconds" }],
+			["a timed set in Minutes", { repetitionUnitName: "Minutes" }],
+			["a distance set in Miles", { repetitionUnitName: "Miles" }],
+			["a distance set in Kilometers", { repetitionUnitName: "Kilometers" }],
+		])("ignores %s", (_label, overrides) => {
+			const ledger = buildPersonalRecordLedger(
+				[
+					baseline,
+					row({
+						sessionId: "later",
+						sessionStartTime: day("08"),
+						weight: overrides.weight ?? 500,
+						reps: overrides.reps ?? 60,
+						...overrides,
+					}),
+				],
+				"lb",
+			);
+
+			for (const holder of Object.values(ledger.records("bench"))) {
+				expect(holder?.sessionId).toBe("baseline");
+			}
+		});
+
+		it("sets no records from an exercise without qualifying sets", () => {
+			const ledger = buildPersonalRecordLedger(
+				[
+					row({
+						sessionId: "plank",
+						sessionStartTime: day("01"),
+						weight: 20,
+						reps: 60,
+						repetitionUnitName: "Seconds",
+					}),
+				],
+				"lb",
+			);
+
+			expect(ledger.records("bench")).toEqual({
+				heaviestWeight: null,
+				estimated1RM: null,
+				setVolume: null,
+			});
+		});
+	});
+
+	it("compares kg and lb after converting: 100 kg beats 150 lb", () => {
+		const ledger = buildPersonalRecordLedger(
+			[
+				row({
+					sessionId: "pounds",
+					sessionStartTime: day("01"),
+					weight: 150,
+					reps: 1,
+				}),
+				row({
+					sessionId: "kilos",
+					sessionStartTime: day("08"),
+					weight: 100,
+					reps: 1,
+					weightUnitName: "kg",
+				}),
+			],
+			"lb",
+		);
+
+		expect(ledger.records("bench").heaviestWeight).toEqual({
+			value: 220.5,
+			sessionId: "kilos",
+			sessionStartTime: day("08"),
+		});
+	});
+
+	it("reports values in the ledger's unit, rounded to one decimal place", () => {
+		const ledger = buildPersonalRecordLedger(
+			[
+				row({
+					sessionId: "pounds",
+					sessionStartTime: day("01"),
+					weight: 225,
+					reps: 3,
+				}),
+			],
+			"kg",
+		);
+
+		// 225 lb = 102.058 kg; 1RM 102.058 × 1.1 = 112.264; volume 306.175.
+		expect(ledger.records("bench")).toEqual({
+			heaviestWeight: {
+				value: 102.1,
+				sessionId: "pounds",
+				sessionStartTime: day("01"),
+			},
+			estimated1RM: {
+				value: 112.3,
+				sessionId: "pounds",
+				sessionStartTime: day("01"),
+			},
+			setVolume: {
+				value: 306.2,
+				sessionId: "pounds",
+				sessionStartTime: day("01"),
+			},
+		});
+	});
+
+	describe("per-session bests", () => {
+		it("reports a session's best of each metric from its qualifying sets and its volume including warmups", () => {
+			const at = { sessionId: "sess", sessionStartTime: day("05") };
+			const ledger = buildPersonalRecordLedger(
+				[
+					row({ ...at, order: 0, type: "WARMUP", weight: 300, reps: 2 }),
+					row({ ...at, order: 1, weight: 200, reps: 1 }),
+					row({ ...at, order: 2, weight: 150, reps: 4 }),
+					row({ ...at, order: 3, weight: 20, weightUnitName: "kg", reps: 10 }),
+					row({ ...at, order: 4, weight: 50, reps: 0 }),
+					row({
+						...at,
+						order: 5,
+						weight: 20,
+						reps: 60,
+						repetitionUnitName: "Seconds",
+					}),
+					row({ ...at, order: 6, weight: 1, weightUnitName: "Body Weight" }),
+				],
+				"lb",
+			);
+
+			// Volume: 600 (warmup) + 200 + 600 + 440.92 (20 kg × 10) = 1840.9 lb.
+			expect(ledger.sessionBests("sess", "bench")).toEqual({
+				heaviestWeight: 200,
+				estimated1RM: 200,
+				setVolume: 600,
+				totalVolume: 1840.9,
+			});
+		});
+
+		it("reports null bests for a session with only warmups, and its volume", () => {
+			const ledger = buildPersonalRecordLedger(
+				[
+					row({
+						sessionId: "warmups",
+						sessionStartTime: day("05"),
+						type: "WARMUP",
+						weight: 45,
+						reps: 10,
+					}),
+				],
+				"lb",
+			);
+
+			expect(ledger.sessionBests("warmups", "bench")).toEqual({
+				heaviestWeight: null,
+				estimated1RM: null,
+				setVolume: null,
+				totalVolume: 450,
+			});
+		});
+
+		it("reports nothing for a session without the exercise", () => {
+			const ledger = buildPersonalRecordLedger(
+				[row({ sessionId: "sess", sessionStartTime: day("05") })],
+				"lb",
+			);
+
+			expect(ledger.sessionBests("sess", "squat")).toBeNull();
+			expect(ledger.sessionBests("other", "bench")).toBeNull();
+		});
+	});
+
+	describe("per-session personal record counts", () => {
+		it("does not count the baseline session, then counts each exercise in which a session takes any record", () => {
+			const ledger = buildPersonalRecordLedger(
+				[
+					row({
+						sessionId: "s1",
+						sessionStartTime: day("01"),
+						weight: 150,
+						reps: 4,
+					}),
+					row({
+						sessionId: "s1",
+						sessionStartTime: day("01"),
+						exerciseId: "curl",
+						weight: 30,
+					}),
+					// Heaviest weight only: one personal record for bench.
+					row({
+						sessionId: "s2",
+						sessionStartTime: day("08"),
+						weight: 160,
+						reps: 1,
+					}),
+					// Ties both exercises' records: no personal record.
+					row({
+						sessionId: "s3",
+						sessionStartTime: day("09"),
+						weight: 160,
+						reps: 1,
+					}),
+					row({
+						sessionId: "s3",
+						sessionStartTime: day("09"),
+						exerciseId: "curl",
+						weight: 30,
+					}),
+					// Beats every bench record and the curl record: two exercises.
+					row({
+						sessionId: "s4",
+						sessionStartTime: day("10"),
+						weight: 170,
+						reps: 5,
+					}),
+					row({
+						sessionId: "s4",
+						sessionStartTime: day("10"),
+						exerciseId: "curl",
+						weight: 35,
+					}),
+				],
+				"lb",
+			);
+
+			expect(ledger.personalRecordCounts).toEqual({ s2: 1, s4: 2 });
+		});
+
+		it("still counts a session that took a record which a later session beat", () => {
+			const ledger = buildPersonalRecordLedger(
+				[
+					row({ sessionId: "s1", sessionStartTime: day("01"), weight: 100 }),
+					row({ sessionId: "s2", sessionStartTime: day("02"), weight: 110 }),
+					row({ sessionId: "s3", sessionStartTime: day("03"), weight: 120 }),
+				],
+				"lb",
+			);
+
+			expect(ledger.personalRecordCounts).toEqual({ s2: 1, s3: 1 });
+			expect(ledger.records("bench").heaviestWeight?.sessionId).toBe("s3");
+		});
+
+		it("makes the first session with a qualifying set the baseline, even after a warmup-only session", () => {
+			const ledger = buildPersonalRecordLedger(
+				[
+					row({
+						sessionId: "warmups",
+						sessionStartTime: day("01"),
+						type: "WARMUP",
+					}),
+					row({ sessionId: "first", sessionStartTime: day("02") }),
+				],
+				"lb",
+			);
+
+			expect(ledger.personalRecordCounts).toEqual({});
+			expect(ledger.records("bench").heaviestWeight?.sessionId).toBe("first");
+		});
+
+		it("has a baseline session per exercise", () => {
+			const ledger = buildPersonalRecordLedger(
+				[
+					row({ sessionId: "s1", sessionStartTime: day("01") }),
+					row({ sessionId: "s2", sessionStartTime: day("02"), weight: 110 }),
+					row({
+						sessionId: "s2",
+						sessionStartTime: day("02"),
+						exerciseId: "curl",
+					}),
+				],
+				"lb",
+			);
+
+			expect(ledger.personalRecordCounts).toEqual({ s2: 1 });
+		});
+	});
+
+	it("keeps each exercise's records apart", () => {
+		const ledger = buildPersonalRecordLedger(
+			[
+				row({ sessionId: "s1", sessionStartTime: day("01"), weight: 300 }),
+				row({
+					sessionId: "s1",
+					sessionStartTime: day("01"),
+					exerciseId: "curl",
+					weight: 30,
+				}),
+			],
+			"lb",
+		);
+
+		expect(ledger.records("bench").heaviestWeight?.value).toBe(300);
+		expect(ledger.records("curl").heaviestWeight?.value).toBe(30);
+		expect(ledger.records("squat")).toEqual({
+			heaviestWeight: null,
+			estimated1RM: null,
+			setVolume: null,
+		});
+	});
+});
+
+describe("calculateEstimated1RM", () => {
+	it("returns 0 when weight or reps are non-positive or non-finite", () => {
+		expect(calculateEstimated1RM(0, 8)).toBe(0);
+		expect(calculateEstimated1RM(-100, 8)).toBe(0);
+		expect(calculateEstimated1RM(185, 0)).toBe(0);
+		expect(calculateEstimated1RM(185, -3)).toBe(0);
+		expect(calculateEstimated1RM(Number.NaN, 5)).toBe(0);
+		expect(calculateEstimated1RM(185, Number.POSITIVE_INFINITY)).toBe(0);
+	});
+
+	it("returns the exact weight for a 1-rep set", () => {
+		expect(calculateEstimated1RM(225, 1)).toBe(225);
+		expect(calculateEstimated1RM(102.5, 1)).toBe(102.5);
+	});
+
+	it("computes Epley estimated 1RM rounded to one decimal place", () => {
+		// 185 * (1 + 8/30) = 234.333... -> 234.3
+		expect(calculateEstimated1RM(185, 8)).toBe(234.3);
+		// 100 * (1 + 10/30) = 133.333... -> 133.3
+		expect(calculateEstimated1RM(100, 10)).toBe(133.3);
+		// 200 * (1 + 6/30) = 240
+		expect(calculateEstimated1RM(200, 6)).toBe(240);
+	});
+});
+
+describe("calculateSetVolume", () => {
+	it("returns 0 when weight or reps are non-positive or non-finite", () => {
+		expect(calculateSetVolume(0, 10)).toBe(0);
+		expect(calculateSetVolume(-50, 10)).toBe(0);
+		expect(calculateSetVolume(135, 0)).toBe(0);
+		expect(calculateSetVolume(135, -2)).toBe(0);
+		expect(calculateSetVolume(Number.NaN, 10)).toBe(0);
+		expect(calculateSetVolume(135, Number.POSITIVE_INFINITY)).toBe(0);
+	});
+
+	it("multiplies weight and reps for valid positive sets", () => {
+		expect(calculateSetVolume(185, 8)).toBe(1480);
+		expect(calculateSetVolume(62.5, 4)).toBe(250);
+	});
+});
+
+describe("displayWeightUnit", () => {
+	it("uses a profile default of lb or kg", () => {
+		expect(displayWeightUnit("kg")).toBe("kg");
+		expect(displayWeightUnit("lb")).toBe("lb");
+	});
+
+	it("falls back to lb without a lb or kg default", () => {
+		expect(displayWeightUnit(null)).toBe("lb");
+		expect(displayWeightUnit(undefined)).toBe("lb");
+		expect(displayWeightUnit("Body Weight")).toBe("lb");
+	});
+});
