@@ -38,6 +38,7 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 import {
+	checkSignedIn,
 	getOptionalSession,
 	getSession,
 	requireAdmin,
@@ -76,6 +77,40 @@ describe("auth-middleware", () => {
 		assert(thrown instanceof Response, "expected a thrown Response");
 		expect(thrown.status).toBe(401);
 		await expect(thrown.json()).resolves.toEqual({ error: "Unauthorized" });
+	});
+
+	describe("checkSignedIn", () => {
+		const request = new Request("http://localhost/api/protected");
+
+		it("returns the session for a signed-in request", async () => {
+			const session = { user: { id: "user_123" } };
+			mocks.getSession.mockResolvedValue(session);
+
+			await expect(checkSignedIn(request)).resolves.toEqual({ session });
+		});
+
+		it("returns the 401 response when nobody is signed in", async () => {
+			mocks.getSession.mockResolvedValue(null);
+
+			const result = await checkSignedIn(request);
+
+			expect(result.session).toBeUndefined();
+			expect(result.response?.status).toBe(401);
+			await expect(result.response?.json()).resolves.toEqual({
+				error: "Unauthorized",
+			});
+		});
+
+		it("returns a 401 response when the session lookup throws", async () => {
+			mocks.getSession.mockRejectedValue(new Error("auth failed"));
+
+			const result = await checkSignedIn(request);
+
+			expect(result.response?.status).toBe(401);
+			await expect(result.response?.json()).resolves.toEqual({
+				error: "Unauthorized",
+			});
+		});
 	});
 
 	it("returns the session for admin users", async () => {

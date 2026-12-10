@@ -15,6 +15,27 @@ export async function requireAuth(
 	}
 	return session;
 }
+export type SignInCheck =
+	| { session: NonNullable<AuthSession>; response?: undefined }
+	| { session?: undefined; response: Response };
+
+/**
+ * The sign-in check for API route handlers: the session, or the response to
+ * return as-is (the 401 `requireAuth` throws, or a 401 when the check itself fails).
+ */
+export async function checkSignedIn(request: Request): Promise<SignInCheck> {
+	try {
+		return { session: await requireAuth(request) };
+	} catch (error) {
+		if (error instanceof Response) {
+			return { response: error };
+		}
+		return {
+			response: Response.json({ error: "Unauthorized" }, { status: 401 }),
+		};
+	}
+}
+
 export async function requireAdmin(
 	request: Request,
 ): Promise<NonNullable<AuthSession>> {
