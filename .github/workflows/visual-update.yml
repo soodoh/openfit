@@ -240,7 +240,7 @@ jobs:
 
           case "$SUITE" in
             components) pattern="^apps/openfit/visual/components/__screenshots__/${FILTER//./\\.}/[A-Za-z0-9_-][A-Za-z0-9._-]*\\.png\$" ;;
-            app) pattern="^apps/openfit/e2e/visual/__screenshots__/[A-Za-z0-9_-][A-Za-z0-9._-]*/${FILTER//./\\.}/[A-Za-z0-9_-][A-Za-z0-9._-]*\\.png\$" ;;
+            app) pattern="^apps/openfit/e2e/visual/__screenshots__/(chromium-phone-390|chromium-desktop-1280)/${FILTER//./\\.}/[A-Za-z0-9_-][A-Za-z0-9._-]*\\.png\$" ;;
             *) fail "Unknown suite '$SUITE'." ;;
           esac
 

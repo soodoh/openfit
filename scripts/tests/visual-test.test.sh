@@ -30,7 +30,7 @@ run_case() {
   shift
   output=$(env -u CI -u GITHUB_ACTIONS -u VISUAL_UPDATE_OVERRIDE \
     -u GITHUB_WORKFLOW_REF -u GITHUB_REPOSITORY \
-    PATH="$tmp/bin:$PATH" "${env_args[@]}" bash "$script" "$@" 2>&1) || status=$?
+    PATH="$tmp/bin:$PATH" ${env_args[@]+"${env_args[@]}"} bash "$script" "$@" 2>&1) || status=$?
   [[ $status == "$want_status" && $output == *"$want_output"* ]] || {
     printf '%s: expected status %s with "%s", got %s:\n%s\n' \
       "$name" "$want_status" "$want_output" "$status" "$output" >&2
