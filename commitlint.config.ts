@@ -25,6 +25,11 @@ const config: UserConfig = {
 	],
 	rules: {
 		"scope-kebab-alphanumeric": [2, "always"],
+		// Squash merges discard the branch commits' bodies and footers, so their
+		// line-length limits protect nothing. Header rules still apply; the
+		// squash subject is linted by pr-title.yml.
+		"body-max-line-length": [0],
+		"footer-max-line-length": [0],
 	},
 };
 
