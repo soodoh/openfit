@@ -10,6 +10,8 @@ export type TestDatabase = {
 	db: ReturnType<typeof createDrizzle>;
 	/** The underlying connection, for raw SQL assertions and cleanup. */
 	sqlite: DatabaseSync;
+	/** Delete every row (migrations are kept), so tests can start from empty tables. */
+	reset: () => void;
 	close: () => void;
 };
 
@@ -49,6 +51,18 @@ export async function createTestDatabase(): Promise<TestDatabase> {
 	return {
 		db: createDrizzle(sqlite),
 		sqlite,
+		reset: () => {
+			sqlite.exec("PRAGMA foreign_keys=OFF");
+			const tables = sqlite
+				.prepare(
+					"select name from sqlite_master where type = 'table' and name not like 'sqlite_%' and name != '__drizzle_migrations'",
+				)
+				.all() as Array<{ name: string }>;
+			for (const { name } of tables) {
+				sqlite.exec(`delete from "${name}"`);
+			}
+			sqlite.exec("PRAGMA foreign_keys=ON");
+		},
 		close: () => sqlite.close(),
 	};
 }

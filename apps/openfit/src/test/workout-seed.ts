@@ -2,7 +2,7 @@ import { schema } from "@/db/schema";
 import type { TestDatabase } from "@/test/test-db";
 
 type Db = TestDatabase["db"];
-type SetType = "NORMAL" | "WARMUP" | "DROPSET" | "FAILURE";
+type SetType = (typeof schema.workoutSets.$inferSelect)["type"];
 
 export type SeedSet = {
 	exerciseId: string;

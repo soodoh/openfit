@@ -43,16 +43,14 @@ const day = (date: string) => new Date(`2026-04-${date}T10:00:00.000Z`);
 
 describe("GET /api/exercises/last-performance", () => {
 	beforeEach(async () => {
-		database().sqlite.exec(
-			"delete from workout_sets; delete from workout_set_groups; delete from workout_sessions; delete from exercises; delete from categories; delete from weight_units; delete from repetition_units; delete from users",
-		);
+		database().reset();
 		await seedReferenceData(database().db);
 		fixture.getSession.mockReset();
 		fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 	});
 	afterAll(() => database().close());
 
-	it("returns the 401 from the sign-in check without reading data", async () => {
+	it("returns the 401 from the sign-in check", async () => {
 		fixture.getSession.mockResolvedValue(null);
 
 		const response = await get("?exerciseIds=ex_1");

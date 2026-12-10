@@ -5,7 +5,7 @@ import { schema } from "@/db/schema";
 export type PerformanceSetRow = {
 	exerciseId: string;
 	order: number;
-	type: "NORMAL" | "WARMUP" | "DROPSET" | "FAILURE";
+	type: (typeof schema.workoutSets.$inferSelect)["type"];
 	reps: number;
 	weight: number;
 	weightUnitName: string | null;
