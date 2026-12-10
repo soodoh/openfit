@@ -84,7 +84,7 @@ run_case 'compare in CI' 99 'docker stub reached' CI=true -- app
 
 # Only the Visual update workflow sets the override; CI's compare jobs never do.
 workflows="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/.github/workflows"
-setters=$(grep -l 'VISUAL_UPDATE_OVERRIDE' "$workflows"/*.yml | xargs -n1 basename)
+setters=$( (grep -l 'VISUAL_UPDATE_OVERRIDE' "$workflows"/*.yml "$workflows"/*.yaml 2>/dev/null || true) | xargs -n1 basename)
 [[ $setters == visual-update.yml ]] || {
   printf 'VISUAL_UPDATE_OVERRIDE must appear only in visual-update.yml, found: %s\n' "$setters" >&2
   exit 1
