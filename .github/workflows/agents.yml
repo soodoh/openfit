@@ -28,7 +28,16 @@ on:
   issue_comment:
     types: [created]
   pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled, closed]
+    types:
+      [
+        opened,
+        synchronize,
+        reopened,
+        ready_for_review,
+        labeled,
+        unlabeled,
+        closed,
+      ]
   pull_request_review:
     types: [submitted]
   pull_request_review_comment:
@@ -47,7 +56,11 @@ on:
         type: string
         default: ""
       reason:
-        description: "fix: review, ci or owner. Others: owner-replied, or empty."
+        description: "fix: review, ci, owner or conflict. Others: owner-replied, or empty."
+        type: string
+        default: ""
+      harness:
+        description: "Optional harness override (e.g. claude, agy); empty uses repo config"
         type: string
         default: ""
   schedule:
