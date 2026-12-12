@@ -21,6 +21,20 @@ A set logged as preparation rather than as an attempt. It counts toward volume b
 The first finished session in which a user performs an exercise. It establishes that exercise's personal records without counting as setting any.
 _Avoid_: First PR
 
+### Exercises
+
+**Exercise catalog**:
+The repository-owned collection of default exercises, reference taxonomies (muscles, equipment, categories), instructions, and illustrations shipped with OpenFit.
+_Avoid_: Seed data, default workout data
+
+**Built-in exercise**:
+A shared exercise provided by the **Exercise catalog** and available to every user on an OpenFit instance.
+_Avoid_: Default exercise, seed exercise, system workout
+
+**Custom exercise**:
+A private exercise created by an individual user for their own training, separate from the **Exercise catalog**.
+_Avoid_: User exercise, personal workout
+
 ### Access
 
 **First-user bootstrap**:
