@@ -31,6 +31,14 @@ _Avoid_: Seed data, default workout data
 A shared exercise provided by the **Exercise catalog** and available to every user on an OpenFit instance.
 _Avoid_: Default exercise, seed exercise, system workout
 
+**Instance exercise**:
+A shared exercise created by an administrator on a specific OpenFit instance, available to every user there and managed outside the **Exercise catalog**.
+_Avoid_: Admin exercise, global custom exercise
+
+**Archived exercise**:
+A retired **Built-in exercise** retained on an OpenFit instance solely so existing workout history and routines remain intact, hidden from active exercise browsing and selection.
+_Avoid_: Soft-deleted exercise, hidden exercise
+
 **Custom exercise**:
 A private exercise created by an individual user for their own training, separate from the **Exercise catalog**.
 _Avoid_: User exercise, personal workout
