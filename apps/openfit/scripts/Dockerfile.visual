@@ -1,5 +1,5 @@
 FROM oven/bun:1.4.5-slim@sha256:75cb48d65014f86c8586f86f7d909af4938c83c46138b5bd4b295f2d5f053675 AS bun
-FROM mcr.microsoft.com/playwright:v1.65.2-noble@sha256:3f936b2fe433744e8e63bb238a2659b9eb1fdd201d7aa65e4c43f2a84726f97c
+FROM mcr.microsoft.com/playwright:v1.66.0-noble@sha256:53d5d5e3cd8179ce4918b00797931f5bc2c4ea4963349bef423e6d43628308e9
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /repo
 COPY . .
