@@ -20,9 +20,7 @@ import { useProfileSettingsForm } from "./use-profile-settings-form";
 
 type Section = "settings" | "equipment" | "data";
 type Task =
-	| { kind: "add" }
-	| { kind: "edit"; gym: Gym }
-	| { kind: "delete"; gym: Gym };
+	{ kind: "add" } | { kind: "edit"; gym: Gym } | { kind: "delete"; gym: Gym };
 
 const SECTIONS: { value: Section; label: string }[] = [
 	{ value: "settings", label: "Settings" },

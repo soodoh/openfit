@@ -3,11 +3,7 @@ import { expect } from "@playwright/test";
 import { BasePage } from "./base.page";
 
 export type ExerciseFilter =
-	| "Gym"
-	| "Equipment"
-	| "Muscle"
-	| "Category"
-	| "Level";
+	"Gym" | "Equipment" | "Muscle" | "Category" | "Level";
 
 /**
  * Page object for the Exercises library. Locators use accessible roles and names scoped to the

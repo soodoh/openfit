@@ -22,11 +22,7 @@ import type { ExerciseLevel } from "@/db/schema/exercises";
 import { formatDisplayName } from "./exercise-format";
 
 export type FilterKey =
-	| "gymId"
-	| "equipmentId"
-	| "primaryMuscleId"
-	| "categoryId"
-	| "level";
+	"gymId" | "equipmentId" | "primaryMuscleId" | "categoryId" | "level";
 export type ExerciseFilterValues = Partial<Record<FilterKey, string>>;
 type Option = { id: string; name: string };
 export type ExerciseFilterOptions = {
