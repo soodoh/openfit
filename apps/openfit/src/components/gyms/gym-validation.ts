@@ -5,8 +5,7 @@ export const GYM_FIELD_ERRORS = {
 
 type GymFieldError = keyof typeof GYM_FIELD_ERRORS;
 export type GymFormError =
-	| { kind: GymFieldError }
-	| { kind: "save"; message: string };
+	{ kind: GymFieldError } | { kind: "save"; message: string };
 
 export function validateGymDraft(
 	name: string,
