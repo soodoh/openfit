@@ -16,10 +16,15 @@ shift
 
 mode=none
 if [[ ${1:-} == --update ]]; then
-  [[ -z ${CI:-} && -z ${GITHUB_ACTIONS:-} ]] || {
-    echo "Visual references cannot be updated in CI." >&2
-    exit 2
-  }
+  # Only the owner-dispatched Visual update workflow may update in CI. This
+  # guards against accidents, not attackers: never set the override elsewhere.
+  if [[ -n ${CI:-} || -n ${GITHUB_ACTIONS:-} ]]; then
+    [[ ${VISUAL_UPDATE_OVERRIDE:-} == 1 && -n ${GITHUB_REPOSITORY:-} &&
+      ${GITHUB_WORKFLOW_REF:-} == "$GITHUB_REPOSITORY/.github/workflows/visual-update.yml@"* ]] || {
+      echo "Visual references cannot be updated in CI." >&2
+      exit 2
+    }
+  fi
   mode=all
   shift
   [[ -n ${1:-} ]] || usage

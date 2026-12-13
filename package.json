@@ -21,7 +21,7 @@
 		"test:coverage": "turbo run test:coverage --filter=openfit",
 		"test:e2e": "turbo run test:e2e --filter=openfit",
 		"test:e2e:pr": "turbo run test:e2e:pr --filter=openfit",
-		"test:workflow": "bash scripts/tests/ci-gate.test.sh",
+		"test:workflow": "bash scripts/tests/ci-gate.test.sh && bash scripts/tests/visual-test.test.sh",
 		"test:smoke": "turbo run test:smoke --filter=openfit",
 		"db:init": "turbo run db:init --filter=openfit",
 		"db:migrate": "turbo run db:migrate --filter=openfit",
