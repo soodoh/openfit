@@ -1,5 +1,11 @@
 # openfit
 
+## 0.10.4
+
+### Patch Changes
+
+- f41d1aa: Add SQLite indexes on exercise visibility, name, and child foreign-key columns (`exercises.created_by_user_id`, `exercises.name`, and `exercise_id` across exercise images, muscles, and instructions) to avoid full table scans during exercise queries and cascade deletes.
+
 ## 0.10.3
 
 ### Patch Changes
