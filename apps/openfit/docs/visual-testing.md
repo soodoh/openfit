@@ -42,7 +42,23 @@ apps/openfit/scripts/visual-test.sh app --update home.spec.ts
 
 Playwright updates the named app case for both widths. Inspect each candidate against the intended UI, review the Git diff, then rerun the compare commands. Commit only the affected reviewed PNGs with the change; never commit the failure output. Do not copy or regenerate historical screenshots under `src/**/__screenshots__/` or `.vitest-attachments/`; retire them separately.
 
-The `CI` workflow runs `Visual / components` and `Visual / app` on every PR targeting `main`, without a path filter, and on pushes to `main`. It passes no update flag and keeps existing behavior workflows unchanged. The wrapper rejects `--update` in CI and does not export references in compare mode. Both jobs feed `CI gate`, which `main`’s ruleset requires along with `PR title`.
+The `CI` workflow runs `Visual / components` and `Visual / app` on every PR targeting `main`, without a path filter, and on pushes to `main`. It passes no update flag and keeps existing behavior workflows unchanged. The wrapper rejects `--update` in CI and does not export references in compare mode. The one exception is the `Visual update` workflow below. Both jobs feed `CI gate`, which `main`’s ruleset requires along with `PR title`.
+
+## Visual update workflow
+
+Use `Visual update` when a PR changes the UI and its references need refreshing, and you can't produce them on native Linux/amd64 (for example on an ARM Mac, or in an agent session, which runs in CI). Only the owner (`soodoh`) dispatches it, from `main`: Actions → Visual update → Run workflow.
+
+| Input    | Meaning                                                                                           |
+| -------- | ------------------------------------------------------------------------------------------------- |
+| `pr`     | Number of an open PR whose head branch is in this repository. Forks and closed PRs are refused.   |
+| `suite`  | `components` or `app`.                                                                            |
+| `filter` | One test file name that exists in that suite, such as `signal.visual.tsx` or `exercises.spec.ts`. |
+
+It renders the PR head commit on a GitHub-hosted Linux/amd64 runner with `visual-test.sh <suite> --update <filter>`, in a job with a read-only token and no secrets. The wrapper runs from the commit the workflow was dispatched at (`main`), not from the PR, so PRs branched before the workflow existed work without updating their branch. A dispatch by anyone but the owner, or from another ref, fails in the first job with a message. A second job then commits only the PNGs that changed, as `test(visual): refresh <filter> references`, and pushes to the PR branch without force. It accepts only `.png` files in the suite's references directory inside a `<filter>` directory (`visual/components/__screenshots__/<file>/` or `e2e/visual/__screenshots__/<project>/<file>/`), and runs nothing from the PR. The App's push re-runs CI. If nothing changed, the run says so and makes no commit. If the branch moved after rendering, the push fails; dispatch again.
+
+The step summary and a PR comment list every changed PNG. Reviewers still inspect the PNG diff against the intended UI before merging.
+
+The workflow sets `VISUAL_UPDATE_OVERRIDE=1`, and the wrapper honours it only when `GITHUB_WORKFLOW_REF` is this repository’s `visual-update.yml`. That guards against accidents, not attackers: never set the override anywhere else, and agents ask the owner to dispatch the workflow instead.
 
 ## Capture inputs
 

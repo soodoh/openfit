@@ -54,8 +54,11 @@ e2eTest.describe("Routine CRUD", () => {
 			);
 			await nameInput.press("Enter");
 			e2eExpect((await saved).ok()).toBe(true);
-			await builder.getByRole("button", { name: "Close", exact: true }).click();
-			await e2eExpect(builder).toBeHidden();
+			// The dialog's accessible name follows the saved routine name, so the
+			// pre-rename `builder` locator stops matching once the rename lands.
+			const renamed = routinesPage.builder(updatedRoutineName);
+			await renamed.getByRole("button", { name: "Close", exact: true }).click();
+			await e2eExpect(renamed).toBeHidden();
 			await e2eExpect(routinesPage.panel(updatedRoutineName)).toBeVisible();
 		},
 	);
