@@ -3,6 +3,7 @@ import type { Mock } from "vitest";
 import { WorkoutList } from "@/components/workoutSet/WorkoutList";
 import type { SetGroupWithRelations, Units } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
+import { REPETITION_UNIT, WEIGHT_UNIT } from "@/lib/units";
 
 /** Mutations a routine day test mocks at the `@/hooks` boundary. */
 export type RoutineDayMutations = {
@@ -12,8 +13,8 @@ export type RoutineDayMutations = {
 };
 
 const units: Units = {
-	repetitionUnits: [{ id: "reps", name: "Reps" }],
-	weightUnits: [{ id: "lb", name: "lb" }],
+	repetitionUnits: [{ id: "reps", name: REPETITION_UNIT.repetitions }],
+	weightUnits: [{ id: WEIGHT_UNIT.lb, name: WEIGHT_UNIT.lb }],
 };
 
 const group = (
@@ -39,7 +40,7 @@ const group = (
 			reps: 5,
 			repetitionUnitId: "reps",
 			weight,
-			weightUnitId: "lb",
+			weightUnitId: WEIGHT_UNIT.lb,
 			restTime: 0,
 			rpe: null,
 			completed: false,

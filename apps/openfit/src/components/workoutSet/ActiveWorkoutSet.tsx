@@ -5,6 +5,7 @@ import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { formatLastSetHint } from "@/lib/exercise-metrics";
 import type { LastPerformanceSetDto, SetWithRelations } from "@/lib/types";
+import { REPETITION_UNIT } from "@/lib/units";
 
 import { parseSetDraft } from "./set-draft";
 import { WorkoutTimer } from "./WorkoutTimer";
@@ -39,7 +40,7 @@ export function ActiveWorkoutSet({
 	const [invalid, setInvalid] = useState<"weight" | "reps">();
 	const [pending, setPending] = useState(false);
 	const lock = useRef(false);
-	const timed = set.repetitionUnit?.name === "Seconds";
+	const timed = set.repetitionUnit?.name === REPETITION_UNIT.seconds;
 	const weightUnit = set.weightUnit?.name ?? "lbs";
 	const repUnit = set.repetitionUnit?.name ?? "reps";
 	const targetLabel = timed

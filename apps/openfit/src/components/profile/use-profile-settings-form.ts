@@ -2,6 +2,7 @@ import { useTheme } from "next-themes";
 import { type SubmitEvent, useState } from "react";
 import { type Theme, ThemeEnum } from "@/db/schema/user-data";
 import { useUnits, useUpdateUserProfile, useUserProfile } from "@/hooks";
+import { REPETITION_UNIT, WEIGHT_UNIT } from "@/lib/units";
 
 export type ProfileSettings = {
 	repetitionUnitId: string;
@@ -35,13 +36,15 @@ export function useProfileSettingsForm({ onSaved }: { onSaved: () => void }) {
 			? {
 					repetitionUnitId:
 						profile.defaultRepetitionUnitId ??
-						units.repetitionUnits.find((unit) => unit.name === "Repetitions")
-							?.id ??
+						units.repetitionUnits.find(
+							(unit) => unit.name === REPETITION_UNIT.repetitions,
+						)?.id ??
 						units.repetitionUnits[0]?.id ??
 						"",
 					weightUnitId:
 						profile.defaultWeightUnitId ??
-						units.weightUnits.find((unit) => unit.name === "lb")?.id ??
+						units.weightUnits.find((unit) => unit.name === WEIGHT_UNIT.lb)
+							?.id ??
 						units.weightUnits[0]?.id ??
 						"",
 					theme: isTheme(profile.theme) ? profile.theme : ThemeEnum.system,

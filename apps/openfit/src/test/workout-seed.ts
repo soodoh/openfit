@@ -1,20 +1,19 @@
 import { schema } from "@/db/schema";
+import {
+	REPETITION_UNIT,
+	REPETITION_UNITS,
+	type SeededRepetitionUnitName,
+	type SeededWeightUnitName,
+	WEIGHT_UNIT,
+	WEIGHT_UNITS,
+} from "@/lib/units";
 import type { TestDatabase } from "@/test/test-db";
 
 type Db = TestDatabase["db"];
 type SetType = (typeof schema.workoutSets.$inferSelect)["type"];
 
-// The unit names `db/seed.ts` seeds; each unit's id is its name.
-const WEIGHT_UNITS = ["lb", "kg", "Body Weight"] as const;
-const REPETITION_UNITS = [
-	"Repetitions",
-	"Seconds",
-	"Minutes",
-	"Miles",
-	"Kilometers",
-] as const;
-export type SeedWeightUnit = (typeof WEIGHT_UNITS)[number];
-export type SeedRepetitionUnit = (typeof REPETITION_UNITS)[number];
+export type SeedWeightUnit = SeededWeightUnitName;
+export type SeedRepetitionUnit = SeededRepetitionUnitName;
 
 export type SeedSet = {
 	exerciseId: string;
@@ -98,8 +97,8 @@ export async function addSession(db: Db, session: SeedSession): Promise<void> {
 				reps: set.reps ?? 5,
 				weight: set.weight ?? 100,
 				completed: set.completed ?? true,
-				weightUnitId: set.weightUnit ?? "kg",
-				repetitionUnitId: set.repetitionUnit ?? "Repetitions",
+				weightUnitId: set.weightUnit ?? WEIGHT_UNIT.kg,
+				repetitionUnitId: set.repetitionUnit ?? REPETITION_UNIT.repetitions,
 			})),
 		);
 	}
