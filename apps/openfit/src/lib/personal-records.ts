@@ -47,7 +47,21 @@ export function displayWeightUnit(
 }
 const REPETITIONS = "Repetitions";
 
-type ExactMetrics = Partial<Record<RecordMetric, number>>;
+type MeasuredValue = {
+	/** Exact value in kg, so comparisons never depend on the display unit. */
+	kg: number;
+	/** Exact value in the ledger's display unit, rounded once for output. */
+	display: number;
+};
+
+type TrackedHolder = MeasuredValue & {
+	sessionId: string;
+	sessionStartTime: Date;
+};
+
+type TrackedSessionBests = Record<RecordMetric, MeasuredValue | null> & {
+	totalVolume: number;
+};
 
 function roundToTenth(value: number): number {
 	return Math.round(value * 10) / 10;
@@ -86,39 +100,43 @@ export function calculateSetVolume(weight: number, reps: number): number {
 	return weight * reps;
 }
 
-/** The set's load in `unit`, or null when it is not a positive load in lb or kg. */
-function loadInUnit(
-	row: PerformanceSetRow,
-	unit: WeightUnitName,
-): number | null {
-	if (!Number.isFinite(row.weight) || row.weight <= 0) {
-		return null;
+function convertWeight(
+	value: number,
+	from: WeightUnitName,
+	to: WeightUnitName,
+): number {
+	if (from === to) {
+		return value;
 	}
-	if (row.weightUnitName === unit) {
-		return row.weight;
-	}
-	if (row.weightUnitName === "kg" && unit === "lb") {
-		return row.weight / KG_PER_LB;
-	}
-	if (row.weightUnitName === "lb" && unit === "kg") {
-		return row.weight * KG_PER_LB;
-	}
-	return null;
+	return from === "lb" ? value * KG_PER_LB : value / KG_PER_LB;
 }
 
-/** A positive load in lb or kg, converted to `unit`, moved for a positive number of repetitions. */
-function liftedLoad(
-	row: PerformanceSetRow,
-	unit: WeightUnitName,
-): number | null {
+function measure(
+	nativeValue: number,
+	from: WeightUnitName,
+	displayUnit: WeightUnitName,
+): MeasuredValue {
+	return {
+		kg: convertWeight(nativeValue, from, "kg"),
+		display: convertWeight(nativeValue, from, displayUnit),
+	};
+}
+
+/** The set's weight unit when it moves a positive lb or kg load for positive repetitions. */
+function liftedUnit(row: PerformanceSetRow): WeightUnitName | null {
 	if (
 		row.repetitionUnitName !== REPETITIONS ||
 		!Number.isFinite(row.reps) ||
-		row.reps <= 0
+		row.reps <= 0 ||
+		!Number.isFinite(row.weight) ||
+		row.weight <= 0
 	) {
 		return null;
 	}
-	return loadInUnit(row, unit);
+	if (row.weightUnitName === "lb" || row.weightUnitName === "kg") {
+		return row.weightUnitName;
+	}
+	return null;
 }
 
 function getOrCreate<K, V>(map: Map<K, V>, key: K, create: () => V): V {
@@ -130,8 +148,27 @@ function getOrCreate<K, V>(map: Map<K, V>, key: K, create: () => V): V {
 	return value;
 }
 
-function emptyRecords(): ExerciseRecords {
-	return { heaviestWeight: null, estimated1RM: null, setVolume: null };
+function toRecordHolder(
+	holder: TrackedHolder | undefined,
+): RecordHolder | null {
+	return holder
+		? {
+				value: roundToTenth(holder.display),
+				sessionId: holder.sessionId,
+				sessionStartTime: holder.sessionStartTime,
+			}
+		: null;
+}
+
+function toSessionBests(bests: TrackedSessionBests): SessionBests {
+	return {
+		heaviestWeight:
+			bests.heaviestWeight && roundToTenth(bests.heaviestWeight.display),
+		estimated1RM:
+			bests.estimated1RM && roundToTenth(bests.estimated1RM.display),
+		setVolume: bests.setVolume && roundToTenth(bests.setVolume.display),
+		totalVolume: roundToTenth(bests.totalVolume),
+	};
 }
 
 /** Earliest start time first, then session id; a session's rows keep their order. */
@@ -165,10 +202,11 @@ export function buildPersonalRecordLedger(
 	rows: readonly PerformanceSetRow[],
 	unit: WeightUnitName,
 ): PersonalRecordLedger {
-	const recordsByExercise = new Map<string, ExerciseRecords>();
-	const exactRecordsByExercise = new Map<string, ExactMetrics>();
-	const bestsBySession = new Map<string, Map<string, SessionBests>>();
-	const exactBestsBySession = new Map<string, Map<string, ExactMetrics>>();
+	const trackedRecords = new Map<
+		string,
+		Partial<Record<RecordMetric, TrackedHolder>>
+	>();
+	const trackedBests = new Map<string, Map<string, TrackedSessionBests>>();
 	const baselineSessions = new Map<string, string>();
 	const recordTakers = new Map<string, Set<string>>();
 
@@ -177,9 +215,9 @@ export function buildPersonalRecordLedger(
 			baselineSessions.set(row.exerciseId, row.sessionId);
 		}
 		const bests = getOrCreate(
-			getOrCreate(bestsBySession, row.sessionId, () => new Map()),
+			getOrCreate(trackedBests, row.sessionId, () => new Map()),
 			row.exerciseId,
-			(): SessionBests => ({
+			(): TrackedSessionBests => ({
 				heaviestWeight: null,
 				estimated1RM: null,
 				setVolume: null,
@@ -187,51 +225,47 @@ export function buildPersonalRecordLedger(
 			}),
 		);
 
-		const load = liftedLoad(row, unit);
-		if (load === null) {
+		const rowUnit = liftedUnit(row);
+		if (rowUnit === null) {
 			continue;
 		}
-		const setVolume = calculateSetVolume(load, row.reps);
-		bests.totalVolume += setVolume;
+		const setVolume = measure(
+			calculateSetVolume(row.weight, row.reps),
+			rowUnit,
+			unit,
+		);
+		bests.totalVolume += setVolume.display;
 		if (row.type === "WARMUP") {
 			continue;
 		}
 
-		const values: Record<RecordMetric, number> = {
-			heaviestWeight: load,
-			estimated1RM: exactEstimated1RM(load, row.reps),
+		const values: Record<RecordMetric, MeasuredValue> = {
+			heaviestWeight: measure(row.weight, rowUnit, unit),
+			estimated1RM: measure(
+				exactEstimated1RM(row.weight, row.reps),
+				rowUnit,
+				unit,
+			),
 			setVolume,
 		};
-		const exactBests = getOrCreate(
-			getOrCreate(exactBestsBySession, row.sessionId, () => new Map()),
-			row.exerciseId,
-			(): ExactMetrics => ({}),
-		);
 		const records = getOrCreate(
-			recordsByExercise,
+			trackedRecords,
 			row.exerciseId,
-			emptyRecords,
-		);
-		const exactRecords = getOrCreate(
-			exactRecordsByExercise,
-			row.exerciseId,
-			(): ExactMetrics => ({}),
+			(): Partial<Record<RecordMetric, TrackedHolder>> => ({}),
 		);
 		const isBaseline = baselineSessions.get(row.exerciseId) === row.sessionId;
 		for (const metric of RECORD_METRICS) {
 			const value = values[metric];
-			const best = exactBests[metric];
-			if (best === undefined || value > best) {
-				exactBests[metric] = value;
-				bests[metric] = roundToTenth(value);
+			const best = bests[metric];
+			if (best === null || value.kg > best.kg) {
+				bests[metric] = value;
 			}
-			const holderValue = exactRecords[metric];
-			if (holderValue !== undefined && value <= holderValue) {
+			const holder = records[metric];
+			if (holder && value.kg <= holder.kg) {
 				continue;
 			}
-			exactRecords[metric] = value;
 			records[metric] = {
-				value: roundToTenth(value),
+				...value,
 				sessionId: row.sessionId,
 				sessionStartTime: row.sessionStartTime,
 			};
@@ -243,17 +277,19 @@ export function buildPersonalRecordLedger(
 		}
 	}
 
-	for (const sessionExercises of bestsBySession.values()) {
-		for (const bests of sessionExercises.values()) {
-			bests.totalVolume = roundToTenth(bests.totalVolume);
-		}
-	}
-
 	return {
-		records: (exerciseId) =>
-			recordsByExercise.get(exerciseId) ?? emptyRecords(),
-		sessionBests: (sessionId, exerciseId) =>
-			bestsBySession.get(sessionId)?.get(exerciseId) ?? null,
+		records: (exerciseId) => {
+			const records = trackedRecords.get(exerciseId);
+			return {
+				heaviestWeight: toRecordHolder(records?.heaviestWeight),
+				estimated1RM: toRecordHolder(records?.estimated1RM),
+				setVolume: toRecordHolder(records?.setVolume),
+			};
+		},
+		sessionBests: (sessionId, exerciseId) => {
+			const bests = trackedBests.get(sessionId)?.get(exerciseId);
+			return bests ? toSessionBests(bests) : null;
+		},
 		personalRecordCounts: Object.fromEntries(
 			Array.from(recordTakers, ([sessionId, exercises]) => [
 				sessionId,

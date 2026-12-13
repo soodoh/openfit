@@ -137,6 +137,131 @@ describe("buildPersonalRecordLedger", () => {
 				sessionStartTime: day("01"),
 			});
 		});
+
+		it("preserves exact same-unit Epley ties under the opposite display unit (150 lb × 4, then 170 lb × 1 in kg; 50 lb × 2, then 40 lb × 10 in kg)", () => {
+			const singleTie = buildPersonalRecordLedger(
+				[
+					row({
+						sessionId: "earlier",
+						sessionStartTime: day("01"),
+						weight: 150,
+						reps: 4,
+					}),
+					row({
+						sessionId: "later",
+						sessionStartTime: day("08"),
+						weight: 170,
+						reps: 1,
+					}),
+				],
+				"kg",
+			);
+
+			expect(singleTie.records("bench").estimated1RM).toEqual({
+				value: 77.1,
+				sessionId: "earlier",
+				sessionStartTime: day("01"),
+			});
+
+			// 50 × 2 and 40 × 10 both have exact 1RM 160/3 lb; the second set in
+			// earlier covers setVolume (500 > 400) so later wins no metric at all.
+			const zeroPrTie = buildPersonalRecordLedger(
+				[
+					row({
+						sessionId: "earlier",
+						sessionStartTime: day("01"),
+						order: 0,
+						weight: 50,
+						reps: 2,
+					}),
+					row({
+						sessionId: "earlier",
+						sessionStartTime: day("01"),
+						order: 1,
+						weight: 20,
+						reps: 25,
+					}),
+					row({
+						sessionId: "later",
+						sessionStartTime: day("08"),
+						weight: 40,
+						reps: 10,
+					}),
+				],
+				"kg",
+			);
+
+			expect(zeroPrTie.records("bench").estimated1RM).toEqual({
+				value: 24.2,
+				sessionId: "earlier",
+				sessionStartTime: day("01"),
+			});
+			expect(zeroPrTie.personalRecordCounts).toEqual({});
+		});
+
+		it("preserves exact same-unit setVolume ties under the opposite display unit (135 lb × 4 vs 180 lb × 3 in kg; 225 kg × 2 vs 150 kg × 3 in lb)", () => {
+			// 135 × 4 and 180 × 3 both move 540 lb; 200 × 1 in earlier covers weight and 1RM.
+			const lbInKg = buildPersonalRecordLedger(
+				[
+					row({
+						sessionId: "earlier",
+						sessionStartTime: day("01"),
+						order: 0,
+						weight: 200,
+						reps: 1,
+					}),
+					row({
+						sessionId: "earlier",
+						sessionStartTime: day("01"),
+						order: 1,
+						weight: 135,
+						reps: 4,
+					}),
+					row({
+						sessionId: "later",
+						sessionStartTime: day("08"),
+						weight: 180,
+						reps: 3,
+					}),
+				],
+				"kg",
+			);
+
+			expect(lbInKg.records("bench").setVolume).toEqual({
+				value: 244.9,
+				sessionId: "earlier",
+				sessionStartTime: day("01"),
+			});
+			expect(lbInKg.personalRecordCounts).toEqual({});
+
+			// 225 × 2 and 150 × 3 both move 450 kg, and 225 × 2 already beats 150 × 3 on weight and 1RM.
+			const kgInLb = buildPersonalRecordLedger(
+				[
+					row({
+						sessionId: "earlier",
+						sessionStartTime: day("01"),
+						weight: 225,
+						reps: 2,
+						weightUnitName: "kg",
+					}),
+					row({
+						sessionId: "later",
+						sessionStartTime: day("08"),
+						weight: 150,
+						reps: 3,
+						weightUnitName: "kg",
+					}),
+				],
+				"lb",
+			);
+
+			expect(kgInLb.records("bench").setVolume).toEqual({
+				value: 992.1,
+				sessionId: "earlier",
+				sessionStartTime: day("01"),
+			});
+			expect(kgInLb.personalRecordCounts).toEqual({});
+		});
 	});
 
 	describe("only qualifying sets count", () => {
