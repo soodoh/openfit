@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactEventHandler, type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -145,7 +145,15 @@ vi.mock("@/lib/use-exercise-lookups", () => ({
 }));
 
 vi.mock("@unpic/react", () => ({
-	Image: ({ alt }: { alt: string }) => <img alt={alt} />,
+	Image: ({
+		alt,
+		src,
+		onError,
+	}: {
+		alt: string;
+		src?: string;
+		onError?: ReactEventHandler<HTMLImageElement>;
+	}) => <img alt={alt} data-src={src} onError={onError} />,
 }));
 
 function ExerciseHarness({ initialValue }: { initialValue?: Exercise }) {
@@ -438,5 +446,65 @@ describe("AutocompleteExercise", () => {
 		await expect
 			.element(screen.getByText("No exercises found"))
 			.toBeInTheDocument();
+	});
+
+	it("falls back to the dumbbell placeholder when an option thumbnail fails and recovers when its URL changes", async () => {
+		const screen = await render(<ExerciseHarness />);
+
+		const thumb = screen.getByRole("img", { name: "Bench Press thumbnail" });
+		await expect.element(thumb).toBeInTheDocument();
+
+		thumb.element().dispatchEvent(new Event("error"));
+
+		await expect.element(thumb).not.toBeInTheDocument();
+		const benchOption = screen
+			.getByRole("button", { name: /Bench Press/ })
+			.element();
+		expect(benchOption.querySelector("svg.lucide-dumbbell")).not.toBeNull();
+
+		mockUseExerciseSearch.mockReturnValue({
+			data: [
+				{
+					id: "exercise-1",
+					name: "Bench Press",
+					primaryMuscleIds: ["chest"],
+					imageUrl: "/bench-v2.jpg",
+				},
+			],
+			isLoading: false,
+		});
+		await screen.rerender(<ExerciseHarness />);
+
+		const recovered = screen.getByRole("img", {
+			name: "Bench Press thumbnail",
+		});
+		await expect
+			.element(recovered)
+			.toHaveAttribute("data-src", "/bench-v2.jpg");
+		const secondImgEl = recovered.element();
+
+		mockUseExerciseSearch.mockReturnValue({
+			data: [
+				{
+					id: "exercise-1",
+					name: "Bench Press",
+					primaryMuscleIds: ["chest"],
+					imageUrl: "/bench-v3.jpg",
+				},
+			],
+			isLoading: false,
+		});
+		await screen.rerender(<ExerciseHarness />);
+
+		await expect
+			.element(screen.getByRole("img", { name: "Bench Press thumbnail" }))
+			.toHaveAttribute("data-src", "/bench-v3.jpg");
+
+		// A queued error event from the previous /bench-v2.jpg <img> node must not hide /bench-v3.jpg.
+		secondImgEl.dispatchEvent(new Event("error"));
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		await expect
+			.element(screen.getByRole("img", { name: "Bench Press thumbnail" }))
+			.toHaveAttribute("data-src", "/bench-v3.jpg");
 	});
 });

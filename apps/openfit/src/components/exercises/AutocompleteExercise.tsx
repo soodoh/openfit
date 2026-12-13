@@ -1,4 +1,3 @@
-import { Image } from "@unpic/react";
 import { Check, ChevronDown, Dumbbell } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import {
@@ -24,6 +23,7 @@ import {
 import { useExerciseSearch, useGym, useGyms, useUserProfile } from "@/hooks";
 import type { Exercise } from "@/lib/types";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
+import { ExerciseImage } from "./ExerciseImage";
 
 function resolveEffectiveGymId(
 	selectedGymId: string | undefined,
@@ -243,18 +243,17 @@ export const AutocompleteExercise = ({
 										className={`flex items-center gap-3 p-3 cursor-pointer ${index === 0 ? "bg-accent" : ""}`}
 									>
 										<div className="h-10 w-10 rounded-full overflow-hidden bg-muted flex items-center justify-center shrink-0">
-											{option.imageUrl ? (
-												<Image
-													src={option.imageUrl}
-													alt={`${option.name} thumbnail`}
-													width={40}
-													height={40}
-													layout="fixed"
-													className="object-cover"
-												/>
-											) : (
-												<Dumbbell className="h-4 w-4 text-muted-foreground" />
-											)}
+											<ExerciseImage
+												src={option.imageUrl}
+												alt={`${option.name} thumbnail`}
+												width={40}
+												height={40}
+												layout="fixed"
+												className="object-cover"
+												fallback={
+													<Dumbbell className="h-4 w-4 text-muted-foreground" />
+												}
+											/>
 										</div>
 										<div className="flex flex-col">
 											<span className="font-medium">{option.name}</span>

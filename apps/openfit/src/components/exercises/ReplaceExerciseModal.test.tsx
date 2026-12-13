@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactEventHandler, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -11,7 +11,15 @@ const mockUseGyms = vi.fn();
 const mockUseUserProfile = vi.fn();
 
 vi.mock("@unpic/react", () => ({
-	Image: ({ alt }: { alt: string }) => <img alt={alt} />,
+	Image: ({
+		alt,
+		src,
+		onError,
+	}: {
+		alt: string;
+		src?: string;
+		onError?: ReactEventHandler<HTMLImageElement>;
+	}) => <img alt={alt} data-src={src} onError={onError} />,
 }));
 
 vi.mock("@/components/ui/Dialog", () => ({
@@ -381,5 +389,52 @@ describe("ReplaceExerciseModal", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Close dialog" }));
 
 		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	it("falls back to the dumbbell placeholder when a candidate thumbnail fails and recovers when its URL changes", async () => {
+		const view = () => (
+			<ReplaceExerciseModal
+				open
+				onClose={vi.fn()}
+				currentExercise={{
+					id: "exercise-1",
+					name: "Bench Press",
+					primaryMuscleIds: ["chest"],
+				}}
+				setGroupId="set-group-1"
+			/>
+		);
+		const screen = await render(view());
+
+		const thumb = screen.getByRole("img", { name: "Incline Press thumbnail" });
+		await expect.element(thumb).toBeInTheDocument();
+
+		thumb.element().dispatchEvent(new Event("error"));
+
+		await expect.element(thumb).not.toBeInTheDocument();
+		const inclineOption = screen
+			.getByRole("button", { name: /Incline Press/ })
+			.element();
+		expect(inclineOption.querySelector("svg.lucide-dumbbell")).not.toBeNull();
+
+		mockUseSimilarExercises.mockReturnValue({
+			data: [
+				{
+					id: "exercise-2",
+					name: "Incline Press",
+					primaryMuscleIds: ["chest"],
+					imageUrl: "/incline-v2.jpg",
+				},
+			],
+			isLoading: false,
+		});
+		await screen.rerender(view());
+
+		const recovered = screen.getByRole("img", {
+			name: "Incline Press thumbnail",
+		});
+		await expect
+			.element(recovered)
+			.toHaveAttribute("data-src", "/incline-v2.jpg");
 	});
 });

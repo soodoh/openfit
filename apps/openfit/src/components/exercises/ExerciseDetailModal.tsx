@@ -38,6 +38,7 @@ import { DeleteExerciseConfirmation } from "./DeleteExerciseConfirmation";
 import { ExerciseForm } from "./ExerciseForm";
 import { ExerciseHistoryTab } from "./ExerciseHistoryTab";
 import { formatDisplayName } from "./exercise-format";
+import { useFailedImageUrls } from "./use-failed-image-urls";
 
 type MinimalExercise = {
 	id: string;
@@ -54,16 +55,18 @@ function isView(value: string): value is View {
 function ExerciseGallery({
 	imageUrls,
 	displayName,
+	onImageError,
 }: {
 	imageUrls: string[];
 	displayName: string;
+	onImageError: (url: string) => void;
 }): ReactNode {
 	if (imageUrls.length === 0) {
 		return null;
 	}
 	const hasMultipleImages = imageUrls.length > 1;
 	return (
-		<Carousel className="w-full">
+		<Carousel key={imageUrls.length} className="w-full">
 			<div className="relative">
 				<CarouselContent className="ml-0">
 					{imageUrls.map((url, index) => (
@@ -75,6 +78,7 @@ function ExerciseGallery({
 									layout="fullWidth"
 									aspectRatio={16 / 9}
 									className="object-contain"
+									onError={() => onImageError(url)}
 								/>
 							</div>
 						</CarouselItem>
@@ -198,16 +202,20 @@ function ExerciseDialog({
 	});
 	const exercise = fetched ?? undefined;
 	const displayName = exercise?.name ?? exerciseProp.name;
+	const { hasFailed, markFailed } = useFailedImageUrls();
 	const imageUrls = useMemo(
 		() =>
 			(exercise?.imageUrls ?? []).filter(
-				(url): url is string => typeof url === "string",
+				(url): url is string =>
+					typeof url === "string" && url.length > 0 && !hasFailed(url),
 			),
-		[exercise?.imageUrls],
+		[exercise?.imageUrls, hasFailed],
 	);
 	const fallbackImage =
 		"imageUrl" in exerciseProp ? exerciseProp.imageUrl : undefined;
-	const thumbnail = imageUrls[0] ?? exercise?.imageUrl ?? fallbackImage;
+	const thumbnail = [imageUrls[0], exercise?.imageUrl, fallbackImage].find(
+		(url): url is string => Boolean(url) && !hasFailed(url),
+	);
 
 	const { getEquipmentName, getMuscleGroupNames, getCategoryName } =
 		useExerciseLookups();
@@ -231,7 +239,11 @@ function ExerciseDialog({
 
 	const overview = (
 		<div className="space-y-6">
-			<ExerciseGallery imageUrls={imageUrls} displayName={displayName} />
+			<ExerciseGallery
+				imageUrls={imageUrls}
+				displayName={displayName}
+				onImageError={markFailed}
+			/>
 			<ExerciseFacts
 				facts={[
 					["Category", categoryName],
@@ -382,12 +394,14 @@ function ExerciseDialog({
 							<div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-inset bg-primary/10 dark:bg-foreground/10">
 								{thumbnail ? (
 									<Image
+										key={thumbnail}
 										src={thumbnail}
 										alt={displayName}
 										width={48}
 										height={48}
 										layout="fixed"
 										className="object-cover"
+										onError={() => markFailed(thumbnail)}
 									/>
 								) : (
 									<Dumbbell

@@ -1,5 +1,5 @@
 import "@/styles/globals.css";
-import { useRef, useState } from "react";
+import { type ReactEventHandler, useRef, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -17,7 +17,15 @@ const hooks = vi.hoisted(() => ({
 }));
 
 vi.mock("@unpic/react", () => ({
-	Image: ({ alt }: { alt: string }) => <img alt={alt} />,
+	Image: ({
+		alt,
+		src,
+		onError,
+	}: {
+		alt: string;
+		src?: string;
+		onError?: ReactEventHandler<HTMLImageElement>;
+	}) => <img alt={alt} data-src={src} onError={onError} />,
 }));
 
 vi.mock("@/components/providers/AuthProvider", () => ({
@@ -125,12 +133,12 @@ async function openDetail(
 ) {
 	hooks.auth.mockReturnValue({ isAuthenticated: signedIn, isLoading: false });
 	await page.viewport(1280, 800);
-	await render(<Harness exercise={exercise} {...props} />);
+	const screen = await render(<Harness exercise={exercise} {...props} />);
 	const opener = page.getByRole("button", { name: "Open details" });
 	await userEvent.click(opener);
 	const dialog = page.getByRole("dialog");
 	await expect.element(dialog).toBeVisible();
-	return { dialog, opener };
+	return { dialog, opener, screen };
 }
 
 describe("ExerciseDetailModal", () => {
@@ -201,6 +209,142 @@ describe("ExerciseDetailModal", () => {
 		await expect
 			.element(dialog.getByRole("img", { name: "Bench Press" }))
 			.toBeInTheDocument();
+	});
+
+	it("falls back to the dumbbell icon when the header thumbnail fails and recovers when its URL changes", async () => {
+		stored = {};
+		const { dialog, screen } = await openDetail(
+			{ ...bench, imageUrls: undefined, imageUrl: "/broken-cover.jpg" },
+			{ signedIn: false },
+		);
+		const headerImg = dialog.getByRole("img", { name: "Bench Press" });
+		await expect
+			.element(headerImg)
+			.toHaveAttribute("data-src", "/broken-cover.jpg");
+
+		headerImg.element().dispatchEvent(new Event("error"));
+
+		await expect.element(headerImg).not.toBeInTheDocument();
+		const fallbackIcon = dialog.element().querySelector("svg.lucide-dumbbell");
+		expect(fallbackIcon).not.toBeNull();
+		expect(fallbackIcon?.getAttribute("aria-hidden")).toBe("true");
+
+		await screen.rerender(
+			<Harness
+				exercise={{
+					...bench,
+					imageUrls: undefined,
+					imageUrl: "/valid-cover.jpg",
+				}}
+			/>,
+		);
+
+		await expect
+			.element(dialog.getByRole("img", { name: "Bench Press" }))
+			.toHaveAttribute("data-src", "/valid-cover.jpg");
+		expect(dialog.element().querySelector("svg.lucide-dumbbell")).toBeNull();
+	});
+
+	it("omits failed gallery images, hides carousel controls when one remains, and omits the gallery when all fail", async () => {
+		const multiBench = {
+			...bench,
+			imageUrls: ["/bench-1.jpg", "/bench-2.jpg", "/bench-3.jpg"],
+			imageUrl: "/bench-1.jpg",
+		};
+		stored.bench = multiBench;
+		const { dialog } = await openDetail(multiBench, { signedIn: false });
+
+		await expect.element(dialog.getByRole("region")).toBeInTheDocument();
+		await expect
+			.element(dialog.getByRole("button", { name: "Previous slide" }))
+			.toBeInTheDocument();
+		await expect
+			.element(dialog.getByRole("button", { name: "Next slide" }))
+			.toBeInTheDocument();
+		await expect
+			.element(dialog.getByRole("button", { name: "Go to slide 3" }))
+			.toBeInTheDocument();
+
+		const galleryFirst = dialog.getByAltText("Bench Press - image 1");
+		const headerThumb = dialog.getByRole("img", {
+			name: "Bench Press",
+			exact: true,
+		});
+		await expect
+			.element(headerThumb)
+			.toHaveAttribute("data-src", "/bench-1.jpg");
+		const initialHeaderImgEl = headerThumb.element();
+
+		// Gallery slide 1 fails and commits first, switching the header thumbnail to /bench-2.jpg.
+		galleryFirst.element().dispatchEvent(new Event("error"));
+
+		await expect
+			.element(dialog.getByAltText("Bench Press - image 3"))
+			.not.toBeInTheDocument();
+		await expect
+			.element(dialog.getByAltText("Bench Press - image 1"))
+			.toHaveAttribute("data-src", "/bench-2.jpg");
+		await expect
+			.element(dialog.getByAltText("Bench Press - image 2"))
+			.toHaveAttribute("data-src", "/bench-3.jpg");
+		await expect
+			.element(dialog.getByRole("button", { name: "Go to slide 2" }))
+			.toBeInTheDocument();
+		await expect
+			.element(dialog.getByRole("button", { name: "Go to slide 3" }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(headerThumb)
+			.toHaveAttribute("data-src", "/bench-2.jpg");
+
+		// A late error event arriving on the previous /bench-1.jpg header <img> node must not taint /bench-2.jpg.
+		initialHeaderImgEl.dispatchEvent(new Event("error"));
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		await expect
+			.element(headerThumb)
+			.toHaveAttribute("data-src", "/bench-2.jpg");
+		await expect
+			.element(dialog.getByAltText("Bench Press - image 1"))
+			.toHaveAttribute("data-src", "/bench-2.jpg");
+
+		// Simultaneous errors on both gallery and header for /bench-2.jpg before commit deduplicate cleanly.
+		dialog
+			.getByAltText("Bench Press - image 1")
+			.element()
+			.dispatchEvent(new Event("error"));
+		headerThumb.element().dispatchEvent(new Event("error"));
+
+		await expect
+			.element(dialog.getByAltText("Bench Press - image 2"))
+			.not.toBeInTheDocument();
+		await expect
+			.element(dialog.getByAltText("Bench Press - image 1"))
+			.toHaveAttribute("data-src", "/bench-3.jpg");
+		await expect
+			.element(dialog.getByRole("button", { name: "Previous slide" }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(dialog.getByRole("button", { name: "Next slide" }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(dialog.getByRole("button", { name: "Go to slide 1" }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(dialog.getByRole("img", { name: "Bench Press", exact: true }))
+			.toHaveAttribute("data-src", "/bench-3.jpg");
+
+		// Simultaneous errors on both gallery and header for /bench-3.jpg omit the gallery and fall back to <Dumbbell />.
+		dialog
+			.getByAltText("Bench Press - image 1")
+			.element()
+			.dispatchEvent(new Event("error"));
+		headerThumb.element().dispatchEvent(new Event("error"));
+
+		await expect.element(dialog.getByRole("region")).not.toBeInTheDocument();
+		await expect.element(dialog.getByRole("img")).not.toBeInTheDocument();
+		expect(
+			dialog.element().querySelector("svg.lucide-dumbbell"),
+		).not.toBeNull();
 	});
 
 	it("opens directly on History and loads history only while it is selected", async () => {
