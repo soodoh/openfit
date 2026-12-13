@@ -85,4 +85,4 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `doc
 
 ### Automation
 
-Claude Code agents run in GitHub Actions from [`soodoh/agent-workflows`](https://github.com/soodoh/agent-workflows); `.github/workflows/agents.yml` is the only part that lives here. Labelling an issue `needs-triage` or `ready-for-agent` starts an agent, agent and Renovate PRs merge once the required `agent-review` check passes, and a PR that changes `.github/` always waits for the owner. When running there, also follow that repo's `prompts/unattended.md`.
+Automated coding workflows (`triage`, `to-tickets`, `implement`, `pr-lifecycle`, `sweep`, `retro`) run on the self-hosted T3 Code server from [`soodoh/dotfiles`](https://github.com/soodoh/dotfiles) (`dotfiles/personal/t3/workflows/`). Unlabeled or `needs-triage` issues are triaged automatically, `ready-for-agent` issues are implemented in isolated worktrees, and PRs are reviewed and squash-merged after GitHub Actions CI (`ci.yml`) passes (with Protected Paths such as `.github/` requiring explicit approval in T3's Needs You queue).
