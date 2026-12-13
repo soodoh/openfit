@@ -21,6 +21,7 @@ function session(
 		bestWeight: bestE1rm > 0 ? 100 : 0,
 		bestE1rm,
 		totalVolume: 0,
+		holdsE1rmRecord: false,
 	};
 }
 
@@ -104,55 +105,13 @@ describe("signal-charts", () => {
 		];
 
 		it("orders sessions oldest first and keeps sessions without an estimate as gaps", () => {
-			const series = estimateSeries(sessions, null);
+			const series = estimateSeries(sessions);
 			expect(series.map((point) => [point.sessionId, point.estimate])).toEqual([
 				["a", 184],
 				["gap", null],
 				["b", 221.7],
 				["c", 212.5],
 			]);
-		});
-
-		it("marks the session that holds the record", () => {
-			const series = estimateSeries(sessions, {
-				value: 221.7,
-				unit: "lbs",
-				date: "2026-03-27T12:00:00.000Z",
-				sessionId: "b",
-			});
-			expect(
-				series
-					.filter((point) => point.isRecord)
-					.map((point) => point.sessionId),
-			).toEqual(["b"]);
-		});
-
-		it("marks only the record's session when two sessions tie on date and estimate", () => {
-			const tied = [
-				session("newer", "2026-03-27T12:00:00.000Z", 221.7),
-				session("older", "2026-03-27T12:00:00.000Z", 221.7),
-			];
-			const series = estimateSeries(tied, {
-				value: 221.7,
-				unit: "lbs",
-				date: "2026-03-27T12:00:00.000Z",
-				sessionId: "older",
-			});
-			expect(
-				series
-					.filter((point) => point.isRecord)
-					.map((point) => point.sessionId),
-			).toEqual(["older"]);
-		});
-
-		it("marks no point when the record's session is not returned, even if a visible session matches its date and value", () => {
-			const series = estimateSeries(sessions, {
-				value: 221.7,
-				unit: "lbs",
-				date: "2026-03-27T12:00:00.000Z",
-				sessionId: "not-returned",
-			});
-			expect(series.some((point) => point.isRecord)).toBe(false);
 		});
 	});
 });

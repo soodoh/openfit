@@ -67,6 +67,7 @@ function session(
 		bestWeight: weight,
 		bestE1rm,
 		totalVolume: weight * reps,
+		holdsE1rmRecord: sessionId === "f",
 		sets: [
 			{
 				id: `${sessionId}-1`,
