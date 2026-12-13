@@ -5,9 +5,7 @@ import { getInstanceConfig } from "@/lib/config";
 export type RegistrationDenial = { message: string };
 
 type Origin =
-	| { type: "email" }
-	| { type: "provider"; id: unknown }
-	| { type: "unknown" };
+	{ type: "email" } | { type: "provider"; id: unknown } | { type: "unknown" };
 
 function record(value: unknown): Record<string, unknown> {
 	return value !== null && typeof value === "object" && !Array.isArray(value)
