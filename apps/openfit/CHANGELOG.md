@@ -1,5 +1,12 @@
 # openfit
 
+## 0.10.5
+
+### Patch Changes
+
+- 5c2694a: Database seeding checks only shared exercises when skipping existing exercise names, so a user's custom exercise no longer prevents seeding a built-in exercise with the same name.
+- 1ad7e7f: Unlink orphaned uploaded exercise image files from `uploadsDir` when updating or deleting an exercise through `/api/admin/exercises/$id` removes their last `exercise_images` reference.
+
 ## 0.10.4
 
 ### Patch Changes
