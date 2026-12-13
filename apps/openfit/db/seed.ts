@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { eq } from "drizzle-orm";
+import { eq, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { auth } from "@/lib/auth";
 import { getInstanceConfig } from "@/lib/config";
@@ -227,9 +227,12 @@ async function seedExercises(lookups: LookupMaps) {
 	await ensureUploadDir();
 	let count = 0;
 	let skipped = 0;
-	const existingExercises = await db.select().from(schema.exercises);
-	const existingExerciseNames = new Set(
-		existingExercises.map((exercise) => exercise.name),
+	const existingSharedExercises = await db
+		.select({ name: schema.exercises.name })
+		.from(schema.exercises)
+		.where(isNull(schema.exercises.createdByUserId));
+	const existingSharedExerciseNames = new Set(
+		existingSharedExercises.map((exercise) => exercise.name),
 	);
 	const imageJobs: Array<{
 		imageUrl: string;
@@ -238,7 +241,7 @@ async function seedExercises(lookups: LookupMaps) {
 	}> = [];
 
 	for (const exercise of rawExercises) {
-		if (existingExerciseNames.has(exercise.name)) {
+		if (existingSharedExerciseNames.has(exercise.name)) {
 			skipped += 1;
 			continue;
 		}
@@ -305,7 +308,7 @@ async function seedExercises(lookups: LookupMaps) {
 				imageJobs.push({ imageUrl, exerciseId, order: i });
 			}
 		}
-		existingExerciseNames.add(exercise.name);
+		existingSharedExerciseNames.add(exercise.name);
 		count += 1;
 		if (count % 50 === 0) {
 			// oxlint-disable-next-line no-console
