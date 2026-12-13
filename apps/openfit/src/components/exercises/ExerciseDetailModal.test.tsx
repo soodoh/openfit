@@ -224,16 +224,10 @@ describe("ExerciseDetailModal", () => {
 
 		headerImg.element().dispatchEvent(new Event("error"));
 
-		await vi.waitFor(() => {
-			expect(
-				dialog.element().querySelector('img[alt="Bench Press"]'),
-			).toBeNull();
-			const fallbackIcon = dialog
-				.element()
-				.querySelector("svg.lucide-dumbbell");
-			expect(fallbackIcon).not.toBeNull();
-			expect(fallbackIcon?.getAttribute("aria-hidden")).toBe("true");
-		});
+		await expect.element(headerImg).not.toBeInTheDocument();
+		const fallbackIcon = dialog.element().querySelector("svg.lucide-dumbbell");
+		expect(fallbackIcon).not.toBeNull();
+		expect(fallbackIcon?.getAttribute("aria-hidden")).toBe("true");
 
 		await screen.rerender(
 			<Harness
@@ -284,11 +278,9 @@ describe("ExerciseDetailModal", () => {
 		galleryFirst.element().dispatchEvent(new Event("error"));
 		headerThumb.element().dispatchEvent(new Event("error"));
 
-		await vi.waitFor(() => {
-			expect(
-				dialog.element().querySelector('img[data-src="/bench-1.jpg"]'),
-			).toBeNull();
-		});
+		await expect
+			.element(dialog.getByAltText("Bench Press - image 3"))
+			.not.toBeInTheDocument();
 		await expect
 			.element(dialog.getByAltText("Bench Press - image 1"))
 			.toHaveAttribute("data-src", "/bench-2.jpg");
@@ -310,11 +302,9 @@ describe("ExerciseDetailModal", () => {
 			.element()
 			.dispatchEvent(new Event("error"));
 
-		await vi.waitFor(() => {
-			expect(
-				dialog.element().querySelector('img[data-src="/bench-2.jpg"]'),
-			).toBeNull();
-		});
+		await expect
+			.element(dialog.getByAltText("Bench Press - image 2"))
+			.not.toBeInTheDocument();
 		await expect
 			.element(dialog.getByAltText("Bench Press - image 1"))
 			.toHaveAttribute("data-src", "/bench-3.jpg");
@@ -337,7 +327,7 @@ describe("ExerciseDetailModal", () => {
 			.dispatchEvent(new Event("error"));
 
 		await expect.element(dialog.getByRole("region")).not.toBeInTheDocument();
-		expect(dialog.element().querySelector("img")).toBeNull();
+		await expect.element(dialog.getByRole("img")).not.toBeInTheDocument();
 		expect(
 			dialog.element().querySelector("svg.lucide-dumbbell"),
 		).not.toBeNull();

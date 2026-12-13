@@ -1,6 +1,5 @@
 import { Image, type ImageProps } from "@unpic/react";
-import type { ReactNode } from "react";
-import { useFailedImageUrls } from "./use-failed-image-urls";
+import { type ReactNode, useState } from "react";
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
 	? Omit<T, K>
@@ -19,14 +18,14 @@ export function ExerciseImage({
 	fallback,
 	...imageProps
 }: ExerciseImageProps): ReactNode {
-	const { hasFailed, markFailed } = useFailedImageUrls();
-	if (!src || hasFailed(src)) {
+	const [failedSrc, setFailedSrc] = useState<string>();
+	if (!src || failedSrc === src) {
 		return fallback;
 	}
 	const props = {
 		...imageProps,
 		src,
-		onError: () => markFailed(src),
+		onError: () => setFailedSrc(src),
 	} as ImageProps;
 	return <Image {...props} />;
 }

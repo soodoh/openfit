@@ -734,11 +734,7 @@ describe("ExerciseFormModal", () => {
 
 		secondImg.element().dispatchEvent(new Event("error"));
 
-		await vi.waitFor(() => {
-			expect(
-				screen.container.querySelector('img[alt="Exercise image 2"]'),
-			).toBeNull();
-		});
+		await expect.element(secondImg).not.toBeInTheDocument();
 		await expect.element(firstImg).toBeInTheDocument();
 		await expect.element(screen.getByText("New")).toBeVisible();
 
@@ -757,11 +753,7 @@ describe("ExerciseFormModal", () => {
 
 		firstImg.element().dispatchEvent(new Event("error"));
 
-		await vi.waitFor(() => {
-			expect(
-				screen.container.querySelector('img[alt="Exercise image 1"]'),
-			).toBeNull();
-		});
+		await expect.element(firstImg).not.toBeInTheDocument();
 		const removeFirst = screen.getByRole("button", {
 			name: "Remove image 1",
 		});

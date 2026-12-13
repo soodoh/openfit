@@ -456,15 +456,11 @@ describe("AutocompleteExercise", () => {
 
 		thumb.element().dispatchEvent(new Event("error"));
 
-		await vi.waitFor(() => {
-			expect(
-				screen.container.querySelector('img[alt="Bench Press thumbnail"]'),
-			).toBeNull();
-			const benchOption = screen
-				.getByRole("button", { name: /Bench Press/ })
-				.element();
-			expect(benchOption.querySelector("svg.lucide-dumbbell")).not.toBeNull();
-		});
+		await expect.element(thumb).not.toBeInTheDocument();
+		const benchOption = screen
+			.getByRole("button", { name: /Bench Press/ })
+			.element();
+		expect(benchOption.querySelector("svg.lucide-dumbbell")).not.toBeNull();
 
 		mockUseExerciseSearch.mockReturnValue({
 			data: [

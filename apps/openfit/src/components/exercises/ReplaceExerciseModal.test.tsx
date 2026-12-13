@@ -411,15 +411,11 @@ describe("ReplaceExerciseModal", () => {
 
 		thumb.element().dispatchEvent(new Event("error"));
 
-		await vi.waitFor(() => {
-			expect(
-				screen.container.querySelector('img[alt="Incline Press thumbnail"]'),
-			).toBeNull();
-			const inclineOption = screen
-				.getByRole("button", { name: /Incline Press/ })
-				.element();
-			expect(inclineOption.querySelector("svg.lucide-dumbbell")).not.toBeNull();
-		});
+		await expect.element(thumb).not.toBeInTheDocument();
+		const inclineOption = screen
+			.getByRole("button", { name: /Incline Press/ })
+			.element();
+		expect(inclineOption.querySelector("svg.lucide-dumbbell")).not.toBeNull();
 
 		mockUseSimilarExercises.mockReturnValue({
 			data: [
