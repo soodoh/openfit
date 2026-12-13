@@ -88,6 +88,7 @@ export default defineConfig({
 					name: "unit-node",
 					environment: "node",
 					include: [
+						"db/**/*.test.ts",
 						"src/lib/**/*.test.ts",
 						"src/routes/api/**/*.test.ts",
 						"scripts/**/*.test.ts",
