@@ -27,5 +27,5 @@ export function ExerciseImage({
 		src,
 		onError: () => setFailedSrc(src),
 	} as ImageProps;
-	return <Image {...props} />;
+	return <Image key={src} {...props} />;
 }

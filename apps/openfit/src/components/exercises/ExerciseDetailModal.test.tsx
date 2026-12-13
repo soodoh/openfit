@@ -273,10 +273,10 @@ describe("ExerciseDetailModal", () => {
 		await expect
 			.element(headerThumb)
 			.toHaveAttribute("data-src", "/bench-1.jpg");
+		const initialHeaderImgEl = headerThumb.element();
 
-		// Both the gallery slide and header thumbnail can fail for the same 404 URL.
+		// Gallery slide 1 fails and commits first, switching the header thumbnail to /bench-2.jpg.
 		galleryFirst.element().dispatchEvent(new Event("error"));
-		headerThumb.element().dispatchEvent(new Event("error"));
 
 		await expect
 			.element(dialog.getByAltText("Bench Press - image 3"))
@@ -294,13 +294,25 @@ describe("ExerciseDetailModal", () => {
 			.element(dialog.getByRole("button", { name: "Go to slide 3" }))
 			.not.toBeInTheDocument();
 		await expect
-			.element(dialog.getByRole("img", { name: "Bench Press", exact: true }))
+			.element(headerThumb)
 			.toHaveAttribute("data-src", "/bench-2.jpg");
 
+		// A late error event arriving on the previous /bench-1.jpg header <img> node must not taint /bench-2.jpg.
+		initialHeaderImgEl.dispatchEvent(new Event("error"));
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		await expect
+			.element(headerThumb)
+			.toHaveAttribute("data-src", "/bench-2.jpg");
+		await expect
+			.element(dialog.getByAltText("Bench Press - image 1"))
+			.toHaveAttribute("data-src", "/bench-2.jpg");
+
+		// Simultaneous errors on both gallery and header for /bench-2.jpg before commit deduplicate cleanly.
 		dialog
 			.getByAltText("Bench Press - image 1")
 			.element()
 			.dispatchEvent(new Event("error"));
+		headerThumb.element().dispatchEvent(new Event("error"));
 
 		await expect
 			.element(dialog.getByAltText("Bench Press - image 2"))
@@ -321,10 +333,12 @@ describe("ExerciseDetailModal", () => {
 			.element(dialog.getByRole("img", { name: "Bench Press", exact: true }))
 			.toHaveAttribute("data-src", "/bench-3.jpg");
 
+		// Simultaneous errors on both gallery and header for /bench-3.jpg omit the gallery and fall back to <Dumbbell />.
 		dialog
 			.getByAltText("Bench Press - image 1")
 			.element()
 			.dispatchEvent(new Event("error"));
+		headerThumb.element().dispatchEvent(new Event("error"));
 
 		await expect.element(dialog.getByRole("region")).not.toBeInTheDocument();
 		await expect.element(dialog.getByRole("img")).not.toBeInTheDocument();

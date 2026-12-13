@@ -394,6 +394,7 @@ function ExerciseDialog({
 							<div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-inset bg-primary/10 dark:bg-foreground/10">
 								{thumbnail ? (
 									<Image
+										key={thumbnail}
 										src={thumbnail}
 										alt={displayName}
 										width={48}

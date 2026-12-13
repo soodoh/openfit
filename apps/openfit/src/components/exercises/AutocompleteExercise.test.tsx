@@ -481,5 +481,30 @@ describe("AutocompleteExercise", () => {
 		await expect
 			.element(recovered)
 			.toHaveAttribute("data-src", "/bench-v2.jpg");
+		const secondImgEl = recovered.element();
+
+		mockUseExerciseSearch.mockReturnValue({
+			data: [
+				{
+					id: "exercise-1",
+					name: "Bench Press",
+					primaryMuscleIds: ["chest"],
+					imageUrl: "/bench-v3.jpg",
+				},
+			],
+			isLoading: false,
+		});
+		await screen.rerender(<ExerciseHarness />);
+
+		await expect
+			.element(screen.getByRole("img", { name: "Bench Press thumbnail" }))
+			.toHaveAttribute("data-src", "/bench-v3.jpg");
+
+		// A queued error event from the previous /bench-v2.jpg <img> node must not hide /bench-v3.jpg.
+		secondImgEl.dispatchEvent(new Event("error"));
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		await expect
+			.element(screen.getByRole("img", { name: "Bench Press thumbnail" }))
+			.toHaveAttribute("data-src", "/bench-v3.jpg");
 	});
 });
