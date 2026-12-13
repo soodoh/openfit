@@ -5,8 +5,8 @@
 # resolve  reads the PR and validates the inputs. No checkout.
 # generate renders the PR head. It runs PR code, so it has no secrets, no
 #          environment and a read-only token.
-# publish  holds the App token and runs nothing from the PR checkout: it only
-#          copies validated PNGs, commits and pushes without force.
+# publish  holds the release deploy key and runs nothing from the PR checkout:
+#          it only copies validated PNGs, commits and pushes without force.
 
 name: Visual update
 
@@ -88,6 +88,8 @@ jobs:
             fail "PR #$PR comes from '${head_repo:-a deleted repository}', not $REPO. Forks are refused."
           [[ $sha =~ ^[0-9a-f]{40}$ ]] || fail "Could not resolve the head commit of PR #$PR."
           [[ -n $branch ]] || fail "Could not resolve the head branch of PR #$PR."
+          [[ $branch != main && $branch != refs/heads/main ]] ||
+            fail "Refusing to update main directly."
 
           {
             echo "sha=$sha"
@@ -218,24 +220,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
-      name: agents
+      name: release
       deployment: false
-    permissions: {}
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
-      - name: Mint the Agent App token
-        id: token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.AGENT_APP_ID }}
-          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
-
       - name: Checkout the PR head commit
         uses: actions/checkout@v7
         with:
           ref: ${{ needs.resolve.outputs.sha }}
-          token: ${{ steps.token.outputs.token }}
+          # Push over SSH with the release deploy key (from the main-only release
+          # environment) so the commit re-triggers CI on the PR branch.
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
       - name: Download generated references
         uses: actions/download-artifact@v8
@@ -246,19 +243,21 @@ jobs:
       # Nothing below runs a script, hook or tool from the checkout.
       - name: Copy validated references, commit and push
         env:
-          GH_TOKEN: ${{ steps.token.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ inputs.pr }}
           SUITE: ${{ inputs.suite }}
           FILTER: ${{ inputs.filter }}
           SHA: ${{ needs.resolve.outputs.sha }}
           BRANCH: ${{ needs.resolve.outputs.branch }}
-          APP_SLUG: ${{ steps.token.outputs.app-slug }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           STAGE: ${{ runner.temp }}/visual-update
         run: |
           set -euo pipefail
           fail() { echo "::error::$*"; exit 1; }
+
+          [[ $BRANCH != main && $BRANCH != refs/heads/main ]] ||
+            fail "Refusing to push to main."
 
           # The app project names must match projects in playwright.visual.config.ts.
           case "$SUITE" in
@@ -292,8 +291,8 @@ jobs:
             cp -- "$STAGE/files/$rel" "$rel"
           done
 
-          git config user.name "${APP_SLUG}[bot]"
-          git config user.email "${APP_SLUG}[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -- "${files[@]}"
           if git diff --cached --quiet; then
             echo "No reference differs from the PR head; nothing to commit." | tee -a "$GITHUB_STEP_SUMMARY"
