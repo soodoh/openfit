@@ -37,8 +37,8 @@ async function withExercisesFixture(
 			const equipment: Record<string, string> = {};
 			for (const name of ["Barbell", "Cable", "Dumbbell"])
 				equipment[name] = await lookup("equipment", name);
-			const reps = await lookup("repetitionUnits", "Reps");
-			const lb = await lookup("weightUnits", "lbs");
+			const reps = await lookup("repetitionUnits", "Repetitions");
+			const lb = await lookup("weightUnits", "lb");
 
 			const catalog = async (
 				name: string,

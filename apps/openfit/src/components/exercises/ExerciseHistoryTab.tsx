@@ -90,8 +90,7 @@ export function ExerciseHistoryTab({
 	const { personalBests, sessions } = history;
 	const chartUnit =
 		personalBests.bestE1rm?.unit ?? personalBests.maxWeight?.unit ?? "";
-	const series = estimateSeries(sessions, personalBests.bestE1rm);
-	const recordSessionId = series.find((point) => point.isRecord)?.sessionId;
+	const series = estimateSeries(sessions);
 
 	return (
 		<div className="space-y-5">
@@ -176,7 +175,7 @@ export function ExerciseHistoryTab({
 										{dayjs(session.date).format("MMM D, YYYY")}
 									</span>
 								</div>
-								{recordSessionId === session.sessionId ? (
+								{session.holdsE1rmRecord ? (
 									<PersonalRecordBadge>Est. 1RM PR</PersonalRecordBadge>
 								) : null}
 								<ul className="space-y-1">

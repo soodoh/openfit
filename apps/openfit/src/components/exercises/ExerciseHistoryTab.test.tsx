@@ -22,6 +22,7 @@ function session(
 		bestWeight: weight,
 		bestE1rm,
 		totalVolume: weight * 5,
+		holdsE1rmRecord: false,
 		sets: [
 			{
 				id: `set-${sessionId}`,
@@ -47,10 +48,15 @@ const record = (
 	sessionId,
 });
 
+/** A history response; like the API, it flags the session holding `bestE1rm`. */
 function history(
-	sessions: ExerciseHistorySessionDto[],
+	returnedSessions: ExerciseHistorySessionDto[],
 	bestE1rm: ExercisePersonalBestRecord | null,
 ): ExerciseHistoryResponse {
+	const sessions = returnedSessions.map((session) => ({
+		...session,
+		holdsE1rmRecord: session.sessionId === bestE1rm?.sessionId,
+	}));
 	return {
 		exerciseId: "bench",
 		personalBests: {

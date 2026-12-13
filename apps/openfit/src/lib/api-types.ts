@@ -406,6 +406,8 @@ export type ExerciseHistorySessionDto = {
 	bestWeight: number;
 	bestE1rm: number;
 	totalVolume: number;
+	/** True only for the session that holds the all-time Est. 1RM record. */
+	holdsE1rmRecord: boolean;
 };
 
 export type ExerciseHistoryResponse = {

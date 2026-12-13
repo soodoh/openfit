@@ -1,7 +1,4 @@
-import type {
-	ExerciseHistorySessionDto,
-	ExercisePersonalBestRecord,
-} from "./api-types";
+import type { ExerciseHistorySessionDto } from "./api-types";
 
 // Presentation helpers for the Signal charts: scales, compact labels and the
 // per-session estimate series. They never change the analytics calculations.
@@ -89,12 +86,10 @@ export type EstimatePoint = {
 
 /**
  * Chronological estimate series for a newest-first exercise history. The
- * record is matched by its session id, so at most one point is marked and a
- * record outside the returned sessions is never attributed to a visible one.
+ * record point is the session the server flags as the Est. 1RM record holder.
  */
 export function estimateSeries(
 	sessions: ExerciseHistorySessionDto[],
-	record: ExercisePersonalBestRecord | null,
 ): EstimatePoint[] {
 	return [...sessions].reverse().map((session) => {
 		const estimate = session.bestE1rm > 0 ? session.bestE1rm : null;
@@ -103,7 +98,7 @@ export function estimateSeries(
 			sessionName: session.sessionName,
 			date: session.date,
 			estimate,
-			isRecord: record !== null && session.sessionId === record.sessionId,
+			isRecord: session.holdsE1rmRecord,
 		};
 	});
 }

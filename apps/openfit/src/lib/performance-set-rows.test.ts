@@ -130,11 +130,12 @@ describe("loadPerformanceSetRows", () => {
 
 		expect(rows).toEqual([
 			expect.objectContaining({
+				setId: "sess_mine_group_0_set_0",
 				sessionId: "sess_mine",
 				order: 0,
 				sessionStartTime: day("01"),
 				weightUnitName: "kg",
-				repetitionUnitName: "Reps",
+				repetitionUnitName: "Repetitions",
 			}),
 		]);
 	});
