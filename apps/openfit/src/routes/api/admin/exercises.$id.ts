@@ -1,11 +1,74 @@
+import fs from "node:fs/promises";
 import { createId } from "@paralleldrive/cuid2";
 import { createFileRoute } from "@tanstack/react-router";
-import { eq } from "drizzle-orm";
+import { eq, like } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth-middleware";
+import { getStorageConfig } from "@/lib/config";
 import { parseJsonBody } from "@/lib/request-helpers";
 import { updateAdminExerciseSchema } from "@/lib/request-schemas";
+import { resolveUploadPath } from "@/lib/uploads";
+
+const UPLOAD_URL_PREFIX = "/api/uploads/";
+
+function resolveUploadedImagePath(
+	uploadsDir: string,
+	imageUrl: string,
+): string | null {
+	if (!imageUrl.startsWith(UPLOAD_URL_PREFIX)) {
+		return null;
+	}
+	return resolveUploadPath(
+		uploadsDir,
+		imageUrl.slice(UPLOAD_URL_PREFIX.length),
+	);
+}
+
+async function getExerciseImagePaths(exerciseId: string): Promise<string[]> {
+	const images = await db
+		.select({ path: schema.exerciseImages.path })
+		.from(schema.exerciseImages)
+		.where(eq(schema.exerciseImages.exerciseId, exerciseId));
+	return images.map((image) => image.path);
+}
+
+async function unlinkOrphanedExerciseUploads(
+	previousImageUrls: string[],
+): Promise<void> {
+	const { uploadsDir } = getStorageConfig();
+	const candidateFilepaths = new Set(
+		previousImageUrls
+			.map((imageUrl) => resolveUploadedImagePath(uploadsDir, imageUrl))
+			.filter((filepath): filepath is string => filepath !== null),
+	);
+	if (candidateFilepaths.size === 0) {
+		return;
+	}
+	const remainingImages = await db
+		.select({ path: schema.exerciseImages.path })
+		.from(schema.exerciseImages)
+		.where(like(schema.exerciseImages.path, `${UPLOAD_URL_PREFIX}%`));
+	const referencedFilepaths = new Set(
+		remainingImages
+			.map(({ path }) => resolveUploadedImagePath(uploadsDir, path))
+			.filter((filepath): filepath is string => filepath !== null),
+	);
+	for (const filepath of candidateFilepaths) {
+		if (referencedFilepaths.has(filepath)) {
+			continue;
+		}
+		try {
+			await fs.unlink(filepath);
+		} catch (error) {
+			if (
+				!(error instanceof Error && "code" in error && error.code === "ENOENT")
+			) {
+				throw error;
+			}
+		}
+	}
+}
 export const Route = createFileRoute("/api/admin/exercises/$id")({
 	server: {
 		handlers: {
@@ -96,6 +159,7 @@ export const Route = createFileRoute("/api/admin/exercises/$id")({
 					}
 					// Update images
 					if (body.imageUrls !== undefined) {
+						const previousImageUrls = await getExerciseImagePaths(id);
 						await db
 							.delete(schema.exerciseImages)
 							.where(eq(schema.exerciseImages.exerciseId, id));
@@ -109,6 +173,7 @@ export const Route = createFileRoute("/api/admin/exercises/$id")({
 								})),
 							);
 						}
+						await unlinkOrphanedExerciseUploads(previousImageUrls);
 					}
 					return Response.json({ success: true });
 				} catch (error) {
@@ -140,6 +205,7 @@ export const Route = createFileRoute("/api/admin/exercises/$id")({
 							{ status: 404 },
 						);
 					}
+					const previousImageUrls = await getExerciseImagePaths(id);
 					// Delete related records first (cascading)
 					await db
 						.delete(schema.exercisePrimaryMuscles)
@@ -155,6 +221,7 @@ export const Route = createFileRoute("/api/admin/exercises/$id")({
 						.where(eq(schema.exerciseImages.exerciseId, id));
 					// Delete exercise
 					await db.delete(schema.exercises).where(eq(schema.exercises.id, id));
+					await unlinkOrphanedExerciseUploads(previousImageUrls);
 					return Response.json({ success: true });
 				} catch (error) {
 					if (error instanceof Response) {
