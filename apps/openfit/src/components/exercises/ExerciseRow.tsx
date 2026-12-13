@@ -1,9 +1,9 @@
-import { Image } from "@unpic/react";
 import { ChevronRight, Dumbbell, History } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 import { badgeVariants } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import type { ExerciseWithImageUrl } from "@/lib/types";
+import { ExerciseImage } from "./ExerciseImage";
 import { formatDisplayName } from "./exercise-format";
 
 export type ExerciseView = "overview" | "history";
@@ -52,21 +52,20 @@ export function ExerciseRow({
 				className="tempo-focus tempo-touch-target flex min-w-0 flex-1 items-center gap-3 rounded-control px-2 py-2 text-start motion-safe:transition-colors hover:bg-accent/60"
 			>
 				<span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-inset bg-primary/10 sm:size-12 dark:bg-foreground/10">
-					{exercise.imageUrl ? (
-						<Image
-							src={exercise.imageUrl}
-							alt=""
-							width={48}
-							height={48}
-							layout="fixed"
-							className="object-cover"
-						/>
-					) : (
-						<Dumbbell
-							aria-hidden="true"
-							className="size-5 text-primary dark:text-foreground"
-						/>
-					)}
+					<ExerciseImage
+						src={exercise.imageUrl}
+						alt=""
+						width={48}
+						height={48}
+						layout="fixed"
+						className="object-cover"
+						fallback={
+							<Dumbbell
+								aria-hidden="true"
+								className="size-5 text-primary dark:text-foreground"
+							/>
+						}
+					/>
 				</span>
 				<span className="grid min-w-0 flex-1 gap-0.5">
 					<span className="font-semibold leading-snug wrap-anywhere">
