@@ -1,6 +1,7 @@
 import {
 	act,
 	createContext,
+	type ReactEventHandler,
 	type ReactNode,
 	useContext,
 	useState,
@@ -142,9 +143,15 @@ const mockUseExerciseFormState = vi.fn(() => {
 });
 
 vi.mock("@unpic/react", () => ({
-	Image: ({ src, alt }: { src: string; alt: string }) => (
-		<img alt={alt} src={src} />
-	),
+	Image: ({
+		src,
+		alt,
+		onError,
+	}: {
+		src?: string;
+		alt: string;
+		onError?: ReactEventHandler<HTMLImageElement>;
+	}) => <img alt={alt} data-src={src} onError={onError} />,
 }));
 
 vi.mock("@/components/ui/Dialog", () => ({
@@ -712,6 +719,56 @@ describe("ExerciseFormModal", () => {
 		expect(removeButtons).toHaveLength(2);
 		await userEvent.click(removeButtons[0]);
 
+		expect(mockRemoveImage).toHaveBeenCalledWith(0);
+	});
+
+	it("replaces a failed image preview with a dumbbell placeholder while keeping the tile and remove action interactive", async () => {
+		const screen = await render(
+			<ExerciseFormModal open onClose={vi.fn()} exercise={undefined} />,
+		);
+
+		const firstImg = screen.getByRole("img", { name: "Exercise image 1" });
+		const secondImg = screen.getByRole("img", { name: "Exercise image 2" });
+		await expect.element(firstImg).toHaveAttribute("data-src", "/existing.jpg");
+		await expect.element(secondImg).toHaveAttribute("data-src", "blob:new");
+
+		secondImg.element().dispatchEvent(new Event("error"));
+
+		await vi.waitFor(() => {
+			expect(
+				screen.container.querySelector('img[alt="Exercise image 2"]'),
+			).toBeNull();
+		});
+		await expect.element(firstImg).toBeInTheDocument();
+		await expect.element(screen.getByText("New")).toBeVisible();
+
+		const removeSecond = screen.getByRole("button", {
+			name: "Remove image 2",
+		});
+		const secondTile = removeSecond.element().parentElement;
+		expect(
+			secondTile
+				?.querySelector("svg.lucide-dumbbell")
+				?.getAttribute("aria-hidden"),
+		).toBe("true");
+
+		await userEvent.click(removeSecond);
+		expect(mockRemoveImage).toHaveBeenCalledWith(1);
+
+		firstImg.element().dispatchEvent(new Event("error"));
+
+		await vi.waitFor(() => {
+			expect(
+				screen.container.querySelector('img[alt="Exercise image 1"]'),
+			).toBeNull();
+		});
+		const removeFirst = screen.getByRole("button", {
+			name: "Remove image 1",
+		});
+		expect(
+			removeFirst.element().parentElement?.querySelector("svg.lucide-dumbbell"),
+		).not.toBeNull();
+		await userEvent.click(removeFirst);
 		expect(mockRemoveImage).toHaveBeenCalledWith(0);
 	});
 

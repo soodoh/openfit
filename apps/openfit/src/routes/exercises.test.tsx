@@ -1,5 +1,6 @@
 import "@/styles/globals.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactEventHandler } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -26,7 +27,15 @@ const hooks = vi.hoisted(() => ({
 }));
 
 vi.mock("@unpic/react", () => ({
-	Image: ({ alt }: { alt: string }) => <img alt={alt} />,
+	Image: ({
+		alt,
+		src,
+		onError,
+	}: {
+		alt: string;
+		src?: string;
+		onError?: ReactEventHandler<HTMLImageElement>;
+	}) => <img alt={alt} data-src={src} onError={onError} />,
 }));
 
 vi.mock("@/components/providers/AuthProvider", () => ({
@@ -455,5 +464,53 @@ describe("Exercises browser", () => {
 		await expect
 			.element(dialog.getByRole("button", { name: "Edit exercise" }))
 			.not.toBeInTheDocument();
+	});
+
+	it("falls back to the dumbbell placeholder when a row image fails and recovers when its URL changes", async () => {
+		catalog = [{ ...bench, imageUrl: "/broken-bench.jpg" }, press];
+		const screen = await renderPage();
+		const benchButton = page.getByRole("button", {
+			name: "Barbell Bench Press",
+			exact: true,
+		});
+		await expect.element(benchButton).toBeVisible();
+		const brokenImg = benchButton
+			.element()
+			.querySelector('img[data-src="/broken-bench.jpg"]');
+		expect(brokenImg).not.toBeNull();
+		expect(
+			benchButton.element().querySelector("svg.lucide-dumbbell"),
+		).toBeNull();
+
+		brokenImg?.dispatchEvent(new Event("error"));
+
+		await vi.waitFor(() => {
+			expect(
+				benchButton
+					.element()
+					.querySelector('img[data-src="/broken-bench.jpg"]'),
+			).toBeNull();
+			const fallbackIcon = benchButton
+				.element()
+				.querySelector("svg.lucide-dumbbell");
+			expect(fallbackIcon).not.toBeNull();
+			expect(fallbackIcon?.getAttribute("aria-hidden")).toBe("true");
+		});
+
+		catalog = [{ ...bench, imageUrl: "/valid-bench.jpg" }, press];
+		await screen.rerender(
+			<QueryClientProvider client={new QueryClient()}>
+				<ExercisesPage />
+			</QueryClientProvider>,
+		);
+
+		await vi.waitFor(() => {
+			expect(
+				benchButton.element().querySelector('img[data-src="/valid-bench.jpg"]'),
+			).not.toBeNull();
+			expect(
+				benchButton.element().querySelector("svg.lucide-dumbbell"),
+			).toBeNull();
+		});
 	});
 });

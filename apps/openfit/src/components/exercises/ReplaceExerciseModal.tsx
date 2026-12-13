@@ -1,4 +1,3 @@
-import { Image } from "@unpic/react";
 import { Check, ChevronDown, Dumbbell } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -29,6 +28,7 @@ import {
 } from "@/hooks";
 import { useInlineRetry } from "@/hooks/use-inline-retry";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
+import { ExerciseImage } from "./ExerciseImage";
 
 type Exercise = {
 	id: string;
@@ -254,18 +254,17 @@ export const ReplaceExerciseModal = ({
 										className="h-auto w-full justify-start whitespace-normal text-start p-2 aria-pressed:bg-accent aria-pressed:text-accent-foreground"
 									>
 										<span className="h-10 w-10 rounded-full overflow-hidden bg-muted flex items-center justify-center shrink-0">
-											{option.imageUrl ? (
-												<Image
-													src={option.imageUrl}
-													alt={`${option.name} thumbnail`}
-													width={40}
-													height={40}
-													layout="fixed"
-													className="object-cover"
-												/>
-											) : (
-												<Dumbbell className="h-4 w-4 text-muted-foreground" />
-											)}
+											<ExerciseImage
+												src={option.imageUrl}
+												alt={`${option.name} thumbnail`}
+												width={40}
+												height={40}
+												layout="fixed"
+												className="object-cover"
+												fallback={
+													<Dumbbell className="h-4 w-4 text-muted-foreground" />
+												}
+											/>
 										</span>
 										<span className="flex flex-col flex-1">
 											<span className="font-medium">{option.name}</span>
