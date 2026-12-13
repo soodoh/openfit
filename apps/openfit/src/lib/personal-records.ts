@@ -47,12 +47,13 @@ export function displayWeightUnit(
 }
 const REPETITIONS = "Repetitions";
 
+type ExactMetrics = Partial<Record<RecordMetric, number>>;
+
 function roundToTenth(value: number): number {
 	return Math.round(value * 10) / 10;
 }
 
-/** Epley estimated one-rep max, rounded to one decimal place; 0 without a positive weight and reps. */
-export function calculateEstimated1RM(weight: number, reps: number): number {
+function exactEstimated1RM(weight: number, reps: number): number {
 	if (
 		!Number.isFinite(weight) ||
 		!Number.isFinite(reps) ||
@@ -61,10 +62,15 @@ export function calculateEstimated1RM(weight: number, reps: number): number {
 	) {
 		return 0;
 	}
+	return reps === 1 ? weight : (weight * (30 + reps)) / 30;
+}
+
+/** Epley estimated one-rep max, rounded to one decimal place; 0 without a positive weight and reps. */
+export function calculateEstimated1RM(weight: number, reps: number): number {
 	if (reps === 1) {
-		return weight;
+		return exactEstimated1RM(weight, reps);
 	}
-	return roundToTenth(weight * (1 + reps / 30));
+	return roundToTenth(exactEstimated1RM(weight, reps));
 }
 
 /** Weight × reps; 0 without a positive weight and reps. */
@@ -105,7 +111,11 @@ function liftedLoad(
 	row: PerformanceSetRow,
 	unit: WeightUnitName,
 ): number | null {
-	if (row.repetitionUnitName !== REPETITIONS || !(row.reps > 0)) {
+	if (
+		row.repetitionUnitName !== REPETITIONS ||
+		!Number.isFinite(row.reps) ||
+		row.reps <= 0
+	) {
 		return null;
 	}
 	return loadInUnit(row, unit);
@@ -156,7 +166,9 @@ export function buildPersonalRecordLedger(
 	unit: WeightUnitName,
 ): PersonalRecordLedger {
 	const recordsByExercise = new Map<string, ExerciseRecords>();
+	const exactRecordsByExercise = new Map<string, ExactMetrics>();
 	const bestsBySession = new Map<string, Map<string, SessionBests>>();
+	const exactBestsBySession = new Map<string, Map<string, ExactMetrics>>();
 	const baselineSessions = new Map<string, string>();
 	const recordTakers = new Map<string, Set<string>>();
 
@@ -179,33 +191,47 @@ export function buildPersonalRecordLedger(
 		if (load === null) {
 			continue;
 		}
-		bests.totalVolume += calculateSetVolume(load, row.reps);
+		const setVolume = calculateSetVolume(load, row.reps);
+		bests.totalVolume += setVolume;
 		if (row.type === "WARMUP") {
 			continue;
 		}
 
 		const values: Record<RecordMetric, number> = {
-			heaviestWeight: roundToTenth(load),
-			estimated1RM: roundToTenth(calculateEstimated1RM(load, row.reps)),
-			setVolume: roundToTenth(calculateSetVolume(load, row.reps)),
+			heaviestWeight: load,
+			estimated1RM: exactEstimated1RM(load, row.reps),
+			setVolume,
 		};
+		const exactBests = getOrCreate(
+			getOrCreate(exactBestsBySession, row.sessionId, () => new Map()),
+			row.exerciseId,
+			(): ExactMetrics => ({}),
+		);
 		const records = getOrCreate(
 			recordsByExercise,
 			row.exerciseId,
 			emptyRecords,
 		);
+		const exactRecords = getOrCreate(
+			exactRecordsByExercise,
+			row.exerciseId,
+			(): ExactMetrics => ({}),
+		);
 		const isBaseline = baselineSessions.get(row.exerciseId) === row.sessionId;
 		for (const metric of RECORD_METRICS) {
-			const best = bests[metric];
-			if (best === null || values[metric] > best) {
-				bests[metric] = values[metric];
+			const value = values[metric];
+			const best = exactBests[metric];
+			if (best === undefined || value > best) {
+				exactBests[metric] = value;
+				bests[metric] = roundToTenth(value);
 			}
-			const holder = records[metric];
-			if (holder && values[metric] <= holder.value) {
+			const holderValue = exactRecords[metric];
+			if (holderValue !== undefined && value <= holderValue) {
 				continue;
 			}
+			exactRecords[metric] = value;
 			records[metric] = {
-				value: values[metric],
+				value: roundToTenth(value),
 				sessionId: row.sessionId,
 				sessionStartTime: row.sessionStartTime,
 			};

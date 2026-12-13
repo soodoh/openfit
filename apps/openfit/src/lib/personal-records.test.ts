@@ -111,6 +111,32 @@ describe("buildPersonalRecordLedger", () => {
 				sessionStartTime: day("05"),
 			});
 		});
+
+		it("treats an exact Epley tie (110 × 1, then 100 × 3) as a tie without floating-point drift", () => {
+			const ledger = buildPersonalRecordLedger(
+				[
+					row({
+						sessionId: "single",
+						sessionStartTime: day("01"),
+						weight: 110,
+						reps: 1,
+					}),
+					row({
+						sessionId: "triple",
+						sessionStartTime: day("08"),
+						weight: 100,
+						reps: 3,
+					}),
+				],
+				"lb",
+			);
+
+			expect(ledger.records("bench").estimated1RM).toEqual({
+				value: 110,
+				sessionId: "single",
+				sessionStartTime: day("01"),
+			});
+		});
 	});
 
 	describe("only qualifying sets count", () => {
@@ -124,7 +150,11 @@ describe("buildPersonalRecordLedger", () => {
 		it.each<[string, Partial<PerformanceSetRow>]>([
 			["a warmup set", { type: "WARMUP" }],
 			["a set with zero reps", { reps: 0 }],
+			["a set with negative reps", { reps: -3 }],
+			["a set with non-finite reps", { reps: Number.POSITIVE_INFINITY }],
+			["a set with NaN reps", { reps: Number.NaN }],
 			["a set with zero load", { weight: 0 }],
+			["a set with non-finite load", { weight: Number.POSITIVE_INFINITY }],
 			["a Body Weight set", { weightUnitName: "Body Weight" }],
 			["a set without a weight unit", { weightUnitName: null }],
 			["a timed set in Seconds", { repetitionUnitName: "Seconds" }],
@@ -149,6 +179,7 @@ describe("buildPersonalRecordLedger", () => {
 			for (const holder of Object.values(ledger.records("bench"))) {
 				expect(holder?.sessionId).toBe("baseline");
 			}
+			expect(ledger.personalRecordCounts).toEqual({});
 		});
 
 		it("sets no records from an exercise without qualifying sets", () => {
@@ -198,6 +229,74 @@ describe("buildPersonalRecordLedger", () => {
 			sessionId: "kilos",
 			sessionStartTime: day("08"),
 		});
+	});
+
+	it("compares exact converted values before rounding for display: 100.1 lb beats 100 lb in kg even though both display as 45.4", () => {
+		const ledger = buildPersonalRecordLedger(
+			[
+				row({
+					sessionId: "earlier",
+					sessionStartTime: day("01"),
+					weight: 100,
+					reps: 1,
+				}),
+				row({
+					sessionId: "later",
+					sessionStartTime: day("08"),
+					weight: 100.1,
+					reps: 1,
+				}),
+			],
+			"kg",
+		);
+
+		expect(ledger.sessionBests("earlier", "bench")?.heaviestWeight).toBe(45.4);
+		expect(ledger.sessionBests("later", "bench")?.heaviestWeight).toBe(45.4);
+		expect(ledger.records("bench").heaviestWeight).toEqual({
+			value: 45.4,
+			sessionId: "later",
+			sessionStartTime: day("08"),
+		});
+		expect(ledger.personalRecordCounts).toEqual({ later: 1 });
+	});
+
+	it("compares exact Epley 1RM before rounding for display", () => {
+		// 100 × 10 -> exact 1RM 133.333... (displays 133.3), weight 100, volume 1000.
+		// 125.01 × 2 -> exact 1RM 133.344 (displays 133.3), weight 125.01 (below 130), volume 250.02.
+		const ledger = buildPersonalRecordLedger(
+			[
+				row({
+					sessionId: "earlier",
+					sessionStartTime: day("01"),
+					order: 0,
+					weight: 130,
+					reps: 1,
+				}),
+				row({
+					sessionId: "earlier",
+					sessionStartTime: day("01"),
+					order: 1,
+					weight: 100,
+					reps: 10,
+				}),
+				row({
+					sessionId: "later",
+					sessionStartTime: day("08"),
+					weight: 125.01,
+					reps: 2,
+				}),
+			],
+			"lb",
+		);
+
+		expect(ledger.sessionBests("earlier", "bench")?.estimated1RM).toBe(133.3);
+		expect(ledger.sessionBests("later", "bench")?.estimated1RM).toBe(133.3);
+		expect(ledger.records("bench").estimated1RM).toEqual({
+			value: 133.3,
+			sessionId: "later",
+			sessionStartTime: day("08"),
+		});
+		expect(ledger.personalRecordCounts).toEqual({ later: 1 });
 	});
 
 	it("reports values in the ledger's unit, rounded to one decimal place", () => {
@@ -431,6 +530,7 @@ describe("buildPersonalRecordLedger", () => {
 describe("calculateEstimated1RM", () => {
 	it("returns 0 when weight or reps are non-positive or non-finite", () => {
 		expect(calculateEstimated1RM(0, 8)).toBe(0);
+		expect(calculateEstimated1RM(0, 1)).toBe(0);
 		expect(calculateEstimated1RM(-100, 8)).toBe(0);
 		expect(calculateEstimated1RM(185, 0)).toBe(0);
 		expect(calculateEstimated1RM(185, -3)).toBe(0);
