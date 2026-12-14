@@ -1,63 +1,90 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { and, asc, eq, isNotNull } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
-import { computeDashboardAnalytics } from "@/lib/analytics";
-import { type AuthSession, requireAuth } from "@/lib/auth-middleware";
+import {
+	type AnalyticsExerciseMetadata,
+	computeDashboardAnalytics,
+} from "@/lib/analytics";
+import { checkSignedIn } from "@/lib/auth-middleware";
+import { loadPerformanceSetRows } from "@/lib/performance-set-rows";
+import { loadDisplayWeightUnit } from "@/lib/profile-weight-unit";
+
+async function loadExerciseMetadata(
+	exerciseIds: string[],
+): Promise<Map<string, AnalyticsExerciseMetadata>> {
+	const metadata = new Map<string, AnalyticsExerciseMetadata>();
+	if (exerciseIds.length === 0) {
+		return metadata;
+	}
+
+	const [exerciseRows, primaryMuscleRows] = await Promise.all([
+		db
+			.select({
+				id: schema.exercises.id,
+				name: schema.exercises.name,
+			})
+			.from(schema.exercises)
+			.where(inArray(schema.exercises.id, exerciseIds)),
+		db
+			.select({
+				exerciseId: schema.exercisePrimaryMuscles.exerciseId,
+				muscleGroupId: schema.muscleGroups.id,
+				muscleGroupName: schema.muscleGroups.name,
+			})
+			.from(schema.exercisePrimaryMuscles)
+			.innerJoin(
+				schema.muscleGroups,
+				eq(schema.exercisePrimaryMuscles.muscleGroupId, schema.muscleGroups.id),
+			)
+			.where(inArray(schema.exercisePrimaryMuscles.exerciseId, exerciseIds)),
+	]);
+
+	for (const exercise of exerciseRows) {
+		metadata.set(exercise.id, {
+			name: exercise.name,
+			primaryMuscles: [],
+		});
+	}
+
+	for (const row of primaryMuscleRows) {
+		const entry = metadata.get(row.exerciseId);
+		if (entry) {
+			entry.primaryMuscles.push({
+				id: row.muscleGroupId,
+				name: row.muscleGroupName,
+			});
+		}
+	}
+
+	return metadata;
+}
 
 // GET /api/dashboard/analytics - Get progress analytics, volume tracking, and personal records
 export const Route = createFileRoute("/api/dashboard/analytics")({
 	server: {
 		handlers: {
 			GET: async ({ request }: { request: Request }) => {
-				let session: NonNullable<AuthSession>;
-				try {
-					session = await requireAuth(request);
-				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json({ error: "Unauthorized" }, { status: 401 });
+				const { session, response } = await checkSignedIn(request);
+				if (!session) {
+					return response;
 				}
 
 				try {
-					const sessions = await db.query.workoutSessions.findMany({
-						where: and(
-							eq(schema.workoutSessions.userId, session.user.id),
-							isNotNull(schema.workoutSessions.endTime),
-						),
-						orderBy: [asc(schema.workoutSessions.startTime)],
-						with: {
-							setGroups: {
-								orderBy: [schema.workoutSetGroups.order],
-								with: {
-									sets: {
-										where: eq(schema.workoutSets.completed, true),
-										orderBy: [schema.workoutSets.order],
-										with: {
-											weightUnit: true,
-											exercise: {
-												with: {
-													primaryMuscles: {
-														with: {
-															muscleGroup: true,
-														},
-													},
-												},
-											},
-										},
-									},
-								},
-							},
-						},
-					});
+					const [rows, unit] = await Promise.all([
+						loadPerformanceSetRows(session.user.id),
+						loadDisplayWeightUnit(session.user.id),
+					]);
+					const exerciseIds = [...new Set(rows.map((row) => row.exerciseId))];
+					const exercises = await loadExerciseMetadata(exerciseIds);
 
-					const analytics = computeDashboardAnalytics(sessions, new Date());
+					const analytics = computeDashboardAnalytics(rows, {
+						unit,
+						exercises,
+						now: new Date(),
+					});
 					return Response.json(analytics);
-				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
+				} catch {
 					return Response.json(
 						{ error: "Failed to fetch dashboard analytics" },
 						{ status: 500 },

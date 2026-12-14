@@ -383,4 +383,228 @@ e2eTest.describe("Dashboard", () => {
 			await e2eExpect(nav.getByRole("link")).toHaveCount(4);
 		},
 	);
+
+	e2eTest(
+		"agrees between dashboard Personal records and exercise history dialog for 150 lb × 4 then 160 lb × 1",
+		async ({ page, dashboardPage }) => {
+			const suffix = randomUUID().slice(0, 8);
+			const exerciseName = `PR Agreement Press ${suffix}`;
+			const earlierName = `Volume Day ${suffix}`;
+			const laterName = `Heavy Day ${suffix}`;
+
+			const [unitsRes, categoriesRes, musclesRes, profileRes] =
+				await Promise.all([
+					page.request.get("/api/lookups/units"),
+					page.request.get("/api/lookups/categories"),
+					page.request.get("/api/lookups/muscle-groups"),
+					page.request.get("/api/user-profile"),
+				]);
+			await e2eExpect(unitsRes).toBeOK();
+			await e2eExpect(categoriesRes).toBeOK();
+			await e2eExpect(musclesRes).toBeOK();
+			await e2eExpect(profileRes).toBeOK();
+
+			const units = (await unitsRes.json()) as {
+				repetitionUnits: Array<{ id: string; name: string }>;
+				weightUnits: Array<{ id: string; name: string }>;
+			};
+			const categories = (await categoriesRes.json()) as Array<{
+				id: string;
+				name: string;
+			}>;
+			const muscleGroups = (await musclesRes.json()) as Array<{
+				id: string;
+				name: string;
+			}>;
+			const profile = (await profileRes.json()) as {
+				defaultWeightUnitId: string | null;
+			} | null;
+
+			const repsUnit = units.repetitionUnits.find(
+				(u) => u.name === "Repetitions",
+			);
+			const lbUnit = units.weightUnits.find((u) => u.name === "lb");
+			const category = categories[0];
+			const muscleGroup = muscleGroups[0];
+			if (!repsUnit || !lbUnit || !category || !muscleGroup) {
+				throw new Error("Missing seeded units, categories, or muscle groups");
+			}
+
+			const previousWeightUnitId = profile?.defaultWeightUnitId ?? null;
+			const changedWeightUnit =
+				profile !== null && previousWeightUnitId !== lbUnit.id;
+			if (changedWeightUnit) {
+				await e2eExpect(
+					await page.request.patch("/api/user-profile", {
+						data: { defaultWeightUnitId: lbUnit.id },
+					}),
+				).toBeOK();
+			}
+
+			const exerciseRes = await page.request.post("/api/exercises", {
+				data: {
+					name: exerciseName,
+					level: "beginner",
+					categoryId: category.id,
+					primaryMuscleIds: [muscleGroup.id],
+				},
+			});
+			await e2eExpect(exerciseRes).toBeOK();
+			const exercise = (await exerciseRes.json()) as { id: string };
+
+			const createdSessionIds: string[] = [];
+			try {
+				const logSession = async (
+					name: string,
+					startTime: number,
+					weight: number,
+					reps: number,
+				): Promise<SessionResult> => {
+					const sessionRes = await page.request.post("/api/sessions", {
+						data: {
+							name,
+							startTime,
+							endTime: startTime + 45 * 60_000,
+						},
+					});
+					await e2eExpect(sessionRes).toBeOK();
+					const session: SessionResult = await sessionRes.json();
+					createdSessionIds.push(session.id);
+
+					const groupRes = await page.request.post("/api/set-groups", {
+						data: {
+							sessionId: session.id,
+							exerciseId: exercise.id,
+							numSets: 1,
+						},
+					});
+					await e2eExpect(groupRes).toBeOK();
+					const group = (await groupRes.json()) as {
+						sets: Array<{ id: string }>;
+					};
+					const set = group.sets[0];
+					if (!set) throw new Error("Missing created set");
+
+					await e2eExpect(
+						await page.request.patch(`/api/sets/${set.id}`, {
+							data: {
+								completed: true,
+								reps,
+								weight,
+								repetitionUnitId: repsUnit.id,
+								weightUnitId: lbUnit.id,
+							},
+						}),
+					).toBeOK();
+					return session;
+				};
+
+				// Earlier session: 150 lb × 4 (Est. 1RM = 170 lb, set volume = 600 lb)
+				const earlier = await logSession(
+					earlierName,
+					Date.UTC(8998, 3, 1, 12),
+					150,
+					4,
+				);
+				// Later session: 160 lb × 1 (Heaviest weight = 160 lb, Est. 1RM = 160 lb)
+				const later = await logSession(
+					laterName,
+					Date.UTC(8998, 3, 8, 12),
+					160,
+					1,
+				);
+
+				await dashboardPage.goto();
+
+				// Baseline session does not get a PR badge; later session does.
+				const earlierWorkoutRow = dashboardPage.recentWorkouts.getByRole(
+					"button",
+					{ name: new RegExp(earlierName) },
+				);
+				const laterWorkoutRow = dashboardPage.recentWorkouts.getByRole(
+					"button",
+					{ name: new RegExp(laterName) },
+				);
+				await e2eExpect(laterWorkoutRow).toContainText("1 PR");
+				await e2eExpect(earlierWorkoutRow).not.toContainText("PR");
+
+				// Dashboard Personal records card shows each metric with its own holder date and session.
+				const records = page.getByRole("region", { name: "Personal records" });
+				const exerciseRecord = records.getByRole("button", {
+					name: new RegExp(exerciseName),
+				});
+				await e2eExpect(exerciseRecord).toBeVisible();
+
+				const heaviestRow = exerciseRecord.locator(
+					'[data-record-metric="heaviestWeight"]',
+				);
+				const e1rmRow = exerciseRecord.locator(
+					'[data-record-metric="estimated1RM"]',
+				);
+				const volumeRow = exerciseRecord.locator(
+					'[data-record-metric="setVolume"]',
+				);
+				await e2eExpect(heaviestRow).toHaveAttribute(
+					"data-session-id",
+					later.id,
+				);
+				await e2eExpect(heaviestRow).toContainText("160 lb · Apr 8, 8998");
+				await e2eExpect(e1rmRow).toHaveAttribute("data-session-id", earlier.id);
+				await e2eExpect(e1rmRow).toContainText("170 lb · Apr 1, 8998");
+				await e2eExpect(volumeRow).toHaveAttribute(
+					"data-session-id",
+					earlier.id,
+				);
+				await e2eExpect(volumeRow).toContainText("600 lb · Apr 1, 8998");
+
+				// Open exercise detail modal -> History tab and verify agreement on the Est. 1RM holder.
+				await exerciseRecord.click();
+				const dialog = page.getByRole("dialog", { name: exerciseName });
+				await e2eExpect(dialog).toBeVisible();
+				await dialog.getByRole("tab", { name: "History", exact: true }).click();
+
+				const progression = dialog.getByRole("region", {
+					name: "Est. 1RM progression",
+				});
+				await e2eExpect(progression).toBeVisible();
+				await e2eExpect(
+					progression.locator(`[data-record="${earlier.id}"]`),
+				).toBeVisible();
+				await e2eExpect(
+					progression.locator(`[data-record="${later.id}"]`),
+				).toHaveCount(0);
+				await e2eExpect(progression).toContainText(
+					"Est. 1RM PR 170 lb · Apr 1, 8998",
+				);
+
+				const recentHistory = dialog.getByRole("region", {
+					name: "Recent sessions",
+				});
+				const earlierHistoryItem = recentHistory
+					.getByRole("listitem")
+					.filter({ hasText: earlierName });
+				const laterHistoryItem = recentHistory
+					.getByRole("listitem")
+					.filter({ hasText: laterName });
+				await e2eExpect(earlierHistoryItem).toContainText("Est. 1RM PR");
+				await e2eExpect(laterHistoryItem).not.toContainText("Est. 1RM PR");
+			} finally {
+				for (const sessionId of createdSessionIds) {
+					await e2eExpect(
+						await page.request.delete(`/api/sessions/${sessionId}`),
+					).toBeOK();
+				}
+				await e2eExpect(
+					await page.request.delete(`/api/exercises/${exercise.id}`),
+				).toBeOK();
+				if (changedWeightUnit) {
+					await e2eExpect(
+						await page.request.patch("/api/user-profile", {
+							data: { defaultWeightUnitId: previousWeightUnitId },
+						}),
+					).toBeOK();
+				}
+			}
+		},
+	);
 });

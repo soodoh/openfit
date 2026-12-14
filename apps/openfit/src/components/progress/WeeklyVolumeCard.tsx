@@ -23,8 +23,12 @@ function plural(count: number, word: string): string {
 	return `${count} ${count === 1 ? word : `${word}s`}`;
 }
 
+const numberFormat = new Intl.NumberFormat("en-US", {
+	maximumFractionDigits: 1,
+});
+
 function withUnit(value: number, unit: string): string {
-	const formatted = value.toLocaleString("en-US");
+	const formatted = numberFormat.format(value);
 	return unit ? `${formatted} ${unit}` : formatted;
 }
 
@@ -220,11 +224,7 @@ export function WeeklyVolumeCard({
 						]
 							.filter(Boolean)
 							.join(" · "),
-						cells: [
-							week.volume.toLocaleString("en-US"),
-							week.sessions,
-							week.sets,
-						],
+						cells: [numberFormat.format(week.volume), week.sessions, week.sets],
 					}))}
 				/>
 			</>
