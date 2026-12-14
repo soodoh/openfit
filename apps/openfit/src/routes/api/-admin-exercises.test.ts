@@ -1,91 +1,19 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { schema } from "@/db/schema";
 
-const mocks = vi.hoisted(() => ({
-	requireAdmin: vi.fn(),
-	select: vi.fn(),
-	insert: vi.fn(),
-	insertValues: vi.fn(),
-	count: vi.fn(() => ({ type: "count" })),
-	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
-	like: vi.fn((left, right) => ({ type: "like", left, right })),
-	asc: vi.fn((value) => ({ type: "asc", value })),
-	createId: vi.fn(),
-	findManyExercises: vi.fn(),
-	schema: {
-		exercises: {
-			id: "exercises.id",
-			name: "exercises.name",
-		},
-		exerciseInstructions: {
-			order: "exercise_instructions.order",
-		},
-		exerciseImages: {
-			order: "exercise_images.order",
-		},
-		exercisePrimaryMuscles: {
-			exerciseId: "exercise_primary_muscles.exercise_id",
-		},
-		exerciseSecondaryMuscles: {
-			exerciseId: "exercise_secondary_muscles.exercise_id",
-		},
-	},
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
+	getSession: vi.fn(),
 }));
 
-function createCountQuery(result: Array<{ count: number }>) {
-	const builder = {
-		from: vi.fn(),
-		where: vi.fn(),
-	};
-	builder.from.mockReturnValue(builder);
-	builder.where.mockResolvedValue(result);
-	return builder;
-}
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase();
+	return { db: fixture.database.db };
+});
 
-function createItemsQuery<T>(result: T[]) {
-	const builder = {
-		from: vi.fn(),
-		where: vi.fn(),
-		orderBy: vi.fn(),
-		limit: vi.fn(),
-		offset: vi.fn(),
-	};
-	builder.from.mockReturnValue(builder);
-	builder.where.mockReturnValue(builder);
-	builder.orderBy.mockReturnValue(builder);
-	builder.limit.mockReturnValue(builder);
-	builder.offset.mockResolvedValue(result);
-	return builder;
-}
-
-vi.mock("@paralleldrive/cuid2", () => ({
-	createId: mocks.createId,
-}));
-
-vi.mock("drizzle-orm", () => ({
-	asc: mocks.asc,
-	count: mocks.count,
-	eq: mocks.eq,
-	like: mocks.like,
-}));
-
-vi.mock("@/db", () => ({
-	db: {
-		select: mocks.select,
-		insert: mocks.insert,
-		query: {
-			exercises: {
-				findMany: mocks.findManyExercises,
-			},
-		},
-	},
-}));
-
-vi.mock("@/db/schema", () => ({
-	schema: mocks.schema,
-}));
-
-vi.mock("@/lib/auth-middleware", () => ({
-	requireAdmin: mocks.requireAdmin,
+vi.mock("@/lib/auth", () => ({
+	auth: { api: { getSession: fixture.getSession } },
 }));
 
 import AdminExercisesRoute from "@/routes/api/admin/exercises";
@@ -95,26 +23,62 @@ const handlers = AdminExercisesRoute.options.server?.handlers as {
 	POST: (args: { request: Request }) => Promise<Response>;
 };
 
-describe("GET /api/admin/exercises", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.select.mockReset();
-		mocks.findManyExercises.mockReset();
-		mocks.requireAdmin.mockResolvedValue({ user: { id: "admin_123" } });
+function database() {
+	if (!fixture.database) {
+		throw new Error("test database was not created");
+	}
+	return fixture.database;
+}
+
+async function seedAdminFixture() {
+	const { db } = database();
+	await db.insert(schema.users).values([
+		{ id: "admin_1", name: "Admin", email: "admin@example.com" },
+		{ id: "user_1", name: "Member", email: "member@example.com" },
+	]);
+	await db.insert(schema.userProfiles).values([
+		{ id: "profile_admin", userId: "admin_1", role: "ADMIN" },
+		{ id: "profile_user", userId: "user_1", role: "USER" },
+	]);
+	await db.insert(schema.categories).values({
+		id: "strength",
+		name: "Strength",
 	});
+	await db.insert(schema.equipment).values({
+		id: "barbell",
+		name: "Barbell",
+	});
+	await db.insert(schema.muscleGroups).values([
+		{ id: "chest", name: "Chest" },
+		{ id: "triceps", name: "Triceps" },
+	]);
+}
 
-	it("returns the auth response when admin access fails", async () => {
-		mocks.requireAdmin.mockRejectedValue(
-			Response.json({ error: "Forbidden" }, { status: 403 }),
-		);
+beforeEach(async () => {
+	database().reset();
+	await seedAdminFixture();
+	fixture.getSession.mockReset();
+	fixture.getSession.mockResolvedValue({ user: { id: "admin_1" } });
+});
 
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/admin/exercises?page=1"),
+afterAll(() => {
+	database().close();
+});
+
+describe("GET /api/admin/exercises", () => {
+	it("returns 401 when unauthenticated and 403 for non-admin users", async () => {
+		fixture.getSession.mockResolvedValueOnce(null);
+		const unauth = await handlers.GET({
+			request: new Request("http://localhost/api/admin/exercises"),
 		});
+		expect(unauth.status).toBe(401);
 
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
-		expect(mocks.select).not.toHaveBeenCalled();
+		fixture.getSession.mockResolvedValueOnce({ user: { id: "user_1" } });
+		const forbidden = await handlers.GET({
+			request: new Request("http://localhost/api/admin/exercises"),
+		});
+		expect(forbidden.status).toBe(403);
+		await expect(forbidden.json()).resolves.toEqual({ error: "Forbidden" });
 	});
 
 	it("returns 400 for an invalid query string", async () => {
@@ -124,52 +88,55 @@ describe("GET /api/admin/exercises", () => {
 
 		expect(response.status).toBe(400);
 		await expect(response.json()).resolves.toEqual(
-			expect.objectContaining({
-				error: "Invalid query parameters",
-			}),
+			expect.objectContaining({ error: "Invalid query parameters" }),
 		);
-		expect(mocks.select).not.toHaveBeenCalled();
-		expect(mocks.findManyExercises).not.toHaveBeenCalled();
 	});
 
-	it("returns a paginated and formatted exercise list", async () => {
-		const totalQuery = createCountQuery([{ count: 2 }]);
-		const exercises = [
+	it("paginates and formats only shared exercises while excluding custom exercises", async () => {
+		const { db } = database();
+		await db.insert(schema.exercises).values([
 			{
-				id: "exercise_1",
+				id: "ex_1",
 				name: "Bench Press",
+				categoryId: "strength",
+				equipmentId: "barbell",
 				level: "beginner",
 				force: "push",
 				mechanic: "compound",
-				equipmentId: "barbell",
-				categoryId: "chest",
-				primaryMuscles: [
-					{
-						muscleGroupId: "chest",
-						muscleGroup: { id: "chest", name: "Chest" },
-					},
-				],
-				secondaryMuscles: [
-					{
-						muscleGroupId: "triceps",
-						muscleGroup: { id: "triceps", name: "Triceps" },
-					},
-				],
-				instructions: [{ instruction: "Lie back" }],
-				images: [{ path: "/bench.jpg" }],
-				equipment: { id: "barbell", name: "Barbell" },
-				category: { id: "chest", name: "Chest" },
 			},
-		];
-		const itemsQuery = createItemsQuery(exercises);
-		mocks.select
-			.mockReturnValueOnce(totalQuery)
-			.mockReturnValueOnce(itemsQuery);
-		mocks.findManyExercises.mockResolvedValue(exercises);
+			{
+				id: "ex_custom",
+				name: "Custom Press",
+				categoryId: "strength",
+				createdByUserId: "user_1",
+			},
+		]);
+		await db.insert(schema.exercisePrimaryMuscles).values({
+			id: "pm_1",
+			exerciseId: "ex_1",
+			muscleGroupId: "chest",
+		});
+		await db.insert(schema.exerciseSecondaryMuscles).values({
+			id: "sm_1",
+			exerciseId: "ex_1",
+			muscleGroupId: "triceps",
+		});
+		await db.insert(schema.exerciseInstructions).values({
+			id: "inst_1",
+			exerciseId: "ex_1",
+			instruction: "Lie back",
+			order: 0,
+		});
+		await db.insert(schema.exerciseImages).values({
+			id: "img_1",
+			exerciseId: "ex_1",
+			path: "/api/uploads/bench.jpg",
+			order: 0,
+		});
 
 		const response = await handlers.GET({
 			request: new Request(
-				"http://localhost/api/admin/exercises?page=2&pageSize=1&search=press",
+				"http://localhost/api/admin/exercises?page=1&pageSize=10&search=Press",
 			),
 		});
 
@@ -177,384 +144,122 @@ describe("GET /api/admin/exercises", () => {
 		await expect(response.json()).resolves.toEqual({
 			items: [
 				{
-					id: "exercise_1",
+					id: "ex_1",
 					name: "Bench Press",
 					level: "beginner",
 					force: "push",
 					mechanic: "compound",
 					equipmentId: "barbell",
-					categoryId: "chest",
+					categoryId: "strength",
 					primaryMuscleIds: ["chest"],
 					secondaryMuscleIds: ["triceps"],
 					instructions: ["Lie back"],
-					imageUrls: ["/bench.jpg"],
+					imageUrls: ["/api/uploads/bench.jpg"],
 					equipment: { id: "barbell", name: "Barbell" },
-					category: { id: "chest", name: "Chest" },
+					category: { id: "strength", name: "Strength" },
 					primaryMuscles: [{ id: "chest", name: "Chest" }],
 					secondaryMuscles: [{ id: "triceps", name: "Triceps" }],
-				},
-			],
-			total: 2,
-			page: 2,
-			pageSize: 1,
-		});
-		expect(mocks.like).toHaveBeenCalledWith(
-			mocks.schema.exercises.name,
-			"%press%",
-		);
-		expect(totalQuery.where).toHaveBeenCalledWith({
-			type: "like",
-			left: mocks.schema.exercises.name,
-			right: "%press%",
-		});
-		expect(mocks.findManyExercises).toHaveBeenCalledWith({
-			with: {
-				equipment: true,
-				category: true,
-				primaryMuscles: {
-					with: {
-						muscleGroup: true,
-					},
-				},
-				secondaryMuscles: {
-					with: {
-						muscleGroup: true,
-					},
-				},
-				instructions: {
-					orderBy: [
-						{
-							type: "asc",
-							value: mocks.schema.exerciseInstructions.order,
-						},
-					],
-				},
-				images: {
-					orderBy: [
-						{
-							type: "asc",
-							value: mocks.schema.exerciseImages.order,
-						},
-					],
-				},
-			},
-			where: expect.objectContaining({
-				type: "like",
-				left: mocks.schema.exercises.name,
-				right: "%press%",
-			}),
-			orderBy: [
-				{
-					type: "asc",
-					value: mocks.schema.exercises.name,
-				},
-			],
-			limit: 1,
-			offset: 1,
-		});
-	});
-
-	it("returns 500 when fetching exercises throws an unexpected error", async () => {
-		const totalQuery = createCountQuery([{ count: 2 }]);
-		mocks.select.mockReturnValueOnce(totalQuery);
-		mocks.findManyExercises.mockRejectedValueOnce(new Error("boom"));
-
-		const response = await handlers.GET({
-			request: new Request(
-				"http://localhost/api/admin/exercises?page=2&pageSize=1&search=press",
-			),
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to fetch exercises",
-		});
-	});
-
-	it("uses default pagination and preserves null relations", async () => {
-		const totalQuery = createCountQuery([{ count: 1 }]);
-		const exercises = [
-			{
-				id: "exercise_2",
-				name: "Air Squat",
-				level: null,
-				force: null,
-				mechanic: null,
-				equipmentId: null,
-				categoryId: null,
-				primaryMuscles: [],
-				secondaryMuscles: [],
-				instructions: [],
-				images: [],
-				equipment: null,
-				category: null,
-			},
-		];
-		mocks.select.mockReturnValueOnce(totalQuery);
-		mocks.findManyExercises.mockResolvedValue(exercises);
-
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/admin/exercises"),
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
-			items: [
-				{
-					id: "exercise_2",
-					name: "Air Squat",
-					level: null,
-					force: null,
-					mechanic: null,
-					equipmentId: null,
-					categoryId: null,
-					primaryMuscleIds: [],
-					secondaryMuscleIds: [],
-					instructions: [],
-					imageUrls: [],
-					equipment: null,
-					category: null,
-					primaryMuscles: [],
-					secondaryMuscles: [],
 				},
 			],
 			total: 1,
 			page: 1,
 			pageSize: 10,
 		});
-		expect(totalQuery.where).toHaveBeenCalledWith(undefined);
-		expect(mocks.like).not.toHaveBeenCalled();
-		expect(mocks.findManyExercises).toHaveBeenCalledWith({
-			with: {
-				equipment: true,
-				category: true,
-				primaryMuscles: {
-					with: {
-						muscleGroup: true,
-					},
-				},
-				secondaryMuscles: {
-					with: {
-						muscleGroup: true,
-					},
-				},
-				instructions: {
-					orderBy: [
-						{
-							type: "asc",
-							value: mocks.schema.exerciseInstructions.order,
-						},
-					],
-				},
-				images: {
-					orderBy: [
-						{
-							type: "asc",
-							value: mocks.schema.exerciseImages.order,
-						},
-					],
-				},
-			},
-			where: undefined,
-			orderBy: [
-				{
-					type: "asc",
-					value: mocks.schema.exercises.name,
-				},
-			],
-			limit: 10,
-			offset: 0,
+	});
+
+	it("returns 500 when fetching exercises throws unexpectedly", async () => {
+		const { sqlite } = database();
+		sqlite.exec("alter table exercises rename to exercises_away");
+		let response: Response;
+		try {
+			response = await handlers.GET({
+				request: new Request("http://localhost/api/admin/exercises"),
+			});
+		} finally {
+			sqlite.exec("alter table exercises_away rename to exercises");
+		}
+
+		expect(response.status).toBe(500);
+		await expect(response.json()).resolves.toEqual({
+			error: "Failed to fetch exercises",
 		});
 	});
 });
 
 describe("POST /api/admin/exercises", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAdmin.mockResolvedValue({ user: { id: "admin_123" } });
-		mocks.insert.mockReturnValue({
-			values: mocks.insertValues,
-		});
-		mocks.insertValues.mockResolvedValue(undefined);
-		mocks.createId.mockReturnValue("exercise_1");
-	});
-
-	it("returns the auth response when admin access fails", async () => {
-		mocks.requireAdmin.mockRejectedValue(
-			Response.json({ error: "Forbidden" }, { status: 403 }),
-		);
-
+	it("returns 403 for non-admin users", async () => {
+		fixture.getSession.mockResolvedValueOnce({ user: { id: "user_1" } });
 		const response = await handlers.POST({
 			request: new Request("http://localhost/api/admin/exercises", {
 				method: "POST",
-				body: JSON.stringify({
-					name: "Bench Press",
-					categoryId: "chest",
-				}),
 				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ name: "Bench Press", categoryId: "strength" }),
 			}),
 		});
 
 		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
-		expect(mocks.insert).not.toHaveBeenCalled();
 	});
 
-	it("returns 400 for an invalid create payload", async () => {
+	it("returns 400 for an invalid payload", async () => {
 		const response = await handlers.POST({
 			request: new Request("http://localhost/api/admin/exercises", {
 				method: "POST",
-				body: JSON.stringify({ name: "Bench Press" }),
 				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ name: "Bench Press" }),
 			}),
 		});
 
 		expect(response.status).toBe(400);
 		await expect(response.json()).resolves.toEqual(
-			expect.objectContaining({
-				error: "Invalid request body",
-			}),
+			expect.objectContaining({ error: "Invalid request body" }),
 		);
-		expect(mocks.insert).not.toHaveBeenCalled();
 	});
 
-	it("creates an exercise and related records", async () => {
-		mocks.createId
-			.mockReturnValueOnce("exercise_1")
-			.mockReturnValueOnce("primary_1")
-			.mockReturnValueOnce("secondary_1")
-			.mockReturnValueOnce("instruction_1")
-			.mockReturnValueOnce("instruction_2")
-			.mockReturnValueOnce("image_1")
-			.mockReturnValueOnce("image_2");
-
+	it("creates a shared instance exercise and returns 200 with its id", async () => {
 		const response = await handlers.POST({
 			request: new Request("http://localhost/api/admin/exercises", {
 				method: "POST",
+				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
-					name: "Bench Press",
-					categoryId: "chest",
-					level: "beginner",
-					force: "push",
-					mechanic: "compound",
+					name: "Instance Press",
+					categoryId: "strength",
 					equipmentId: "barbell",
 					primaryMuscleIds: ["chest"],
 					secondaryMuscleIds: ["triceps"],
-					instructions: ["Lie back", "Press up"],
-					imageUrls: ["/bench-1.jpg", "/bench-2.jpg"],
+					instructions: ["Lie back"],
+					imageUrls: ["/api/uploads/bench.jpg"],
 				}),
-				headers: { "Content-Type": "application/json" },
 			}),
 		});
 
 		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({ id: "exercise_1" });
-		expect(mocks.insert).toHaveBeenCalledTimes(5);
-		expect(mocks.insert).toHaveBeenCalledWith(mocks.schema.exercises);
-		expect(mocks.insert).toHaveBeenCalledWith(
-			mocks.schema.exercisePrimaryMuscles,
-		);
-		expect(mocks.insert).toHaveBeenCalledWith(
-			mocks.schema.exerciseSecondaryMuscles,
-		);
-		expect(mocks.insert).toHaveBeenCalledWith(
-			mocks.schema.exerciseInstructions,
-		);
-		expect(mocks.insert).toHaveBeenCalledWith(mocks.schema.exerciseImages);
-		expect(mocks.insertValues).toHaveBeenCalledWith({
-			id: "exercise_1",
-			name: "Bench Press",
-			level: "beginner",
-			force: "push",
-			mechanic: "compound",
-			equipmentId: "barbell",
-			categoryId: "chest",
+		const created = (await response.json()) as { id: string };
+		expect(created.id).toBeTypeOf("string");
+
+		const listed = await handlers.GET({
+			request: new Request("http://localhost/api/admin/exercises"),
 		});
-		expect(mocks.insertValues).toHaveBeenNthCalledWith(2, [
-			{
-				id: "primary_1",
-				exerciseId: "exercise_1",
-				muscleGroupId: "chest",
-			},
-		]);
-		expect(mocks.insertValues).toHaveBeenNthCalledWith(3, [
-			{
-				id: "secondary_1",
-				exerciseId: "exercise_1",
-				muscleGroupId: "triceps",
-			},
-		]);
-		expect(mocks.insertValues).toHaveBeenNthCalledWith(4, [
-			{
-				id: "instruction_1",
-				exerciseId: "exercise_1",
-				instruction: "Lie back",
-				order: 0,
-			},
-			{
-				id: "instruction_2",
-				exerciseId: "exercise_1",
-				instruction: "Press up",
-				order: 1,
-			},
-		]);
-		expect(mocks.insertValues).toHaveBeenNthCalledWith(5, [
-			{
-				id: "image_1",
-				exerciseId: "exercise_1",
-				path: "/bench-1.jpg",
-				order: 0,
-			},
-			{
-				id: "image_2",
-				exerciseId: "exercise_1",
-				path: "/bench-2.jpg",
-				order: 1,
-			},
-		]);
-	});
-
-	it("creates an exercise without optional relation arrays", async () => {
-		mocks.createId.mockReturnValueOnce("exercise_minimal");
-
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/admin/exercises", {
-				method: "POST",
-				body: JSON.stringify({
-					name: "Air Squat",
-					categoryId: "legs",
+		await expect(listed.json()).resolves.toMatchObject({
+			total: 1,
+			items: [
+				expect.objectContaining({
+					id: created.id,
+					name: "Instance Press",
+					imageUrls: ["/api/uploads/bench.jpg"],
 				}),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({ id: "exercise_minimal" });
-		expect(mocks.insert).toHaveBeenCalledTimes(1);
-		expect(mocks.insertValues).toHaveBeenCalledWith({
-			id: "exercise_minimal",
-			name: "Air Squat",
-			level: undefined,
-			force: undefined,
-			mechanic: undefined,
-			equipmentId: undefined,
-			categoryId: "legs",
+			],
 		});
 	});
 
-	it("returns 500 when creating an exercise throws an unexpected error", async () => {
-		mocks.insert.mockImplementationOnce(() => {
-			throw new Error("boom");
-		});
-
+	it("returns 500 when creating an exercise fails unexpectedly", async () => {
 		const response = await handlers.POST({
 			request: new Request("http://localhost/api/admin/exercises", {
 				method: "POST",
-				body: JSON.stringify({
-					name: "Bench Press",
-					categoryId: "chest",
-				}),
 				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					name: "Broken Press",
+					categoryId: "missing_category",
+				}),
 			}),
 		});
 
