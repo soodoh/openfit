@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  printf 'Usage: %s {components|app} [--update] [test-file-filter]\n       %s app --repeat <count> [test-file-filter]\n' "$0" "$0" >&2
+  printf 'Usage: %s {components|app} [--update <test-file> ...]\n       %s {components|app} [test-file-filter]\n       %s app --repeat <count> [test-file-filter]\n' "$0" "$0" "$0" >&2
   exit 2
 }
 
@@ -27,16 +27,29 @@ if [[ ${1:-} == --update ]]; then
   fi
   mode=all
   shift
-  [[ -n ${1:-} ]] || usage
+  [[ $# -ge 1 ]] || usage
+  for arg in "$@"; do
+    [[ -n $arg && $arg != -* ]] || usage
+  done
 fi
 
 repeat_each=
-if [[ ${1:-} == --repeat ]]; then
-  [[ $suite == app && $mode == none && ${2:-} =~ ^[1-9][0-9]*$ ]] || usage
-  repeat_each=$2
-  shift 2
+if [[ $mode == none ]]; then
+  if [[ ${1:-} == --repeat ]]; then
+    [[ $suite == app && ${2:-} =~ ^[1-9][0-9]*$ ]] || usage
+    repeat_each=$2
+    shift 2
+  fi
+  [[ $# -le 1 && ${1:-} != -* ]] || usage
 fi
-[[ $# -le 1 && ${1:-} != -* ]] || usage
+
+if [[ $mode == all ]]; then
+  docker_arch=$(docker info --format '{{.Architecture}}')
+  if [[ $docker_arch != x86_64 && $docker_arch != amd64 && ${VISUAL_UPDATE_ALLOW_EMULATED:-} != 1 ]]; then
+    printf 'Visual references must be updated on a native linux/amd64 Docker daemon (daemon architecture: %s).\nUse a native linux/amd64 runner (such as T3 Code), dispatch Visual update, or set VISUAL_UPDATE_ALLOW_EMULATED=1 locally.\n' "$docker_arch" >&2
+    exit 2
+  fi
+fi
 
 cd "$(git rev-parse --show-toplevel)"
 app=apps/openfit

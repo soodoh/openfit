@@ -42,8 +42,39 @@ run_case() {
   fi
 }
 
-# Locally, --update parses and reaches Docker.
+# Locally, --update parses (one or more file filters) and reaches Docker.
 run_case 'local update' 99 'docker stub reached' -- components --update signal.visual.tsx
+run_case 'local update multiple filters' 99 'docker stub reached' -- app --update home.spec.ts exercises.spec.ts
+run_case 'local update rejects option filter' 2 'Usage:' -- app --update --repeat 2 home.spec.ts
+
+# On a real Docker daemon, --update requires native linux/amd64 unless overridden.
+cat > "$tmp/bin/docker" <<'STUB'
+#!/usr/bin/env bash
+if [[ ${1:-} == info ]]; then
+  printf '%s\n' "${FAKE_DOCKER_ARCH:-x86_64}"
+  exit 0
+fi
+echo "docker build reached" >&2
+exit 99
+STUB
+chmod +x "$tmp/bin/docker"
+
+run_case 'native x86_64 daemon allows update' 99 'docker build reached' \
+  FAKE_DOCKER_ARCH=x86_64 -- components --update signal.visual.tsx
+run_case 'arm64 daemon refuses update' 2 'native linux/amd64 Docker daemon' \
+  FAKE_DOCKER_ARCH=aarch64 -- components --update signal.visual.tsx
+run_case 'arm64 daemon allows explicit local override' 99 'docker build reached' \
+  FAKE_DOCKER_ARCH=aarch64 VISUAL_UPDATE_ALLOW_EMULATED=1 -- components --update signal.visual.tsx
+run_case 'arm64 daemon still allows compare mode' 99 'docker build reached' \
+  FAKE_DOCKER_ARCH=aarch64 -- components
+
+# Restore simple stub for CI guard cases below.
+cat > "$tmp/bin/docker" <<'STUB'
+#!/usr/bin/env bash
+echo "docker stub reached" >&2
+exit 99
+STUB
+chmod +x "$tmp/bin/docker"
 
 # In CI, --update stays refused (exit 2, same message) without the override.
 for ci_var in CI=true GITHUB_ACTIONS=true; do
