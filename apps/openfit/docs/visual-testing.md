@@ -12,7 +12,7 @@ The [visual pilot (#79)](https://github.com/soodoh/openfit/issues/79) introduced
 
 ## Compare or update
 
-Run from the repository root with Docker. Use native Linux/amd64 when generating references, as in CI. Docker’s Linux/amd64 emulation on ARM can differ by an antialiased pixel even with the same image and Chromium build; reproduce such mismatches on native Linux/amd64 before updating a reference. The first run downloads the image and installs locked dependencies.
+Run from the repository root with Docker. Use a native Linux/amd64 Docker daemon (such as CI or the home-lab T3 Code runner) when generating references. Docker’s Linux/amd64 emulation on ARM can differ by an antialiased pixel even with the same image and Chromium build, so `--update` refuses non-`amd64` daemons unless `VISUAL_UPDATE_ALLOW_EMULATED=1` is set explicitly. The first run downloads the image and installs locked dependencies.
 
 ```sh
 # Compare only; a mismatch or missing reference is an error.
@@ -22,7 +22,7 @@ apps/openfit/scripts/visual-test.sh app
 # Reproduce an app flake in one build; compare only.
 apps/openfit/scripts/visual-test.sh app --repeat 6 signin.spec.ts
 
-# Explicit local generation/update, limited to a named test file.
+# Explicit local/T3 generation/update, limited to one or more named test files.
 apps/openfit/scripts/visual-test.sh components --update button.visual.tsx
 apps/openfit/scripts/visual-test.sh components --update tempo.visual.tsx
 apps/openfit/scripts/visual-test.sh components --update shared-controls.visual.tsx
@@ -46,7 +46,9 @@ The `CI` workflow runs `Visual / components` and `Visual / app` on every PR targ
 
 ## Visual update workflow
 
-Use `Visual update` when a PR changes the UI and its references need refreshing, and you can't produce them on native Linux/amd64 (for example on an ARM Mac, or in an agent session without a native Linux/amd64 Docker runner). Only the owner (`soodoh`) dispatches it, from `main`: Actions → Visual update → Run workflow.
+Agents running on a native `linux/amd64` Docker daemon (such as the home-lab T3 Code runner) should run `visual-test.sh <suite> --update <filter>` directly, visually inspect the updated PNGs, rerun compare mode, and commit the refreshed references in the PR.
+
+Use `Visual update` as the owner-dispatched fallback when a PR changes the UI and its references cannot be generated on a native `linux/amd64` Docker daemon (for example, a PR authored locally on an ARM Mac). Only the owner (`soodoh`) dispatches it, from `main`: Actions → Visual update → Run workflow.
 
 | Input    | Meaning                                                                                           |
 | -------- | ------------------------------------------------------------------------------------------------- |
@@ -58,7 +60,7 @@ It renders the PR head commit on a GitHub-hosted Linux/amd64 runner with `visual
 
 The step summary and a PR comment list every changed PNG. Reviewers still inspect the PNG diff against the intended UI before merging.
 
-The workflow sets `VISUAL_UPDATE_OVERRIDE=1`, and the wrapper honours it only when `GITHUB_WORKFLOW_REF` is this repository’s `visual-update.yml`. That guards against accidents, not attackers: never set the override anywhere else, and agents ask the owner to dispatch the workflow instead.
+The workflow sets `VISUAL_UPDATE_OVERRIDE=1`, and the wrapper honours it only when `GITHUB_WORKFLOW_REF` is this repository’s `visual-update.yml`. That guards against accidents, not attackers: never set the override anywhere else.
 
 ## Capture inputs
 
