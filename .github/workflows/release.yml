@@ -22,7 +22,7 @@ env:
   IMAGE_TITLE: OpenFit
   IMAGE_DESCRIPTION: Self-hostable fitness tracker
   IMAGE_REPO_URL: https://github.com/soodoh/openfit
-  IMAGE_LICENSES: GPL-3.0-only
+  IMAGE_LICENSES: AGPL-3.0-only
   IMAGE_VENDOR: OpenFit
 
 jobs:
