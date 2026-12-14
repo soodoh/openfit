@@ -1,15 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({
-	readFile: vi.fn(),
-}));
-
-vi.mock("node:fs/promises", () => ({
-	default: {
-		readFile: mocks.readFile,
-	},
-	readFile: mocks.readFile,
-}));
+const dataDir = mkdtempSync(join(tmpdir(), "openfit-uploads-splat-"));
+const uploadsDir = join(dataDir, "uploads");
+vi.stubEnv("OPENFIT_DATA_DIR", dataDir);
 
 import UploadsRoute from "@/routes/api/uploads.$";
 
@@ -18,37 +14,36 @@ const handlers = UploadsRoute.options.server?.handlers as {
 };
 
 beforeEach(() => {
-	vi.resetAllMocks();
+	rmSync(dataDir, { recursive: true, force: true });
+	mkdirSync(uploadsDir, { recursive: true });
+});
+
+afterAll(() => {
+	rmSync(dataDir, { recursive: true, force: true });
+	vi.unstubAllEnvs();
 });
 
 describe("GET /api/uploads/$", () => {
-	it("returns 404 for invalid filenames", async () => {
-		const response = await handlers.GET({
+	it("returns 404 for traversal paths and missing files", async () => {
+		writeFileSync(join(dataDir, "secret.txt"), "secret");
+
+		const traversal = await handlers.GET({
 			params: { _splat: "../secret.txt" },
 		});
+		expect(traversal.status).toBe(404);
+		expect(await traversal.text()).toBe("Not found");
 
-		expect(response.status).toBe(404);
-		expect(await response.text()).toBe("Not found");
-		expect(mocks.readFile).not.toHaveBeenCalled();
-	});
-
-	it("returns 404 when the file cannot be read", async () => {
-		mocks.readFile.mockRejectedValueOnce(new Error("ENOENT"));
-
-		const response = await handlers.GET({
+		const missing = await handlers.GET({
 			params: { _splat: "avatars/missing.png" },
 		});
-
-		expect(response.status).toBe(404);
-		expect(await response.text()).toBe("Not found");
-		expect(mocks.readFile).toHaveBeenCalledTimes(1);
-		expect(mocks.readFile.mock.calls[0]?.[0]).toMatch(
-			/\/data\/uploads\/avatars\/missing\.png$/,
-		);
+		expect(missing.status).toBe(404);
+		expect(await missing.text()).toBe("Not found");
 	});
 
-	it("serves the file with content headers", async () => {
-		mocks.readFile.mockResolvedValueOnce(Buffer.from([10, 20, 30]));
+	it("serves an existing file with content-type and immutable cache headers", async () => {
+		const nested = join(uploadsDir, "avatars");
+		mkdirSync(nested, { recursive: true });
+		writeFileSync(join(nested, "avatar.webp"), Buffer.from([10, 20, 30]));
 
 		const response = await handlers.GET({
 			params: { _splat: "avatars/avatar.webp" },
@@ -62,9 +57,15 @@ describe("GET /api/uploads/$", () => {
 		expect(Buffer.from(await response.arrayBuffer())).toEqual(
 			Buffer.from([10, 20, 30]),
 		);
-		expect(mocks.readFile).toHaveBeenCalledTimes(1);
-		expect(mocks.readFile.mock.calls[0]?.[0]).toMatch(
-			/\/data\/uploads\/avatars\/avatar\.webp$/,
-		);
+	});
+
+	it("returns 404 when attempting to read a directory", async () => {
+		mkdirSync(join(uploadsDir, "folder"), { recursive: true });
+
+		const response = await handlers.GET({
+			params: { _splat: "folder" },
+		});
+
+		expect(response.status).toBe(404);
 	});
 });
