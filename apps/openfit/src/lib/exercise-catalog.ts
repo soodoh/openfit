@@ -1,0 +1,661 @@
+import { createId } from "@paralleldrive/cuid2";
+import {
+	and,
+	asc,
+	count,
+	eq,
+	exists,
+	inArray,
+	isNull,
+	like,
+	ne,
+	or,
+	type SQL,
+} from "drizzle-orm";
+import { db } from "@/db";
+import { schema } from "@/db/schema";
+import type {
+	Exercise as DbExercise,
+	ExerciseForce,
+	ExerciseImage,
+	ExerciseLevel,
+	ExerciseMechanic,
+	ExercisePrimaryMuscle,
+	ExerciseSecondaryMuscle,
+} from "@/db/schema/exercises";
+import type {
+	Category as DbCategory,
+	Equipment as DbEquipment,
+	MuscleGroup as DbMuscleGroup,
+} from "@/db/schema/reference";
+import { withFirstExerciseImageUrls } from "@/lib/data-loaders";
+import type {
+	AdminExerciseWithRelations,
+	AdminPaginationParams,
+	PaginatedResponse,
+} from "@/lib/types";
+import { UPLOAD_URL_PREFIX, unlinkOrphanedUploads } from "@/lib/uploads";
+
+export type ExerciseViewer = {
+	/** Authenticated user id, or null for anonymous browsing (shared exercises only). */
+	userId: string | null;
+};
+
+export type ExerciseActor =
+	{ role: "admin" } | { role: "user"; userId: string };
+
+export type ExerciseCatalogErrorCode = "NOT_FOUND" | "FORBIDDEN";
+
+export class ExerciseCatalogError extends Error {
+	constructor(
+		public readonly code: ExerciseCatalogErrorCode,
+		message: string,
+	) {
+		super(message);
+		this.name = "ExerciseCatalogError";
+	}
+}
+
+export type ExerciseWriteOptions = {
+	/** Optional uploads directory override for orphan pruning (defaults to getStorageConfig().uploadsDir). */
+	uploadsDir?: string;
+};
+
+export type BrowseExercisesParams = {
+	cursor?: number;
+	limit?: number;
+	search?: string;
+	equipmentId?: string;
+	equipmentIds?: string[];
+	level?: ExerciseLevel;
+	categoryId?: string;
+	primaryMuscleId?: string;
+};
+
+export type SearchExercisesParams = {
+	search?: string;
+	equipmentIds?: string[];
+	/** Require at least one matching primary muscle. Omit for any; empty array matches nothing without querying. */
+	primaryMuscleIds?: string[];
+	excludeExerciseId?: string;
+	limit?: number;
+};
+
+export type CreateExerciseInput = {
+	name: string;
+	categoryId: string;
+	level?: ExerciseLevel;
+	equipmentId?: string | null;
+	force?: ExerciseForce | null;
+	mechanic?: ExerciseMechanic | null;
+	primaryMuscleIds?: string[];
+	secondaryMuscleIds?: string[];
+	instructions?: string[];
+	imageUrls?: string[];
+};
+
+export type UpdateExerciseInput = {
+	name?: string;
+	categoryId?: string;
+	level?: ExerciseLevel;
+	equipmentId?: string | null;
+	force?: ExerciseForce | null;
+	mechanic?: ExerciseMechanic | null;
+	primaryMuscleIds?: string[];
+	secondaryMuscleIds?: string[];
+	instructions?: string[];
+	imageUrls?: string[];
+};
+
+export type ExerciseBrowseItem = DbExercise & {
+	equipment: DbEquipment | null;
+	category: DbCategory | null;
+	primaryMuscles: Array<ExercisePrimaryMuscle & { muscleGroup: DbMuscleGroup }>;
+	imageUrl: string | undefined;
+	primaryMuscleIds: string[];
+	secondaryMuscleIds: string[];
+};
+
+export type ExerciseBrowsePage = {
+	page: ExerciseBrowseItem[];
+	isDone: boolean;
+	continueCursor: string | null;
+};
+
+export type ExerciseSearchResult = DbExercise & {
+	primaryMuscles: ExercisePrimaryMuscle[];
+	imageUrl: string | undefined;
+	primaryMuscleIds: string[];
+};
+
+export type ExerciseDetailResult = DbExercise & {
+	equipment: DbEquipment | null;
+	category: DbCategory | null;
+	primaryMuscles: Array<ExercisePrimaryMuscle & { muscleGroup: DbMuscleGroup }>;
+	secondaryMuscles: Array<
+		ExerciseSecondaryMuscle & { muscleGroup: DbMuscleGroup }
+	>;
+	instructions: string[];
+	images: ExerciseImage[];
+	primaryMuscleIds: string[];
+	secondaryMuscleIds: string[];
+	imageUrls: string[];
+};
+
+type ExerciseFilterOptions = {
+	search?: string;
+	equipmentId?: string;
+	equipmentIds?: string[];
+	level?: ExerciseLevel;
+	categoryId?: string;
+	primaryMuscleIds?: string[];
+	excludeExerciseId?: string;
+};
+
+function sharedCatalogCondition(): SQL {
+	return isNull(schema.exercises.createdByUserId);
+}
+
+function visibleCatalogCondition(viewer: ExerciseViewer): SQL | undefined {
+	if (viewer.userId) {
+		return or(
+			sharedCatalogCondition(),
+			eq(schema.exercises.createdByUserId, viewer.userId),
+		);
+	}
+	return sharedCatalogCondition();
+}
+
+function buildExerciseFilterCondition(
+	viewer: ExerciseViewer,
+	filters: ExerciseFilterOptions,
+): SQL | undefined {
+	const conditions: Array<SQL | undefined> = [visibleCatalogCondition(viewer)];
+
+	if (filters.equipmentId) {
+		conditions.push(eq(schema.exercises.equipmentId, filters.equipmentId));
+	}
+	if (filters.equipmentIds && filters.equipmentIds.length > 0) {
+		conditions.push(
+			or(
+				isNull(schema.exercises.equipmentId),
+				inArray(schema.exercises.equipmentId, filters.equipmentIds),
+			),
+		);
+	}
+	if (filters.level) {
+		conditions.push(eq(schema.exercises.level, filters.level));
+	}
+	if (filters.categoryId) {
+		conditions.push(eq(schema.exercises.categoryId, filters.categoryId));
+	}
+	if (filters.primaryMuscleIds && filters.primaryMuscleIds.length > 0) {
+		conditions.push(
+			exists(
+				db
+					.select({ id: schema.exercisePrimaryMuscles.id })
+					.from(schema.exercisePrimaryMuscles)
+					.where(
+						and(
+							eq(schema.exercisePrimaryMuscles.exerciseId, schema.exercises.id),
+							inArray(
+								schema.exercisePrimaryMuscles.muscleGroupId,
+								filters.primaryMuscleIds,
+							),
+						),
+					),
+			),
+		);
+	}
+	if (filters.excludeExerciseId) {
+		conditions.push(ne(schema.exercises.id, filters.excludeExerciseId));
+	}
+	if (filters.search) {
+		conditions.push(like(schema.exercises.name, `%${filters.search}%`));
+	}
+
+	return and(...conditions);
+}
+
+async function pruneOrphanedExerciseUploads(
+	previousImageUrls: string[],
+	options?: ExerciseWriteOptions,
+): Promise<void> {
+	if (!previousImageUrls.some((url) => url.startsWith(UPLOAD_URL_PREFIX))) {
+		return;
+	}
+	const remainingImages = await db
+		.select({ path: schema.exerciseImages.path })
+		.from(schema.exerciseImages)
+		.where(like(schema.exerciseImages.path, `${UPLOAD_URL_PREFIX}%`));
+	await unlinkOrphanedUploads(
+		previousImageUrls,
+		remainingImages.map((image) => image.path),
+		options,
+	);
+}
+
+export async function browseExercises(
+	viewer: ExerciseViewer,
+	params: BrowseExercisesParams = {},
+): Promise<ExerciseBrowsePage> {
+	const limit = params.limit ?? 20;
+	const offset = params.cursor ?? 0;
+	const where = buildExerciseFilterCondition(viewer, {
+		search: params.search,
+		equipmentId: params.equipmentId,
+		equipmentIds: params.equipmentIds,
+		level: params.level,
+		categoryId: params.categoryId,
+		primaryMuscleIds: params.primaryMuscleId
+			? [params.primaryMuscleId]
+			: undefined,
+	});
+
+	let exercises = await db.query.exercises.findMany({
+		where,
+		orderBy: [asc(schema.exercises.name), asc(schema.exercises.id)],
+		limit: limit + 1,
+		offset,
+		with: {
+			equipment: true,
+			category: true,
+			primaryMuscles: {
+				with: {
+					muscleGroup: true,
+				},
+			},
+		},
+	});
+
+	const hasMore = exercises.length > limit;
+	if (hasMore) {
+		exercises = exercises.slice(0, limit);
+	}
+
+	const exercisesWithImages = await withFirstExerciseImageUrls(exercises);
+	const page: ExerciseBrowseItem[] = exercisesWithImages.map((exercise) => ({
+		...exercise,
+		primaryMuscleIds: exercise.primaryMuscles.map((pm) => pm.muscleGroupId),
+		secondaryMuscleIds: [],
+	}));
+
+	return {
+		page,
+		isDone: !hasMore,
+		continueCursor: hasMore ? String(offset + limit) : null,
+	};
+}
+
+export async function searchExercises(
+	viewer: ExerciseViewer,
+	params: SearchExercisesParams = {},
+): Promise<ExerciseSearchResult[]> {
+	if (
+		params.primaryMuscleIds !== undefined &&
+		params.primaryMuscleIds.length === 0
+	) {
+		return [];
+	}
+
+	const limit = params.limit ?? 20;
+	const where = buildExerciseFilterCondition(viewer, {
+		search: params.search,
+		equipmentIds: params.equipmentIds,
+		primaryMuscleIds: params.primaryMuscleIds,
+		excludeExerciseId: params.excludeExerciseId,
+	});
+
+	const exercises = await db.query.exercises.findMany({
+		where,
+		orderBy: [asc(schema.exercises.name), asc(schema.exercises.id)],
+		limit,
+		with: {
+			primaryMuscles: true,
+		},
+	});
+
+	const exercisesWithImages = await withFirstExerciseImageUrls(exercises);
+	return exercisesWithImages.map((exercise) => ({
+		...exercise,
+		primaryMuscleIds: exercise.primaryMuscles.map((pm) => pm.muscleGroupId),
+	}));
+}
+
+export async function getExerciseDetail(
+	viewer: ExerciseViewer,
+	id: string,
+): Promise<ExerciseDetailResult | null> {
+	const exercise = await db.query.exercises.findFirst({
+		where: and(eq(schema.exercises.id, id), visibleCatalogCondition(viewer)),
+		with: {
+			equipment: true,
+			category: true,
+			primaryMuscles: { with: { muscleGroup: true } },
+			secondaryMuscles: { with: { muscleGroup: true } },
+			instructions: { orderBy: asc(schema.exerciseInstructions.order) },
+			images: { orderBy: asc(schema.exerciseImages.order) },
+		},
+	});
+	if (!exercise) {
+		return null;
+	}
+
+	return {
+		...exercise,
+		primaryMuscleIds: exercise.primaryMuscles.map((pm) => pm.muscleGroupId),
+		secondaryMuscleIds: exercise.secondaryMuscles.map((sm) => sm.muscleGroupId),
+		instructions: exercise.instructions.map((item) => item.instruction),
+		imageUrls: exercise.images.map((image) => image.path),
+	};
+}
+
+export async function listSharedExercisesPage(
+	params: AdminPaginationParams,
+): Promise<PaginatedResponse<AdminExerciseWithRelations>> {
+	const conditions: Array<SQL | undefined> = [sharedCatalogCondition()];
+	if (params.search) {
+		conditions.push(like(schema.exercises.name, `%${params.search}%`));
+	}
+	const where = and(...conditions);
+
+	const [totalResult] = await db
+		.select({ count: count() })
+		.from(schema.exercises)
+		.where(where);
+
+	const rows = await db.query.exercises.findMany({
+		with: {
+			equipment: true,
+			category: true,
+			primaryMuscles: {
+				with: {
+					muscleGroup: true,
+				},
+			},
+			secondaryMuscles: {
+				with: {
+					muscleGroup: true,
+				},
+			},
+			instructions: {
+				orderBy: [asc(schema.exerciseInstructions.order)],
+			},
+			images: {
+				orderBy: [asc(schema.exerciseImages.order)],
+			},
+		},
+		where,
+		orderBy: [asc(schema.exercises.name), asc(schema.exercises.id)],
+		limit: params.pageSize,
+		offset: (params.page - 1) * params.pageSize,
+	});
+
+	const items: AdminExerciseWithRelations[] = rows.map((ex) => ({
+		id: ex.id,
+		name: ex.name,
+		level: ex.level,
+		force: ex.force,
+		mechanic: ex.mechanic,
+		equipmentId: ex.equipmentId,
+		categoryId: ex.categoryId,
+		primaryMuscleIds: ex.primaryMuscles.map((pm) => pm.muscleGroupId),
+		secondaryMuscleIds: ex.secondaryMuscles.map((sm) => sm.muscleGroupId),
+		instructions: ex.instructions.map((item) => item.instruction),
+		imageUrls: ex.images.map((image) => image.path),
+		equipment: ex.equipment
+			? { id: ex.equipment.id, name: ex.equipment.name }
+			: null,
+		category: ex.category
+			? { id: ex.category.id, name: ex.category.name }
+			: null,
+		primaryMuscles: ex.primaryMuscles.map((pm) => ({
+			id: pm.muscleGroup.id,
+			name: pm.muscleGroup.name,
+		})),
+		secondaryMuscles: ex.secondaryMuscles.map((sm) => ({
+			id: sm.muscleGroup.id,
+			name: sm.muscleGroup.name,
+		})),
+	}));
+
+	return {
+		items,
+		total: totalResult?.count ?? 0,
+		page: params.page,
+		pageSize: params.pageSize,
+	};
+}
+
+export async function createExercise(
+	actor: ExerciseActor,
+	input: CreateExerciseInput,
+): Promise<{ id: string; name: string; createdByUserId: string | null }> {
+	const exerciseId = createId();
+	const createdByUserId = actor.role === "user" ? actor.userId : null;
+
+	await db.transaction(async (tx) => {
+		await tx.insert(schema.exercises).values({
+			id: exerciseId,
+			name: input.name,
+			level: input.level ?? "beginner",
+			force: input.force ?? null,
+			mechanic: input.mechanic ?? null,
+			equipmentId: input.equipmentId ?? null,
+			categoryId: input.categoryId,
+			createdByUserId,
+		});
+
+		if (input.primaryMuscleIds?.length) {
+			await tx.insert(schema.exercisePrimaryMuscles).values(
+				input.primaryMuscleIds.map((muscleGroupId) => ({
+					id: createId(),
+					exerciseId,
+					muscleGroupId,
+				})),
+			);
+		}
+
+		if (input.secondaryMuscleIds?.length) {
+			await tx.insert(schema.exerciseSecondaryMuscles).values(
+				input.secondaryMuscleIds.map((muscleGroupId) => ({
+					id: createId(),
+					exerciseId,
+					muscleGroupId,
+				})),
+			);
+		}
+
+		if (input.instructions?.length) {
+			await tx.insert(schema.exerciseInstructions).values(
+				input.instructions.map((instruction, order) => ({
+					id: createId(),
+					exerciseId,
+					instruction,
+					order,
+				})),
+			);
+		}
+
+		if (actor.role === "admin" && input.imageUrls?.length) {
+			await tx.insert(schema.exerciseImages).values(
+				input.imageUrls.map((imagePath, order) => ({
+					id: createId(),
+					exerciseId,
+					path: imagePath,
+					order,
+				})),
+			);
+		}
+	});
+
+	return {
+		id: exerciseId,
+		name: input.name,
+		createdByUserId,
+	};
+}
+
+export async function updateExercise(
+	actor: ExerciseActor,
+	id: string,
+	input: UpdateExerciseInput,
+	options?: ExerciseWriteOptions,
+): Promise<void> {
+	const previousImageUrls = await db.transaction(async (tx) => {
+		const targetWhere =
+			actor.role === "admin"
+				? and(eq(schema.exercises.id, id), sharedCatalogCondition())
+				: eq(schema.exercises.id, id);
+
+		const existing = await tx.query.exercises.findFirst({
+			where: targetWhere,
+		});
+		if (!existing) {
+			throw new ExerciseCatalogError("NOT_FOUND", "Exercise not found");
+		}
+		if (actor.role === "user" && existing.createdByUserId !== actor.userId) {
+			throw new ExerciseCatalogError(
+				"FORBIDDEN",
+				"You can only edit your own custom exercises",
+			);
+		}
+
+		const updates = {
+			...(input.name !== undefined ? { name: input.name } : {}),
+			...(input.level !== undefined ? { level: input.level } : {}),
+			...(input.force !== undefined ? { force: input.force } : {}),
+			...(input.mechanic !== undefined ? { mechanic: input.mechanic } : {}),
+			...(input.equipmentId !== undefined
+				? { equipmentId: input.equipmentId }
+				: {}),
+			...(input.categoryId !== undefined
+				? { categoryId: input.categoryId }
+				: {}),
+			updatedAt: new Date(),
+		};
+
+		await tx.update(schema.exercises).set(updates).where(targetWhere);
+
+		if (input.primaryMuscleIds !== undefined) {
+			await tx
+				.delete(schema.exercisePrimaryMuscles)
+				.where(eq(schema.exercisePrimaryMuscles.exerciseId, id));
+			if (input.primaryMuscleIds.length > 0) {
+				await tx.insert(schema.exercisePrimaryMuscles).values(
+					input.primaryMuscleIds.map((muscleGroupId) => ({
+						id: createId(),
+						exerciseId: id,
+						muscleGroupId,
+					})),
+				);
+			}
+		}
+
+		if (input.secondaryMuscleIds !== undefined) {
+			await tx
+				.delete(schema.exerciseSecondaryMuscles)
+				.where(eq(schema.exerciseSecondaryMuscles.exerciseId, id));
+			if (input.secondaryMuscleIds.length > 0) {
+				await tx.insert(schema.exerciseSecondaryMuscles).values(
+					input.secondaryMuscleIds.map((muscleGroupId) => ({
+						id: createId(),
+						exerciseId: id,
+						muscleGroupId,
+					})),
+				);
+			}
+		}
+
+		if (input.instructions !== undefined) {
+			await tx
+				.delete(schema.exerciseInstructions)
+				.where(eq(schema.exerciseInstructions.exerciseId, id));
+			if (input.instructions.length > 0) {
+				await tx.insert(schema.exerciseInstructions).values(
+					input.instructions.map((instruction, order) => ({
+						id: createId(),
+						exerciseId: id,
+						instruction,
+						order,
+					})),
+				);
+			}
+		}
+
+		let capturedImageUrls: string[] = [];
+		if (actor.role === "admin" && input.imageUrls !== undefined) {
+			const existingImages = await tx
+				.select({ path: schema.exerciseImages.path })
+				.from(schema.exerciseImages)
+				.where(eq(schema.exerciseImages.exerciseId, id));
+			capturedImageUrls = existingImages.map((image) => image.path);
+			await tx
+				.delete(schema.exerciseImages)
+				.where(eq(schema.exerciseImages.exerciseId, id));
+			if (input.imageUrls.length > 0) {
+				await tx.insert(schema.exerciseImages).values(
+					input.imageUrls.map((imagePath, order) => ({
+						id: createId(),
+						exerciseId: id,
+						path: imagePath,
+						order,
+					})),
+				);
+			}
+		}
+
+		return capturedImageUrls;
+	});
+
+	await pruneOrphanedExerciseUploads(previousImageUrls, options);
+}
+
+export async function deleteExercise(
+	actor: ExerciseActor,
+	id: string,
+	options?: ExerciseWriteOptions,
+): Promise<void> {
+	const previousImageUrls = await db.transaction(async (tx) => {
+		const targetWhere =
+			actor.role === "admin"
+				? and(eq(schema.exercises.id, id), sharedCatalogCondition())
+				: eq(schema.exercises.id, id);
+
+		const existing = await tx.query.exercises.findFirst({
+			where: targetWhere,
+		});
+		if (!existing) {
+			throw new ExerciseCatalogError("NOT_FOUND", "Exercise not found");
+		}
+		if (actor.role === "user" && existing.createdByUserId !== actor.userId) {
+			throw new ExerciseCatalogError(
+				"FORBIDDEN",
+				"You can only delete your own custom exercises",
+			);
+		}
+
+		const existingImages = await tx
+			.select({ path: schema.exerciseImages.path })
+			.from(schema.exerciseImages)
+			.where(eq(schema.exerciseImages.exerciseId, id));
+
+		await tx
+			.delete(schema.exercisePrimaryMuscles)
+			.where(eq(schema.exercisePrimaryMuscles.exerciseId, id));
+		await tx
+			.delete(schema.exerciseSecondaryMuscles)
+			.where(eq(schema.exerciseSecondaryMuscles.exerciseId, id));
+		await tx
+			.delete(schema.exerciseInstructions)
+			.where(eq(schema.exerciseInstructions.exerciseId, id));
+		await tx
+			.delete(schema.exerciseImages)
+			.where(eq(schema.exerciseImages.exerciseId, id));
+		await tx.delete(schema.exercises).where(targetWhere);
+
+		return existingImages.map((image) => image.path);
+	});
+
+	await pruneOrphanedExerciseUploads(previousImageUrls, options);
+}

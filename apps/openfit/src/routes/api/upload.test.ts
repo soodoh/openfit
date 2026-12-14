@@ -1,31 +1,32 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import * as requestHelpers from "@/lib/request-helpers";
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { schema } from "@/db/schema";
 
-const mocks = vi.hoisted(() => ({
-	mkdir: vi.fn(),
-	nanoid: vi.fn(),
-	requireAdmin: vi.fn(),
-	unlink: vi.fn(),
-	writeFile: vi.fn(),
+const dataDir = mkdtempSync(join(tmpdir(), "openfit-upload-route-"));
+const uploadsDir = join(dataDir, "uploads");
+vi.stubEnv("OPENFIT_DATA_DIR", dataDir);
+
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
+	getSession: vi.fn(),
 }));
 
-vi.mock("node:fs/promises", () => ({
-	default: {
-		mkdir: mocks.mkdir,
-		unlink: mocks.unlink,
-		writeFile: mocks.writeFile,
-	},
-	mkdir: mocks.mkdir,
-	unlink: mocks.unlink,
-	writeFile: mocks.writeFile,
-}));
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase();
+	return { db: fixture.database.db };
+});
 
-vi.mock("nanoid", () => ({
-	nanoid: mocks.nanoid,
-}));
-
-vi.mock("@/lib/auth-middleware", () => ({
-	requireAdmin: mocks.requireAdmin,
+vi.mock("@/lib/auth", () => ({
+	auth: { api: { getSession: fixture.getSession } },
 }));
 
 import UploadRoute from "@/routes/api/upload";
@@ -35,12 +36,18 @@ const handlers = UploadRoute.options.server?.handlers as {
 	POST: ({ request }: { request: Request }) => Promise<Response>;
 };
 
+function database() {
+	if (!fixture.database) {
+		throw new Error("test database was not created");
+	}
+	return fixture.database;
+}
+
 function createUploadRequest(file: File | null): Request {
 	const formData = new FormData();
 	if (file) {
 		formData.set("file", file);
 	}
-
 	return {
 		formData: vi.fn().mockResolvedValue(formData),
 	} as unknown as Request;
@@ -52,242 +59,152 @@ function createDeleteRequest(search = "") {
 	});
 }
 
-function createBinaryFile(name: string, type: string): File {
-	return new File([Buffer.from("upload body")], name, { type });
+async function seedAdminFixture() {
+	const { db } = database();
+	await db.insert(schema.users).values([
+		{ id: "admin_1", name: "Admin", email: "admin@example.com" },
+		{ id: "user_1", name: "Member", email: "member@example.com" },
+	]);
+	await db.insert(schema.userProfiles).values([
+		{ id: "profile_admin", userId: "admin_1", role: "ADMIN" },
+		{ id: "profile_user", userId: "user_1", role: "USER" },
+	]);
 }
 
-beforeEach(() => {
-	vi.resetAllMocks();
-	mocks.mkdir.mockResolvedValue(undefined);
-	mocks.nanoid.mockReturnValue("upload-id");
-	mocks.requireAdmin.mockResolvedValue({ user: { id: "admin_123" } });
-	mocks.unlink.mockResolvedValue(undefined);
-	mocks.writeFile.mockResolvedValue(undefined);
+beforeEach(async () => {
+	database().reset();
+	rmSync(dataDir, { recursive: true, force: true });
+	mkdirSync(uploadsDir, { recursive: true });
+	await seedAdminFixture();
+	fixture.getSession.mockReset();
+	fixture.getSession.mockResolvedValue({ user: { id: "admin_1" } });
+});
+
+afterAll(() => {
+	database().close();
+	rmSync(dataDir, { recursive: true, force: true });
+	vi.unstubAllEnvs();
 });
 
 describe("POST /api/upload", () => {
-	it("returns the auth response when admin checks fail with a Response", async () => {
-		mocks.requireAdmin.mockRejectedValueOnce(
-			Response.json({ error: "Forbidden" }, { status: 403 }),
-		);
-
-		const response = await handlers.POST({
+	it("returns 401 when unauthenticated and 403 for non-admin users", async () => {
+		fixture.getSession.mockResolvedValueOnce(null);
+		const unauth = await handlers.POST({
 			request: createUploadRequest(null),
 		});
+		expect(unauth.status).toBe(401);
 
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
+		fixture.getSession.mockResolvedValueOnce({ user: { id: "user_1" } });
+		const forbidden = await handlers.POST({
+			request: createUploadRequest(null),
+		});
+		expect(forbidden.status).toBe(403);
+		await expect(forbidden.json()).resolves.toEqual({ error: "Forbidden" });
 	});
 
-	it("returns 401 when admin checks fail with a generic error", async () => {
-		mocks.requireAdmin.mockRejectedValueOnce(new Error("boom"));
-
-		const response = await handlers.POST({
+	it("returns 400 when no file is provided or mime type is invalid, and 413 when oversized", async () => {
+		const missing = await handlers.POST({
 			request: createUploadRequest(null),
 		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-	});
-
-	it("returns 400 when no file is provided", async () => {
-		const response = await handlers.POST({
-			request: createUploadRequest(null),
-		});
-
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toEqual({
+		expect(missing.status).toBe(400);
+		await expect(missing.json()).resolves.toEqual({
 			error: "No file provided",
 		});
+
+		const invalidType = await handlers.POST({
+			request: createUploadRequest(
+				new File([Buffer.from("pdf")], "doc.pdf", { type: "application/pdf" }),
+			),
+		});
+		expect(invalidType.status).toBe(400);
+
+		const oversized = await handlers.POST({
+			request: createUploadRequest(
+				new File([Buffer.alloc(5 * 1024 * 1024 + 1)], "huge.png", {
+					type: "image/png",
+				}),
+			),
+		});
+		expect(oversized.status).toBe(413);
 	});
 
-	it("returns a validation error for unsupported file types", async () => {
+	it("writes the uploaded file to uploadsDir and returns its url and filename", async () => {
 		const response = await handlers.POST({
 			request: createUploadRequest(
-				createBinaryFile("document.pdf", "application/pdf"),
+				new File([Buffer.from("upload body")], "avatar.png", {
+					type: "image/png",
+				}),
 			),
 		});
 
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toEqual({
-			error:
-				"Invalid file type. Only JPEG, PNG, GIF, and WebP images are allowed.",
-		});
-	});
-
-	it("returns 413 when the file is too large", async () => {
-		const oversizedFile = new File(
-			[Buffer.alloc(5 * 1024 * 1024 + 1)],
-			"avatar.png",
-			{ type: "image/png" },
-		);
-
-		const response = await handlers.POST({
-			request: createUploadRequest(oversizedFile),
-		});
-
-		expect(response.status).toBe(413);
-		await expect(response.json()).resolves.toEqual({
-			error: "File too large. Maximum size is 5MB.",
-		});
-	});
-
-	it("returns 500 when the upload destination cannot be prepared", async () => {
-		mocks.nanoid.mockReturnValueOnce("../escape");
-
-		const response = await handlers.POST({
-			request: createUploadRequest(createBinaryFile("avatar.png", "image/png")),
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to prepare upload destination",
-		});
-	});
-
-	it("returns 500 when writing the file fails unexpectedly", async () => {
-		mocks.writeFile.mockRejectedValueOnce(new Error("disk full"));
-
-		const response = await handlers.POST({
-			request: createUploadRequest(createBinaryFile("avatar.png", "image/png")),
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to upload file",
-		});
-	});
-
-	it("writes the file and returns the uploaded path", async () => {
-		const response = await handlers.POST({
-			request: createUploadRequest(createBinaryFile("avatar.png", "image/png")),
-		});
-
 		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
-			path: "/api/uploads/upload-id.png",
-			filename: "upload-id.png",
-		});
-		expect(mocks.mkdir).toHaveBeenCalledWith(expect.any(String), {
-			recursive: true,
-		});
-		expect(mocks.writeFile).toHaveBeenCalledTimes(1);
-
-		const [filepath, buffer] = mocks.writeFile.mock.calls[0] as [
-			string,
-			Buffer,
-		];
-		expect(filepath).toMatch(/\/data\/uploads\/upload-id\.png$/);
-		expect(Buffer.from(buffer)).toEqual(Buffer.from("upload body"));
+		const body = (await response.json()) as { path: string; filename: string };
+		expect(body.filename).toMatch(/\.png$/);
+		expect(body.path).toBe(`/api/uploads/${body.filename}`);
+		expect(existsSync(join(uploadsDir, body.filename))).toBe(true);
 	});
 });
 
 describe("DELETE /api/upload", () => {
-	it("returns the auth response when admin checks fail with a Response", async () => {
-		mocks.requireAdmin.mockRejectedValueOnce(
-			Response.json({ error: "Forbidden" }, { status: 403 }),
-		);
+	it("returns 401 when unauthenticated and 403 for non-admin users", async () => {
+		fixture.getSession.mockResolvedValueOnce(null);
+		expect(
+			(
+				await handlers.DELETE({
+					request: createDeleteRequest("?filename=a.png"),
+				})
+			).status,
+		).toBe(401);
 
-		const response = await handlers.DELETE({
-			request: createDeleteRequest("?filename=avatar.png"),
-		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
+		fixture.getSession.mockResolvedValueOnce({ user: { id: "user_1" } });
+		expect(
+			(
+				await handlers.DELETE({
+					request: createDeleteRequest("?filename=a.png"),
+				})
+			).status,
+		).toBe(403);
 	});
 
-	it("returns 401 when admin checks fail with a generic error", async () => {
-		mocks.requireAdmin.mockRejectedValueOnce(new Error("boom"));
-
-		const response = await handlers.DELETE({
-			request: createDeleteRequest("?filename=avatar.png"),
-		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-	});
-
-	it("returns 400 when the filename query parameter is missing", async () => {
-		const response = await handlers.DELETE({
+	it("validates filename, handles missing files with 404, deletes existing files, and returns 500 on unexpected fs errors", async () => {
+		const missingParam = await handlers.DELETE({
 			request: createDeleteRequest(),
 		});
+		expect(missingParam.status).toBe(400);
 
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toEqual({
-			error: "Invalid query parameters",
-			issues: [
-				{
-					message: "Filename is required",
-					path: ["filename"],
-				},
-			],
-		});
-	});
-
-	it("returns 400 when the parser yields an empty filename", async () => {
-		const parseSearchParamsSpy = vi
-			.spyOn(requestHelpers, "parseSearchParams")
-			.mockReturnValueOnce({ filename: undefined } as never);
-
-		const response = await handlers.DELETE({
-			request: createDeleteRequest("?filename=avatar.png"),
-		});
-
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toEqual({
-			error: "Filename is required",
-		});
-		expect(mocks.unlink).not.toHaveBeenCalled();
-		parseSearchParamsSpy.mockRestore();
-	});
-
-	it("returns 400 when the filename is invalid", async () => {
-		const response = await handlers.DELETE({
+		const traversal = await handlers.DELETE({
 			request: createDeleteRequest("?filename=../secret.txt"),
 		});
-
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toEqual({
+		expect(traversal.status).toBe(400);
+		await expect(traversal.json()).resolves.toEqual({
 			error: "Invalid filename",
 		});
-		expect(mocks.unlink).not.toHaveBeenCalled();
-	});
 
-	it("deletes the file and returns success", async () => {
-		const response = await handlers.DELETE({
+		const notFound = await handlers.DELETE({
+			request: createDeleteRequest("?filename=missing.png"),
+		});
+		expect(notFound.status).toBe(404);
+		await expect(notFound.json()).resolves.toEqual({
+			error: "File not found",
+		});
+
+		const nestedDir = join(uploadsDir, "avatars");
+		mkdirSync(nestedDir, { recursive: true });
+		const target = join(nestedDir, "avatar.png");
+		writeFileSync(target, "bytes");
+
+		const deleted = await handlers.DELETE({
 			request: createDeleteRequest("?filename=avatars/avatar.png"),
 		});
+		expect(deleted.status).toBe(200);
+		await expect(deleted.json()).resolves.toEqual({ success: true });
+		expect(existsSync(target)).toBe(false);
 
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({ success: true });
-		expect(mocks.unlink).toHaveBeenCalledTimes(1);
-		expect(mocks.unlink.mock.calls[0]?.[0]).toMatch(
-			/\/data\/uploads\/avatars\/avatar\.png$/,
-		);
-	});
-
-	it("returns 404 when the file does not exist", async () => {
-		const error = new Error("missing") as Error & { code: string };
-		error.code = "ENOENT";
-		mocks.unlink.mockRejectedValueOnce(error);
-
-		const response = await handlers.DELETE({
-			request: createDeleteRequest("?filename=avatars/missing.png"),
+		const unexpected = await handlers.DELETE({
+			request: createDeleteRequest("?filename=avatars"),
 		});
-
-		expect(response.status).toBe(404);
-		await expect(response.json()).resolves.toEqual({ error: "File not found" });
-	});
-
-	it("returns 500 for unexpected delete failures", async () => {
-		mocks.unlink.mockRejectedValueOnce(new Error("boom"));
-
-		const response = await handlers.DELETE({
-			request: createDeleteRequest("?filename=avatars/avatar.png"),
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
+		expect(unexpected.status).toBe(500);
+		await expect(unexpected.json()).resolves.toEqual({
 			error: "Failed to delete file",
 		});
 	});

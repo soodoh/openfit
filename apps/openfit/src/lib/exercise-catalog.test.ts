@@ -1,0 +1,819 @@
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { eq } from "drizzle-orm";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { schema } from "@/db/schema";
+
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
+}));
+
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase();
+	return { db: fixture.database.db };
+});
+
+import {
+	browseExercises,
+	createExercise,
+	deleteExercise,
+	ExerciseCatalogError,
+	getExerciseDetail,
+	listSharedExercisesPage,
+	searchExercises,
+	updateExercise,
+} from "@/lib/exercise-catalog";
+
+function database() {
+	if (!fixture.database) {
+		throw new Error("test database was not created");
+	}
+	return fixture.database;
+}
+
+const uploadsRoot = mkdtempSync(
+	path.join(tmpdir(), "openfit-exercise-catalog-"),
+);
+const uploadsDir = path.join(uploadsRoot, "uploads");
+
+function writeUpload(relativePath: string, contents = "image-bytes") {
+	const target = path.join(uploadsDir, relativePath);
+	mkdirSync(path.dirname(target), { recursive: true });
+	writeFileSync(target, contents);
+	return target;
+}
+
+async function seedReferenceData() {
+	const { db } = database();
+	await db.insert(schema.users).values([
+		{ id: "user_1", name: "User One", email: "one@example.com" },
+		{ id: "user_2", name: "User Two", email: "two@example.com" },
+	]);
+	await db.insert(schema.categories).values([
+		{ id: "strength", name: "Strength" },
+		{ id: "cardio", name: "Cardio" },
+	]);
+	await db.insert(schema.equipment).values([
+		{ id: "barbell", name: "Barbell" },
+		{ id: "dumbbell", name: "Dumbbell" },
+		{ id: "cable", name: "Cable" },
+	]);
+	await db.insert(schema.muscleGroups).values([
+		{ id: "chest", name: "Chest" },
+		{ id: "triceps", name: "Triceps" },
+		{ id: "shoulders", name: "Shoulders" },
+		{ id: "quads", name: "Quads" },
+	]);
+}
+
+type SeedExerciseOptions = {
+	id: string;
+	name: string;
+	categoryId?: string;
+	equipmentId?: string | null;
+	level?: "beginner" | "intermediate" | "expert";
+	force?: "push" | "pull" | "static" | null;
+	mechanic?: "compound" | "isolation" | null;
+	createdByUserId?: string | null;
+	primaryMuscleIds?: string[];
+	secondaryMuscleIds?: string[];
+	instructions?: string[];
+	imageUrls?: string[];
+	updatedAt?: Date;
+};
+
+async function seedExercise(options: SeedExerciseOptions) {
+	const { db } = database();
+	await db.insert(schema.exercises).values({
+		id: options.id,
+		name: options.name,
+		categoryId: options.categoryId ?? "strength",
+		equipmentId: options.equipmentId ?? null,
+		level: options.level ?? "beginner",
+		force: options.force ?? null,
+		mechanic: options.mechanic ?? null,
+		createdByUserId: options.createdByUserId ?? null,
+		...(options.updatedAt ? { updatedAt: options.updatedAt } : {}),
+	});
+	if (options.primaryMuscleIds?.length) {
+		await db.insert(schema.exercisePrimaryMuscles).values(
+			options.primaryMuscleIds.map((muscleGroupId, index) => ({
+				id: `${options.id}_pm_${index}`,
+				exerciseId: options.id,
+				muscleGroupId,
+			})),
+		);
+	}
+	if (options.secondaryMuscleIds?.length) {
+		await db.insert(schema.exerciseSecondaryMuscles).values(
+			options.secondaryMuscleIds.map((muscleGroupId, index) => ({
+				id: `${options.id}_sm_${index}`,
+				exerciseId: options.id,
+				muscleGroupId,
+			})),
+		);
+	}
+	if (options.instructions?.length) {
+		await db.insert(schema.exerciseInstructions).values(
+			options.instructions.map((instruction, order) => ({
+				id: `${options.id}_inst_${order}`,
+				exerciseId: options.id,
+				instruction,
+				order,
+			})),
+		);
+	}
+	if (options.imageUrls?.length) {
+		await db.insert(schema.exerciseImages).values(
+			options.imageUrls.map((imagePath, order) => ({
+				id: `${options.id}_img_${order}`,
+				exerciseId: options.id,
+				path: imagePath,
+				order,
+			})),
+		);
+	}
+}
+
+beforeEach(async () => {
+	database().reset();
+	rmSync(uploadsDir, { recursive: true, force: true });
+	mkdirSync(uploadsDir, { recursive: true });
+	await seedReferenceData();
+});
+
+afterAll(() => {
+	database().close();
+	rmSync(uploadsRoot, { recursive: true, force: true });
+});
+
+describe("exercise catalog visibility and reads", () => {
+	it("isolates private custom exercises by viewer across browse, search, detail, and admin listing", async () => {
+		await seedExercise({
+			id: "shared_bench",
+			name: "Bench Press",
+			equipmentId: "barbell",
+			primaryMuscleIds: ["chest"],
+			secondaryMuscleIds: ["triceps"],
+			instructions: ["Lie back", "Press up"],
+			imageUrls: ["/api/uploads/bench-0.png", "/api/uploads/bench-1.png"],
+		});
+		await seedExercise({
+			id: "user1_custom",
+			name: "User 1 Custom Press",
+			createdByUserId: "user_1",
+			primaryMuscleIds: ["chest"],
+		});
+		await seedExercise({
+			id: "user2_custom",
+			name: "User 2 Custom Press",
+			createdByUserId: "user_2",
+			primaryMuscleIds: ["chest"],
+		});
+
+		const anonBrowse = await browseExercises({ userId: null });
+		expect(anonBrowse.page.map((e) => e.id)).toEqual(["shared_bench"]);
+		expect(anonBrowse.page[0]).toMatchObject({
+			id: "shared_bench",
+			imageUrl: "/api/uploads/bench-0.png",
+			primaryMuscleIds: ["chest"],
+			secondaryMuscleIds: [],
+		});
+
+		const user1Browse = await browseExercises({ userId: "user_1" });
+		expect(user1Browse.page.map((e) => e.id)).toEqual([
+			"shared_bench",
+			"user1_custom",
+		]);
+
+		const user1Search = await searchExercises(
+			{ userId: "user_1" },
+			{ search: "Press" },
+		);
+		expect(user1Search.map((e) => e.id)).toEqual([
+			"shared_bench",
+			"user1_custom",
+		]);
+
+		expect(
+			await getExerciseDetail({ userId: null }, "user1_custom"),
+		).toBeNull();
+		expect(
+			await getExerciseDetail({ userId: "user_2" }, "user1_custom"),
+		).toBeNull();
+		expect(
+			await getExerciseDetail({ userId: "user_1" }, "user1_custom"),
+		).toMatchObject({
+			id: "user1_custom",
+			primaryMuscleIds: ["chest"],
+		});
+		expect(
+			await getExerciseDetail({ userId: null }, "shared_bench"),
+		).toMatchObject({
+			id: "shared_bench",
+			primaryMuscleIds: ["chest"],
+			secondaryMuscleIds: ["triceps"],
+			instructions: ["Lie back", "Press up"],
+			imageUrls: ["/api/uploads/bench-0.png", "/api/uploads/bench-1.png"],
+		});
+
+		const adminPage = await listSharedExercisesPage({
+			page: 1,
+			pageSize: 10,
+		});
+		expect(adminPage.total).toBe(1);
+		expect(adminPage.items.map((e) => e.id)).toEqual(["shared_bench"]);
+	});
+
+	it("pushes search equipment filter into SQL past the old 50-row cutoff and includes bodyweight", async () => {
+		for (let i = 0; i < 60; i += 1) {
+			const suffix = String(i).padStart(2, "0");
+			await seedExercise({
+				id: `cable_${suffix}`,
+				name: `A Cable Move ${suffix}`,
+				equipmentId: "cable",
+				primaryMuscleIds: ["chest"],
+			});
+		}
+		await seedExercise({
+			id: "z_barbell",
+			name: "Z Barbell Move",
+			equipmentId: "barbell",
+			primaryMuscleIds: ["chest"],
+			imageUrls: ["/api/uploads/z-barbell.png"],
+		});
+		await seedExercise({
+			id: "z_bodyweight",
+			name: "Z Bodyweight Move",
+			equipmentId: null,
+			primaryMuscleIds: ["chest"],
+		});
+
+		const results = await searchExercises(
+			{ userId: null },
+			{ search: "Move", equipmentIds: ["barbell"], limit: 10 },
+		);
+
+		expect(results.map((e) => e.id)).toEqual(["z_barbell", "z_bodyweight"]);
+		expect(results[0]).toMatchObject({
+			imageUrl: "/api/uploads/z-barbell.png",
+			primaryMuscleIds: ["chest"],
+		});
+	});
+
+	it("pushes similar filters into SQL past the old 100-row cutoff and short-circuits empty primaryMuscleIds", async () => {
+		for (let i = 0; i < 110; i += 1) {
+			const suffix = String(i).padStart(3, "0");
+			await seedExercise({
+				id: `quad_${suffix}`,
+				name: `A Quad Exercise ${suffix}`,
+				equipmentId: "barbell",
+				primaryMuscleIds: ["quads"],
+			});
+		}
+		await seedExercise({
+			id: "z_excluded",
+			name: "Z Chest Exercise 1",
+			equipmentId: "barbell",
+			primaryMuscleIds: ["chest"],
+		});
+		await seedExercise({
+			id: "z_barbell_match",
+			name: "Z Chest Exercise 2",
+			equipmentId: "barbell",
+			primaryMuscleIds: ["chest", "triceps"],
+		});
+		await seedExercise({
+			id: "z_bodyweight_match",
+			name: "Z Chest Exercise 3",
+			equipmentId: null,
+			primaryMuscleIds: ["triceps"],
+		});
+		await seedExercise({
+			id: "z_wrong_equipment",
+			name: "Z Chest Exercise 4",
+			equipmentId: "cable",
+			primaryMuscleIds: ["chest"],
+		});
+
+		const similar = await searchExercises(
+			{ userId: null },
+			{
+				equipmentIds: ["barbell"],
+				primaryMuscleIds: ["chest", "triceps"],
+				excludeExerciseId: "z_excluded",
+				limit: 10,
+			},
+		);
+		expect(similar.map((e) => e.id)).toEqual([
+			"z_barbell_match",
+			"z_bodyweight_match",
+		]);
+
+		const emptyMuscles = await searchExercises(
+			{ userId: null },
+			{ primaryMuscleIds: [] },
+		);
+		expect(emptyMuscles).toEqual([]);
+	});
+
+	it("supports browse filters, cursor pagination, and deterministic name+id ordering", async () => {
+		// Insert out of ID order with identical names across built-in and custom exercises
+		await seedExercise({
+			id: "ex_c",
+			name: "Press",
+			equipmentId: "barbell",
+			level: "intermediate",
+			categoryId: "strength",
+			createdByUserId: "user_1",
+			primaryMuscleIds: ["chest"],
+		});
+		await seedExercise({
+			id: "ex_a",
+			name: "Press",
+			equipmentId: "barbell",
+			level: "intermediate",
+			categoryId: "strength",
+			createdByUserId: null,
+			primaryMuscleIds: ["chest"],
+		});
+		await seedExercise({
+			id: "ex_b",
+			name: "Press",
+			equipmentId: "barbell",
+			level: "intermediate",
+			categoryId: "strength",
+			createdByUserId: null,
+			primaryMuscleIds: ["chest"],
+		});
+		await seedExercise({
+			id: "ex_filtered_out",
+			name: "Press",
+			equipmentId: "cable",
+			level: "beginner",
+			categoryId: "cardio",
+			primaryMuscleIds: ["quads"],
+		});
+
+		const page1 = await browseExercises(
+			{ userId: "user_1" },
+			{
+				equipmentId: "barbell",
+				level: "intermediate",
+				categoryId: "strength",
+				primaryMuscleId: "chest",
+				search: "Press",
+				limit: 2,
+			},
+		);
+		expect(page1.page.map((e) => e.id)).toEqual(["ex_a", "ex_b"]);
+		expect(page1.isDone).toBe(false);
+		expect(page1.continueCursor).toBe("2");
+
+		const page2 = await browseExercises(
+			{ userId: "user_1" },
+			{
+				equipmentId: "barbell",
+				level: "intermediate",
+				categoryId: "strength",
+				primaryMuscleId: "chest",
+				search: "Press",
+				cursor: 2,
+				limit: 2,
+			},
+		);
+		expect(page2.page.map((e) => e.id)).toEqual(["ex_c"]);
+		expect(page2.isDone).toBe(true);
+		expect(page2.continueCursor).toBeNull();
+
+		const byEquipmentIds = await browseExercises(
+			{ userId: null },
+			{ equipmentIds: ["cable"] },
+		);
+		expect(byEquipmentIds.page.map((e) => e.id)).toEqual(["ex_filtered_out"]);
+		await seedExercise({
+			id: "ex_bodyweight",
+			name: "Air Squat",
+			equipmentId: null,
+		});
+		const withBodyweight = await browseExercises(
+			{ userId: null },
+			{ equipmentIds: ["cable"] },
+		);
+		expect(withBodyweight.page.map((e) => e.id)).toEqual([
+			"ex_bodyweight",
+			"ex_filtered_out",
+		]);
+	});
+
+	it("paginates and searches shared exercises for admin while excluding private custom exercises", async () => {
+		await seedExercise({
+			id: "shared_a",
+			name: "Alpha Press",
+			equipmentId: "barbell",
+			primaryMuscleIds: ["chest"],
+			secondaryMuscleIds: ["triceps"],
+			instructions: ["Step A"],
+			imageUrls: ["/api/uploads/a.png"],
+		});
+		await seedExercise({
+			id: "shared_b",
+			name: "Beta Press",
+			equipmentId: null,
+		});
+		await seedExercise({
+			id: "custom_press",
+			name: "Custom Press",
+			createdByUserId: "user_1",
+		});
+
+		const page1 = await listSharedExercisesPage({
+			page: 1,
+			pageSize: 1,
+			search: "Press",
+		});
+		expect(page1).toEqual({
+			items: [
+				{
+					id: "shared_a",
+					name: "Alpha Press",
+					level: "beginner",
+					force: null,
+					mechanic: null,
+					equipmentId: "barbell",
+					categoryId: "strength",
+					primaryMuscleIds: ["chest"],
+					secondaryMuscleIds: ["triceps"],
+					instructions: ["Step A"],
+					imageUrls: ["/api/uploads/a.png"],
+					equipment: { id: "barbell", name: "Barbell" },
+					category: { id: "strength", name: "Strength" },
+					primaryMuscles: [{ id: "chest", name: "Chest" }],
+					secondaryMuscles: [{ id: "triceps", name: "Triceps" }],
+				},
+			],
+			total: 2,
+			page: 1,
+			pageSize: 1,
+		});
+
+		const page2 = await listSharedExercisesPage({
+			page: 2,
+			pageSize: 1,
+			search: "Press",
+		});
+		expect(page2.total).toBe(2);
+		expect(page2.items).toEqual([
+			expect.objectContaining({
+				id: "shared_b",
+				equipment: null,
+				primaryMuscleIds: [],
+				secondaryMuscleIds: [],
+			}),
+		]);
+	});
+});
+
+describe("exercise catalog transactional writes and upload cleanup", () => {
+	it("creates shared exercises for admins and custom exercises (without images) for users", async () => {
+		const adminCreated = await createExercise(
+			{ role: "admin" },
+			{
+				name: "Instance Press",
+				categoryId: "strength",
+				equipmentId: "barbell",
+				force: "push",
+				mechanic: "compound",
+				primaryMuscleIds: ["chest"],
+				secondaryMuscleIds: ["triceps"],
+				instructions: ["Step 1", "Step 2"],
+				imageUrls: ["/api/uploads/instance.png"],
+			},
+		);
+		expect(adminCreated.createdByUserId).toBeNull();
+		const adminDetail = await getExerciseDetail(
+			{ userId: null },
+			adminCreated.id,
+		);
+		expect(adminDetail).toMatchObject({
+			name: "Instance Press",
+			level: "beginner",
+			primaryMuscleIds: ["chest"],
+			secondaryMuscleIds: ["triceps"],
+			instructions: ["Step 1", "Step 2"],
+			imageUrls: ["/api/uploads/instance.png"],
+		});
+
+		const userCreated = await createExercise(
+			{ role: "user", userId: "user_1" },
+			{
+				name: "Custom Press",
+				categoryId: "strength",
+				level: "expert",
+				primaryMuscleIds: ["shoulders"],
+				imageUrls: ["/api/uploads/ignored.png"],
+			},
+		);
+		expect(userCreated.createdByUserId).toBe("user_1");
+		const userDetail = await getExerciseDetail(
+			{ userId: "user_1" },
+			userCreated.id,
+		);
+		expect(userDetail).toMatchObject({
+			name: "Custom Press",
+			level: "expert",
+			createdByUserId: "user_1",
+			primaryMuscleIds: ["shoulders"],
+			imageUrls: [],
+		});
+	});
+
+	it("enforces admin shared-scope and user ownership on update and delete", async () => {
+		await seedExercise({
+			id: "shared_1",
+			name: "Shared Exercise",
+			primaryMuscleIds: ["chest"],
+		});
+		await seedExercise({
+			id: "custom_u1",
+			name: "User 1 Custom",
+			createdByUserId: "user_1",
+			primaryMuscleIds: ["chest"],
+		});
+
+		await expect(
+			updateExercise({ role: "admin" }, "custom_u1", { name: "Hacked" }),
+		).rejects.toMatchObject({
+			name: "ExerciseCatalogError",
+			code: "NOT_FOUND",
+			message: "Exercise not found",
+		});
+		await expect(
+			deleteExercise({ role: "admin" }, "custom_u1"),
+		).rejects.toMatchObject({
+			name: "ExerciseCatalogError",
+			code: "NOT_FOUND",
+			message: "Exercise not found",
+		});
+
+		await expect(
+			updateExercise({ role: "user", userId: "user_1" }, "shared_1", {
+				name: "Hacked",
+			}),
+		).rejects.toMatchObject({
+			name: "ExerciseCatalogError",
+			code: "FORBIDDEN",
+			message: "You can only edit your own custom exercises",
+		});
+		await expect(
+			updateExercise({ role: "user", userId: "user_2" }, "custom_u1", {
+				name: "Hacked",
+			}),
+		).rejects.toMatchObject({
+			name: "ExerciseCatalogError",
+			code: "FORBIDDEN",
+			message: "You can only edit your own custom exercises",
+		});
+		await expect(
+			deleteExercise({ role: "user", userId: "user_1" }, "shared_1"),
+		).rejects.toMatchObject({
+			name: "ExerciseCatalogError",
+			code: "FORBIDDEN",
+			message: "You can only delete your own custom exercises",
+		});
+		await expect(
+			deleteExercise({ role: "user", userId: "user_2" }, "custom_u1"),
+		).rejects.toMatchObject({
+			name: "ExerciseCatalogError",
+			code: "FORBIDDEN",
+			message: "You can only delete your own custom exercises",
+		});
+		await expect(
+			updateExercise({ role: "user", userId: "user_1" }, "missing", {
+				name: "X",
+			}),
+		).rejects.toBeInstanceOf(ExerciseCatalogError);
+		await expect(
+			deleteExercise({ role: "user", userId: "user_1" }, "missing"),
+		).rejects.toMatchObject({
+			name: "ExerciseCatalogError",
+			code: "NOT_FOUND",
+		});
+
+		await updateExercise(
+			{ role: "user", userId: "user_1" },
+			"custom_u1",
+			{
+				name: "User 1 Updated",
+				level: "expert",
+				force: "push",
+				mechanic: "isolation",
+				equipmentId: "dumbbell",
+				categoryId: "cardio",
+				primaryMuscleIds: ["shoulders"],
+				secondaryMuscleIds: ["triceps"],
+				instructions: ["Updated step"],
+				imageUrls: ["/api/uploads/ignored.png"],
+			},
+			{ uploadsDir },
+		);
+		expect(
+			await getExerciseDetail({ userId: "user_1" }, "custom_u1"),
+		).toMatchObject({
+			name: "User 1 Updated",
+			level: "expert",
+			force: "push",
+			mechanic: "isolation",
+			equipmentId: "dumbbell",
+			categoryId: "cardio",
+			primaryMuscleIds: ["shoulders"],
+			secondaryMuscleIds: ["triceps"],
+			instructions: ["Updated step"],
+			imageUrls: [],
+		});
+	});
+
+	it("bumps updatedAt even on relation-only updates, preserves omitted relations, and clears empty relation arrays", async () => {
+		const oldDate = new Date("2025-01-01T00:00:00.000Z");
+		await seedExercise({
+			id: "shared_1",
+			name: "Bench Press",
+			primaryMuscleIds: ["chest"],
+			secondaryMuscleIds: ["triceps"],
+			instructions: ["Step 1"],
+			imageUrls: ["/api/uploads/keep.png"],
+			updatedAt: oldDate,
+		});
+		writeUpload("keep.png");
+
+		await updateExercise(
+			{ role: "admin" },
+			"shared_1",
+			{ instructions: ["New Step"] },
+			{ uploadsDir },
+		);
+
+		const afterRelationOnly = await getExerciseDetail(
+			{ userId: null },
+			"shared_1",
+		);
+		expect(afterRelationOnly?.updatedAt.getTime()).toBeGreaterThan(
+			oldDate.getTime(),
+		);
+		expect(afterRelationOnly).toMatchObject({
+			name: "Bench Press",
+			primaryMuscleIds: ["chest"],
+			secondaryMuscleIds: ["triceps"],
+			instructions: ["New Step"],
+			imageUrls: ["/api/uploads/keep.png"],
+		});
+		expect(existsSync(path.join(uploadsDir, "keep.png"))).toBe(true);
+
+		await updateExercise(
+			{ role: "admin" },
+			"shared_1",
+			{
+				primaryMuscleIds: [],
+				secondaryMuscleIds: [],
+				instructions: [],
+				imageUrls: [],
+			},
+			{ uploadsDir },
+		);
+
+		const afterClear = await getExerciseDetail({ userId: null }, "shared_1");
+		expect(afterClear).toMatchObject({
+			primaryMuscleIds: [],
+			secondaryMuscleIds: [],
+			instructions: [],
+			imageUrls: [],
+		});
+		expect(existsSync(path.join(uploadsDir, "keep.png"))).toBe(false);
+	});
+
+	it("rolls back all five tables atomically on DB failure without deleting upload files", async () => {
+		const { db, sqlite } = database();
+		await expect(
+			createExercise(
+				{ role: "admin" },
+				{
+					name: "Bad Foreign Key Exercise",
+					categoryId: "strength",
+					primaryMuscleIds: ["nonexistent_muscle"],
+				},
+			),
+		).rejects.toThrow();
+		expect(await db.select().from(schema.exercises)).toEqual([]);
+
+		writeUpload("safe-on-update-fail.png");
+		await seedExercise({
+			id: "ex_tx",
+			name: "Original",
+			primaryMuscleIds: ["chest"],
+			imageUrls: ["/api/uploads/safe-on-update-fail.png"],
+		});
+		await expect(
+			updateExercise(
+				{ role: "admin" },
+				"ex_tx",
+				{
+					name: "Should Roll Back",
+					primaryMuscleIds: ["nonexistent_muscle"],
+					imageUrls: [],
+				},
+				{ uploadsDir },
+			),
+		).rejects.toThrow();
+
+		const afterFailedUpdate = await getExerciseDetail(
+			{ userId: null },
+			"ex_tx",
+		);
+		expect(afterFailedUpdate).toMatchObject({
+			name: "Original",
+			primaryMuscleIds: ["chest"],
+			imageUrls: ["/api/uploads/safe-on-update-fail.png"],
+		});
+		expect(existsSync(path.join(uploadsDir, "safe-on-update-fail.png"))).toBe(
+			true,
+		);
+
+		sqlite.exec(
+			"create temp trigger fail_ex_delete before delete on exercises begin select raise(abort, 'delete blocked'); end",
+		);
+		try {
+			await expect(
+				deleteExercise({ role: "admin" }, "ex_tx", { uploadsDir }),
+			).rejects.toThrow();
+		} finally {
+			sqlite.exec("drop trigger fail_ex_delete");
+		}
+
+		const afterFailedDelete = await getExerciseDetail(
+			{ userId: null },
+			"ex_tx",
+		);
+		expect(afterFailedDelete).toMatchObject({
+			id: "ex_tx",
+			primaryMuscleIds: ["chest"],
+			imageUrls: ["/api/uploads/safe-on-update-fail.png"],
+		});
+		expect(existsSync(path.join(uploadsDir, "safe-on-update-fail.png"))).toBe(
+			true,
+		);
+	});
+
+	it("prunes newly orphaned uploads on both admin and custom exercise deletes while keeping shared files", async () => {
+		const { db } = database();
+		writeUpload("shared-file.png");
+		writeUpload("admin-orphan.png");
+		writeUpload("custom-orphan.png");
+
+		await seedExercise({
+			id: "shared_keeper",
+			name: "Keeper",
+			imageUrls: ["/api/uploads/shared-file.png"],
+		});
+		await seedExercise({
+			id: "shared_victim",
+			name: "Admin Victim",
+			imageUrls: [
+				"/api/uploads/admin-orphan.png",
+				"/api/uploads/shared-file.png",
+			],
+		});
+		await seedExercise({
+			id: "custom_victim",
+			name: "Custom Victim",
+			createdByUserId: "user_1",
+			imageUrls: [
+				"/api/uploads/custom-orphan.png",
+				"/api/uploads/shared-file.png",
+			],
+		});
+
+		await deleteExercise({ role: "admin" }, "shared_victim", { uploadsDir });
+		expect(existsSync(path.join(uploadsDir, "admin-orphan.png"))).toBe(false);
+		expect(existsSync(path.join(uploadsDir, "shared-file.png"))).toBe(true);
+
+		await deleteExercise({ role: "user", userId: "user_1" }, "custom_victim", {
+			uploadsDir,
+		});
+		expect(existsSync(path.join(uploadsDir, "custom-orphan.png"))).toBe(false);
+		expect(existsSync(path.join(uploadsDir, "shared-file.png"))).toBe(true);
+		expect(
+			await db
+				.select({ id: schema.exercises.id })
+				.from(schema.exercises)
+				.where(eq(schema.exercises.id, "shared_keeper")),
+		).toEqual([{ id: "shared_keeper" }]);
+	});
+});

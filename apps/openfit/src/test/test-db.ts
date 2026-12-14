@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
+import { TransactionRollbackError } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sqlite-proxy";
 import { schema } from "@/db/schema";
 
@@ -16,7 +17,7 @@ export type TestDatabase = {
 };
 
 function createDrizzle(sqlite: DatabaseSync) {
-	return drizzle(
+	const db = drizzle(
 		async (sql, params, method) => {
 			const statement = sqlite.prepare(sql);
 			const values = params as SQLInputValue[];
@@ -31,6 +32,53 @@ function createDrizzle(sqlite: DatabaseSync) {
 		},
 		{ schema },
 	);
+
+	let transactionDepth = 0;
+	const runTransaction: typeof db.transaction = async (callback, config) => {
+		const depth = transactionDepth;
+		transactionDepth += 1;
+		const savepoint = `sp_${depth}`;
+		if (depth === 0) {
+			sqlite.exec(
+				config?.behavior ? `BEGIN ${config.behavior.toUpperCase()}` : "BEGIN",
+			);
+		} else {
+			sqlite.exec(`SAVEPOINT ${savepoint}`);
+		}
+		const tx = Object.create(db, {
+			rollback: {
+				value: () => {
+					throw new TransactionRollbackError();
+				},
+			},
+		}) as Parameters<typeof callback>[0];
+		try {
+			const result = await callback(tx);
+			if (sqlite.isTransaction) {
+				if (depth === 0) {
+					sqlite.exec("COMMIT");
+				} else {
+					sqlite.exec(`RELEASE SAVEPOINT ${savepoint}`);
+				}
+			}
+			return result;
+		} catch (error) {
+			if (sqlite.isTransaction) {
+				if (depth === 0) {
+					sqlite.exec("ROLLBACK");
+				} else {
+					sqlite.exec(`ROLLBACK TO SAVEPOINT ${savepoint}`);
+					sqlite.exec(`RELEASE SAVEPOINT ${savepoint}`);
+				}
+			}
+			throw error;
+		} finally {
+			transactionDepth -= 1;
+		}
+	};
+
+	db.transaction = runTransaction;
+	return db;
 }
 
 /**

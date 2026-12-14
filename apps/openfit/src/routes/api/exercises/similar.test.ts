@@ -1,52 +1,19 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { schema } from "@/db/schema";
 
-const mocks = vi.hoisted(() => ({
-	getOptionalSession: vi.fn(),
-	findManyExercises: vi.fn(),
-	withFirstExerciseImageUrls: vi.fn(),
-	and: vi.fn((...conditions) => ({ type: "and", conditions })),
-	asc: vi.fn((value) => ({ type: "asc", value })),
-	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
-	isNull: vi.fn((column) => ({ type: "isNull", column })),
-	like: vi.fn((left, right) => ({ type: "like", left, right })),
-	or: vi.fn((...conditions) => ({ type: "or", conditions })),
-	schema: {
-		exercises: {
-			name: "exercises.name",
-			createdByUserId: "exercises.created_by_user_id",
-		},
-	},
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
+	getSession: vi.fn(),
 }));
 
-vi.mock("drizzle-orm", () => ({
-	and: mocks.and,
-	asc: mocks.asc,
-	eq: mocks.eq,
-	isNull: mocks.isNull,
-	like: mocks.like,
-	or: mocks.or,
-}));
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase();
+	return { db: fixture.database.db };
+});
 
-vi.mock("@/db", () => ({
-	db: {
-		query: {
-			exercises: {
-				findMany: mocks.findManyExercises,
-			},
-		},
-	},
-}));
-
-vi.mock("@/db/schema", () => ({
-	schema: mocks.schema,
-}));
-
-vi.mock("@/lib/auth-middleware", () => ({
-	getOptionalSession: mocks.getOptionalSession,
-}));
-
-vi.mock("@/lib/data-loaders", () => ({
-	withFirstExerciseImageUrls: mocks.withFirstExerciseImageUrls,
+vi.mock("@/lib/auth", () => ({
+	auth: { api: { getSession: fixture.getSession } },
 }));
 
 import SimilarExercisesRoute from "@/routes/api/exercises/similar";
@@ -55,20 +22,44 @@ const handlers = SimilarExercisesRoute.options.server?.handlers as {
 	GET: (args: { request: Request }) => Promise<Response>;
 };
 
-describe("GET /api/exercises/similar", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.getOptionalSession.mockResolvedValue(null);
-		mocks.findManyExercises.mockResolvedValue([]);
-		mocks.withFirstExerciseImageUrls.mockImplementation(
-			async (items: Array<{ id: string }>) =>
-				items.map((item) => ({
-					...item,
-					imageUrl: `/images/${item.id}.jpg`,
-				})),
-		);
-	});
+function database() {
+	if (!fixture.database) {
+		throw new Error("test database was not created");
+	}
+	return fixture.database;
+}
 
+async function seedFixture() {
+	const { db } = database();
+	await db
+		.insert(schema.users)
+		.values([{ id: "user_1", name: "User One", email: "u1@example.com" }]);
+	await db.insert(schema.categories).values({
+		id: "strength",
+		name: "Strength",
+	});
+	await db.insert(schema.equipment).values([
+		{ id: "barbell", name: "Barbell" },
+		{ id: "dumbbell", name: "Dumbbell" },
+	]);
+	await db.insert(schema.muscleGroups).values([
+		{ id: "chest", name: "Chest" },
+		{ id: "triceps", name: "Triceps" },
+	]);
+}
+
+beforeEach(async () => {
+	database().reset();
+	await seedFixture();
+	fixture.getSession.mockReset();
+	fixture.getSession.mockResolvedValue(null);
+});
+
+afterAll(() => {
+	database().close();
+});
+
+describe("GET /api/exercises/similar", () => {
 	it("returns 400 for an invalid query string", async () => {
 		const response = await handlers.GET({
 			request: new Request("http://localhost/api/exercises/similar?limit=0"),
@@ -76,165 +67,103 @@ describe("GET /api/exercises/similar", () => {
 
 		expect(response.status).toBe(400);
 		await expect(response.json()).resolves.toEqual(
-			expect.objectContaining({
-				error: "Invalid query parameters",
-			}),
+			expect.objectContaining({ error: "Invalid query parameters" }),
 		);
-		expect(mocks.findManyExercises).not.toHaveBeenCalled();
 	});
 
-	it("returns an empty list before querying when no primary muscles are provided", async () => {
+	it("returns an empty array when primaryMuscleIds is omitted", async () => {
+		const { db } = database();
+		await db.insert(schema.exercises).values({
+			id: "ex_1",
+			name: "Bench Press",
+			categoryId: "strength",
+		});
+
 		const response = await handlers.GET({
-			request: new Request("http://localhost/api/exercises/similar?q=press"),
+			request: new Request("http://localhost/api/exercises/similar?q=Press"),
 		});
 
 		expect(response.status).toBe(200);
 		await expect(response.json()).resolves.toEqual([]);
-		expect(mocks.findManyExercises).not.toHaveBeenCalled();
 	});
 
-	it("filters by search term, equipment, exclusion, and unauthenticated visibility", async () => {
-		mocks.findManyExercises.mockResolvedValue([
+	it("returns similar exercises filtered by muscles, equipment, exclude, and visibility", async () => {
+		const { db } = database();
+		await db.insert(schema.exercises).values([
 			{
-				id: "exercise_1",
-				name: "Excluded Press",
+				id: "ex_excluded",
+				name: "Barbell Press 1",
+				categoryId: "strength",
 				equipmentId: "barbell",
-				primaryMuscles: [{ muscleGroupId: "chest" }],
 			},
 			{
-				id: "exercise_2",
+				id: "ex_barbell",
+				name: "Barbell Press 2",
+				categoryId: "strength",
+				equipmentId: "barbell",
+			},
+			{
+				id: "ex_bodyweight",
 				name: "Bodyweight Press",
+				categoryId: "strength",
 				equipmentId: null,
-				primaryMuscles: [{ muscleGroupId: "chest" }],
 			},
 			{
-				id: "exercise_3",
-				name: "Barbell Press",
-				equipmentId: "barbell",
-				primaryMuscles: [
-					{ muscleGroupId: "chest" },
-					{ muscleGroupId: "triceps" },
-				],
-			},
-			{
-				id: "exercise_4",
+				id: "ex_dumbbell",
 				name: "Dumbbell Press",
+				categoryId: "strength",
 				equipmentId: "dumbbell",
-				primaryMuscles: [{ muscleGroupId: "chest" }],
-			},
-		]);
-
-		const response = await handlers.GET({
-			request: new Request(
-				"http://localhost/api/exercises/similar?q=press&equipmentIds=barbell&primaryMuscleIds=chest&primaryMuscleIds=triceps&exclude=exercise_1&limit=2",
-			),
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual([
-			{
-				id: "exercise_2",
-				name: "Bodyweight Press",
-				equipmentId: null,
-				primaryMuscles: [{ muscleGroupId: "chest" }],
-				imageUrl: "/images/exercise_2.jpg",
-				primaryMuscleIds: ["chest"],
 			},
 			{
-				id: "exercise_3",
-				name: "Barbell Press",
+				id: "ex_custom",
+				name: "Custom Press",
+				categoryId: "strength",
 				equipmentId: "barbell",
-				primaryMuscles: [
-					{ muscleGroupId: "chest" },
-					{ muscleGroupId: "triceps" },
-				],
-				imageUrl: "/images/exercise_3.jpg",
-				primaryMuscleIds: ["chest", "triceps"],
+				createdByUserId: "user_1",
 			},
 		]);
-		expect(mocks.findManyExercises).toHaveBeenCalledWith({
-			where: {
-				type: "and",
-				conditions: [
-					{
-						type: "isNull",
-						column: mocks.schema.exercises.createdByUserId,
-					},
-					{
-						type: "like",
-						left: mocks.schema.exercises.name,
-						right: "%press%",
-					},
-				],
-			},
-			orderBy: {
-				type: "asc",
-				value: mocks.schema.exercises.name,
-			},
-			limit: 100,
-			with: {
-				primaryMuscles: true,
-			},
-		});
-	});
-
-	it("scopes similar exercises to global + own custom exercises when authenticated", async () => {
-		mocks.getOptionalSession.mockResolvedValue({ user: { id: "user_1" } });
-		mocks.findManyExercises.mockResolvedValue([
-			{
-				id: "exercise_5",
-				name: "Push Up",
-				equipmentId: null,
-				primaryMuscles: [{ muscleGroupId: "chest" }],
-			},
+		await db.insert(schema.exercisePrimaryMuscles).values([
+			{ id: "pm_1", exerciseId: "ex_excluded", muscleGroupId: "chest" },
+			{ id: "pm_2", exerciseId: "ex_barbell", muscleGroupId: "chest" },
+			{ id: "pm_3", exerciseId: "ex_barbell", muscleGroupId: "triceps" },
+			{ id: "pm_4", exerciseId: "ex_bodyweight", muscleGroupId: "chest" },
+			{ id: "pm_5", exerciseId: "ex_dumbbell", muscleGroupId: "chest" },
+			{ id: "pm_6", exerciseId: "ex_custom", muscleGroupId: "chest" },
 		]);
 
+		fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 		const response = await handlers.GET({
 			request: new Request(
-				"http://localhost/api/exercises/similar?primaryMuscleIds=chest",
+				"http://localhost/api/exercises/similar?q=Press&equipmentIds=barbell&primaryMuscleIds=chest&primaryMuscleIds=triceps&exclude=ex_excluded&limit=5",
 			),
 		});
 
 		expect(response.status).toBe(200);
-		expect(mocks.findManyExercises).toHaveBeenCalledWith({
-			where: {
-				type: "and",
-				conditions: [
-					{
-						type: "or",
-						conditions: [
-							{
-								type: "isNull",
-								column: mocks.schema.exercises.createdByUserId,
-							},
-							{
-								type: "eq",
-								left: mocks.schema.exercises.createdByUserId,
-								right: "user_1",
-							},
-						],
-					},
-				],
-			},
-			orderBy: {
-				type: "asc",
-				value: mocks.schema.exercises.name,
-			},
-			limit: 100,
-			with: {
-				primaryMuscles: true,
-			},
-		});
+		const items = (await response.json()) as Array<{
+			id: string;
+			primaryMuscleIds: string[];
+		}>;
+		expect(items.map((item) => item.id)).toEqual([
+			"ex_barbell",
+			"ex_bodyweight",
+			"ex_custom",
+		]);
+		expect(items[0]?.primaryMuscleIds).toEqual(["chest", "triceps"]);
 	});
 
-	it("returns 500 when loading similar exercises fails", async () => {
-		mocks.findManyExercises.mockRejectedValueOnce(new Error("boom"));
-
-		const response = await handlers.GET({
-			request: new Request(
-				"http://localhost/api/exercises/similar?primaryMuscleIds=chest",
-			),
-		});
+	it("returns 500 when loading similar exercises fails unexpectedly", async () => {
+		const { sqlite } = database();
+		sqlite.exec("alter table exercises rename to exercises_away");
+		let response: Response;
+		try {
+			response = await handlers.GET({
+				request: new Request(
+					"http://localhost/api/exercises/similar?primaryMuscleIds=chest",
+				),
+			});
+		} finally {
+			sqlite.exec("alter table exercises_away rename to exercises");
+		}
 
 		expect(response.status).toBe(500);
 		await expect(response.json()).resolves.toEqual({

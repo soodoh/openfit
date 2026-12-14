@@ -1,26 +1,18 @@
-import fs from "node:fs/promises";
 import { createFileRoute } from "@tanstack/react-router";
-import { getStorageConfig } from "@/lib/config";
-import { getUploadContentType, resolveUploadPath } from "@/lib/uploads";
+import { readUploadedFile } from "@/lib/uploads";
 
 export const Route = createFileRoute("/api/uploads/$")({
 	server: {
 		handlers: {
 			GET: async ({ params }: { params: Record<string, string> }) => {
 				try {
-					const filename = params._splat;
-					const filepath = resolveUploadPath(
-						getStorageConfig().uploadsDir,
-						filename,
-					);
-					if (!filepath) {
+					const file = await readUploadedFile(params._splat ?? "");
+					if (!file) {
 						return new Response("Not found", { status: 404 });
 					}
-					const buffer = await fs.readFile(filepath);
-					const contentType = getUploadContentType(filename);
-					return new Response(buffer, {
+					return new Response(new Uint8Array(file.body), {
 						headers: {
-							"Content-Type": contentType,
+							"Content-Type": file.contentType,
 							"Cache-Control": "public, max-age=31536000, immutable",
 						},
 					});

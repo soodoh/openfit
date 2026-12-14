@@ -5,6 +5,7 @@ import { nanoid } from "nanoid";
 import { auth } from "@/lib/auth";
 import { getInstanceConfig } from "@/lib/config";
 import { REPETITION_UNITS, WEIGHT_UNITS } from "@/lib/units";
+import { buildUploadUrl } from "@/lib/uploads";
 import { db } from "./index";
 import { schema } from "./schema";
 
@@ -65,7 +66,7 @@ async function downloadImage(
 		const filename = `${exerciseId}_${imageIndex}.${ext}`;
 		const filepath = path.join(UPLOAD_DIR, filename);
 		await fs.writeFile(filepath, Buffer.from(buffer));
-		return `/api/uploads/${filename}`;
+		return buildUploadUrl(filename);
 	} catch {
 		return undefined;
 	}
