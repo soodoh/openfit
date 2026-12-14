@@ -1,0 +1,39 @@
+export const WEIGHT_UNIT = {
+	lb: "lb",
+	kg: "kg",
+	bodyWeight: "Body Weight",
+} as const;
+
+export const REPETITION_UNIT = {
+	repetitions: "Repetitions",
+	seconds: "Seconds",
+	minutes: "Minutes",
+	miles: "Miles",
+	kilometers: "Kilometers",
+} as const;
+
+/** Seeded weight unit names in insertion order (`lb` first, the fallback default). */
+export const WEIGHT_UNITS = [
+	WEIGHT_UNIT.lb,
+	WEIGHT_UNIT.kg,
+	WEIGHT_UNIT.bodyWeight,
+] as const;
+
+/** Seeded repetition unit names in insertion order (`Repetitions` first, the fallback default). */
+export const REPETITION_UNITS = [
+	REPETITION_UNIT.repetitions,
+	REPETITION_UNIT.seconds,
+	REPETITION_UNIT.minutes,
+	REPETITION_UNIT.miles,
+	REPETITION_UNIT.kilometers,
+] as const;
+
+/** A measurable mass unit name (`"lb"` or `"kg"`). */
+export type WeightUnitName = typeof WEIGHT_UNIT.lb | typeof WEIGHT_UNIT.kg;
+
+/** Any weight unit name seeded by `db/seed.ts`. */
+export type SeededWeightUnitName =
+	WeightUnitName | typeof WEIGHT_UNIT.bodyWeight;
+
+/** Any repetition unit name seeded by `db/seed.ts`. */
+export type SeededRepetitionUnitName = (typeof REPETITION_UNITS)[number];

@@ -1,5 +1,6 @@
 import { array, boolean, literal, number, object, string, union } from "zod";
 import type { SetGroupType, SetType } from "@/db/schema/workouts";
+import { WEIGHT_UNIT } from "@/lib/units";
 
 export const CSV_EXPORT_HEADERS = [
 	"Date",
@@ -490,9 +491,9 @@ export function parseWorkoutCsv(csvText: string): NormalizedImportSession[] {
 	if (weightUnitCol === -1 && weightCol !== -1) {
 		const weightHeader = headers[weightCol];
 		if (weightHeader.includes("kg")) {
-			inferredWeightUnit = "kg";
+			inferredWeightUnit = WEIGHT_UNIT.kg;
 		} else if (weightHeader.includes("lb")) {
-			inferredWeightUnit = "lb";
+			inferredWeightUnit = WEIGHT_UNIT.lb;
 		}
 	}
 

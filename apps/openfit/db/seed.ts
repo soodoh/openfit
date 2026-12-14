@@ -4,6 +4,7 @@ import { eq, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { auth } from "@/lib/auth";
 import { getInstanceConfig } from "@/lib/config";
+import { REPETITION_UNITS, WEIGHT_UNITS } from "@/lib/units";
 import { db } from "./index";
 import { schema } from "./schema";
 
@@ -121,16 +122,6 @@ const CATEGORY_NAMES = [
 	"strongman",
 	"olympic weightlifting",
 ];
-// Repetition unit names
-const REPETITION_UNITS = [
-	"Repetitions",
-	"Seconds",
-	"Minutes",
-	"Miles",
-	"Kilometers",
-];
-// Weight unit names
-const WEIGHT_UNITS = ["lb", "kg", "Body Weight"];
 // Lookup maps for IDs (populated during seeding)
 type LookupMaps = {
 	equipment: Map<string, string>;

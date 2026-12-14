@@ -14,6 +14,7 @@ import {
 } from "vitest";
 import { schema } from "@/db/schema";
 import type { TestDatabase } from "@/test/test-db";
+import { seedReferenceData } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
 	database: undefined as TestDatabase | undefined,
@@ -170,5 +171,37 @@ describe("seedDatabase", () => {
 				createdByUserId: null,
 			}),
 		]);
+	});
+
+	it("seeds the same weight and repetition units in default order as the shared test seed", async () => {
+		const { db } = database();
+
+		await seedDatabase();
+		const seededWeightUnits = (await db.select().from(schema.weightUnits)).map(
+			(unit) => unit.name,
+		);
+		const seededRepetitionUnits = (
+			await db.select().from(schema.repetitionUnits)
+		).map((unit) => unit.name);
+
+		database().reset();
+		await seedReferenceData(db);
+		const testWeightUnits = (await db.select().from(schema.weightUnits)).map(
+			(unit) => unit.name,
+		);
+		const testRepetitionUnits = (
+			await db.select().from(schema.repetitionUnits)
+		).map((unit) => unit.name);
+
+		expect(seededWeightUnits).toEqual(["lb", "kg", "Body Weight"]);
+		expect(seededRepetitionUnits).toEqual([
+			"Repetitions",
+			"Seconds",
+			"Minutes",
+			"Miles",
+			"Kilometers",
+		]);
+		expect(testWeightUnits).toEqual(seededWeightUnits);
+		expect(testRepetitionUnits).toEqual(seededRepetitionUnits);
 	});
 });

@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
+import { REPETITION_UNIT, WEIGHT_UNIT } from "@/lib/units";
 import { db } from "./index";
 import { schema } from "./schema";
 
@@ -36,13 +37,13 @@ async function main() {
 		}
 		// 3. Fetch reference data
 		const repUnit = await db.query.repetitionUnits.findFirst({
-			where: eq(schema.repetitionUnits.name, "Repetitions"),
+			where: eq(schema.repetitionUnits.name, REPETITION_UNIT.repetitions),
 		});
 		if (!repUnit) {
 			throw new Error("Repetition unit not found");
 		}
 		const weightUnit = await db.query.weightUnits.findFirst({
-			where: eq(schema.weightUnits.name, "lb"),
+			where: eq(schema.weightUnits.name, WEIGHT_UNIT.lb),
 		});
 		if (!weightUnit) {
 			throw new Error("Weight unit not found");
