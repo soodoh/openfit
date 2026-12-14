@@ -4,7 +4,7 @@
 	"type": "module",
 	"private": true,
 	"author": "Paul DiLoreto <soodohh@pm.me>",
-	"license": "GPL-3.0-only",
+	"license": "AGPL-3.0-only",
 	"bugs": {
 		"url": "https://github.com/soodoh/openfit/issues"
 	},
