@@ -449,14 +449,19 @@ export type MuscleGroupDistributionItem = {
 	percentage: number;
 };
 
+export type PersonalRecordMetric = {
+	value: number;
+	date: string;
+	sessionId: string;
+};
+
 export type PersonalRecordItem = {
 	exerciseId: string;
 	exerciseName: string;
-	maxWeight: number;
-	bestE1rm: number;
 	unit: string;
-	date: string;
-	sessionId: string;
+	heaviestWeight: PersonalRecordMetric;
+	estimated1RM: PersonalRecordMetric;
+	setVolume: PersonalRecordMetric;
 };
 
 export type DashboardAnalytics = {

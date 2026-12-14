@@ -2,18 +2,21 @@ import type {
 	DashboardAnalytics,
 	MuscleGroupDistributionItem,
 	PersonalRecordItem,
+	PersonalRecordMetric,
 	WeeklyVolumeBucket,
 } from "@/lib/api-types";
+import type { PerformanceSetRow } from "@/lib/performance-set-rows";
 import {
-	calculateEstimated1RM,
-	calculateSetVolume,
+	buildPersonalRecordLedger,
+	type RecordHolder,
+	setVolumeInUnit,
+	type WeightUnitName,
 } from "@/lib/personal-records";
 
 const WEEK_COUNT = 8;
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_MUSCLE_GROUPS = 8;
 const MAX_PERSONAL_RECORDS = 10;
-const DEFAULT_WEIGHT_UNIT = "lbs";
 
 const SHORT_MONTHS = [
 	"Jan",
@@ -30,42 +33,19 @@ const SHORT_MONTHS = [
 	"Dec",
 ] as const;
 
-export type AnalyticsMuscleGroupInput = {
-	muscleGroup: {
+export type AnalyticsExerciseMetadata = {
+	name: string;
+	primaryMuscles: Array<{
 		id: string;
 		name: string;
-	} | null;
+	}>;
 };
 
-export type AnalyticsSetInput = {
-	exerciseId: string;
-	reps: number;
-	weight: number;
-	completed: boolean;
-	weightUnit: {
-		name: string;
-	} | null;
-	exercise: {
-		id: string;
-		name: string;
-		primaryMuscles: AnalyticsMuscleGroupInput[];
-	} | null;
+export type DashboardAnalyticsOptions = {
+	unit?: WeightUnitName;
+	exercises?: ReadonlyMap<string, AnalyticsExerciseMetadata>;
+	now?: Date;
 };
-
-export type AnalyticsSetGroupInput = {
-	sets: AnalyticsSetInput[];
-};
-
-export type AnalyticsSessionInput = {
-	id: string;
-	startTime: Date | string;
-	endTime: Date | string | null;
-	setGroups: AnalyticsSetGroupInput[];
-};
-
-function toDate(value: Date | string): Date {
-	return value instanceof Date ? value : new Date(value);
-}
 
 function getMondayUtc(date: Date): Date {
 	const utcDay = date.getUTCDay();
@@ -91,30 +71,34 @@ function roundToTenth(value: number): number {
 	return Math.round(value * 10) / 10;
 }
 
-function resolvePrimaryWeightUnit(unitCounts: Map<string, number>): string {
-	let primaryUnit = DEFAULT_WEIGHT_UNIT;
-	let highestCount = 0;
+function toMetric(holder: RecordHolder): PersonalRecordMetric {
+	return {
+		value: holder.value,
+		date: holder.sessionStartTime.toISOString(),
+		sessionId: holder.sessionId,
+	};
+}
 
-	for (const [unit, count] of unitCounts.entries()) {
-		if (
-			count > highestCount ||
-			(count === highestCount && unit.localeCompare(primaryUnit) < 0)
-		) {
-			primaryUnit = unit;
-			highestCount = count;
-		}
-	}
-
-	return primaryUnit;
+function latestRecordTime(record: PersonalRecordItem): number {
+	return Math.max(
+		Date.parse(record.heaviestWeight.date),
+		Date.parse(record.estimated1RM.date),
+		Date.parse(record.setVolume.date),
+	);
 }
 
 export function computeDashboardAnalytics(
-	sessions: AnalyticsSessionInput[],
-	now: Date = new Date(),
+	rows: readonly PerformanceSetRow[],
+	options: DashboardAnalyticsOptions = {},
 ): DashboardAnalytics {
+	const unit: WeightUnitName = options.unit ?? "lb";
+	const exercises = options.exercises;
+	const now = options.now ?? new Date();
+
 	const currentWeekMonday = getMondayUtc(now);
 	const weeklyVolume: WeeklyVolumeBucket[] = [];
 	const weekMap = new Map<string, WeeklyVolumeBucket>();
+	const weekSessionIds = new Map<string, Set<string>>();
 
 	for (let offset = WEEK_COUNT - 1; offset >= 0; offset -= 1) {
 		const weekMonday = new Date(
@@ -134,149 +118,56 @@ export function computeDashboardAnalytics(
 		};
 		weeklyVolume.push(bucket);
 		weekMap.set(weekStart, bucket);
+		weekSessionIds.set(weekStart, new Set());
 	}
 
-	const completedSessions = sessions
-		.filter((session) => session.endTime !== null)
-		.sort((a, b) => {
-			const diff =
-				toDate(a.startTime).getTime() - toDate(b.startTime).getTime();
-			if (diff !== 0) {
-				return diff;
-			}
-			return a.id.localeCompare(b.id);
-		});
-
+	const ledger = buildPersonalRecordLedger(rows, unit);
 	const thirtyDaysCutoff = now.getTime() - THIRTY_DAYS_MS;
 	let totalVolume30dRaw = 0;
 
+	const exerciseIds = new Set<string>();
 	const muscleCounts = new Map<
 		string,
 		{ muscleGroupId: string; name: string; sets: number }
 	>();
-	const unitCounts = new Map<string, number>();
-	const exerciseRecords = new Map<string, PersonalRecordItem>();
-	const sessionPrCounts: Record<string, number> = {};
 
-	for (const session of completedSessions) {
-		const sessionDate = toDate(session.startTime);
-		const sessionDateIso = sessionDate.toISOString();
+	for (const row of rows) {
+		exerciseIds.add(row.exerciseId);
+
+		const sessionDate = row.sessionStartTime;
 		const weekKey = formatIsoDateUtc(getMondayUtc(sessionDate));
 		const weekBucket = weekMap.get(weekKey);
-		const isInLast30Days = sessionDate.getTime() >= thirtyDaysCutoff;
+		const setVolume = setVolumeInUnit(row, unit);
 
 		if (weekBucket) {
-			weekBucket.sessions += 1;
+			const seenSessions = weekSessionIds.get(weekKey);
+			if (seenSessions && !seenSessions.has(row.sessionId)) {
+				seenSessions.add(row.sessionId);
+				weekBucket.sessions += 1;
+			}
+			weekBucket.sets += 1;
+			weekBucket.volume += setVolume;
 		}
 
-		const sessionExerciseBests = new Map<
-			string,
-			{
-				exerciseId: string;
-				exerciseName: string;
-				maxWeight: number;
-				bestE1rm: number;
-				unit: string;
-			}
-		>();
-
-		for (const setGroup of session.setGroups) {
-			for (const set of setGroup.sets) {
-				if (!set.completed) {
+		if (sessionDate.getTime() >= thirtyDaysCutoff) {
+			totalVolume30dRaw += setVolume;
+			const seenMuscleIds = new Set<string>();
+			for (const muscleGroup of exercises?.get(row.exerciseId)
+				?.primaryMuscles ?? []) {
+				if (seenMuscleIds.has(muscleGroup.id)) {
 					continue;
 				}
-
-				const setVolume = calculateSetVolume(set.weight, set.reps);
-
-				if (weekBucket) {
-					weekBucket.sets += 1;
-					weekBucket.volume += setVolume;
+				seenMuscleIds.add(muscleGroup.id);
+				const existing = muscleCounts.get(muscleGroup.id);
+				if (existing) {
+					existing.sets += 1;
+				} else {
+					muscleCounts.set(muscleGroup.id, {
+						muscleGroupId: muscleGroup.id,
+						name: muscleGroup.name,
+						sets: 1,
+					});
 				}
-
-				if (isInLast30Days) {
-					totalVolume30dRaw += setVolume;
-					const seenMuscleIds = new Set<string>();
-					for (const primaryMuscle of set.exercise?.primaryMuscles ?? []) {
-						const muscleGroup = primaryMuscle.muscleGroup;
-						if (!muscleGroup || seenMuscleIds.has(muscleGroup.id)) {
-							continue;
-						}
-						seenMuscleIds.add(muscleGroup.id);
-						const existing = muscleCounts.get(muscleGroup.id);
-						if (existing) {
-							existing.sets += 1;
-						} else {
-							muscleCounts.set(muscleGroup.id, {
-								muscleGroupId: muscleGroup.id,
-								name: muscleGroup.name,
-								sets: 1,
-							});
-						}
-					}
-				}
-
-				if (set.weight > 0 && set.reps > 0) {
-					const unitName = set.weightUnit?.name.trim() ?? "";
-					if (unitName) {
-						unitCounts.set(unitName, (unitCounts.get(unitName) ?? 0) + 1);
-					}
-
-					const e1rm = calculateEstimated1RM(set.weight, set.reps);
-					const exerciseName = set.exercise?.name ?? "Unknown Exercise";
-					const existingBest = sessionExerciseBests.get(set.exerciseId);
-
-					if (!existingBest) {
-						sessionExerciseBests.set(set.exerciseId, {
-							exerciseId: set.exerciseId,
-							exerciseName,
-							maxWeight: set.weight,
-							bestE1rm: e1rm,
-							unit: unitName,
-						});
-					} else {
-						if (set.weight > existingBest.maxWeight) {
-							existingBest.maxWeight = set.weight;
-							if (unitName) {
-								existingBest.unit = unitName;
-							}
-						}
-						if (e1rm > existingBest.bestE1rm) {
-							existingBest.bestE1rm = e1rm;
-							if (unitName) {
-								existingBest.unit = unitName;
-							}
-						}
-					}
-				}
-			}
-		}
-
-		for (const best of sessionExerciseBests.values()) {
-			const prior = exerciseRecords.get(best.exerciseId);
-			if (!prior) {
-				exerciseRecords.set(best.exerciseId, {
-					exerciseId: best.exerciseId,
-					exerciseName: best.exerciseName,
-					maxWeight: best.maxWeight,
-					bestE1rm: best.bestE1rm,
-					unit: best.unit,
-					date: sessionDateIso,
-					sessionId: session.id,
-				});
-				continue;
-			}
-
-			if (best.maxWeight > prior.maxWeight || best.bestE1rm > prior.bestE1rm) {
-				sessionPrCounts[session.id] = (sessionPrCounts[session.id] ?? 0) + 1;
-				exerciseRecords.set(best.exerciseId, {
-					exerciseId: best.exerciseId,
-					exerciseName: best.exerciseName,
-					maxWeight: Math.max(prior.maxWeight, best.maxWeight),
-					bestE1rm: Math.max(prior.bestE1rm, best.bestE1rm),
-					unit: best.unit || prior.unit,
-					date: sessionDateIso,
-					sessionId: session.id,
-				});
 			}
 		}
 	}
@@ -306,25 +197,51 @@ export function computeDashboardAnalytics(
 			percentage: Math.round((item.sets / totalMuscleSets) * 100),
 		}));
 
-	const personalRecords = Array.from(exerciseRecords.values())
-		.sort((a, b) => {
-			const dateDiff = new Date(b.date).getTime() - new Date(a.date).getTime();
-			if (dateDiff !== 0) {
-				return dateDiff;
-			}
-			if (b.bestE1rm !== a.bestE1rm) {
-				return b.bestE1rm - a.bestE1rm;
-			}
-			return a.exerciseName.localeCompare(b.exerciseName);
-		})
-		.slice(0, MAX_PERSONAL_RECORDS);
+	const personalRecords: PersonalRecordItem[] = [];
+	for (const exerciseId of exerciseIds) {
+		const records = ledger.records(exerciseId);
+		if (
+			!records.heaviestWeight ||
+			!records.estimated1RM ||
+			!records.setVolume
+		) {
+			continue;
+		}
+		personalRecords.push({
+			exerciseId,
+			exerciseName: exercises?.get(exerciseId)?.name ?? "Unknown Exercise",
+			unit,
+			heaviestWeight: toMetric(records.heaviestWeight),
+			estimated1RM: toMetric(records.estimated1RM),
+			setVolume: toMetric(records.setVolume),
+		});
+	}
+
+	personalRecords.sort((a, b) => {
+		const dateDiff = latestRecordTime(b) - latestRecordTime(a);
+		if (dateDiff !== 0) {
+			return dateDiff;
+		}
+		if (b.estimated1RM.value !== a.estimated1RM.value) {
+			return b.estimated1RM.value - a.estimated1RM.value;
+		}
+		const nameDiff = a.exerciseName.localeCompare(b.exerciseName);
+		if (nameDiff !== 0) {
+			return nameDiff;
+		}
+		return a.exerciseId < b.exerciseId
+			? -1
+			: a.exerciseId > b.exerciseId
+				? 1
+				: 0;
+	});
 
 	return {
 		weeklyVolume,
 		muscleGroupDistribution,
-		personalRecords,
-		sessionPrCounts,
-		primaryWeightUnit: resolvePrimaryWeightUnit(unitCounts),
+		personalRecords: personalRecords.slice(0, MAX_PERSONAL_RECORDS),
+		sessionPrCounts: ledger.personalRecordCounts,
+		primaryWeightUnit: unit,
 		totalVolume30d: roundToTenth(totalVolume30dRaw),
 	};
 }

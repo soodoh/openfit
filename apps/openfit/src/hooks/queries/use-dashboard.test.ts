@@ -214,15 +214,26 @@ describe("use-dashboard queries", () => {
 				{
 					exerciseId: "ex-1",
 					exerciseName: "Bench Press",
-					maxWeight: 225,
-					bestE1rm: 262.5,
-					unit: "lbs",
-					date: "2026-04-07T10:00:00.000Z",
-					sessionId: "session-1",
+					unit: "lb",
+					heaviestWeight: {
+						value: 225,
+						date: "2026-04-07T10:00:00.000Z",
+						sessionId: "session-1",
+					},
+					estimated1RM: {
+						value: 262.5,
+						date: "2026-04-07T10:00:00.000Z",
+						sessionId: "session-1",
+					},
+					setVolume: {
+						value: 1125,
+						date: "2026-04-07T10:00:00.000Z",
+						sessionId: "session-1",
+					},
 				},
 			],
 			sessionPrCounts: { "session-1": 1 },
-			primaryWeightUnit: "lbs",
+			primaryWeightUnit: "lb",
 			totalVolume30d: 45200,
 		} satisfies DashboardAnalytics;
 		const fetchMock = mockJsonSuccess(analytics);

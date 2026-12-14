@@ -40,15 +40,26 @@ const analytics: DashboardAnalytics = {
 		{
 			exerciseId: "bench",
 			exerciseName: "Bench Press",
-			maxWeight: 190,
-			bestE1rm: 221.7,
-			unit: "lbs",
-			date: "2026-03-27T12:00:00.000Z",
-			sessionId: "f",
+			unit: "lb",
+			heaviestWeight: {
+				value: 190,
+				date: "2026-03-27T12:00:00.000Z",
+				sessionId: "f",
+			},
+			estimated1RM: {
+				value: 221.7,
+				date: "2026-03-27T12:00:00.000Z",
+				sessionId: "f",
+			},
+			setVolume: {
+				value: 1330,
+				date: "2026-03-27T12:00:00.000Z",
+				sessionId: "f",
+			},
 		},
 	],
 	sessionPrCounts: {},
-	primaryWeightUnit: "lbs",
+	primaryWeightUnit: "lb",
 	totalVolume30d: 48000,
 };
 

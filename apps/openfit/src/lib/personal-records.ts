@@ -142,6 +142,18 @@ function liftedUnit(row: PerformanceSetRow): WeightUnitName | null {
 	return null;
 }
 
+/** Exact volume of one set in `unit` (warmups included), or 0 when not a weighted repetition set. */
+export function setVolumeInUnit(
+	row: PerformanceSetRow,
+	unit: WeightUnitName,
+): number {
+	const rowUnit = liftedUnit(row);
+	if (rowUnit === null) {
+		return 0;
+	}
+	return convertWeight(calculateSetVolume(row.weight, row.reps), rowUnit, unit);
+}
+
 function getOrCreate<K, V>(map: Map<K, V>, key: K, create: () => V): V {
 	let value = map.get(key);
 	if (value === undefined) {

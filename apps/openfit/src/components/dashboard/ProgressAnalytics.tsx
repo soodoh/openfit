@@ -9,8 +9,12 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import type { DashboardAnalytics, PersonalRecordItem } from "@/lib/types";
 
+const numberFormat = new Intl.NumberFormat("en-US", {
+	maximumFractionDigits: 1,
+});
+
 function formatWeight(value: number, unit: string): string {
-	const formatted = value.toLocaleString("en-US");
+	const formatted = numberFormat.format(value);
 	return unit ? `${formatted} ${unit}` : formatted;
 }
 
@@ -99,25 +103,52 @@ function PersonalRecordsCard({
 									name: record.exerciseName,
 								})
 							}
-							className="tempo-focus flex min-h-11 w-full items-center justify-between gap-3 rounded-control border border-border bg-background p-3 text-left transition-colors hover:bg-muted"
+							className="tempo-focus flex min-h-11 w-full flex-col gap-2 rounded-control border border-border bg-background p-3 text-left transition-colors hover:bg-muted"
 						>
-							<div className="min-w-0">
-								<PersonalRecordBadge className="mb-1" />
+							<div className="flex min-w-0 items-center gap-2">
+								<PersonalRecordBadge className="shrink-0" />
 								<p className="truncate text-tempo-small font-semibold">
 									{record.exerciseName}
 								</p>
-								<p className="text-tempo-caption text-muted-foreground">
-									{dayjs(record.date).format("MMM D, YYYY")}
-								</p>
 							</div>
-							<div className="shrink-0 text-right tempo-numeric">
-								<p className="text-tempo-small font-bold">
-									{formatWeight(record.maxWeight, record.unit)}
-								</p>
-								<p className="text-tempo-caption text-muted-foreground">
-									Est. 1RM {formatWeight(record.bestE1rm, record.unit)}
-								</p>
-							</div>
+							<dl className="grid gap-1 border-t border-border/60 pt-2 text-tempo-caption">
+								{(
+									[
+										{
+											key: "heaviestWeight",
+											label: "Heaviest weight",
+											metric: record.heaviestWeight,
+										},
+										{
+											key: "estimated1RM",
+											label: "Est. 1RM",
+											metric: record.estimated1RM,
+										},
+										{
+											key: "setVolume",
+											label: "Set volume",
+											metric: record.setVolume,
+										},
+									] as const
+								).map(({ key, label, metric }) => (
+									<div
+										key={key}
+										data-record-metric={key}
+										data-session-id={metric.sessionId}
+										className="flex flex-wrap items-baseline justify-between gap-x-2"
+									>
+										<dt className="text-muted-foreground">{label}</dt>
+										<dd className="tempo-numeric text-right">
+											<span className="font-semibold text-foreground">
+												{formatWeight(metric.value, record.unit)}
+											</span>{" "}
+											<span className="text-muted-foreground">
+												· {dayjs(metric.date).format("MMM D, YYYY")}
+											</span>
+										</dd>
+									</div>
+								))}
+							</dl>
 						</button>
 					))}
 				</div>

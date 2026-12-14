@@ -96,25 +96,47 @@ const sampleAnalytics: DashboardAnalytics = {
 		{
 			exerciseId: "ex-bench",
 			exerciseName: "Bench Press",
-			maxWeight: 225,
-			bestE1rm: 262.5,
-			unit: "lbs",
-			date: "2026-04-07T10:00:00.000Z",
-			sessionId: "s-1",
+			unit: "lb",
+			heaviestWeight: {
+				value: 160,
+				date: "2026-04-08T10:00:00.000Z",
+				sessionId: "s-2",
+			},
+			estimated1RM: {
+				value: 170,
+				date: "2026-04-01T10:00:00.000Z",
+				sessionId: "s-1",
+			},
+			setVolume: {
+				value: 600.46,
+				date: "2026-04-01T10:00:00.000Z",
+				sessionId: "s-1",
+			},
 		},
 		{
 			exerciseId: "ex-squat",
 			exerciseName: "Back Squat",
-			maxWeight: 315,
-			bestE1rm: 367.5,
 			unit: "",
-			date: "2026-04-04T10:00:00.000Z",
-			sessionId: "s-2",
+			heaviestWeight: {
+				value: 315,
+				date: "2026-04-04T10:00:00.000Z",
+				sessionId: "s-3",
+			},
+			estimated1RM: {
+				value: 367.5,
+				date: "2026-04-04T10:00:00.000Z",
+				sessionId: "s-3",
+			},
+			setVolume: {
+				value: 1575,
+				date: "2026-04-04T10:00:00.000Z",
+				sessionId: "s-3",
+			},
 		},
 	],
-	sessionPrCounts: { "s-1": 1, "s-2": 2 },
-	primaryWeightUnit: "lbs",
-	totalVolume30d: 1263500,
+	sessionPrCounts: { "s-2": 1 },
+	primaryWeightUnit: "lb",
+	totalVolume30d: 1263500.46,
 };
 
 describe("ProgressAnalytics", () => {
@@ -145,7 +167,7 @@ describe("ProgressAnalytics", () => {
 			muscleGroupDistribution: [],
 			personalRecords: [],
 			sessionPrCounts: {},
-			primaryWeightUnit: "lbs",
+			primaryWeightUnit: "lb",
 			totalVolume30d: 0,
 		};
 
@@ -167,10 +189,10 @@ describe("ProgressAnalytics", () => {
 			const card = screen.getByRole("region", { name: "Weekly volume" });
 
 			await expect
-				.element(card.getByText("Weight × reps · lbs · last 8 weeks"))
+				.element(card.getByText("Weight × reps · lb · last 8 weeks"))
 				.toBeInTheDocument();
 			await expect
-				.element(card.getByText("1,263,500 lbs", { exact: true }))
+				.element(card.getByText("1,263,500.5 lb", { exact: true }))
 				.toBeInTheDocument();
 			await expect
 				.element(card.getByText("30-day volume", { exact: true }))
@@ -179,13 +201,13 @@ describe("ProgressAnalytics", () => {
 				.element(card.getByText("This week", { exact: true }))
 				.toBeInTheDocument();
 			await expect
-				.element(card.getByText("10,000 lbs · 1 session"))
+				.element(card.getByText("10,000 lb · 1 session"))
 				.toBeInTheDocument();
 			await expect
 				.element(card.getByText("Peak week · Mar 30", { exact: true }))
 				.toBeInTheDocument();
 			await expect
-				.element(card.getByText("1,200,000 lbs", { exact: true }))
+				.element(card.getByText("1,200,000 lb", { exact: true }))
 				.toBeInTheDocument();
 			await expect.element(card.getByText(/record|PR/)).not.toBeInTheDocument();
 		});
@@ -195,7 +217,7 @@ describe("ProgressAnalytics", () => {
 				<ProgressAnalytics analytics={sampleAnalytics} isLoading={false} />,
 			);
 			const chart = screen.getByRole("img", {
-				name: "Weekly volume in lbs for 8 weeks from Feb 16 to Apr 6. This week 10,000 lbs. Peak week Mar 30, 1,200,000 lbs.",
+				name: "Weekly volume in lb for 8 weeks from Feb 16 to Apr 6. This week 10,000 lb. Peak week Mar 30, 1,200,000 lb.",
 			});
 			await expect.element(chart).toBeInTheDocument();
 
@@ -244,7 +266,7 @@ describe("ProgressAnalytics", () => {
 			expect(rows[6]).toEqual(["Mar 30 · Peak week", "1,200,000", "3", "26"]);
 			expect(rows[7]).toEqual(["Apr 6 · This week", "10,000", "1", "10"]);
 			await expect
-				.element(table.getByRole("columnheader", { name: "Volume (lbs)" }))
+				.element(table.getByRole("columnheader", { name: "Volume (lb)" }))
 				.toBeInTheDocument();
 		});
 
@@ -260,7 +282,7 @@ describe("ProgressAnalytics", () => {
 			);
 			const card = screen.getByRole("region", { name: "Weekly volume" });
 			await expect
-				.element(card.getByText("0 lbs · 0 sessions"))
+				.element(card.getByText("0 lb · 0 sessions"))
 				.toBeInTheDocument();
 			const chart = card.getByRole("img");
 			await expect.element(chart).toBeVisible();
@@ -328,7 +350,7 @@ describe("ProgressAnalytics", () => {
 				.element(card.getByText("Weight × reps · last 8 weeks"))
 				.toBeVisible();
 			await expect
-				.element(card.getByText("1,263,500", { exact: true }))
+				.element(card.getByText("1,263,500.5", { exact: true }))
 				.toBeVisible();
 			await expect
 				.element(
@@ -449,7 +471,7 @@ describe("ProgressAnalytics", () => {
 		});
 	});
 
-	it("opens ExerciseDetailModal from a personal record row", async () => {
+	it("shows each record metric with its own holder date and opens ExerciseDetailModal from a personal record row", async () => {
 		const screen = await render(
 			<ProgressAnalytics analytics={sampleAnalytics} isLoading={false} />,
 		);
@@ -460,15 +482,38 @@ describe("ProgressAnalytics", () => {
 		const records = screen.getByRole("region", { name: "Personal records" });
 		const bench = records.getByRole("button", { name: /Bench Press/ });
 		await expect.element(bench.getByText("PR", { exact: true })).toBeVisible();
-		await expect
-			.element(bench.getByText("Apr 7, 2026", { exact: true }))
-			.toBeVisible();
-		await expect.element(screen.getByText("225 lbs")).toBeInTheDocument();
-		await expect
-			.element(screen.getByText("Est. 1RM 262.5 lbs"))
-			.toBeInTheDocument();
-		await expect.element(screen.getByText("Back Squat")).toBeInTheDocument();
-		await expect.element(screen.getByText("315")).toBeInTheDocument();
+
+		const metricRows = [
+			...bench.element().querySelectorAll("[data-record-metric]"),
+		].map((row) => ({
+			metric: row.getAttribute("data-record-metric"),
+			sessionId: row.getAttribute("data-session-id"),
+			label: row.querySelector("dt")?.textContent,
+			value: row.querySelector("dd")?.textContent,
+		}));
+		expect(metricRows).toEqual([
+			{
+				metric: "heaviestWeight",
+				sessionId: "s-2",
+				label: "Heaviest weight",
+				value: "160 lb · Apr 8, 2026",
+			},
+			{
+				metric: "estimated1RM",
+				sessionId: "s-1",
+				label: "Est. 1RM",
+				value: "170 lb · Apr 1, 2026",
+			},
+			{
+				metric: "setVolume",
+				sessionId: "s-1",
+				label: "Set volume",
+				value: "600.5 lb · Apr 1, 2026",
+			},
+		]);
+
+		const squat = records.getByRole("button", { name: /Back Squat/ });
+		await expect.element(squat.getByText("315", { exact: true })).toBeVisible();
 
 		await userEvent.click(screen.getByRole("button", { name: /Bench Press/i }));
 

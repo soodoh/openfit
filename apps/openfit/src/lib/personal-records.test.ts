@@ -5,6 +5,7 @@ import {
 	calculateEstimated1RM,
 	calculateSetVolume,
 	displayWeightUnit,
+	setVolumeInUnit,
 } from "@/lib/personal-records";
 
 const day = (date: string) => new Date(`2026-04-${date}T10:00:00.000Z`);
@@ -704,5 +705,85 @@ describe("displayWeightUnit", () => {
 		expect(displayWeightUnit(null)).toBe("lb");
 		expect(displayWeightUnit(undefined)).toBe("lb");
 		expect(displayWeightUnit("Body Weight")).toBe("lb");
+	});
+});
+
+describe("setVolumeInUnit", () => {
+	it("converts weighted repetition sets into the display unit, warmups included", () => {
+		expect(
+			setVolumeInUnit(
+				row({
+					sessionId: "s1",
+					sessionStartTime: day("01"),
+					type: "WARMUP",
+					weight: 100,
+					reps: 5,
+					weightUnitName: "kg",
+				}),
+				"lb",
+			),
+		).toBeCloseTo(500 / 0.45359237, 6);
+
+		expect(
+			setVolumeInUnit(
+				row({
+					sessionId: "s1",
+					sessionStartTime: day("01"),
+					weight: 100,
+					reps: 5,
+					weightUnitName: "lb",
+				}),
+				"kg",
+			),
+		).toBeCloseTo(500 * 0.45359237, 6);
+
+		expect(
+			setVolumeInUnit(
+				row({
+					sessionId: "s1",
+					sessionStartTime: day("01"),
+					weight: 150,
+					reps: 4,
+					weightUnitName: "lb",
+				}),
+				"lb",
+			),
+		).toBe(600);
+	});
+
+	it("returns 0 for Body Weight, non-repetition, or non-positive sets", () => {
+		expect(
+			setVolumeInUnit(
+				row({
+					sessionId: "s1",
+					sessionStartTime: day("01"),
+					weightUnitName: "Body Weight",
+				}),
+				"lb",
+			),
+		).toBe(0);
+		expect(
+			setVolumeInUnit(
+				row({
+					sessionId: "s1",
+					sessionStartTime: day("01"),
+					repetitionUnitName: "Seconds",
+					reps: 60,
+					weight: 20,
+				}),
+				"lb",
+			),
+		).toBe(0);
+		expect(
+			setVolumeInUnit(
+				row({
+					sessionId: "s1",
+					sessionStartTime: day("01"),
+					reps: 0,
+					weight: 225,
+				}),
+				"lb",
+			),
+		).toBe(0);
 	});
 });
