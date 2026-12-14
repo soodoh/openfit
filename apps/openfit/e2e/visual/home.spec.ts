@@ -53,8 +53,8 @@ async function withDashboardFixture(
 			const chest = await lookup("muscleGroups", "Chest");
 			const quads = await lookup("muscleGroups", "Quadriceps");
 			// Set groups need the default units.
-			await lookup("repetitionUnits", "Reps");
-			await lookup("weightUnits", "lbs");
+			await lookup("repetitionUnits", "Repetitions");
+			await lookup("weightUnits", "lb");
 			const bench = await post<{ id: string }>("/api/exercises", {
 				name: "Barbell Bench Press",
 				level: "beginner",
@@ -158,15 +158,26 @@ async function withDashboardFixture(
 					{
 						exerciseId: bench.id,
 						exerciseName: "Barbell Bench Press",
-						maxWeight: 190,
-						bestE1rm: 221.7,
-						unit: "lbs",
-						date: "2026-04-06T17:40:00.000Z",
-						sessionId: push.id,
+						unit: "lb",
+						heaviestWeight: {
+							value: 190,
+							date: "2026-04-06T17:40:00.000Z",
+							sessionId: push.id,
+						},
+						estimated1RM: {
+							value: 221.7,
+							date: "2026-04-06T17:40:00.000Z",
+							sessionId: push.id,
+						},
+						setVolume: {
+							value: 1330,
+							date: "2026-04-06T17:40:00.000Z",
+							sessionId: push.id,
+						},
 					},
 				],
 				sessionPrCounts: { [push.id]: 1 },
-				primaryWeightUnit: "lbs",
+				primaryWeightUnit: "lb",
 				totalVolume30d: 48000,
 			};
 			await page.route("**/api/dashboard/stats", (route) =>

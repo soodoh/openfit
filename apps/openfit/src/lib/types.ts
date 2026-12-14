@@ -29,6 +29,7 @@ export type {
 	LastPerformanceSetDto,
 	MuscleGroupDistributionItem,
 	PersonalRecordItem,
+	PersonalRecordMetric,
 	WeeklyVolumeBucket,
 } from "./api-types";
 
