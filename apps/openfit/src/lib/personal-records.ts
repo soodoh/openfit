@@ -1,6 +1,7 @@
 import type { PerformanceSetRow } from "@/lib/performance-set-rows";
+import { REPETITION_UNIT, WEIGHT_UNIT, type WeightUnitName } from "@/lib/units";
 
-export type WeightUnitName = "lb" | "kg";
+export type { WeightUnitName };
 
 export type RecordMetric = "heaviestWeight" | "estimated1RM" | "setVolume";
 
@@ -43,9 +44,8 @@ const KG_PER_LB = 0.45359237;
 export function displayWeightUnit(
 	profileUnitName: string | null | undefined,
 ): WeightUnitName {
-	return profileUnitName === "kg" ? "kg" : "lb";
+	return profileUnitName === WEIGHT_UNIT.kg ? WEIGHT_UNIT.kg : WEIGHT_UNIT.lb;
 }
-const REPETITIONS = "Repetitions";
 
 type MeasuredValue = {
 	/** Exact value in kg, so comparisons never depend on the display unit. */
@@ -108,7 +108,7 @@ function convertWeight(
 	if (from === to) {
 		return value;
 	}
-	return from === "lb" ? value * KG_PER_LB : value / KG_PER_LB;
+	return from === WEIGHT_UNIT.lb ? value * KG_PER_LB : value / KG_PER_LB;
 }
 
 function measure(
@@ -117,7 +117,7 @@ function measure(
 	displayUnit: WeightUnitName,
 ): MeasuredValue {
 	return {
-		kg: convertWeight(nativeValue, from, "kg"),
+		kg: convertWeight(nativeValue, from, WEIGHT_UNIT.kg),
 		display: convertWeight(nativeValue, from, displayUnit),
 	};
 }
@@ -125,7 +125,7 @@ function measure(
 /** The set's weight unit when it moves a positive lb or kg load for positive repetitions. */
 function liftedUnit(row: PerformanceSetRow): WeightUnitName | null {
 	if (
-		row.repetitionUnitName !== REPETITIONS ||
+		row.repetitionUnitName !== REPETITION_UNIT.repetitions ||
 		!Number.isFinite(row.reps) ||
 		row.reps <= 0 ||
 		!Number.isFinite(row.weight) ||
@@ -133,7 +133,10 @@ function liftedUnit(row: PerformanceSetRow): WeightUnitName | null {
 	) {
 		return null;
 	}
-	if (row.weightUnitName === "lb" || row.weightUnitName === "kg") {
+	if (
+		row.weightUnitName === WEIGHT_UNIT.lb ||
+		row.weightUnitName === WEIGHT_UNIT.kg
+	) {
 		return row.weightUnitName;
 	}
 	return null;

@@ -13,6 +13,7 @@ import {
 } from "@/lib/data-portability";
 import { parseJsonBody } from "@/lib/request-helpers";
 import { importDataSchema } from "@/lib/request-schemas";
+import { REPETITION_UNIT, WEIGHT_UNIT } from "@/lib/units";
 
 function normalizeKey(value: string): string {
 	return value.trim().toLowerCase();
@@ -32,10 +33,10 @@ function resolveWeightUnitId(
 		return direct;
 	}
 	if (key === "lbs" || key === "pound" || key === "pounds") {
-		return unitByName.get("lb") ?? fallbackId;
+		return unitByName.get(normalizeKey(WEIGHT_UNIT.lb)) ?? fallbackId;
 	}
 	if (key === "kgs" || key === "kilogram" || key === "kilograms") {
-		return unitByName.get("kg") ?? fallbackId;
+		return unitByName.get(normalizeKey(WEIGHT_UNIT.kg)) ?? fallbackId;
 	}
 	return fallbackId;
 }
@@ -54,10 +55,12 @@ function resolveRepUnitId(
 		return direct;
 	}
 	if (key === "rep" || key === "reps") {
-		return unitByName.get("repetitions") ?? fallbackId;
+		return (
+			unitByName.get(normalizeKey(REPETITION_UNIT.repetitions)) ?? fallbackId
+		);
 	}
 	if (key === "sec" || key === "secs" || key === "s") {
-		return unitByName.get("seconds") ?? fallbackId;
+		return unitByName.get(normalizeKey(REPETITION_UNIT.seconds)) ?? fallbackId;
 	}
 	return fallbackId;
 }
