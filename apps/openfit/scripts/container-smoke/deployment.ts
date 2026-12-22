@@ -13,6 +13,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { remoteDaemonHost } from "../remote-daemon";
 
 export const REPO_ROOT = resolve(
 	fileURLToPath(new URL(".", import.meta.url)),
@@ -31,6 +32,8 @@ export type SecretName = (typeof SECRET_NAMES)[number];
 export const SMOKE_ORIGIN = "https://openfit.smoke.invalid";
 const STAGE_ROOT = process.env.OPENFIT_SMOKE_STAGE_ROOT ?? "/tmp/openfit-smoke";
 
+const REMOTE_HOST = remoteDaemonHost(process.env.DOCKER_HOST);
+
 // Every deployment skips the exercise image downloads, so no test needs the
 // network or waits for 1,700 images.
 const BASE_OVERRIDE = [
@@ -38,6 +41,11 @@ const BASE_OVERRIDE = [
 	`  ${SERVICE}:`,
 	"    environment:",
 	'      OPENFIT_SKIP_EXERCISE_IMAGE_DOWNLOADS: "true"',
+	// The reference file publishes on loopback, which is out of reach on a remote
+	// daemon: there, publish a random port on its network interfaces instead.
+	...(REMOTE_HOST
+		? ["    ports: !override", `      - "${CONTAINER_PORT}"`]
+		: []),
 ].join("\n");
 
 export interface CommandResult {
@@ -225,6 +233,8 @@ export class Deployment {
 			PATH: process.env.PATH,
 			HOME: process.env.HOME,
 			DOCKER_HOST: process.env.DOCKER_HOST,
+			DOCKER_TLS_VERIFY: process.env.DOCKER_TLS_VERIFY,
+			DOCKER_CERT_PATH: process.env.DOCKER_CERT_PATH,
 			DOCKER_CONTEXT: process.env.DOCKER_CONTEXT,
 			DOCKER_CONFIG: process.env.DOCKER_CONFIG,
 			OPENFIT_IMAGE: options.image,
@@ -359,7 +369,12 @@ export class Deployment {
 				`Could not resolve the published port:\n${result.stderr}`,
 			);
 		}
-		return `http://${hostPort}`;
+		if (!REMOTE_HOST) {
+			return `http://${hostPort}`;
+		}
+		// Compose prints the wildcard address it bound, not one to connect to.
+		const { port } = new URL(`http://${hostPort}`);
+		return `http://${REMOTE_HOST}:${port}`;
 	}
 
 	/** Polls a probe path until it answers 200, failing with the service logs after the deadline. */
