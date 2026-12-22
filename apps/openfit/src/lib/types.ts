@@ -292,6 +292,8 @@ export type AdminExerciseWithRelations = {
 	secondaryMuscleIds: string[];
 	instructions: string[];
 	imageUrls: Array<string | null | undefined>;
+	/** Deleted while workout sets used it, so it is kept but hidden from browsing. */
+	archived: boolean;
 	equipment: LookupItem | null | undefined;
 	category: LookupItem | null | undefined;
 	primaryMuscles: LookupItem[];

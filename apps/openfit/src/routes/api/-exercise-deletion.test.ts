@@ -148,11 +148,13 @@ afterAll(() => {
 	database().close();
 });
 
+const DELETIONS = [
+	{ actor: "an admin", remove: deleteAsAdmin, exerciseId: "ex_1" },
+	{ actor: "its owner", remove: deleteAsUser, exerciseId: "custom" },
+];
+
 describe("deleting an exercise", () => {
-	it.each([
-		{ actor: "an admin", remove: deleteAsAdmin, exerciseId: "ex_1" },
-		{ actor: "its owner", remove: deleteAsUser, exerciseId: "custom" },
-	])(
+	it.each(DELETIONS)(
 		"keeps every set that uses it when $actor deletes it",
 		async ({ remove, exerciseId }) => {
 			await addSession(database().db, {
@@ -181,7 +183,7 @@ describe("deleting an exercise", () => {
 		},
 	);
 
-	it("hides a retired exercise from browsing, search, similar exercises and the admin list", async () => {
+	it("hides an archived exercise from browsing, search, similar exercises, and labels it in the admin list", async () => {
 		const { db } = database();
 		await db.insert(schema.muscleGroups).values({ id: "chest", name: "Chest" });
 		await db.insert(schema.exercisePrimaryMuscles).values(
@@ -222,11 +224,13 @@ describe("deleting an exercise", () => {
 			"GET",
 			"/api/admin/exercises?page=1&pageSize=10",
 		);
-		expect(ids(admin.body.items)).toEqual(["ex_2"]);
-		expect(admin.body.total).toBe(1);
+		expect(admin.body.items).toEqual([
+			expect.objectContaining({ id: "ex_1", archived: true }),
+			expect.objectContaining({ id: "ex_2", archived: false }),
+		]);
 	});
 
-	it("keeps names, routines, history and personal records of a retired exercise", async () => {
+	it("keeps names, routines, history and personal records of an archived exercise", async () => {
 		const { db } = database();
 		await addSession(db, {
 			id: "logged",
@@ -276,10 +280,7 @@ describe("deleting an exercise", () => {
 		]);
 	});
 
-	it.each([
-		{ actor: "an admin", remove: deleteAsAdmin, exerciseId: "ex_1" },
-		{ actor: "its owner", remove: deleteAsUser, exerciseId: "custom" },
-	])(
+	it.each(DELETIONS)(
 		"still removes an unused exercise when $actor deletes it",
 		async ({ remove, exerciseId }) => {
 			await expect(remove(exerciseId)).resolves.toEqual({
@@ -301,7 +302,7 @@ describe("deleting an exercise", () => {
 	);
 });
 
-describe("importing workouts that name a retired exercise", () => {
+describe("importing workouts that name an archived exercise", () => {
 	const importCustom = () => {
 		signIn("user_1");
 		return call(
@@ -344,7 +345,7 @@ describe("importing workouts that name a retired exercise", () => {
 		expect(setIds("custom")).toEqual(["logged_group_0_set_0"]);
 	});
 
-	it("continues the retired exercise's history when nothing active matches", async () => {
+	it("continues the archived exercise's history when nothing active matches", async () => {
 		await expect(importCustom()).resolves.toMatchObject({
 			status: 200,
 			body: { importedSessions: 1, createdExercises: 0 },

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { badgeVariants } from "@/components/ui/Badge";
 import type { ExerciseWithRelations } from "@/hooks";
 import { useAdminDeleteExercise, useAdminExercisesPaginated } from "@/hooks";
 import { cn } from "@/lib/utils";
@@ -75,6 +76,18 @@ export function ExerciseTable() {
 				paging={paging}
 				nameHeader="Name"
 				getName={(exercise) => exercise.name}
+				renderNameBadge={(exercise) =>
+					exercise.archived ? (
+						<span
+							className={badgeVariants({
+								variant: "outline",
+								className: "ms-2 px-2 py-0",
+							})}
+						>
+							Archived
+						</span>
+					) : null
+				}
 				columns={columns}
 				renderActions={(exercise) => (
 					<RecordActions
@@ -85,10 +98,14 @@ export function ExerciseTable() {
 							setEditExercise(exercise);
 							setFormModalOpen(true);
 						}}
-						onDelete={(trigger) => {
-							triggerRef.current = trigger;
-							setDeleteExercise(exercise);
-						}}
+						onDelete={
+							exercise.archived
+								? undefined
+								: (trigger) => {
+										triggerRef.current = trigger;
+										setDeleteExercise(exercise);
+									}
+						}
 					/>
 				)}
 			/>
@@ -103,7 +120,7 @@ export function ExerciseTable() {
 			<DeleteRecordDialog
 				noun="exercise"
 				name={deleteExercise?.name}
-				consequence="Workouts and routines that already use it keep their sets."
+				consequence="If workouts or routines use it, it is archived instead and their sets are kept."
 				returnFocusRef={triggerRef}
 				onConfirm={async () => {
 					if (deleteExercise) {

@@ -60,6 +60,7 @@ export function createAdminExercise(
 		secondaryMuscleIds: [],
 		instructions: [],
 		imageUrls: [],
+		archived: false,
 		equipment: null,
 		category: null,
 		primaryMuscles: [],

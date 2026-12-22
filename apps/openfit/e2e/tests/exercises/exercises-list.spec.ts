@@ -199,6 +199,54 @@ test.describe("Exercises when signed in", () => {
 		await exercisesPage.search(renamed);
 		await expect(exercisesPage.noMatches).toBeVisible();
 	});
+
+	test("deleting an exercise in use removes it from the library but not from the workout", async ({
+		page,
+		exercisesPage,
+	}) => {
+		const name = `Landmine press ${randomUUID().slice(0, 8)}`;
+		const lookup = async (type: "categories" | "muscle-groups") => {
+			const response = await page.request.get(`/api/lookups/${type}`);
+			await expect(response).toBeOK();
+			return (await response.json()) as Array<{ id: string }>;
+		};
+		const [category] = await lookup("categories");
+		const [muscleGroup] = await lookup("muscle-groups");
+		const post = async (url: string, data: object) => {
+			const response = await page.request.post(url, { data });
+			await expect(response).toBeOK();
+			return (await response.json()) as { id: string };
+		};
+		const exercise = await post("/api/exercises", {
+			name,
+			level: "beginner",
+			categoryId: category.id,
+			primaryMuscleIds: [muscleGroup.id],
+		});
+		const session = await post("/api/sessions", { name: "Push day" });
+		await post("/api/set-groups", {
+			sessionId: session.id,
+			exerciseId: exercise.id,
+			numSets: 1,
+		});
+
+		await exercisesPage.goto();
+		await exercisesPage.search(name);
+		await exercisesPage.row(name).click();
+		await exercisesPage
+			.detail(name)
+			.getByRole("button", { name: "Delete" })
+			.click();
+		await page
+			.getByRole("dialog", { name: `Delete ${name}?` })
+			.getByRole("button", { name: "Delete exercise" })
+			.click();
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+		await expect(exercisesPage.noMatches).toBeVisible();
+
+		await page.goto("/workout");
+		await expect(page.getByText(name).first()).toBeVisible();
+	});
 });
 
 test.describe("Exercises on a touch screen", { tag: "@webkit" }, () => {
