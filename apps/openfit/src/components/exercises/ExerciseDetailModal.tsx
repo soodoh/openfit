@@ -221,6 +221,7 @@ function ExerciseDialog({
 		useExerciseLookups();
 	const categoryName = getCategoryName(exercise?.categoryId ?? "");
 	const owner = isAuthenticated && Boolean(exercise?.createdByUserId);
+	const archived = Boolean(exercise?.archivedAt);
 
 	useEffect(() => {
 		if (task || !focusAfterTask) return;
@@ -269,6 +270,7 @@ function ExerciseDialog({
 
 	let title = displayName;
 	let kicker = owner ? "Custom exercise" : "Exercise details";
+	if (archived) kicker = "Archived exercise";
 	let content: ReactNode;
 	if (task === "edit" && exercise) {
 		title = "Edit custom exercise";
@@ -348,19 +350,21 @@ function ExerciseDialog({
 							<Pencil aria-hidden="true" />
 							Edit exercise
 						</Button>
-						<Button
-							ref={deleteRef}
-							type="button"
-							variant="ghost"
-							onClick={() => {
-								setStatus(undefined);
-								setTask("delete");
-							}}
-							className="text-destructive hover:not-disabled:text-destructive"
-						>
-							<Trash2 aria-hidden="true" />
-							Delete
-						</Button>
+						{archived ? null : (
+							<Button
+								ref={deleteRef}
+								type="button"
+								variant="ghost"
+								onClick={() => {
+									setStatus(undefined);
+									setTask("delete");
+								}}
+								className="text-destructive hover:not-disabled:text-destructive"
+							>
+								<Trash2 aria-hidden="true" />
+								Delete
+							</Button>
+						)}
 						<div className="ms-auto">
 							<InlineFeedback message={status} />
 						</div>

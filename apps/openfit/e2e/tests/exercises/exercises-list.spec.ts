@@ -184,7 +184,7 @@ test.describe("Exercises when signed in", () => {
 		await renamedDetail.getByRole("button", { name: "Delete" }).click();
 		const confirm = page.getByRole("dialog", { name: `Delete ${renamed}?` });
 		await expect(
-			confirm.getByText(`permanently deletes ${renamed}`),
+			confirm.getByText(`removes ${renamed} from your library`),
 		).toBeVisible();
 		await confirm.getByRole("button", { name: "Cancel" }).click();
 		await expect(

@@ -43,6 +43,13 @@
 			"when": 1797157313050,
 			"tag": "0005_add_exercise_indexes",
 			"breakpoints": true
+		},
+		{
+			"idx": 6,
+			"version": "6",
+			"when": 1797981318110,
+			"tag": "0006_archive_exercises",
+			"breakpoints": true
 		}
 	]
 }

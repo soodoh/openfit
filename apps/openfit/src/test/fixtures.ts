@@ -41,6 +41,7 @@ export function createExercise(
 		force: null,
 		mechanic: null,
 		imageUrl: null,
+		archivedAt: null,
 		createdAt: FIXTURE_DATE,
 		updatedAt: FIXTURE_DATE,
 		...overrides,

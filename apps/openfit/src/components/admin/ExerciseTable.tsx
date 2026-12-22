@@ -103,7 +103,7 @@ export function ExerciseTable() {
 			<DeleteRecordDialog
 				noun="exercise"
 				name={deleteExercise?.name}
-				consequence="Sets that use it in workouts and routines are also deleted."
+				consequence="Workouts and routines that already use it keep their sets."
 				returnFocusRef={triggerRef}
 				onConfirm={async () => {
 					if (deleteExercise) {

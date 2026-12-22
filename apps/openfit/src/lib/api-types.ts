@@ -338,6 +338,7 @@ export type ExerciseResult = {
 	mechanic: ExerciseMechanic | null;
 	categoryId: string;
 	createdByUserId?: string | null;
+	archivedAt?: string | null;
 	createdAt: string;
 	updatedAt: string;
 };

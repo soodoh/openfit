@@ -156,6 +156,11 @@ function sharedCatalogCondition(): SQL {
 	return isNull(schema.exercises.createdByUserId);
 }
 
+/** Archived exercises stay readable by id but are left out of every list and search. */
+function activeCatalogCondition(): SQL {
+	return isNull(schema.exercises.archivedAt);
+}
+
 function visibleCatalogCondition(viewer: ExerciseViewer): SQL | undefined {
 	if (viewer.userId) {
 		return or(
@@ -170,7 +175,10 @@ function buildExerciseFilterCondition(
 	viewer: ExerciseViewer,
 	filters: ExerciseFilterOptions,
 ): SQL | undefined {
-	const conditions: Array<SQL | undefined> = [visibleCatalogCondition(viewer)];
+	const conditions: Array<SQL | undefined> = [
+		visibleCatalogCondition(viewer),
+		activeCatalogCondition(),
+	];
 
 	if (filters.equipmentId) {
 		conditions.push(eq(schema.exercises.equipmentId, filters.equipmentId));
@@ -353,7 +361,10 @@ export async function getExerciseDetail(
 export async function listSharedExercisesPage(
 	params: AdminPaginationParams,
 ): Promise<PaginatedResponse<AdminExerciseWithRelations>> {
-	const conditions: Array<SQL | undefined> = [sharedCatalogCondition()];
+	const conditions: Array<SQL | undefined> = [
+		sharedCatalogCondition(),
+		activeCatalogCondition(),
+	];
 	if (params.search) {
 		conditions.push(like(schema.exercises.name, `%${params.search}%`));
 	}
@@ -611,6 +622,11 @@ export async function updateExercise(
 	await pruneOrphanedExerciseUploads(previousImageUrls, options);
 }
 
+/**
+ * Deletes an exercise that no workout set uses. One that a session or routine
+ * still uses is archived instead: it leaves the catalog's lists and search, and
+ * the sets that use it keep working.
+ */
 export async function deleteExercise(
 	actor: ExerciseActor,
 	id: string,
@@ -633,6 +649,20 @@ export async function deleteExercise(
 				"FORBIDDEN",
 				"You can only delete your own custom exercises",
 			);
+		}
+
+		const setUsingExercise = await tx.query.workoutSets.findFirst({
+			columns: { id: true },
+			where: eq(schema.workoutSets.exerciseId, id),
+		});
+		if (setUsingExercise) {
+			if (!existing.archivedAt) {
+				await tx
+					.update(schema.exercises)
+					.set({ archivedAt: new Date() })
+					.where(targetWhere);
+			}
+			return [];
 		}
 
 		const existingImages = await tx

@@ -309,7 +309,7 @@ describe("Admin ledger", () => {
 		await expect
 			.element(dialog)
 			.toHaveAccessibleDescription(
-				"“Barbell Bench Press” will be permanently removed. Sets that use it in workouts and routines are also deleted. This action cannot be undone.",
+				"“Barbell Bench Press” will be permanently removed. Workouts and routines that already use it keep their sets. This action cannot be undone.",
 			);
 		const cancel = dialog.getByRole("button", { name: "Cancel" });
 		await expect.element(cancel).toHaveFocus();
