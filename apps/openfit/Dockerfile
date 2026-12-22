@@ -15,7 +15,7 @@
 # - GET /health/live and /health/ready (alias /api/health) are the probes.
 
 # Keep in step with packageManager in the root package.json.
-ARG BUN_VERSION=1.4.5
+ARG BUN_VERSION=1.5.0
 
 # Stage 1: Build
 FROM oven/bun:${BUN_VERSION}-alpine AS builder

@@ -1,7 +1,7 @@
 {
 	"name": "openfit-monorepo",
 	"private": true,
-	"packageManager": "bun@1.4.5",
+	"packageManager": "bun@1.5.0",
 	"workspaces": [
 		"apps/*"
 	],
@@ -37,7 +37,7 @@
 		"@commitlint/cli": "^21.3.0",
 		"@commitlint/config-conventional": "^21.3.0",
 		"@commitlint/types": "^21.3.0",
-		"lefthook": "^2.3.2",
-		"turbo": "^2.11.14"
+		"lefthook": "^2.3.3",
+		"turbo": "^2.11.17"
 	}
 }
