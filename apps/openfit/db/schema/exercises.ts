@@ -126,7 +126,7 @@ export const exerciseImages = sqliteTable(
 );
 
 /**
- * Seed names this instance has already had. Seeding never creates them again, so
+ * Exercise catalog names this instance has already had. Seeding never creates them again, so
  * a built-in exercise an administrator deleted or renamed does not come back.
  */
 export const seededExerciseNames = sqliteTable("seeded_exercise_names", {

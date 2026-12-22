@@ -226,9 +226,7 @@ async function seedExercises(lookups: LookupMaps) {
 	const seededNames = await db.select().from(schema.seededExerciseNames);
 	// Names that must not be created: present now, or had before and since removed.
 	const takenNames = new Set(
-		[...existingSharedExercises, ...seededNames].map(
-			(exercise) => exercise.name,
-		),
+		[...existingSharedExercises, ...seededNames].map((row) => row.name),
 	);
 	const imageJobs: Array<{
 		imageUrl: string;

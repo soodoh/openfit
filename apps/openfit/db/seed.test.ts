@@ -236,7 +236,9 @@ describe("seedDatabase", () => {
 
 	it("seeds an exercise added by a later release, even after a custom exercise of that name was renamed", async () => {
 		const { db } = database();
-		const { exercises: release } = await import("@/db/seedData/exercises");
+		const { exercises: catalogEntries } = await import(
+			"@/db/seedData/exercises"
+		);
 		await seedDatabase();
 		await db.insert(schema.users).values({
 			id: "user_1",
@@ -258,11 +260,13 @@ describe("seedDatabase", () => {
 		await catalog.deleteExercise(user, deleted.id);
 		const added = ["Later Release Press", "Later Release Row"];
 
-		release.push(...added.map((name) => ({ ...release[0], name })));
+		catalogEntries.push(
+			...added.map((name) => ({ ...catalogEntries[0], name })),
+		);
 		try {
 			await seedDatabase();
 		} finally {
-			release.splice(-added.length);
+			catalogEntries.splice(-added.length);
 		}
 
 		for (const name of added) {
