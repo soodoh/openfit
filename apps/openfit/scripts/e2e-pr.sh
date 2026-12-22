@@ -45,13 +45,16 @@ root=$(git rev-parse --show-toplevel)
 app="$root/apps/openfit"
 log="$app/test-results/docker-openfit.log"
 container=
+forwarder=
 secrets=$(mktemp -d)
+forwarder_output=$(mktemp)
 rm -f -- "$log"
 
 # shellcheck disable=SC2329 # Invoked by the EXIT trap.
 cleanup() {
   local status=$?
-  rm -rf -- "$secrets"
+  rm -rf -- "$secrets" "$forwarder_output"
+  if [[ -n $forwarder ]]; then kill "$forwarder" 2>/dev/null || true; fi
   if [[ -z $container ]]; then return; fi
   if (( status != 0 )); then
     if mkdir -p "$(dirname "$log")" && docker logs "$container" > "$log" 2>&1; then
@@ -97,11 +100,31 @@ export OPENFIT_ADMIN_PASSWORD_FILE=/run/secrets/admin_password
 export OPENFIT_SKIP_EXERCISE_IMAGE_DOWNLOADS=true BETTER_AUTH_TELEMETRY=0
 # e2e/fixtures/base.fixture.ts gives each test its own x-e2e-client-ip, so rapid
 # auth tests get separate rate-limit buckets. OpenFit reads that header only from
-# OPENFIT_TRUSTED_PROXIES; this container is reachable only from 127.0.0.1.
+# OPENFIT_TRUSTED_PROXIES. Trusting every proxy is safe enough for a disposable
+# container with random credentials: it is reachable only from 127.0.0.1, or,
+# with a remote daemon, from that daemon's network for the length of the run.
 export OPENFIT_TRUSTED_PROXIES=0.0.0.0/0,::/0 OPENFIT_CLIENT_IP_HEADER=x-e2e-client-ip
 
+# A remote daemon's loopback is out of reach, so publish on its network and
+# forward the local port there: the app stays at $E2E_BASE_URL, as in CI.
+publish="127.0.0.1:$port:3000"
+daemon_host=$(bun "$app/scripts/remote-daemon.ts")
+if [[ -n $daemon_host ]]; then
+  publish="$port:3000"
+  bun "$app/scripts/remote-daemon.ts" "$port" > "$forwarder_output" &
+  forwarder=$!
+  # Wait, so that a taken local port fails here instead of probing its owner.
+  until grep -qx ready "$forwarder_output"; do
+    if ! kill -0 "$forwarder" 2>/dev/null; then
+      echo "Could not forward 127.0.0.1:$port to the Docker daemon at $daemon_host." >&2
+      exit 1
+    fi
+    sleep 0.1
+  done
+fi
+
 # Create before starting so cleanup also covers a failed start (e.g. port in use).
-container=$(docker create --pull never --publish "127.0.0.1:$port:3000" \
+container=$(docker create --pull never --publish "$publish" \
   --env OPENFIT_ORIGIN --env OPENFIT_BETTER_AUTH_SECRET_FILE --env BETTER_AUTH_TELEMETRY \
   --env OPENFIT_ADMIN_USER --env OPENFIT_ADMIN_PASSWORD_FILE \
   --env OPENFIT_SKIP_EXERCISE_IMAGE_DOWNLOADS \
