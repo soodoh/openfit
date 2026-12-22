@@ -125,6 +125,14 @@ export const exerciseImages = sqliteTable(
 	(table) => [index("exercise_images_exercise_id_idx").on(table.exerciseId)],
 );
 
+/**
+ * Seed names this instance has already had. Seeding never creates them again, so
+ * a built-in exercise an administrator deleted or renamed does not come back.
+ */
+export const seededExerciseNames = sqliteTable("seeded_exercise_names", {
+	name: text("name").primaryKey(),
+});
+
 export type Exercise = typeof exercises.$inferSelect;
 export type NewExercise = typeof exercises.$inferInsert;
 export type ExercisePrimaryMuscle = typeof exercisePrimaryMuscles.$inferSelect;
