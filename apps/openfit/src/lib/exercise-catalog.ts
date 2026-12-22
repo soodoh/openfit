@@ -626,7 +626,8 @@ export async function updateExercise(
 
 /**
  * Deletes an exercise that no workout set uses. One that a session or routine
- * still uses is archived instead: it leaves browsing and pickers, and the sets that use it keep working.
+ * still uses is archived instead: it leaves browsing and pickers, and the sets
+ * that use it keep working.
  */
 export async function deleteExercise(
 	actor: ExerciseActor,
