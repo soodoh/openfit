@@ -73,9 +73,12 @@ export const workoutSets = sqliteTable("workout_sets", {
 	setGroupId: text("set_group_id")
 		.notNull()
 		.references(() => workoutSetGroups.id, { onDelete: "cascade" }),
+	// NO ACTION, not RESTRICT: deleting an exercise that sets use must fail, but
+	// deleting a user cascades to both their custom exercises and their sets, and
+	// RESTRICT would reject that before the sets are gone.
 	exerciseId: text("exercise_id")
 		.notNull()
-		.references(() => exercises.id, { onDelete: "cascade" }),
+		.references(() => exercises.id, { onDelete: "no action" }),
 	type: text("type", { enum: ["NORMAL", "WARMUP", "DROPSET", "FAILURE"] })
 		.notNull()
 		.default("NORMAL"),

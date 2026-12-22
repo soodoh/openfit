@@ -36,7 +36,7 @@ A shared exercise created by an administrator on a specific OpenFit instance, av
 _Avoid_: Admin exercise, global custom exercise
 
 **Archived exercise**:
-A retired **Built-in exercise** retained on an OpenFit instance solely so existing workout history and routines remain intact, hidden from active exercise browsing and selection.
+A retired exercise (built-in, instance or custom) retained on an OpenFit instance solely so existing workout history and routines remain intact, hidden from active exercise browsing and selection. Deleting an exercise that any workout set uses archives it.
 _Avoid_: Soft-deleted exercise, hidden exercise
 
 **Custom exercise**:

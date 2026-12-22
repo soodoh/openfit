@@ -155,6 +155,7 @@ describe("GET /api/admin/exercises", () => {
 					secondaryMuscleIds: ["triceps"],
 					instructions: ["Lie back"],
 					imageUrls: ["/api/uploads/bench.jpg"],
+					archived: false,
 					equipment: { id: "barbell", name: "Barbell" },
 					category: { id: "strength", name: "Strength" },
 					primaryMuscles: [{ id: "chest", name: "Chest" }],

@@ -141,6 +141,9 @@ export const Route = createFileRoute("/api/import")({
 									isNull(schema.exercises.createdByUserId),
 									eq(schema.exercises.createdByUserId, userId),
 								),
+								// SQLite sorts NULL first, so a name matches an active exercise
+								// before an archived one.
+								orderBy: asc(schema.exercises.archivedAt),
 							}),
 							tx.query.categories.findMany({
 								orderBy: asc(schema.categories.name),

@@ -42,6 +42,8 @@ type AdminCollectionProps<T extends { id: string }> = {
 	paging: AdminPaging;
 	nameHeader: "Name" | "Email";
 	getName: (item: T) => string;
+	/** A badge after the name, such as "Archived". */
+	renderNameBadge?: (item: T) => ReactNode;
 	columns?: Array<AdminColumn<T>>;
 	renderActions: (item: T) => ReactNode;
 };
@@ -56,6 +58,7 @@ export function AdminCollection<T extends { id: string }>({
 	paging,
 	nameHeader,
 	getName,
+	renderNameBadge,
 	columns = [],
 	renderActions,
 }: AdminCollectionProps<T>) {
@@ -161,6 +164,7 @@ export function AdminCollection<T extends { id: string }>({
 									className="px-4 py-1 text-start font-semibold [overflow-wrap:anywhere]"
 								>
 									{getName(item)}
+									{renderNameBadge?.(item)}
 								</th>
 								{columns.map((column) => (
 									<td
@@ -189,6 +193,7 @@ export function AdminCollection<T extends { id: string }>({
 							>
 								<span className="self-center font-semibold [overflow-wrap:anywhere]">
 									{getName(item)}
+									{renderNameBadge?.(item)}
 								</span>
 								{renderActions(item)}
 								{details.length > 0 && (

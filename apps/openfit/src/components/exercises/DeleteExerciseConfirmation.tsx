@@ -25,8 +25,9 @@ export function DeleteExerciseConfirmation({
 			onPendingChange={onPendingChange}
 		>
 			<p className="text-sm">
-				This permanently deletes <strong>{exercise.name}</strong> from your
-				library. Its sets in your routines and workout logs are deleted too.
+				This removes <strong>{exercise.name}</strong> from your library and
+				can't be undone. Workouts and routines that already use it keep their
+				sets, history and personal records.
 			</p>
 		</DeletionPanel>
 	);

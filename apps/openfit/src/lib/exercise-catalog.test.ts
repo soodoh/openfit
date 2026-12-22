@@ -454,6 +454,7 @@ describe("exercise catalog visibility and reads", () => {
 					secondaryMuscleIds: ["triceps"],
 					instructions: ["Step A"],
 					imageUrls: ["/api/uploads/a.png"],
+					archived: false,
 					equipment: { id: "barbell", name: "Barbell" },
 					category: { id: "strength", name: "Strength" },
 					primaryMuscles: [{ id: "chest", name: "Chest" }],
