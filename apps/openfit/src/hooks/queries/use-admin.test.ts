@@ -72,6 +72,7 @@ describe("use-admin queries", () => {
 					secondaryMuscleIds: [],
 					instructions: ["Press"],
 					imageUrls: ["/bench.jpg"],
+					archived: false,
 					equipment: { id: "equipment-1", name: "Barbell" },
 					category: { id: "category-1", name: "Chest" },
 					primaryMuscles: [{ id: "muscle-1", name: "Chest" }],

@@ -309,7 +309,7 @@ describe("Admin ledger", () => {
 		await expect
 			.element(dialog)
 			.toHaveAccessibleDescription(
-				"“Barbell Bench Press” will be permanently removed. Sets that use it in workouts and routines are also deleted. This action cannot be undone.",
+				"“Barbell Bench Press” will be permanently removed. If workouts or routines use it, it is archived instead and their sets are kept. This action cannot be undone.",
 			);
 		const cancel = dialog.getByRole("button", { name: "Cancel" });
 		await expect.element(cancel).toHaveFocus();
@@ -335,6 +335,29 @@ describe("Admin ledger", () => {
 		await expect
 			.element(screen.getByRole("heading", { name: "Exercises", level: 2 }))
 			.toHaveFocus();
+	});
+
+	it("labels an archived exercise and offers Edit but not Delete", async () => {
+		hooks.exercises.mockReturnValue(
+			result([{ ...exercises[0], archived: true }, exercises[1]]),
+		);
+		const screen = await render(<AdminPage />);
+		const table = screen.getByRole("table", { name: "Exercises" });
+		const bench = table.getByRole("row", { name: /Barbell Bench Press/ });
+		await expect.element(bench.getByText("Archived")).toBeVisible();
+		await expect
+			.element(
+				bench.getByRole("button", {
+					name: "Edit exercise Barbell Bench Press",
+				}),
+			)
+			.toBeVisible();
+		await expect
+			.element(bench.getByRole("button", { name: /More actions/ }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(table.getByRole("row", { name: /Walk/ }).getByText("Archived"))
+			.not.toBeInTheDocument();
 	});
 
 	it("keeps Users to a direct Edit role with a labeled role choice", async () => {

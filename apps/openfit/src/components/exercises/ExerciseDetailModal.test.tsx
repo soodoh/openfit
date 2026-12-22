@@ -487,7 +487,11 @@ describe("ExerciseDetailModal", () => {
 			name: "Delete Landmine Press?",
 		});
 		await expect
-			.element(confirm.getByText(/permanently deletes Landmine Press/))
+			.element(
+				confirm.getByText(
+					"This removes Landmine Press from your library and can't be undone. Workouts and routines that already use it keep their sets, history and personal records.",
+				),
+			)
 			.toBeVisible();
 		await expect
 			.element(confirm.getByRole("button", { name: "Cancel" }))
@@ -511,6 +515,23 @@ describe("ExerciseDetailModal", () => {
 			.element(page.getByRole("button", { name: "Search" }))
 			.toHaveFocus();
 		expect(hooks.toast).toHaveBeenCalledWith("Landmine Press deleted");
+	});
+
+	it("labels an archived exercise and offers Edit but not Delete", async () => {
+		const archived = createExercise({
+			...landmine,
+			id: "archived",
+			archivedAt: new Date("2026-01-02T00:00:00.000Z"),
+		});
+		stored.archived = archived;
+		const { dialog } = await openDetail(archived);
+		await expect.element(dialog.getByText("Archived exercise")).toBeVisible();
+		await expect
+			.element(dialog.getByRole("button", { name: "Edit exercise" }))
+			.toBeVisible();
+		await expect
+			.element(dialog.getByRole("button", { name: "Delete" }))
+			.not.toBeInTheDocument();
 	});
 
 	it("keeps the confirmation open and explains a failed delete", async () => {

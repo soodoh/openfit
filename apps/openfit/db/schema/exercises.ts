@@ -43,6 +43,8 @@ export const exercises = sqliteTable(
 		createdByUserId: text("created_by_user_id").references(() => users.id, {
 			onDelete: "cascade",
 		}),
+		/** Set when the exercise was retired because workout sets still use it. */
+		archivedAt: integer("archived_at", { mode: "timestamp" }),
 		createdAt: integer("created_at", { mode: "timestamp" })
 			.notNull()
 			.$defaultFn(() => new Date()),
