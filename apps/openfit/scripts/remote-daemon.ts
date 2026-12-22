@@ -22,16 +22,16 @@ export function remoteDaemonHost(dockerHost = ""): string | undefined {
 }
 
 /** Forwards a loopback port (an ephemeral one by default) to `host:port`. */
-export async function forwardLoopback(target: {
+export async function forwardLoopback(options: {
 	readonly host: string;
 	readonly port: number;
 	readonly localPort?: number;
 }): Promise<{ port: number; close: () => void }> {
 	// `net.connect` takes an IPv6 address without the brackets a URL needs.
-	const host = target.host.replace(/^\[|\]$/g, "");
+	const host = options.host.replace(/^\[|\]$/g, "");
 	const sockets = new Set<Socket>();
 	const server = createServer((client) => {
-		const upstream = connect(target.port, host);
+		const upstream = connect(options.port, host);
 		for (const [socket, peer] of [
 			[client, upstream],
 			[upstream, client],
@@ -42,7 +42,7 @@ export async function forwardLoopback(target: {
 		}
 		client.pipe(upstream).pipe(client);
 	});
-	server.listen(target.localPort ?? 0, "127.0.0.1");
+	server.listen(options.localPort ?? 0, "127.0.0.1");
 	await once(server, "listening");
 	return {
 		port: (server.address() as AddressInfo).port,
