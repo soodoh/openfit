@@ -1,12 +1,7 @@
-import {
-	type KeyboardEvent,
-	type ReactNode,
-	useId,
-	useRef,
-	useState,
-} from "react";
+import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
+import { useOverlappingSaves } from "@/hooks/use-overlapping-saves";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
@@ -41,22 +36,23 @@ export function InlineField({
 	className?: string;
 }): ReactNode {
 	const id = useId();
-	// The last text known to be saved: the source value, or a commit that hasn't refreshed it yet.
-	const [saved, setSaved] = useState(value);
+	const { latest, isSaving, submit } = useOverlappingSaves({
+		source: value,
+		save: onCommit,
+		onSaved: () => announce(`${label} updated.`),
+		onError: (error) =>
+			toast.error({
+				title: `Couldn't update ${label.toLowerCase()}`,
+				description: error instanceof Error ? error.message : undefined,
+			}),
+	});
 	const [draft, setDraft] = useState(value);
-	const [source, setSource] = useState(value);
-	// Commits still being saved, oldest first.
-	const [saving, setSaving] = useState<{ text: string }[]>([]);
-	// Commits are numbered so a late response can't replace a newer saved text.
-	const commitCount = useRef(0);
-	const newestSavedCommit = useRef(0);
-	// What the field reverts to and compares edits against.
-	const latest = saving.at(-1)?.text ?? saved;
-	if (value !== source) {
-		setSource(value);
-		setSaved(value);
-		// Text still being saved is the user's latest, even when it matches the old saved text.
-		if (saving.length === 0 && draft === saved) setDraft(value);
+	const [shownValue, setShownValue] = useState(value);
+	if (value !== shownValue) {
+		setShownValue(value);
+		// In this pass `latest` still belongs to the old value, so a match means no edit. Text
+		// still being saved is the user's latest, even when it matches the old saved text.
+		if (!isSaving && draft === latest) setDraft(value);
 	}
 	const commit = () => {
 		const proposed = draft.trim();
@@ -66,29 +62,7 @@ export function InlineField({
 			return;
 		}
 		setDraft(proposed);
-		if (proposed === latest) return;
-		const entry = { text: proposed };
-		commitCount.current += 1;
-		const order = commitCount.current;
-		setSaving((entries) => [...entries, entry]);
-		onCommit(proposed).then(
-			() => {
-				if (order > newestSavedCommit.current) {
-					newestSavedCommit.current = order;
-					setSaved(proposed);
-				}
-				// A save also supersedes any older commit that hasn't settled.
-				setSaving((entries) => entries.slice(entries.indexOf(entry) + 1));
-				announce(`${label} updated.`);
-			},
-			(error: unknown) => {
-				setSaving((entries) => entries.filter((item) => item !== entry));
-				toast.error({
-					title: `Couldn't update ${label.toLowerCase()}`,
-					description: error instanceof Error ? error.message : undefined,
-				});
-			},
-		);
+		if (proposed !== latest) submit(proposed);
 	};
 	const onKeyDown = (
 		event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
