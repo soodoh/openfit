@@ -1,5 +1,26 @@
 # openfit
 
+## 0.10.26
+
+### Patch Changes
+
+- fd66441: Sets that already use another user's custom exercise no longer return its details, and are no longer copied into new sessions or routines or included in data exports.
+
+## 0.10.25
+
+### Patch Changes
+
+- efa8d48: Fix clearing a set group comment: deleting all the text and pressing Update now removes the comment.
+- c6459e4: OpenFit no longer repeats a failed save on its own, so a lost response can't save something twice, and a change can't be held while the app is in the background and sent much later. A brief connection problem now shows up as a failed save.
+
+## 0.10.24
+
+### Patch Changes
+
+- 2ffeef9: A set edit that fails in a routine day now always shows an error, even if you've already edited the set again or left the page, and a failed Reps or Weight edit puts the saved value back in the field.
+- 55cf69b: Adding sets or replacing an exercise now rejects another user's custom exercise, which previously returned its details.
+- 942af2c: When quick changes to a routine day's schedule fail, the weekday buttons now return to the saved days instead of keeping one that was never saved.
+
 ## 0.10.23
 
 ### Patch Changes

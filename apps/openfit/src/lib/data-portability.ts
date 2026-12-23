@@ -14,13 +14,15 @@ import {
 } from "@/lib/data-portability-formats";
 import {
 	insertExercise,
+	isLoadedExerciseVisible,
 	listVisibleExerciseNames,
 } from "@/lib/exercise-catalog";
+import { ExpectedFailure } from "@/lib/expected-failure";
+import { insertRoutine, insertRoutineDay } from "@/lib/routines";
 import { REPETITION_UNIT, WEIGHT_UNIT } from "@/lib/units";
 import {
 	defaultUnitIds,
 	type WorkoutOwner,
-	WorkoutPlanError,
 	writePlan,
 } from "@/lib/workout-plan";
 
@@ -31,7 +33,11 @@ export type DataFormat = "json" | "csv";
 type ExportSetGroup = OpenFitExport["sessions"][number]["setGroups"][number];
 type ExportCustomExercise = OpenFitExport["customExercises"][number];
 
-/** The user's set groups by the id of the session or routine day they belong to. */
+/**
+ * The user's set groups by the id of the session or routine day they belong to.
+ * Sets whose exercise the user may not see are left out, along with any group
+ * that leaves empty.
+ */
 function loadSetGroups(userId: string): Map<string | null, ExportSetGroup[]> {
 	const sets = db.query.workoutSets
 		.findMany({
@@ -50,13 +56,20 @@ function loadSetGroups(userId: string): Map<string | null, ExportSetGroup[]> {
 		})
 		.sync();
 	for (const group of groups) {
+		const groupSets = setsByGroupId.get(group.id) ?? [];
+		const visibleSets = groupSets.filter((set) =>
+			isLoadedExerciseVisible({ userId }, set.exercise),
+		);
+		if (groupSets.length > 0 && visibleSets.length === 0) {
+			continue;
+		}
 		const ownerId = group.sessionId ?? group.routineDayId;
 		const ownerGroups = groupsByOwnerId.get(ownerId) ?? [];
 		groupsByOwnerId.set(ownerId, ownerGroups);
 		ownerGroups.push({
 			type: group.type,
 			comment: group.comment,
-			sets: (setsByGroupId.get(group.id) ?? []).map((set) => ({
+			sets: visibleSets.map((set) => ({
 				exerciseName: set.exercise.name,
 				type: set.type,
 				reps: set.reps,
@@ -233,7 +246,7 @@ function findDefaultUnits(tx: Transaction, userId: string) {
 	try {
 		return defaultUnitIds(tx, userId);
 	} catch (error) {
-		if (error instanceof WorkoutPlanError && error.reason === "noUnits") {
+		if (error instanceof ExpectedFailure && error.reason === "noUnits") {
 			return null;
 		}
 		throw error;
@@ -351,30 +364,13 @@ export function importUserData(
 			});
 
 		for (const routine of data.routines) {
-			const routineId = nanoid();
-			tx.insert(schema.routines)
-				.values({
-					id: routineId,
-					userId,
-					name: routine.name,
-					description: routine.description,
-				})
-				.run();
+			const routineId = insertRoutine(tx, userId, routine);
 			for (const day of routine.days) {
-				const routineDayId = nanoid();
-				tx.insert(schema.routineDays)
-					.values({
-						id: routineDayId,
-						routineId,
-						userId,
-						description: day.description,
-					})
-					.run();
-				for (const weekday of day.weekdays) {
-					tx.insert(schema.routineDayWeekdays)
-						.values({ id: nanoid(), routineDayId, weekday })
-						.run();
-				}
+				const routineDayId = insertRoutineDay(tx, userId, {
+					routineId,
+					description: day.description,
+					weekdays: day.weekdays,
+				});
 				writeSetGroups({ type: "routineDay", id: routineDayId }, day.setGroups);
 			}
 		}
