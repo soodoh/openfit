@@ -1,13 +1,14 @@
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type {
-	MutationSuccessResult,
-	SetDeleteResult,
-	WorkoutResult,
-} from "@/lib/api-types";
+import type { MutationSuccessResult, WorkoutResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
-import type { WorkoutSessionWithData } from "@/lib/types";
+import type {
+	WorkoutSessionWithData,
+	WorkoutSet,
+	WorkoutSetGroup,
+} from "@/lib/types";
+import type { WorkoutOwner } from "@/lib/workout-plan";
 
 type CreateSetInput = {
 	setGroupId: string;
@@ -34,6 +35,30 @@ type UpdateSetInput = {
 	restTime?: number;
 	rpe?: number | null;
 	completed?: boolean;
+};
+/** Where a set is in its workout, by position rather than saved order. */
+export type SetOrigin = {
+	owner: WorkoutOwner;
+	setGroup: Pick<WorkoutSetGroup, "id" | "type"> & {
+		comment: string | null;
+		position: number;
+	};
+	/** The set's position in its set group. */
+	position: number;
+};
+type RestoreSetInput = Pick<SetOrigin, "owner" | "setGroup"> & {
+	set: Pick<
+		WorkoutSet,
+		| "id"
+		| "exerciseId"
+		| "type"
+		| "reps"
+		| "repetitionUnitId"
+		| "weight"
+		| "weightUnitId"
+		| "restTime"
+		| "completed"
+	> & { rpe: number | null; position: number };
 };
 type ReorderSetsInput = {
 	setGroupId: string;
@@ -72,12 +97,21 @@ async function updateSet({
 	});
 	return fetchJson<WorkoutResult>(response, "Failed to update set");
 }
-// Delete set
-async function deleteSet(id: string): Promise<SetDeleteResult> {
+// Delete set, and its group if that empties it, returning the full updated workout
+async function deleteSet(id: string): Promise<WorkoutResult> {
 	const response = await fetch(`/api/sets/${id}`, {
 		method: "DELETE",
 	});
-	return fetchJson<SetDeleteResult>(response, "Failed to delete set");
+	return fetchJson<WorkoutResult>(response, "Failed to delete set");
+}
+// Put a deleted set back, returning the full updated workout
+async function restoreSet(input: RestoreSetInput): Promise<WorkoutResult> {
+	const response = await fetch("/api/sets/restore", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(input),
+	});
+	return fetchJson<WorkoutResult>(response, "Failed to restore set");
 }
 // Reorder sets
 async function reorderSets(
@@ -176,13 +210,36 @@ export function useUpdateSet(options?: {
 	});
 }
 export function useDeleteSet(): UseMutationResult<
-	SetDeleteResult,
+	WorkoutResult,
 	Error,
 	string
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: deleteSet,
+		onSuccess: () => {
+			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.routineDays.all,
+			});
+			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.historyAll(),
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.exercises.lastPerformanceAll(),
+			});
+		},
+	});
+}
+export function useRestoreSet(): UseMutationResult<
+	WorkoutResult,
+	Error,
+	RestoreSetInput
+> {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: restoreSet,
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({

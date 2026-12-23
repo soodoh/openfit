@@ -217,11 +217,12 @@ describe("use-set-group-mutations", () => {
 		const { result } = await renderHook(() => useDeleteSetGroup(), {
 			wrapper,
 		});
-		fetchSpy.mockResolvedValueOnce(Response.json({ success: true }));
+		const workout = { id: "session-1", setGroups: [] };
+		fetchSpy.mockResolvedValueOnce(Response.json(workout));
 
-		await expect(result.current.mutateAsync("set-group-1")).resolves.toEqual({
-			success: true,
-		});
+		await expect(result.current.mutateAsync("set-group-1")).resolves.toEqual(
+			workout,
+		);
 
 		expect(fetchSpy).toHaveBeenCalledWith("/api/set-groups/set-group-1", {
 			method: "DELETE",

@@ -68,6 +68,7 @@ import type {
 } from "@/lib/types";
 import { ListView, SetGroupType, SetType } from "@/lib/types";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import type { WorkoutOwner } from "@/lib/workout-plan";
 import { AddSupersetExerciseModal } from "./AddSupersetExerciseModal";
 import { BulkEditSetModal } from "./BulkEditSetModal";
 import { EditSetCommentModal } from "./EditSetCommentModal";
@@ -87,6 +88,8 @@ export const WorkoutSetGroup = ({
 	setGroup,
 	isReorderActive,
 	units,
+	owner,
+	position,
 	startRestTimer,
 	lastPerformance,
 	lastPerformanceByExercise,
@@ -102,6 +105,10 @@ export const WorkoutSetGroup = ({
 	setGroup: SetGroupWithRelations;
 	isReorderActive: boolean;
 	units: Units;
+	/** The session or routine day this group is in. */
+	owner: WorkoutOwner;
+	/** This group's position in its workout, from 0. */
+	position: number;
 	startRestTimer: (seconds: number) => void;
 	lastPerformance?: ExerciseLastPerformance;
 	lastPerformanceByExercise?: Record<string, ExerciseLastPerformance>;
@@ -735,6 +742,16 @@ export const WorkoutSetGroup = ({
 													set={set}
 													setNum={setNum}
 													units={units}
+													origin={{
+														owner,
+														setGroup: {
+															id: setGroup.id,
+															type: setGroup.type,
+															comment: setGroup.comment ?? null,
+															position,
+														},
+														position: rowIndex,
+													}}
 													startRestTimer={startRestTimer}
 													previousSet={previousSet}
 													exerciseName={rowExercise?.name}

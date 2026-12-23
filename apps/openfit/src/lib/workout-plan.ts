@@ -14,6 +14,7 @@ import type {
 	BulkEditSetGroupInput,
 	CreateSessionInput,
 	FinishSessionInput,
+	RestoreSetInput,
 	UpdateSessionInput,
 	UpdateSetGroupInput,
 	UpdateSetInput,
@@ -396,7 +397,10 @@ function requireOwnedSetGroup(tx: Transaction, userId: string, id: string) {
 	return { workout, finished };
 }
 
-/** Checks that `userId` owns a set, its set group and its workout. */
+/**
+ * Checks that `userId` owns a set, its set group and its workout. Also returns
+ * the set group's id.
+ */
 function requireOwnedSet(tx: Transaction, userId: string, id: string) {
 	const { setGroupId } = requireOwned(
 		tx.query.workoutSets
@@ -405,7 +409,7 @@ function requireOwnedSet(tx: Transaction, userId: string, id: string) {
 		userId,
 		"Set not found",
 	);
-	return requireOwnedSetGroup(tx, userId, setGroupId);
+	return { ...requireOwnedSetGroup(tx, userId, setGroupId), setGroupId };
 }
 
 /**
@@ -478,16 +482,16 @@ export async function addSets(
 
 /**
  * Runs `edit` once `open` has checked that the user may change the workout, and
- * returns that workout in full.
+ * returns that workout in full. `edit` receives what `open` found.
  */
-async function editWorkout(
-	open: (tx: Transaction) => { workout: WorkoutOwner },
-	edit: (tx: Transaction) => void,
+async function editWorkout<Opened extends { workout: WorkoutOwner }>(
+	open: (tx: Transaction) => Opened,
+	edit: (tx: Transaction, opened: Opened) => void,
 ) {
 	const owner = runTransaction((tx) => {
-		const { workout } = open(tx);
-		edit(tx);
-		return workout;
+		const opened = open(tx);
+		edit(tx, opened);
+		return opened.workout;
 	});
 	return loadWorkout(owner);
 }
@@ -594,6 +598,148 @@ export async function replaceExercise(
 				.set({ exerciseId, updatedAt: new Date() })
 				.where(eq(schema.workoutSets.setGroupId, setGroupId))
 				.run();
+		},
+	);
+}
+
+/** The ids of a workout's set groups, in order. */
+function setGroupIds(tx: Transaction, { type, id }: WorkoutOwner): string[] {
+	const { workoutSetGroups } = schema;
+	return tx
+		.select({ id: workoutSetGroups.id })
+		.from(workoutSetGroups)
+		.where(eq(workoutSetGroups[OWNER_COLUMN[type]], id))
+		.orderBy(asc(workoutSetGroups.order))
+		.all()
+		.map((group) => group.id);
+}
+
+/** The ids of a set group's sets, in order. */
+function setIds(tx: Transaction, setGroupId: string): string[] {
+	const { workoutSets } = schema;
+	return tx
+		.select({ id: workoutSets.id })
+		.from(workoutSets)
+		.where(eq(workoutSets.setGroupId, setGroupId))
+		.orderBy(asc(workoutSets.order))
+		.all()
+		.map((set) => set.id);
+}
+
+/** Step: numbers set groups or sets from 0 in the order of `ids`. */
+function renumber(
+	tx: Transaction,
+	table: typeof schema.workoutSetGroups | typeof schema.workoutSets,
+	ids: string[],
+): void {
+	for (const [order, id] of ids.entries()) {
+		tx.update(table)
+			.set({ order, updatedAt: new Date() })
+			.where(and(eq(table.id, id), ne(table.order, order)))
+			.run();
+	}
+}
+
+/** Step: deletes a set group of `owner` with its sets, and closes the gap it leaves. */
+function removeSetGroup(
+	tx: Transaction,
+	owner: WorkoutOwner,
+	id: string,
+): void {
+	tx.delete(schema.workoutSetGroups)
+		.where(eq(schema.workoutSetGroups.id, id))
+		.run();
+	renumber(tx, schema.workoutSetGroups, setGroupIds(tx, owner));
+}
+
+/** Operation: deletes a set, and its set group when no sets are left in it. */
+export async function deleteSet(userId: string, id: string) {
+	return editWorkout(
+		(tx) => requireOwnedSet(tx, userId, id),
+		(tx, { workout, setGroupId }) => {
+			tx.delete(schema.workoutSets).where(eq(schema.workoutSets.id, id)).run();
+			const remaining = setIds(tx, setGroupId);
+			if (remaining.length === 0) {
+				removeSetGroup(tx, workout, setGroupId);
+			} else {
+				renumber(tx, schema.workoutSets, remaining);
+			}
+		},
+	);
+}
+
+/** Operation: deletes a set group with its sets. */
+export async function deleteSetGroup(userId: string, id: string) {
+	return editWorkout(
+		(tx) => requireOwnedSetGroup(tx, userId, id),
+		(tx, { workout }) => removeSetGroup(tx, workout, id),
+	);
+}
+
+/** Throws unless the set group or set was found in the workout `owner`. */
+function requireSameWorkout(
+	{ workout }: { workout: WorkoutOwner },
+	owner: WorkoutOwner,
+): void {
+	if (workout.type !== owner.type || workout.id !== owner.id) {
+		throw new WorkoutPlanError("invalid", "Belongs to another workout");
+	}
+}
+
+/**
+ * Operation: puts a deleted set back with the values it had, at its position in
+ * its set group. If the group is gone too, recreates it with the same id at its
+ * position in the workout. A position past the end means the end.
+ *
+ * Safe to retry: a set that is already in the workout stays as it is.
+ */
+export async function restoreSet(
+	userId: string,
+	{
+		owner,
+		setGroup: { position: groupPosition, ...group },
+		set: { position, ...set },
+	}: RestoreSetInput,
+) {
+	const { workoutSetGroups, workoutSets } = schema;
+	return editWorkout(
+		(tx) => ({ ...requireOwnedWorkout(tx, userId, owner), workout: owner }),
+		(tx) => {
+			const groupExists = tx.query.workoutSetGroups
+				.findFirst({ where: eq(workoutSetGroups.id, group.id) })
+				.sync();
+			if (groupExists) {
+				requireSameWorkout(requireOwnedSetGroup(tx, userId, group.id), owner);
+			}
+			const setExists = tx.query.workoutSets
+				.findFirst({ where: eq(workoutSets.id, set.id) })
+				.sync();
+			if (setExists) {
+				requireSameWorkout(requireOwnedSet(tx, userId, set.id), owner);
+				return;
+			}
+
+			if (!groupExists) {
+				const ids = setGroupIds(tx, owner);
+				tx.insert(workoutSetGroups)
+					.values({
+						...group,
+						userId,
+						[OWNER_COLUMN[owner.type]]: owner.id,
+						order: ids.length,
+					})
+					.run();
+				renumber(
+					tx,
+					workoutSetGroups,
+					ids.toSpliced(groupPosition, 0, group.id),
+				);
+			}
+			const ids = setIds(tx, group.id);
+			tx.insert(workoutSets)
+				.values({ ...set, userId, setGroupId: group.id, order: ids.length })
+				.run();
+			renumber(tx, workoutSets, ids.toSpliced(position, 0, set.id));
 		},
 	);
 }

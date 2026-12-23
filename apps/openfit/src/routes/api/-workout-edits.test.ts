@@ -26,9 +26,10 @@ import SessionRoute from "@/routes/api/sessions.$id";
 import SetGroupRoute from "@/routes/api/set-groups.$id";
 import BulkEditRoute from "@/routes/api/set-groups.$id.bulk-edit";
 import ReplaceExerciseRoute from "@/routes/api/set-groups.$id.replace-exercise";
+import RestoreRoute from "@/routes/api/sets/restore";
 import SetRoute from "@/routes/api/sets.$id";
 
-type Method = "GET" | "POST" | "PATCH";
+type Method = "GET" | "POST" | "PATCH" | "DELETE";
 type Handler = (args: {
 	request: Request;
 	params: Record<string, string>;
@@ -108,13 +109,14 @@ describe.each([
 		method: "PATCH",
 		target: (workout: string) => `${workout}_group_0_set_1`,
 		body: { reps: 12, rpe: null },
-		invalidBody: {},
-		expected: {
-			sets: [
-				{ reps: 8, rpe: 8 },
-				{ reps: 12, weight: 70, rpe: null },
-			],
-		},
+		expected: [
+			{
+				sets: [
+					{ reps: 8, rpe: 8 },
+					{ reps: 12, weight: 70, rpe: null },
+				],
+			},
+		],
 		notFound: "Set not found",
 		fallback: "Failed to update set",
 	},
@@ -124,8 +126,7 @@ describe.each([
 		method: "PATCH",
 		target: (workout: string) => `${workout}_group_0`,
 		body: { type: "SUPERSET", comment: "Slow" },
-		invalidBody: {},
-		expected: { type: "SUPERSET", comment: "Slow" },
+		expected: [{ type: "SUPERSET", comment: "Slow" }],
 		notFound: "Set group not found",
 		fallback: "Failed to update set group",
 	},
@@ -135,13 +136,14 @@ describe.each([
 		method: "POST",
 		target: (workout: string) => `${workout}_group_0`,
 		body: { reps: 5 },
-		invalidBody: {},
-		expected: {
-			sets: [
-				{ reps: 5, weight: 62.5 },
-				{ reps: 5, weight: 70 },
-			],
-		},
+		expected: [
+			{
+				sets: [
+					{ reps: 5, weight: 62.5 },
+					{ reps: 5, weight: 70 },
+				],
+			},
+		],
 		notFound: "Set group not found",
 		fallback: "Failed to bulk edit",
 	},
@@ -151,19 +153,41 @@ describe.each([
 		method: "POST",
 		target: (workout: string) => `${workout}_group_0`,
 		body: { exerciseId: "ex_2" },
-		invalidBody: {},
-		expected: {
-			sets: [
-				{ exercise: { id: "ex_2" }, reps: 8 },
-				{ exercise: { id: "ex_2" }, reps: 6 },
-			],
-		},
+		expected: [
+			{
+				sets: [
+					{ exercise: { id: "ex_2" }, reps: 8 },
+					{ exercise: { id: "ex_2" }, reps: 6 },
+				],
+			},
+		],
 		notFound: "Set group not found",
 		fallback: "Failed to replace exercise",
+	},
+	{
+		name: "DELETE /api/sets/:id",
+		route: SetRoute,
+		method: "DELETE",
+		target: (workout: string) => `${workout}_group_0_set_0`,
+		body: undefined,
+		expected: [{ sets: [{ reps: 6, order: 0 }] }],
+		notFound: "Set not found",
+		fallback: "Failed to delete set",
+	},
+	{
+		name: "DELETE /api/set-groups/:id",
+		route: SetGroupRoute,
+		method: "DELETE",
+		target: (workout: string) => `${workout}_group_0`,
+		body: undefined,
+		expected: [],
+		notFound: "Set group not found",
+		fallback: "Failed to delete set group",
 	},
 ] as const)("$name", (edit) => {
 	const run = (workout: string, body: unknown = edit.body) =>
 		send(edit.route, edit.method, edit.target(workout), body);
+	const takesBody = edit.body !== undefined;
 
 	const storedSets = () =>
 		database().sqlite.prepare("select * from workout_sets order by id").all();
@@ -174,7 +198,7 @@ describe.each([
 			const { status, body } = await run(id);
 
 			expect(status).toBe(200);
-			expect(body).toMatchObject({ id, setGroups: [edit.expected] });
+			expect(body).toMatchObject({ id, setGroups: edit.expected });
 			await expect(send(route, "GET", id)).resolves.toEqual({
 				status: 200,
 				body,
@@ -191,16 +215,18 @@ describe.each([
 		});
 	});
 
-	it("rejects an invalid body", async () => {
-		await expect(run("mine", edit.invalidBody)).resolves.toMatchObject({
-			status: 400,
-			body: { error: "Invalid request body" },
+	if (takesBody) {
+		it("rejects an invalid body", async () => {
+			await expect(run("mine", {})).resolves.toMatchObject({
+				status: 400,
+				body: { error: "Invalid request body" },
+			});
 		});
-	});
+	}
 
 	it.each([
 		{ kind: "valid", body: undefined },
-		{ kind: "invalid", body: edit.invalidBody },
+		...(takesBody ? [{ kind: "invalid", body: {} }] : []),
 	])(
 		"returns 404 for a missing target and 403 for another user's, given a $kind body",
 		async ({ body }) => {
@@ -220,9 +246,10 @@ describe.each([
 	);
 
 	it("returns 500 when it can't be saved", async () => {
+		const statement = edit.method === "DELETE" ? "delete" : "update";
 		for (const table of ["workout_sets", "workout_set_groups"]) {
 			database().sqlite.exec(
-				`create temp trigger fail_${table} before update on ${table} begin select raise(abort, 'boom'); end`,
+				`create temp trigger fail_${table} before ${statement} on ${table} begin select raise(abort, 'boom'); end`,
 			);
 		}
 		try {
@@ -234,5 +261,124 @@ describe.each([
 			database().sqlite.exec("drop trigger fail_workout_sets");
 			database().sqlite.exec("drop trigger fail_workout_set_groups");
 		}
+	});
+});
+
+describe("POST /api/sets/restore", () => {
+	const ownerOf = (workout: string) => ({
+		type: workout === "day" ? "routineDay" : "session",
+		id: workout,
+	});
+	const deletedSet = (workout: string) => ({
+		owner: ownerOf(workout),
+		setGroup: {
+			id: `${workout}_group_0`,
+			type: "NORMAL",
+			comment: null,
+			position: 0,
+		},
+		set: {
+			id: `${workout}_group_0_set_0`,
+			exerciseId: "ex_1",
+			type: "NORMAL",
+			reps: 8,
+			repetitionUnitId: "Repetitions",
+			weight: 62.5,
+			weightUnitId: "kg",
+			restTime: 90,
+			rpe: null as number | null | undefined,
+			completed: true,
+			position: 0,
+		},
+	});
+	const restore = (body: unknown) => send(RestoreRoute, "POST", "", body);
+
+	it.each(WORKOUTS)(
+		"puts a deleted set back and returns the full $owner as its GET does",
+		async ({ id, route }) => {
+			await send(SetRoute, "DELETE", `${id}_group_0_set_0`);
+
+			const { status, body } = await restore(deletedSet(id));
+
+			expect(status).toBe(200);
+			expect(body).toMatchObject({
+				id,
+				setGroups: [
+					{
+						sets: [
+							{
+								id: `${id}_group_0_set_0`,
+								order: 0,
+								reps: 8,
+								restTime: 90,
+								rpe: null,
+								completed: true,
+							},
+							{ id: `${id}_group_0_set_1`, order: 1 },
+						],
+					},
+				],
+			});
+			await expect(send(route, "GET", id)).resolves.toEqual({
+				status: 200,
+				body,
+			});
+		},
+	);
+
+	it("rejects a signed-out request", async () => {
+		fixture.getSession.mockResolvedValue(null);
+
+		await expect(restore(deletedSet("mine"))).resolves.toEqual({
+			status: 401,
+			body: { error: "Unauthorized" },
+		});
+	});
+
+	it("rejects a body that leaves out one of the set's values", async () => {
+		const body = deletedSet("mine");
+		body.set.rpe = undefined;
+
+		await expect(restore(body)).resolves.toMatchObject({
+			status: 400,
+			body: {
+				error: "Invalid request body",
+				issues: [{ path: ["set", "rpe"] }],
+			},
+		});
+	});
+
+	it.each([
+		{ workout: "missing", status: 404, error: "Session not found" },
+		{ workout: "theirs", status: 403, error: "Unauthorized" },
+	])(
+		"returns $status for the workout $workout",
+		async ({ workout, status, error }) => {
+			await expect(restore(deletedSet(workout))).resolves.toEqual({
+				status,
+				body: { error },
+			});
+		},
+	);
+
+	it("returns 400 for a set that is in another workout", async () => {
+		const body = deletedSet("mine");
+		body.set.id = "day_group_0_set_0";
+
+		await expect(restore(body)).resolves.toEqual({
+			status: 400,
+			body: { error: "Belongs to another workout" },
+		});
+	});
+
+	it("returns 500 when it can't be saved", async () => {
+		await send(SetRoute, "DELETE", "mine_group_0_set_0");
+		const body = deletedSet("mine");
+		body.set.exerciseId = "no_such_exercise";
+
+		await expect(restore(body)).resolves.toEqual({
+			status: 500,
+			body: { error: "Failed to restore set" },
+		});
 	});
 });

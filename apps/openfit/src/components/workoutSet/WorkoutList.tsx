@@ -292,6 +292,11 @@ export const WorkoutList = memo(function WorkoutList({
 											isReorderActive={isReorderActive}
 											setGroup={setGroup}
 											units={units}
+											owner={{
+												type: template ? "routineDay" : "session",
+												id: sessionOrDayId,
+											}}
+											position={index}
 											startRestTimer={startRestTimer}
 											nextId={nextId}
 											onMoveGroup={(delta) =>

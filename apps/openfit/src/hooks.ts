@@ -46,6 +46,7 @@ import {
 	useCreateSet,
 	useDeleteSet,
 	useReorderSets,
+	useRestoreSet,
 	useUpdateSet,
 } from "./hooks/mutations/use-set-mutations";
 import {
@@ -167,6 +168,7 @@ export {
 	useReorderSetGroups,
 	useReorderSets,
 	useReplaceExercise,
+	useRestoreSet,
 	useRoutine,
 	useRoutineDay,
 	useRoutineDaySearch,

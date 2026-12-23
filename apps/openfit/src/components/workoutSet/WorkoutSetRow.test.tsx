@@ -3,12 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { Toaster } from "@/components/ui/Toaster";
+import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
 import { toast } from "@/lib/toast";
 import type { SetWithRelations, Units } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
 import { WorkoutSetRow } from "./WorkoutSetRow";
 
-const mockCreateSet = vi.fn();
+const mockRestoreSet = vi.fn();
 const mockUpdateSet = vi.fn();
 const mockDeleteSet = vi.fn();
 
@@ -31,15 +32,15 @@ vi.mock("@dnd-kit/utilities", () => ({
 }));
 
 vi.mock("@/hooks", () => ({
-	useCreateSet: () => ({
-		mutateAsync: mockCreateSet,
+	useRestoreSet: () => ({
+		mutateAsync: mockRestoreSet,
 	}),
 	useUpdateSet: () => ({
 		mutate: mockUpdateSet,
 		mutateAsync: mockUpdateSet,
 	}),
 	useDeleteSet: () => ({
-		mutate: mockDeleteSet,
+		mutateAsync: mockDeleteSet,
 	}),
 }));
 
@@ -105,13 +106,20 @@ const savedWorkout = (restTime: number) => ({
 	],
 });
 
+/** The second set of the third group in a session. */
+const origin: SetOrigin = {
+	owner: { type: "session", id: "session-1" },
+	setGroup: { id: "group-1", type: "SUPERSET", comment: "Slow", position: 2 },
+	position: 1,
+};
+
 describe("WorkoutSetRow", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		toast.clear();
-		mockCreateSet.mockResolvedValue({});
+		mockRestoreSet.mockResolvedValue({});
 		mockUpdateSet.mockClear();
-		mockDeleteSet.mockClear();
+		mockDeleteSet.mockResolvedValue({});
 	});
 
 	it("keeps an invalid logging draft editable and does not start rest", async () => {
@@ -122,6 +130,7 @@ describe("WorkoutSetRow", () => {
 				set={buildSet()}
 				setNum={1}
 				units={mockUnits}
+				origin={origin}
 				startRestTimer={startRestTimer}
 			/>,
 		);
@@ -143,6 +152,7 @@ describe("WorkoutSetRow", () => {
 				set={buildSet()}
 				setNum={2}
 				units={mockUnits}
+				origin={origin}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -188,13 +198,7 @@ describe("WorkoutSetRow", () => {
 		);
 
 		await userEvent.click(screen.getByRole("button", { name: "Delete set" }));
-		expect(mockDeleteSet).toHaveBeenCalledWith(
-			"set-1",
-			expect.objectContaining({
-				onSuccess: expect.any(Function),
-				onError: expect.any(Function),
-			}),
-		);
+		expect(mockDeleteSet).toHaveBeenCalledWith("set-1");
 	});
 
 	it("logs explicit zero without starting unconfigured rest", async () => {
@@ -206,6 +210,7 @@ describe("WorkoutSetRow", () => {
 				set={buildSet({ restTime: 0 })}
 				setNum={1}
 				units={mockUnits}
+				origin={origin}
 				startRestTimer={startRestTimer}
 			/>,
 		);
@@ -235,6 +240,7 @@ describe("WorkoutSetRow", () => {
 				set={buildSet({ repetitionUnit: { id: "seconds", name: "Seconds" } })}
 				setNum={1}
 				units={mockUnits}
+				origin={origin}
 				startRestTimer={startRestTimer}
 			/>,
 		);
@@ -288,6 +294,7 @@ describe("WorkoutSetRow", () => {
 				set={buildSet({ completed: true })}
 				setNum={1}
 				units={mockUnits}
+				origin={origin}
 				startRestTimer={startRestTimer}
 			/>,
 		);
@@ -320,6 +327,7 @@ describe("WorkoutSetRow", () => {
 				set={buildSet({ completed: true })}
 				setNum={1}
 				units={mockUnits}
+				origin={origin}
 				startRestTimer={startRestTimer}
 			/>,
 		);
@@ -350,6 +358,7 @@ describe("WorkoutSetRow", () => {
 				})}
 				setNum={1}
 				units={mockUnits}
+				origin={origin}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -365,6 +374,7 @@ describe("WorkoutSetRow", () => {
 				set={buildSet()}
 				setNum={1}
 				units={mockUnits}
+				origin={origin}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -385,6 +395,7 @@ describe("WorkoutSetRow", () => {
 				set={buildSet({ restTime: 75 })}
 				setNum={1}
 				units={mockUnits}
+				origin={origin}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -439,6 +450,7 @@ describe("WorkoutSetRow", () => {
 				set={buildSet({ restTime: 0 })}
 				setNum={1}
 				units={mockUnits}
+				origin={origin}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -473,6 +485,7 @@ describe("WorkoutSetRow", () => {
 				set={buildSet({ restTime: 90, completed: true })}
 				setNum={1}
 				units={mockUnits}
+				origin={origin}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -492,6 +505,7 @@ describe("WorkoutSetRow", () => {
 				set={buildSet({ rpe: null, completed: false })}
 				setNum={1}
 				units={mockUnits}
+				origin={origin}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -518,6 +532,7 @@ describe("WorkoutSetRow", () => {
 				set={buildSet({ rpe: 8, completed: false })}
 				setNum={1}
 				units={mockUnits}
+				origin={origin}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -540,6 +555,7 @@ describe("WorkoutSetRow", () => {
 				set={buildSet({ rpe: 9, completed: true })}
 				setNum={1}
 				units={mockUnits}
+				origin={origin}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -549,38 +565,43 @@ describe("WorkoutSetRow", () => {
 			.toBeDisabled();
 	});
 
-	it("shows an undo toast after deleting a set and restores it when Undo is clicked", async () => {
-		mockDeleteSet.mockImplementation(
-			(_id: string, options?: { onSuccess?: () => void }) => {
-				options?.onSuccess?.();
-			},
-		);
-
+	it("restores a deleted set where it was, even once its row is gone", async () => {
+		const deletion = Promise.withResolvers<unknown>();
+		mockDeleteSet.mockReturnValue(deletion.promise);
 		const screen = await render(
 			<>
 				<WorkoutSetRow
 					view={ListView.CurrentSession}
-					set={buildSet({ type: SetType.WARMUP, rpe: 7.5 })}
+					set={buildSet({ type: SetType.WARMUP, rpe: 7.5, completed: true })}
 					setNum={1}
 					units={mockUnits}
+					origin={origin}
 					startRestTimer={vi.fn()}
 				/>
 				<Toaster />
 			</>,
 		);
-
 		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
-		await userEvent.click(screen.getByRole("button", { name: "Delete set" }));
+		await screen.getByRole("button", { name: "Delete set" }).click();
+		await screen.rerender(<Toaster />);
+		deletion.resolve({});
+
 		const notifications = screen.getByRole("region", { name: "Notifications" });
 		await expect
 			.element(notifications.getByText("Set deleted"))
 			.toBeInTheDocument();
+		await notifications.getByRole("button", { name: "Undo" }).click();
 
-		await userEvent.click(screen.getByRole("button", { name: "Undo" }));
-
-		await vi.waitFor(() => {
-			expect(mockCreateSet).toHaveBeenCalledWith({
-				setGroupId: "group-1",
+		expect(mockRestoreSet).toHaveBeenCalledExactlyOnceWith({
+			owner: { type: "session", id: "session-1" },
+			setGroup: {
+				id: "group-1",
+				type: "SUPERSET",
+				comment: "Slow",
+				position: 2,
+			},
+			set: {
+				id: "set-1",
 				exerciseId: "exercise-1",
 				type: SetType.WARMUP,
 				reps: 8,
@@ -589,7 +610,9 @@ describe("WorkoutSetRow", () => {
 				weightUnitId: "lb",
 				restTime: 75,
 				rpe: 7.5,
-			});
+				completed: true,
+				position: 1,
+			},
 		});
 	});
 
@@ -599,26 +622,17 @@ describe("WorkoutSetRow", () => {
 				options?.onError?.(new Error("Save failed"));
 			},
 		);
-		mockDeleteSet
-			.mockImplementationOnce(
-				(_id: string, options?: { onError?: (err: Error) => void }) => {
-					options?.onError?.(new Error("Delete failed"));
-				},
-			)
-			.mockImplementationOnce(
-				(_id: string, options?: { onSuccess?: () => void }) => {
-					options?.onSuccess?.();
-				},
-			);
-		mockCreateSet.mockRejectedValueOnce(new Error("Restore failed"));
+		mockDeleteSet.mockRejectedValueOnce(new Error("Delete failed"));
+		mockRestoreSet.mockRejectedValueOnce(new Error("Restore failed"));
 
 		const screen = await render(
 			<>
 				<WorkoutSetRow
 					view={ListView.EditTemplate}
-					set={buildSet({ type: "UNKNOWN_TYPE" })}
+					set={buildSet()}
 					setNum={1}
 					units={mockUnits}
+					origin={origin}
 					startRestTimer={vi.fn()}
 				/>
 				<Toaster />
@@ -655,6 +669,7 @@ describe("WorkoutSetRow", () => {
 				set={buildSet()}
 				setNum={1}
 				units={mockUnits}
+				origin={origin}
 				startRestTimer={vi.fn()}
 				previousSet={{
 					order: 0,
@@ -678,6 +693,7 @@ describe("WorkoutSetRow", () => {
 				set={buildSet({ weight: 0 })}
 				setNum={1}
 				units={mockUnits}
+				origin={origin}
 				startRestTimer={vi.fn()}
 				previousSet={{
 					order: 0,
@@ -701,6 +717,7 @@ describe("WorkoutSetRow", () => {
 				set={buildSet()}
 				setNum={1}
 				units={mockUnits}
+				origin={origin}
 				startRestTimer={vi.fn()}
 				previousSet={{
 					order: 0,
@@ -727,6 +744,7 @@ describe("WorkoutSetRow", () => {
 				onExerciseInfoClick={onExerciseInfoClick}
 				setNum={1}
 				units={mockUnits}
+				origin={origin}
 				startRestTimer={vi.fn()}
 			/>,
 		);

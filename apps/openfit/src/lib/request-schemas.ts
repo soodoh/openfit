@@ -554,6 +554,34 @@ export const updateSetSchema = object({
 });
 export type UpdateSetInput = Infer<typeof updateSetSchema>;
 
+/**
+ * A deleted set to put back, as the client held it before the delete. Positions
+ * count from 0. The set group's type and comment are used only if it is gone.
+ */
+export const restoreSetSchema = object({
+	owner: object({
+		type: union([literal("session"), literal("routineDay")]),
+		id: nonEmptyString,
+	}),
+	setGroup: object({
+		id: nonEmptyString,
+		type: union([
+			literal(SetGroupTypeEnum.NORMAL),
+			literal(SetGroupTypeEnum.SUPERSET),
+		]),
+		// No length limit: an import can save a longer comment than an edit can.
+		comment: string().nullable(),
+		position: nonNegativeInteger,
+	}),
+	set: object(setValuesShape).required().extend({
+		id: nonEmptyString,
+		exerciseId: nonEmptyString,
+		completed: boolean(),
+		position: nonNegativeInteger,
+	}),
+});
+export type RestoreSetInput = Infer<typeof restoreSetSchema>;
+
 export const reorderSetGroupsSchema = object({
 	setGroupIds: nonEmptyString.array().min(1),
 });

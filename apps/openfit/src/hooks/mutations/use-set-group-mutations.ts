@@ -55,15 +55,12 @@ async function updateSetGroup({
 	});
 	return fetchJson<WorkoutResult>(response, "Failed to update set group");
 }
-// Delete set group
-async function deleteSetGroup(id: string): Promise<MutationSuccessResult> {
+// Delete set group, returning the full updated workout
+async function deleteSetGroup(id: string): Promise<WorkoutResult> {
 	const response = await fetch(`/api/set-groups/${id}`, {
 		method: "DELETE",
 	});
-	return fetchJson<MutationSuccessResult>(
-		response,
-		"Failed to delete set group",
-	);
+	return fetchJson<WorkoutResult>(response, "Failed to delete set group");
 }
 // Reorder set groups
 async function reorderSetGroups(
@@ -141,7 +138,7 @@ export function useUpdateSetGroup(): UseMutationResult<
 	});
 }
 export function useDeleteSetGroup(): UseMutationResult<
-	MutationSuccessResult,
+	WorkoutResult,
 	Error,
 	string
 > {
