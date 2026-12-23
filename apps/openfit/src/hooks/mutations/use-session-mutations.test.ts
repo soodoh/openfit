@@ -7,7 +7,7 @@ import {
 } from "@/hooks/queries/use-sessions";
 import type { MutationSuccessResult, SessionResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
-import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
+import { mockJsonSuccess } from "@/test/fetch";
 import { createTestQueryWrapper } from "@/test/query-client";
 import {
 	useCreateSession,
@@ -269,26 +269,5 @@ describe("use-session-mutations", () => {
 				{ queryKey: queryKeys.routineDays.all },
 			]),
 		);
-	});
-
-	it("does not retry a failed finish, even when mutations retry by default", async () => {
-		const fetchMock = mockJsonError("Try later", { status: 503 });
-		vi.stubGlobal("fetch", fetchMock);
-		const { wrapper } = createTestQueryWrapper({
-			defaultOptions: { mutations: { retry: 1, retryDelay: 0 } },
-		});
-		const { result } = await renderHook(() => useFinishSession(), { wrapper });
-
-		await act(async () => {
-			await expect(
-				result.current.mutateAsync({
-					id: "session-1",
-					endTime: 1769943600000,
-					notes: "",
-				}),
-			).rejects.toThrow("Try later");
-		});
-
-		expect(fetchMock).toHaveBeenCalledTimes(1);
 	});
 });

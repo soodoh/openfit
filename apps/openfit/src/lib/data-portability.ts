@@ -14,6 +14,7 @@ import {
 } from "@/lib/data-portability-formats";
 import {
 	insertExercise,
+	isLoadedExerciseVisible,
 	listVisibleExerciseNames,
 } from "@/lib/exercise-catalog";
 import { ExpectedFailure } from "@/lib/expected-failure";
@@ -32,7 +33,11 @@ export type DataFormat = "json" | "csv";
 type ExportSetGroup = OpenFitExport["sessions"][number]["setGroups"][number];
 type ExportCustomExercise = OpenFitExport["customExercises"][number];
 
-/** The user's set groups by the id of the session or routine day they belong to. */
+/**
+ * The user's set groups by the id of the session or routine day they belong to.
+ * Sets whose exercise the user may not see are left out, along with any group
+ * that leaves empty.
+ */
 function loadSetGroups(userId: string): Map<string | null, ExportSetGroup[]> {
 	const sets = db.query.workoutSets
 		.findMany({
@@ -51,13 +56,20 @@ function loadSetGroups(userId: string): Map<string | null, ExportSetGroup[]> {
 		})
 		.sync();
 	for (const group of groups) {
+		const groupSets = setsByGroupId.get(group.id) ?? [];
+		const visibleSets = groupSets.filter((set) =>
+			isLoadedExerciseVisible({ userId }, set.exercise),
+		);
+		if (groupSets.length > 0 && visibleSets.length === 0) {
+			continue;
+		}
 		const ownerId = group.sessionId ?? group.routineDayId;
 		const ownerGroups = groupsByOwnerId.get(ownerId) ?? [];
 		groupsByOwnerId.set(ownerId, ownerGroups);
 		ownerGroups.push({
 			type: group.type,
 			comment: group.comment,
-			sets: (setsByGroupId.get(group.id) ?? []).map((set) => ({
+			sets: visibleSets.map((set) => ({
 				exerciseName: set.exercise.name,
 				type: set.type,
 				reps: set.reps,
