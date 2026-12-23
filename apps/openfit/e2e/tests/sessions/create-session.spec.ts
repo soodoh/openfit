@@ -95,8 +95,8 @@ e2eTest.describe("Create Session", () => {
 			const sessionPath = `/api/sessions/${session.id}`;
 			let shouldFail = true;
 			try {
-				await page.route(`**${sessionPath}`, async (route) => {
-					if (shouldFail && route.request().method() === "PATCH") {
+				await page.route(`**${sessionPath}/finish`, async (route) => {
+					if (shouldFail) {
 						await route.fulfill({ status: 503, json: { error: "Try later" } });
 					} else {
 						await route.continue();

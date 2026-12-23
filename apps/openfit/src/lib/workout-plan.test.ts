@@ -15,7 +15,10 @@ const fixture = vi.hoisted(() => ({
 
 vi.mock("@/db", async () => {
 	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
+	// Commit when a callback returns, as production does, so that rollback tests are real.
+	fixture.database = await createTestDatabase({
+		emulateAsyncTransactions: false,
+	});
 	return { db: fixture.database.db };
 });
 
@@ -24,6 +27,7 @@ import {
 	copyPlan,
 	createSession,
 	deleteSession,
+	finishSession,
 	updateSession,
 	type WorkoutOwner,
 } from "./workout-plan";
@@ -171,6 +175,7 @@ function storedPlan(owner: WorkoutOwner) {
 function storedWorkouts() {
 	const { db } = database();
 	return {
+		routines: db.select().from(schema.routines).all(),
 		sessions: db.select().from(schema.workoutSessions).all(),
 		days: db.select().from(schema.routineDays).all(),
 		groups: db.select().from(schema.workoutSetGroups).all(),
@@ -378,6 +383,250 @@ describe("updateSession", () => {
 	});
 });
 
+describe("finishSession", () => {
+	const SESSION: WorkoutOwner = { type: "session", id: "active" };
+	const END = new Date("2026-04-12T11:00:00.000Z");
+	const FINISH = { endTime: END.getTime(), notes: "  Strong  ", impression: 4 };
+
+	/** An unfinished session holding `SOURCE_PLAN`, with notes and a rating. */
+	async function addActiveSession({
+		name = "Push",
+		templateId,
+	}: {
+		name?: string;
+		templateId?: string;
+	} = {}) {
+		const { db } = database();
+		await addSession(db, {
+			id: SESSION.id,
+			userId: "user_1",
+			name,
+			startTime: START,
+			endTime: null,
+			groups: [],
+		});
+		await addPlan(db, { userId: "user_1", sessionId: SESSION.id }, SOURCE_PLAN);
+		await db
+			.update(schema.workoutSessions)
+			.set({ notes: "Old notes", impression: 2, templateId })
+			.where(eq(schema.workoutSessions.id, SESSION.id));
+	}
+
+	/** A routine day whose plan differs from the session's. */
+	async function addStaleDay(userId = "user_1") {
+		const { db } = database();
+		await addRoutineDay(db, { id: DAY.id, userId, description: "Push day" });
+		await addPlan(db, { userId, routineDayId: DAY.id }, [
+			{ order: 0, sets: [{ exerciseId: "ex_1", order: 0, reps: 3 }] },
+			{ order: 1, sets: [{ exerciseId: "ex_2", order: 0, reps: 4 }] },
+			{ order: 2, sets: [{ exerciseId: "ex_1", order: 0, reps: 6 }] },
+		]);
+	}
+
+	it("saves the end time, notes and rating, and returns the full session", async () => {
+		await addActiveSession();
+
+		await expect(
+			finishSession("user_1", SESSION.id, FINISH),
+		).resolves.toMatchObject({
+			id: SESSION.id,
+			name: "Push",
+			startTime: START,
+			endTime: END,
+			notes: "Strong",
+			impression: 4,
+			setGroups: [
+				{ type: "SUPERSET", sets: [{ reps: 5 }, { reps: 12 }] },
+				{ type: "NORMAL", sets: [{ reps: 45, completed: true }] },
+			],
+		});
+		expect(storedWorkouts().routines).toEqual([]);
+	});
+
+	it.each([
+		{ given: "no rating", impression: undefined, saved: 2 },
+		{ given: "a null rating", impression: null, saved: null },
+	])("saves rating $saved when given $given", async ({ impression, saved }) => {
+		await addActiveSession();
+
+		await expect(
+			finishSession("user_1", SESSION.id, { ...FINISH, impression }),
+		).resolves.toMatchObject({ impression: saved });
+	});
+
+	it("replaces the routine day's plan with the session's", async () => {
+		await addStaleDay();
+		await addActiveSession({ templateId: DAY.id });
+		const sessionPlan = storedPlan(SESSION);
+
+		await expect(
+			finishSession("user_1", SESSION.id, {
+				...FINISH,
+				routine: { action: "update" },
+			}),
+		).resolves.toMatchObject({ endTime: END, templateId: DAY.id });
+
+		const dayPlan = storedPlan(DAY);
+		expect(dayPlan).toMatchObject(COPIED_PLAN);
+		expect(dayPlan).toHaveLength(COPIED_PLAN.length);
+		expect(storedPlan(SESSION)).toEqual(sessionPlan);
+		// Nothing is left behind from the plan that was replaced.
+		expect(storedWorkouts().sets).toHaveLength(6);
+		expect(storedWorkouts().routines).toHaveLength(1);
+	});
+
+	it.each([
+		{
+			given: "a name",
+			name: "  Heavy push  ",
+			sessionName: "Push",
+			routine: "Heavy push",
+			day: "Push",
+		},
+		{
+			given: "a blank name",
+			name: "  ",
+			sessionName: "Push",
+			routine: "Push",
+			day: "Push",
+		},
+		{
+			given: "no name for an unnamed session",
+			name: undefined,
+			sessionName: "",
+			routine: "Custom Routine",
+			day: "Day 1",
+		},
+	])(
+		"saves a new one-day routine given $given",
+		async ({ name, sessionName, routine, day }) => {
+			await addActiveSession({ name: sessionName });
+
+			await expect(
+				finishSession("user_1", SESSION.id, {
+					...FINISH,
+					routine: { action: "create", name },
+				}),
+			).resolves.toMatchObject({ endTime: END });
+
+			const { routines, days } = storedWorkouts();
+			expect(routines).toMatchObject([{ userId: "user_1", name: routine }]);
+			expect(days).toMatchObject([
+				{ userId: "user_1", routineId: routines[0].id, description: day },
+			]);
+			expect(storedPlan({ type: "routineDay", id: days[0].id })).toMatchObject(
+				COPIED_PLAN,
+			);
+		},
+	);
+
+	it.each([
+		{ action: "update", templateId: DAY.id },
+		{ action: "create", templateId: undefined },
+	] as const)(
+		"changes nothing when the $action routine step fails partway",
+		async ({ action, templateId }) => {
+			await addStaleDay();
+			await addActiveSession({ templateId });
+			const before = storedWorkouts();
+			// The last set to be copied, after the superset is already in place.
+			database().sqlite.exec(
+				"create temp trigger fail_copy before insert on workout_sets when new.reps = 45 begin select raise(abort, 'boom'); end",
+			);
+			try {
+				await expect(
+					finishSession("user_1", SESSION.id, {
+						...FINISH,
+						routine: { action },
+					}),
+				).rejects.toThrow("boom");
+			} finally {
+				database().sqlite.exec("drop trigger fail_copy");
+			}
+
+			expect(storedWorkouts()).toEqual(before);
+		},
+	);
+
+	it("rejects updating the routine of a session without a routine day", async () => {
+		await addActiveSession();
+		const before = storedWorkouts();
+
+		await expect(
+			finishSession("user_1", SESSION.id, {
+				...FINISH,
+				routine: { action: "update" },
+			}),
+		).rejects.toMatchObject({ reason: "invalid" });
+
+		expect(storedWorkouts()).toEqual(before);
+	});
+
+	it("rejects updating another user's routine day", async () => {
+		await addStaleDay("user_2");
+		await addActiveSession({ templateId: DAY.id });
+		const before = storedWorkouts();
+
+		await expect(
+			finishSession("user_1", SESSION.id, {
+				...FINISH,
+				routine: { action: "update" },
+			}),
+		).rejects.toMatchObject({ reason: "notOwner" });
+
+		expect(storedWorkouts()).toEqual(before);
+	});
+
+	it("saves notes and rating again on a retry, without a second routine or a new end time", async () => {
+		await addActiveSession();
+		const routine = { action: "create", name: "Heavy push" } as const;
+		await finishSession("user_1", SESSION.id, { ...FINISH, routine });
+		const { routines, days, groups, sets } = storedWorkouts();
+
+		await expect(
+			finishSession("user_1", SESSION.id, {
+				endTime: END.getTime() + 60_000,
+				notes: "Second try",
+				impression: 5,
+				routine,
+			}),
+		).resolves.toMatchObject({
+			endTime: END,
+			notes: "Second try",
+			impression: 5,
+		});
+
+		expect(storedWorkouts()).toMatchObject({ routines, days, groups, sets });
+	});
+
+	it("keeps later routine edits when an update is retried", async () => {
+		await addStaleDay();
+		await addActiveSession({ templateId: DAY.id });
+		const input = { ...FINISH, routine: { action: "update" } } as const;
+		await finishSession("user_1", SESSION.id, input);
+		database().db.update(schema.workoutSets).set({ reps: 99 }).run();
+		const edited = storedPlan(DAY);
+
+		await finishSession("user_1", SESSION.id, input);
+
+		expect(storedPlan(DAY)).toEqual(edited);
+	});
+
+	it.each([
+		{ userId: "user_1", id: "missing", reason: "notFound" },
+		{ userId: "user_2", id: SESSION.id, reason: "notOwner" },
+	])("rejects $id for $userId as $reason", async ({ userId, id, reason }) => {
+		await addActiveSession();
+		const before = storedWorkouts();
+
+		await expect(
+			finishSession(userId, id, { ...FINISH, routine: { action: "create" } }),
+		).rejects.toMatchObject({ reason });
+
+		expect(storedWorkouts()).toEqual(before);
+	});
+});
+
 describe("deleteSession", () => {
 	beforeEach(() =>
 		addSession(database().db, {
@@ -392,6 +641,7 @@ describe("deleteSession", () => {
 		deleteSession("user_1", "logged");
 
 		expect(storedWorkouts()).toEqual({
+			routines: [],
 			sessions: [],
 			days: [],
 			groups: [],

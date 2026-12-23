@@ -1,10 +1,12 @@
 import { asc, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { schema } from "@/db/schema";
+import type { WorkoutSession } from "@/db/schema/workouts";
 import { runTransaction, type Transaction } from "@/db/transaction";
 import { getSessionWithData } from "@/lib/data-loaders";
 import type {
 	CreateSessionInput,
+	FinishSessionInput,
 	UpdateSessionInput,
 } from "@/lib/request-schemas";
 
@@ -210,6 +212,98 @@ export async function updateSession(
 			})
 			.where(eq(schema.workoutSessions.id, id))
 			.run();
+	});
+	return getSessionWithData(id);
+}
+
+/** Step: makes the plan of the session's routine day match the session's. */
+function updateRoutineDay(tx: Transaction, session: WorkoutSession): void {
+	const { id, userId, templateId } = session;
+	if (!templateId) {
+		throw new WorkoutPlanError(
+			"invalid",
+			"Session is not linked to a routine template",
+		);
+	}
+	requireOwnedRoutineDay(tx, userId, templateId);
+	tx.delete(schema.workoutSetGroups)
+		.where(eq(schema.workoutSetGroups.routineDayId, templateId))
+		.run();
+	copyPlan(tx, {
+		userId,
+		from: { type: "session", id },
+		to: { type: "routineDay", id: templateId },
+	});
+	tx.update(schema.routineDays)
+		.set({ updatedAt: new Date() })
+		.where(eq(schema.routineDays.id, templateId))
+		.run();
+}
+
+/** Step: creates a routine whose one day holds the session's plan. */
+function createRoutineFromSession(
+	tx: Transaction,
+	session: WorkoutSession,
+	name: string | undefined,
+): void {
+	const { id, userId } = session;
+	const sessionName = session.name.trim();
+	const routineId = nanoid();
+	const routineDayId = nanoid();
+	tx.insert(schema.routines)
+		.values({
+			id: routineId,
+			userId,
+			name: name?.trim() || sessionName || "Custom Routine",
+		})
+		.run();
+	tx.insert(schema.routineDays)
+		.values({
+			id: routineDayId,
+			routineId,
+			userId,
+			description: sessionName || "Day 1",
+		})
+		.run();
+	copyPlan(tx, {
+		userId,
+		from: { type: "session", id },
+		to: { type: "routineDay", id: routineDayId },
+	});
+}
+
+/**
+ * Operation: finishes a session and, when `routine` is given, updates the
+ * routine day it came from or saves its plan as a new routine.
+ *
+ * Safe to retry: finishing a finished session saves the notes and rating again,
+ * but keeps its end time and skips the routine step, which the attempt that
+ * finished it already took.
+ */
+export async function finishSession(
+	userId: string,
+	id: string,
+	{ endTime, notes, impression, routine }: FinishSessionInput,
+) {
+	runTransaction((tx) => {
+		const session = requireOwnedSession(tx, userId, id);
+		tx.update(schema.workoutSessions)
+			.set({
+				endTime: session.endTime ?? new Date(endTime),
+				notes: notes.trim(),
+				impression,
+				updatedAt: new Date(),
+			})
+			.where(eq(schema.workoutSessions.id, id))
+			.run();
+		if (session.endTime || !routine) {
+			return;
+		}
+		if (routine.action === "update") {
+			updateRoutineDay(tx, session);
+		} else {
+			createRoutineFromSession(tx, session, routine.name);
+		}
 	});
 	return getSessionWithData(id);
 }

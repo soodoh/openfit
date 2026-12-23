@@ -18,6 +18,7 @@ import {
 	exerciseSearchQuerySchema,
 	exercisesListQuerySchema,
 	exportQuerySchema,
+	finishSessionSchema,
 	importDataSchema,
 	lastPerformanceQuerySchema,
 	MAX_IMPORT_CONTENT_BYTES,
@@ -26,7 +27,6 @@ import {
 	replaceExerciseSchema,
 	routineDaysListQuerySchema,
 	routinesListQuerySchema,
-	saveSessionAsRoutineSchema,
 	sessionListQuerySchema,
 	similarExercisesQuerySchema,
 	todayWorkoutsQuerySchema,
@@ -542,6 +542,30 @@ describe("session schemas", () => {
 	it("rejects empty session updates", () => {
 		expect(updateSessionSchema.safeParse({}).success).toBe(false);
 	});
+
+	it.each([
+		{},
+		{ impression: null },
+		{ impression: 4, routine: { action: "update" } },
+		{ routine: { action: "create" } },
+		{ routine: { action: "create", name: "" } },
+	])("accepts finishing a session with %o", (fields) => {
+		const payload = { endTime: 1_775_991_600_000, notes: "", ...fields };
+		expect(finishSessionSchema.parse(payload)).toEqual(payload);
+	});
+
+	it.each([
+		{ endTime: undefined },
+		{ endTime: 0 },
+		{ endTime: Number.MAX_SAFE_INTEGER },
+		{ notes: undefined },
+		{ impression: 6 },
+		{ routine: { action: "delete" } },
+		{ routine: { action: "create", name: 42 } },
+	])("rejects finishing a session with %o", (fields) => {
+		const payload = { endTime: 1_775_991_600_000, notes: "", ...fields };
+		expect(finishSessionSchema.safeParse(payload).success).toBe(false);
+	});
 });
 
 describe("createSetGroupSchema", () => {
@@ -846,7 +870,7 @@ describe("reorder schemas", () => {
 	});
 });
 
-describe("todayWorkoutsQuerySchema and saveSessionAsRoutineSchema", () => {
+describe("todayWorkoutsQuerySchema", () => {
 	it("accepts optional weekday 0..6 and rejects out-of-range values", () => {
 		expect(todayWorkoutsQuerySchema.parse({})).toEqual({ weekday: undefined });
 		expect(todayWorkoutsQuerySchema.parse({ weekday: "0" })).toEqual({
@@ -861,22 +885,6 @@ describe("todayWorkoutsQuerySchema and saveSessionAsRoutineSchema", () => {
 		expect(todayWorkoutsQuerySchema.safeParse({ weekday: "7" }).success).toBe(
 			false,
 		);
-	});
-
-	it("validates and trims save-as-routine payload fields", () => {
-		expect(saveSessionAsRoutineSchema.parse({})).toEqual({});
-		expect(
-			saveSessionAsRoutineSchema.parse({
-				routineName: "  PPL  ",
-				dayDescription: "  Push Day  ",
-			}),
-		).toEqual({
-			routineName: "PPL",
-			dayDescription: "Push Day",
-		});
-		expect(
-			saveSessionAsRoutineSchema.safeParse({ routineName: 42 }).success,
-		).toBe(false);
 	});
 });
 
