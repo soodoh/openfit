@@ -162,6 +162,7 @@ export const WorkoutSetGroup = ({
 	const [showAddSupersetExercise, setShowAddSupersetExercise] = useState(false);
 	const [isAddingSet, setIsAddingSet] = useState(false);
 	const createSetMutation = useCreateSet();
+	const addRoundMutation = useCreateSet({ retry: false });
 	const reorderSetsMutation = useReorderSets();
 	const distinctExercises = useMemo(() => distinctGroupExercises(sets), [sets]);
 	const [draggingSetId, setDraggingSetId] = useState<string>();
@@ -274,12 +275,11 @@ export const WorkoutSetGroup = ({
 	const handleAddRound = async () => {
 		setIsAddingSet(true);
 		try {
-			for (const groupExercise of distinctExercises) {
-				await createSetMutation.mutateAsync({
-					setGroupId: setGroup.id,
-					exerciseId: groupExercise.id,
-				});
-			}
+			await addRoundMutation.mutateAsync({
+				setGroupId: setGroup.id,
+				exerciseIds: distinctExercises.map(({ id }) => id),
+			});
+			toast.success({ title: "Round added" });
 		} catch (error) {
 			toast.error({
 				title: "Failed to add round",

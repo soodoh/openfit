@@ -1,5 +1,6 @@
 import {
 	boolean,
+	discriminatedUnion,
 	type infer as Infer,
 	literal,
 	number,
@@ -391,6 +392,27 @@ export const updateSessionSchema = object({
 });
 export type UpdateSessionInput = Infer<typeof updateSessionSchema>;
 
+/** The latest time a JavaScript `Date` can hold, in milliseconds. */
+const MAX_TIMESTAMP = 8_640_000_000_000_000;
+
+export const finishSessionSchema = object({
+	endTime: number().int().positive().max(MAX_TIMESTAMP),
+	notes: string().max(5_000),
+	/** Left out, the rating stays as it was; `null` clears it. */
+	impression: sessionImpressionSchema.nullable().optional(),
+	/** What to do with the workout's plan besides finishing: nothing by default. */
+	routine: discriminatedUnion("action", [
+		/** Replace the plan of the routine day the session came from. */
+		object({ action: literal("update") }),
+		/** Save the plan as a new routine. A blank name falls back to the session's. */
+		object({
+			action: literal("create"),
+			name: string().optional(),
+		}),
+	]).optional(),
+});
+export type FinishSessionInput = Infer<typeof finishSessionSchema>;
+
 export const sessionListQuerySchema = object({
 	startDate: timestampQueryParam,
 	endDate: timestampQueryParam,
@@ -409,11 +431,6 @@ export const todayWorkoutsQuerySchema = object({
 		min: 0,
 		max: 6,
 	}),
-});
-
-export const saveSessionAsRoutineSchema = object({
-	routineName: string().trim().max(200).optional(),
-	dayDescription: string().trim().max(200).optional(),
 });
 
 export const uploadDeleteQuerySchema = object({
@@ -473,9 +490,7 @@ export const bulkEditSetGroupSchema = object({
 	message: "At least one field must be provided",
 });
 
-export const createSetSchema = object({
-	setGroupId: nonEmptyString,
-	exerciseId: nonEmptyString,
+const setValuesShape = {
 	type: string()
 		.trim()
 		.refine(
@@ -492,7 +507,26 @@ export const createSetSchema = object({
 	weightUnitId: nonEmptyString.optional(),
 	restTime: nonNegativeInteger.optional(),
 	rpe: rpeSchema.nullable().optional(),
-});
+};
+
+/** One set for `exerciseId`, or one per entry of `exerciseIds` (a superset round). */
+export const createSetSchema = object({
+	setGroupId: nonEmptyString,
+	exerciseId: nonEmptyString.optional(),
+	exerciseIds: nonEmptyString.array().min(1).optional(),
+	...setValuesShape,
+})
+	.refine(
+		(value) =>
+			(value.exerciseId === undefined) !== (value.exerciseIds === undefined),
+		{ message: "Give either exerciseId or exerciseIds" },
+	)
+	.refine(
+		({ setGroupId, exerciseId, exerciseIds, ...values }) =>
+			(exerciseIds?.length ?? 1) === 1 ||
+			Object.values(values).every((value) => value === undefined),
+		{ message: "Set values can only be given with a single exercise" },
+	);
 
 export const updateSetSchema = object({
 	type: string()

@@ -3,6 +3,7 @@ set -euo pipefail
 
 usage() {
   printf 'Usage: %s [--image <local-image>] [--port <port>] [--verify-shutdown] [-- <Playwright args...>]\n' "$0"
+  printf 'Without --image it builds one; without --port it picks a free one.\n'
   printf 'An explicit Playwright --project replaces the default projects (Chromium, plus @webkit tests in iPhone WebKit).\n'
   printf 'Where the host cannot launch WebKit, every browser runs in the official Playwright container.\n'
 }
@@ -13,7 +14,7 @@ invalid_usage() {
 }
 
 image=
-port=3100
+port=
 verify_shutdown=false
 while (( $# )); do
   case $1 in
@@ -50,6 +51,7 @@ browser_server=
 forwarder=
 secrets=$(mktemp -d)
 forwarder_output=$(mktemp)
+built_id_file=$(mktemp)
 rm -f -- "$log"
 
 # shellcheck disable=SC2329 # Invoked by the EXIT trap.
@@ -62,7 +64,7 @@ remove_container() {
 # shellcheck disable=SC2329 # Invoked by the EXIT trap.
 cleanup() {
   local status=$?
-  rm -rf -- "$secrets" "$forwarder_output"
+  rm -rf -- "$secrets" "$forwarder_output" "$built_id_file"
   if [[ -n $forwarder ]]; then kill "$forwarder" 2>/dev/null || true; fi
   if [[ -n $container ]]; then
     if (( status != 0 )); then
@@ -86,12 +88,16 @@ if [[ -z $image ]]; then
   echo 'Building the production OpenFit image for E2E…'
   build_log="$app/test-results/docker-build.log"
   mkdir -p "$(dirname "$build_log")"
-  if ! docker build --tag openfit:e2e-local --file "$app/Dockerfile" "$root" > "$build_log" 2>&1; then
+  # Worktrees share one Docker daemon, so each gets its own tag to reuse, and
+  # this run uses the image ID, which no other build can move.
+  reference="openfit:e2e-local-$(printf '%s' "$root" | cksum | cut -d ' ' -f 1)"
+  if ! docker build --tag "$reference" --iidfile "$built_id_file" --file "$app/Dockerfile" "$root" > "$build_log" 2>&1; then
     tail -n 40 "$build_log" >&2
     echo "The E2E image did not build. Full log: $build_log" >&2
     exit 1
   fi
-  image=openfit:e2e-local
+  image=$(< "$built_id_file")
+  echo "To rerun this build while the source is unchanged, pass: --image $reference"
 fi
 
 # A fresh container owns all database state. Never mount local data or load its
@@ -103,8 +109,6 @@ printf '%s' "$E2E_ADMIN_PASSWORD" > "$secrets/admin_password"
 chmod 0444 "$secrets"/*
 chmod 0755 "$secrets"
 export E2E_ADMIN_USER=e2e-admin@example.com E2E_ADMIN_PASSWORD
-export E2E_BASE_URL="http://127.0.0.1:$port"
-export OPENFIT_ORIGIN="$E2E_BASE_URL"
 export OPENFIT_ADMIN_USER="$E2E_ADMIN_USER"
 export OPENFIT_BETTER_AUTH_SECRET_FILE=/run/secrets/better_auth_secret
 export OPENFIT_ADMIN_PASSWORD_FILE=/run/secrets/admin_password
@@ -116,35 +120,68 @@ export OPENFIT_SKIP_EXERCISE_IMAGE_DOWNLOADS=true BETTER_AUTH_TELEMETRY=0
 # with a remote daemon, from that daemon's network for the length of the run.
 export OPENFIT_TRUSTED_PROXIES=0.0.0.0/0,::/0 OPENFIT_CLIENT_IP_HEADER=x-e2e-client-ip
 
+daemon_host=$(bun "$app/scripts/remote-daemon.ts")
+
 # A remote daemon's loopback is out of reach, so publish on its network and
 # forward the local port there: the app stays at $E2E_BASE_URL, as in CI.
-publish="127.0.0.1:$port:3000"
-daemon_host=$(bun "$app/scripts/remote-daemon.ts")
-if [[ -n $daemon_host ]]; then
-  publish="$port:3000"
+forward_port() {
+  : > "$forwarder_output"
   bun "$app/scripts/remote-daemon.ts" "$port" > "$forwarder_output" &
   forwarder=$!
   # Wait, so that a taken local port fails here instead of probing its owner.
   until grep -qx ready "$forwarder_output"; do
     if ! kill -0 "$forwarder" 2>/dev/null; then
       echo "Could not forward 127.0.0.1:$port to the Docker daemon at $daemon_host." >&2
-      exit 1
+      return 1
     fi
     sleep 0.1
   done
-fi
+}
 
-# Create before starting so cleanup also covers a failed start (e.g. port in use).
-container=$(docker create --pull never --publish "$publish" \
-  --env OPENFIT_ORIGIN --env OPENFIT_BETTER_AUTH_SECRET_FILE --env BETTER_AUTH_TELEMETRY \
-  --env OPENFIT_ADMIN_USER --env OPENFIT_ADMIN_PASSWORD_FILE \
-  --env OPENFIT_SKIP_EXERCISE_IMAGE_DOWNLOADS \
-  --env OPENFIT_TRUSTED_PROXIES --env OPENFIT_CLIENT_IP_HEADER \
-  "$image")
-# Copied rather than bind-mounted, so it works with any Docker daemon. The files
-# arrive root-owned and read-only; the runtime user (UID 1000) can only read them.
-docker cp --quiet "$secrets/." "$container:/run/secrets"
-docker start "$container" >/dev/null
+# Fails if the port is taken, here or on the daemon.
+start_app() {
+  local publish="127.0.0.1:$port:3000"
+  export E2E_BASE_URL="http://127.0.0.1:$port"
+  export OPENFIT_ORIGIN="$E2E_BASE_URL"
+  if [[ -n $daemon_host ]]; then
+    publish="$port:3000"
+    forward_port || return 1
+  fi
+  # Create before starting so cleanup also covers a failed start.
+  container=$(docker create --pull never --publish "$publish" \
+    --env OPENFIT_ORIGIN --env OPENFIT_BETTER_AUTH_SECRET_FILE --env BETTER_AUTH_TELEMETRY \
+    --env OPENFIT_ADMIN_USER --env OPENFIT_ADMIN_PASSWORD_FILE \
+    --env OPENFIT_SKIP_EXERCISE_IMAGE_DOWNLOADS \
+    --env OPENFIT_TRUSTED_PROXIES --env OPENFIT_CLIENT_IP_HEADER \
+    "$image") || exit 1
+  # Copied rather than bind-mounted, so it works with any Docker daemon. The files
+  # arrive root-owned and read-only; the runtime user (UID 1000) can only read them.
+  docker cp --quiet "$secrets/." "$container:/run/secrets" || exit 1
+  docker start "$container" >/dev/null
+}
+
+if [[ -n $port ]]; then
+  start_app || exit 1
+else
+  # A port picked here may be in use, so try a few. They stay below the ranges
+  # that the OS and Docker assign from, so --verify-shutdown can rebind one.
+  for attempt in 1 2 3 4 5; do
+    port=$((20000 + RANDOM % 10000))
+    if start_app; then break; fi
+    if (( attempt == 5 )); then
+      echo 'Could not start the E2E container in 5 attempts on different ports.' >&2
+      exit 1
+    fi
+    if [[ -n $container ]]; then
+      docker rm --force --volumes "$container" >/dev/null
+      container=
+    fi
+    if [[ -n $forwarder ]]; then
+      kill "$forwarder" 2>/dev/null || true
+      forwarder=
+    fi
+  done
+fi
 
 probe() {
   curl --noproxy 127.0.0.1 --fail --silent --max-time 5 --output /dev/null "$E2E_BASE_URL$1"
