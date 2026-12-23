@@ -123,7 +123,7 @@ const CATEGORY_NAMES = [
 	"strongman",
 	"olympic weightlifting",
 ];
-// Lookup maps for IDs (populated during seeding)
+// Built-in lookup ids by the name they were seeded under
 type LookupMaps = {
 	equipment: Map<string, string>;
 	muscleGroups: Map<string, string>;
@@ -131,78 +131,73 @@ type LookupMaps = {
 };
 
 type ExerciseImageInsert = typeof schema.exerciseImages.$inferInsert;
-async function seedReferenceData() {
+type LookupType = typeof schema.seededLookups.$inferSelect.type;
+
+/**
+ * Creates the built-in lookups this instance has not had yet, and returns the id each
+ * built-in name stands for. A recorded name is never created again: it stands for the
+ * row it became, however that row is named now, and for nothing once it is deleted.
+ */
+async function seedLookups(
+	type: LookupType,
+	names: readonly string[],
+): Promise<Map<string, string>> {
+	const table = schema[type];
+	const [rows, records] = await Promise.all([
+		db.select().from(table),
+		db
+			.select()
+			.from(schema.seededLookups)
+			.where(eq(schema.seededLookups.type, type)),
+	]);
+	const rowIds = new Set(rows.map((row) => row.id));
+	const idByName = new Map(rows.map((row) => [row.name, row.id]));
+	const recordedIdByName = new Map(
+		records.map((record) => [record.name, record.lookupId]),
+	);
+	const unrecorded = names
+		.filter((name) => !recordedIdByName.has(name))
+		.map((name) => ({ name, id: idByName.get(name) ?? nanoid() }));
+
+	const missing = unrecorded.filter((lookup) => !rowIds.has(lookup.id));
+	if (missing.length > 0) {
+		await db.insert(table).values(missing);
+	}
+	if (unrecorded.length > 0) {
+		await db
+			.insert(schema.seededLookups)
+			.values(unrecorded.map(({ name, id }) => ({ type, name, lookupId: id })));
+	}
+	for (const { name, id } of unrecorded) {
+		rowIds.add(id);
+		recordedIdByName.set(name, id);
+	}
+
+	const idByBuiltInName = new Map<string, string>();
+	for (const name of names) {
+		const recordedId = recordedIdByName.get(name);
+		// A deleted lookup an administrator has since added again takes its place.
+		const id =
+			recordedId && rowIds.has(recordedId) ? recordedId : idByName.get(name);
+		if (id) {
+			idByBuiltInName.set(name, id);
+		}
+	}
+	return idByBuiltInName;
+}
+
+async function seedReferenceData(): Promise<LookupMaps> {
 	// oxlint-disable-next-line no-console
 	console.log("Seeding reference data...");
-	const equipmentNames = EQUIPMENT_NAMES.map(capitalize);
-	const muscleGroupNames = MUSCLE_GROUP_NAMES.map(capitalize);
-	const categoryNames = CATEGORY_NAMES.map(capitalize);
-
-	await db
-		.insert(schema.repetitionUnits)
-		.values(REPETITION_UNITS.map((name) => ({ id: nanoid(), name })))
-		.onConflictDoNothing({ target: schema.repetitionUnits.name });
-	await db
-		.insert(schema.weightUnits)
-		.values(WEIGHT_UNITS.map((name) => ({ id: nanoid(), name })))
-		.onConflictDoNothing({ target: schema.weightUnits.name });
-	await db
-		.insert(schema.equipment)
-		.values(equipmentNames.map((name) => ({ id: nanoid(), name })))
-		.onConflictDoNothing({ target: schema.equipment.name });
-	await db
-		.insert(schema.muscleGroups)
-		.values(muscleGroupNames.map((name) => ({ id: nanoid(), name })))
-		.onConflictDoNothing({ target: schema.muscleGroups.name });
-	await db
-		.insert(schema.categories)
-		.values(categoryNames.map((name) => ({ id: nanoid(), name })))
-		.onConflictDoNothing({ target: schema.categories.name });
-
-	const [equipmentRows, muscleGroupRows, categoryRows] = await Promise.all([
-		db.select().from(schema.equipment),
-		db.select().from(schema.muscleGroups),
-		db.select().from(schema.categories),
-	]);
-
-	const equipmentByName = new Map(
-		equipmentRows.map((record) => [record.name, record.id]),
-	);
-	const muscleGroupByName = new Map(
-		muscleGroupRows.map((record) => [record.name, record.id]),
-	);
-	const categoryByName = new Map(
-		categoryRows.map((record) => [record.name, record.id]),
-	);
-
-	const equipmentMap = new Map<string, string>();
-	for (const name of EQUIPMENT_NAMES) {
-		const id = equipmentByName.get(capitalize(name));
-		if (id) {
-			equipmentMap.set(name, id);
-		}
-	}
-
-	const muscleGroupMap = new Map<string, string>();
-	for (const name of MUSCLE_GROUP_NAMES) {
-		const id = muscleGroupByName.get(capitalize(name));
-		if (id) {
-			muscleGroupMap.set(name, id);
-		}
-	}
-
-	const categoryMap = new Map<string, string>();
-	for (const name of CATEGORY_NAMES) {
-		const id = categoryByName.get(capitalize(name));
-		if (id) {
-			categoryMap.set(name, id);
-		}
-	}
-
+	await seedLookups("repetitionUnits", REPETITION_UNITS);
+	await seedLookups("weightUnits", WEIGHT_UNITS);
 	return {
-		equipment: equipmentMap,
-		muscleGroups: muscleGroupMap,
-		categories: categoryMap,
+		equipment: await seedLookups("equipment", EQUIPMENT_NAMES.map(capitalize)),
+		muscleGroups: await seedLookups(
+			"muscleGroups",
+			MUSCLE_GROUP_NAMES.map(capitalize),
+		),
+		categories: await seedLookups("categories", CATEGORY_NAMES.map(capitalize)),
 	};
 }
 async function seedExercises(lookups: LookupMaps) {
@@ -240,9 +235,9 @@ async function seedExercises(lookups: LookupMaps) {
 			continue;
 		}
 		const equipmentId = exercise.equipment
-			? lookups.equipment.get(exercise.equipment)
+			? lookups.equipment.get(capitalize(exercise.equipment))
 			: null;
-		const categoryId = lookups.categories.get(exercise.category);
+		const categoryId = lookups.categories.get(capitalize(exercise.category));
 		if (!categoryId) {
 			continue;
 		}
@@ -258,7 +253,7 @@ async function seedExercises(lookups: LookupMaps) {
 			categoryId,
 		});
 		const primaryMuscleRows = exercise.primaryMuscles.flatMap((muscle) => {
-			const muscleGroupId = lookups.muscleGroups.get(muscle);
+			const muscleGroupId = lookups.muscleGroups.get(capitalize(muscle));
 			if (!muscleGroupId) {
 				return [];
 			}
@@ -269,7 +264,7 @@ async function seedExercises(lookups: LookupMaps) {
 		}
 
 		const secondaryMuscleRows = exercise.secondaryMuscles.flatMap((muscle) => {
-			const muscleGroupId = lookups.muscleGroups.get(muscle);
+			const muscleGroupId = lookups.muscleGroups.get(capitalize(muscle));
 			if (!muscleGroupId) {
 				return [];
 			}
