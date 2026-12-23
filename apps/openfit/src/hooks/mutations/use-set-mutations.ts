@@ -1,4 +1,4 @@
-import type { UseMutationResult } from "@tanstack/react-query";
+import type { QueryClient, UseMutationResult } from "@tanstack/react-query";
 import {
 	useIsMutating,
 	useMutation,
@@ -43,14 +43,18 @@ type UpdateSetInput = {
 /** Where a set is in its workout, by position rather than saved order. */
 export type SetOrigin = {
 	owner: WorkoutOwner;
+	setGroup: WorkoutSetGroup;
+	/** The set group's position in the workout. */
+	groupPosition: number;
+	/** The set's position in its set group. */
+	position: number;
+};
+type RestoreSetInput = {
+	owner: WorkoutOwner;
 	setGroup: Pick<WorkoutSetGroup, "id" | "type"> & {
 		comment: string | null;
 		position: number;
 	};
-	/** The set's position in its set group. */
-	position: number;
-};
-type RestoreSetInput = Pick<SetOrigin, "owner" | "setGroup"> & {
 	set: Pick<
 		WorkoutSet,
 		| "id"
@@ -78,7 +82,8 @@ async function createSet(input: CreateSetInput): Promise<WorkoutResult> {
 	return fetchJson<WorkoutResult>(response, "Failed to create set");
 }
 export const setUpdateMutationKey = ["update-set"] as const;
-const setPositionMutationKey = ["set-position"] as const;
+/** For changes that move sets or set groups; see `useSetPositionsChanging`. */
+export const setPositionMutationKey = ["set-position"] as const;
 
 /** The set with `setId` in a returned workout, unless it has been deleted since. */
 export function findWorkoutSet(workout: WorkoutResult, setId: string) {
@@ -215,6 +220,76 @@ export function useUpdateSet(options?: {
 	});
 }
 /**
+ * Refreshes what a deleted or restored set affects. Resolves once the workout on
+ * screen shows the new positions, so the mutation stays pending until then.
+ */
+export async function refreshSetPositions(
+	queryClient: QueryClient,
+): Promise<void> {
+	const refreshedWorkout = Promise.all([
+		queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all }),
+		queryClient.invalidateQueries({ queryKey: queryKeys.routineDays.all }),
+	]);
+	void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+	void queryClient.invalidateQueries({
+		queryKey: queryKeys.exercises.historyAll(),
+	});
+	void queryClient.invalidateQueries({
+		queryKey: queryKeys.exercises.lastPerformanceAll(),
+	});
+	await refreshedWorkout;
+}
+
+function isWorkout(data: unknown): data is WorkoutResult {
+	return (
+		typeof data === "object" &&
+		data !== null &&
+		"setGroups" in data &&
+		Array.isArray(data.setGroups)
+	);
+}
+
+type Saved = { updatedAt?: Date | string };
+
+/** Saved times are in whole seconds, so on a tie the later response wins. */
+function isCurrent(saved: Saved, shown: Saved): boolean {
+	return (
+		new Date(saved.updatedAt ?? 0).getTime() >=
+		new Date(shown.updatedAt ?? 0).getTime()
+	);
+}
+
+/**
+ * Gets a set and its group as last saved. The list on screen refreshes only a
+ * moment after a save, but every edit returns the workout it saved, so the
+ * newest of those counts. So do edits of the set that are still being saved.
+ */
+export function useLatestSaved() {
+	const queryClient = useQueryClient();
+	return (shownSet: WorkoutSet, shownGroup: WorkoutSetGroup) => {
+		const mutations = queryClient.getMutationCache();
+		let set = shownSet;
+		let setGroup = shownGroup;
+		for (const { state } of mutations.getAll()) {
+			if (!isWorkout(state.data)) continue;
+			const savedSet = findWorkoutSet(state.data, set.id);
+			if (savedSet && isCurrent(savedSet, set)) set = savedSet;
+			const savedGroup = state.data.setGroups.find(
+				({ id }) => id === shownGroup.id,
+			);
+			if (savedGroup && isCurrent(savedGroup, setGroup)) setGroup = savedGroup;
+		}
+		for (const { state } of mutations.findAll({
+			mutationKey: setUpdateMutationKey,
+			status: "pending",
+		})) {
+			const edit = state.variables as UpdateSetInput;
+			if (edit.id === set.id) set = { ...set, ...edit };
+		}
+		return { set, setGroup };
+	};
+}
+/**
  * Whether a delete or restore is still changing where sets are, so the positions
  * on screen can't be relied on yet.
  */
@@ -230,21 +305,7 @@ export function useDeleteSet(): UseMutationResult<
 	return useMutation({
 		mutationFn: deleteSet,
 		mutationKey: setPositionMutationKey,
-		// Pending until the workout on screen shows the new positions.
-		onSuccess: async () => {
-			const refreshedWorkout = Promise.all([
-				queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all }),
-				queryClient.invalidateQueries({ queryKey: queryKeys.routineDays.all }),
-			]);
-			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.historyAll(),
-			});
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.lastPerformanceAll(),
-			});
-			await refreshedWorkout;
-		},
+		onSuccess: () => refreshSetPositions(queryClient),
 	});
 }
 export function useRestoreSet(): UseMutationResult<
@@ -256,21 +317,7 @@ export function useRestoreSet(): UseMutationResult<
 	return useMutation({
 		mutationFn: restoreSet,
 		mutationKey: setPositionMutationKey,
-		// Pending until the workout on screen shows the new positions.
-		onSuccess: async () => {
-			const refreshedWorkout = Promise.all([
-				queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all }),
-				queryClient.invalidateQueries({ queryKey: queryKeys.routineDays.all }),
-			]);
-			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.historyAll(),
-			});
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.lastPerformanceAll(),
-			});
-			await refreshedWorkout;
-		},
+		onSuccess: () => refreshSetPositions(queryClient),
 	});
 }
 export function useReorderSets(): UseMutationResult<

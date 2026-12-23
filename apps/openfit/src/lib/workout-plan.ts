@@ -733,6 +733,7 @@ export async function restoreSet(
 				return;
 			}
 
+			requireVisibleExercise(tx, userId, set.exerciseId);
 			if (!existingGroup) {
 				const ids = setGroupIds(tx, owner);
 				tx.insert(workoutSetGroups)

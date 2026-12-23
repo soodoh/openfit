@@ -1869,6 +1869,41 @@ describe("restoreSet", () => {
 		expect(storedWorkouts()).toEqual(before);
 	});
 
+	it("rejects another user's custom exercise, but not an archived one", async () => {
+		const { db } = database();
+		await addExercise(db, {
+			id: "their_exercise",
+			name: "Theirs",
+			createdByUserId: "user_2",
+		});
+		await addExercise(db, {
+			id: "archived",
+			name: "Archived",
+			archivedAt: START,
+		});
+		const id = inGroup(LOGGED, 0, 0);
+		const input = capture(LOGGED, id);
+		await deleteSet("user_1", id);
+		const before = storedWorkouts();
+
+		await expect(
+			restoreSet("user_1", {
+				...input,
+				set: { ...input.set, exerciseId: "their_exercise" },
+			}),
+		).rejects.toMatchObject({ reason: "notFound" });
+		expect(storedWorkouts()).toEqual(before);
+
+		await restoreSet("user_1", {
+			...input,
+			set: { ...input.set, exerciseId: "archived" },
+		});
+		expect(storedPlan(LOGGED)[0]?.sets[0]).toMatchObject({
+			id,
+			exerciseId: "archived",
+		});
+	});
+
 	it.each([
 		{ step: "the set", trigger: "insert on workout_sets" },
 		{ step: "the later groups", trigger: "update on workout_set_groups" },

@@ -324,15 +324,16 @@ describe("WorkoutSetGroup", () => {
 	});
 
 	it("tells each set where Undo should put it back", async () => {
+		const setGroup = buildSetGroup({
+			exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
+			completed: false,
+			comment: "Slow",
+			setIds: ["set-1", "set-2"],
+		});
 		const screen = await render(
 			<WorkoutSetGroup
 				view={ListView.CurrentSession}
-				setGroup={buildSetGroup({
-					exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
-					completed: false,
-					comment: "Slow",
-					setIds: ["set-1", "set-2"],
-				})}
+				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
@@ -345,12 +346,8 @@ describe("WorkoutSetGroup", () => {
 			"data-origin",
 			JSON.stringify({
 				owner: { type: "session", id: "session-1" },
-				setGroup: {
-					id: "group-1",
-					type: "NORMAL",
-					comment: "Slow",
-					position: 2,
-				},
+				setGroup,
+				groupPosition: 2,
 				position: 1,
 			}),
 		);

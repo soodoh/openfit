@@ -373,12 +373,16 @@ describe("POST /api/sets/restore", () => {
 
 	it("returns 500 when it can't be saved", async () => {
 		await send(SetRoute, "DELETE", "mine_group_0_set_0");
-		const body = deletedSet("mine");
-		body.set.exerciseId = "no_such_exercise";
-
-		await expect(restore(body)).resolves.toEqual({
-			status: 500,
-			body: { error: "Failed to restore set" },
-		});
+		database().sqlite.exec(
+			"create temp trigger fail_restore before insert on workout_sets begin select raise(abort, 'boom'); end",
+		);
+		try {
+			await expect(restore(deletedSet("mine"))).resolves.toEqual({
+				status: 500,
+				body: { error: "Failed to restore set" },
+			});
+		} finally {
+			database().sqlite.exec("drop trigger fail_restore");
+		}
 	});
 });

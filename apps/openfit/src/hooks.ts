@@ -45,6 +45,7 @@ import {
 import {
 	useCreateSet,
 	useDeleteSet,
+	useLatestSaved,
 	useReorderSets,
 	useRestoreSet,
 	useSetPositionsChanging,
@@ -164,6 +165,7 @@ export {
 	useGyms,
 	useInView,
 	useLastPerformance,
+	useLatestSaved,
 	useMuscleGroups,
 	useRecentSessions,
 	useReorderSetGroups,

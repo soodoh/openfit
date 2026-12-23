@@ -1,7 +1,7 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Info, Timer, Trash2 } from "lucide-react";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import {
@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/Popover";
 import {
 	useDeleteSet,
+	useLatestSaved,
 	useRestoreSet,
 	useSetPositionsChanging,
 	useUpdateSet,
@@ -128,26 +129,16 @@ export const WorkoutSetRow = ({
 	const updateSetMutation = useUpdateSet(active ? { retry: false } : undefined);
 	const deleteSetMutation = useDeleteSet();
 	const positionsChanging = useSetPositionsChanging();
+	const latestSaved = useLatestSaved();
 	const [detailsOpen, setDetailsOpen] = useState(false);
 	const [restPopoverOpen, setRestPopoverOpen] = useState(false);
 	const [rpePopoverOpen, setRpePopoverOpen] = useState(false);
 	const [restInput, setRestInput] = useState(() =>
 		set.restTime > 0 ? formatRestSeconds(set.restTime) : "",
 	);
-	// Edits made since `set` was loaded, which it doesn't show until it refreshes.
-	const unshownEdits = useRef<{
-		loaded: SetWithRelations;
-		values: Partial<SetWithRelations>;
-	}>({ loaded: set, values: {} });
 	const updateSet = (input: Parameters<typeof updateSetMutation.mutate>[0]) => {
-		const { loaded, values } = unshownEdits.current;
-		unshownEdits.current = {
-			loaded: set,
-			values: { ...(loaded === set ? values : {}), ...input },
-		};
 		updateSetMutation.mutate(input, {
 			onError: (error) => {
-				unshownEdits.current = { loaded: set, values: {} };
 				toast.error({
 					title: "Failed to save set",
 					description: getErrorDescription(error),
@@ -158,23 +149,27 @@ export const WorkoutSetRow = ({
 	const handleDelete = async () => {
 		if (positionsChanging) return;
 		// Captured now: the row, and its group, may be gone once Undo is pressed.
-		const { owner, setGroup, position } = origin;
-		const { loaded, values } = unshownEdits.current;
-		const current = loaded === set ? { ...set, ...values } : set;
+		const { owner, groupPosition, position } = origin;
+		const { set: saved, setGroup } = latestSaved(set, origin.setGroup);
 		const deleted = {
 			owner,
-			setGroup,
+			setGroup: {
+				id: setGroup.id,
+				type: setGroup.type,
+				comment: setGroup.comment ?? null,
+				position: groupPosition,
+			},
 			set: {
-				id: current.id,
-				exerciseId: current.exerciseId,
-				type: current.type,
-				reps: current.reps,
-				repetitionUnitId: current.repetitionUnitId,
-				weight: current.weight,
-				weightUnitId: current.weightUnitId,
-				restTime: current.restTime,
-				rpe: current.rpe ?? null,
-				completed: current.completed,
+				id: saved.id,
+				exerciseId: saved.exerciseId,
+				type: saved.type,
+				reps: saved.reps,
+				repetitionUnitId: saved.repetitionUnitId,
+				weight: saved.weight,
+				weightUnitId: saved.weightUnitId,
+				restTime: saved.restTime,
+				rpe: saved.rpe ?? null,
+				completed: saved.completed,
 				position,
 			},
 		};

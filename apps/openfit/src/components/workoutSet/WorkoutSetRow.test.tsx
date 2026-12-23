@@ -41,6 +41,10 @@ vi.mock("@/hooks", () => ({
 		mutateAsync: mockUpdateSet,
 	}),
 	useSetPositionsChanging: () => mockPositionsChanging(),
+	useLatestSaved: () => (set: unknown, setGroup: unknown) => ({
+		set,
+		setGroup,
+	}),
 	useDeleteSet: () => ({
 		mutateAsync: mockDeleteSet,
 	}),
@@ -111,7 +115,16 @@ const savedWorkout = (restTime: number) => ({
 /** The second set of the third group in a session. */
 const origin: SetOrigin = {
 	owner: { type: "session", id: "session-1" },
-	setGroup: { id: "group-1", type: "SUPERSET", comment: "Slow", position: 2 },
+	setGroup: {
+		id: "group-1",
+		userId: "user-1",
+		sessionId: "session-1",
+		routineDayId: null,
+		type: "SUPERSET",
+		order: 2,
+		comment: "Slow",
+	},
+	groupPosition: 2,
 	position: 1,
 };
 
@@ -625,32 +638,6 @@ describe("WorkoutSetRow", () => {
 				position: 1,
 			},
 		});
-	});
-
-	it("restores edits that the list doesn't show yet when the set is deleted", async () => {
-		const screen = await render(
-			<>
-				<WorkoutSetRow
-					view={ListView.EditTemplate}
-					set={buildSet()}
-					setNum={1}
-					units={mockUnits}
-					origin={origin}
-					startRestTimer={vi.fn()}
-				/>
-				<Toaster />
-			</>,
-		);
-		await screen.getByRole("textbox", { name: "Reps" }).fill("10");
-		await screen.getByRole("textbox", { name: "Weight" }).fill("155.5");
-		await screen.getByRole("button", { name: "Delete set" }).click();
-		await screen.getByRole("button", { name: "Undo" }).click();
-
-		expect(mockRestoreSet).toHaveBeenCalledExactlyOnceWith(
-			expect.objectContaining({
-				set: expect.objectContaining({ id: "set-1", reps: 10, weight: 155.5 }),
-			}),
-		);
 	});
 
 	it("doesn't delete while another delete or Undo is still moving sets", async () => {

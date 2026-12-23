@@ -99,7 +99,7 @@ export const WorkoutSetGroup = ({
 	moveGroupDown,
 	placement,
 	dragHelpId,
-	onDeleted,
+	chooseReturnFocus,
 }: {
 	view: ListView;
 	setGroup: SetGroupWithRelations;
@@ -123,8 +123,8 @@ export const WorkoutSetGroup = ({
 		moveTo: (index: number) => void;
 	};
 	dragHelpId?: string;
-	/** Runs once a confirmed deletion succeeds; it may choose where focus returns. */
-	onDeleted?: (returnFocus: { current: HTMLElement | null }) => void;
+	/** Picks where focus goes once this group is deleted. */
+	chooseReturnFocus?: () => HTMLElement | null;
 }): ReactNode => {
 	const activeWorkout = view === ListView.CurrentSession;
 	const template = view === ListView.EditTemplate;
@@ -379,7 +379,7 @@ export const WorkoutSetGroup = ({
 				onClose={() => setShowDelete(false)}
 				setGroup={setGroup}
 				groupTitle={groupTitle}
-				onDeleted={onDeleted}
+				chooseReturnFocus={chooseReturnFocus}
 				returnFocusRef={deleteReturnFocus}
 			/>
 			<AddSupersetExerciseModal
@@ -744,12 +744,8 @@ export const WorkoutSetGroup = ({
 													units={units}
 													origin={{
 														owner,
-														setGroup: {
-															id: setGroup.id,
-															type: setGroup.type,
-															comment: setGroup.comment ?? null,
-															position,
-														},
+														setGroup,
+														groupPosition: position,
 														position: rowIndex,
 													}}
 													startRestTimer={startRestTimer}

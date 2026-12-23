@@ -3,6 +3,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { MutationSuccessResult, WorkoutResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
+import {
+	refreshSetPositions,
+	setPositionMutationKey,
+} from "./use-set-mutations";
 
 type CreateSetGroupInput = {
 	sessionId?: string;
@@ -145,19 +149,8 @@ export function useDeleteSetGroup(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: deleteSetGroup,
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routineDays.all,
-			});
-			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.historyAll(),
-			});
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.lastPerformanceAll(),
-			});
-		},
+		mutationKey: setPositionMutationKey,
+		onSuccess: () => refreshSetPositions(queryClient),
 	});
 }
 export function useReorderSetGroups(): UseMutationResult<
