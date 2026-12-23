@@ -57,6 +57,13 @@
 			"when": 1797983367843,
 			"tag": "0007_seeded_exercise_names",
 			"breakpoints": true
+		},
+		{
+			"idx": 8,
+			"version": "6",
+			"when": 1797984871516,
+			"tag": "0008_seeded_lookups",
+			"breakpoints": true
 		}
 	]
 }
