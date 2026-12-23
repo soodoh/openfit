@@ -131,6 +131,10 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Check transactions on the Bun SQLite driver
+        working-directory: apps/openfit
+        run: bun run test:transactions
+
       - name: Install Playwright Chromium
         working-directory: apps/openfit
         run: bunx playwright install --with-deps chromium

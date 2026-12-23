@@ -20,4 +20,4 @@ Run multi-statement writes through `runTransaction` (`apps/openfit/db/transactio
 
 Some older callers still pass `async` callbacks to `db.transaction`; don't copy them. `createTestDatabase()` emulates those callbacks, so their passing tests don't show that they roll back in production.
 
-After changing `runTransaction` or upgrading Drizzle or Bun, run `bun run test:transactions` in `apps/openfit/`. It checks rollback against the real Bun driver, which Vitest doesn't load.
+CI's `Unit Tests` job runs `bun run test:transactions`, which checks rollback against the real Bun driver that Vitest doesn't load.
