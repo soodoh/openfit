@@ -1,7 +1,11 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { useQueryClient } from "@tanstack/react-query";
+import {
+	MutationObserver,
+	onlineManager,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { useEffect } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { createQueryClient, QueryProvider } from "./QueryProvider";
 
@@ -83,6 +87,37 @@ describe("QueryProvider", () => {
 		);
 
 		expect(seenClients.size).toBe(1);
+	});
+
+	describe("while the browser is offline", () => {
+		afterEach(() => {
+			onlineManager.setOnline(true);
+		});
+
+		it("fails a save instead of holding it for reconnect", async () => {
+			const queryClient = createQueryClient(false);
+			const send = vi.fn(() =>
+				Promise.reject(new TypeError("Failed to fetch")),
+			);
+			const save = new MutationObserver(queryClient, {
+				mutationFn: send,
+				retryDelay: 0,
+			});
+			onlineManager.setOnline(false);
+
+			save.mutate().catch(() => {});
+
+			await vi.waitFor(() => {
+				expect(save.getCurrentResult().error?.message).toBe("Failed to fetch");
+			});
+			// The first attempt and the one retry.
+			expect(send).toHaveBeenCalledTimes(2);
+
+			onlineManager.setOnline(true);
+			await queryClient.resumePausedMutations();
+			expect(send).toHaveBeenCalledTimes(2);
+			queryClient.clear();
+		});
 	});
 
 	it("disables GC timers for server query clients", () => {

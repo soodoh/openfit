@@ -22,6 +22,9 @@ export function createQueryClient(
 				refetchOnWindowFocus: import.meta.env.PROD,
 			},
 			mutations: {
+				// The default holds an offline mutation until reconnect without
+				// rejecting it, so the caller can't say that nothing was saved.
+				networkMode: "always",
 				// Retry failed mutations once
 				retry: 1,
 			},
