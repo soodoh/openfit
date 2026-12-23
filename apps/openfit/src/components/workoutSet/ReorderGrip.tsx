@@ -1,6 +1,6 @@
 import type { DraggableSyntheticListeners } from "@dnd-kit/core";
 import { GripVertical } from "lucide-react";
-import { type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import {
 	Dialog,
@@ -52,6 +52,16 @@ export function ReorderGrip({
 	const keepFocus = useReorderFocus(index);
 	const selectId = useId();
 	const title = `Move ${label}`;
+	// The first move of a drag must be claimed too, which dnd-kit leaves to the browser.
+	// Chromium would read it as a scroll, fling on release, and spend the next tap on
+	// stopping that fling. React's own touch listeners are passive, so this one is native.
+	useEffect(() => {
+		const button = grip.current;
+		if (!button) return;
+		const claim = (event: TouchEvent) => event.preventDefault();
+		button.addEventListener("touchmove", claim, { passive: false });
+		return () => button.removeEventListener("touchmove", claim);
+	}, []);
 	return (
 		<>
 			<Button

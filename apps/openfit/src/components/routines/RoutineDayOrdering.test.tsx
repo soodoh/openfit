@@ -86,6 +86,19 @@ describe("Routine day ordering", () => {
 			.toHaveTextContent("Walking lunge moved to position 1 of 3.");
 	});
 
+	// A touch drag the browser is left to read as a flick swallows the lifter's next tap.
+	it("claims a finger's movement on a grip from its first move", async () => {
+		const screen = await render(<RoutineDayHarness hooks={hooks} />);
+		const move = new Event("touchmove", { bubbles: true, cancelable: true });
+
+		screen
+			.getByRole("button", { name: "Move Walking lunge" })
+			.element()
+			.dispatchEvent(move);
+
+		expect(move.defaultPrevented).toBe(true);
+	});
+
 	it("opens the position picker from the keyboard and returns to the grip on Cancel", async () => {
 		const screen = await render(<RoutineDayHarness hooks={hooks} />);
 		const grip = screen.getByRole("button", { name: "Move Romanian deadlift" });
