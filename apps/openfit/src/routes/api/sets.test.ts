@@ -76,12 +76,24 @@ beforeEach(async () => {
 	const groups = [
 		[{ exerciseId: "ex_1", order: 0, reps: 8, weight: 62.5, restTime: 90 }],
 	];
+	const superset = [
+		[
+			{ exerciseId: "ex_1", order: 0, reps: 8, weight: 62.5 },
+			{ exerciseId: "ex_2", order: 1, reps: 15, weight: 20 },
+		],
+	];
 	for (const [id, userId] of [
 		["mine", "user_1"],
 		["theirs", "user_2"],
 	] as const) {
 		await addSession(db, { id, userId, startTime: new Date(), groups });
 	}
+	await addSession(db, {
+		id: "paired",
+		userId: "user_1",
+		startTime: new Date(),
+		groups: superset,
+	});
 	await addRoutineDay(db, { id: "day", userId: "user_1" });
 	await addPlan(db, { userId: "user_1", routineDayId: "day" }, [
 		{ order: 0, sets: groups[0] },
@@ -135,6 +147,64 @@ describe("POST /api/sets", () => {
 		},
 	);
 
+	it("adds one set per named exercise, in the order sent, each from its own last set", async () => {
+		const { status, body } = await create({
+			setGroupId: "paired_group_0",
+			exerciseIds: ["ex_2", "ex_1"],
+		});
+
+		expect(status).toBe(201);
+		expect(body.setGroups[0].sets.slice(2)).toMatchObject([
+			{ exerciseId: "ex_2", order: 2, reps: 15, weight: 20 },
+			{ exerciseId: "ex_1", order: 3, reps: 8, weight: 62.5 },
+		]);
+		await expect(read(SessionRoute, "paired")).resolves.toEqual(body);
+	});
+
+	it("adds none of the named exercises' sets when one can't be saved", async () => {
+		await expect(
+			create({
+				setGroupId: "paired_group_0",
+				exerciseIds: ["ex_1", "no_such_exercise"],
+			}),
+		).resolves.toEqual({
+			status: 500,
+			body: { error: "Failed to create set" },
+		});
+
+		await expect(setCount()).resolves.toBe(5);
+	});
+
+	it.each([
+		{ name: "no exercise", body: {} },
+		{ name: "an empty list", body: { exerciseIds: [] } },
+		{
+			name: "both forms",
+			body: { exerciseId: "ex_1", exerciseIds: ["ex_2"] },
+		},
+		...Object.entries({
+			type: "WARMUP",
+			reps: 5,
+			repetitionUnitId: "Repetitions",
+			weight: 40,
+			weightUnitId: "lb",
+			restTime: 30,
+			rpe: null,
+		}).map(([field, value]) => ({
+			name: `${field} with several exercises`,
+			body: { exerciseIds: ["ex_1", "ex_2"], [field]: value },
+		})),
+	])("rejects $name", async ({ body }) => {
+		await expect(
+			create({ setGroupId: "paired_group_0", ...body }),
+		).resolves.toMatchObject({
+			status: 400,
+			body: { error: "Invalid request body" },
+		});
+
+		await expect(setCount()).resolves.toBe(5);
+	});
+
 	it("rejects a signed-out request", async () => {
 		fixture.getSession.mockResolvedValue(null);
 
@@ -142,7 +212,7 @@ describe("POST /api/sets", () => {
 			create({ setGroupId: "mine_group_0", exerciseId: "ex_1" }),
 		).resolves.toEqual({ status: 401, body: { error: "Unauthorized" } });
 
-		await expect(setCount()).resolves.toBe(3);
+		await expect(setCount()).resolves.toBe(5);
 	});
 
 	it("rejects an invalid body", async () => {
@@ -150,7 +220,7 @@ describe("POST /api/sets", () => {
 			status: 400,
 			body: {
 				error: "Invalid request body",
-				issues: [{ path: ["setGroupId"] }, { path: ["exerciseId"] }],
+				issues: [{ path: ["setGroupId"] }],
 			},
 		});
 	});
@@ -168,7 +238,7 @@ describe("POST /api/sets", () => {
 				},
 			);
 
-			await expect(setCount()).resolves.toBe(3);
+			await expect(setCount()).resolves.toBe(5);
 		},
 	);
 

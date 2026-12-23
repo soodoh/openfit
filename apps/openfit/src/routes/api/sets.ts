@@ -7,18 +7,25 @@ import { addSets } from "@/lib/workout-plan";
 export const Route = createFileRoute("/api/sets")({
 	server: {
 		handlers: {
-			// POST /api/sets - Add a set to a set group; returns the full workout
+			// POST /api/sets - Add sets to a set group; returns the full workout
 			POST: async ({ request }: { request: Request }) => {
 				const { session, response } = await checkSignedIn(request);
 				if (!session) {
 					return response;
 				}
 				try {
-					const { setGroupId, ...set } = await parseJsonBody(
-						request,
-						createSetSchema,
-					);
-					const workout = await addSets(session.user.id, { setGroupId }, [set]);
+					const {
+						setGroupId,
+						exerciseId,
+						exerciseIds = [],
+						...values
+					} = await parseJsonBody(request, createSetSchema);
+					// The schema accepts exactly one of the two forms.
+					const sets = (exerciseId ? [exerciseId] : exerciseIds).map((id) => ({
+						...values,
+						exerciseId: id,
+					}));
+					const workout = await addSets(session.user.id, { setGroupId }, sets);
 					return Response.json(workout, { status: 201 });
 				} catch (error) {
 					return workoutErrorResponse(error, "Failed to create set");

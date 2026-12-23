@@ -124,6 +124,28 @@ describe("use-set-mutations", () => {
 		);
 	});
 
+	it("sends a round once when retries are off, even if the app retries mutations", async () => {
+		const fetchMock = mockJsonError("Failed to create set");
+		vi.stubGlobal("fetch", fetchMock);
+		const { wrapper } = createTestQueryWrapper({
+			defaultOptions: { mutations: { retry: 1, retryDelay: 0 } },
+		});
+
+		const { result } = await renderHook(() => useCreateSet({ retry: false }), {
+			wrapper,
+		});
+
+		await act(async () => {
+			await expect(
+				result.current.mutateAsync({
+					setGroupId: "set-group-1",
+					exerciseIds: ["exercise-1", "exercise-2"],
+				}),
+			).rejects.toThrow("Failed to create set");
+		});
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
 	it("updates a set and invalidates sessions and routineDays keys", async () => {
 		const fetchMock = mockJsonSuccess(setResponse);
 		vi.stubGlobal("fetch", fetchMock);

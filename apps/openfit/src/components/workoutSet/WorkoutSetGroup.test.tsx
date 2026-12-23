@@ -8,6 +8,7 @@ import { ListView, SetGroupType, SetType } from "@/lib/types";
 import { WorkoutSetGroup } from "./WorkoutSetGroup";
 
 const mockCreateSet = vi.fn();
+const mockAddRound = vi.fn();
 const mockReorderSets = vi.fn();
 const mockBulkEditSetGroup = vi.fn();
 const mockUpdateSetGroup = vi.fn();
@@ -15,8 +16,9 @@ const mockDeleteSetGroup = vi.fn();
 const mockSetNodeRef = vi.fn();
 
 vi.mock("@/hooks", () => ({
-	useCreateSet: () => ({
-		mutateAsync: mockCreateSet,
+	// Only a mutation that is never retried may add a round.
+	useCreateSet: (options?: { retry: false }) => ({
+		mutateAsync: options?.retry === false ? mockAddRound : mockCreateSet,
 	}),
 	useReorderSets: () => ({
 		mutateAsync: mockReorderSets,
@@ -238,6 +240,7 @@ describe("WorkoutSetGroup", () => {
 		vi.clearAllMocks();
 		toast.clear();
 		mockCreateSet.mockResolvedValue({});
+		mockAddRound.mockResolvedValue({});
 		mockReorderSets.mockResolvedValue({});
 		mockBulkEditSetGroup.mockResolvedValue({});
 		mockUpdateSetGroup.mockResolvedValue({});
@@ -981,27 +984,24 @@ describe("WorkoutSetGroup", () => {
 			.toBeInTheDocument();
 		await expect.element(screen.getByText("Superset")).toBeInTheDocument();
 
-		// Add round (1 set each) creates sets sequentially in exercise order
+		// Add round (1 set each) sends one request, in displayed exercise order
 		await userEvent.click(screen.getByRole("button", { name: "Add Set" }));
 		await userEvent.click(
 			screen.getByRole("menuitem", { name: "Add round (1 set each)" }),
 		);
 
 		await vi.waitFor(() => {
-			expect(mockCreateSet).toHaveBeenCalledTimes(3);
+			expect(getToastsSnapshot()).toEqual([
+				expect.objectContaining({ title: "Round added", variant: "success" }),
+			]);
 		});
-		expect(mockCreateSet).toHaveBeenNthCalledWith(1, {
+		expect(mockAddRound).toHaveBeenCalledTimes(1);
+		expect(mockAddRound).toHaveBeenCalledWith({
 			setGroupId: "group-triset",
-			exerciseId: "bench",
+			exerciseIds: ["bench", "row", "curl"],
 		});
-		expect(mockCreateSet).toHaveBeenNthCalledWith(2, {
-			setGroupId: "group-triset",
-			exerciseId: "row",
-		});
-		expect(mockCreateSet).toHaveBeenNthCalledWith(3, {
-			setGroupId: "group-triset",
-			exerciseId: "curl",
-		});
+		expect(mockCreateSet).not.toHaveBeenCalled();
+		toast.clear();
 
 		// Add single set for a specific exercise
 		mockCreateSet.mockClear();
@@ -1037,22 +1037,31 @@ describe("WorkoutSetGroup", () => {
 			);
 		});
 
-		// Surfaces error toast if adding a round fails
+		// Keeps the add control disabled while the round is pending, then shows one error
 		toast.clear();
-		mockCreateSet.mockRejectedValueOnce(new Error("Round creation failed"));
+		mockAddRound.mockClear();
+		const pending = Promise.withResolvers<unknown>();
+		mockAddRound.mockReturnValueOnce(pending.promise);
 		await userEvent.click(screen.getByRole("button", { name: "Add Set" }));
 		await userEvent.click(
 			screen.getByRole("menuitem", { name: "Add round (1 set each)" }),
 		);
+		await expect
+			.element(screen.getByRole("button", { name: "Add Set" }))
+			.toBeDisabled();
 
-		await vi.waitFor(() => {
-			expect(getToastsSnapshot()).toEqual([
-				expect.objectContaining({
-					title: "Failed to add round",
-					description: "Round creation failed",
-					variant: "destructive",
-				}),
-			]);
-		});
+		pending.reject(new Error("Round creation failed"));
+
+		await expect
+			.element(screen.getByRole("button", { name: "Add Set" }))
+			.toBeEnabled();
+		expect(getToastsSnapshot()).toEqual([
+			expect.objectContaining({
+				title: "Failed to add round",
+				description: "Round creation failed",
+				variant: "destructive",
+			}),
+		]);
+		expect(mockAddRound).toHaveBeenCalledTimes(1);
 	});
 });
