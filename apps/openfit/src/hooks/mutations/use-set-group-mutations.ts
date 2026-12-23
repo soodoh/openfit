@@ -113,7 +113,10 @@ export function useCreateSetGroup(): UseMutationResult<
 		mutationFn: createSetGroup,
 		// Retrying after a lost response would add the set group twice.
 		retry: false,
-		onSuccess: () => {
+		// Offline, fail now rather than hold the request with nothing on screen.
+		networkMode: "always",
+		// A failed request may still have saved the group, so refresh either way.
+		onSettled: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.routineDays.all,

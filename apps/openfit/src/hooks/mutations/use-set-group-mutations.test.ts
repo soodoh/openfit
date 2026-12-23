@@ -1,3 +1,4 @@
+import { onlineManager } from "@tanstack/react-query";
 import {
 	afterEach,
 	beforeEach,
@@ -35,6 +36,7 @@ describe("use-set-group-mutations", () => {
 	});
 
 	afterEach(() => {
+		onlineManager.setOnline(true);
 		vi.restoreAllMocks();
 	});
 
@@ -109,6 +111,50 @@ describe("use-set-group-mutations", () => {
 			}),
 		).rejects.toThrow("Failed to fetch");
 		expect(fetchSpy).toHaveBeenCalledTimes(1);
+	});
+
+	it("invalidates session and routine-day caches when creating a set group fails, in case it was saved", async () => {
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
+		queryClient.setQueryData(queryKeys.sessions.all, []);
+		queryClient.setQueryData(queryKeys.routineDays.all, []);
+		const { result } = await renderHook(() => useCreateSetGroup(), {
+			wrapper,
+		});
+		fetchSpy.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
+		await expect(
+			result.current.mutateAsync({
+				routineDayId: "day-1",
+				exerciseId: "exercise-1",
+			}),
+		).rejects.toThrow("Failed to fetch");
+
+		await vi.waitFor(() => {
+			expect(
+				queryClient.getQueryState(queryKeys.sessions.all)?.isInvalidated,
+			).toBe(true);
+			expect(
+				queryClient.getQueryState(queryKeys.routineDays.all)?.isInvalidated,
+			).toBe(true);
+		});
+	});
+
+	it("fails a new set group while offline instead of holding it to send later", async () => {
+		onlineManager.setOnline(false);
+		fetchSpy.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+		const { wrapper } = createTestQueryWrapper();
+		const { result } = await renderHook(() => useCreateSetGroup(), {
+			wrapper,
+		});
+
+		await expect(
+			result.current.mutateAsync({
+				sessionId: "session-1",
+				exerciseId: "exercise-1",
+			}),
+		).rejects.toThrow("Failed to fetch");
 	});
 
 	it("updates a set group, returns the updated workout, and invalidates session and routine-day caches", async () => {
