@@ -10,6 +10,7 @@ import type {
 } from "@/db/schema/workouts";
 import { runTransaction, type Transaction } from "@/db/transaction";
 import { getRoutineDayWithData, getSessionWithData } from "@/lib/data-loaders";
+import { isExerciseVisible } from "@/lib/exercise-catalog";
 import type {
 	BulkEditSetGroupInput,
 	CreateSessionInput,
@@ -25,9 +26,10 @@ import type {
  * - **Steps** take the current transaction and are synchronous, so an operation
  *   can combine several in one `runTransaction`. They trust their caller to
  *   have checked who owns the workout.
- * - **Operations** check ownership, then commit or change nothing. Those that
- *   leave a workout behind return it in full, loaded after commit. They throw
- *   `WorkoutPlanError` for expected failures.
+ * - **Operations** check ownership, and that the user may use any exercise they
+ *   are given, then commit or change nothing. Those that leave a workout behind
+ *   return it in full, loaded after commit. They throw `WorkoutPlanError` for
+ *   expected failures.
  */
 
 /** What a workout's set groups belong to. */
@@ -107,6 +109,16 @@ const OWNER_COLUMN = {
 	session: "sessionId",
 	routineDay: "routineDayId",
 } as const;
+
+/**
+ * Another user's custom exercise is reported like one that doesn't exist, so
+ * that its existence is not revealed.
+ */
+function requireVisibleExercise(tx: Transaction, userId: string, id: string) {
+	if (!isExerciseVisible(tx, { userId }, id)) {
+		throw new WorkoutPlanError("notFound", "Exercise not found");
+	}
+}
 
 /** The session or routine day that a set group, or a request to add one, names. */
 export function workoutOwner({
@@ -462,6 +474,7 @@ export async function addSets(
 	const owner = runTransaction((tx) => {
 		const { workout, setGroupId, finished } = openTarget(tx, userId, target);
 		for (const set of sets) {
+			requireVisibleExercise(tx, userId, set.exerciseId);
 			addSet(tx, {
 				userId,
 				owner: workout,
@@ -590,6 +603,7 @@ export async function replaceExercise(
 	return editWorkout(
 		(tx) => requireOwnedSetGroup(tx, userId, setGroupId),
 		(tx) => {
+			requireVisibleExercise(tx, userId, exerciseId);
 			tx.update(schema.workoutSets)
 				.set({ exerciseId, updatedAt: new Date() })
 				.where(eq(schema.workoutSets.setGroupId, setGroupId))

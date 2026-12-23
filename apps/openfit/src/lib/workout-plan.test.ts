@@ -2,6 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { runTransaction } from "@/db/transaction";
 import {
+	addExercise,
 	addPlan,
 	addProfile,
 	addRoutineDay,
@@ -669,6 +670,32 @@ describe("deleteSession", () => {
 	});
 });
 
+const EXERCISE_NOT_FOUND = {
+	reason: "notFound",
+	message: "Exercise not found",
+};
+
+/** Exercises `user_1` may put in a workout, besides the seeded shared ones. */
+const VISIBLE_EXERCISES = [
+	{
+		name: "their own custom exercise",
+		exercise: { createdByUserId: "user_1" },
+	},
+	{ name: "an archived shared exercise", exercise: { archivedAt: START } },
+	{
+		name: "their own archived custom exercise",
+		exercise: { createdByUserId: "user_1", archivedAt: START },
+	},
+];
+
+/** A custom exercise with the id `custom`. */
+const addCustomExercise = (createdByUserId: string) =>
+	addExercise(database().db, {
+		id: "custom",
+		name: "custom",
+		createdByUserId,
+	});
+
 describe("addSets", () => {
 	/**
 	 * `ex_1` in groups 2 and 5 and `ex_2` in group 2, seeded out of order. The
@@ -991,6 +1018,62 @@ describe("addSets", () => {
 		]);
 	});
 
+	it.each([
+		{ name: "a new group in a session", target: { owner: SESSION } },
+		{ name: "a new group in a routine day", target: { owner: DAY } },
+		{
+			name: "a session's set group",
+			target: { setGroupId: "logged_group_5" },
+		},
+		{
+			name: "a routine day's set group",
+			target: { setGroupId: "day_1_group_5" },
+		},
+	])(
+		"changes nothing when one exercise added to $name is another user's",
+		async ({ target }) => {
+			await addWorkouts();
+			await addCustomExercise("user_2");
+			const before = storedWorkouts();
+
+			await expect(
+				addSets("user_1", target, [
+					{ exerciseId: "ex_2" },
+					{ exerciseId: "custom" },
+				]),
+			).rejects.toMatchObject(EXERCISE_NOT_FOUND);
+
+			expect(storedWorkouts()).toEqual(before);
+		},
+	);
+
+	it("rejects an exercise that doesn't exist the same way", async () => {
+		await addLogged();
+
+		await expect(
+			addSets("user_1", { owner: SESSION }, [{ exerciseId: "missing" }]),
+		).rejects.toMatchObject(EXERCISE_NOT_FOUND);
+
+		expect(storedWorkouts().groups).toEqual([]);
+	});
+
+	it.each(VISIBLE_EXERCISES)("adds $name", async ({ exercise }) => {
+		await addLogged();
+		await addExercise(database().db, {
+			id: "picked",
+			name: "picked",
+			...exercise,
+		});
+
+		const workout = await addSets("user_1", { owner: SESSION }, [
+			{ exerciseId: "picked" },
+		]);
+
+		expect(workout?.setGroups[0]?.sets).toMatchObject([
+			{ exerciseId: "picked" },
+		]);
+	});
+
 	it("leaves no group or sets behind when it fails partway", async () => {
 		await addWorkouts();
 		const before = storedWorkouts();
@@ -1269,6 +1352,39 @@ describe("replaceExercise", () => {
 			]);
 		},
 	);
+
+	it.each(
+		EDITABLE.flatMap((owner) =>
+			["custom", "missing"].map((exerciseId) => ({ ...owner, exerciseId })),
+		),
+	)(
+		"changes nothing in a $type given $exerciseId, another user's or nonexistent exercise",
+		async ({ id, exerciseId }) => {
+			await addCustomExercise("user_2");
+			const before = storedWorkouts();
+
+			await expect(
+				replaceExercise("user_1", `${id}_group_2`, exerciseId),
+			).rejects.toMatchObject(EXERCISE_NOT_FOUND);
+
+			expect(storedWorkouts()).toEqual(before);
+		},
+	);
+
+	it.each(VISIBLE_EXERCISES)("accepts $name", async ({ exercise }) => {
+		await addExercise(database().db, {
+			id: "picked",
+			name: "picked",
+			...exercise,
+		});
+
+		await replaceExercise("user_1", "logged_group_2", "picked");
+
+		expect(storedPlan(LOGGED)[0]?.sets).toMatchObject([
+			{ exerciseId: "picked" },
+			{ exerciseId: "picked" },
+		]);
+	});
 });
 
 describe.each([
@@ -1299,6 +1415,19 @@ describe.each([
 
 		expect(storedWorkouts()).toEqual(before);
 	});
+});
+
+it("reports a set group it may not change ahead of an exercise it can't use", async () => {
+	await addEditableWorkouts();
+
+	await expect(
+		replaceExercise("user_2", "logged_group_2", "missing"),
+	).rejects.toMatchObject({ reason: "notOwner" });
+	await expect(
+		addSets("user_2", { setGroupId: "logged_group_2" }, [
+			{ exerciseId: "missing" },
+		]),
+	).rejects.toMatchObject({ reason: "notOwner" });
 });
 
 describe.each([
