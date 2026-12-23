@@ -55,13 +55,17 @@ chmod +x "$tmp/bin/"*
 
 # run_case <name> <expected status> [VAR=value ...]
 # Leaves the recorded calls in $calls and the script's output in $output.
+# A background job starts with SIGINT ignored, which bash cannot trap, so perl
+# restores it for the script.
 run_case() {
   name=$1
   local want_status=$2 status=0
   shift 2
   : > "$tmp/calls"
+  # shellcheck disable=SC2016 # Perl's %SIG, not a shell expansion.
   output=$(cd "$tmp/repo" && env -u GITHUB_ACTIONS -u PW_TEST_CONNECT_WS_ENDPOINT \
     -u PW_TEST_CONNECT_EXPOSE_NETWORK PATH="$tmp/bin:$PATH" CALLS="$tmp/calls" "$@" \
+    perl -e '$SIG{INT} = "DEFAULT"; exec @ARGV or die' \
     bash "$app/scripts/e2e-pr.sh" --image openfit:test 2>&1) || status=$?
   calls=$(cat "$tmp/calls")
   [[ $status == "$want_status" ]] || fail "expected status $want_status, got $status"
