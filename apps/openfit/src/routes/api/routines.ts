@@ -1,31 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { and, desc, eq, like } from "drizzle-orm";
-import { nanoid } from "nanoid";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
+import { workoutErrorResponse } from "@/lib/api-resource-helpers";
 import { serializeRoutine } from "@/lib/api-serializers";
 import type { CursorPage, RoutineDto } from "@/lib/api-types";
-import { type AuthSession, requireAuth } from "@/lib/auth-middleware";
+import { checkSignedIn } from "@/lib/auth-middleware";
 import { getRoutineDaysWithWeekdays } from "@/lib/data-loaders";
 import { parseJsonBody, parseSearchParams } from "@/lib/request-helpers";
 import {
 	createRoutineSchema,
 	routinesListQuerySchema,
 } from "@/lib/request-schemas";
+import { createRoutine } from "@/lib/routines";
 
 export const Route = createFileRoute("/api/routines")({
 	server: {
 		handlers: {
 			// GET /api/routines - List routines with pagination
 			GET: async ({ request }: { request: Request }) => {
-				let session: NonNullable<AuthSession>;
-				try {
-					session = await requireAuth(request);
-				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json({ error: "Unauthorized" }, { status: 401 });
+				const { session, response } = await checkSignedIn(request);
+				if (!session) {
+					return response;
 				}
 				try {
 					const { searchParams } = new URL(request.url);
@@ -65,58 +61,22 @@ export const Route = createFileRoute("/api/routines")({
 						continueCursor: hasMore ? String((cursor ?? 0) + limit) : null,
 					} satisfies CursorPage<RoutineDto>);
 				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json(
-						{ error: "Failed to fetch routines" },
-						{ status: 500 },
-					);
+					return workoutErrorResponse(error, "Failed to fetch routines");
 				}
 			},
 			// POST /api/routines - Create routine
 			POST: async ({ request }: { request: Request }) => {
-				let session: NonNullable<AuthSession>;
-				try {
-					session = await requireAuth(request);
-				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json({ error: "Unauthorized" }, { status: 401 });
+				const { session, response } = await checkSignedIn(request);
+				if (!session) {
+					return response;
 				}
 				try {
 					const body = await parseJsonBody(request, createRoutineSchema);
-					const { name, description } = body;
-					const routineId = nanoid();
-					await db.insert(schema.routines).values({
-						id: routineId,
-						userId: session.user.id,
-						name,
-						description: description?.trim() ?? null,
+					return Response.json(await createRoutine(session.user.id, body), {
+						status: 201,
 					});
-					// Fetch created routine
-					const routine = await db.query.routines.findFirst({
-						where: eq(schema.routines.id, routineId),
-					});
-					if (!routine) {
-						return Response.json(
-							{ error: "Failed to create routine" },
-							{ status: 500 },
-						);
-					}
-					return Response.json(
-						serializeRoutine({ ...routine, routineDays: [] }),
-						{ status: 201 },
-					);
 				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json(
-						{ error: "Failed to create routine" },
-						{ status: 500 },
-					);
+					return workoutErrorResponse(error, "Failed to create routine");
 				}
 			},
 		},

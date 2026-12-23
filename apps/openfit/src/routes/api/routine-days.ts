@@ -1,19 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { and, eq, like } from "drizzle-orm";
-import { nanoid } from "nanoid";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
+import { workoutErrorResponse } from "@/lib/api-resource-helpers";
 import { serializeRoutineDay } from "@/lib/api-serializers";
-import {
-	type AuthSession,
-	getOptionalSession,
-	requireAuth,
-} from "@/lib/auth-middleware";
+import { checkSignedIn, getOptionalSession } from "@/lib/auth-middleware";
 import { parseJsonBody, parseSearchParams } from "@/lib/request-helpers";
 import {
 	createRoutineDaySchema,
 	routineDaysListQuerySchema,
 } from "@/lib/request-schemas";
+import { createRoutineDay } from "@/lib/routines";
 
 export const Route = createFileRoute("/api/routine-days")({
 	server: {
@@ -48,77 +45,22 @@ export const Route = createFileRoute("/api/routine-days")({
 					const result = days.map(serializeRoutineDay);
 					return Response.json(result);
 				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json(
-						{ error: "Failed to fetch routine days" },
-						{ status: 500 },
-					);
+					return workoutErrorResponse(error, "Failed to fetch routine days");
 				}
 			},
 			// POST /api/routine-days - Create routine day
 			POST: async ({ request }: { request: Request }) => {
-				let session: NonNullable<AuthSession>;
-				try {
-					session = await requireAuth(request);
-				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json({ error: "Unauthorized" }, { status: 401 });
+				const { session, response } = await checkSignedIn(request);
+				if (!session) {
+					return response;
 				}
 				try {
 					const body = await parseJsonBody(request, createRoutineDaySchema);
-					const { routineId, description, weekdays = [] } = body;
-					// Verify routine ownership
-					const routine = await db.query.routines.findFirst({
-						where: eq(schema.routines.id, routineId),
-					});
-					if (!routine || routine.userId !== session.user.id) {
-						return Response.json({ error: "Unauthorized" }, { status: 403 });
-					}
-					// Create routine day
-					const routineDayId = nanoid();
-					await db.insert(schema.routineDays).values({
-						id: routineDayId,
-						routineId,
-						userId: session.user.id,
-						description,
-					});
-					// Create weekday entries
-					for (const weekday of weekdays) {
-						await db.insert(schema.routineDayWeekdays).values({
-							id: nanoid(),
-							routineDayId,
-							weekday,
-						});
-					}
-					// Fetch created routine day
-					const routineDay = await db.query.routineDays.findFirst({
-						where: eq(schema.routineDays.id, routineDayId),
-						with: {
-							routine: true,
-							weekdays: true,
-						},
-					});
-					if (!routineDay) {
-						return Response.json(
-							{ error: "Failed to create routine day" },
-							{ status: 500 },
-						);
-					}
-					return Response.json(serializeRoutineDay(routineDay), {
+					return Response.json(await createRoutineDay(session.user.id, body), {
 						status: 201,
 					});
 				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json(
-						{ error: "Failed to create routine day" },
-						{ status: 500 },
-					);
+					return workoutErrorResponse(error, "Failed to create routine day");
 				}
 			},
 		},

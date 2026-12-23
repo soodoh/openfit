@@ -293,6 +293,7 @@ export const createRoutineSchema = object({
 	name: nonEmptyString,
 	description: string().max(1_000).optional(),
 });
+export type CreateRoutineInput = Infer<typeof createRoutineSchema>;
 
 export const updateRoutineSchema = object({
 	name: nonEmptyString.optional(),
@@ -300,12 +301,14 @@ export const updateRoutineSchema = object({
 }).refine(requireAtLeastOneField, {
 	message: "At least one field must be provided",
 });
+export type UpdateRoutineInput = Infer<typeof updateRoutineSchema>;
 
 export const createRoutineDaySchema = object({
 	routineId: nonEmptyString,
 	description: nonEmptyString,
 	weekdays: weekdayArraySchema.optional(),
 });
+export type CreateRoutineDayInput = Infer<typeof createRoutineDaySchema>;
 
 export const updateRoutineDaySchema = object({
 	description: nonEmptyString.optional(),
@@ -313,6 +316,7 @@ export const updateRoutineDaySchema = object({
 }).refine(requireAtLeastOneField, {
 	message: "At least one field must be provided",
 });
+export type UpdateRoutineDayInput = Infer<typeof updateRoutineDaySchema>;
 
 const baseExerciseMutationShape = {
 	name: nonEmptyString,

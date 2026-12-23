@@ -1,17 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { schema } from "@/db/schema";
-import {
-	loadRoutineById,
-	requireOwnedRoutine,
-} from "@/lib/api-resource-helpers";
-import { serializeRoutine } from "@/lib/api-serializers";
+import { workoutErrorResponse } from "@/lib/api-resource-helpers";
 import type { MutationSuccessResult } from "@/lib/api-types";
-import { type AuthSession, requireAuth } from "@/lib/auth-middleware";
-import { getRoutineDaysWithWeekdays } from "@/lib/data-loaders";
+import { checkSignedIn } from "@/lib/auth-middleware";
 import { parseJsonBody } from "@/lib/request-helpers";
 import { updateRoutineSchema } from "@/lib/request-schemas";
+import { deleteRoutine, getRoutine, updateRoutine } from "@/lib/routines";
 
 export const Route = createFileRoute("/api/routines/$id")({
 	server: {
@@ -24,39 +17,14 @@ export const Route = createFileRoute("/api/routines/$id")({
 				request: Request;
 				params: Record<string, string>;
 			}) => {
-				let session: NonNullable<AuthSession>;
-				try {
-					session = await requireAuth(request);
-				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json({ error: "Unauthorized" }, { status: 401 });
+				const { session, response } = await checkSignedIn(request);
+				if (!session) {
+					return response;
 				}
-				const { id } = params;
 				try {
-					const ownership = await requireOwnedRoutine(session.user.id, id);
-					if (ownership.status !== 200) {
-						return Response.json(
-							{ error: ownership.error },
-							{ status: ownership.status },
-						);
-					}
-					const routineDays = await getRoutineDaysWithWeekdays(id);
-					return Response.json(
-						serializeRoutine({
-							...ownership.routine,
-							routineDays,
-						}),
-					);
+					return Response.json(await getRoutine(session.user.id, params.id));
 				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json(
-						{ error: "Failed to fetch routine" },
-						{ status: 500 },
-					);
+					return workoutErrorResponse(error, "Failed to fetch routine");
 				}
 			},
 			// PATCH /api/routines/[id] - Update routine
@@ -67,58 +35,17 @@ export const Route = createFileRoute("/api/routines/$id")({
 				request: Request;
 				params: Record<string, string>;
 			}) => {
-				let session: NonNullable<AuthSession>;
-				try {
-					session = await requireAuth(request);
-				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json({ error: "Unauthorized" }, { status: 401 });
+				const { session, response } = await checkSignedIn(request);
+				if (!session) {
+					return response;
 				}
-				const { id } = params;
 				try {
-					const ownership = await requireOwnedRoutine(session.user.id, id);
-					if (ownership.status !== 200) {
-						return Response.json(
-							{ error: ownership.error },
-							{ status: ownership.status },
-						);
-					}
 					const body = await parseJsonBody(request, updateRoutineSchema);
-					const { name, description } = body;
-					await db
-						.update(schema.routines)
-						.set({
-							...(name !== undefined && { name }),
-							...(description !== undefined && {
-								description: description?.trim() || null,
-							}),
-							updatedAt: new Date(),
-						})
-						.where(eq(schema.routines.id, id));
-					const updated = await loadRoutineById(id);
-					const routineDays = await getRoutineDaysWithWeekdays(id);
-					if (!updated) {
-						return Response.json(
-							{ error: "Routine not found" },
-							{ status: 404 },
-						);
-					}
 					return Response.json(
-						serializeRoutine({
-							...updated,
-							routineDays,
-						}),
+						await updateRoutine(session.user.id, params.id, body),
 					);
 				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json(
-						{ error: "Failed to update routine" },
-						{ status: 500 },
-					);
+					return workoutErrorResponse(error, "Failed to update routine");
 				}
 			},
 			// DELETE /api/routines/[id] - Delete routine (cascades)
@@ -129,34 +56,17 @@ export const Route = createFileRoute("/api/routines/$id")({
 				request: Request;
 				params: Record<string, string>;
 			}) => {
-				let session: NonNullable<AuthSession>;
-				try {
-					session = await requireAuth(request);
-				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json({ error: "Unauthorized" }, { status: 401 });
+				const { session, response } = await checkSignedIn(request);
+				if (!session) {
+					return response;
 				}
-				const { id } = params;
 				try {
-					const ownership = await requireOwnedRoutine(session.user.id, id);
-					if (ownership.status !== 200) {
-						return Response.json(
-							{ error: ownership.error },
-							{ status: ownership.status },
-						);
-					}
-					// Delete routine (cascades to routine days, set groups, sets via FK)
-					await db.delete(schema.routines).where(eq(schema.routines.id, id));
+					deleteRoutine(session.user.id, params.id);
 					return Response.json({
 						success: true,
 					} satisfies MutationSuccessResult);
-				} catch {
-					return Response.json(
-						{ error: "Failed to delete routine" },
-						{ status: 500 },
-					);
+				} catch (error) {
+					return workoutErrorResponse(error, "Failed to delete routine");
 				}
 			},
 		},
