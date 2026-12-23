@@ -26,7 +26,7 @@ export function createQueryClient(
 				// rejecting it, so the caller can't say that nothing was saved.
 				networkMode: "always",
 				// A request whose response was lost may have been saved, so repeating
-				// a create saves it twice. A retry is also held while the app is in
+				// a create can save it twice. A retry is also held while the app is in
 				// the background and sent later. A hook that opts in must say why
 				// both are safe for its request.
 				retry: false,

@@ -2,4 +2,4 @@
 "openfit": patch
 ---
 
-A save that fails is now reported straight away and never sent again on its own, so a lost response can't save something twice, and a change you were told nothing about can't be sent long after you left the app.
+OpenFit no longer repeats a failed save on its own, so a lost response can't save something twice, and a change can't be held while the app is in the background and sent much later. A brief connection problem now shows up as a failed save.
