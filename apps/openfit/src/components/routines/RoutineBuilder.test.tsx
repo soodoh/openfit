@@ -482,6 +482,26 @@ describe("RoutineBuilder", () => {
 		await expect.element(tuesday).toHaveAttribute("aria-pressed", "true");
 	});
 
+	it("keeps a later saved change when an earlier one is confirmed after it", async () => {
+		const { builder, monday, tuesday, first, second } =
+			await makeTwoOverlappingScheduleChanges();
+
+		second.resolve({});
+		await expect
+			.element(builder.getByText("Schedule updated."))
+			.toBeInTheDocument();
+		first.resolve({});
+		// The next change builds on what is shown, so it must not drop Tuesday.
+		await userEvent.click(builder.getByRole("button", { name: "Wednesday" }));
+
+		expect(hooks.updateDay).toHaveBeenLastCalledWith({
+			id: "lower",
+			weekdays: [1, 2, 3],
+		});
+		await expect.element(monday).toHaveAttribute("aria-pressed", "true");
+		await expect.element(tuesday).toHaveAttribute("aria-pressed", "true");
+	});
+
 	it("closes on Escape when no field has an uncommitted edit", async () => {
 		const { builder, onClose } = await openBuilder();
 		await userEvent.click(

@@ -40,13 +40,21 @@ export function RoutineDayEditor({
 	}
 	// Choices still being saved, oldest first.
 	const [savingWeekdays, setSavingWeekdays] = useState<number[][]>([]);
+	// Changes are numbered so a late response can't replace a newer saved schedule.
+	const changeCount = useRef(0);
+	const newestSavedChange = useRef(0);
 	const [isDeleting, setIsDeleting] = useState(false);
 	const returnFocus = useRef<HTMLElement | null>(null);
 	const changeWeekdays = (next: number[]) => {
+		changeCount.current += 1;
+		const change = changeCount.current;
 		setSavingWeekdays((saving) => [...saving, next]);
 		updateDay.mutateAsync({ id: day.id, weekdays: next }).then(
 			() => {
-				setSavedWeekdays(next);
+				if (change > newestSavedChange.current) {
+					newestSavedChange.current = change;
+					setSavedWeekdays(next);
+				}
 				// A save also supersedes any older choice that hasn't settled.
 				setSavingWeekdays((saving) => saving.slice(saving.indexOf(next) + 1));
 				announce("Schedule updated.");
