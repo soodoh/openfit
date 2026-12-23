@@ -158,7 +158,7 @@ describe("WorkoutSetRow failed saves", () => {
 		await expect.element(row.reps).toHaveValue("12");
 	});
 
-	it.each([
+	it.each<[string, string | RegExp, "button" | "menuitem", string | RegExp]>([
 		["rest time", /^Rest time/, "button", "2:00"],
 		["RPE", "Set RPE", "button", /4 RIR/],
 		["rep unit", "Reps", "menuitem", "Reps"],
