@@ -3,7 +3,7 @@ import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
 import { type AuthSession, requireAuth } from "@/lib/auth-middleware";
-import { canViewExercise } from "@/lib/exercise-catalog";
+import { isLoadedExerciseVisible } from "@/lib/exercise-catalog";
 
 // GET /api/dashboard/recent-sessions - Get recent completed sessions
 export const Route = createFileRoute("/api/dashboard/recent-sessions")({
@@ -60,7 +60,10 @@ export const Route = createFileRoute("/api/dashboard/recent-sessions")({
 							exerciseId: set.exerciseId,
 							exercise:
 								set.exercise &&
-								canViewExercise({ userId: session.user.id }, set.exercise)
+								isLoadedExerciseVisible(
+									{ userId: session.user.id },
+									set.exercise,
+								)
 									? {
 											id: set.exercise.id,
 											_id: set.exercise.id,

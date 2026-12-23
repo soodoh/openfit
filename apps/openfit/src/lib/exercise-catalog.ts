@@ -177,10 +177,10 @@ function visibleCatalogCondition(viewer: ExerciseViewer): SQL | undefined {
 }
 
 /**
- * `visibleCatalogCondition` for an exercise that is already loaded, so that a
- * read can hide one the viewer may not see.
+ * `isExerciseVisible` for an exercise that is already loaded, so that a read can
+ * hide one the viewer may not see. The same rule as `visibleCatalogCondition`.
  */
-export function canViewExercise(
+export function isLoadedExerciseVisible(
 	viewer: ExerciseViewer,
 	{ createdByUserId }: Pick<DbExercise, "createdByUserId">,
 ): boolean {

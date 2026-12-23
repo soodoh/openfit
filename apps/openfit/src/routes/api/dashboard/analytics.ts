@@ -7,7 +7,7 @@ import {
 	computeDashboardAnalytics,
 } from "@/lib/analytics";
 import { checkSignedIn } from "@/lib/auth-middleware";
-import { canViewExercise } from "@/lib/exercise-catalog";
+import { isLoadedExerciseVisible } from "@/lib/exercise-catalog";
 import { loadPerformanceSetRows } from "@/lib/performance-set-rows";
 import { loadDisplayWeightUnit } from "@/lib/profile-weight-unit";
 
@@ -45,7 +45,7 @@ async function loadExerciseMetadata(
 	]);
 
 	for (const exercise of exerciseRows) {
-		if (!canViewExercise({ userId }, exercise)) {
+		if (!isLoadedExerciseVisible({ userId }, exercise)) {
 			continue;
 		}
 		metadata.set(exercise.id, {

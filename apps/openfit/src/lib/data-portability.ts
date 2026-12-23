@@ -13,8 +13,8 @@ import {
 	parseJson,
 } from "@/lib/data-portability-formats";
 import {
-	canViewExercise,
 	insertExercise,
+	isLoadedExerciseVisible,
 	listVisibleExerciseNames,
 } from "@/lib/exercise-catalog";
 import { REPETITION_UNIT, WEIGHT_UNIT } from "@/lib/units";
@@ -57,7 +57,7 @@ function loadSetGroups(userId: string): Map<string | null, ExportSetGroup[]> {
 	for (const group of groups) {
 		const groupSets = setsByGroupId.get(group.id) ?? [];
 		const visibleSets = groupSets.filter((set) =>
-			canViewExercise({ userId }, set.exercise),
+			isLoadedExerciseVisible({ userId }, set.exercise),
 		);
 		if (groupSets.length > 0 && visibleSets.length === 0) {
 			continue;

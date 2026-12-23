@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, min, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
 import type { RoutineDayDetailResult } from "@/lib/api-types";
-import { canViewExercise } from "@/lib/exercise-catalog";
+import { isLoadedExerciseVisible } from "@/lib/exercise-catalog";
 
 export async function getFirstExerciseImageUrls(
 	exerciseIds: string[],
@@ -96,7 +96,8 @@ async function getSetGroupsWithSets(where: SQL) {
 	const visibleSets = sets.map((set) => ({
 		...set,
 		exercise:
-			set.exercise && canViewExercise({ userId: set.userId }, set.exercise)
+			set.exercise &&
+			isLoadedExerciseVisible({ userId: set.userId }, set.exercise)
 				? set.exercise
 				: null,
 	}));
