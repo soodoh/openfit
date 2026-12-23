@@ -16,6 +16,7 @@ import {
 } from "@/db/schema/exercises";
 import { RoleEnum, ThemeEnum } from "@/db/schema/user-data";
 import { SetGroupTypeEnum, SetTypeEnum } from "@/db/schema/workouts";
+import { MAX_SETS_PER_ADD } from "@/lib/types";
 
 const nonEmptyString = string().trim().min(1);
 const nonNegativeInteger = number().int().min(0);
@@ -452,7 +453,7 @@ export const createSetGroupSchema = object({
 		)
 		.optional(),
 	exerciseId: nonEmptyString,
-	numSets: number().int().min(1).max(20).optional(),
+	numSets: number().int().min(1).max(MAX_SETS_PER_ADD).optional(),
 })
 	.refine((value) => Boolean(value.sessionId || value.routineDayId), {
 		message: "Either sessionId or routineDayId is required",
@@ -509,11 +510,11 @@ const setValuesShape = {
 	rpe: rpeSchema.nullable().optional(),
 };
 
-/** One set for `exerciseId`, or one per entry of `exerciseIds` (a superset round). */
+/** One set for `exerciseId`, or one per entry of `exerciseIds`, which may repeat. */
 export const createSetSchema = object({
 	setGroupId: nonEmptyString,
 	exerciseId: nonEmptyString.optional(),
-	exerciseIds: nonEmptyString.array().min(1).optional(),
+	exerciseIds: nonEmptyString.array().min(1).max(MAX_SETS_PER_ADD).optional(),
 	...setValuesShape,
 })
 	.refine(
