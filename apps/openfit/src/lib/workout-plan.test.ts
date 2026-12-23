@@ -680,12 +680,15 @@ describe("addSets", () => {
 	});
 
 	it.each([
-		{ target: { owner: SESSION } },
-		{ target: { owner: DAY } },
-		{ target: { setGroupId: "logged_group_2" } },
-		{ target: { setGroupId: "day_1_group_2" } },
+		{ name: "a session", target: { owner: SESSION } },
+		{ name: "a routine day", target: { owner: DAY } },
+		{ name: "a session's set group", target: { setGroupId: "logged_group_2" } },
+		{
+			name: "a routine day's set group",
+			target: { setGroupId: "day_1_group_2" },
+		},
 	])(
-		"rejects $target of another user and changes nothing",
+		"rejects adding to another user's workout through $name",
 		async ({ target }) => {
 			await addWorkouts();
 			const before = storedWorkouts();
@@ -699,10 +702,10 @@ describe("addSets", () => {
 	);
 
 	it.each([
-		{ target: { owner: SESSION } },
-		{ target: { owner: DAY } },
-		{ target: { setGroupId: "logged_group_2" } },
-	])("rejects a missing $target", async ({ target }) => {
+		{ name: "a session", target: { owner: SESSION } },
+		{ name: "a routine day", target: { owner: DAY } },
+		{ name: "a session's set group", target: { setGroupId: "logged_group_2" } },
+	])("rejects adding to $name that doesn't exist", async ({ target }) => {
 		await expect(
 			addSets("user_1", target, [{ exerciseId: "ex_1" }]),
 		).rejects.toMatchObject({ reason: "notFound" });

@@ -84,6 +84,19 @@ function requireOwnedRoutineDay(
 	);
 }
 
+/** Only a session can be finished; a routine day never is. */
+function requireOwnedWorkout(
+	tx: Transaction,
+	userId: string,
+	{ type, id }: WorkoutOwner,
+): { finished: boolean } {
+	if (type === "session") {
+		return { finished: requireOwnedSession(tx, userId, id).endTime !== null };
+	}
+	requireOwnedRoutineDay(tx, userId, id);
+	return { finished: false };
+}
+
 const OWNER_COLUMN = {
 	session: "sessionId",
 	routineDay: "routineDayId",
@@ -261,7 +274,7 @@ function addSet(
 	const sameExercise = eq(workoutSets.exerciseId, set.exerciseId);
 	const lastInGroup = findLastSet(tx, inGroup);
 	const lastOfExerciseInGroup = findLastSet(tx, and(inGroup, sameExercise));
-	const load = findLastSet(
+	const lastOfExercise = findLastSet(
 		tx,
 		and(eq(workoutSetGroups[OWNER_COLUMN[owner.type]], owner.id), sameExercise),
 	) ?? { reps: 10, weight: 0, ...defaultUnitIds(tx, userId) };
@@ -273,10 +286,10 @@ function addSet(
 			setGroupId,
 			exerciseId: set.exerciseId,
 			order: lastInGroup ? lastInGroup.order + 1 : 0,
-			reps: set.reps ?? load.reps,
-			repetitionUnitId: set.repetitionUnitId ?? load.repetitionUnitId,
-			weight: set.weight ?? load.weight,
-			weightUnitId: set.weightUnitId ?? load.weightUnitId,
+			reps: set.reps ?? lastOfExercise.reps,
+			repetitionUnitId: set.repetitionUnitId ?? lastOfExercise.repetitionUnitId,
+			weight: set.weight ?? lastOfExercise.weight,
+			weightUnitId: set.weightUnitId ?? lastOfExercise.weightUnitId,
 			type: set.type ?? lastOfExerciseInGroup?.type ?? "NORMAL",
 			restTime: set.restTime ?? lastOfExerciseInGroup?.restTime ?? 0,
 			// Null is a given value: no RPE.
@@ -315,6 +328,32 @@ function addSetGroup(
 	return id;
 }
 
+/** Where to add sets: an existing set group, or a new one at the end of a workout. */
+type AddTarget =
+	{ setGroupId: string } | { owner: WorkoutOwner; type?: SetGroupType };
+
+/** Checks that `userId` owns the target's workout and returns the set group to add to. */
+function openTarget(tx: Transaction, userId: string, target: AddTarget) {
+	if ("setGroupId" in target) {
+		const group = requireOwned(
+			tx.query.workoutSetGroups
+				.findFirst({
+					where: eq(schema.workoutSetGroups.id, target.setGroupId),
+				})
+				.sync(),
+			userId,
+			"Set group not found",
+		);
+		const workout = workoutOwner(group);
+		const { finished } = requireOwnedWorkout(tx, userId, workout);
+		return { workout, finished, setGroupId: group.id };
+	}
+	const { owner: workout, type = "NORMAL" } = target;
+	const { finished } = requireOwnedWorkout(tx, userId, workout);
+	const setGroupId = addSetGroup(tx, userId, workout, type);
+	return { workout, finished, setGroupId };
+}
+
 /**
  * Operation: adds one set per entry of `sets`, in order, to the end of a set
  * group, or to a new group at the end of a workout. For each value an entry
@@ -329,37 +368,21 @@ function addSetGroup(
  */
 export async function addSets(
 	userId: string,
-	target: { setGroupId: string } | { owner: WorkoutOwner; type?: SetGroupType },
+	target: AddTarget,
 	sets: NewSet[],
 ) {
 	const owner = runTransaction((tx) => {
-		const group =
-			"setGroupId" in target
-				? requireOwned(
-						tx.query.workoutSetGroups
-							.findFirst({
-								where: eq(schema.workoutSetGroups.id, target.setGroupId),
-							})
-							.sync(),
-						userId,
-						"Set group not found",
-					)
-				: null;
-		const owner = "owner" in target ? target.owner : workoutOwner(group ?? {});
-		let completed = false;
-		if (owner.type === "session") {
-			completed = requireOwnedSession(tx, userId, owner.id).endTime !== null;
-		} else {
-			requireOwnedRoutineDay(tx, userId, owner.id);
-		}
-		const setGroupId =
-			"owner" in target
-				? addSetGroup(tx, userId, owner, target.type ?? "NORMAL")
-				: target.setGroupId;
+		const { workout, setGroupId, finished } = openTarget(tx, userId, target);
 		for (const set of sets) {
-			addSet(tx, { userId, owner, setGroupId, completed, set });
+			addSet(tx, {
+				userId,
+				owner: workout,
+				setGroupId,
+				completed: finished,
+				set,
+			});
 		}
-		return owner;
+		return workout;
 	});
 	return loadWorkout(owner);
 }
