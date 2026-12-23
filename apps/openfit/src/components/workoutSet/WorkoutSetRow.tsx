@@ -406,6 +406,7 @@ export const WorkoutSetRow = ({
 					next={next}
 					previous={previousSet}
 					save={async (update) => {
+						// biome-ignore lint/plugin: ActiveWorkoutSet's toggleLogged awaits this and shows the error.
 						const workout = await updateSetMutation.mutateAsync({
 							id: set.id,
 							...update,

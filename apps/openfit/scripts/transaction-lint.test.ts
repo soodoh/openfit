@@ -1,46 +1,7 @@
-/**
- * Runs Biome with the repository's own configuration over sample source, so a
- * Biome upgrade or a config change can't silently turn the transaction rules off.
- */
-import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+import { createLintSandbox } from "./lint-sandbox";
 
-const repositoryRoot = resolve(import.meta.dirname, "../../..");
-const biome = createRequire(import.meta.url).resolve(
-	"@biomejs/biome/bin/biome",
-);
-
-let sandbox: string;
-
-beforeAll(() => {
-	sandbox = mkdtempSync(join(tmpdir(), "transaction-lint-"));
-	for (const path of ["biome.json", "scripts/biome"]) {
-		cpSync(join(repositoryRoot, path), join(sandbox, path), {
-			recursive: true,
-		});
-	}
-});
-afterAll(() => rmSync(sandbox, { recursive: true, force: true }));
-
-/** The first line of each statement or call that a plugin reports. */
-function reported(...lines: string[]): string[] {
-	writeFileSync(join(sandbox, "sample.ts"), lines.join("\n"));
-	const { stdout } = spawnSync(
-		process.execPath,
-		[biome, "lint", "--vcs-enabled=false", "--reporter=json", "sample.ts"],
-		{ cwd: sandbox, encoding: "utf8" },
-	);
-	const { diagnostics } = JSON.parse(stdout) as {
-		diagnostics: { category: string; location: { start: { line: number } } }[];
-	};
-	return diagnostics
-		.filter(({ category }) => category === "plugin")
-		.map(({ location }) => lines[location.start.line - 1].trim());
-}
+const reported = createLintSandbox("sample.ts");
 
 describe("transaction lint rules", () => {
 	it("reports a direct db.transaction call", () => {

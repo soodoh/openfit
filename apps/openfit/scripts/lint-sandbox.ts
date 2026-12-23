@@ -1,0 +1,54 @@
+/**
+ * Runs Biome with the repository's own configuration over sample source, so a
+ * Biome upgrade or a config change can't silently turn a plugin rule off.
+ */
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { afterAll, beforeAll } from "vitest";
+
+const repositoryRoot = resolve(import.meta.dirname, "../../..");
+const biome = createRequire(import.meta.url).resolve(
+	"@biomejs/biome/bin/biome",
+);
+
+/**
+ * Sets up a copy of the lint configuration for the calling test file. The
+ * returned function lints `lines` as `file` and gives the first line of each
+ * statement or call that a plugin reports.
+ */
+export function createLintSandbox(
+	file: string,
+): (...lines: string[]) => string[] {
+	let sandbox: string;
+
+	beforeAll(() => {
+		sandbox = mkdtempSync(join(tmpdir(), "plugin-lint-"));
+		for (const path of ["biome.json", "scripts/biome"]) {
+			cpSync(join(repositoryRoot, path), join(sandbox, path), {
+				recursive: true,
+			});
+		}
+	});
+	afterAll(() => rmSync(sandbox, { recursive: true, force: true }));
+
+	return (...lines) => {
+		writeFileSync(join(sandbox, file), lines.join("\n"));
+		const { stdout } = spawnSync(
+			process.execPath,
+			[biome, "lint", "--vcs-enabled=false", "--reporter=json", file],
+			{ cwd: sandbox, encoding: "utf8" },
+		);
+		const { diagnostics } = JSON.parse(stdout) as {
+			diagnostics: {
+				category: string;
+				location: { start: { line: number } };
+			}[];
+		};
+		return diagnostics
+			.filter(({ category }) => category === "plugin")
+			.map(({ location }) => lines[location.start.line - 1].trim());
+	};
+}
