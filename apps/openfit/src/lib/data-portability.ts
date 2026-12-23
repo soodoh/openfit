@@ -16,11 +16,12 @@ import {
 	insertExercise,
 	listVisibleExerciseNames,
 } from "@/lib/exercise-catalog";
+import { ExpectedFailure } from "@/lib/expected-failure";
+import { insertRoutine, insertRoutineDay } from "@/lib/routines";
 import { REPETITION_UNIT, WEIGHT_UNIT } from "@/lib/units";
 import {
 	defaultUnitIds,
 	type WorkoutOwner,
-	WorkoutPlanError,
 	writePlan,
 } from "@/lib/workout-plan";
 
@@ -233,7 +234,7 @@ function findDefaultUnits(tx: Transaction, userId: string) {
 	try {
 		return defaultUnitIds(tx, userId);
 	} catch (error) {
-		if (error instanceof WorkoutPlanError && error.reason === "noUnits") {
+		if (error instanceof ExpectedFailure && error.reason === "noUnits") {
 			return null;
 		}
 		throw error;
@@ -351,30 +352,13 @@ export function importUserData(
 			});
 
 		for (const routine of data.routines) {
-			const routineId = nanoid();
-			tx.insert(schema.routines)
-				.values({
-					id: routineId,
-					userId,
-					name: routine.name,
-					description: routine.description,
-				})
-				.run();
+			const routineId = insertRoutine(tx, userId, routine);
 			for (const day of routine.days) {
-				const routineDayId = nanoid();
-				tx.insert(schema.routineDays)
-					.values({
-						id: routineDayId,
-						routineId,
-						userId,
-						description: day.description,
-					})
-					.run();
-				for (const weekday of day.weekdays) {
-					tx.insert(schema.routineDayWeekdays)
-						.values({ id: nanoid(), routineDayId, weekday })
-						.run();
-				}
+				const routineDayId = insertRoutineDay(tx, userId, {
+					routineId,
+					description: day.description,
+					weekdays: day.weekdays,
+				});
 				writeSetGroups({ type: "routineDay", id: routineDayId }, day.setGroups);
 			}
 		}

@@ -18,7 +18,6 @@ const mocks = vi.hoisted(() => ({
 	findManyWorkoutSessions: vi.fn(),
 	findManyWorkoutSetGroups: vi.fn(),
 	findManyWorkoutSets: vi.fn(),
-	findManyRoutineDays: vi.fn(),
 }));
 
 vi.mock("@/db", () => ({
@@ -38,16 +37,12 @@ vi.mock("@/db", () => ({
 			workoutSets: {
 				findMany: mocks.findManyWorkoutSets,
 			},
-			routineDays: {
-				findMany: mocks.findManyRoutineDays,
-			},
 		},
 	},
 }));
 
 import {
 	getFirstExerciseImageUrls,
-	getRoutineDaysWithWeekdays,
 	getSessionsWithData,
 	getSessionWithData,
 	withFirstExerciseImageUrls,
@@ -134,24 +129,6 @@ describe("data-loaders", () => {
 		);
 
 		expect(mocks.dbSelect).toHaveBeenCalledTimes(2);
-	});
-
-	it("maps routine day weekdays into a flat array", async () => {
-		mocks.findManyRoutineDays.mockResolvedValue([
-			{
-				id: "day_123",
-				description: "Push",
-				weekdays: [{ weekday: 1 }, { weekday: 3 }],
-			},
-		]);
-
-		await expect(getRoutineDaysWithWeekdays("routine_123")).resolves.toEqual([
-			{
-				id: "day_123",
-				description: "Push",
-				weekdays: [1, 3],
-			},
-		]);
 	});
 
 	it("returns null when a session does not exist", async () => {

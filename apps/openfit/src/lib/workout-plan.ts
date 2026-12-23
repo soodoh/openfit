@@ -11,6 +11,7 @@ import type {
 import { runTransaction, type Transaction } from "@/db/transaction";
 import { getRoutineDayWithData, getSessionWithData } from "@/lib/data-loaders";
 import { isExerciseVisible } from "@/lib/exercise-catalog";
+import { ExpectedFailure, requireOwned } from "@/lib/expected-failure";
 import type {
 	BulkEditSetGroupInput,
 	CreateSessionInput,
@@ -19,6 +20,11 @@ import type {
 	UpdateSetGroupInput,
 	UpdateSetInput,
 } from "@/lib/request-schemas";
+import {
+	insertRoutine,
+	insertRoutineDay,
+	requireOwnedRoutineDay,
+} from "@/lib/routines";
 
 /**
  * The rules for a workout's set groups and sets, for sessions and routine days.
@@ -28,44 +34,12 @@ import type {
  *   have checked who owns the workout.
  * - **Operations** check ownership, and that the user may use any exercise they
  *   are given, then commit or change nothing. Those that leave a workout behind
- *   return it in full, loaded after commit. They throw `WorkoutPlanError` for
+ *   return it in full, loaded after commit. They throw `ExpectedFailure` for
  *   expected failures.
  */
 
 /** What a workout's set groups belong to. */
 export type WorkoutOwner = { type: "session" | "routineDay"; id: string };
-
-export type WorkoutPlanFailure =
-	| "notFound"
-	| "notOwner"
-	| "invalid"
-	/** The database has no repetition or weight units to give a new set. */
-	| "noUnits";
-
-/** An expected failure. Thrown inside a transaction, it also rolls back. */
-export class WorkoutPlanError extends Error {
-	readonly reason: WorkoutPlanFailure;
-
-	constructor(reason: WorkoutPlanFailure, message: string) {
-		super(message);
-		this.name = "WorkoutPlanError";
-		this.reason = reason;
-	}
-}
-
-function requireOwned<T extends { userId: string }>(
-	row: T | undefined,
-	userId: string,
-	notFoundMessage: string,
-): T {
-	if (!row) {
-		throw new WorkoutPlanError("notFound", notFoundMessage);
-	}
-	if (row.userId !== userId) {
-		throw new WorkoutPlanError("notOwner", "Unauthorized");
-	}
-	return row;
-}
 
 function requireOwnedSession(tx: Transaction, userId: string, id: string) {
 	return requireOwned(
@@ -74,21 +48,6 @@ function requireOwnedSession(tx: Transaction, userId: string, id: string) {
 			.sync(),
 		userId,
 		"Session not found",
-	);
-}
-
-function requireOwnedRoutineDay(
-	tx: Transaction,
-	userId: string,
-	id: string,
-	notFoundMessage = "Routine day not found",
-) {
-	return requireOwned(
-		tx.query.routineDays
-			.findFirst({ where: eq(schema.routineDays.id, id) })
-			.sync(),
-		userId,
-		notFoundMessage,
 	);
 }
 
@@ -116,7 +75,7 @@ const OWNER_COLUMN = {
  */
 function requireVisibleExercise(tx: Transaction, userId: string, id: string) {
 	if (!isExerciseVisible(tx, { userId }, id)) {
-		throw new WorkoutPlanError("notFound", "Exercise not found");
+		throw new ExpectedFailure("notFound", "Exercise not found");
 	}
 }
 
@@ -134,7 +93,7 @@ export function workoutOwner({
 	if (routineDayId) {
 		return { type: "routineDay", id: routineDayId };
 	}
-	throw new WorkoutPlanError(
+	throw new ExpectedFailure(
 		"invalid",
 		"Either sessionId or routineDayId is required",
 	);
@@ -272,7 +231,7 @@ export function defaultUnitIds(tx: Transaction, userId: string) {
 	const weightUnitId =
 		profile?.defaultWeightUnitId ?? firstAdded(schema.weightUnits);
 	if (!repetitionUnitId || !weightUnitId) {
-		throw new WorkoutPlanError(
+		throw new ExpectedFailure(
 			"noUnits",
 			"Units not found - please seed the database first",
 		);
@@ -630,7 +589,7 @@ export async function createSession(userId: string, input: CreateSessionInput) {
 			: null;
 		const name = (input.name ?? template?.description ?? "").trim();
 		if (!name) {
-			throw new WorkoutPlanError(
+			throw new ExpectedFailure(
 				"invalid",
 				"Name is required when no template is provided",
 			);
@@ -715,23 +674,13 @@ function createRoutineFromSession(
 ): void {
 	const { id, userId } = session;
 	const sessionName = session.name.trim();
-	const routineId = nanoid();
-	const routineDayId = nanoid();
-	tx.insert(schema.routines)
-		.values({
-			id: routineId,
-			userId,
-			name: name?.trim() || sessionName || "Custom Routine",
-		})
-		.run();
-	tx.insert(schema.routineDays)
-		.values({
-			id: routineDayId,
-			routineId,
-			userId,
-			description: sessionName || "Day 1",
-		})
-		.run();
+	const routineId = insertRoutine(tx, userId, {
+		name: name?.trim() || sessionName || "Custom Routine",
+	});
+	const routineDayId = insertRoutineDay(tx, userId, {
+		routineId,
+		description: sessionName || "Day 1",
+	});
 	copyPlan(tx, {
 		userId,
 		from: { type: "session", id },
@@ -768,7 +717,7 @@ export async function finishSession(
 		}
 		if (routine.action === "update") {
 			if (!session.templateId) {
-				throw new WorkoutPlanError(
+				throw new ExpectedFailure(
 					"invalid",
 					"Session is not linked to a routine template",
 				);
