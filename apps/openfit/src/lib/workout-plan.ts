@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { schema } from "@/db/schema";
 import type {
@@ -6,6 +6,7 @@ import type {
 	SetGroupType,
 	WorkoutSession,
 	WorkoutSet,
+	WorkoutSetGroup,
 } from "@/db/schema/workouts";
 import { runTransaction, type Transaction } from "@/db/transaction";
 import { getRoutineDayWithData, getSessionWithData } from "@/lib/data-loaders";
@@ -131,6 +132,48 @@ function loadWorkout({ type, id }: WorkoutOwner) {
 		: getRoutineDayWithData(id);
 }
 
+/** Every value a set holds, so that a new column must be handled wherever a plan is built. */
+type PlanSet = Omit<
+	WorkoutSet,
+	"id" | "userId" | "setGroupId" | "order" | "createdAt" | "updatedAt"
+>;
+
+/** A set group to write, with its sets in order. */
+export type PlanGroup = Pick<WorkoutSetGroup, "type" | "comment"> & {
+	sets: PlanSet[];
+};
+
+/**
+ * Step: writes set groups and sets to `to`, which must have none yet. They
+ * belong to `userId` and are numbered from 0 in the given order.
+ */
+export function writePlan(
+	tx: Transaction,
+	{
+		userId,
+		to,
+		groups,
+	}: { userId: string; to: WorkoutOwner; groups: PlanGroup[] },
+): void {
+	for (const [groupOrder, { sets, ...group }] of groups.entries()) {
+		const setGroupId = nanoid();
+		tx.insert(schema.workoutSetGroups)
+			.values({
+				...group,
+				id: setGroupId,
+				userId,
+				[OWNER_COLUMN[to.type]]: to.id,
+				order: groupOrder,
+			})
+			.run();
+		for (const [order, set] of sets.entries()) {
+			tx.insert(schema.workoutSets)
+				.values({ ...set, id: nanoid(), userId, setGroupId, order })
+				.run();
+		}
+	}
+}
+
 /**
  * Step: copies every set group and set of `from` to `to`, which must have none
  * yet. Copies belong to `userId`, start as not completed, and are numbered from
@@ -154,51 +197,27 @@ export function copyPlan(
 		.from(workoutSetGroups)
 		.where(eq(workoutSetGroups[OWNER_COLUMN[from.type]], from.id))
 		.orderBy(asc(workoutSetGroups.order))
-		.all();
-
-	for (const [
-		groupOrder,
-		{ id: sourceGroupId, ...group },
-	] of groups.entries()) {
-		const setGroupId = nanoid();
-		tx.insert(workoutSetGroups)
-			.values({
-				...group,
-				id: setGroupId,
-				userId,
-				[OWNER_COLUMN[to.type]]: to.id,
-				order: groupOrder,
-			})
-			.run();
-
-		const sets = tx
-			.select({
-				exerciseId: workoutSets.exerciseId,
-				type: workoutSets.type,
-				reps: workoutSets.reps,
-				repetitionUnitId: workoutSets.repetitionUnitId,
-				weight: workoutSets.weight,
-				weightUnitId: workoutSets.weightUnitId,
-				restTime: workoutSets.restTime,
-				rpe: workoutSets.rpe,
-			})
-			.from(workoutSets)
-			.where(eq(workoutSets.setGroupId, sourceGroupId))
-			.orderBy(asc(workoutSets.order))
-			.all();
-		for (const [order, set] of sets.entries()) {
-			tx.insert(workoutSets)
-				.values({
-					...set,
-					id: nanoid(),
-					userId,
-					setGroupId,
-					order,
-					completed: false,
+		.all()
+		.map(({ id, ...group }) => ({
+			...group,
+			sets: tx
+				.select({
+					exerciseId: workoutSets.exerciseId,
+					type: workoutSets.type,
+					reps: workoutSets.reps,
+					repetitionUnitId: workoutSets.repetitionUnitId,
+					weight: workoutSets.weight,
+					weightUnitId: workoutSets.weightUnitId,
+					restTime: workoutSets.restTime,
+					rpe: workoutSets.rpe,
 				})
-				.run();
-		}
-	}
+				.from(workoutSets)
+				.where(eq(workoutSets.setGroupId, id))
+				.orderBy(asc(workoutSets.order))
+				.all()
+				.map((set) => ({ ...set, completed: false })),
+		}));
+	writePlan(tx, { userId, to, groups });
 }
 
 /** The last set matching `where`, by group order and then set order. */
@@ -220,16 +239,23 @@ function findLastSet(
 		.get()?.set;
 }
 
-/** The profile's default units, or the first available where it has none. */
-function defaultUnitIds(tx: Transaction, userId: string) {
+/**
+ * Step: the profile's default units, or where it has none the first ones added
+ * to the database, which are `lb` and `Repetitions` on a seeded instance.
+ */
+export function defaultUnitIds(tx: Transaction, userId: string) {
 	const profile = tx.query.userProfiles
 		.findFirst({ where: eq(schema.userProfiles.userId, userId) })
 		.sync();
+	const firstAdded = (
+		table: typeof schema.repetitionUnits | typeof schema.weightUnits,
+	) =>
+		tx.select({ id: table.id }).from(table).orderBy(sql`rowid`).limit(1).get()
+			?.id;
 	const repetitionUnitId =
-		profile?.defaultRepetitionUnitId ??
-		tx.query.repetitionUnits.findFirst().sync()?.id;
+		profile?.defaultRepetitionUnitId ?? firstAdded(schema.repetitionUnits);
 	const weightUnitId =
-		profile?.defaultWeightUnitId ?? tx.query.weightUnits.findFirst().sync()?.id;
+		profile?.defaultWeightUnitId ?? firstAdded(schema.weightUnits);
 	if (!repetitionUnitId || !weightUnitId) {
 		throw new WorkoutPlanError(
 			"noUnits",
