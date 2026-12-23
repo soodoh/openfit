@@ -120,7 +120,7 @@ export const WorkoutSetRow = ({
 	const keepMoveFocus = useReorderFocus(index);
 	const isRowDisabled = set.completed && view === ListView.CurrentSession;
 	const createSetMutation = useCreateSet();
-	const updateSetMutation = useUpdateSet(active ? { retry: false } : undefined);
+	const updateSetMutation = useUpdateSet();
 	const deleteSetMutation = useDeleteSet();
 	const [detailsOpen, setDetailsOpen] = useState(false);
 	const [restPopoverOpen, setRestPopoverOpen] = useState(false);
