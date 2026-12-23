@@ -1,25 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
 import {
 	loadRoutineDayWithRelations,
 	requireOwnedRoutineDay,
+	workoutErrorResponse,
 } from "@/lib/api-resource-helpers";
 import { serializeRoutineDay } from "@/lib/api-serializers";
-import type {
-	MutationSuccessResult,
-	RoutineDayDetailDto,
-} from "@/lib/api-types";
-import { type AuthSession, requireAuth } from "@/lib/auth-middleware";
-import { getFirstExerciseImageUrl } from "@/lib/data-loaders";
+import type { MutationSuccessResult } from "@/lib/api-types";
+import {
+	type AuthSession,
+	checkSignedIn,
+	requireAuth,
+} from "@/lib/auth-middleware";
+import { getRoutineDayWithData } from "@/lib/data-loaders";
 import { parseJsonBody } from "@/lib/request-helpers";
 import { updateRoutineDaySchema } from "@/lib/request-schemas";
-
-function serializeTimestamp(value: Date | string): string {
-	return typeof value === "string" ? value : value.toISOString();
-}
 
 export const Route = createFileRoute("/api/routine-days/$id")({
 	server: {
@@ -32,14 +30,9 @@ export const Route = createFileRoute("/api/routine-days/$id")({
 				request: Request;
 				params: Record<string, string>;
 			}) => {
-				let session: NonNullable<AuthSession>;
-				try {
-					session = await requireAuth(request);
-				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json({ error: "Unauthorized" }, { status: 401 });
+				const { session, response } = await checkSignedIn(request);
+				if (!session) {
+					return response;
 				}
 				const { id } = params;
 				try {
@@ -50,64 +43,9 @@ export const Route = createFileRoute("/api/routine-days/$id")({
 							{ status: ownership.status },
 						);
 					}
-					// Fetch set groups ordered by order field
-					const setGroups = await db.query.workoutSetGroups.findMany({
-						where: eq(schema.workoutSetGroups.routineDayId, id),
-						orderBy: asc(schema.workoutSetGroups.order),
-					});
-					// Fetch sets for each set group
-					const setGroupsWithSets = await Promise.all(
-						setGroups.map(async (group) => {
-							const sets = await db.query.workoutSets.findMany({
-								where: eq(schema.workoutSets.setGroupId, group.id),
-								orderBy: asc(schema.workoutSets.order),
-								with: {
-									exercise: true,
-									repetitionUnit: true,
-									weightUnit: true,
-								},
-							});
-							// Add image URL to each exercise
-							const setsWithImages = await Promise.all(
-								sets.map(async (set) => {
-									const imageUrl = set.exercise
-										? await getFirstExerciseImageUrl(set.exercise.id)
-										: null;
-									return {
-										...set,
-										createdAt: serializeTimestamp(set.createdAt),
-										updatedAt: serializeTimestamp(set.updatedAt),
-										exercise: set.exercise
-											? { ...set.exercise, imageUrl }
-											: null,
-									};
-								}),
-							);
-							return {
-								...group,
-								createdAt: serializeTimestamp(group.createdAt),
-								updatedAt: serializeTimestamp(group.updatedAt),
-								sets: setsWithImages,
-							};
-						}),
-					);
-					const serializedRoutineDay = serializeRoutineDay(
-						ownership.routineDay,
-					);
-					const payload = {
-						...serializedRoutineDay,
-						routine: serializedRoutineDay.routine,
-						setGroups: setGroupsWithSets,
-					} satisfies RoutineDayDetailDto;
-					return Response.json(payload);
+					return Response.json(await getRoutineDayWithData(id));
 				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json(
-						{ error: "Failed to fetch routine day" },
-						{ status: 500 },
-					);
+					return workoutErrorResponse(error, "Failed to fetch routine day");
 				}
 			},
 			// PATCH /api/routine-days/[id] - Update routine day

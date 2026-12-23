@@ -230,6 +230,44 @@ e2eTest.describe("Routine builder", () => {
 	);
 
 	e2eTest(
+		"starts an exercise added again from its last set in the day",
+		async ({ page, routinesPage }) => {
+			await page.setViewportSize({ width: 1280, height: 800 });
+			const fixture = await createRoutine(page);
+			const [{ name }] = fixture.exercises;
+			const [group] = await dayOrder(page, fixture.lower.id);
+			await e2eExpect(
+				await page.request.patch(`/api/sets/${group.sets[2]}`, {
+					data: { reps: 5, weight: 62.5 },
+				}),
+			).toBeOK();
+			await routinesPage.goto();
+			const builder = await routinesPage.openBuilder(fixture.name);
+			await builder
+				.getByRole("navigation", { name: "Workout days" })
+				.getByRole("button", { name: /Lower body/ })
+				.click();
+
+			await builder.getByPlaceholder("Search exercises...").fill(name);
+			await page
+				.getByRole("option")
+				.filter({ has: page.getByText(name, { exact: true }) })
+				.click();
+			await builder.getByRole("button", { name: "Add exercise" }).click();
+
+			const toggles = groupToggle(builder, name);
+			await e2eExpect(toggles).toHaveCount(2);
+			await toggles.last().click();
+			await e2eExpect(
+				builder.getByRole("textbox", { name: "Reps" }),
+			).toHaveValue("5");
+			await e2eExpect(
+				builder.getByRole("textbox", { name: "Weight" }),
+			).toHaveValue("62.5");
+		},
+	);
+
+	e2eTest(
 		"orders groups and sets with the keyboard position picker and keeps focus",
 		async ({ page, routinesPage }) => {
 			const fixture = await createRoutine(page);

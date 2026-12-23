@@ -9,7 +9,6 @@ import type {
 	RoutineDayResult,
 	RoutineResult,
 	SessionResult,
-	WorkoutSetMutationResult,
 } from "@/lib/api-types";
 
 async function createAndVerifySession(
@@ -176,13 +175,12 @@ e2eTest.describe("Create Session", () => {
 			const sessionPath = `/api/sessions/${session.id}`;
 			try {
 				await e2eExpect(page).toHaveURL("/workout");
-				const group = await page.request.post("/api/set-groups", {
+				const added = await page.request.post("/api/set-groups", {
 					data: { sessionId: session.id, exerciseId: exercise.id, numSets: 2 },
 				});
-				await e2eExpect(group).toBeOK();
-				const {
-					sets: [first, second],
-				}: { sets: WorkoutSetMutationResult[] } = await group.json();
+				await e2eExpect(added).toBeOK();
+				const workout: SessionResult = await added.json();
+				const [first, second] = workout.setGroups[0].sets;
 				const firstPath = `/api/sets/${first.id}`;
 				await e2eExpect(
 					await page.request.patch(firstPath, { data: { restTime: 90 } }),
@@ -506,13 +504,12 @@ e2eTest.describe("Create Session", () => {
 				const {
 					page: [exercise],
 				} = await exercisesResponse.json();
-				const group = await page.request.post("/api/set-groups", {
+				const added = await page.request.post("/api/set-groups", {
 					data: { sessionId: session.id, exerciseId: exercise.id, numSets: 1 },
 				});
-				await e2eExpect(group).toBeOK();
-				const {
-					sets: [set],
-				}: { sets: WorkoutSetMutationResult[] } = await group.json();
+				await e2eExpect(added).toBeOK();
+				const workout: SessionResult = await added.json();
+				const [set] = workout.setGroups[0].sets;
 				await e2eExpect(
 					await page.request.patch(`/api/sets/${set.id}`, {
 						data: { restTime: 90 },

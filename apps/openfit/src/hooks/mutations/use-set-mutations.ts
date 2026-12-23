@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type {
 	MutationSuccessResult,
 	SetDeleteResult,
+	WorkoutResult,
 	WorkoutSetMutationResult,
 } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
@@ -35,16 +36,14 @@ type ReorderSetsInput = {
 	setGroupId: string;
 	setIds: string[];
 };
-// Create set
-async function createSet(
-	input: CreateSetInput,
-): Promise<WorkoutSetMutationResult> {
+// Create set, returning the full updated workout
+async function createSet(input: CreateSetInput): Promise<WorkoutResult> {
 	const response = await fetch("/api/sets", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(input),
 	});
-	return fetchJson<WorkoutSetMutationResult>(response, "Failed to create set");
+	return fetchJson<WorkoutResult>(response, "Failed to create set");
 }
 export const setUpdateMutationKey = ["update-set"] as const;
 
@@ -79,7 +78,7 @@ async function reorderSets(
 	return fetchJson<MutationSuccessResult>(response, "Failed to reorder sets");
 }
 export function useCreateSet(): UseMutationResult<
-	WorkoutSetMutationResult,
+	WorkoutResult,
 	Error,
 	CreateSetInput
 > {

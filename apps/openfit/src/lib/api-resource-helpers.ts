@@ -7,6 +7,7 @@ const WORKOUT_FAILURE_STATUS: Record<WorkoutPlanFailure, number> = {
 	notFound: 404,
 	notOwner: 403,
 	invalid: 400,
+	noUnits: 500,
 };
 
 /**

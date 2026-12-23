@@ -1,8 +1,13 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, type SQL } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { schema } from "@/db/schema";
+import type {
+	NewWorkoutSet,
+	SetGroupType,
+	WorkoutSet,
+} from "@/db/schema/workouts";
 import { runTransaction, type Transaction } from "@/db/transaction";
-import { getSessionWithData } from "@/lib/data-loaders";
+import { getRoutineDayWithData, getSessionWithData } from "@/lib/data-loaders";
 import type {
 	CreateSessionInput,
 	UpdateSessionInput,
@@ -22,7 +27,12 @@ import type {
 /** What a workout's set groups belong to. */
 export type WorkoutOwner = { type: "session" | "routineDay"; id: string };
 
-export type WorkoutPlanFailure = "notFound" | "notOwner" | "invalid";
+export type WorkoutPlanFailure =
+	| "notFound"
+	| "notOwner"
+	| "invalid"
+	/** The database has no repetition or weight units to give a new set. */
+	| "noUnits";
 
 /** An expected failure. Thrown inside a transaction, it also rolls back. */
 export class WorkoutPlanError extends Error {
@@ -59,20 +69,65 @@ function requireOwnedSession(tx: Transaction, userId: string, id: string) {
 	);
 }
 
-function requireOwnedRoutineDay(tx: Transaction, userId: string, id: string) {
+function requireOwnedRoutineDay(
+	tx: Transaction,
+	userId: string,
+	id: string,
+	notFoundMessage = "Routine day not found",
+) {
 	return requireOwned(
 		tx.query.routineDays
 			.findFirst({ where: eq(schema.routineDays.id, id) })
 			.sync(),
 		userId,
-		"Template not found",
+		notFoundMessage,
 	);
+}
+
+/** Only a session can be finished; a routine day never is. */
+function requireOwnedWorkout(
+	tx: Transaction,
+	userId: string,
+	{ type, id }: WorkoutOwner,
+): { finished: boolean } {
+	if (type === "session") {
+		return { finished: requireOwnedSession(tx, userId, id).endTime !== null };
+	}
+	requireOwnedRoutineDay(tx, userId, id);
+	return { finished: false };
 }
 
 const OWNER_COLUMN = {
 	session: "sessionId",
 	routineDay: "routineDayId",
 } as const;
+
+/** The session or routine day that a set group, or a request to add one, names. */
+export function workoutOwner({
+	sessionId,
+	routineDayId,
+}: {
+	sessionId?: string | null;
+	routineDayId?: string | null;
+}): WorkoutOwner {
+	if (sessionId) {
+		return { type: "session", id: sessionId };
+	}
+	if (routineDayId) {
+		return { type: "routineDay", id: routineDayId };
+	}
+	throw new WorkoutPlanError(
+		"invalid",
+		"Either sessionId or routineDayId is required",
+	);
+}
+
+/** The full workout, as its own GET returns it. */
+function loadWorkout({ type, id }: WorkoutOwner) {
+	return type === "session"
+		? getSessionWithData(id)
+		: getRoutineDayWithData(id);
+}
 
 /**
  * Step: copies every set group and set of `from` to `to`, which must have none
@@ -144,6 +199,194 @@ export function copyPlan(
 	}
 }
 
+/** The last set matching `where`, by group order and then set order. */
+function findLastSet(
+	tx: Transaction,
+	where: SQL | undefined,
+): WorkoutSet | undefined {
+	const { workoutSetGroups, workoutSets } = schema;
+	return tx
+		.select({ set: workoutSets })
+		.from(workoutSets)
+		.innerJoin(
+			workoutSetGroups,
+			eq(workoutSets.setGroupId, workoutSetGroups.id),
+		)
+		.where(where)
+		.orderBy(desc(workoutSetGroups.order), desc(workoutSets.order))
+		.limit(1)
+		.get()?.set;
+}
+
+/** The profile's default units, or the first available where it has none. */
+function defaultUnitIds(tx: Transaction, userId: string) {
+	const profile = tx.query.userProfiles
+		.findFirst({ where: eq(schema.userProfiles.userId, userId) })
+		.sync();
+	const repetitionUnitId =
+		profile?.defaultRepetitionUnitId ??
+		tx.query.repetitionUnits.findFirst().sync()?.id;
+	const weightUnitId =
+		profile?.defaultWeightUnitId ?? tx.query.weightUnits.findFirst().sync()?.id;
+	if (!repetitionUnitId || !weightUnitId) {
+		throw new WorkoutPlanError(
+			"noUnits",
+			"Units not found - please seed the database first",
+		);
+	}
+	return { repetitionUnitId, weightUnitId };
+}
+
+/** A set to add: its exercise, and any values that replace the defaults. */
+export type NewSet = Pick<NewWorkoutSet, "exerciseId"> &
+	Partial<
+		Pick<
+			NewWorkoutSet,
+			| "type"
+			| "reps"
+			| "repetitionUnitId"
+			| "weight"
+			| "weightUnitId"
+			| "restTime"
+			| "rpe"
+		>
+	>;
+
+/** Step: adds one set to the end of a set group of `owner`, filling in its defaults. */
+function addSet(
+	tx: Transaction,
+	{
+		userId,
+		owner,
+		setGroupId,
+		completed,
+		set,
+	}: {
+		userId: string;
+		owner: WorkoutOwner;
+		setGroupId: string;
+		completed: boolean;
+		set: NewSet;
+	},
+): void {
+	const { workoutSetGroups, workoutSets } = schema;
+	const inGroup = eq(workoutSets.setGroupId, setGroupId);
+	const sameExercise = eq(workoutSets.exerciseId, set.exerciseId);
+	const lastInGroup = findLastSet(tx, inGroup);
+	const lastOfExerciseInGroup = findLastSet(tx, and(inGroup, sameExercise));
+	const lastOfExercise = findLastSet(
+		tx,
+		and(eq(workoutSetGroups[OWNER_COLUMN[owner.type]], owner.id), sameExercise),
+	) ?? { reps: 10, weight: 0, ...defaultUnitIds(tx, userId) };
+
+	tx.insert(workoutSets)
+		.values({
+			id: nanoid(),
+			userId,
+			setGroupId,
+			exerciseId: set.exerciseId,
+			order: lastInGroup ? lastInGroup.order + 1 : 0,
+			reps: set.reps ?? lastOfExercise.reps,
+			repetitionUnitId: set.repetitionUnitId ?? lastOfExercise.repetitionUnitId,
+			weight: set.weight ?? lastOfExercise.weight,
+			weightUnitId: set.weightUnitId ?? lastOfExercise.weightUnitId,
+			type: set.type ?? lastOfExerciseInGroup?.type ?? "NORMAL",
+			restTime: set.restTime ?? lastOfExerciseInGroup?.restTime ?? 0,
+			// Null is a given value: no RPE.
+			rpe: set.rpe === undefined ? lastOfExerciseInGroup?.rpe : set.rpe,
+			completed,
+		})
+		.run();
+}
+
+/** Step: adds an empty set group to the end of `owner` and returns its id. */
+function addSetGroup(
+	tx: Transaction,
+	userId: string,
+	owner: WorkoutOwner,
+	type: SetGroupType,
+): string {
+	const { workoutSetGroups } = schema;
+	const ownerColumn = OWNER_COLUMN[owner.type];
+	const last = tx
+		.select({ order: workoutSetGroups.order })
+		.from(workoutSetGroups)
+		.where(eq(workoutSetGroups[ownerColumn], owner.id))
+		.orderBy(desc(workoutSetGroups.order))
+		.limit(1)
+		.get();
+	const id = nanoid();
+	tx.insert(workoutSetGroups)
+		.values({
+			id,
+			userId,
+			[ownerColumn]: owner.id,
+			type,
+			order: last ? last.order + 1 : 0,
+		})
+		.run();
+	return id;
+}
+
+/** Where to add sets: an existing set group, or a new one at the end of a workout. */
+type AddTarget =
+	{ setGroupId: string } | { owner: WorkoutOwner; type?: SetGroupType };
+
+/** Checks that `userId` owns the target's workout and returns the set group to add to. */
+function openTarget(tx: Transaction, userId: string, target: AddTarget) {
+	if ("setGroupId" in target) {
+		const group = requireOwned(
+			tx.query.workoutSetGroups
+				.findFirst({
+					where: eq(schema.workoutSetGroups.id, target.setGroupId),
+				})
+				.sync(),
+			userId,
+			"Set group not found",
+		);
+		const workout = workoutOwner(group);
+		const { finished } = requireOwnedWorkout(tx, userId, workout);
+		return { workout, finished, setGroupId: group.id };
+	}
+	const { owner: workout, type = "NORMAL" } = target;
+	const { finished } = requireOwnedWorkout(tx, userId, workout);
+	const setGroupId = addSetGroup(tx, userId, workout, type);
+	return { workout, finished, setGroupId };
+}
+
+/**
+ * Operation: adds one set per entry of `sets`, in order, to the end of a set
+ * group, or to a new group at the end of a workout. For each value an entry
+ * leaves out:
+ *
+ * - reps, weight and units come from the last set of that exercise anywhere in
+ *   the workout, or else are 10 × 0 in the user's default units;
+ * - type, rest and RPE come from the last set of that exercise in the same
+ *   group, or else are normal, 0 and none.
+ *
+ * Sets added to a finished session are completed.
+ */
+export async function addSets(
+	userId: string,
+	target: AddTarget,
+	sets: NewSet[],
+) {
+	const owner = runTransaction((tx) => {
+		const { workout, setGroupId, finished } = openTarget(tx, userId, target);
+		for (const set of sets) {
+			addSet(tx, {
+				userId,
+				owner: workout,
+				setGroupId,
+				completed: finished,
+				set,
+			});
+		}
+		return workout;
+	});
+	return loadWorkout(owner);
+}
+
 /**
  * Operation: starts a session, copying the plan of the routine day
  * `input.templateId` when there is one. The session's name falls back to that
@@ -153,7 +396,12 @@ export async function createSession(userId: string, input: CreateSessionInput) {
 	const id = nanoid();
 	runTransaction((tx) => {
 		const template = input.templateId
-			? requireOwnedRoutineDay(tx, userId, input.templateId)
+			? requireOwnedRoutineDay(
+					tx,
+					userId,
+					input.templateId,
+					"Template not found",
+				)
 			: null;
 		const name = (input.name ?? template?.description ?? "").trim();
 		if (!name) {

@@ -150,15 +150,17 @@ export async function addPlan(
 	}
 }
 
-/** A profile for `userId`, with `defaultWeightUnit` as its default weight unit. */
+/** A profile for `userId` with the given default units. */
 export async function addProfile(
 	db: Db,
 	userId: string,
 	defaultWeightUnit: SeedWeightUnit | null,
+	defaultRepetitionUnit: SeedRepetitionUnit | null = null,
 ): Promise<void> {
 	await db.insert(schema.userProfiles).values({
 		id: `${userId}_profile`,
 		userId,
 		defaultWeightUnitId: defaultWeightUnit,
+		defaultRepetitionUnitId: defaultRepetitionUnit,
 	});
 }
