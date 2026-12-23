@@ -63,6 +63,18 @@ describe("SetTypeMenu", () => {
 		await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
 	});
 
+	it("sends one change at a time", async () => {
+		const request = Promise.withResolvers<unknown>();
+		mockUpdateSet.mockReturnValueOnce(request.promise);
+		await chooseDropset();
+
+		await userEvent.click(page.getByRole("menuitem", { name: "Failure" }));
+		expect(mockUpdateSet).toHaveBeenCalledTimes(1);
+		request.resolve({});
+
+		await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+	});
+
 	it("still says so when the menu was dismissed before saving failed", async () => {
 		const request = Promise.withResolvers<unknown>();
 		mockUpdateSet.mockReturnValueOnce(request.promise);

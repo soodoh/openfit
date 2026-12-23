@@ -21,6 +21,8 @@ describe("unhandled mutateAsync lint rule", () => {
 					"await (isNew ? create.mutateAsync(a) : update.mutateAsync(b));",
 					"await Promise.all(ids.map((id) => remove.mutateAsync(id)));",
 					"await remove.mutateAsync(id).then(close);",
+					"await maybe.mutateAsync?.(input);",
+					"await typed.mutateAsync<Saved>(input);",
 				),
 			),
 		).toEqual([
@@ -29,6 +31,8 @@ describe("unhandled mutateAsync lint rule", () => {
 			"await (isNew ? create.mutateAsync(a) : update.mutateAsync(b));",
 			"await Promise.all(ids.map((id) => remove.mutateAsync(id)));",
 			"await remove.mutateAsync(id).then(close);",
+			"await maybe.mutateAsync?.(input);",
+			"await typed.mutateAsync<Saved>(input);",
 		]);
 	});
 

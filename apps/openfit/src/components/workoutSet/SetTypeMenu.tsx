@@ -1,6 +1,6 @@
 import { Flame } from "lucide-react";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import {
@@ -70,11 +70,15 @@ export const SetTypeMenu = ({
 	const [open, setOpen] = useState(false);
 	const [error, setError] = useState<string>();
 	const updateSetMutation = useUpdateSet();
+	// The menu stays open while saving, so ignore a second pick until then.
+	const saving = useRef(false);
 	const changeOpen = (next: boolean) => {
 		setOpen(next);
 		if (!next) setError(undefined);
 	};
 	const chooseType = async (type: SetType) => {
+		if (saving.current) return;
+		saving.current = true;
 		setError(undefined);
 		try {
 			await updateSetMutation.mutateAsync({ id: set.id, type });
@@ -87,6 +91,8 @@ export const SetTypeMenu = ({
 			});
 			// Dialogs such as set details cover the toast.
 			setError(`${title}. Try again.`);
+		} finally {
+			saving.current = false;
 		}
 	};
 	return (
