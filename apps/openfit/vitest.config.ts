@@ -134,6 +134,14 @@ export default defineConfig({
 						provider: playwright(),
 						headless: true,
 						instances: [{ browser: "chromium" }],
+						// Hides Vite's error overlay on the orchestrator page;
+						// vitest.setup.ts does the same in the tester iframe.
+						// `server.hmr.overlay: false` has no effect: Vitest sets
+						// `server.hmr` to false, and Vite reads `overlay` only when
+						// `hmr` is an object.
+						orchestratorScripts: [
+							{ src: "./src/test/hide-vite-error-overlay.ts" },
+						],
 					},
 				},
 			},
