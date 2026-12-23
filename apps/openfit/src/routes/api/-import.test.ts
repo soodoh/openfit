@@ -1,67 +1,19 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { asc } from "drizzle-orm";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { schema } from "@/db/schema";
 
-const mocks = vi.hoisted(() => ({
-	requireAuth: vi.fn(),
-	createId: vi.fn(),
-	nanoid: vi.fn(),
-	transaction: vi.fn(),
-	insert: vi.fn(),
-	insertValues: vi.fn(),
-	findManyExercises: vi.fn(),
-	findManyCategories: vi.fn(),
-	findManyEquipment: vi.fn(),
-	findManyMuscleGroups: vi.fn(),
-	findManyWeightUnits: vi.fn(),
-	findManyRepUnits: vi.fn(),
-	findFirstProfile: vi.fn(),
-	asc: vi.fn((col) => ({ type: "asc", col })),
-	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
-	isNull: vi.fn((col) => ({ type: "isNull", col })),
-	or: vi.fn((...conds) => ({ type: "or", conds })),
-	schema: {
-		exercises: { createdByUserId: "ex.created_by_user_id", name: "ex.name" },
-		exercisePrimaryMuscles: { table: "epm" },
-		exerciseSecondaryMuscles: { table: "esm" },
-		exerciseInstructions: { table: "ei" },
-		categories: { name: "cat.name" },
-		equipment: { name: "eq.name" },
-		muscleGroups: { name: "mg.name" },
-		weightUnits: { name: "wu.name" },
-		repetitionUnits: { name: "ru.name" },
-		userProfiles: { userId: "up.user_id" },
-		routines: { table: "routines" },
-		routineDays: { table: "routine_days" },
-		routineDayWeekdays: { table: "routine_day_weekdays" },
-		workoutSessions: { table: "workout_sessions" },
-		workoutSetGroups: { table: "workout_set_groups" },
-		workoutSets: { table: "workout_sets" },
-	},
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 }));
+const mocks = vi.hoisted(() => ({ requireAuth: vi.fn() }));
 
-vi.mock("@paralleldrive/cuid2", () => ({
-	createId: mocks.createId,
-}));
-
-vi.mock("nanoid", () => ({
-	nanoid: mocks.nanoid,
-}));
-
-vi.mock("drizzle-orm", () => ({
-	asc: mocks.asc,
-	eq: mocks.eq,
-	isNull: mocks.isNull,
-	or: mocks.or,
-}));
-
-vi.mock("@/db", () => ({
-	db: {
-		transaction: mocks.transaction,
-	},
-}));
-
-vi.mock("@/db/schema", () => ({
-	schema: mocks.schema,
-}));
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase({
+		emulateAsyncTransactions: false,
+	});
+	return { db: fixture.database.db };
+});
 
 vi.mock("@/lib/auth-middleware", () => ({
 	requireAuth: mocks.requireAuth,
@@ -73,92 +25,176 @@ const handlers = ImportRoute.options.server?.handlers as {
 	POST: (args: { request: Request }) => Promise<Response>;
 };
 
-describe("POST /api/import", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAuth.mockResolvedValue({ user: { id: "user_1" } });
-		let cuidSeq = 0;
-		mocks.createId.mockImplementation(() => `cuid_${++cuidSeq}`);
-		let nanoSeq = 0;
-		mocks.nanoid.mockImplementation(() => `nano_${++nanoSeq}`);
-		mocks.insert.mockReturnValue({ values: mocks.insertValues });
-		mocks.insertValues.mockResolvedValue(undefined);
+function database() {
+	if (!fixture.database) {
+		throw new Error("test database was not created");
+	}
+	return fixture.database;
+}
 
-		mocks.findManyExercises.mockResolvedValue([
-			{ id: "ex_bench", name: "Bench Press" },
-		]);
-		mocks.findManyCategories.mockResolvedValue([
-			{ id: "cat_strength", name: "Strength" },
-		]);
-		mocks.findManyEquipment.mockResolvedValue([
-			{ id: "eq_barbell", name: "Barbell" },
-		]);
-		mocks.findManyMuscleGroups.mockResolvedValue([
+function postImport(body: unknown) {
+	return handlers.POST({
+		request: new Request("http://localhost/api/import", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(body),
+		}),
+	});
+}
+
+function seedReferenceData() {
+	const { db } = database();
+	db.insert(schema.users)
+		.values({ id: "user_1", name: "User One", email: "one@example.com" })
+		.run();
+	db.insert(schema.categories)
+		.values({ id: "cat_strength", name: "Strength" })
+		.run();
+	db.insert(schema.equipment)
+		.values({ id: "eq_barbell", name: "Barbell" })
+		.run();
+	db.insert(schema.muscleGroups)
+		.values([
 			{ id: "mg_chest", name: "Chest" },
 			{ id: "mg_triceps", name: "Triceps" },
-		]);
-		mocks.findManyWeightUnits.mockResolvedValue([
+		])
+		.run();
+	db.insert(schema.weightUnits)
+		.values([
 			{ id: "wu_lb", name: "lb" },
 			{ id: "wu_kg", name: "kg" },
-		]);
-		mocks.findManyRepUnits.mockResolvedValue([
+		])
+		.run();
+	db.insert(schema.repetitionUnits)
+		.values([
 			{ id: "ru_reps", name: "Repetitions" },
 			{ id: "ru_sec", name: "Seconds" },
-		]);
-		mocks.findFirstProfile.mockResolvedValue({
-			defaultWeightUnitId: "wu_lb",
-			defaultRepetitionUnitId: "ru_reps",
-		});
+		])
+		.run();
+	db.insert(schema.exercises)
+		.values({
+			id: "ex_bench",
+			name: "Bench Press",
+			categoryId: "cat_strength",
+		})
+		.run();
+}
 
-		const tx = {
-			insert: mocks.insert,
-			query: {
-				exercises: { findMany: mocks.findManyExercises },
-				categories: { findMany: mocks.findManyCategories },
-				equipment: { findMany: mocks.findManyEquipment },
-				muscleGroups: { findMany: mocks.findManyMuscleGroups },
-				weightUnits: { findMany: mocks.findManyWeightUnits },
-				repetitionUnits: { findMany: mocks.findManyRepUnits },
-				userProfiles: { findFirst: mocks.findFirstProfile },
-			},
-		};
-		mocks.transaction.mockImplementation(
-			async (callback: (txArg: typeof tx) => Promise<unknown>) => callback(tx),
-		);
+function savedRows() {
+	const { db } = database();
+	return {
+		exercises: db.select().from(schema.exercises).all(),
+		primaryMuscles: db.select().from(schema.exercisePrimaryMuscles).all(),
+		secondaryMuscles: db.select().from(schema.exerciseSecondaryMuscles).all(),
+		instructions: db
+			.select()
+			.from(schema.exerciseInstructions)
+			.orderBy(asc(schema.exerciseInstructions.order))
+			.all(),
+		routines: db.select().from(schema.routines).all(),
+		routineDays: db.select().from(schema.routineDays).all(),
+		weekdays: db.select().from(schema.routineDayWeekdays).all(),
+		sessions: db.select().from(schema.workoutSessions).all(),
+		setGroups: db.select().from(schema.workoutSetGroups).all(),
+		sets: db.select().from(schema.workoutSets).all(),
+	};
+}
+
+const jsonBackup = JSON.stringify({
+	version: 1,
+	customExercises: [
+		{
+			name: "Custom Dip",
+			category: "Strength",
+			level: "intermediate",
+			equipment: "Barbell",
+			force: "push",
+			mechanic: "compound",
+			primaryMuscles: ["Chest"],
+			secondaryMuscles: ["Triceps"],
+			instructions: ["Lower slowly", "Press back up"],
+		},
+	],
+	routines: [
+		{
+			name: "Upper Lower",
+			description: "4-day split",
+			days: [
+				{
+					description: "Upper A",
+					weekdays: [1, 4],
+					setGroups: [
+						{
+							type: "NORMAL",
+							comment: "Main lift",
+							sets: [
+								{
+									exerciseName: "Custom Dip",
+									type: "NORMAL",
+									reps: 8,
+									repetitionUnit: "Repetitions",
+									weight: 25,
+									weightUnit: "lb",
+									restTime: 90,
+									rpe: 8,
+								},
+							],
+						},
+					],
+				},
+			],
+		},
+	],
+	sessions: [
+		{
+			name: "Upper A",
+			notes: "Solid",
+			impression: 4,
+			startTime: "2026-04-01T10:00:00.000Z",
+			endTime: "2026-04-01T10:50:00.000Z",
+			setGroups: [
+				{
+					type: "NORMAL",
+					sets: [
+						{
+							exerciseName: "Bench Press",
+							reps: 5,
+							weight: 205,
+							weightUnit: "unknown-unit",
+							repetitionUnit: "unknown-rep",
+						},
+					],
+				},
+			],
+		},
+	],
+});
+
+describe("POST /api/import", () => {
+	beforeEach(() => {
+		database().reset();
+		seedReferenceData();
+		mocks.requireAuth.mockReset();
+		mocks.requireAuth.mockResolvedValue({ user: { id: "user_1" } });
 	});
+
+	afterAll(() => database().close());
 
 	it("returns 401 when unauthenticated", async () => {
 		mocks.requireAuth.mockRejectedValueOnce(
 			Response.json({ error: "Unauthorized" }, { status: 401 }),
 		);
 
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/import", {
-				method: "POST",
-				body: JSON.stringify({ format: "csv", content: "a" }),
-			}),
-		});
+		const response = await postImport({ format: "csv", content: "a" });
 
 		expect(response.status).toBe(401);
 	});
 
 	it("returns 400 for invalid request body or unparseable CSV/JSON", async () => {
-		const invalidBodyRes = await handlers.POST({
-			request: new Request("http://localhost/api/import", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ format: "xml", content: "hi" }),
-			}),
-		});
+		const invalidBodyRes = await postImport({ format: "xml", content: "hi" });
 		expect(invalidBodyRes.status).toBe(400);
 
-		const badJsonRes = await handlers.POST({
-			request: new Request("http://localhost/api/import", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ format: "json", content: "{bad" }),
-			}),
-		});
+		const badJsonRes = await postImport({ format: "json", content: "{bad" });
 		expect(badJsonRes.status).toBe(400);
 		await expect(badJsonRes.json()).resolves.toEqual({
 			error: "Invalid JSON file",
@@ -166,18 +202,12 @@ describe("POST /api/import", () => {
 	});
 
 	it("returns 400 when reference categories or units are not seeded", async () => {
-		mocks.findManyCategories.mockResolvedValue([]);
+		database().reset();
 
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/import", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					format: "csv",
-					content:
-						"Date,Workout Name,Exercise,Weight,Reps\n2026-04-01,Push,Bench Press,135,10",
-				}),
-			}),
+		const response = await postImport({
+			format: "csv",
+			content:
+				"Date,Workout Name,Exercise,Weight,Reps\n2026-04-01,Push,Bench Press,135,10",
 		});
 
 		expect(response.status).toBe(400);
@@ -194,13 +224,7 @@ describe("POST /api/import", () => {
 			"2026-04-01T10:00:00.000Z,Push Day,Landmine Press,40,kilograms,30,sec,8",
 		].join("\n");
 
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/import", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ format: "csv", content: csv }),
-			}),
-		});
+		const response = await postImport({ format: "csv", content: csv });
 
 		expect(response.status).toBe(200);
 		await expect(response.json()).resolves.toEqual({
@@ -209,108 +233,39 @@ describe("POST /api/import", () => {
 			createdExercises: 1,
 		});
 
-		// Verify custom exercise creation for unmatched "Landmine Press"
-		expect(mocks.insert).toHaveBeenCalledWith(mocks.schema.exercises);
-		expect(mocks.insertValues).toHaveBeenCalledWith(
-			expect.objectContaining({
-				name: "Landmine Press",
-				categoryId: "cat_strength",
-				createdByUserId: "user_1",
-			}),
+		const rows = savedRows();
+		expect(rows.exercises).toHaveLength(2);
+		const landmine = rows.exercises.find(
+			(exercise) => exercise.name === "Landmine Press",
 		);
-		// Verify existing "Bench Press" matched without duplicating, and unit aliases resolved
-		expect(mocks.insertValues).toHaveBeenCalledWith(
-			expect.objectContaining({
-				exerciseId: "ex_bench",
-				weightUnitId: "wu_lb",
-				repetitionUnitId: "ru_reps",
-			}),
-		);
-		expect(mocks.insertValues).toHaveBeenCalledWith(
-			expect.objectContaining({
-				weightUnitId: "wu_kg",
-				repetitionUnitId: "ru_sec",
-			}),
+		expect(landmine).toMatchObject({
+			categoryId: "cat_strength",
+			createdByUserId: "user_1",
+		});
+		expect(rows.sessions).toEqual([
+			expect.objectContaining({ name: "Push Day", userId: "user_1" }),
+		]);
+		expect(rows.sets).toHaveLength(2);
+		expect(rows.sets).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					exerciseId: "ex_bench",
+					weightUnitId: "wu_lb",
+					repetitionUnitId: "ru_reps",
+				}),
+				expect.objectContaining({
+					exerciseId: landmine?.id,
+					weightUnitId: "wu_kg",
+					repetitionUnitId: "ru_sec",
+				}),
+			]),
 		);
 	});
 
 	it("imports OpenFit JSON backup including custom exercises, routines, and sessions", async () => {
-		const json = JSON.stringify({
-			version: 1,
-			customExercises: [
-				{
-					name: "Custom Dip",
-					category: "Strength",
-					level: "intermediate",
-					equipment: "Barbell",
-					force: "push",
-					mechanic: "compound",
-					primaryMuscles: ["Chest"],
-					secondaryMuscles: ["Triceps"],
-					instructions: ["Lower slowly", "Press back up"],
-				},
-			],
-			routines: [
-				{
-					name: "Upper Lower",
-					description: "4-day split",
-					days: [
-						{
-							description: "Upper A",
-							weekdays: [1, 4],
-							setGroups: [
-								{
-									type: "NORMAL",
-									comment: "Main lift",
-									sets: [
-										{
-											exerciseName: "Custom Dip",
-											type: "NORMAL",
-											reps: 8,
-											repetitionUnit: "Repetitions",
-											weight: 25,
-											weightUnit: "lb",
-											restTime: 90,
-											rpe: 8,
-										},
-									],
-								},
-							],
-						},
-					],
-				},
-			],
-			sessions: [
-				{
-					name: "Upper A",
-					notes: "Solid",
-					impression: 4,
-					startTime: "2026-04-01T10:00:00.000Z",
-					endTime: "2026-04-01T10:50:00.000Z",
-					setGroups: [
-						{
-							type: "NORMAL",
-							sets: [
-								{
-									exerciseName: "Bench Press",
-									reps: 5,
-									weight: 205,
-									weightUnit: "unknown-unit",
-									repetitionUnit: "unknown-rep",
-								},
-							],
-						},
-					],
-				},
-			],
-		});
-
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/import", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ format: "json", content: json }),
-			}),
+		const response = await postImport({
+			format: "json",
+			content: jsonBackup,
 		});
 
 		expect(response.status).toBe(200);
@@ -319,38 +274,74 @@ describe("POST /api/import", () => {
 			importedRoutines: 1,
 			createdExercises: 1,
 		});
-		expect(mocks.insert).toHaveBeenCalledWith(mocks.schema.routines);
-		expect(mocks.insert).toHaveBeenCalledWith(mocks.schema.routineDays);
-		expect(mocks.insert).toHaveBeenCalledWith(mocks.schema.routineDayWeekdays);
-		expect(mocks.insert).toHaveBeenCalledWith(mocks.schema.workoutSessions);
-		expect(mocks.insert).toHaveBeenCalledWith(
-			mocks.schema.exercisePrimaryMuscles,
-		);
-		expect(mocks.insert).toHaveBeenCalledWith(
-			mocks.schema.exerciseSecondaryMuscles,
-		);
-		expect(mocks.insert).toHaveBeenCalledWith(
-			mocks.schema.exerciseInstructions,
-		);
-	});
 
-	it("returns 500 when transaction fails unexpectedly", async () => {
-		mocks.transaction.mockRejectedValueOnce(new Error("tx error"));
-
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/import", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					format: "csv",
-					content: "Exercise,Reps\nBench Press,10",
+		const rows = savedRows();
+		expect(rows.exercises).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					name: "Custom Dip",
+					equipmentId: "eq_barbell",
+					level: "intermediate",
+					force: "push",
+					mechanic: "compound",
 				}),
-			}),
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to import data",
-		});
+			]),
+		);
+		expect(rows.primaryMuscles).toEqual([
+			expect.objectContaining({ muscleGroupId: "mg_chest" }),
+		]);
+		expect(rows.secondaryMuscles).toEqual([
+			expect.objectContaining({ muscleGroupId: "mg_triceps" }),
+		]);
+		expect(rows.instructions.map((row) => row.instruction)).toEqual([
+			"Lower slowly",
+			"Press back up",
+		]);
+		expect(rows.routines).toEqual([
+			expect.objectContaining({ name: "Upper Lower", userId: "user_1" }),
+		]);
+		expect(rows.routineDays).toEqual([
+			expect.objectContaining({ description: "Upper A" }),
+		]);
+		expect(rows.weekdays.map((row) => row.weekday).sort()).toEqual([1, 4]);
+		expect(rows.sessions).toEqual([
+			expect.objectContaining({ name: "Upper A", impression: 4 }),
+		]);
+		expect(rows.setGroups).toHaveLength(2);
+		expect(rows.sets).toHaveLength(2);
 	});
+
+	it.each([
+		{
+			source: "a CSV file",
+			format: "csv",
+			content: "Exercise,Reps\nLandmine Press,10",
+		},
+		{ source: "a JSON backup", format: "json", content: jsonBackup },
+	])(
+		"saves nothing when importing $source fails partway",
+		async ({ format, content }) => {
+			const before = savedRows();
+			// Sets are the last rows written, after the exercises, routines and sessions.
+			database().sqlite.exec(
+				"create temp trigger fail_session_set before insert on workout_sets when (select session_id from workout_set_groups where id = new.set_group_id) is not null begin select raise(abort, 'insert blocked'); end",
+			);
+
+			try {
+				const response = await postImport({
+					format,
+					content,
+				});
+
+				expect(response.status).toBe(500);
+				await expect(response.json()).resolves.toEqual({
+					error: "Failed to import data",
+				});
+			} finally {
+				database().sqlite.exec("drop trigger fail_session_set");
+			}
+
+			expect(savedRows()).toEqual(before);
+		},
+	);
 });
