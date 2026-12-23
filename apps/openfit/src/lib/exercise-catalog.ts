@@ -28,6 +28,7 @@ import type {
 	Equipment as DbEquipment,
 	MuscleGroup as DbMuscleGroup,
 } from "@/db/schema/reference";
+import { runTransaction } from "@/db/transaction";
 import { withFirstExerciseImageUrls } from "@/lib/data-loaders";
 import type {
 	AdminExerciseWithRelations,
@@ -447,58 +448,68 @@ export async function createExercise(
 	const exerciseId = createId();
 	const createdByUserId = actor.role === "user" ? actor.userId : null;
 
-	await db.transaction(async (tx) => {
-		await tx.insert(schema.exercises).values({
-			id: exerciseId,
-			name: input.name,
-			level: input.level ?? "beginner",
-			force: input.force ?? null,
-			mechanic: input.mechanic ?? null,
-			equipmentId: input.equipmentId ?? null,
-			categoryId: input.categoryId,
-			createdByUserId,
-		});
+	runTransaction((tx) => {
+		tx.insert(schema.exercises)
+			.values({
+				id: exerciseId,
+				name: input.name,
+				level: input.level ?? "beginner",
+				force: input.force ?? null,
+				mechanic: input.mechanic ?? null,
+				equipmentId: input.equipmentId ?? null,
+				categoryId: input.categoryId,
+				createdByUserId,
+			})
+			.run();
 
 		if (input.primaryMuscleIds?.length) {
-			await tx.insert(schema.exercisePrimaryMuscles).values(
-				input.primaryMuscleIds.map((muscleGroupId) => ({
-					id: createId(),
-					exerciseId,
-					muscleGroupId,
-				})),
-			);
+			tx.insert(schema.exercisePrimaryMuscles)
+				.values(
+					input.primaryMuscleIds.map((muscleGroupId) => ({
+						id: createId(),
+						exerciseId,
+						muscleGroupId,
+					})),
+				)
+				.run();
 		}
 
 		if (input.secondaryMuscleIds?.length) {
-			await tx.insert(schema.exerciseSecondaryMuscles).values(
-				input.secondaryMuscleIds.map((muscleGroupId) => ({
-					id: createId(),
-					exerciseId,
-					muscleGroupId,
-				})),
-			);
+			tx.insert(schema.exerciseSecondaryMuscles)
+				.values(
+					input.secondaryMuscleIds.map((muscleGroupId) => ({
+						id: createId(),
+						exerciseId,
+						muscleGroupId,
+					})),
+				)
+				.run();
 		}
 
 		if (input.instructions?.length) {
-			await tx.insert(schema.exerciseInstructions).values(
-				input.instructions.map((instruction, order) => ({
-					id: createId(),
-					exerciseId,
-					instruction,
-					order,
-				})),
-			);
+			tx.insert(schema.exerciseInstructions)
+				.values(
+					input.instructions.map((instruction, order) => ({
+						id: createId(),
+						exerciseId,
+						instruction,
+						order,
+					})),
+				)
+				.run();
 		}
 
 		if (actor.role === "admin" && input.imageUrls?.length) {
-			await tx.insert(schema.exerciseImages).values(
-				input.imageUrls.map((imagePath, order) => ({
-					id: createId(),
-					exerciseId,
-					path: imagePath,
-					order,
-				})),
-			);
+			tx.insert(schema.exerciseImages)
+				.values(
+					input.imageUrls.map((imagePath, order) => ({
+						id: createId(),
+						exerciseId,
+						path: imagePath,
+						order,
+					})),
+				)
+				.run();
 		}
 	});
 
@@ -515,15 +526,15 @@ export async function updateExercise(
 	input: UpdateExerciseInput,
 	options?: ExerciseWriteOptions,
 ): Promise<void> {
-	const previousImageUrls = await db.transaction(async (tx) => {
+	const previousImageUrls = runTransaction((tx) => {
 		const targetWhere =
 			actor.role === "admin"
 				? and(eq(schema.exercises.id, id), sharedCatalogCondition())
 				: eq(schema.exercises.id, id);
 
-		const existing = await tx.query.exercises.findFirst({
-			where: targetWhere,
-		});
+		const existing = tx.query.exercises
+			.findFirst({ where: targetWhere })
+			.sync();
 		if (!existing) {
 			throw new ExerciseCatalogError("NOT_FOUND", "Exercise not found");
 		}
@@ -548,73 +559,82 @@ export async function updateExercise(
 			updatedAt: new Date(),
 		};
 
-		await tx.update(schema.exercises).set(updates).where(targetWhere);
+		tx.update(schema.exercises).set(updates).where(targetWhere).run();
 
 		if (input.primaryMuscleIds !== undefined) {
-			await tx
-				.delete(schema.exercisePrimaryMuscles)
-				.where(eq(schema.exercisePrimaryMuscles.exerciseId, id));
+			tx.delete(schema.exercisePrimaryMuscles)
+				.where(eq(schema.exercisePrimaryMuscles.exerciseId, id))
+				.run();
 			if (input.primaryMuscleIds.length > 0) {
-				await tx.insert(schema.exercisePrimaryMuscles).values(
-					input.primaryMuscleIds.map((muscleGroupId) => ({
-						id: createId(),
-						exerciseId: id,
-						muscleGroupId,
-					})),
-				);
+				tx.insert(schema.exercisePrimaryMuscles)
+					.values(
+						input.primaryMuscleIds.map((muscleGroupId) => ({
+							id: createId(),
+							exerciseId: id,
+							muscleGroupId,
+						})),
+					)
+					.run();
 			}
 		}
 
 		if (input.secondaryMuscleIds !== undefined) {
-			await tx
-				.delete(schema.exerciseSecondaryMuscles)
-				.where(eq(schema.exerciseSecondaryMuscles.exerciseId, id));
+			tx.delete(schema.exerciseSecondaryMuscles)
+				.where(eq(schema.exerciseSecondaryMuscles.exerciseId, id))
+				.run();
 			if (input.secondaryMuscleIds.length > 0) {
-				await tx.insert(schema.exerciseSecondaryMuscles).values(
-					input.secondaryMuscleIds.map((muscleGroupId) => ({
-						id: createId(),
-						exerciseId: id,
-						muscleGroupId,
-					})),
-				);
+				tx.insert(schema.exerciseSecondaryMuscles)
+					.values(
+						input.secondaryMuscleIds.map((muscleGroupId) => ({
+							id: createId(),
+							exerciseId: id,
+							muscleGroupId,
+						})),
+					)
+					.run();
 			}
 		}
 
 		if (input.instructions !== undefined) {
-			await tx
-				.delete(schema.exerciseInstructions)
-				.where(eq(schema.exerciseInstructions.exerciseId, id));
+			tx.delete(schema.exerciseInstructions)
+				.where(eq(schema.exerciseInstructions.exerciseId, id))
+				.run();
 			if (input.instructions.length > 0) {
-				await tx.insert(schema.exerciseInstructions).values(
-					input.instructions.map((instruction, order) => ({
-						id: createId(),
-						exerciseId: id,
-						instruction,
-						order,
-					})),
-				);
+				tx.insert(schema.exerciseInstructions)
+					.values(
+						input.instructions.map((instruction, order) => ({
+							id: createId(),
+							exerciseId: id,
+							instruction,
+							order,
+						})),
+					)
+					.run();
 			}
 		}
 
 		let capturedImageUrls: string[] = [];
 		if (actor.role === "admin" && input.imageUrls !== undefined) {
-			const existingImages = await tx
+			const existingImages = tx
 				.select({ path: schema.exerciseImages.path })
 				.from(schema.exerciseImages)
-				.where(eq(schema.exerciseImages.exerciseId, id));
+				.where(eq(schema.exerciseImages.exerciseId, id))
+				.all();
 			capturedImageUrls = existingImages.map((image) => image.path);
-			await tx
-				.delete(schema.exerciseImages)
-				.where(eq(schema.exerciseImages.exerciseId, id));
+			tx.delete(schema.exerciseImages)
+				.where(eq(schema.exerciseImages.exerciseId, id))
+				.run();
 			if (input.imageUrls.length > 0) {
-				await tx.insert(schema.exerciseImages).values(
-					input.imageUrls.map((imagePath, order) => ({
-						id: createId(),
-						exerciseId: id,
-						path: imagePath,
-						order,
-					})),
-				);
+				tx.insert(schema.exerciseImages)
+					.values(
+						input.imageUrls.map((imagePath, order) => ({
+							id: createId(),
+							exerciseId: id,
+							path: imagePath,
+							order,
+						})),
+					)
+					.run();
 			}
 		}
 
@@ -634,15 +654,15 @@ export async function deleteExercise(
 	id: string,
 	options?: ExerciseWriteOptions,
 ): Promise<void> {
-	const previousImageUrls = await db.transaction(async (tx) => {
+	const previousImageUrls = runTransaction((tx) => {
 		const targetWhere =
 			actor.role === "admin"
 				? and(eq(schema.exercises.id, id), sharedCatalogCondition())
 				: eq(schema.exercises.id, id);
 
-		const existing = await tx.query.exercises.findFirst({
-			where: targetWhere,
-		});
+		const existing = tx.query.exercises
+			.findFirst({ where: targetWhere })
+			.sync();
 		if (!existing) {
 			throw new ExerciseCatalogError("NOT_FOUND", "Exercise not found");
 		}
@@ -653,38 +673,41 @@ export async function deleteExercise(
 			);
 		}
 
-		const setUsingExercise = await tx.query.workoutSets.findFirst({
-			columns: { id: true },
-			where: eq(schema.workoutSets.exerciseId, id),
-		});
+		const setUsingExercise = tx.query.workoutSets
+			.findFirst({
+				columns: { id: true },
+				where: eq(schema.workoutSets.exerciseId, id),
+			})
+			.sync();
 		if (setUsingExercise) {
 			if (!existing.archivedAt) {
-				await tx
-					.update(schema.exercises)
+				tx.update(schema.exercises)
 					.set({ archivedAt: new Date() })
-					.where(targetWhere);
+					.where(targetWhere)
+					.run();
 			}
 			return [];
 		}
 
-		const existingImages = await tx
+		const existingImages = tx
 			.select({ path: schema.exerciseImages.path })
 			.from(schema.exerciseImages)
-			.where(eq(schema.exerciseImages.exerciseId, id));
+			.where(eq(schema.exerciseImages.exerciseId, id))
+			.all();
 
-		await tx
-			.delete(schema.exercisePrimaryMuscles)
-			.where(eq(schema.exercisePrimaryMuscles.exerciseId, id));
-		await tx
-			.delete(schema.exerciseSecondaryMuscles)
-			.where(eq(schema.exerciseSecondaryMuscles.exerciseId, id));
-		await tx
-			.delete(schema.exerciseInstructions)
-			.where(eq(schema.exerciseInstructions.exerciseId, id));
-		await tx
-			.delete(schema.exerciseImages)
-			.where(eq(schema.exerciseImages.exerciseId, id));
-		await tx.delete(schema.exercises).where(targetWhere);
+		tx.delete(schema.exercisePrimaryMuscles)
+			.where(eq(schema.exercisePrimaryMuscles.exerciseId, id))
+			.run();
+		tx.delete(schema.exerciseSecondaryMuscles)
+			.where(eq(schema.exerciseSecondaryMuscles.exerciseId, id))
+			.run();
+		tx.delete(schema.exerciseInstructions)
+			.where(eq(schema.exerciseInstructions.exerciseId, id))
+			.run();
+		tx.delete(schema.exerciseImages)
+			.where(eq(schema.exerciseImages.exerciseId, id))
+			.run();
+		tx.delete(schema.exercises).where(targetWhere).run();
 
 		return existingImages.map((image) => image.path);
 	});

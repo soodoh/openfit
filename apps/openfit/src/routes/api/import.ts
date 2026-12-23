@@ -2,8 +2,8 @@ import { createId } from "@paralleldrive/cuid2";
 import { createFileRoute } from "@tanstack/react-router";
 import { asc, eq, isNull, or } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import { db } from "@/db";
 import { schema } from "@/db/schema";
+import { runTransaction } from "@/db/transaction";
 import { requireAuth } from "@/lib/auth-middleware";
 import {
 	type NormalizedImportSession,
@@ -126,17 +126,9 @@ export const Route = createFileRoute("/api/import")({
 						);
 					}
 
-					const result = await db.transaction(async (tx) => {
-						const [
-							visibleExercises,
-							allCategories,
-							allEquipment,
-							allMuscleGroups,
-							allWeightUnits,
-							allRepUnits,
-							userProfile,
-						] = await Promise.all([
-							tx.query.exercises.findMany({
+					const result = runTransaction((tx) => {
+						const visibleExercises = tx.query.exercises
+							.findMany({
 								where: or(
 									isNull(schema.exercises.createdByUserId),
 									eq(schema.exercises.createdByUserId, userId),
@@ -144,26 +136,28 @@ export const Route = createFileRoute("/api/import")({
 								// SQLite sorts NULL first, so a name matches an active exercise
 								// before an archived one.
 								orderBy: asc(schema.exercises.archivedAt),
-							}),
-							tx.query.categories.findMany({
-								orderBy: asc(schema.categories.name),
-							}),
-							tx.query.equipment.findMany({
-								orderBy: asc(schema.equipment.name),
-							}),
-							tx.query.muscleGroups.findMany({
-								orderBy: asc(schema.muscleGroups.name),
-							}),
-							tx.query.weightUnits.findMany({
-								orderBy: asc(schema.weightUnits.name),
-							}),
-							tx.query.repetitionUnits.findMany({
-								orderBy: asc(schema.repetitionUnits.name),
-							}),
-							tx.query.userProfiles.findFirst({
+							})
+							.sync();
+						const allCategories = tx.query.categories
+							.findMany({ orderBy: asc(schema.categories.name) })
+							.sync();
+						const allEquipment = tx.query.equipment
+							.findMany({ orderBy: asc(schema.equipment.name) })
+							.sync();
+						const allMuscleGroups = tx.query.muscleGroups
+							.findMany({ orderBy: asc(schema.muscleGroups.name) })
+							.sync();
+						const allWeightUnits = tx.query.weightUnits
+							.findMany({ orderBy: asc(schema.weightUnits.name) })
+							.sync();
+						const allRepUnits = tx.query.repetitionUnits
+							.findMany({ orderBy: asc(schema.repetitionUnits.name) })
+							.sync();
+						const userProfile = tx.query.userProfiles
+							.findFirst({
 								where: eq(schema.userProfiles.userId, userId),
-							}),
-						]);
+							})
+							.sync();
 
 						const defaultCategoryId = allCategories[0]?.id;
 						const defaultWeightUnitId =
@@ -211,10 +205,10 @@ export const Route = createFileRoute("/api/import")({
 
 						let createdExercises = 0;
 
-						const ensureExercise = async (
+						const ensureExercise = (
 							name: string,
 							details?: OpenFitJsonExport["customExercises"][number],
-						): Promise<string> => {
+						): string => {
 							const key = normalizeKey(name);
 							const existingId = exerciseByName.get(key);
 							if (existingId) {
@@ -230,52 +224,60 @@ export const Route = createFileRoute("/api/import")({
 								? (equipmentByName.get(normalizeKey(details.equipment)) ?? null)
 								: null;
 
-							await tx.insert(schema.exercises).values({
-								id: exerciseId,
-								name: name.trim(),
-								categoryId,
-								equipmentId,
-								level: details?.level ?? "beginner",
-								force: details?.force ?? null,
-								mechanic: details?.mechanic ?? null,
-								createdByUserId: userId,
-							});
+							tx.insert(schema.exercises)
+								.values({
+									id: exerciseId,
+									name: name.trim(),
+									categoryId,
+									equipmentId,
+									level: details?.level ?? "beginner",
+									force: details?.force ?? null,
+									mechanic: details?.mechanic ?? null,
+									createdByUserId: userId,
+								})
+								.run();
 
 							const primaryMuscleIds = (details?.primaryMuscles ?? [])
 								.map((muscleName) => muscleByName.get(normalizeKey(muscleName)))
 								.filter((id): id is string => Boolean(id));
 							if (primaryMuscleIds.length > 0) {
-								await tx.insert(schema.exercisePrimaryMuscles).values(
-									primaryMuscleIds.map((muscleGroupId) => ({
-										id: createId(),
-										exerciseId,
-										muscleGroupId,
-									})),
-								);
+								tx.insert(schema.exercisePrimaryMuscles)
+									.values(
+										primaryMuscleIds.map((muscleGroupId) => ({
+											id: createId(),
+											exerciseId,
+											muscleGroupId,
+										})),
+									)
+									.run();
 							}
 
 							const secondaryMuscleIds = (details?.secondaryMuscles ?? [])
 								.map((muscleName) => muscleByName.get(normalizeKey(muscleName)))
 								.filter((id): id is string => Boolean(id));
 							if (secondaryMuscleIds.length > 0) {
-								await tx.insert(schema.exerciseSecondaryMuscles).values(
-									secondaryMuscleIds.map((muscleGroupId) => ({
-										id: createId(),
-										exerciseId,
-										muscleGroupId,
-									})),
-								);
+								tx.insert(schema.exerciseSecondaryMuscles)
+									.values(
+										secondaryMuscleIds.map((muscleGroupId) => ({
+											id: createId(),
+											exerciseId,
+											muscleGroupId,
+										})),
+									)
+									.run();
 							}
 
 							if (details?.instructions.length) {
-								await tx.insert(schema.exerciseInstructions).values(
-									details.instructions.map((instruction, index) => ({
-										id: createId(),
-										exerciseId,
-										instruction,
-										order: index,
-									})),
-								);
+								tx.insert(schema.exerciseInstructions)
+									.values(
+										details.instructions.map((instruction, index) => ({
+											id: createId(),
+											exerciseId,
+											instruction,
+											order: index,
+										})),
+									)
+									.run();
 							}
 
 							exerciseByName.set(key, exerciseId);
@@ -285,7 +287,7 @@ export const Route = createFileRoute("/api/import")({
 
 						if (jsonPayload?.customExercises.length) {
 							for (const customEx of jsonPayload.customExercises) {
-								await ensureExercise(customEx.name, customEx);
+								ensureExercise(customEx.name, customEx);
 							}
 						}
 
@@ -293,69 +295,79 @@ export const Route = createFileRoute("/api/import")({
 						if (jsonPayload?.routines.length) {
 							for (const routine of jsonPayload.routines) {
 								const routineId = nanoid();
-								await tx.insert(schema.routines).values({
-									id: routineId,
-									userId,
-									name: routine.name,
-									description: routine.description ?? null,
-								});
+								tx.insert(schema.routines)
+									.values({
+										id: routineId,
+										userId,
+										name: routine.name,
+										description: routine.description ?? null,
+									})
+									.run();
 
 								for (const day of routine.days) {
 									const routineDayId = nanoid();
-									await tx.insert(schema.routineDays).values({
-										id: routineDayId,
-										routineId,
-										userId,
-										description: day.description,
-									});
+									tx.insert(schema.routineDays)
+										.values({
+											id: routineDayId,
+											routineId,
+											userId,
+											description: day.description,
+										})
+										.run();
 
 									if (day.weekdays.length > 0) {
-										await tx.insert(schema.routineDayWeekdays).values(
-											day.weekdays.map((weekday) => ({
-												id: nanoid(),
-												routineDayId,
-												weekday,
-											})),
-										);
+										tx.insert(schema.routineDayWeekdays)
+											.values(
+												day.weekdays.map((weekday) => ({
+													id: nanoid(),
+													routineDayId,
+													weekday,
+												})),
+											)
+											.run();
 									}
 
 									for (const [groupOrder, group] of day.setGroups.entries()) {
 										const setGroupId = nanoid();
-										await tx.insert(schema.workoutSetGroups).values({
-											id: setGroupId,
-											userId,
-											routineDayId,
-											sessionId: null,
-											type: group.type,
-											order: groupOrder,
-											comment: group.comment ?? null,
-										});
+										tx.insert(schema.workoutSetGroups)
+											.values({
+												id: setGroupId,
+												userId,
+												routineDayId,
+												sessionId: null,
+												type: group.type,
+												order: groupOrder,
+												comment: group.comment ?? null,
+											})
+											.run();
 
 										for (const [setOrder, set] of group.sets.entries()) {
-											const exerciseId = await ensureExercise(set.exerciseName);
-											await tx.insert(schema.workoutSets).values({
-												id: nanoid(),
-												userId,
-												setGroupId,
-												exerciseId,
-												type: set.type,
-												order: setOrder,
-												reps: set.reps,
-												repetitionUnitId: resolveRepUnitId(
-													set.repetitionUnit,
-													repUnitByName,
-													defaultRepUnitId,
-												),
-												weight: set.weight,
-												weightUnitId: resolveWeightUnitId(
-													set.weightUnit,
-													weightUnitByName,
-													defaultWeightUnitId,
-												),
-												restTime: set.restTime,
-												rpe: set.rpe ?? null,
-												completed: false,
-											});
+											const exerciseId = ensureExercise(set.exerciseName);
+											tx.insert(schema.workoutSets)
+												.values({
+													id: nanoid(),
+													userId,
+													setGroupId,
+													exerciseId,
+													type: set.type,
+													order: setOrder,
+													reps: set.reps,
+													repetitionUnitId: resolveRepUnitId(
+														set.repetitionUnit,
+														repUnitByName,
+														defaultRepUnitId,
+													),
+													weight: set.weight,
+													weightUnitId: resolveWeightUnitId(
+														set.weightUnit,
+														weightUnitByName,
+														defaultWeightUnitId,
+													),
+													restTime: set.restTime,
+													rpe: set.rpe ?? null,
+													completed: false,
+												})
+												.run();
 										}
 									}
 								}
@@ -367,57 +379,63 @@ export const Route = createFileRoute("/api/import")({
 						let importedSessions = 0;
 						for (const workoutSession of normalizedSessions) {
 							const sessionId = nanoid();
-							await tx.insert(schema.workoutSessions).values({
-								id: sessionId,
-								userId,
-								name: workoutSession.name,
-								notes: workoutSession.notes,
-								impression: workoutSession.impression,
-								startTime: workoutSession.startTime,
-								endTime: workoutSession.endTime,
-								templateId: null,
-							});
+							tx.insert(schema.workoutSessions)
+								.values({
+									id: sessionId,
+									userId,
+									name: workoutSession.name,
+									notes: workoutSession.notes,
+									impression: workoutSession.impression,
+									startTime: workoutSession.startTime,
+									endTime: workoutSession.endTime,
+									templateId: null,
+								})
+								.run();
 
 							for (const [
 								groupOrder,
 								group,
 							] of workoutSession.setGroups.entries()) {
 								const setGroupId = nanoid();
-								await tx.insert(schema.workoutSetGroups).values({
-									id: setGroupId,
-									userId,
-									sessionId,
-									routineDayId: null,
-									type: group.type,
-									order: groupOrder,
-									comment: group.comment ?? null,
-								});
+								tx.insert(schema.workoutSetGroups)
+									.values({
+										id: setGroupId,
+										userId,
+										sessionId,
+										routineDayId: null,
+										type: group.type,
+										order: groupOrder,
+										comment: group.comment ?? null,
+									})
+									.run();
 
 								for (const [setOrder, set] of group.sets.entries()) {
-									const exerciseId = await ensureExercise(set.exerciseName);
-									await tx.insert(schema.workoutSets).values({
-										id: nanoid(),
-										userId,
-										setGroupId,
-										exerciseId,
-										type: set.type,
-										order: setOrder,
-										reps: set.reps,
-										repetitionUnitId: resolveRepUnitId(
-											set.repetitionUnit,
-											repUnitByName,
-											defaultRepUnitId,
-										),
-										weight: set.weight,
-										weightUnitId: resolveWeightUnitId(
-											set.weightUnit,
-											weightUnitByName,
-											defaultWeightUnitId,
-										),
-										restTime: set.restTime,
-										rpe: set.rpe ?? null,
-										completed: set.completed,
-									});
+									const exerciseId = ensureExercise(set.exerciseName);
+									tx.insert(schema.workoutSets)
+										.values({
+											id: nanoid(),
+											userId,
+											setGroupId,
+											exerciseId,
+											type: set.type,
+											order: setOrder,
+											reps: set.reps,
+											repetitionUnitId: resolveRepUnitId(
+												set.repetitionUnit,
+												repUnitByName,
+												defaultRepUnitId,
+											),
+											weight: set.weight,
+											weightUnitId: resolveWeightUnitId(
+												set.weightUnit,
+												weightUnitByName,
+												defaultWeightUnitId,
+											),
+											restTime: set.restTime,
+											rpe: set.rpe ?? null,
+											completed: set.completed,
+										})
+										.run();
 								}
 							}
 
