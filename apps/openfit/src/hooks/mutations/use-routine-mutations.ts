@@ -49,8 +49,6 @@ export function useCreateRoutine(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: createRoutine,
-		// Retrying after a lost response could save it twice.
-		retry: false,
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.routines.all });
 			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });

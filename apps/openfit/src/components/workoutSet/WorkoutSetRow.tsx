@@ -139,7 +139,7 @@ export const WorkoutSetRow = ({
 	const keepMoveFocus = useReorderFocus(index);
 	const isRowDisabled = set.completed && view === ListView.CurrentSession;
 	const restoreSetMutation = useRestoreSet();
-	const updateSetMutation = useUpdateSet(active ? { retry: false } : undefined);
+	const updateSetMutation = useUpdateSet();
 	const deleteSetMutation = useDeleteSet();
 	const positionsChanging = useSetPositionsChanging();
 	const latestSaved = useLatestSaved();

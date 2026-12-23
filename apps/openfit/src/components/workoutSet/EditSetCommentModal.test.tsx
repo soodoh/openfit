@@ -25,6 +25,19 @@ describe("EditSetCommentModal", () => {
 		mockUpdateSetGroup.mockResolvedValue({});
 	});
 
+	it("saves the comment that was typed", async () => {
+		await render(modal(true));
+
+		await comment.fill("Slow negatives");
+		await userEvent.click(update);
+
+		expect(mockUpdateSetGroup).toHaveBeenCalledExactlyOnceWith({
+			id: "group-1",
+			comment: "Slow negatives",
+		});
+		await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+	});
+
 	it("stays open with the comment and shows an error when saving fails", async () => {
 		mockUpdateSetGroup.mockRejectedValueOnce(new Error("Server exploded"));
 		await render(modal(true));

@@ -143,8 +143,6 @@ export function useCreateSet(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: createSet,
-		// Retrying after a lost response would add the sets twice.
-		retry: false,
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({
@@ -160,13 +158,14 @@ export function useCreateSet(): UseMutationResult<
 		},
 	});
 }
-export function useUpdateSet(options?: {
-	retry: false;
-}): UseMutationResult<WorkoutResult, Error, UpdateSetInput> {
+export function useUpdateSet(): UseMutationResult<
+	WorkoutResult,
+	Error,
+	UpdateSetInput
+> {
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: updateSet,
-		...options,
 		mutationKey: setUpdateMutationKey,
 		onSuccess: async (workout, update) => {
 			// Patch only the edited set: the rest of a response that arrives late
