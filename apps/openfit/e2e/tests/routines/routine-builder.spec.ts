@@ -290,7 +290,7 @@ e2eTest.describe("Routine builder", () => {
 				.click();
 			await builder.getByRole("button", { name: "Add exercise" }).click();
 
-			// The toast sits behind the builder, so the builder says it too.
+			// The builder says it too, for after the toast expires.
 			await e2eExpect(
 				builder.getByText(/^Failed to add exercise: /),
 			).toBeInViewport();
@@ -360,6 +360,47 @@ e2eTest.describe("Routine builder", () => {
 			]);
 		},
 	);
+
+	for (const viewport of [
+		{ width: 390, height: 844 },
+		{ width: 1280, height: 800 },
+	]) {
+		e2eTest(
+			`shows a failed save above the builder at ${viewport.width}px`,
+			{ tag: "@webkit" },
+			async ({ page, routinesPage }) => {
+				await page.setViewportSize(viewport);
+				const fixture = await createRoutine(page);
+				await routinesPage.goto();
+				const builder = await routinesPage.openBuilder(fixture.name);
+				await builder
+					.getByRole("navigation", { name: "Workout days" })
+					.getByRole("button", { name: /Upper body/ })
+					.click();
+				await page.route("**/api/routine-days/*", (route) =>
+					route.request().method() === "PATCH"
+						? route.fulfill({ status: 500, json: { error: "Server error" } })
+						: route.continue(),
+				);
+				const wednesday = builder.getByRole("button", { name: "Wednesday" });
+				await wednesday.click();
+
+				const notices = page.getByRole("region", { name: "Notifications" });
+				await e2eExpect(
+					notices.getByText("Couldn't update the schedule"),
+				).toBeVisible();
+				await e2eExpect(wednesday).toHaveAttribute("aria-pressed", "false");
+				// Playwright refuses the click if the dialog or its backdrop covers it.
+				await notices
+					.getByRole("button", { name: "Dismiss notification" })
+					.click();
+				await e2eExpect(
+					notices.getByText("Couldn't update the schedule"),
+				).toHaveCount(0);
+				await e2eExpect(builder).toBeVisible();
+			},
+		);
+	}
 
 	e2eTest.describe("on a touch phone", () => {
 		e2eTest.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
