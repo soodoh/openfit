@@ -1,5 +1,13 @@
 # openfit
 
+## 0.10.24
+
+### Patch Changes
+
+- 2ffeef9: A set edit that fails in a routine day now always shows an error, even if you've already edited the set again or left the page, and a failed Reps or Weight edit puts the saved value back in the field.
+- 55cf69b: Adding sets or replacing an exercise now rejects another user's custom exercise, which previously returned its details.
+- 942af2c: When quick changes to a routine day's schedule fail, the weekday buttons now return to the saved days instead of keeping one that was never saved.
+
 ## 0.10.23
 
 ### Patch Changes
