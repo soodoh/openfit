@@ -86,17 +86,44 @@ describe("Routine day ordering", () => {
 			.toHaveTextContent("Walking lunge moved to position 1 of 3.");
 	});
 
-	// A touch drag the browser is left to read as a flick swallows the lifter's next tap.
-	it("claims a finger's movement on a grip from its first move", async () => {
+	// A flick the browser still reads as a scroll swallows the lifter's next tap, and iOS
+	// sends no click for a tap whose movement was cancelled.
+	it("claims a finger's movement on a grip only once it is past a tap's drift", async () => {
 		const screen = await render(<RoutineDayHarness hooks={hooks} />);
-		const move = new Event("touchmove", { bubbles: true, cancelable: true });
-
-		screen
+		const grip = screen
 			.getByRole("button", { name: "Move Walking lunge" })
-			.element()
-			.dispatchEvent(move);
+			.element();
+		const touch = (type: string, clientX: number, clientY: number) => {
+			const finger = new Touch({
+				identifier: 1,
+				target: grip,
+				clientX,
+				clientY,
+			});
+			const event = new TouchEvent(type, {
+				bubbles: true,
+				cancelable: true,
+				touches: type === "touchend" ? [] : [finger],
+				changedTouches: [finger],
+			});
+			grip.dispatchEvent(event);
+			return event.defaultPrevented;
+		};
 
-		expect(move.defaultPrevented).toBe(true);
+		touch("touchstart", 100, 100);
+		// 3px, 5.7px and exactly 6px from the press are a tap; 7px is a drag.
+		const claimed = [
+			touch("touchmove", 100, 103),
+			touch("touchmove", 104, 104),
+			touch("touchmove", 100, 106),
+			touch("touchmove", 105, 105),
+		];
+		touch("touchend", 105, 105);
+		// That was a drag to dnd-kit, which swallows clicks for 50ms afterwards. Let that
+		// lapse so it can't eat the next test's first press.
+		await new Promise((resolve) => setTimeout(resolve, 50));
+
+		expect(claimed).toEqual([false, false, false, true]);
 	});
 
 	it("opens the position picker from the keyboard and returns to the grip on Cancel", async () => {
