@@ -173,12 +173,16 @@ async function seedLookups(
 		recordedIdByName.set(name, id);
 	}
 
+	const claimedIds = new Set(recordedIdByName.values());
 	const idByBuiltInName = new Map<string, string>();
 	for (const name of names) {
-		const recordedId = recordedIdByName.get(name);
-		// A deleted lookup an administrator has since added again takes its place.
-		const id =
-			recordedId && rowIds.has(recordedId) ? recordedId : idByName.get(name);
+		let id = recordedIdByName.get(name);
+		if (!id || !rowIds.has(id)) {
+			// Deleted. A lookup an administrator has since added under this name takes
+			// its place, but another built-in renamed to it does not.
+			const added = idByName.get(name);
+			id = added && !claimedIds.has(added) ? added : undefined;
+		}
 		if (id) {
 			idByBuiltInName.set(name, id);
 		}

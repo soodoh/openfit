@@ -58,12 +58,7 @@ async function countSharedExercises(): Promise<number> {
 	return rows.length;
 }
 
-type LookupType =
-	| "equipment"
-	| "categories"
-	| "muscleGroups"
-	| "repetitionUnits"
-	| "weightUnits";
+type LookupType = (typeof schema.seededLookups.$inferSelect)["type"];
 
 async function findLookups(type: LookupType) {
 	return database().db.select().from(schema[type]);
@@ -516,6 +511,22 @@ describe("seedDatabase", () => {
 		await expect(
 			findMuscleGroupIds(schema.exerciseSecondaryMuscles, exercise.id),
 		).resolves.toEqual([]);
+	});
+
+	it("does not treat another built-in renamed to a deleted lookup's name as that lookup", async () => {
+		await seedDatabase();
+		await deleteLookup("muscleGroups", "Chest");
+		await deleteLookup("muscleGroups", "Abdominals");
+		const neckId = await renameLookup("muscleGroups", "Neck", "Chest");
+
+		const [exercise] = await seedLaterRelease("Later Release Crunch");
+
+		await expect(
+			findMuscleGroupIds(schema.exercisePrimaryMuscles, exercise.id),
+		).resolves.toEqual([]);
+		await expect(
+			findMuscleGroupIds(schema.exerciseSecondaryMuscles, exercise.id),
+		).resolves.toEqual([neckId]);
 	});
 
 	it("skips an exercise from a later release whose category was deleted, until the category is added again", async () => {
