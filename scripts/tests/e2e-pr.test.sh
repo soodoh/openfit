@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# e2e-pr.sh runs the browsers from the Playwright container when the host can't
+# launch WebKit. Every case runs a copy of the script in a throwaway repository,
+# with stubs for docker, bun, node and curl that record what reached them.
+source_app="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/apps/openfit"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+app="$tmp/repo/apps/openfit"
+mkdir -p "$tmp/bin" "$app/scripts"
+git init --quiet "$tmp/repo"
+cp "$source_app/scripts/e2e-pr.sh" "$source_app/scripts/Dockerfile.visual" "$app/scripts/"
+
+cat > "$tmp/bin/docker" <<'STUB'
+#!/usr/bin/env bash
+echo "docker $*" >> "$CALLS"
+case $1 in
+  create)
+    if [[ $* == *run-server* ]]; then echo browser-container; else echo app-container; fi ;;
+  port) printf '0.0.0.0:49321\n[::]:49321\n' ;;
+  logs) if [[ ${FAKE_RUNNING:-true} == true ]]; then echo 'Listening on ws://0.0.0.0:3000/'; fi ;;
+  inspect) echo "${FAKE_RUNNING:-true}" ;;
+  rm) [[ ${!#} != "${FAKE_STUCK:-}" ]] ;;
+esac
+STUB
+
+cat > "$tmp/bin/node" <<'STUB'
+#!/usr/bin/env bash
+if [[ $* == *webkit.launch* ]]; then
+  echo 'webkit probe' >> "$CALLS"
+  exit "${FAKE_WEBKIT_STATUS:-0}"
+fi
+echo /fake/playwright-core
+STUB
+
+cat > "$tmp/bin/bun" <<'STUB'
+#!/usr/bin/env bash
+if [[ $1 == run ]]; then
+  echo "playwright $* endpoint=${PW_TEST_CONNECT_WS_ENDPOINT:-} expose=${PW_TEST_CONNECT_EXPOSE_NETWORK:-}" >> "$CALLS"
+  if [[ -n ${FAKE_SIGNAL:-} ]]; then kill -s "$FAKE_SIGNAL" "$PPID"; fi
+  exit "${FAKE_TEST_STATUS:-0}"
+fi
+# remote-daemon.ts: the daemon host, or with a port, a forwarder.
+if [[ -z ${2:-} ]]; then
+  echo "${FAKE_DAEMON_HOST:-}"
+else
+  echo ready
+  exec sleep 30
+fi
+STUB
+
+printf '#!/usr/bin/env bash\nexit 0\n' > "$tmp/bin/curl"
+chmod +x "$tmp/bin/"*
+
+# run_case <name> <expected status> [VAR=value ...]
+# Leaves the recorded calls in $calls and the script's output in $output.
+run_case() {
+  name=$1
+  local want_status=$2 status=0
+  shift 2
+  : > "$tmp/calls"
+  output=$(cd "$tmp/repo" && env -u GITHUB_ACTIONS -u PW_TEST_CONNECT_WS_ENDPOINT \
+    -u PW_TEST_CONNECT_EXPOSE_NETWORK PATH="$tmp/bin:$PATH" CALLS="$tmp/calls" "$@" \
+    bash "$app/scripts/e2e-pr.sh" --image openfit:test 2>&1) || status=$?
+  calls=$(cat "$tmp/calls")
+  [[ $status == "$want_status" ]] || fail "expected status $want_status, got $status"
+}
+
+fail() {
+  printf '%s: %s\n--- calls\n%s\n--- output\n%s\n' "$name" "$1" "$calls" "$output" >&2
+  exit 1
+}
+expect_call() { grep -Eq -- "$1" <<< "$calls" || fail "no call matching: $1"; }
+refuse_call() { if grep -Eq -- "$1" <<< "$calls"; then fail "unexpected call matching: $1"; fi; }
+
+image=$(sed -n 's/^FROM \(mcr\.microsoft\.com\/playwright:[^ ]*\).*/\1/p' "$app/scripts/Dockerfile.visual")
+
+run_case 'WebKit launches on the host' 0
+expect_call '^playwright run test:e2e:pr endpoint= expose=$'
+refuse_call 'run-server'
+
+run_case 'WebKit cannot launch' 0 FAKE_WEBKIT_STATUS=1
+expect_call "^docker create .*--publish 127\.0\.0\.1::3000 $image node .*run-server"
+expect_call '^docker cp --quiet /fake/playwright-core/\. browser-container:'
+expect_call '^playwright run test:e2e:pr endpoint=ws://127\.0\.0\.1:49321/[0-9a-f]{32} expose=<loopback>$'
+expect_call '^docker rm --force --volumes browser-container$'
+expect_call '^docker rm --force --volumes app-container$'
+
+remove_both() {
+  expect_call '^docker rm --force --volumes browser-container$'
+  expect_call '^docker rm --force --volumes app-container$'
+}
+
+run_case 'tests fail' 1 FAKE_WEBKIT_STATUS=1 FAKE_TEST_STATUS=1
+remove_both
+run_case 'interrupted' 130 FAKE_WEBKIT_STATUS=1 FAKE_SIGNAL=INT
+remove_both
+run_case 'terminated' 143 FAKE_WEBKIT_STATUS=1 FAKE_SIGNAL=TERM
+remove_both
+run_case 'browser server exits' 1 FAKE_WEBKIT_STATUS=1 FAKE_RUNNING=false
+remove_both
+refuse_call '^playwright run'
+run_case 'browser container cannot be removed' 1 FAKE_WEBKIT_STATUS=1 FAKE_STUCK=browser-container
+remove_both
+run_case 'app container cannot be removed' 1 FAKE_WEBKIT_STATUS=1 FAKE_STUCK=app-container
+remove_both
+run_case 'removal failure keeps the interrupt status' 130 FAKE_WEBKIT_STATUS=1 \
+  FAKE_SIGNAL=INT FAKE_STUCK=browser-container
+remove_both
+
+# Others can reach a remote daemon's ports, and its loopback is out of reach.
+run_case 'remote daemon' 0 FAKE_WEBKIT_STATUS=1 FAKE_DAEMON_HOST=daemon.test
+expect_call "^docker create .*--publish 3000 $image node "
+expect_call ' endpoint=ws://daemon\.test:49321/[0-9a-f]{32} expose=<loopback>$'
+
+# CI installs WebKit's libraries, so it neither probes nor switches browsers.
+run_case 'GitHub Actions' 0 FAKE_WEBKIT_STATUS=1 GITHUB_ACTIONS=true
+refuse_call 'webkit probe|run-server'
+expect_call '^playwright run test:e2e:pr endpoint= expose=$'
+
+run_case 'caller supplies a browser server' 0 FAKE_WEBKIT_STATUS=1 \
+  PW_TEST_CONNECT_WS_ENDPOINT=ws://elsewhere.test/
+refuse_call 'webkit probe|run-server'
+expect_call ' endpoint=ws://elsewhere\.test/ '
+
+echo 'e2e-pr.sh browser container tests passed'

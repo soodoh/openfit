@@ -4,6 +4,7 @@ set -euo pipefail
 usage() {
   printf 'Usage: %s [--image <local-image>] [--port <port>] [--verify-shutdown] [-- <Playwright args...>]\n' "$0"
   printf 'An explicit Playwright --project replaces the default projects (Chromium, plus @webkit tests in iPhone WebKit).\n'
+  printf 'Where the host cannot launch WebKit, every browser runs in the official Playwright container.\n'
 }
 
 invalid_usage() {
@@ -34,7 +35,7 @@ while (( $# )); do
   esac
 done
 
-for command in docker bun curl openssl; do
+for command in docker bun node curl openssl; do
   if ! command -v "$command" >/dev/null; then
     echo "Required command not found: $command" >&2
     exit 1
@@ -45,27 +46,37 @@ root=$(git rev-parse --show-toplevel)
 app="$root/apps/openfit"
 log="$app/test-results/docker-openfit.log"
 container=
+browsers=
 forwarder=
 secrets=$(mktemp -d)
 forwarder_output=$(mktemp)
 rm -f -- "$log"
 
 # shellcheck disable=SC2329 # Invoked by the EXIT trap.
+remove_container() {
+  docker rm --force --volumes "$1" >/dev/null && return
+  echo "Could not remove E2E container: $1" >&2
+  return 1
+}
+
+# shellcheck disable=SC2329 # Invoked by the EXIT trap.
 cleanup() {
   local status=$?
   rm -rf -- "$secrets" "$forwarder_output"
   if [[ -n $forwarder ]]; then kill "$forwarder" 2>/dev/null || true; fi
-  if [[ -z $container ]]; then return; fi
-  if (( status != 0 )); then
-    if mkdir -p "$(dirname "$log")" && docker logs "$container" > "$log" 2>&1; then
-      tail -n 40 "$log" >&2
-      echo "Docker logs: $log" >&2
+  if [[ -n $container ]]; then
+    if (( status != 0 )); then
+      if mkdir -p "$(dirname "$log")" && docker logs "$container" > "$log" 2>&1; then
+        tail -n 40 "$log" >&2
+        echo "Docker logs: $log" >&2
+      fi
     fi
+    remove_container "$container" || (( status )) || status=1
   fi
-  if ! docker rm --force --volumes "$container" >/dev/null; then
-    echo "Could not remove E2E container: $container" >&2
-    if (( status == 0 )); then exit 1; fi
+  if [[ -n $browsers ]]; then
+    remove_container "$browsers" || (( status )) || status=1
   fi
+  exit "$status"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
@@ -155,8 +166,63 @@ wait_for_app() {
   done
 }
 
+# Runs a Playwright server in the official image, at the tag the visual tests pin,
+# and points the test run at it. Its browsers reach the app on this machine's
+# loopback address through the connection, so $E2E_BASE_URL stays as it is.
+start_browser_server() {
+  local browser_image core endpoint_path browser_port deadline
+  local browser_publish=127.0.0.1::3000
+  if [[ -n $daemon_host ]]; then browser_publish=3000; fi
+  browser_image=$(awk '$1 == "FROM" && $2 ~ /\/playwright:/ { print $2 }' scripts/Dockerfile.visual)
+  if [[ -z $browser_image ]]; then
+    echo 'No Playwright image found in scripts/Dockerfile.visual.' >&2
+    return 1
+  fi
+  echo "WebKit can't launch on this host. Running the browsers in $browser_image…"
+  # The image has the browsers but not the server, so copy in the installed
+  # package: it always matches the client's version.
+  # shellcheck disable=SC2016 # A JavaScript template literal, not a shell expansion.
+  core=$(node -e '
+    let from = require;
+    let manifest;
+    for (const name of ["@playwright/test", "playwright", "playwright-core"]) {
+      manifest = from.resolve(`${name}/package.json`);
+      from = require("node:module").createRequire(manifest);
+    }
+    console.log(require("node:path").dirname(manifest));
+  ')
+  # Others can reach a remote daemon's port, so the endpoint path is a secret.
+  endpoint_path="/$(openssl rand -hex 16)"
+  browsers=$(docker create --init --shm-size=1g --publish "$browser_publish" "$browser_image" \
+    node /tmp/playwright-core/cli.js run-server --host 0.0.0.0 --port 3000 --path "$endpoint_path")
+  docker cp --quiet "$core/." "$browsers:/tmp/playwright-core"
+  docker start "$browsers" >/dev/null
+
+  deadline=$((SECONDS + 60))
+  until [[ $(docker logs "$browsers" 2>&1) == *'Listening on'* ]]; do
+    if [[ $(docker inspect --format '{{.State.Running}}' "$browsers") != true ]] || (( SECONDS >= deadline )); then
+      docker logs "$browsers" >&2 || true
+      echo 'The Playwright browser server did not start.' >&2
+      return 1
+    fi
+    sleep 0.2
+  done
+
+  browser_port=$(docker port "$browsers" 3000/tcp)
+  browser_port=${browser_port%%$'\n'*}
+  export PW_TEST_CONNECT_WS_ENDPOINT="ws://${daemon_host:-127.0.0.1}:${browser_port##*:}$endpoint_path"
+  export PW_TEST_CONNECT_EXPOSE_NETWORK='<loopback>'
+}
+
 wait_for_app 180
 cd "$app"
+# Without WebKit's system libraries the host downloads WebKit but can't launch it.
+# CI installs them, and should fail rather than switch browsers if that breaks.
+if [[ -z ${PW_TEST_CONNECT_WS_ENDPOINT:-} && -z ${GITHUB_ACTIONS:-} ]] &&
+  ! node -e 'require("@playwright/test").webkit.launch().then((browser) => browser.close())' >/dev/null 2>&1; then
+  start_browser_server
+fi
+
 # Playwright accumulates --project flags. Use its unfiltered script when
 # callers supply their own project selection instead of adding to the PR lane.
 runner=test:e2e:pr

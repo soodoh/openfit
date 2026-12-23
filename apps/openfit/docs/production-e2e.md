@@ -1,6 +1,6 @@
 # Run production E2E locally
 
-Use the [Docker E2E runner](../scripts/e2e-pr.sh) to reproduce the CI job against the production app, not the Vite dev server. Run from the repository root with Docker, Bun, curl, OpenSSL, installed workspace dependencies, and Playwright Chromium and WebKit (`cd apps/openfit && bunx playwright install chromium webkit`). By default it runs the Chromium projects plus the tests tagged `@webkit` (phone sheets and touch) in iPhone WebKit, as CI does.
+Use the [Docker E2E runner](../scripts/e2e-pr.sh) to reproduce the CI job against the production app, not the Vite dev server. Run from the repository root with Docker, Bun, Node.js, curl, OpenSSL, installed workspace dependencies, and Playwright Chromium and WebKit (`cd apps/openfit && bunx playwright install chromium webkit`). By default it runs the Chromium projects plus the tests tagged `@webkit` (phone sheets and touch) in iPhone WebKit, as CI does.
 
 ```sh
 # One spec, with an optional test-name filter.
@@ -15,4 +15,12 @@ apps/openfit/scripts/e2e-pr.sh --image openfit:e2e-local --port 3110 -- e2e/test
 
 The runner builds the same Dockerfile as CI unless given a local `--image`. Every invocation starts a fresh container, lets its start script migrate and seed SQLite, and binds to `127.0.0.1:3100` by default. Set `--port` if that port is busy. With a remote daemon (a non-loopback `tcp://` `DOCKER_HOST`), this runner and `bun run test:smoke` publish on the daemon's network instead, where others can reach the throwaway container during the run, and the runner forwards the local port to it. It generates random, read-only secret files for each run, copies them into the container, and never mounts local data. Everything after `--` goes to the existing Playwright PR projects.
 
-On exit, the runner removes the container and its database. On failure, look for `apps/openfit/test-results/docker-openfit.log` alongside the Playwright diagnostics.
+## Hosts that can't launch WebKit
+
+Installing WebKit is not enough where its system libraries (such as libgtk-4 and GStreamer) are missing, as on the T3 worker. Before the tests, the runner launches WebKit once. If that fails, it says so and runs every browser, Chromium included, from the official Playwright image pinned in [`Dockerfile.visual`](../scripts/Dockerfile.visual). No setup or flag is needed, and Docker pulls the image on first use.
+
+The runner starts `playwright run-server` there, using the installed `playwright-core`, and the browsers reach the app on the runner's loopback address through that connection. With a remote daemon, the server's port is open on the daemon's network during the run, behind a random endpoint path. The runner removes this container when it exits, including after a failure or interrupt.
+
+GitHub Actions never uses the container: CI installs the libraries with `playwright install --with-deps`. To use your own browser server, set `PW_TEST_CONNECT_WS_ENDPOINT`, and the runner leaves it alone.
+
+On exit, the runner removes the app container and its database. On failure, look for `apps/openfit/test-results/docker-openfit.log` alongside the Playwright diagnostics.
