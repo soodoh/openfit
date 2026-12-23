@@ -50,6 +50,13 @@
 			"when": 1797981318110,
 			"tag": "0006_archive_exercises",
 			"breakpoints": true
+		},
+		{
+			"idx": 7,
+			"version": "6",
+			"when": 1797983367843,
+			"tag": "0007_seeded_exercise_names",
+			"breakpoints": true
 		}
 	]
 }

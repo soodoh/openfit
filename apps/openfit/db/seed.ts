@@ -223,8 +223,10 @@ async function seedExercises(lookups: LookupMaps) {
 		.select({ name: schema.exercises.name })
 		.from(schema.exercises)
 		.where(isNull(schema.exercises.createdByUserId));
-	const existingSharedExerciseNames = new Set(
-		existingSharedExercises.map((exercise) => exercise.name),
+	const seededNames = await db.select().from(schema.seededExerciseNames);
+	// Names that must not be created: present now, or had before and since removed.
+	const takenNames = new Set(
+		[...existingSharedExercises, ...seededNames].map((row) => row.name),
 	);
 	const imageJobs: Array<{
 		imageUrl: string;
@@ -233,7 +235,7 @@ async function seedExercises(lookups: LookupMaps) {
 	}> = [];
 
 	for (const exercise of rawExercises) {
-		if (existingSharedExerciseNames.has(exercise.name)) {
+		if (takenNames.has(exercise.name)) {
 			skipped += 1;
 			continue;
 		}
@@ -300,7 +302,7 @@ async function seedExercises(lookups: LookupMaps) {
 				imageJobs.push({ imageUrl, exerciseId, order: i });
 			}
 		}
-		existingSharedExerciseNames.add(exercise.name);
+		takenNames.add(exercise.name);
 		count += 1;
 		if (count % 50 === 0) {
 			// oxlint-disable-next-line no-console
@@ -309,6 +311,15 @@ async function seedExercises(lookups: LookupMaps) {
 			);
 		}
 	}
+
+	await db
+		.insert(schema.seededExerciseNames)
+		.values(
+			rawExercises
+				.filter((exercise) => takenNames.has(exercise.name))
+				.map((exercise) => ({ name: exercise.name })),
+		)
+		.onConflictDoNothing();
 
 	if (skipExerciseImageDownloads) {
 		// oxlint-disable-next-line no-console
@@ -368,7 +379,7 @@ async function seedExercises(lookups: LookupMaps) {
 	const imageCount = imageRows.length;
 	if (skipped > 0) {
 		// oxlint-disable-next-line no-console
-		console.log(`Skipped ${skipped} exercises (already exist).`);
+		console.log(`Skipped ${skipped} exercises (already seeded).`);
 	}
 	// oxlint-disable-next-line no-console
 	console.log(
