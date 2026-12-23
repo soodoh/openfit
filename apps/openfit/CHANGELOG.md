@@ -1,5 +1,11 @@
 # openfit
 
+## 0.10.15
+
+### Patch Changes
+
+- 2258fbd: Adding a round to a superset happens in one step. Either every exercise gets its set or none does, and you see a single message saying which.
+
 ## 0.10.14
 
 ### Patch Changes
