@@ -1,5 +1,12 @@
 # openfit
 
+## 0.10.22
+
+### Patch Changes
+
+- 25ce7bb: Editing all sets in a group or replacing its exercise can no longer half-apply. If any set fails to save, every set in the group stays as it was.
+- 4365766: Show notifications above open dialogs, where their buttons work by pointer and keyboard without closing the dialog.
+
 ## 0.10.21
 
 ### Patch Changes
