@@ -39,8 +39,8 @@ apps/openfit/scripts/visual-test.sh app --update logs.spec.ts
 bun run lint
 bun run test:run
 apps/openfit/scripts/e2e-pr.sh
-apps/openfit/scripts/e2e-pr.sh --image openfit:e2e-local -- --project=chromium --project=mobile-safari --retries=0 logs/calendar.spec.ts dashboard/dashboard.spec.ts
-apps/openfit/scripts/e2e-pr.sh --image openfit:e2e-local -- --project=mobile-safari --retries=0 create-session.spec.ts shared-controls.spec.ts shell.spec.ts
+apps/openfit/scripts/e2e-pr.sh -- --project=chromium --project=mobile-safari --retries=0 logs/calendar.spec.ts dashboard/dashboard.spec.ts
+apps/openfit/scripts/e2e-pr.sh -- --project=mobile-safari --retries=0 create-session.spec.ts shared-controls.spec.ts shell.spec.ts
 apps/openfit/scripts/visual-test.sh app --repeat 2
 apps/openfit/scripts/visual-test.sh components
 ```

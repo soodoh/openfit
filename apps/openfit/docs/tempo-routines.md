@@ -40,7 +40,7 @@ apps/openfit/scripts/visual-test.sh app --update routines.spec.ts
 bun run lint
 bun run test:coverage
 apps/openfit/scripts/e2e-pr.sh --port 3113
-apps/openfit/scripts/e2e-pr.sh --image openfit:e2e-local --port 3113 -- --project=mobile-safari --retries=0 routines/ shared-controls.spec.ts
+apps/openfit/scripts/e2e-pr.sh --port 3113 -- --project=mobile-safari --retries=0 routines/ shared-controls.spec.ts
 apps/openfit/scripts/visual-test.sh app --repeat 2
 apps/openfit/scripts/visual-test.sh components
 ```

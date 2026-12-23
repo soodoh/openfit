@@ -16,7 +16,7 @@
 bun run lint
 bun run test:run
 apps/openfit/scripts/e2e-pr.sh --verify-shutdown
-apps/openfit/scripts/e2e-pr.sh --image openfit:e2e-local -- --project=mobile-safari shell.spec.ts shared-controls.spec.ts create-session.spec.ts
+apps/openfit/scripts/e2e-pr.sh -- --project=mobile-safari shell.spec.ts shared-controls.spec.ts create-session.spec.ts
 apps/openfit/scripts/visual-test.sh components
 apps/openfit/scripts/visual-test.sh app --repeat 2
 ```
