@@ -781,6 +781,35 @@ describe("addSets", () => {
 			]);
 		});
 
+		it("marks a normal group a superset when the added sets give it a second exercise", async () => {
+			const workout = await addSets(
+				"user_1",
+				{ setGroupId: `${owner.id}_group_5` },
+				[{ exerciseId: "ex_2" }, { exerciseId: "ex_2" }],
+			);
+
+			expect(workout?.setGroups[1]).toMatchObject({
+				type: "SUPERSET",
+				sets: [
+					{ exerciseId: "ex_1" },
+					{ exerciseId: "ex_1" },
+					{ exerciseId: "ex_2", order: 5, reps: 15, weight: 20 },
+					{ exerciseId: "ex_2", order: 6, reps: 15, weight: 20 },
+				],
+			});
+		});
+
+		it("leaves a normal group normal when it gains more sets of its only exercise", async () => {
+			const workout = await addSets(
+				"user_1",
+				{ setGroupId: `${owner.id}_group_5` },
+				[{ exerciseId: "ex_1" }, { exerciseId: "ex_1" }],
+			);
+
+			expect(workout?.setGroups[1]).toMatchObject({ type: "NORMAL" });
+			expect(workout?.setGroups[1]?.sets).toHaveLength(4);
+		});
+
 		it("starts a new group's sets from the last set, with a normal type, no rest and no RPE", async () => {
 			const workout = await addSets("user_1", { owner, type: "SUPERSET" }, [
 				{ exerciseId: "ex_1" },
@@ -820,6 +849,48 @@ describe("addSets", () => {
 			expect(storedWorkouts()).toEqual(before);
 		},
 	);
+
+	it.each([SESSION, DAY])(
+		"keeps a $type's normal group normal, with no new sets, when a second exercise can't be added in full",
+		async (owner) => {
+			await addWorkouts();
+			const before = storedWorkouts();
+			database().sqlite.exec(
+				"create temp trigger fail_add before insert on workout_sets when new.\"order\" = 6 begin select raise(abort, 'boom'); end",
+			);
+			try {
+				await expect(
+					addSets("user_1", { setGroupId: `${owner.id}_group_5` }, [
+						{ exerciseId: "ex_2" },
+						{ exerciseId: "ex_2" },
+					]),
+				).rejects.toThrow("boom");
+			} finally {
+				database().sqlite.exec("drop trigger fail_add");
+			}
+
+			expect(storedWorkouts()).toEqual(before);
+		},
+	);
+
+	it("adds no sets when the group can't be marked a superset", async () => {
+		await addWorkouts();
+		const before = storedWorkouts();
+		database().sqlite.exec(
+			"create temp trigger fail_type before update of type on workout_set_groups begin select raise(abort, 'boom'); end",
+		);
+		try {
+			await expect(
+				addSets("user_1", { setGroupId: "logged_group_5" }, [
+					{ exerciseId: "ex_2" },
+				]),
+			).rejects.toThrow("boom");
+		} finally {
+			database().sqlite.exec("drop trigger fail_type");
+		}
+
+		expect(storedWorkouts()).toEqual(before);
+	});
 
 	it("keeps values that are given, including zero and no RPE", async () => {
 		await addWorkouts();

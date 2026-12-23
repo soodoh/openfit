@@ -175,8 +175,22 @@ describe("POST /api/sets", () => {
 		await expect(setCount()).resolves.toBe(5);
 	});
 
+	it("adds up to 20 sets in one request", async () => {
+		const { status } = await create({
+			setGroupId: "paired_group_0",
+			exerciseIds: Array(20).fill("ex_1"),
+		});
+
+		expect(status).toBe(201);
+		await expect(setCount()).resolves.toBe(25);
+	});
+
 	it.each([
 		{ name: "no exercise", body: {} },
+		{
+			name: "more than 20 sets",
+			body: { exerciseIds: Array(21).fill("ex_1") },
+		},
 		{ name: "an empty list", body: { exerciseIds: [] } },
 		{
 			name: "both forms",

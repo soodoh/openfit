@@ -90,7 +90,7 @@ async function reorderSets(
 	});
 	return fetchJson<MutationSuccessResult>(response, "Failed to reorder sets");
 }
-// Adds one set, or one round, to a set group
+// Adds one set, or several at once, to a set group
 export function useCreateSet(): UseMutationResult<
 	WorkoutResult,
 	Error,
