@@ -591,6 +591,68 @@ describe("CSV", () => {
 		expect(exportUserData("user_2", "csv")).toBe(exported);
 	});
 
+	it("reads back text that starts like a formula or with apostrophes unchanged", async () => {
+		const { db } = database();
+		await addExercise(db, { id: "minus", name: "-Assisted Dip" });
+		await addExercise(db, { id: "equals", name: "=Press" });
+		for (const [index, text] of [
+			"- felt strong",
+			"=1+1",
+			"+5 lb",
+			"@home",
+			"'-x",
+			"''=x",
+			"'90s playlist",
+			'-10%, "deload"\nweek',
+		].entries()) {
+			await addSession(db, {
+				id: `session_${index}`,
+				userId: "user_1",
+				name: text,
+				notes: text,
+				startTime: new Date(START.getTime() + index * 86_400_000),
+				groups: [
+					[{ exerciseId: "minus", order: 0 }],
+					[{ exerciseId: "equals", order: 0 }],
+				],
+			});
+		}
+		const exported = exportUserData("user_1", "csv");
+
+		const result = importUserData("user_2", {
+			format: "csv",
+			content: exported,
+		});
+
+		expect(result.createdExercises).toBe(0);
+		expect(exportUserData("user_2", "csv")).toBe(exported);
+		const texts = (userId: string) =>
+			savedSessions(userId).map(({ name, notes }) => ({ name, notes }));
+		// The export lists the newest session first, and the import keeps that order.
+		expect(texts("user_2")).toEqual(texts("user_1").reverse());
+	});
+
+	it("reads back units that start like a formula", async () => {
+		const { db } = database();
+		await addProfile(db, "user_1", "kg", "Repetitions");
+		await db.insert(schema.weightUnits).values({ id: "minus_kg", name: "-kg" });
+		await db
+			.insert(schema.repetitionUnits)
+			.values({ id: "plus_reps", name: "+reps" });
+
+		importCsv("user_1", "Exercise,Weight Unit,Rep Unit", "ex_1,'-kg,'+reps");
+
+		expect(savedSets("user_1")).toMatchObject([
+			{ weightUnitId: "minus_kg", repetitionUnitId: "plus_reps" },
+		]);
+	});
+
+	it("doesn't read a number after an apostrophe", () => {
+		importCsv("user_1", "Exercise,Weight,Reps", "ex_1,'+50,'+5");
+
+		expect(savedSets("user_1")).toMatchObject([{ weight: 0, reps: 0 }]);
+	});
+
 	it("imports a Strong file, taking the weight unit from its header", () => {
 		importUserData("user_1", {
 			format: "csv",

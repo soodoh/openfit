@@ -159,11 +159,22 @@ const CSV_EXPORT_HEADERS = [
 	"Notes",
 ] as const;
 
+/**
+ * Keeps a spreadsheet from running text as a formula. Text that already has
+ * apostrophes before a formula gets one more, so that `unprotectFormula` can
+ * always remove exactly one.
+ */
+function protectFormula(text: string): string {
+	return /^'*[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+}
+
+function unprotectFormula(text: string): string {
+	return /^'+[=+\-@\t\r]/.test(text) ? text.slice(1) : text;
+}
+
 function escapeCsvField(value: string | number): string {
-	const text = String(value);
-	// Keeps a spreadsheet from running text as a formula.
 	const safeText =
-		typeof value === "string" && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+		typeof value === "string" ? protectFormula(value) : String(value);
 	if (/[",\n\r]/.test(safeText)) {
 		return `"${safeText.replaceAll('"', '""')}"`;
 	}
@@ -424,7 +435,9 @@ export function parseCsv(csvText: string): OpenFitExport {
 		}
 	}
 
-	const readText = (row: string[], col: number) => (row[col] ?? "").trim();
+	// For text columns only: an apostrophe in any other column isn't from an export.
+	const readText = (row: string[], col: number) =>
+		unprotectFormula(row[col] ?? "").trim();
 
 	const sessions = new Map<string, ExportSession>();
 
