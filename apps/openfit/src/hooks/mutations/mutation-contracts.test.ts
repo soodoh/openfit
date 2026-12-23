@@ -148,7 +148,7 @@ describe("mutation contracts", () => {
 		>();
 		expectTypeOf<
 			ReturnType<typeof useReorderSetGroups>["data"]
-		>().toEqualTypeOf<MutationSuccessResult | undefined>();
+		>().toEqualTypeOf<WorkoutResult | undefined>();
 		expectTypeOf<ReturnType<typeof useReplaceExercise>["data"]>().toEqualTypeOf<
 			MutationSuccessResult | undefined
 		>();
@@ -165,7 +165,7 @@ describe("mutation contracts", () => {
 			SetDeleteResult | undefined
 		>();
 		expectTypeOf<ReturnType<typeof useReorderSets>["data"]>().toEqualTypeOf<
-			MutationSuccessResult | undefined
+			WorkoutResult | undefined
 		>();
 		expectTypeOf<
 			ReturnType<typeof useUpdateUserProfile>["data"]

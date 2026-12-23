@@ -1,7 +1,6 @@
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type {
-	MutationSuccessResult,
 	SetDeleteResult,
 	WorkoutResult,
 	WorkoutSetMutationResult,
@@ -66,16 +65,14 @@ async function deleteSet(id: string): Promise<SetDeleteResult> {
 	});
 	return fetchJson<SetDeleteResult>(response, "Failed to delete set");
 }
-// Reorder sets
-async function reorderSets(
-	input: ReorderSetsInput,
-): Promise<MutationSuccessResult> {
+// Reorder sets, returning the full updated workout
+async function reorderSets(input: ReorderSetsInput): Promise<WorkoutResult> {
 	const response = await fetch("/api/sets/reorder", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(input),
 	});
-	return fetchJson<MutationSuccessResult>(response, "Failed to reorder sets");
+	return fetchJson<WorkoutResult>(response, "Failed to reorder sets");
 }
 export function useCreateSet(): UseMutationResult<
 	WorkoutResult,
@@ -180,7 +177,7 @@ export function useDeleteSet(): UseMutationResult<
 	});
 }
 export function useReorderSets(): UseMutationResult<
-	MutationSuccessResult,
+	WorkoutResult,
 	Error,
 	ReorderSetsInput
 > {

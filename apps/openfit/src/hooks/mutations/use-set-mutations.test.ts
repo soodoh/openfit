@@ -3,7 +3,6 @@ import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { useCurrentSession } from "@/hooks/queries/use-sessions";
 import type {
-	MutationSuccessResult,
 	SetDeleteResult,
 	WorkoutSetMutationResult,
 } from "@/lib/api-types";
@@ -250,7 +249,7 @@ describe("use-set-mutations", () => {
 	});
 
 	it("reorders sets and invalidates sessions and routineDays keys", async () => {
-		const response = { success: true } satisfies MutationSuccessResult;
+		const response = { id: "session-1", setGroups: [] };
 		const fetchMock = mockJsonSuccess(response);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();

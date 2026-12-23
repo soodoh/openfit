@@ -72,19 +72,16 @@ async function deleteSetGroup(id: string): Promise<MutationSuccessResult> {
 		"Failed to delete set group",
 	);
 }
-// Reorder set groups
+// Reorder set groups, returning the full updated workout
 async function reorderSetGroups(
 	input: ReorderSetGroupsInput,
-): Promise<MutationSuccessResult> {
+): Promise<WorkoutResult> {
 	const response = await fetch("/api/set-groups/reorder", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(input),
 	});
-	return fetchJson<MutationSuccessResult>(
-		response,
-		"Failed to reorder set groups",
-	);
+	return fetchJson<WorkoutResult>(response, "Failed to reorder set groups");
 }
 // Replace exercise in set group
 async function replaceExercise({
@@ -169,7 +166,7 @@ export function useDeleteSetGroup(): UseMutationResult<
 	});
 }
 export function useReorderSetGroups(): UseMutationResult<
-	MutationSuccessResult,
+	WorkoutResult,
 	Error,
 	ReorderSetGroupsInput
 > {
