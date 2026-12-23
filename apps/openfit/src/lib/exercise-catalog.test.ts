@@ -17,7 +17,9 @@ const fixture = vi.hoisted(() => ({
 
 vi.mock("@/db", async () => {
 	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
+	fixture.database = await createTestDatabase({
+		emulateAsyncTransactions: false,
+	});
 	return { db: fixture.database.db };
 });
 
@@ -700,20 +702,24 @@ describe("exercise catalog transactional writes and upload cleanup", () => {
 		expect(existsSync(path.join(uploadsDir, "keep.png"))).toBe(false);
 	});
 
-	it("rolls back all five tables atomically on DB failure without deleting upload files", async () => {
-		const { db, sqlite } = database();
+	it("saves no part of an exercise whose create fails partway", async () => {
+		const { db } = database();
+
 		await expect(
 			createExercise(
 				{ role: "admin" },
 				{
-					name: "Bad Foreign Key Exercise",
+					name: "Half saved",
 					categoryId: "strength",
 					primaryMuscleIds: ["nonexistent_muscle"],
 				},
 			),
-		).rejects.toThrow();
-		expect(await db.select().from(schema.exercises)).toEqual([]);
+		).rejects.toThrow("FOREIGN KEY constraint failed");
 
+		expect(await db.select().from(schema.exercises)).toEqual([]);
+	});
+
+	it("keeps the exercise and its uploads unchanged when an update fails partway", async () => {
 		writeUpload("safe-on-update-fail.png");
 		await seedExercise({
 			id: "ex_tx",
@@ -721,6 +727,7 @@ describe("exercise catalog transactional writes and upload cleanup", () => {
 			primaryMuscleIds: ["chest"],
 			imageUrls: ["/api/uploads/safe-on-update-fail.png"],
 		});
+
 		await expect(
 			updateExercise(
 				{ role: "admin" },
@@ -732,13 +739,9 @@ describe("exercise catalog transactional writes and upload cleanup", () => {
 				},
 				{ uploadsDir },
 			),
-		).rejects.toThrow();
+		).rejects.toThrow("FOREIGN KEY constraint failed");
 
-		const afterFailedUpdate = await getExerciseDetail(
-			{ userId: null },
-			"ex_tx",
-		);
-		expect(afterFailedUpdate).toMatchObject({
+		expect(await getExerciseDetail({ userId: null }, "ex_tx")).toMatchObject({
 			name: "Original",
 			primaryMuscleIds: ["chest"],
 			imageUrls: ["/api/uploads/safe-on-update-fail.png"],
@@ -746,28 +749,39 @@ describe("exercise catalog transactional writes and upload cleanup", () => {
 		expect(existsSync(path.join(uploadsDir, "safe-on-update-fail.png"))).toBe(
 			true,
 		);
+	});
 
+	it("keeps the exercise, its relations and uploads when a delete fails partway", async () => {
+		const { sqlite } = database();
+		writeUpload("safe-on-delete-fail.png");
+		await seedExercise({
+			id: "ex_tx",
+			name: "Original",
+			primaryMuscleIds: ["chest"],
+			secondaryMuscleIds: ["triceps"],
+			instructions: ["Step 1"],
+			imageUrls: ["/api/uploads/safe-on-delete-fail.png"],
+		});
+		// The exercise row is deleted last, after its relations.
 		sqlite.exec(
 			"create temp trigger fail_ex_delete before delete on exercises begin select raise(abort, 'delete blocked'); end",
 		);
+
 		try {
 			await expect(
 				deleteExercise({ role: "admin" }, "ex_tx", { uploadsDir }),
-			).rejects.toThrow();
+			).rejects.toThrow("delete blocked");
 		} finally {
 			sqlite.exec("drop trigger fail_ex_delete");
 		}
 
-		const afterFailedDelete = await getExerciseDetail(
-			{ userId: null },
-			"ex_tx",
-		);
-		expect(afterFailedDelete).toMatchObject({
-			id: "ex_tx",
+		expect(await getExerciseDetail({ userId: null }, "ex_tx")).toMatchObject({
 			primaryMuscleIds: ["chest"],
-			imageUrls: ["/api/uploads/safe-on-update-fail.png"],
+			secondaryMuscleIds: ["triceps"],
+			instructions: ["Step 1"],
+			imageUrls: ["/api/uploads/safe-on-delete-fail.png"],
 		});
-		expect(existsSync(path.join(uploadsDir, "safe-on-update-fail.png"))).toBe(
+		expect(existsSync(path.join(uploadsDir, "safe-on-delete-fail.png"))).toBe(
 			true,
 		);
 	});
