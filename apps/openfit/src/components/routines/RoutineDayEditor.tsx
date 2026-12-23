@@ -11,6 +11,7 @@ import {
 	useUnits,
 	useUpdateRoutineDay,
 } from "@/hooks";
+import { useOverlappingSaves } from "@/hooks/use-overlapping-saves";
 import { focusOpener } from "@/lib/focus-opener";
 import { toast } from "@/lib/toast";
 import type { RoutineDay } from "@/lib/types";
@@ -31,43 +32,18 @@ export function RoutineDayEditor({
 	const { data: units } = useUnits();
 	const updateDay = useUpdateRoutineDay();
 	const deleteDay = useDeleteRoutineDay();
-	// The last schedule known to be saved: the routine's, or a save it hasn't refreshed to yet.
-	const [savedWeekdays, setSavedWeekdays] = useState(day.weekdays);
-	const [sourceWeekdays, setSourceWeekdays] = useState(day.weekdays);
-	if (day.weekdays !== sourceWeekdays) {
-		setSourceWeekdays(day.weekdays);
-		setSavedWeekdays(day.weekdays);
-	}
-	// Choices still being saved, oldest first.
-	const [savingWeekdays, setSavingWeekdays] = useState<number[][]>([]);
-	// Changes are numbered so a late response can't replace a newer saved schedule.
-	const changeCount = useRef(0);
-	const newestSavedChange = useRef(0);
+	const { latest: weekdays, submit: changeWeekdays } = useOverlappingSaves({
+		source: day.weekdays,
+		save: (next) => updateDay.mutateAsync({ id: day.id, weekdays: next }),
+		onSaved: () => announce("Schedule updated."),
+		onError: (error) =>
+			toast.error({
+				title: "Couldn't update the schedule",
+				description: error instanceof Error ? error.message : undefined,
+			}),
+	});
 	const [isDeleting, setIsDeleting] = useState(false);
 	const returnFocus = useRef<HTMLElement | null>(null);
-	const changeWeekdays = (next: number[]) => {
-		changeCount.current += 1;
-		const change = changeCount.current;
-		setSavingWeekdays((saving) => [...saving, next]);
-		updateDay.mutateAsync({ id: day.id, weekdays: next }).then(
-			() => {
-				if (change > newestSavedChange.current) {
-					newestSavedChange.current = change;
-					setSavedWeekdays(next);
-				}
-				// A save also supersedes any older choice that hasn't settled.
-				setSavingWeekdays((saving) => saving.slice(saving.indexOf(next) + 1));
-				announce("Schedule updated.");
-			},
-			(error: unknown) => {
-				setSavingWeekdays((saving) => saving.filter((item) => item !== next));
-				toast.error({
-					title: "Couldn't update the schedule",
-					description: error instanceof Error ? error.message : undefined,
-				});
-			},
-		);
-	};
 	return (
 		<div className="grid gap-5">
 			<div className="flex flex-wrap items-end gap-2">
@@ -102,7 +78,7 @@ export function RoutineDayEditor({
 					<span className="font-normal text-muted-foreground">(optional)</span>
 				</legend>
 				<WeekdaySelector
-					selectedWeekdays={savingWeekdays.at(-1) ?? savedWeekdays}
+					selectedWeekdays={weekdays}
 					onChange={changeWeekdays}
 				/>
 			</fieldset>
