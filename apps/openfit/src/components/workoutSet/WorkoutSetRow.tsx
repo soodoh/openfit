@@ -10,6 +10,7 @@ import {
 	PopoverTrigger,
 } from "@/components/ui/Popover";
 import { useCreateSet, useDeleteSet, useUpdateSet } from "@/hooks";
+import { findWorkoutSet } from "@/hooks/mutations/use-set-mutations";
 import { formatRestSeconds } from "@/lib/rest-timer-storage";
 import { toast } from "@/lib/toast";
 import type {
@@ -389,12 +390,12 @@ export const WorkoutSetRow = ({
 					previous={previousSet}
 					save={async (update) => {
 						// biome-ignore lint/plugin: ActiveWorkoutSet's toggleLogged awaits this and shows the error.
-						const saved = await updateSetMutation.mutateAsync({
+						const workout = await updateSetMutation.mutateAsync({
 							id: set.id,
 							...update,
 						});
-						if (update.completed && saved.restTime > 0)
-							startRestTimer(saved.restTime);
+						const restTime = findWorkoutSet(workout, set.id)?.restTime ?? 0;
+						if (update.completed && restTime > 0) startRestTimer(restTime);
 					}}
 					reorder={
 						isReorderActive && (
