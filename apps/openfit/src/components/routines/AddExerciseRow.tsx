@@ -4,6 +4,7 @@ import { AutocompleteExercise } from "@/components/exercises/AutocompleteExercis
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useCreateSetGroup } from "@/hooks";
+import { toast } from "@/lib/toast";
 import type { Exercise, RoutineDayId } from "@/lib/types";
 export const AddExerciseRow = ({
 	sessionOrDayId,
@@ -14,21 +15,32 @@ export const AddExerciseRow = ({
 }): ReactNode => {
 	const [exercise, setExercise] = useState<Exercise | undefined>(undefined);
 	const [numSets, setNumSets] = useState<string>("1");
+	const [isAdding, setIsAdding] = useState(false);
 	const createSetGroupMutation = useCreateSetGroup();
 	const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		if (!exercise) {
 			return;
 		}
-		await createSetGroupMutation.mutateAsync({
-			sessionId: isSession ? sessionOrDayId : undefined,
-			routineDayId: isSession ? undefined : sessionOrDayId,
-			type: "NORMAL",
-			exerciseId: exercise.id,
-			numSets: Number.parseInt(numSets, 10),
-		});
-		setExercise(undefined);
-		setNumSets("1");
+		setIsAdding(true);
+		try {
+			await createSetGroupMutation.mutateAsync({
+				sessionId: isSession ? sessionOrDayId : undefined,
+				routineDayId: isSession ? undefined : sessionOrDayId,
+				type: "NORMAL",
+				exerciseId: exercise.id,
+				numSets: Number.parseInt(numSets, 10),
+			});
+			setExercise(undefined);
+			setNumSets("1");
+		} catch (error) {
+			toast.error({
+				title: "Failed to add exercise",
+				description: error instanceof Error ? error.message : undefined,
+			});
+		} finally {
+			setIsAdding(false);
+		}
 	};
 	return (
 		<form onSubmit={handleSubmit} className="flex items-center gap-3">
@@ -54,7 +66,7 @@ export const AddExerciseRow = ({
 					type="submit"
 					aria-label="Add exercise"
 					size="sm"
-					disabled={!exercise}
+					disabled={!exercise || isAdding}
 					className="gap-1.5"
 				>
 					<Plus className="h-4 w-4" />
