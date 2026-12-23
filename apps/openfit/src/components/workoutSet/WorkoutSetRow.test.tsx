@@ -464,14 +464,22 @@ describe("WorkoutSetRow", () => {
 		await rest.fill(":");
 		await save.click();
 		await expect
-			.element(dialog.getByRole("status"))
-			.toHaveTextContent("Enter a rest duration.");
+			.element(
+				dialog
+					.getByRole("status")
+					.filter({ hasText: "Enter a rest duration." }),
+			)
+			.toBeInTheDocument();
 		expect(mockUpdateSet).not.toHaveBeenCalled();
 		await rest.fill("0:30");
 		await save.click();
 		await expect
-			.element(dialog.getByRole("status"))
-			.toHaveTextContent("Couldn’t save the rest duration. Try again.");
+			.element(
+				dialog
+					.getByRole("status")
+					.filter({ hasText: "Couldn’t save the rest duration. Try again." }),
+			)
+			.toBeInTheDocument();
 		await expect.element(rest).toHaveValue("0:30");
 		await save.click();
 		await expect.element(dialog).not.toBeInTheDocument();
