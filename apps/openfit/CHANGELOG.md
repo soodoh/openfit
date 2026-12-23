@@ -1,5 +1,12 @@
 # openfit
 
+## 0.10.28
+
+### Patch Changes
+
+- 547c1f1: When two quick edits to a routine name, routine description or day name both fail, the field now reverts to the saved text instead of treating the first edit as saved.
+- 3448bf2: When a theme picked in the Account menu can't be saved, OpenFit now says so, and the theme you picked stays on screen instead of switching straight back to the saved one.
+
 ## 0.10.27
 
 ### Patch Changes
