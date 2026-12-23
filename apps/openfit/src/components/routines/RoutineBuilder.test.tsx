@@ -178,12 +178,6 @@ describe("RoutineBuilder", () => {
 			name: "Lower body · Squat focus",
 		});
 		workspace.element().scrollTop = 160;
-		console.log(
-			"DBG",
-			workspace.element().scrollTop,
-			workspace.element().scrollHeight,
-			workspace.element().clientHeight,
-		);
 
 		await userEvent.click(days.getByRole("button", { name: /Upper body/ }));
 		await expect
