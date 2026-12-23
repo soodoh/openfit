@@ -180,10 +180,12 @@ describe("e2e-pr.sh port", () => {
 
 	const remote = { DOCKER_HOST: "tcp://192.0.2.1:2376" };
 
-	it.each([
+	const daemons = [
 		["a local daemon", {}, "127.0.0.1:"],
 		["a remote daemon", remote, ""],
-	])("chooses a free port with %s", (_, env, address) => {
+	] as const;
+
+	it.each(daemons)("chooses a free port with %s", (_, env, address) => {
 		const result = run([], { env });
 
 		expect(result.status, result.stderr).toBe(0);
@@ -192,19 +194,19 @@ describe("e2e-pr.sh port", () => {
 		expect(result.containers.at(-1)?.publish).toBe(`${address}${port}:3000`);
 	});
 
-	it.each([
-		["a local daemon", {}],
-		["a remote daemon", remote],
-	])("chooses another port when %s has that one taken", (_, env) => {
-		const result = run([], { env: { ...env, FAKE_TAKEN_STARTS: "3" } });
+	it.each(daemons)(
+		"chooses another port when %s has that one taken",
+		(_, env) => {
+			const result = run([], { env: { ...env, FAKE_TAKEN_STARTS: "3" } });
 
-		expect(result.status, result.stderr).toBe(0);
-		const published = result.containers.map(({ publish }) => publish);
-		expect(published).toHaveLength(4);
-		// Random, so one repeat is possible; four alike are not.
-		expect(new Set(published).size).toBeGreaterThan(1);
-		expect(published.at(-1)).toContain(`${localPort(result)}:3000`);
-	});
+			expect(result.status, result.stderr).toBe(0);
+			const published = result.containers.map(({ publish }) => publish);
+			expect(published).toHaveLength(4);
+			// Random, so one repeat is possible; four alike are not.
+			expect(new Set(published).size).toBeGreaterThan(1);
+			expect(published.at(-1)).toContain(`${localPort(result)}:3000`);
+		},
+	);
 
 	it("gives up when every port it chooses is taken", () => {
 		const result = run([], { env: { FAKE_TAKEN_STARTS: "100" } });

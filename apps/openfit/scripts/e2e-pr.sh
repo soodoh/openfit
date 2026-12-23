@@ -49,13 +49,13 @@ container=
 forwarder=
 secrets=$(mktemp -d)
 forwarder_output=$(mktemp)
-built_id=$(mktemp)
+built_id_file=$(mktemp)
 rm -f -- "$log"
 
 # shellcheck disable=SC2329 # Invoked by the EXIT trap.
 cleanup() {
   local status=$?
-  rm -rf -- "$secrets" "$forwarder_output" "$built_id"
+  rm -rf -- "$secrets" "$forwarder_output" "$built_id_file"
   if [[ -n $forwarder ]]; then kill "$forwarder" 2>/dev/null || true; fi
   if [[ -z $container ]]; then return; fi
   if (( status != 0 )); then
@@ -80,12 +80,12 @@ if [[ -z $image ]]; then
   # Worktrees share one Docker daemon, so each gets its own tag to reuse, and
   # this run uses the image ID, which no other build can move.
   reference="openfit:e2e-local-$(printf '%s' "$root" | cksum | cut -d ' ' -f 1)"
-  if ! docker build --tag "$reference" --iidfile "$built_id" --file "$app/Dockerfile" "$root" > "$build_log" 2>&1; then
+  if ! docker build --tag "$reference" --iidfile "$built_id_file" --file "$app/Dockerfile" "$root" > "$build_log" 2>&1; then
     tail -n 40 "$build_log" >&2
     echo "The E2E image did not build. Full log: $build_log" >&2
     exit 1
   fi
-  image=$(< "$built_id")
+  image=$(< "$built_id_file")
   echo "To rerun this build while the source is unchanged, pass: --image $reference"
 fi
 
@@ -158,7 +158,7 @@ else
     port=$((20000 + RANDOM % 10000))
     if start_app; then break; fi
     if (( attempt == 5 )); then
-      echo 'Could not start the E2E container on any of 5 ports.' >&2
+      echo 'Could not start the E2E container in 5 attempts on different ports.' >&2
       exit 1
     fi
     if [[ -n $container ]]; then
