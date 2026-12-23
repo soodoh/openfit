@@ -110,7 +110,8 @@ describe("WorkoutSetRow", () => {
 		vi.clearAllMocks();
 		toast.clear();
 		mockCreateSet.mockResolvedValue({});
-		mockUpdateSet.mockClear();
+		mockUpdateSet.mockReset();
+		mockUpdateSet.mockResolvedValue({});
 		mockDeleteSet.mockClear();
 	});
 
@@ -150,18 +151,12 @@ describe("WorkoutSetRow", () => {
 		await screen.getByRole("textbox", { name: "Reps" }).fill("10");
 		await userEvent.tab();
 
-		expect(mockUpdateSet).toHaveBeenCalledWith(
-			{ id: "set-1", reps: 10 },
-			expect.objectContaining({ onError: expect.any(Function) }),
-		);
+		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", reps: 10 });
 
 		await screen.getByRole("textbox", { name: "Weight" }).fill("155.5");
 		await userEvent.tab();
 
-		expect(mockUpdateSet).toHaveBeenCalledWith(
-			{ id: "set-1", weight: 155.5 },
-			expect.objectContaining({ onError: expect.any(Function) }),
-		);
+		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", weight: 155.5 });
 
 		await userEvent.click(screen.getByText("Dropset"));
 		expect(mockUpdateSet).toHaveBeenCalledWith({
@@ -170,22 +165,16 @@ describe("WorkoutSetRow", () => {
 		});
 
 		await userEvent.click(screen.getByText("Seconds"));
-		expect(mockUpdateSet).toHaveBeenCalledWith(
-			{
-				id: "set-1",
-				repetitionUnitId: "seconds",
-			},
-			expect.objectContaining({ onError: expect.any(Function) }),
-		);
+		expect(mockUpdateSet).toHaveBeenCalledWith({
+			id: "set-1",
+			repetitionUnitId: "seconds",
+		});
 
 		await userEvent.click(screen.getByText("kg"));
-		expect(mockUpdateSet).toHaveBeenCalledWith(
-			{
-				id: "set-1",
-				weightUnitId: "kg",
-			},
-			expect.objectContaining({ onError: expect.any(Function) }),
-		);
+		expect(mockUpdateSet).toHaveBeenCalledWith({
+			id: "set-1",
+			weightUnitId: "kg",
+		});
 
 		await userEvent.click(screen.getByRole("button", { name: "Delete set" }));
 		expect(mockDeleteSet).toHaveBeenCalledWith(
@@ -514,10 +503,7 @@ describe("WorkoutSetRow", () => {
 		await expect.element(screen.getByText("0 RIR")).toBeInTheDocument();
 
 		await userEvent.click(screen.getByRole("button", { name: /8\.5/ }));
-		expect(mockUpdateSet).toHaveBeenCalledWith(
-			{ id: "set-1", rpe: 8.5 },
-			expect.objectContaining({ onError: expect.any(Function) }),
-		);
+		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", rpe: 8.5 });
 
 		await screen.getByRole("button", { name: "Close", exact: true }).click();
 		await screen.rerender(
@@ -536,10 +522,7 @@ describe("WorkoutSetRow", () => {
 
 		await userEvent.click(rpePill);
 		await userEvent.click(screen.getByRole("button", { name: "Clear RPE" }));
-		expect(mockUpdateSet).toHaveBeenCalledWith(
-			{ id: "set-1", rpe: null },
-			expect.objectContaining({ onError: expect.any(Function) }),
-		);
+		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", rpe: null });
 
 		await screen.getByRole("button", { name: "Close", exact: true }).click();
 		await screen.rerender(
@@ -602,11 +585,7 @@ describe("WorkoutSetRow", () => {
 	});
 
 	it("shows error toasts when updating, deleting, or restoring a set fails", async () => {
-		mockUpdateSet.mockImplementation(
-			(_input: unknown, options?: { onError?: (err: Error) => void }) => {
-				options?.onError?.(new Error("Save failed"));
-			},
-		);
+		mockUpdateSet.mockRejectedValue(new Error("Save failed"));
 		mockDeleteSet
 			.mockImplementationOnce(
 				(_id: string, options?: { onError?: (err: Error) => void }) => {
