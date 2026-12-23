@@ -312,6 +312,39 @@ describe("AddSupersetExerciseModal", () => {
 		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 
+	it("keeps the chosen exercise and set count when the group changes while open", async () => {
+		const groupWithSets = (count: number) =>
+			buildSetGroup({
+				exerciseCounts: [{ id: "exercise-bench", name: "Bench Press", count }],
+			});
+		const screen = await render(
+			<AddSupersetExerciseModal
+				open
+				onClose={vi.fn()}
+				setGroup={groupWithSets(2)}
+			/>,
+		);
+		await screen.getByLabelText("Number of sets").fill("5");
+		await userEvent.click(
+			screen.getByRole("button", { name: "Select Dumbbell Row" }),
+		);
+
+		await screen.rerender(
+			<AddSupersetExerciseModal
+				open
+				onClose={vi.fn()}
+				setGroup={groupWithSets(3)}
+			/>,
+		);
+
+		await expect
+			.element(screen.getByTestId("selected-exercise"))
+			.toHaveTextContent("Dumbbell Row");
+		await expect
+			.element(screen.getByLabelText("Number of sets"))
+			.toHaveValue(5);
+	});
+
 	it("handles non-Error rejections and resets state when reopened", async () => {
 		mockCreateSet.mockRejectedValueOnce("unexpected");
 		const onClose = vi.fn();

@@ -1,4 +1,4 @@
-import { type ReactNode, type SubmitEvent, useEffect, useState } from "react";
+import { type ReactNode, type SubmitEvent, useState } from "react";
 import { AutocompleteExercise } from "@/components/exercises/AutocompleteExercise";
 import { Button } from "@/components/ui/Button";
 import {
@@ -55,12 +55,16 @@ export const AddSupersetExerciseModal = ({
 
 	const createSetMutation = useCreateSet({ retry: false });
 
-	useEffect(() => {
+	// Reset only on opening: the group can refetch while a failed add is still
+	// waiting to be tried again.
+	const [wasOpen, setWasOpen] = useState(open);
+	if (open !== wasOpen) {
+		setWasOpen(open);
 		if (open) {
 			setSelectedExercise(undefined);
 			setNumSets(String(defaultNumSets));
 		}
-	}, [open, defaultNumSets]);
+	}
 
 	const handleOpenChange = (nextOpen: boolean) => {
 		if (!nextOpen && !isSubmitting) {
