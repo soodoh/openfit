@@ -60,13 +60,7 @@ export const Route = createFileRoute("/api/sessions")({
 					const sessionsWithData = await withSessionsData(sessions);
 					return Response.json(sessionsWithData);
 				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json(
-						{ error: "Failed to fetch sessions" },
-						{ status: 500 },
-					);
+					return workoutErrorResponse(error, "Failed to fetch sessions");
 				}
 			},
 			// POST /api/sessions - Create session

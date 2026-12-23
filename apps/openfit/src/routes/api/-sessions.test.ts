@@ -1,4 +1,12 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	afterAll,
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
 import { schema } from "@/db/schema";
 import {
 	addPlan,
@@ -202,6 +210,26 @@ describe("GET /api/sessions", () => {
 		await expect(list("?startDate=1735689600000")).resolves.toMatchObject({
 			status: 400,
 			body: { error: "Invalid query parameters" },
+		});
+	});
+});
+
+describe("when sessions can't be loaded", () => {
+	beforeEach(() => {
+		database().sqlite.exec("alter table workout_sessions rename to hidden");
+	});
+	afterEach(() => {
+		database().sqlite.exec("alter table hidden rename to workout_sessions");
+	});
+
+	it("returns 500 from the list and from a single session", async () => {
+		await expect(list()).resolves.toEqual({
+			status: 500,
+			body: { error: "Failed to fetch sessions" },
+		});
+		await expect(read("mine")).resolves.toEqual({
+			status: 500,
+			body: { error: "Failed to fetch session" },
 		});
 	});
 });

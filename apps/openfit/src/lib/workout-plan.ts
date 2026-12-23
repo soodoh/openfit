@@ -14,9 +14,9 @@ import type {
  * - **Steps** take the current transaction and are synchronous, so an operation
  *   can combine several in one `runTransaction`. They trust their caller to
  *   have checked who owns the workout.
- * - **Operations** check ownership, commit or change nothing, and return the
- *   full updated workout, loaded after commit. They throw `WorkoutPlanError`
- *   for expected failures.
+ * - **Operations** check ownership, then commit or change nothing. Those that
+ *   leave a workout behind return it in full, loaded after commit. They throw
+ *   `WorkoutPlanError` for expected failures.
  */
 
 /** What a workout's set groups belong to. */
@@ -59,7 +59,7 @@ function requireOwnedSession(tx: Transaction, userId: string, id: string) {
 	);
 }
 
-function requireOwnedTemplate(tx: Transaction, userId: string, id: string) {
+function requireOwnedRoutineDay(tx: Transaction, userId: string, id: string) {
 	return requireOwned(
 		tx.query.routineDays
 			.findFirst({ where: eq(schema.routineDays.id, id) })
@@ -153,7 +153,7 @@ export async function createSession(userId: string, input: CreateSessionInput) {
 	const id = nanoid();
 	runTransaction((tx) => {
 		const template = input.templateId
-			? requireOwnedTemplate(tx, userId, input.templateId)
+			? requireOwnedRoutineDay(tx, userId, input.templateId)
 			: null;
 		const name = (input.name ?? template?.description ?? "").trim();
 		if (!name) {
