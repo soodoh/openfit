@@ -4,7 +4,6 @@ import type {
 	MutationSuccessResult,
 	SetDeleteResult,
 	WorkoutResult,
-	WorkoutSetMutationResult,
 } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
@@ -51,17 +50,27 @@ async function createSet(input: CreateSetInput): Promise<WorkoutResult> {
 }
 export const setUpdateMutationKey = ["update-set"] as const;
 
-// Update set
+/** The set with `setId` in a returned workout, unless it has been deleted since. */
+export function findWorkoutSet(workout: WorkoutResult, setId: string) {
+	for (const group of workout.setGroups) {
+		for (const set of group.sets) {
+			if (set.id === setId) return set;
+		}
+	}
+	return undefined;
+}
+
+// Update set, returning the full updated workout
 async function updateSet({
 	id,
 	...input
-}: UpdateSetInput): Promise<WorkoutSetMutationResult> {
+}: UpdateSetInput): Promise<WorkoutResult> {
 	const response = await fetch(`/api/sets/${id}`, {
 		method: "PATCH",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(input),
 	});
-	return fetchJson<WorkoutSetMutationResult>(response, "Failed to update set");
+	return fetchJson<WorkoutResult>(response, "Failed to update set");
 }
 // Delete set
 async function deleteSet(id: string): Promise<SetDeleteResult> {
@@ -81,7 +90,7 @@ async function reorderSets(
 	});
 	return fetchJson<MutationSuccessResult>(response, "Failed to reorder sets");
 }
-// Adds one set, or one round, to a set group
+// Adds one set, or several at once, to a set group
 export function useCreateSet(): UseMutationResult<
 	WorkoutResult,
 	Error,
@@ -109,14 +118,17 @@ export function useCreateSet(): UseMutationResult<
 }
 export function useUpdateSet(options?: {
 	retry: false;
-}): UseMutationResult<WorkoutSetMutationResult, Error, UpdateSetInput> {
+}): UseMutationResult<WorkoutResult, Error, UpdateSetInput> {
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: updateSet,
 		...options,
 		mutationKey: setUpdateMutationKey,
-		onSuccess: async (saved, update) => {
-			if (update.completed !== undefined) {
+		onSuccess: async (workout, update) => {
+			// Patch only the edited set: the rest of a response that arrives late
+			// is older than what a quicker one has already put in the cache.
+			const saved = findWorkoutSet(workout, update.id);
+			if (update.completed !== undefined && saved) {
 				const currentKey = queryKeys.sessions.current();
 				await queryClient.cancelQueries({ queryKey: currentKey });
 				queryClient.setQueryData<WorkoutSessionWithData | null>(

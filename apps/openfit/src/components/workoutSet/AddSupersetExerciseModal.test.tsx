@@ -6,7 +6,6 @@ import type { Exercise, SetGroupWithRelations } from "@/lib/types";
 import { SetGroupType, SetType } from "@/lib/types";
 import { AddSupersetExerciseModal } from "./AddSupersetExerciseModal";
 
-const mockUpdateSetGroup = vi.fn();
 const mockCreateSet = vi.fn();
 
 const mockRowExercise = {
@@ -18,9 +17,6 @@ const mockRowExercise = {
 } as Exercise;
 
 vi.mock("@/hooks", () => ({
-	useUpdateSetGroup: () => ({
-		mutateAsync: mockUpdateSetGroup,
-	}),
 	useCreateSet: () => ({
 		mutateAsync: mockCreateSet,
 	}),
@@ -93,20 +89,10 @@ describe("AddSupersetExerciseModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		toast.clear();
-		mockUpdateSetGroup.mockResolvedValue({});
 		mockCreateSet.mockResolvedValue({});
 	});
 
-	it("defaults sets to the first exercise count, upgrades a NORMAL group to SUPERSET, and creates sets sequentially", async () => {
-		const callOrder: string[] = [];
-		mockUpdateSetGroup.mockImplementation(async (input) => {
-			callOrder.push(`update:${input.type}`);
-			return {};
-		});
-		mockCreateSet.mockImplementation(async (input) => {
-			callOrder.push(`create:${input.exerciseId}`);
-			return {};
-		});
+	it("defaults sets to the first exercise count and adds them all in one request", async () => {
 		const onClose = vi.fn();
 
 		const screen = await render(
@@ -141,21 +127,10 @@ describe("AddSupersetExerciseModal", () => {
 		await vi.waitFor(() => {
 			expect(onClose).toHaveBeenCalledTimes(1);
 		});
-		expect(mockUpdateSetGroup).toHaveBeenCalledWith({
-			id: "group-1",
-			type: SetGroupType.SUPERSET,
-		});
-		expect(mockCreateSet).toHaveBeenCalledTimes(3);
-		expect(mockCreateSet).toHaveBeenNthCalledWith(1, {
+		expect(mockCreateSet).toHaveBeenCalledExactlyOnceWith({
 			setGroupId: "group-1",
-			exerciseId: "exercise-row",
+			exerciseIds: ["exercise-row", "exercise-row", "exercise-row"],
 		});
-		expect(callOrder).toEqual([
-			"update:SUPERSET",
-			"create:exercise-row",
-			"create:exercise-row",
-			"create:exercise-row",
-		]);
 		expect(getToastsSnapshot()).toEqual([
 			expect.objectContaining({
 				title: "Exercise added to superset",
@@ -165,7 +140,7 @@ describe("AddSupersetExerciseModal", () => {
 		]);
 	});
 
-	it("skips updating group type when already SUPERSET and uses singular toast copy for 1 set", async () => {
+	it("uses singular toast copy for 1 set", async () => {
 		const onClose = vi.fn();
 
 		const screen = await render(
@@ -192,8 +167,10 @@ describe("AddSupersetExerciseModal", () => {
 		await vi.waitFor(() => {
 			expect(onClose).toHaveBeenCalledTimes(1);
 		});
-		expect(mockUpdateSetGroup).not.toHaveBeenCalled();
-		expect(mockCreateSet).toHaveBeenCalledTimes(1);
+		expect(mockCreateSet).toHaveBeenCalledExactlyOnceWith({
+			setGroupId: "group-1",
+			exerciseIds: ["exercise-row"],
+		});
 		expect(getToastsSnapshot()).toEqual([
 			expect.objectContaining({
 				title: "Exercise added to superset",
@@ -241,7 +218,10 @@ describe("AddSupersetExerciseModal", () => {
 		await vi.waitFor(() => {
 			expect(onClose).toHaveBeenCalledTimes(1);
 		});
-		expect(mockCreateSet).toHaveBeenCalledTimes(4);
+		expect(mockCreateSet).toHaveBeenCalledExactlyOnceWith({
+			setGroupId: "group-1",
+			exerciseIds: Array(4).fill("exercise-row"),
+		});
 	});
 
 	it("falls back to default set count when input is cleared", async () => {
@@ -272,10 +252,13 @@ describe("AddSupersetExerciseModal", () => {
 		await vi.waitFor(() => {
 			expect(onClose).toHaveBeenCalledTimes(1);
 		});
-		expect(mockCreateSet).toHaveBeenCalledTimes(2);
+		expect(mockCreateSet).toHaveBeenCalledExactlyOnceWith({
+			setGroupId: "group-1",
+			exerciseIds: Array(2).fill("exercise-row"),
+		});
 	});
 
-	it("shows an error toast and keeps the modal open when a mutation fails", async () => {
+	it("stays open with the chosen exercise and set count when the request fails", async () => {
 		mockCreateSet.mockRejectedValueOnce(new Error("Network error"));
 		const onClose = vi.fn();
 
@@ -292,6 +275,7 @@ describe("AddSupersetExerciseModal", () => {
 			/>,
 		);
 
+		await screen.getByLabelText("Number of sets").fill("5");
 		await userEvent.click(
 			screen.getByRole("button", { name: "Select Dumbbell Row" }),
 		);
@@ -309,14 +293,57 @@ describe("AddSupersetExerciseModal", () => {
 			]);
 		});
 		expect(onClose).not.toHaveBeenCalled();
+		expect(mockCreateSet).toHaveBeenCalledTimes(1);
+		await expect
+			.element(screen.getByTestId("selected-exercise"))
+			.toHaveTextContent("Dumbbell Row");
+		await expect
+			.element(screen.getByLabelText("Number of sets"))
+			.toHaveValue(5);
+		await expect
+			.element(screen.getByRole("button", { name: "Add to Superset" }))
+			.toBeEnabled();
 
 		// Also verify Cancel closes without calling mutations
 		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 
+	it("keeps the chosen exercise and set count when the group changes while open", async () => {
+		const groupWithSets = (count: number) =>
+			buildSetGroup({
+				exerciseCounts: [{ id: "exercise-bench", name: "Bench Press", count }],
+			});
+		const screen = await render(
+			<AddSupersetExerciseModal
+				open
+				onClose={vi.fn()}
+				setGroup={groupWithSets(2)}
+			/>,
+		);
+		await screen.getByLabelText("Number of sets").fill("5");
+		await userEvent.click(
+			screen.getByRole("button", { name: "Select Dumbbell Row" }),
+		);
+
+		await screen.rerender(
+			<AddSupersetExerciseModal
+				open
+				onClose={vi.fn()}
+				setGroup={groupWithSets(3)}
+			/>,
+		);
+
+		await expect
+			.element(screen.getByTestId("selected-exercise"))
+			.toHaveTextContent("Dumbbell Row");
+		await expect
+			.element(screen.getByLabelText("Number of sets"))
+			.toHaveValue(5);
+	});
+
 	it("handles non-Error rejections and resets state when reopened", async () => {
-		mockUpdateSetGroup.mockRejectedValueOnce("unexpected");
+		mockCreateSet.mockRejectedValueOnce("unexpected");
 		const onClose = vi.fn();
 
 		const screen = await render(
