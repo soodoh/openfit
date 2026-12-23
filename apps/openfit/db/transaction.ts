@@ -34,10 +34,17 @@ function closeable(tx: Transaction, isOpen: () => boolean): Transaction {
 	const guarded: Session = Object.create(session, {
 		prepareQuery: {
 			value: (...args: Parameters<Session["prepareQuery"]>) => {
-				if (!isOpen()) {
-					throw new Error("This database transaction has already ended.");
+				const query = session.prepareQuery(...args);
+				for (const method of ["run", "all", "get", "values"] as const) {
+					const execute = query[method].bind(query);
+					query[method] = (placeholders) => {
+						if (!isOpen()) {
+							throw new Error("This database transaction has already ended.");
+						}
+						return execute(placeholders);
+					};
 				}
-				return session.prepareQuery(...args);
+				return query;
 			},
 		},
 	});
@@ -66,8 +73,11 @@ export function runTransaction<T>(
 		return db.transaction((tx) => {
 			const result: T = callback(closeable(tx, () => open));
 			if (isPromiseLike(result)) {
-				// The callback fails once it resumes; the error below reports it.
-				Promise.resolve(result).catch(() => {});
+				// Whatever the callback does next, the error below reports the misuse.
+				// Leave a Drizzle query alone: handling its rejection would run it.
+				if (result instanceof Promise) {
+					result.catch(() => {});
+				}
 				throw new Error(
 					"A database transaction callback must be synchronous, but it returned a promise. The transaction was rolled back.",
 				);

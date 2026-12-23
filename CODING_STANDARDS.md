@@ -18,4 +18,6 @@ Run multi-statement writes through `runTransaction` (`apps/openfit/db/transactio
 - Pass the callback's `tx` to helpers that take part in the transaction, and keep them synchronous too.
 - Load response data after the transaction commits.
 
-`createTestDatabase()` still emulates `async` callbacks passed straight to `db.transaction`, for the exercise catalog and data import, so a passing test doesn't show that such code rolls back in production.
+Some older callers still pass `async` callbacks to `db.transaction`; don't copy them. `createTestDatabase()` emulates those callbacks, so their passing tests don't show that they roll back in production.
+
+After changing `runTransaction` or upgrading Drizzle or Bun, run `bun run test:transactions` in `apps/openfit/`. It checks rollback against the real Bun driver, which Vitest doesn't load.

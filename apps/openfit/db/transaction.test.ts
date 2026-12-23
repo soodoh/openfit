@@ -89,6 +89,32 @@ describe("runTransaction", () => {
 		expect(savedNames()).toEqual([]);
 	});
 
+	it("doesn't run a query on the shared connection that the callback returned", async () => {
+		const callback = () =>
+			database()
+				.db.insert(schema.equipment)
+				.values({ id: "eq_1", name: "Barbell" });
+
+		// @ts-expect-error -- a query that hasn't run is a promise too
+		expect(() => runTransaction(callback)).toThrow(/synchronous/);
+
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(savedNames()).toEqual([]);
+	});
+
+	it("refuses a statement prepared in the transaction once it has ended", () => {
+		const statement = runTransaction((tx) => {
+			const prepared = tx
+				.insert(schema.equipment)
+				.values({ id: "eq_1", name: "Barbell" })
+				.prepare();
+			return { run: () => prepared.run() };
+		});
+
+		expect(() => statement.run()).toThrow(/already ended/);
+		expect(savedNames()).toEqual([]);
+	});
+
 	it("commits the next transaction after one was rolled back", () => {
 		expect(() =>
 			runTransaction(() => {

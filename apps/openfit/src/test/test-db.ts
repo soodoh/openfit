@@ -31,22 +31,21 @@ function createClient(sqlite: DatabaseSync) {
 	return {
 		prepare(sql: string) {
 			const statement = sqlite.prepare(sql);
-			const client = {
+			const read =
+				(method: "get" | "all", asArrays: boolean) =>
+				(...params: SQLInputValue[]) => {
+					statement.setReturnArrays(asArrays);
+					return statement[method](...params);
+				};
+			return {
 				run: (...params: SQLInputValue[]) => statement.run(...params),
-				get: (...params: SQLInputValue[]) => statement.get(...params),
-				all: (...params: SQLInputValue[]) => statement.all(...params),
-				raw: () => {
-					statement.setReturnArrays(true);
-					return client;
-				},
+				// An array, unlike better-sqlite3, because Bun's `db.get(sql)` gives one.
+				get: read("get", true),
+				all: read("all", false),
+				raw: () => ({ get: read("get", true), all: read("all", true) }),
 			};
-			return client;
 		},
 	};
-}
-
-function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
-	return typeof (value as PromiseLike<unknown> | null)?.then === "function";
 }
 
 /**
@@ -81,13 +80,14 @@ function createDrizzle(sqlite: DatabaseSync): AppDatabase {
 	 * A synchronous callback commits or rolls back before this returns, as in
 	 * production. An async callback keeps the transaction open until its promise
 	 * settles, which production does NOT do: Bun commits at the first `await`.
-	 * That emulation is only here for the exercise catalog and data import, which
-	 * still pass async callbacks. Use `runTransaction` for anything new.
+	 * That emulation is only here for callers that still pass async callbacks to
+	 * `db.transaction`. New code uses `runTransaction` from `@/db/transaction`.
 	 */
-	const runTransaction: AppDatabase["transaction"] = (callback, config) => {
+	const transaction: AppDatabase["transaction"] = (callback, config) => {
 		const depth = transactionDepth;
 		const savepoint = `sp_${depth}`;
 		const rollback = () => {
+			transactionDepth = depth;
 			if (!sqlite.isTransaction) {
 				return;
 			}
@@ -99,6 +99,7 @@ function createDrizzle(sqlite: DatabaseSync): AppDatabase {
 			}
 		};
 		const commit = () => {
+			transactionDepth = depth;
 			if (!sqlite.isTransaction) {
 				return;
 			}
@@ -116,7 +117,7 @@ function createDrizzle(sqlite: DatabaseSync): AppDatabase {
 			session,
 			relationalSchema,
 		) as unknown as Parameters<typeof callback>[0];
-		tx.transaction = runTransaction;
+		tx.transaction = transaction;
 
 		if (depth === 0) {
 			sqlite.exec(
@@ -131,30 +132,26 @@ function createDrizzle(sqlite: DatabaseSync): AppDatabase {
 		try {
 			result = callback(tx);
 		} catch (error) {
-			transactionDepth -= 1;
 			rollback();
 			throw error;
 		}
-		if (isPromiseLike(result)) {
-			return Promise.resolve(result).then(
+		if (result instanceof Promise) {
+			return result.then(
 				(value) => {
-					transactionDepth -= 1;
 					commit();
 					return value;
 				},
 				(error) => {
-					transactionDepth -= 1;
 					rollback();
 					throw error;
 				},
 			) as unknown as typeof result;
 		}
-		transactionDepth -= 1;
 		commit();
 		return result;
 	};
 
-	db.transaction = runTransaction;
+	db.transaction = transaction;
 	return db;
 }
 

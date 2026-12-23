@@ -1,6 +1,6 @@
 /**
  * Checks `runTransaction` against the real Bun SQLite driver, which the Vitest
- * suites can't load. Run it with `bun run test:transactions`.
+ * suites can't load. In `apps/openfit/`, run `bun run test:transactions`.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
