@@ -31,8 +31,7 @@ import {
 import {
 	useCreateSession,
 	useDeleteSession,
-	useSaveSessionAsRoutine,
-	useSyncSessionToTemplate,
+	useFinishSession,
 	useUpdateSession,
 } from "./hooks/mutations/use-session-mutations";
 import {
@@ -158,6 +157,7 @@ export {
 	useExerciseHistory,
 	useExerciseSearch,
 	useExercises,
+	useFinishSession,
 	useGym,
 	useGyms,
 	useInView,
@@ -172,13 +172,11 @@ export {
 	useRoutineDaySearch,
 	useRoutineSearch,
 	useRoutines,
-	useSaveSessionAsRoutine,
 	useSession,
 	useSessions,
 	useSessionsByDateRange,
 	useSetDefaultGym,
 	useSimilarExercises,
-	useSyncSessionToTemplate,
 	useTodayWorkouts,
 	useUnits,
 	useUpdateGym,

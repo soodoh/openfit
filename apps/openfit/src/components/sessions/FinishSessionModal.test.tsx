@@ -15,27 +15,14 @@ import {
 } from "./FinishSessionModal";
 
 const mockNavigate = vi.fn();
-const mockUpdateSession = vi.fn();
-const mockSyncTemplate = vi.fn();
-const mockSaveAsRoutine = vi.fn();
+const mockFinishSession = vi.fn();
 
 vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => mockNavigate,
 }));
 
 vi.mock("@/hooks", () => ({
-	useUpdateSession: () => ({
-		mutateAsync: mockUpdateSession,
-		isPending: false,
-	}),
-	useSyncSessionToTemplate: () => ({
-		mutateAsync: mockSyncTemplate,
-		isPending: false,
-	}),
-	useSaveSessionAsRoutine: () => ({
-		mutateAsync: mockSaveAsRoutine,
-		isPending: false,
-	}),
+	useFinishSession: () => ({ mutateAsync: mockFinishSession }),
 }));
 
 const baseSession: WorkoutSessionWithData = {
@@ -161,16 +148,7 @@ describe("FinishSessionModal", () => {
 		vi.clearAllMocks();
 		toast.clear();
 		clearRestTimerState(baseSession.id);
-		mockUpdateSession.mockResolvedValue({});
-		mockSyncTemplate.mockResolvedValue({
-			success: true,
-			routineDayId: "day-1",
-		});
-		mockSaveAsRoutine.mockResolvedValue({
-			success: true,
-			routineId: "routine-1",
-			routineDayId: "day-1",
-		});
+		mockFinishSession.mockResolvedValue({});
 	});
 
 	it("renders workout stats, supports rating and notes edits, and cancels cleanly", async () => {
@@ -195,7 +173,7 @@ describe("FinishSessionModal", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Keep logging" }));
 
 		expect(onOpenChange).toHaveBeenCalledWith(false);
-		expect(mockUpdateSession).not.toHaveBeenCalled();
+		expect(mockFinishSession).not.toHaveBeenCalled();
 	});
 
 	it("shows template sync option unchecked by default and syncs when checked", async () => {
@@ -237,61 +215,27 @@ describe("FinishSessionModal", () => {
 		);
 
 		await vi.waitFor(() => {
-			expect(mockUpdateSession).toHaveBeenCalledTimes(1);
-			expect(mockSyncTemplate).toHaveBeenCalledWith("session-1");
+			expect(mockNavigate).toHaveBeenCalledWith({ to: "/logs" });
 		});
 
-		const [updatePayload] = mockUpdateSession.mock.calls[0];
-		expect(updatePayload).toMatchObject({
-			id: "session-1",
-			notes: "Great progression",
-			impression: 5,
-		});
-		expect(typeof updatePayload.endTime).toBe("number");
+		expect(mockFinishSession.mock.calls).toEqual([
+			[
+				{
+					id: "session-1",
+					endTime: expect.any(Number),
+					notes: "Great progression",
+					impression: 5,
+					routine: { action: "update" },
+				},
+			],
+		]);
 		expect(loadRestTimerState(baseSession.id)).toBeNull();
 		expect(onOpenChange).toHaveBeenCalledWith(false);
-		expect(mockNavigate).toHaveBeenCalledWith({ to: "/logs" });
 		expect(getToastsSnapshot()).toEqual(
 			expect.arrayContaining([
 				expect.objectContaining({
 					title: "Routine template updated",
 					variant: "success",
-				}),
-			]),
-		);
-	});
-
-	it("shows error toast and still finishes when template sync fails", async () => {
-		const onOpenChange = vi.fn();
-		mockSyncTemplate.mockRejectedValueOnce(new Error("Template locked"));
-
-		const screen = await render(
-			<FinishSessionModal
-				session={{ ...baseSession, templateId: "day-1" }}
-				open
-				onOpenChange={onOpenChange}
-			/>,
-		);
-
-		await userEvent.click(
-			screen.getByRole("checkbox", {
-				name: "Update routine template with changes",
-			}),
-		);
-		await userEvent.click(
-			screen.getByRole("button", { name: "Finish Workout" }),
-		);
-
-		await vi.waitFor(() => {
-			expect(mockNavigate).toHaveBeenCalledWith({ to: "/logs" });
-		});
-
-		expect(getToastsSnapshot()).toEqual(
-			expect.arrayContaining([
-				expect.objectContaining({
-					title: "Routine sync failed",
-					description: "Template locked",
-					variant: "destructive",
 				}),
 			]),
 		);
@@ -324,11 +268,12 @@ describe("FinishSessionModal", () => {
 		);
 
 		await vi.waitFor(() => {
-			expect(mockSaveAsRoutine).toHaveBeenCalledWith({
-				sessionId: "session-1",
-				routineName: "My Custom Push",
-				dayDescription: "Upper Push",
-			});
+			expect(mockFinishSession).toHaveBeenCalledExactlyOnceWith(
+				expect.objectContaining({
+					id: "session-1",
+					routine: { action: "create", name: "My Custom Push" },
+				}),
+			);
 		});
 
 		expect(onOpenChange).toHaveBeenCalledWith(false);
@@ -337,69 +282,79 @@ describe("FinishSessionModal", () => {
 			expect.arrayContaining([
 				expect.objectContaining({
 					title: "Saved as new routine",
+					description: '"My Custom Push" is now available in your routines.',
 					variant: "success",
 				}),
 			]),
 		);
 	});
 
-	it("shows error toast and still navigates when saving as routine fails", async () => {
-		const onOpenChange = vi.fn();
-		mockSaveAsRoutine.mockRejectedValueOnce(new Error("Save failed"));
-
+	it("clears a saved rating and leaves the routine alone when neither is chosen", async () => {
 		const screen = await render(
-			<FinishSessionModal
-				session={{ ...baseSession, name: "" }}
-				open
-				onOpenChange={onOpenChange}
-			/>,
+			<FinishSessionModal session={baseSession} open onOpenChange={vi.fn()} />,
 		);
 
-		await userEvent.click(
-			screen.getByRole("checkbox", { name: "Save as a new routine" }),
-		);
+		await userEvent.click(screen.getByRole("button", { name: "Clear rating" }));
 		await userEvent.click(
 			screen.getByRole("button", { name: "Finish Workout" }),
 		);
 
-		await vi.waitFor(() => {
-			expect(mockSaveAsRoutine).toHaveBeenCalledWith({
-				sessionId: "session-1",
-			});
-			expect(mockNavigate).toHaveBeenCalledWith({ to: "/logs" });
-		});
-
-		expect(getToastsSnapshot()).toEqual(
-			expect.arrayContaining([
-				expect.objectContaining({
-					title: "Could not save routine",
-					description: "Save failed",
-					variant: "destructive",
-				}),
-			]),
+		await vi.waitFor(() =>
+			expect(mockNavigate).toHaveBeenCalledWith({ to: "/logs" }),
 		);
+		expect(mockFinishSession).toHaveBeenCalledExactlyOnceWith({
+			id: "session-1",
+			endTime: expect.any(Number),
+			notes: "Felt strong",
+			impression: null,
+		});
+		expect(getToastsSnapshot()).toEqual([]);
 	});
 
-	it("retains notes and offers an inline retry when updating the session fails", async () => {
-		const onOpenChange = vi.fn();
-		mockUpdateSession.mockRejectedValueOnce(new Error("Network offline"));
-
+	it("does not offer to save a workout without exercises as a routine", async () => {
 		const screen = await render(
 			<FinishSessionModal
 				session={{ ...baseSession, setGroups: [] }}
 				open
-				onOpenChange={onOpenChange}
+				onOpenChange={vi.fn()}
 			/>,
 		);
 
 		await expect
 			.element(screen.getByRole("checkbox", { name: "Save as a new routine" }))
 			.not.toBeInTheDocument();
+	});
+
+	it("keeps the dialog open with every entry when finishing fails, and retries inline", async () => {
+		const onOpenChange = vi.fn();
+		mockFinishSession.mockRejectedValueOnce(new Error("Network offline"));
+		saveRestTimerState(baseSession.id, {
+			endTimeMs: Date.now() + 60_000,
+			totalSeconds: 60,
+			muted: false,
+		});
+
+		const screen = await render(
+			<FinishSessionModal
+				session={baseSession}
+				open
+				onOpenChange={onOpenChange}
+			/>,
+		);
 
 		const notes = screen.getByRole("textbox", { name: "Notes" });
+		const rating = screen.getByRole("button", { name: "Set rating 2" });
+		const saveAsRoutine = screen.getByRole("checkbox", {
+			name: "Save as a new routine",
+		});
+		const routineName = screen.getByLabelText("Routine Name");
 		const finish = screen.getByRole("button", { name: "Finish Workout" });
 		await notes.fill("Keep this draft");
+		await rating.click();
+		await saveAsRoutine.click();
+		await routineName.fill("Keep this name");
 		await finish.click();
+
 		await expect
 			.element(
 				screen.getByText(
@@ -408,13 +363,25 @@ describe("FinishSessionModal", () => {
 			)
 			.toBeVisible();
 		await expect.element(notes).toHaveValue("Keep this draft");
+		await expect.element(rating).toHaveAttribute("aria-pressed", "true");
+		await expect.element(saveAsRoutine).toBeChecked();
+		await expect.element(routineName).toHaveValue("Keep this name");
 		expect(getToastsSnapshot()).toEqual([]);
 		expect(onOpenChange).not.toHaveBeenCalled();
 		expect(mockNavigate).not.toHaveBeenCalled();
+		expect(loadRestTimerState(baseSession.id)).not.toBeNull();
 
 		await finish.click();
 		await vi.waitFor(() =>
 			expect(mockNavigate).toHaveBeenCalledWith({ to: "/logs" }),
 		);
+		expect(mockFinishSession).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				notes: "Keep this draft",
+				impression: 2,
+				routine: { action: "create", name: "Keep this name" },
+			}),
+		);
+		expect(loadRestTimerState(baseSession.id)).toBeNull();
 	});
 });
