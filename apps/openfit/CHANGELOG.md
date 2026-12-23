@@ -1,5 +1,11 @@
 # openfit
 
+## 0.10.27
+
+### Patch Changes
+
+- c506416: A failed save of a routine day's schedule now keeps the previous schedule, and a failed routine day creation no longer leaves a day behind.
+
 ## 0.10.26
 
 ### Patch Changes
