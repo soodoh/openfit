@@ -1,5 +1,12 @@
 # openfit
 
+## 0.10.16
+
+### Patch Changes
+
+- a333ec3: Importing an OpenFit CSV export keeps text that starts with `=`, `+`, `-` or `@` as you wrote it. A note such as "- felt strong" no longer comes back with an apostrophe in front, and an exercise whose name starts that way is matched instead of added again.
+- a333ec3: Imported sets without a known unit use `lb` and `Repetitions` when your profile has no default units, the same as sets you add yourself. Before, they became `Body Weight` and `Kilometers`.
+
 ## 0.10.15
 
 ### Patch Changes
