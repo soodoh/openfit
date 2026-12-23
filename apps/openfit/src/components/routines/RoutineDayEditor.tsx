@@ -31,27 +31,39 @@ export function RoutineDayEditor({
 	const { data: units } = useUnits();
 	const updateDay = useUpdateRoutineDay();
 	const deleteDay = useDeleteRoutineDay();
-	const [weekdays, setWeekdays] = useState(day.weekdays);
+	// The last schedule known to be saved: the routine's, or a save it hasn't refreshed to yet.
+	const [savedWeekdays, setSavedWeekdays] = useState(day.weekdays);
 	const [sourceWeekdays, setSourceWeekdays] = useState(day.weekdays);
 	if (day.weekdays !== sourceWeekdays) {
 		setSourceWeekdays(day.weekdays);
-		setWeekdays(day.weekdays);
+		setSavedWeekdays(day.weekdays);
 	}
+	// The latest choice, shown only while schedule saves are pending.
+	const [chosenWeekdays, setChosenWeekdays] = useState<number[]>();
+	const pendingSaves = useRef(0);
 	const [isDeleting, setIsDeleting] = useState(false);
 	const returnFocus = useRef<HTMLElement | null>(null);
 	const changeWeekdays = (next: number[]) => {
-		const previous = weekdays;
-		setWeekdays(next);
-		updateDay.mutateAsync({ id: day.id, weekdays: next }).then(
-			() => announce("Schedule updated."),
-			(error: unknown) => {
-				setWeekdays(previous);
-				toast.error({
-					title: "Couldn't update the schedule",
-					description: error instanceof Error ? error.message : undefined,
-				});
-			},
-		);
+		setChosenWeekdays(next);
+		pendingSaves.current += 1;
+		updateDay
+			.mutateAsync({ id: day.id, weekdays: next })
+			.then(
+				() => {
+					setSavedWeekdays(next);
+					announce("Schedule updated.");
+				},
+				(error: unknown) => {
+					toast.error({
+						title: "Couldn't update the schedule",
+						description: error instanceof Error ? error.message : undefined,
+					});
+				},
+			)
+			.finally(() => {
+				pendingSaves.current -= 1;
+				if (pendingSaves.current === 0) setChosenWeekdays(undefined);
+			});
 	};
 	return (
 		<div className="grid gap-5">
@@ -87,7 +99,7 @@ export function RoutineDayEditor({
 					<span className="font-normal text-muted-foreground">(optional)</span>
 				</legend>
 				<WeekdaySelector
-					selectedWeekdays={weekdays}
+					selectedWeekdays={chosenWeekdays ?? savedWeekdays}
 					onChange={changeWeekdays}
 				/>
 			</fieldset>

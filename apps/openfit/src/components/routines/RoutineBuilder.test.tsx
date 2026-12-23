@@ -70,6 +70,34 @@ async function openBuilder(onClose = vi.fn()) {
 	return { screen, builder, onClose };
 }
 
+/** Taps Monday then Tuesday on an unscheduled day, leaving both saves to the test. */
+async function makeTwoOverlappingScheduleChanges() {
+	const first = Promise.withResolvers<unknown>();
+	const second = Promise.withResolvers<unknown>();
+	hooks.updateDay
+		.mockReturnValueOnce(first.promise)
+		.mockReturnValueOnce(second.promise);
+	const { builder } = await openBuilder();
+	await userEvent.click(
+		builder
+			.getByRole("navigation", { name: "Workout days" })
+			.getByRole("button", { name: /Lower body/ }),
+	);
+	const monday = builder.getByRole("button", { name: "Monday" });
+	const tuesday = builder.getByRole("button", { name: "Tuesday" });
+	await userEvent.click(monday);
+	await userEvent.click(tuesday);
+	const fail = async (save: typeof first, message: string) => {
+		save.reject(new Error(message));
+		await vi.waitFor(() =>
+			expect(getToastsSnapshot()).toContainEqual(
+				expect.objectContaining({ description: message }),
+			),
+		);
+	};
+	return { builder, monday, tuesday, first, second, fail };
+}
+
 describe("RoutineBuilder", () => {
 	beforeEach(async () => {
 		vi.clearAllMocks();
@@ -381,6 +409,53 @@ describe("RoutineBuilder", () => {
 				expect.objectContaining({ title: "Couldn't update the schedule" }),
 			),
 		);
+	});
+
+	it("shows the saved schedule after two overlapping changes both fail", async () => {
+		const { monday, tuesday, first, second, fail } =
+			await makeTwoOverlappingScheduleChanges();
+
+		await fail(first, "First failed");
+		await fail(second, "Second failed");
+
+		await expect.element(monday).toHaveAttribute("aria-pressed", "false");
+		await expect.element(tuesday).toHaveAttribute("aria-pressed", "false");
+	});
+
+	it("restores an earlier saved change when a later one fails before the routine refreshes", async () => {
+		const { monday, tuesday, first, second, fail } =
+			await makeTwoOverlappingScheduleChanges();
+
+		first.resolve({});
+		await fail(second, "Second failed");
+
+		await expect.element(monday).toHaveAttribute("aria-pressed", "true");
+		await expect.element(tuesday).toHaveAttribute("aria-pressed", "false");
+	});
+
+	it("restores an earlier change that saves after a later one has failed", async () => {
+		const { monday, tuesday, first, second, fail } =
+			await makeTwoOverlappingScheduleChanges();
+
+		await fail(second, "Second failed");
+		first.resolve({});
+
+		await expect.element(tuesday).toHaveAttribute("aria-pressed", "false");
+		await expect.element(monday).toHaveAttribute("aria-pressed", "true");
+	});
+
+	it("keeps a later saved change when an earlier one fails", async () => {
+		const { builder, monday, tuesday, first, second, fail } =
+			await makeTwoOverlappingScheduleChanges();
+
+		await fail(first, "First failed");
+		second.resolve({});
+
+		await expect
+			.element(builder.getByText("Schedule updated."))
+			.toBeInTheDocument();
+		await expect.element(monday).toHaveAttribute("aria-pressed", "true");
+		await expect.element(tuesday).toHaveAttribute("aria-pressed", "true");
 	});
 
 	it("closes on Escape when no field has an uncommitted edit", async () => {
