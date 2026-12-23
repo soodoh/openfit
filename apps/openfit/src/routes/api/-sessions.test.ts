@@ -1,513 +1,380 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	afterAll,
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
+import { schema } from "@/db/schema";
+import {
+	addPlan,
+	addRoutineDay,
+	addSession,
+	seedReferenceData,
+} from "@/test/workout-seed";
 
-const mocks = vi.hoisted(() => ({
-	requireAuth: vi.fn(),
-	findManyWorkoutSessions: vi.fn(),
-	findFirstRoutineDay: vi.fn(),
-	findManyWorkoutSetGroups: vi.fn(),
-	findManyWorkoutSets: vi.fn(),
-	insert: vi.fn(),
-	insertValues: vi.fn(),
-	getSessionWithData: vi.fn(),
-	withSessionsData: vi.fn(),
-	nanoid: vi.fn(),
-	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
-	and: vi.fn((...conditions) => ({ type: "and", conditions })),
-	gte: vi.fn((left, right) => ({ type: "gte", left, right })),
-	lt: vi.fn((left, right) => ({ type: "lt", left, right })),
-	asc: vi.fn((value) => ({ type: "asc", value })),
-	desc: vi.fn((value) => ({ type: "desc", value })),
-	schema: {
-		workoutSessions: {
-			id: "workout_sessions.id",
-			userId: "workout_sessions.user_id",
-			startTime: "workout_sessions.start_time",
-		},
-		routineDays: {
-			id: "routine_days.id",
-		},
-		workoutSetGroups: {
-			order: "workout_set_groups.order",
-			routineDayId: "workout_set_groups.routine_day_id",
-		},
-		workoutSets: {
-			order: "workout_sets.order",
-			setGroupId: "workout_sets.set_group_id",
-		},
-	},
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
+	getSession: vi.fn(),
 }));
 
-vi.mock("drizzle-orm", () => ({
-	and: mocks.and,
-	asc: mocks.asc,
-	desc: mocks.desc,
-	eq: mocks.eq,
-	gte: mocks.gte,
-	lt: mocks.lt,
-}));
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase();
+	return { db: fixture.database.db };
+});
 
-vi.mock("nanoid", () => ({
-	nanoid: mocks.nanoid,
-}));
-
-vi.mock("@/db", () => ({
-	db: {
-		query: {
-			workoutSessions: {
-				findMany: mocks.findManyWorkoutSessions,
-			},
-			routineDays: {
-				findFirst: mocks.findFirstRoutineDay,
-			},
-			workoutSetGroups: {
-				findMany: mocks.findManyWorkoutSetGroups,
-			},
-			workoutSets: {
-				findMany: mocks.findManyWorkoutSets,
-			},
-		},
-		insert: mocks.insert,
-	},
-}));
-
-vi.mock("@/db/schema", () => ({
-	schema: mocks.schema,
-}));
-
-vi.mock("@/lib/auth-middleware", () => ({
-	requireAuth: mocks.requireAuth,
-}));
-
-vi.mock("@/lib/data-loaders", () => ({
-	getSessionWithData: mocks.getSessionWithData,
-	withSessionsData: mocks.withSessionsData,
+vi.mock("@/lib/auth", () => ({
+	auth: { api: { getSession: fixture.getSession } },
 }));
 
 import SessionsRoute from "@/routes/api/sessions";
+import SessionRoute from "@/routes/api/sessions.$id";
 
-const handlers = SessionsRoute.options.server?.handlers as {
-	GET: (args: { request: Request }) => Promise<Response>;
-	POST: (args: { request: Request }) => Promise<Response>;
+type Handler = (args: {
+	request: Request;
+	params: Record<string, string>;
+}) => Promise<Response>;
+
+const listHandlers = SessionsRoute.options.server?.handlers as unknown as {
+	GET: Handler;
+	POST: Handler;
+};
+const idHandlers = SessionRoute.options.server?.handlers as unknown as {
+	GET: Handler;
+	PATCH: Handler;
+	DELETE: Handler;
 };
 
+function database() {
+	if (!fixture.database) {
+		throw new Error("test database was not created");
+	}
+	return fixture.database;
+}
+
+async function call(
+	handler: Handler,
+	method: string,
+	path: string,
+	{ id = "", body }: { id?: string; body?: unknown } = {},
+) {
+	const response = await handler({
+		request: new Request(`http://localhost${path}`, {
+			method,
+			body: body === undefined ? undefined : JSON.stringify(body),
+		}),
+		params: { id },
+	});
+	return { status: response.status, body: await response.json() };
+}
+
+const list = (query = "") =>
+	call(listHandlers.GET, "GET", `/api/sessions${query}`);
+const create = (body: unknown) =>
+	call(listHandlers.POST, "POST", "/api/sessions", { body });
+const read = (id: string) =>
+	call(idHandlers.GET, "GET", `/api/sessions/${id}`, { id });
+const update = (id: string, body: unknown) =>
+	call(idHandlers.PATCH, "PATCH", `/api/sessions/${id}`, { id, body });
+const remove = (id: string) =>
+	call(idHandlers.DELETE, "DELETE", `/api/sessions/${id}`, { id });
+
+const START = new Date("2026-04-12T10:00:00.000Z");
+const END = new Date("2026-04-12T11:00:00.000Z");
+const NOT_OWNER = { status: 403, body: { error: "Unauthorized" } };
+const NOT_FOUND = { status: 404, body: { error: "Session not found" } };
+
+function sessionIds(): string[] {
+	return database()
+		.db.select({ id: schema.workoutSessions.id })
+		.from(schema.workoutSessions)
+		.all()
+		.map(({ id }) => id);
+}
+
+/** Runs `action` while every write of `kind` to the sessions table fails. */
+async function whileSessionWritesFail<T>(
+	kind: "insert" | "update" | "delete",
+	action: () => Promise<T>,
+): Promise<T> {
+	const { sqlite } = database();
+	sqlite.exec(
+		`create temp trigger fail_session before ${kind} on workout_sessions begin select raise(abort, 'boom'); end`,
+	);
+	try {
+		return await action();
+	} finally {
+		sqlite.exec("drop trigger fail_session");
+	}
+}
+
+beforeEach(async () => {
+	const { db, reset } = database();
+	reset();
+	await seedReferenceData(db);
+	await addSession(db, {
+		id: "mine",
+		userId: "user_1",
+		name: "Push",
+		startTime: START,
+		groups: [[{ exerciseId: "ex_1", order: 0 }]],
+	});
+	await addSession(db, {
+		id: "theirs",
+		userId: "user_2",
+		startTime: START,
+		groups: [],
+	});
+	fixture.getSession.mockReset();
+	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
+});
+
+afterAll(() => database().close());
+
+describe("sign-in", () => {
+	it.each([
+		{ route: "GET /api/sessions", request: () => list() },
+		{ route: "POST /api/sessions", request: () => create({ name: "New" }) },
+		{ route: "GET /api/sessions/:id", request: () => read("mine") },
+		{
+			route: "PATCH /api/sessions/:id",
+			request: () => update("mine", { name: "New" }),
+		},
+		{ route: "DELETE /api/sessions/:id", request: () => remove("mine") },
+	])("$route returns 401 when signed out", async ({ request }) => {
+		fixture.getSession.mockResolvedValue(null);
+
+		await expect(request()).resolves.toEqual({
+			status: 401,
+			body: { error: "Unauthorized" },
+		});
+
+		expect(sessionIds()).toEqual(["mine", "theirs"]);
+	});
+});
+
 describe("GET /api/sessions", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAuth.mockResolvedValue({ user: { id: "user_123" } });
-		mocks.findManyWorkoutSessions.mockResolvedValue([]);
-		mocks.withSessionsData.mockResolvedValue([]);
-	});
-
-	it("returns the auth response when authentication throws a Response", async () => {
-		const authResponse = Response.json({ error: "Forbidden" }, { status: 403 });
-		mocks.requireAuth.mockRejectedValueOnce(authResponse);
-
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/sessions"),
+	it("returns the user's full sessions, newest first", async () => {
+		await addSession(database().db, {
+			id: "newer",
+			userId: "user_1",
+			startTime: END,
+			groups: [],
 		});
 
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
-		expect(mocks.findManyWorkoutSessions).not.toHaveBeenCalled();
-	});
+		const { status, body } = await list();
 
-	it("falls back to a generic 401 when authentication throws unexpectedly", async () => {
-		mocks.requireAuth.mockRejectedValueOnce(new Error("boom"));
-
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/sessions"),
-		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.findManyWorkoutSessions).not.toHaveBeenCalled();
-	});
-
-	it("returns date-range summaries without loading full session data", async () => {
-		const createdAt = new Date("2025-01-01T10:00:00.000Z");
-		const startTime = new Date("2025-01-01T10:00:00.000Z");
-		const endTime = new Date("2025-01-01T11:00:00.000Z");
-		mocks.findManyWorkoutSessions.mockResolvedValue([
+		expect(status).toBe(200);
+		expect(body).toMatchObject([
+			{ id: "newer", setGroups: [] },
 			{
-				id: "session_1",
-				createdAt,
-				name: "Leg Day",
-				startTime,
-				endTime,
-				impression: 4,
-				userId: "user_123",
-				notes: "Calves felt tight",
+				id: "mine",
+				setGroups: [{ sets: [{ exercise: { id: "ex_1", name: "ex_1" } }] }],
 			},
 		]);
-
-		const response = await handlers.GET({
-			request: new Request(
-				"http://localhost/api/sessions?startDate=1735689600000&endDate=1735776000000",
-			),
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual([
-			{
-				id: "session_1",
-				createdAt: createdAt.toISOString(),
-				name: "Leg Day",
-				startTime: startTime.toISOString(),
-				endTime: endTime.toISOString(),
-				impression: 4,
-				notes: "Calves felt tight",
-			},
-		]);
-		expect(mocks.withSessionsData).not.toHaveBeenCalled();
-		expect(mocks.findManyWorkoutSessions).toHaveBeenCalledWith({
-			orderBy: { type: "desc", value: mocks.schema.workoutSessions.startTime },
-			where: expect.objectContaining({
-				type: "and",
-				conditions: expect.arrayContaining([
-					expect.objectContaining({
-						type: "eq",
-						left: mocks.schema.workoutSessions.userId,
-						right: "user_123",
-					}),
-					expect.objectContaining({
-						type: "gte",
-						left: mocks.schema.workoutSessions.startTime,
-						right: new Date(1735689600000),
-					}),
-					expect.objectContaining({
-						type: "lt",
-						left: mocks.schema.workoutSessions.startTime,
-						right: new Date(1735776000000),
-					}),
-				]),
-			}),
-		});
 	});
 
-	it("returns the full session payload when no date range is provided", async () => {
-		const createdAt = new Date("2025-01-01T10:00:00.000Z");
-		const startTime = new Date("2025-01-01T10:00:00.000Z");
-		const session = {
-			id: "session_1",
-			createdAt,
-			name: "Leg Day",
-			startTime,
-			endTime: null,
-			impression: 4,
-			userId: "user_123",
-		};
-		mocks.findManyWorkoutSessions.mockResolvedValue([session]);
-		mocks.withSessionsData.mockResolvedValue([
-			{ id: "session_1", name: "Leg Day" },
-		]);
+	it("returns summaries of sessions that start within a date range, end excluded", async () => {
+		const { db } = database();
+		for (const [id, startTime] of [
+			["before", new Date(START.getTime() - 1000)],
+			["later", new Date(END.getTime() - 1000)],
+			["at_end", END],
+		] as const) {
+			await addSession(db, { id, userId: "user_1", startTime, groups: [] });
+		}
 
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/sessions"),
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual([
-			{ id: "session_1", name: "Leg Day" },
-		]);
-		expect(mocks.withSessionsData).toHaveBeenCalledWith([session]);
-	});
-
-	it("returns 400 for an incomplete date range query", async () => {
-		const response = await handlers.GET({
-			request: new Request(
-				"http://localhost/api/sessions?startDate=1735689600000",
-			),
-		});
-
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toEqual(
-			expect.objectContaining({
-				error: "Invalid query parameters",
-			}),
+		const { status, body } = await list(
+			`?startDate=${START.getTime()}&endDate=${END.getTime()}`,
 		);
-		expect(mocks.findManyWorkoutSessions).not.toHaveBeenCalled();
-		expect(mocks.withSessionsData).not.toHaveBeenCalled();
+
+		expect(status).toBe(200);
+		expect(body).toEqual([
+			expect.objectContaining({ id: "later" }),
+			{
+				id: "mine",
+				createdAt: expect.any(String),
+				name: "Push",
+				startTime: START.toISOString(),
+				endTime: END.toISOString(),
+				impression: null,
+				notes: "",
+			},
+		]);
 	});
 
-	it("returns 401 when authentication throws a non-response error", async () => {
-		mocks.requireAuth.mockRejectedValue(new Error("boom"));
-
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/sessions"),
+	it("rejects an incomplete date range", async () => {
+		await expect(list("?startDate=1735689600000")).resolves.toMatchObject({
+			status: 400,
+			body: { error: "Invalid query parameters" },
 		});
+	});
+});
 
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
+describe("when sessions can't be loaded", () => {
+	beforeEach(() => {
+		database().sqlite.exec("alter table workout_sessions rename to hidden");
+	});
+	afterEach(() => {
+		database().sqlite.exec("alter table hidden rename to workout_sessions");
 	});
 
-	it("returns 500 when loading sessions throws an unexpected error", async () => {
-		mocks.findManyWorkoutSessions.mockRejectedValueOnce(new Error("boom"));
-
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/sessions"),
+	it("returns 500 from the list and from a single session", async () => {
+		await expect(list()).resolves.toEqual({
+			status: 500,
+			body: { error: "Failed to fetch sessions" },
 		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to fetch sessions",
+		await expect(read("mine")).resolves.toEqual({
+			status: 500,
+			body: { error: "Failed to fetch session" },
 		});
 	});
 });
 
 describe("POST /api/sessions", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAuth.mockResolvedValue({ user: { id: "user_123" } });
-		mocks.insert.mockReturnValue({
-			values: mocks.insertValues,
+	it("starts a session from a routine day and returns it in full", async () => {
+		const { db } = database();
+		await addRoutineDay(db, {
+			id: "day",
+			userId: "user_1",
+			description: "Leg day",
 		});
-		mocks.insertValues.mockResolvedValue(undefined);
-		mocks.nanoid.mockReturnValue("session_new");
-		mocks.getSessionWithData.mockResolvedValue({
-			id: "session_new",
-			name: "Created Session",
-		});
-		mocks.findFirstRoutineDay.mockResolvedValue(null);
-		mocks.findManyWorkoutSetGroups.mockResolvedValue([]);
-		mocks.findManyWorkoutSets.mockResolvedValue([]);
-	});
-
-	it("returns the auth response when authentication throws a Response", async () => {
-		const authResponse = Response.json({ error: "Forbidden" }, { status: 403 });
-		mocks.requireAuth.mockRejectedValueOnce(authResponse);
-
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/sessions", {
-				method: "POST",
-				body: JSON.stringify({ name: "Workout" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
-		expect(mocks.insert).not.toHaveBeenCalled();
-	});
-
-	it("falls back to a generic 401 when authentication throws unexpectedly", async () => {
-		mocks.requireAuth.mockRejectedValueOnce(new Error("boom"));
-
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/sessions", {
-				method: "POST",
-				body: JSON.stringify({ name: "Workout" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.insert).not.toHaveBeenCalled();
-	});
-
-	it("returns 404 when the provided template does not exist", async () => {
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/sessions", {
-				method: "POST",
-				body: JSON.stringify({ templateId: "template_missing" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(404);
-		await expect(response.json()).resolves.toEqual({
-			error: "Template not found",
-		});
-		expect(mocks.insert).not.toHaveBeenCalled();
-	});
-
-	it("returns 400 when no name can be derived without a template", async () => {
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/sessions", {
-				method: "POST",
-				body: JSON.stringify({ notes: "  just notes  " }),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toEqual({
-			error: "Name is required when no template is provided",
-		});
-		expect(mocks.insert).not.toHaveBeenCalled();
-	});
-
-	it("returns 403 when the provided template belongs to another user", async () => {
-		mocks.findFirstRoutineDay.mockResolvedValue({
-			id: "template_1",
-			userId: "user_other",
-			description: "Leg Day",
-		});
-
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/sessions", {
-				method: "POST",
-				body: JSON.stringify({ templateId: "template_1" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.insert).not.toHaveBeenCalled();
-	});
-
-	it("returns 400 for an invalid create payload", async () => {
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/sessions", {
-				method: "POST",
-				body: JSON.stringify({ impression: 6 }),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toEqual(
-			expect.objectContaining({
-				error: "Invalid request body",
-			}),
-		);
-		expect(mocks.insert).not.toHaveBeenCalled();
-	});
-
-	it("creates a session without a template and returns the hydrated session", async () => {
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/sessions", {
-				method: "POST",
-				body: JSON.stringify({
-					name: "  Push Day  ",
-					notes: "  keep notes  ",
-					impression: 5,
-				}),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(201);
-		await expect(response.json()).resolves.toEqual({
-			id: "session_new",
-			name: "Created Session",
-		});
-		expect(mocks.insert).toHaveBeenCalledWith(mocks.schema.workoutSessions);
-		expect(mocks.getSessionWithData).toHaveBeenCalledWith("session_new");
-	});
-
-	it("creates a session with explicit timing fields", async () => {
-		const startTime = 1735689600000;
-		const endTime = 1735693200000;
-
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/sessions", {
-				method: "POST",
-				body: JSON.stringify({
-					name: "Timed Session",
-					startTime,
-					endTime,
-				}),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(201);
-		await expect(response.json()).resolves.toEqual({
-			id: "session_new",
-			name: "Created Session",
-		});
-		expect(mocks.insertValues).toHaveBeenCalledWith(
-			expect.objectContaining({
-				startTime: new Date(startTime),
-				endTime: new Date(endTime),
-			}),
-		);
-	});
-
-	it("creates a session from a template and clones the template groups", async () => {
-		const createdAt = new Date("2025-01-01T00:00:00.000Z");
-		mocks.findFirstRoutineDay.mockResolvedValue({
-			id: "template_1",
-			userId: "user_123",
-			description: "Template Day",
-		});
-		mocks.findManyWorkoutSetGroups.mockResolvedValue([
-			{
-				id: "group_1",
-				type: "NORMAL",
-				order: 0,
-				comment: "first",
-			},
+		await addPlan(db, { userId: "user_1", routineDayId: "day" }, [
+			{ order: 0, sets: [{ exerciseId: "ex_2", order: 0, reps: 8 }] },
 		]);
-		mocks.findManyWorkoutSets.mockResolvedValue([
-			{
-				id: "set_1",
-				exerciseId: "exercise_1",
-				type: "NORMAL",
-				weight: 135,
-				weightUnitId: "weight_unit",
-				reps: 10,
-				repetitionUnitId: "rep_unit",
-				restTime: 60,
-				rpe: 8,
-			},
-		]);
-		mocks.getSessionWithData.mockResolvedValue({
-			id: "session_new",
-			createdAt,
-		});
 
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/sessions", {
-				method: "POST",
-				body: JSON.stringify({
-					templateId: "template_1",
-				}),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
+		const { status, body } = await create({ templateId: "day" });
 
-		expect(response.status).toBe(201);
-		await expect(response.json()).resolves.toEqual({
-			id: "session_new",
-			createdAt: createdAt.toISOString(),
+		expect(status).toBe(201);
+		expect(body).toMatchObject({
+			name: "Leg day",
+			templateId: "day",
+			setGroups: [
+				{ sets: [{ exercise: { id: "ex_2" }, reps: 8, completed: false }] },
+			],
 		});
-		expect(mocks.findManyWorkoutSetGroups).toHaveBeenCalledWith({
-			where: expect.objectContaining({
-				type: "eq",
-				left: mocks.schema.workoutSetGroups.routineDayId,
-				right: "template_1",
-			}),
-			orderBy: { type: "asc", value: mocks.schema.workoutSetGroups.order },
-		});
-		expect(mocks.insertValues).toHaveBeenCalledWith(
-			expect.objectContaining({
-				exerciseId: "exercise_1",
-				weight: 135,
-				reps: 10,
-				restTime: 60,
-				rpe: 8,
-				completed: false,
-			}),
-		);
+		await expect(read(body.id)).resolves.toEqual({ status: 200, body });
 	});
 
-	it("returns 500 when creating a session throws an unexpected error", async () => {
-		mocks.insertValues.mockRejectedValueOnce(new Error("boom"));
+	it("maps a missing routine day to 404 and another user's to 403", async () => {
+		await addRoutineDay(database().db, { id: "their_day", userId: "user_2" });
 
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/sessions", {
-				method: "POST",
-				body: JSON.stringify({ name: "Workout" }),
-				headers: { "Content-Type": "application/json" },
-			}),
+		await expect(create({ templateId: "missing" })).resolves.toEqual({
+			status: 404,
+			body: { error: "Template not found" },
+		});
+		await expect(create({ templateId: "their_day" })).resolves.toEqual(
+			NOT_OWNER,
+		);
+
+		expect(sessionIds()).toEqual(["mine", "theirs"]);
+	});
+
+	it("returns 400 without a name or routine day, and for an invalid body", async () => {
+		await expect(create({ notes: "just notes" })).resolves.toEqual({
+			status: 400,
+			body: { error: "Name is required when no template is provided" },
+		});
+		await expect(create({ impression: 6 })).resolves.toMatchObject({
+			status: 400,
+			body: { error: "Invalid request body" },
+		});
+	});
+
+	it("returns 500 when saving fails", async () => {
+		await expect(
+			whileSessionWritesFail("insert", () => create({ name: "New" })),
+		).resolves.toEqual({
+			status: 500,
+			body: { error: "Failed to create session" },
+		});
+	});
+});
+
+describe("GET /api/sessions/:id", () => {
+	it("returns an owned session in full", async () => {
+		await expect(read("mine")).resolves.toMatchObject({
+			status: 200,
+			body: {
+				id: "mine",
+				name: "Push",
+				setGroups: [{ sets: [{ exercise: { id: "ex_1" } }] }],
+			},
+		});
+	});
+
+	it("returns 404 for a missing session and 403 for another user's", async () => {
+		await expect(read("missing")).resolves.toEqual(NOT_FOUND);
+		await expect(read("theirs")).resolves.toEqual(NOT_OWNER);
+	});
+});
+
+describe("PATCH /api/sessions/:id", () => {
+	it("trims text, clears the end time and returns the full session", async () => {
+		const { status, body } = await update("mine", {
+			name: "  Evening push  ",
+			notes: "  Felt strong  ",
+			endTime: 0,
 		});
 
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to create session",
+		expect(status).toBe(200);
+		expect(body).toMatchObject({
+			name: "Evening push",
+			notes: "Felt strong",
+			startTime: START.toISOString(),
+			endTime: null,
+			setGroups: [{ sets: [{ exercise: { id: "ex_1" } }] }],
+		});
+		await expect(read("mine")).resolves.toEqual({ status: 200, body });
+	});
+
+	it("returns 404 for a missing session, 403 for another user's and 400 for an empty body", async () => {
+		await expect(update("missing", { name: "New" })).resolves.toEqual(
+			NOT_FOUND,
+		);
+		await expect(update("theirs", { name: "New" })).resolves.toEqual(NOT_OWNER);
+		await expect(update("mine", {})).resolves.toMatchObject({
+			status: 400,
+			body: { error: "Invalid request body" },
+		});
+	});
+
+	it("returns 500 when saving fails", async () => {
+		await expect(
+			whileSessionWritesFail("update", () => update("mine", { name: "New" })),
+		).resolves.toEqual({
+			status: 500,
+			body: { error: "Failed to update session" },
+		});
+	});
+});
+
+describe("DELETE /api/sessions/:id", () => {
+	it("deletes an owned session", async () => {
+		await expect(remove("mine")).resolves.toEqual({
+			status: 200,
+			body: { success: true },
+		});
+
+		await expect(read("mine")).resolves.toEqual(NOT_FOUND);
+	});
+
+	it("returns 404 for a missing session and 403 for another user's", async () => {
+		await expect(remove("missing")).resolves.toEqual(NOT_FOUND);
+		await expect(remove("theirs")).resolves.toEqual(NOT_OWNER);
+
+		expect(sessionIds()).toEqual(["mine", "theirs"]);
+	});
+
+	it("returns 500 when deleting fails", async () => {
+		await expect(
+			whileSessionWritesFail("delete", () => remove("mine")),
+		).resolves.toEqual({
+			status: 500,
+			body: { error: "Failed to delete session" },
 		});
 	});
 });

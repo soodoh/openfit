@@ -1,6 +1,33 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
+import { WorkoutPlanError, type WorkoutPlanFailure } from "@/lib/workout-plan";
+
+const WORKOUT_FAILURE_STATUS: Record<WorkoutPlanFailure, number> = {
+	notFound: 404,
+	notOwner: 403,
+	invalid: 400,
+};
+
+/**
+ * The response for an error caught in a workout route: a thrown response as-is,
+ * the matching status for a `WorkoutPlanError`, or a 500 with `fallbackMessage`.
+ */
+export function workoutErrorResponse(
+	error: unknown,
+	fallbackMessage: string,
+): Response {
+	if (error instanceof Response) {
+		return error;
+	}
+	if (error instanceof WorkoutPlanError) {
+		return Response.json(
+			{ error: error.message },
+			{ status: WORKOUT_FAILURE_STATUS[error.reason] },
+		);
+	}
+	return Response.json({ error: fallbackMessage }, { status: 500 });
+}
 
 export async function loadRoutineById(id: string) {
 	return db.query.routines.findFirst({

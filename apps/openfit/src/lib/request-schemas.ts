@@ -1,5 +1,6 @@
 import {
 	boolean,
+	type infer as Infer,
 	literal,
 	number,
 	object,
@@ -377,6 +378,7 @@ export const createSessionSchema = object({
 	impression: sessionImpressionSchema.optional(),
 	templateId: nonEmptyString.optional(),
 });
+export type CreateSessionInput = Infer<typeof createSessionSchema>;
 
 export const updateSessionSchema = object({
 	name: nonEmptyString.optional(),
@@ -387,6 +389,7 @@ export const updateSessionSchema = object({
 }).refine(requireAtLeastOneField, {
 	message: "At least one field must be provided",
 });
+export type UpdateSessionInput = Infer<typeof updateSessionSchema>;
 
 export const sessionListQuerySchema = object({
 	startDate: timestampQueryParam,
