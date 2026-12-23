@@ -7,10 +7,13 @@ import {
 	computeDashboardAnalytics,
 } from "@/lib/analytics";
 import { checkSignedIn } from "@/lib/auth-middleware";
+import { canViewExercise } from "@/lib/exercise-catalog";
 import { loadPerformanceSetRows } from "@/lib/performance-set-rows";
 import { loadDisplayWeightUnit } from "@/lib/profile-weight-unit";
 
+/** Names and muscles of the exercises `userId` may see; the rest have no entry. */
 async function loadExerciseMetadata(
+	userId: string,
 	exerciseIds: string[],
 ): Promise<Map<string, AnalyticsExerciseMetadata>> {
 	const metadata = new Map<string, AnalyticsExerciseMetadata>();
@@ -23,6 +26,7 @@ async function loadExerciseMetadata(
 			.select({
 				id: schema.exercises.id,
 				name: schema.exercises.name,
+				createdByUserId: schema.exercises.createdByUserId,
 			})
 			.from(schema.exercises)
 			.where(inArray(schema.exercises.id, exerciseIds)),
@@ -41,6 +45,9 @@ async function loadExerciseMetadata(
 	]);
 
 	for (const exercise of exerciseRows) {
+		if (!canViewExercise({ userId }, exercise)) {
+			continue;
+		}
 		metadata.set(exercise.id, {
 			name: exercise.name,
 			primaryMuscles: [],
@@ -76,7 +83,10 @@ export const Route = createFileRoute("/api/dashboard/analytics")({
 						loadDisplayWeightUnit(session.user.id),
 					]);
 					const exerciseIds = [...new Set(rows.map((row) => row.exerciseId))];
-					const exercises = await loadExerciseMetadata(exerciseIds);
+					const exercises = await loadExerciseMetadata(
+						session.user.id,
+						exerciseIds,
+					);
 
 					const analytics = computeDashboardAnalytics(rows, {
 						unit,
