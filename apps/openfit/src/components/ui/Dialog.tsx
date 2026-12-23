@@ -2,6 +2,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Slot } from "@radix-ui/react-slot";
 import * as React from "react";
 import { buttonVariants } from "@/components/ui/Button";
+import { ToasterFocusBranch } from "@/components/ui/ToasterFocusBranch";
 import { cn } from "@/lib/utils";
 
 const Dialog = DialogPrimitive.Root;
@@ -77,9 +78,11 @@ const DialogSurface = React.forwardRef<
 		ref,
 	) => {
 		const opener = React.useRef<HTMLElement | null>(null);
+		const surface = React.useRef<HTMLDivElement | null>(null);
 		const setSurface = React.useCallback(
 			(node: HTMLDivElement | null) => {
 				if (!node) return;
+				surface.current = node;
 				const cleanRef =
 					typeof ref === "function"
 						? (ref as React.RefCallback<HTMLDivElement>)(node)
@@ -183,6 +186,7 @@ const DialogSurface = React.forwardRef<
 					{...props}
 				>
 					{children}
+					<ToasterFocusBranch surface={surface} />
 					<DialogPrimitive.Close
 						data-dialog-close=""
 						className={cn(

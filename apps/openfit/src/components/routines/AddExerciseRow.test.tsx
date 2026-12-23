@@ -178,7 +178,7 @@ describe("AddExerciseRow", () => {
 		);
 		await userEvent.click(add);
 
-		// A dialog, such as the routine builder, covers the toast.
+		// The form says it too, for after the toast expires.
 		await expect
 			.element(screen.getByRole("status"))
 			.toHaveTextContent("Failed to add exercise: Server exploded");
