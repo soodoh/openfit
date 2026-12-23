@@ -176,6 +176,26 @@ function visibleCatalogCondition(viewer: ExerciseViewer): SQL | undefined {
 	return sharedCatalogCondition();
 }
 
+/**
+ * Whether the viewer may use the exercise: it is shared or their own custom
+ * exercise. Archived ones pass, deliberately: pickers hide them, but a request
+ * that names one by id is not rejected, so existing workouts and routines keep
+ * working.
+ */
+export function isExerciseVisible(
+	tx: Transaction,
+	viewer: ExerciseViewer,
+	id: string,
+): boolean {
+	const exercise = tx.query.exercises
+		.findFirst({
+			columns: { id: true },
+			where: and(eq(schema.exercises.id, id), visibleCatalogCondition(viewer)),
+		})
+		.sync();
+	return exercise !== undefined;
+}
+
 function buildExerciseFilterCondition(
 	viewer: ExerciseViewer,
 	filters: ExerciseFilterOptions,

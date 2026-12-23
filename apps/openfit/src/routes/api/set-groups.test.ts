@@ -218,12 +218,19 @@ describe("POST /api/set-groups", () => {
 	});
 
 	it("saves nothing and returns 500 when the group can't be saved", async () => {
-		await expect(
-			create({ sessionId: "mine", exerciseId: "no_such_exercise" }),
-		).resolves.toEqual({
-			status: 500,
-			body: { error: "Failed to create set group" },
-		});
+		database().sqlite.exec(
+			"create temp trigger fail_set_insert before insert on workout_sets begin select raise(abort, 'boom'); end",
+		);
+		try {
+			await expect(
+				create({ sessionId: "mine", exerciseId: "ex_1" }),
+			).resolves.toEqual({
+				status: 500,
+				body: { error: "Failed to create set group" },
+			});
+		} finally {
+			database().sqlite.exec("drop trigger fail_set_insert");
+		}
 
 		await expect(storedCounts()).resolves.toEqual([1, 1]);
 	});
