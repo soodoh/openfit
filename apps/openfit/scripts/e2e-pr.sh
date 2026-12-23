@@ -46,7 +46,7 @@ root=$(git rev-parse --show-toplevel)
 app="$root/apps/openfit"
 log="$app/test-results/docker-openfit.log"
 container=
-browsers=
+browser_server=
 forwarder=
 secrets=$(mktemp -d)
 forwarder_output=$(mktemp)
@@ -73,8 +73,8 @@ cleanup() {
     fi
     remove_container "$container" || (( status )) || status=1
   fi
-  if [[ -n $browsers ]]; then
-    remove_container "$browsers" || (( status )) || status=1
+  if [[ -n $browser_server ]]; then
+    remove_container "$browser_server" || (( status )) || status=1
   fi
   exit "$status"
 }
@@ -170,7 +170,7 @@ wait_for_app() {
 # and points the test run at it. Its browsers reach the app on this machine's
 # loopback address through the connection, so $E2E_BASE_URL stays as it is.
 start_browser_server() {
-  local browser_image core endpoint_path browser_port deadline
+  local browser_image playwright_core endpoint_path browser_port deadline
   local browser_publish=127.0.0.1::3000
   if [[ -n $daemon_host ]]; then browser_publish=3000; fi
   browser_image=$(awk '$1 == "FROM" && $2 ~ /\/playwright:/ { print $2 }' scripts/Dockerfile.visual)
@@ -182,7 +182,7 @@ start_browser_server() {
   # The image has the browsers but not the server, so copy in the installed
   # package: it always matches the client's version.
   # shellcheck disable=SC2016 # A JavaScript template literal, not a shell expansion.
-  core=$(node -e '
+  playwright_core=$(node -e '
     let from = require;
     let manifest;
     for (const name of ["@playwright/test", "playwright", "playwright-core"]) {
@@ -193,22 +193,22 @@ start_browser_server() {
   ')
   # Others can reach a remote daemon's port, so the endpoint path is a secret.
   endpoint_path="/$(openssl rand -hex 16)"
-  browsers=$(docker create --init --shm-size=1g --publish "$browser_publish" "$browser_image" \
+  browser_server=$(docker create --init --shm-size=1g --publish "$browser_publish" "$browser_image" \
     node /tmp/playwright-core/cli.js run-server --host 0.0.0.0 --port 3000 --path "$endpoint_path")
-  docker cp --quiet "$core/." "$browsers:/tmp/playwright-core"
-  docker start "$browsers" >/dev/null
+  docker cp --quiet "$playwright_core/." "$browser_server:/tmp/playwright-core"
+  docker start "$browser_server" >/dev/null
 
   deadline=$((SECONDS + 60))
-  until [[ $(docker logs "$browsers" 2>&1) == *'Listening on'* ]]; do
-    if [[ $(docker inspect --format '{{.State.Running}}' "$browsers") != true ]] || (( SECONDS >= deadline )); then
-      docker logs "$browsers" >&2 || true
+  until [[ $(docker logs "$browser_server" 2>&1) == *'Listening on'* ]]; do
+    if [[ $(docker inspect --format '{{.State.Running}}' "$browser_server") != true ]] || (( SECONDS >= deadline )); then
+      docker logs "$browser_server" >&2 || true
       echo 'The Playwright browser server did not start.' >&2
       return 1
     fi
     sleep 0.2
   done
 
-  browser_port=$(docker port "$browsers" 3000/tcp)
+  browser_port=$(docker port "$browser_server" 3000/tcp)
   browser_port=${browser_port%%$'\n'*}
   export PW_TEST_CONNECT_WS_ENDPOINT="ws://${daemon_host:-127.0.0.1}:${browser_port##*:}$endpoint_path"
   export PW_TEST_CONNECT_EXPOSE_NETWORK='<loopback>'

@@ -74,6 +74,11 @@ fail() {
 expect_call() { grep -Eq -- "$1" <<< "$calls" || fail "no call matching: $1"; }
 refuse_call() { if grep -Eq -- "$1" <<< "$calls"; then fail "unexpected call matching: $1"; fi; }
 
+expect_both_removed() {
+  expect_call '^docker rm --force --volumes browser-container$'
+  expect_call '^docker rm --force --volumes app-container$'
+}
+
 image=$(sed -n 's/^FROM \(mcr\.microsoft\.com\/playwright:[^ ]*\).*/\1/p' "$app/scripts/Dockerfile.visual")
 
 run_case 'WebKit launches on the host' 0
@@ -84,30 +89,24 @@ run_case 'WebKit cannot launch' 0 FAKE_WEBKIT_STATUS=1
 expect_call "^docker create .*--publish 127\.0\.0\.1::3000 $image node .*run-server"
 expect_call '^docker cp --quiet /fake/playwright-core/\. browser-container:'
 expect_call '^playwright run test:e2e:pr endpoint=ws://127\.0\.0\.1:49321/[0-9a-f]{32} expose=<loopback>$'
-expect_call '^docker rm --force --volumes browser-container$'
-expect_call '^docker rm --force --volumes app-container$'
-
-remove_both() {
-  expect_call '^docker rm --force --volumes browser-container$'
-  expect_call '^docker rm --force --volumes app-container$'
-}
+expect_both_removed
 
 run_case 'tests fail' 1 FAKE_WEBKIT_STATUS=1 FAKE_TEST_STATUS=1
-remove_both
+expect_both_removed
 run_case 'interrupted' 130 FAKE_WEBKIT_STATUS=1 FAKE_SIGNAL=INT
-remove_both
+expect_both_removed
 run_case 'terminated' 143 FAKE_WEBKIT_STATUS=1 FAKE_SIGNAL=TERM
-remove_both
+expect_both_removed
 run_case 'browser server exits' 1 FAKE_WEBKIT_STATUS=1 FAKE_RUNNING=false
-remove_both
+expect_both_removed
 refuse_call '^playwright run'
 run_case 'browser container cannot be removed' 1 FAKE_WEBKIT_STATUS=1 FAKE_STUCK=browser-container
-remove_both
+expect_both_removed
 run_case 'app container cannot be removed' 1 FAKE_WEBKIT_STATUS=1 FAKE_STUCK=app-container
-remove_both
+expect_both_removed
 run_case 'removal failure keeps the interrupt status' 130 FAKE_WEBKIT_STATUS=1 \
   FAKE_SIGNAL=INT FAKE_STUCK=browser-container
-remove_both
+expect_both_removed
 
 # Others can reach a remote daemon's ports, and its loopback is out of reach.
 run_case 'remote daemon' 0 FAKE_WEBKIT_STATUS=1 FAKE_DAEMON_HOST=daemon.test

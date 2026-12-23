@@ -21,6 +21,6 @@ Installing WebKit is not enough where its system libraries (such as libgtk-4 and
 
 The runner starts `playwright run-server` there, using the installed `playwright-core`, and the browsers reach the app on the runner's loopback address through that connection. With a remote daemon, the server's port is open on the daemon's network during the run, behind a random endpoint path. The runner removes this container when it exits, including after a failure or interrupt.
 
-GitHub Actions never uses the container: CI installs the libraries with `playwright install --with-deps`. To use your own browser server, set `PW_TEST_CONNECT_WS_ENDPOINT`, and the runner leaves it alone.
+GitHub Actions never uses the container: CI installs the libraries with `playwright install --with-deps`. To use your own browser server, set `PW_TEST_CONNECT_WS_ENDPOINT` and `PW_TEST_CONNECT_EXPOSE_NETWORK='<loopback>'`, so its browsers can reach the app. The runner then starts no container of its own.
 
 On exit, the runner removes the app container and its database. On failure, look for `apps/openfit/test-results/docker-openfit.log` alongside the Playwright diagnostics.
