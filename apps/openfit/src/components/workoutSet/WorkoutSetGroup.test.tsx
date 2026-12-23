@@ -522,6 +522,58 @@ describe("WorkoutSetGroup", () => {
 		});
 	});
 
+	it("surfaces an error toast when adding a set to a single-exercise group fails", async () => {
+		mockCreateSet.mockRejectedValueOnce(new Error("Set creation failed"));
+		const screen = await render(
+			<WorkoutSetGroup
+				view={ListView.CurrentSession}
+				setGroup={buildSetGroup({
+					exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
+					completed: false,
+				})}
+				isReorderActive={false}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+
+		await userEvent.click(screen.getByRole("button", { name: "Add Set" }));
+
+		await vi.waitFor(() => {
+			expect(getToastsSnapshot()).toEqual([
+				expect.objectContaining({
+					title: "Failed to add set",
+					description: "Set creation failed",
+					variant: "destructive",
+				}),
+			]);
+		});
+	});
+
+	it("disables Add Set on a single-exercise group while the request is pending", async () => {
+		const pending = Promise.withResolvers<unknown>();
+		mockCreateSet.mockReturnValueOnce(pending.promise);
+		const screen = await render(
+			<WorkoutSetGroup
+				view={ListView.CurrentSession}
+				setGroup={buildSetGroup({
+					exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
+					completed: false,
+				})}
+				isReorderActive={false}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+		const addSet = screen.getByRole("button", { name: "Add Set" });
+
+		await userEvent.click(addSet);
+		await expect.element(addSet).toBeDisabled();
+
+		pending.resolve({});
+		await expect.element(addSet).toBeEnabled();
+	});
+
 	it("surfaces an error toast when reordering sets fails", async () => {
 		mockReorderSets.mockRejectedValueOnce(new Error("Set reorder failed"));
 		const setGroup = buildSetGroup({
@@ -981,27 +1033,23 @@ describe("WorkoutSetGroup", () => {
 			.toBeInTheDocument();
 		await expect.element(screen.getByText("Superset")).toBeInTheDocument();
 
-		// Add round (1 set each) creates sets sequentially in exercise order
+		// Add round (1 set each) sends one request, in displayed exercise order
 		await userEvent.click(screen.getByRole("button", { name: "Add Set" }));
 		await userEvent.click(
 			screen.getByRole("menuitem", { name: "Add round (1 set each)" }),
 		);
 
 		await vi.waitFor(() => {
-			expect(mockCreateSet).toHaveBeenCalledTimes(3);
+			expect(getToastsSnapshot()).toEqual([
+				expect.objectContaining({ title: "Round added", variant: "success" }),
+			]);
 		});
-		expect(mockCreateSet).toHaveBeenNthCalledWith(1, {
+		expect(mockCreateSet).toHaveBeenCalledTimes(1);
+		expect(mockCreateSet).toHaveBeenCalledWith({
 			setGroupId: "group-triset",
-			exerciseId: "bench",
+			exerciseIds: ["bench", "row", "curl"],
 		});
-		expect(mockCreateSet).toHaveBeenNthCalledWith(2, {
-			setGroupId: "group-triset",
-			exerciseId: "row",
-		});
-		expect(mockCreateSet).toHaveBeenNthCalledWith(3, {
-			setGroupId: "group-triset",
-			exerciseId: "curl",
-		});
+		toast.clear();
 
 		// Add single set for a specific exercise
 		mockCreateSet.mockClear();
@@ -1037,22 +1085,31 @@ describe("WorkoutSetGroup", () => {
 			);
 		});
 
-		// Surfaces error toast if adding a round fails
+		// Keeps the add control disabled while the round is pending, then shows one error
 		toast.clear();
-		mockCreateSet.mockRejectedValueOnce(new Error("Round creation failed"));
+		mockCreateSet.mockClear();
+		const pending = Promise.withResolvers<unknown>();
+		mockCreateSet.mockReturnValueOnce(pending.promise);
 		await userEvent.click(screen.getByRole("button", { name: "Add Set" }));
 		await userEvent.click(
 			screen.getByRole("menuitem", { name: "Add round (1 set each)" }),
 		);
+		await expect
+			.element(screen.getByRole("button", { name: "Add Set" }))
+			.toBeDisabled();
 
-		await vi.waitFor(() => {
-			expect(getToastsSnapshot()).toEqual([
-				expect.objectContaining({
-					title: "Failed to add round",
-					description: "Round creation failed",
-					variant: "destructive",
-				}),
-			]);
-		});
+		pending.reject(new Error("Round creation failed"));
+
+		await expect
+			.element(screen.getByRole("button", { name: "Add Set" }))
+			.toBeEnabled();
+		expect(getToastsSnapshot()).toEqual([
+			expect.objectContaining({
+				title: "Failed to add round",
+				description: "Round creation failed",
+				variant: "destructive",
+			}),
+		]);
+		expect(mockCreateSet).toHaveBeenCalledTimes(1);
 	});
 });

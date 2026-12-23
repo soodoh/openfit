@@ -246,15 +246,6 @@ export const WorkoutSetGroup = ({
 			? [gripMouseSensor, gripTouchSensor]
 			: [mouseSensor, touchSensor, keyboardSensor]),
 	);
-	const handleAdd = async () => {
-		if (!primaryExercise) {
-			return;
-		}
-		await createSetMutation.mutateAsync({
-			setGroupId: setGroup.id,
-			exerciseId: primaryExercise.id,
-		});
-	};
 	const handleAddForExercise = async (exerciseId: string) => {
 		setIsAddingSet(true);
 		try {
@@ -271,15 +262,19 @@ export const WorkoutSetGroup = ({
 			setIsAddingSet(false);
 		}
 	};
+	const handleAdd = () => {
+		if (primaryExercise) {
+			void handleAddForExercise(primaryExercise.id);
+		}
+	};
 	const handleAddRound = async () => {
 		setIsAddingSet(true);
 		try {
-			for (const groupExercise of distinctExercises) {
-				await createSetMutation.mutateAsync({
-					setGroupId: setGroup.id,
-					exerciseId: groupExercise.id,
-				});
-			}
+			await createSetMutation.mutateAsync({
+				setGroupId: setGroup.id,
+				exerciseIds: distinctExercises.map(({ id }) => id),
+			});
+			toast.success({ title: "Round added" });
 		} catch (error) {
 			toast.error({
 				title: "Failed to add round",
@@ -829,6 +824,7 @@ export const WorkoutSetGroup = ({
 									onClick={handleAdd}
 									variant="ghost"
 									size="sm"
+									disabled={isAddingSet}
 									className="text-muted-foreground hover:text-foreground"
 								>
 									<Plus className="h-4 w-4 mr-2" />

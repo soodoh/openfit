@@ -12,15 +12,19 @@ import type { WorkoutSessionWithData } from "@/lib/types";
 
 type CreateSetInput = {
 	setGroupId: string;
-	exerciseId: string;
-	type?: "NORMAL" | "WARMUP" | "DROPSET" | "FAILURE";
-	reps?: number;
-	repetitionUnitId?: string;
-	weight?: number;
-	weightUnitId?: string;
-	restTime?: number;
-	rpe?: number | null;
-};
+} & (
+	| { exerciseIds: string[] }
+	| {
+			exerciseId: string;
+			type?: "NORMAL" | "WARMUP" | "DROPSET" | "FAILURE";
+			reps?: number;
+			repetitionUnitId?: string;
+			weight?: number;
+			weightUnitId?: string;
+			restTime?: number;
+			rpe?: number | null;
+	  }
+);
 type UpdateSetInput = {
 	id: string;
 	type?: "NORMAL" | "WARMUP" | "DROPSET" | "FAILURE";
@@ -36,7 +40,7 @@ type ReorderSetsInput = {
 	setGroupId: string;
 	setIds: string[];
 };
-// Create set, returning the full updated workout
+// Create sets, returning the full updated workout
 async function createSet(input: CreateSetInput): Promise<WorkoutResult> {
 	const response = await fetch("/api/sets", {
 		method: "POST",
@@ -77,6 +81,7 @@ async function reorderSets(
 	});
 	return fetchJson<MutationSuccessResult>(response, "Failed to reorder sets");
 }
+// Adds one set, or one round, to a set group
 export function useCreateSet(): UseMutationResult<
 	WorkoutResult,
 	Error,
@@ -85,6 +90,8 @@ export function useCreateSet(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: createSet,
+		// Retrying after a lost response would add the sets twice.
+		retry: false,
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({

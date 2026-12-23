@@ -10,6 +10,7 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { runTransaction } from "@/db/transaction";
 
 const fixture = vi.hoisted(() => ({
 	database: undefined as import("@/test/test-db").TestDatabase | undefined,
@@ -30,6 +31,7 @@ import {
 	ExerciseCatalogError,
 	getExerciseDetail,
 	listSharedExercisesPage,
+	listVisibleExerciseNames,
 	searchExercises,
 	updateExercise,
 } from "@/lib/exercise-catalog";
@@ -233,6 +235,51 @@ describe("exercise catalog visibility and reads", () => {
 		});
 		expect(adminPage.total).toBe(1);
 		expect(adminPage.items.map((e) => e.id)).toEqual(["shared_bench"]);
+	});
+
+	it("lists the names of shared and own exercises, active before archived", async () => {
+		await seedExercise({ id: "shared_archived", name: "Bench Press" });
+		await seedExercise({
+			id: "own_archived",
+			name: "Landmine Press",
+			createdByUserId: "user_1",
+		});
+		await database()
+			.db.update(schema.exercises)
+			.set({ archivedAt: new Date("2026-04-01T10:00:00.000Z") });
+		await seedExercise({ id: "shared", name: "Bench Press" });
+		await seedExercise({
+			id: "own",
+			name: "Landmine Press",
+			createdByUserId: "user_1",
+		});
+		await seedExercise({
+			id: "theirs",
+			name: "Secret Press",
+			createdByUserId: "user_2",
+		});
+
+		const listAs = (userId: string | null) =>
+			runTransaction((tx) => listVisibleExerciseNames(tx, { userId }));
+
+		const names = listAs("user_1");
+		expect(names).toHaveLength(4);
+		expect(names.slice(0, 2)).toEqual(
+			expect.arrayContaining([
+				{ id: "shared", name: "Bench Press" },
+				{ id: "own", name: "Landmine Press" },
+			]),
+		);
+		expect(names.slice(2)).toEqual(
+			expect.arrayContaining([
+				{ id: "shared_archived", name: "Bench Press" },
+				{ id: "own_archived", name: "Landmine Press" },
+			]),
+		);
+		expect(listAs(null).map(({ id }) => id)).toEqual([
+			"shared",
+			"shared_archived",
+		]);
 	});
 
 	it("pushes search equipment filter into SQL past the old 50-row cutoff and includes bodyweight", async () => {

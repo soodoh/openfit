@@ -5,6 +5,7 @@
 		"clientKind": "git",
 		"useIgnoreFile": true
 	},
+	"plugins": ["./scripts/biome/no-unsafe-transaction.grit"],
 	"files": {
 		"includes": [
 			"**",
