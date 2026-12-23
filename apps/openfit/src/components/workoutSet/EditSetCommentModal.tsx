@@ -7,6 +7,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/Dialog";
+import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Label } from "@/components/ui/Label";
 import { Textarea } from "@/components/ui/Textarea";
 import { useUpdateSetGroup } from "@/hooks";
@@ -21,11 +22,34 @@ export const EditSetCommentModal = ({
 	setGroup: WorkoutSetGroup;
 }): ReactNode => {
 	const [comment, setComment] = useState(setGroup.comment ?? "");
+	const [saving, setSaving] = useState(false);
+	const [error, setError] = useState<string>();
 	const updateSetGroupMutation = useUpdateSetGroup();
+	// Held while saving, so that a failure can't arrive after the dialog has gone.
+	const cancel = () => {
+		if (saving) return;
+		setError(undefined);
+		onClose();
+	};
+	const save = async () => {
+		setSaving(true);
+		setError(undefined);
+		try {
+			await updateSetGroupMutation.mutateAsync({
+				id: setGroup.id,
+				comment: comment || undefined,
+			});
+			onClose();
+		} catch {
+			setError("Couldn't save the comment. Your changes are kept; try again.");
+		} finally {
+			setSaving(false);
+		}
+	};
 	return (
-		<Dialog open={open} onOpenChange={onClose}>
+		<Dialog open={open} onOpenChange={cancel}>
 			<DialogContent
-				dirty={comment !== (setGroup.comment ?? "")}
+				dirty={saving || comment !== (setGroup.comment ?? "")}
 				className="sm:max-w-md"
 			>
 				<DialogHeader>
@@ -41,19 +65,12 @@ export const EditSetCommentModal = ({
 						placeholder="Add a comment..."
 					/>
 				</div>
+				<InlineFeedback message={error} error />
 				<DialogFooter>
-					<Button variant="outline" onClick={onClose}>
+					<Button variant="outline" onClick={cancel} disabled={saving}>
 						Cancel
 					</Button>
-					<Button
-						onClick={async () => {
-							await updateSetGroupMutation.mutateAsync({
-								id: setGroup.id,
-								comment: comment || undefined,
-							});
-							onClose();
-						}}
-					>
+					<Button onClick={() => void save()} disabled={saving}>
 						Update
 					</Button>
 				</DialogFooter>
