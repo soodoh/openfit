@@ -263,6 +263,17 @@ describe("POST /api/import", () => {
 	});
 
 	it("imports OpenFit JSON backup including custom exercises, routines, and sessions", async () => {
+		// Neither default is the first unit by name, which is the fallback without one.
+		database()
+			.db.insert(schema.userProfiles)
+			.values({
+				id: "profile_1",
+				userId: "user_1",
+				defaultWeightUnitId: "wu_lb",
+				defaultRepetitionUnitId: "ru_sec",
+			})
+			.run();
+
 		const response = await postImport({
 			format: "json",
 			content: jsonBackup,
@@ -309,6 +320,16 @@ describe("POST /api/import", () => {
 		]);
 		expect(rows.setGroups).toHaveLength(2);
 		expect(rows.sets).toHaveLength(2);
+		// The session's units are unknown, so its set takes the profile's defaults.
+		expect(rows.sets).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					exerciseId: "ex_bench",
+					weightUnitId: "wu_lb",
+					repetitionUnitId: "ru_sec",
+				}),
+			]),
+		);
 	});
 
 	it.each([

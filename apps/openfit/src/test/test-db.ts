@@ -19,7 +19,7 @@ type AppDatabase = BunSQLiteDatabase<typeof schema>;
 export type TestDatabaseOptions = {
 	/**
 	 * Set to false to commit as soon as a callback returns, as production does,
-	 * so a test fails if the code it covers passes an async callback.
+	 * so a rollback test fails if the code it covers passes an async callback.
 	 */
 	emulateAsyncTransactions?: boolean;
 };
