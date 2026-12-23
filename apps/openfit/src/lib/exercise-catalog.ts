@@ -177,6 +177,17 @@ function visibleCatalogCondition(viewer: ExerciseViewer): SQL | undefined {
 }
 
 /**
+ * `isExerciseVisible` for an exercise that is already loaded, so that a read can
+ * hide one the viewer may not see. The same rule as `visibleCatalogCondition`.
+ */
+export function isLoadedExerciseVisible(
+	viewer: ExerciseViewer,
+	{ createdByUserId }: Pick<DbExercise, "createdByUserId">,
+): boolean {
+	return createdByUserId === null || createdByUserId === viewer.userId;
+}
+
+/**
  * Whether the viewer may use the exercise: it is shared or their own custom
  * exercise. Archived ones pass, deliberately: pickers hide them, but a request
  * that names one by id is not rejected, so existing workouts and routines keep

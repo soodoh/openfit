@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, min, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
 import type { RoutineDayDetailResult } from "@/lib/api-types";
+import { isLoadedExerciseVisible } from "@/lib/exercise-catalog";
 
 export async function getFirstExerciseImageUrls(
 	exerciseIds: string[],
@@ -70,7 +71,10 @@ export async function getRoutineDaysWithWeekdays(routineId: string) {
 	);
 }
 
-/** The matching set groups in order, each with its ordered sets and their exercise images. */
+/**
+ * The matching set groups in order, each with its ordered sets and their exercise
+ * images. A set whose exercise its user may not see has none.
+ */
 async function getSetGroupsWithSets(where: SQL) {
 	const setGroups = await db.query.workoutSetGroups.findMany({
 		where,
@@ -89,10 +93,18 @@ async function getSetGroupsWithSets(where: SQL) {
 					},
 				})
 			: [];
+	const visibleSets = sets.map((set) => ({
+		...set,
+		exercise:
+			set.exercise &&
+			isLoadedExerciseVisible({ userId: set.userId }, set.exercise)
+				? set.exercise
+				: null,
+	}));
 	const exerciseImageUrls = await getFirstExerciseImageUrls(
-		sets.flatMap((set) => (set.exercise ? [set.exercise.id] : [])),
+		visibleSets.flatMap((set) => (set.exercise ? [set.exercise.id] : [])),
 	);
-	const setsWithImages = sets.map((set) => ({
+	const setsWithImages = visibleSets.map((set) => ({
 		...set,
 		exercise: set.exercise
 			? {

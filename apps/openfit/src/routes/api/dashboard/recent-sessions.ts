@@ -3,6 +3,8 @@ import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
 import { type AuthSession, requireAuth } from "@/lib/auth-middleware";
+import { isLoadedExerciseVisible } from "@/lib/exercise-catalog";
+
 // GET /api/dashboard/recent-sessions - Get recent completed sessions
 export const Route = createFileRoute("/api/dashboard/recent-sessions")({
 	server: {
@@ -56,14 +58,19 @@ export const Route = createFileRoute("/api/dashboard/recent-sessions")({
 							id: set.id,
 							_id: set.id,
 							exerciseId: set.exerciseId,
-							exercise: set.exercise
-								? {
-										id: set.exercise.id,
-										_id: set.exercise.id,
-										name: set.exercise.name,
-										imageUrl: null, // Images not loaded in this query for performance
-									}
-								: null,
+							exercise:
+								set.exercise &&
+								isLoadedExerciseVisible(
+									{ userId: session.user.id },
+									set.exercise,
+								)
+									? {
+											id: set.exercise.id,
+											_id: set.exercise.id,
+											name: set.exercise.name,
+											imageUrl: null, // Images not loaded in this query for performance
+										}
+									: null,
 						})),
 					})),
 				}));

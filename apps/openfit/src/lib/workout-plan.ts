@@ -192,7 +192,8 @@ export function writePlan(
 /**
  * Step: copies every set group and set of `from` to `to`, which must have none
  * yet. Copies belong to `userId`, start as not completed, and are numbered from
- * 0 without gaps in the source's order.
+ * 0 without gaps in the source's order. Sets whose exercise `userId` may not use
+ * are not copied, nor is a group that leaves empty.
  */
 export function copyPlan(
 	tx: Transaction,
@@ -213,9 +214,8 @@ export function copyPlan(
 		.where(eq(workoutSetGroups[OWNER_COLUMN[from.type]], from.id))
 		.orderBy(asc(workoutSetGroups.order))
 		.all()
-		.map(({ id, ...group }) => ({
-			...group,
-			sets: tx
+		.flatMap(({ id, ...group }) => {
+			const sets = tx
 				.select({
 					exerciseId: workoutSets.exerciseId,
 					type: workoutSets.type,
@@ -229,9 +229,20 @@ export function copyPlan(
 				.from(workoutSets)
 				.where(eq(workoutSets.setGroupId, id))
 				.orderBy(asc(workoutSets.order))
-				.all()
-				.map((set) => ({ ...set, completed: false })),
-		}));
+				.all();
+			const usable = sets.filter((set) =>
+				isExerciseVisible(tx, { userId }, set.exerciseId),
+			);
+			if (sets.length > 0 && usable.length === 0) {
+				return [];
+			}
+			return [
+				{
+					...group,
+					sets: usable.map((set) => ({ ...set, completed: false })),
+				},
+			];
+		});
 	writePlan(tx, { userId, to, groups });
 }
 
