@@ -268,6 +268,37 @@ e2eTest.describe("Routine builder", () => {
 	);
 
 	e2eTest(
+		"reports an add whose response was lost and shows the saved exercise",
+		async ({ page, routinesPage }) => {
+			const fixture = await createRoutine(page);
+			const [{ name }] = fixture.exercises;
+			await routinesPage.goto();
+			const builder = await routinesPage.openBuilder(fixture.name);
+			await builder
+				.getByRole("navigation", { name: "Workout days" })
+				.getByRole("button", { name: /Lower body/ })
+				.click();
+			await page.route("**/api/set-groups", async (route) => {
+				await route.fetch();
+				await route.abort();
+			});
+
+			await builder.getByPlaceholder("Search exercises...").fill(name);
+			await page
+				.getByRole("option")
+				.filter({ has: page.getByText(name, { exact: true }) })
+				.click();
+			await builder.getByRole("button", { name: "Add exercise" }).click();
+
+			// The toast sits behind the builder, so the builder says it too.
+			await e2eExpect(
+				builder.getByText(/^Failed to add exercise: /),
+			).toBeInViewport();
+			await e2eExpect(groupToggle(builder, name)).toHaveCount(2);
+		},
+	);
+
+	e2eTest(
 		"orders groups and sets with the keyboard position picker and keeps focus",
 		async ({ page, routinesPage }) => {
 			const fixture = await createRoutine(page);
@@ -380,6 +411,7 @@ e2eTest.describe("Routine builder", () => {
 				for (let step = 1; step <= 12; step += 1) {
 					await touch("touchMove", startY + ((endY - startY) * step) / 12);
 				}
+				// The finger lifts while still moving, so the tap below also catches a browser fling.
 				await touch("touchEnd");
 				// dnd-kit swallows clicks for 50ms (longer on a busy main thread) after a drop.
 				// A lifter's next tap comes after the dragged copy settles, so wait for that
