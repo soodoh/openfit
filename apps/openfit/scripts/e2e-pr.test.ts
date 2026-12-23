@@ -86,6 +86,9 @@ function run(
 		["docker", fakeDocker],
 		["bun", fakeBun],
 		["curl", "#!/usr/bin/env bash\n"],
+		// The WebKit launch check succeeds, so the browsers stay on the host.
+		// scripts/tests/e2e-pr.test.sh covers the browser container.
+		["node", "#!/usr/bin/env bash\n"],
 	] as const) {
 		writeFileSync(path.join(bin, name), body);
 		chmodSync(path.join(bin, name), 0o755);
