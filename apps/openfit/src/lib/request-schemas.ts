@@ -1,5 +1,6 @@
 import {
 	boolean,
+	discriminatedUnion,
 	type infer as Infer,
 	literal,
 	number,
@@ -391,6 +392,27 @@ export const updateSessionSchema = object({
 });
 export type UpdateSessionInput = Infer<typeof updateSessionSchema>;
 
+/** The latest time a JavaScript `Date` can hold, in milliseconds. */
+const MAX_TIMESTAMP = 8_640_000_000_000_000;
+
+export const finishSessionSchema = object({
+	endTime: number().int().positive().max(MAX_TIMESTAMP),
+	notes: string().max(5_000),
+	/** Left out, the rating stays as it was; `null` clears it. */
+	impression: sessionImpressionSchema.nullable().optional(),
+	/** What to do with the workout's plan besides finishing: nothing by default. */
+	routine: discriminatedUnion("action", [
+		/** Replace the plan of the routine day the session came from. */
+		object({ action: literal("update") }),
+		/** Save the plan as a new routine. A blank name falls back to the session's. */
+		object({
+			action: literal("create"),
+			name: string().optional(),
+		}),
+	]).optional(),
+});
+export type FinishSessionInput = Infer<typeof finishSessionSchema>;
+
 export const sessionListQuerySchema = object({
 	startDate: timestampQueryParam,
 	endDate: timestampQueryParam,
@@ -409,11 +431,6 @@ export const todayWorkoutsQuerySchema = object({
 		min: 0,
 		max: 6,
 	}),
-});
-
-export const saveSessionAsRoutineSchema = object({
-	routineName: string().trim().max(200).optional(),
-	dayDescription: string().trim().max(200).optional(),
 });
 
 export const uploadDeleteQuerySchema = object({
