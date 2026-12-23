@@ -247,15 +247,6 @@ export const WorkoutSetGroup = ({
 			? [gripMouseSensor, gripTouchSensor]
 			: [mouseSensor, touchSensor, keyboardSensor]),
 	);
-	const handleAdd = async () => {
-		if (!primaryExercise) {
-			return;
-		}
-		await createSetMutation.mutateAsync({
-			setGroupId: setGroup.id,
-			exerciseId: primaryExercise.id,
-		});
-	};
 	const handleAddForExercise = async (exerciseId: string) => {
 		setIsAddingSet(true);
 		try {
@@ -270,6 +261,11 @@ export const WorkoutSetGroup = ({
 			});
 		} finally {
 			setIsAddingSet(false);
+		}
+	};
+	const handleAdd = () => {
+		if (primaryExercise) {
+			void handleAddForExercise(primaryExercise.id);
 		}
 	};
 	const handleAddRound = async () => {
@@ -829,6 +825,7 @@ export const WorkoutSetGroup = ({
 									onClick={handleAdd}
 									variant="ghost"
 									size="sm"
+									disabled={isAddingSet}
 									className="text-muted-foreground hover:text-foreground"
 								>
 									<Plus className="h-4 w-4 mr-2" />
