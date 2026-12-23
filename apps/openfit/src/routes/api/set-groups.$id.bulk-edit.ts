@@ -1,14 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { schema } from "@/db/schema";
-import { type AuthSession, requireAuth } from "@/lib/auth-middleware";
+import { workoutErrorResponse } from "@/lib/api-resource-helpers";
+import { checkSignedIn } from "@/lib/auth-middleware";
 import { parseJsonBody } from "@/lib/request-helpers";
 import { bulkEditSetGroupSchema } from "@/lib/request-schemas";
+import { bulkEditSets } from "@/lib/workout-plan";
 export const Route = createFileRoute("/api/set-groups/$id/bulk-edit")({
 	server: {
 		handlers: {
-			// POST /api/set-groups/[id]/bulk-edit - Bulk edit all sets in a set group
+			// POST /api/set-groups/[id]/bulk-edit - Edit every set in a set group; returns the full workout
 			POST: async ({
 				request,
 				params,
@@ -16,66 +15,16 @@ export const Route = createFileRoute("/api/set-groups/$id/bulk-edit")({
 				request: Request;
 				params: Record<string, string>;
 			}) => {
-				let session: NonNullable<AuthSession>;
-				try {
-					session = await requireAuth(request);
-				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json({ error: "Unauthorized" }, { status: 401 });
+				const { session, response } = await checkSignedIn(request);
+				if (!session) {
+					return response;
 				}
-				const { id } = params;
 				try {
-					const setGroup = await db.query.workoutSetGroups.findFirst({
-						where: eq(schema.workoutSetGroups.id, id),
-					});
-					if (!setGroup) {
-						return Response.json(
-							{ error: "Set group not found" },
-							{ status: 404 },
-						);
-					}
-					if (setGroup.userId !== session.user.id) {
-						return Response.json({ error: "Unauthorized" }, { status: 403 });
-					}
 					const body = await parseJsonBody(request, bulkEditSetGroupSchema);
-					const {
-						reps,
-						weight,
-						repetitionUnitId,
-						weightUnitId,
-						restTime,
-						rpe,
-					} = body;
-					// Get all sets in this set group
-					const sets = await db.query.workoutSets.findMany({
-						where: eq(schema.workoutSets.setGroupId, id),
-					});
-					// Update each set
-					for (const set of sets) {
-						await db
-							.update(schema.workoutSets)
-							.set({
-								...(reps !== undefined && { reps }),
-								...(weight !== undefined && { weight }),
-								...(repetitionUnitId !== undefined && { repetitionUnitId }),
-								...(weightUnitId !== undefined && { weightUnitId }),
-								...(restTime !== undefined && { restTime }),
-								...(rpe !== undefined && { rpe }),
-								updatedAt: new Date(),
-							})
-							.where(eq(schema.workoutSets.id, set.id));
-					}
-					return Response.json({ success: true });
+					const workout = await bulkEditSets(session.user.id, params.id, body);
+					return Response.json(workout);
 				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json(
-						{ error: "Failed to bulk edit" },
-						{ status: 500 },
-					);
+					return workoutErrorResponse(error, "Failed to bulk edit");
 				}
 			},
 		},

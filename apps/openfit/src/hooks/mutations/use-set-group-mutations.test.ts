@@ -92,7 +92,7 @@ describe("use-set-group-mutations", () => {
 		});
 	});
 
-	it("updates a set group, returns the updated group, and invalidates session and routine-day caches", async () => {
+	it("updates a set group, returns the updated workout, and invalidates session and routine-day caches", async () => {
 		const { queryClient, wrapper } = createTestQueryWrapper(
 			RETAINED_CACHE_CONFIG,
 		);
@@ -109,9 +109,8 @@ describe("use-set-group-mutations", () => {
 			comment: "Drop set",
 		};
 		const response = {
-			id: "set-group-1",
-			type: "NORMAL",
-			comment: "Drop set",
+			id: "session-1",
+			setGroups: [{ id: "set-group-1", type: "NORMAL", comment: "Drop set" }],
 		};
 		fetchSpy.mockResolvedValueOnce(Response.json(response));
 
@@ -216,14 +215,15 @@ describe("use-set-group-mutations", () => {
 		const { result } = await renderHook(() => useReplaceExercise(), {
 			wrapper,
 		});
-		fetchSpy.mockResolvedValueOnce(Response.json({ success: true }));
+		const workout = { id: "session-1", setGroups: [{ id: "set-group-1" }] };
+		fetchSpy.mockResolvedValueOnce(Response.json(workout));
 
 		await expect(
 			result.current.mutateAsync({
 				id: "set-group-1",
 				exerciseId: "exercise-2",
 			}),
-		).resolves.toEqual({ success: true });
+		).resolves.toEqual(workout);
 
 		expect(fetchSpy).toHaveBeenCalledWith(
 			"/api/set-groups/set-group-1/replace-exercise",
@@ -245,7 +245,7 @@ describe("use-set-group-mutations", () => {
 		});
 	});
 
-	it("bulk-edits a set group, returns success, and invalidates session and routine-day caches", async () => {
+	it("bulk-edits a set group, returns the updated workout, and invalidates session and routine-day caches", async () => {
 		const { queryClient, wrapper } = createTestQueryWrapper(
 			RETAINED_CACHE_CONFIG,
 		);
@@ -262,11 +262,10 @@ describe("use-set-group-mutations", () => {
 			weightUnitId: "weight-1",
 			restTime: 90,
 		};
-		fetchSpy.mockResolvedValueOnce(Response.json({ success: true }));
+		const workout = { id: "session-1", setGroups: [{ id: "set-group-1" }] };
+		fetchSpy.mockResolvedValueOnce(Response.json(workout));
 
-		await expect(result.current.mutateAsync(payload)).resolves.toEqual({
-			success: true,
-		});
+		await expect(result.current.mutateAsync(payload)).resolves.toEqual(workout);
 
 		expect(fetchSpy).toHaveBeenCalledWith(
 			"/api/set-groups/set-group-1/bulk-edit",

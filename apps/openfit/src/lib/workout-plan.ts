@@ -9,8 +9,11 @@ import type {
 import { runTransaction, type Transaction } from "@/db/transaction";
 import { getRoutineDayWithData, getSessionWithData } from "@/lib/data-loaders";
 import type {
+	BulkEditSetGroupInput,
 	CreateSessionInput,
 	UpdateSessionInput,
+	UpdateSetGroupInput,
+	UpdateSetInput,
 } from "@/lib/request-schemas";
 
 /**
@@ -328,6 +331,20 @@ function addSetGroup(
 	return id;
 }
 
+/** Checks that `userId` owns a set group and its workout. */
+function requireOwnedSetGroup(tx: Transaction, userId: string, id: string) {
+	const group = requireOwned(
+		tx.query.workoutSetGroups
+			.findFirst({ where: eq(schema.workoutSetGroups.id, id) })
+			.sync(),
+		userId,
+		"Set group not found",
+	);
+	const workout = workoutOwner(group);
+	const { finished } = requireOwnedWorkout(tx, userId, workout);
+	return { workout, finished };
+}
+
 /** Where to add sets: an existing set group, or a new one at the end of a workout. */
 type AddTarget =
 	{ setGroupId: string } | { owner: WorkoutOwner; type?: SetGroupType };
@@ -335,18 +352,8 @@ type AddTarget =
 /** Checks that `userId` owns the target's workout and returns the set group to add to. */
 function openTarget(tx: Transaction, userId: string, target: AddTarget) {
 	if ("setGroupId" in target) {
-		const group = requireOwned(
-			tx.query.workoutSetGroups
-				.findFirst({
-					where: eq(schema.workoutSetGroups.id, target.setGroupId),
-				})
-				.sync(),
-			userId,
-			"Set group not found",
-		);
-		const workout = workoutOwner(group);
-		const { finished } = requireOwnedWorkout(tx, userId, workout);
-		return { workout, finished, setGroupId: group.id };
+		const { setGroupId } = target;
+		return { ...requireOwnedSetGroup(tx, userId, setGroupId), setGroupId };
 	}
 	const { owner: workout, type = "NORMAL" } = target;
 	const { finished } = requireOwnedWorkout(tx, userId, workout);
@@ -385,6 +392,124 @@ export async function addSets(
 		return workout;
 	});
 	return loadWorkout(owner);
+}
+
+/** Operation: changes the given fields of a set. A `rpe` of null clears it. */
+export async function updateSet(
+	userId: string,
+	id: string,
+	{
+		type,
+		reps,
+		repetitionUnitId,
+		weight,
+		weightUnitId,
+		restTime,
+		rpe,
+		completed,
+	}: UpdateSetInput,
+) {
+	const owner = runTransaction((tx) => {
+		const { setGroupId } = requireOwned(
+			tx.query.workoutSets
+				.findFirst({ where: eq(schema.workoutSets.id, id) })
+				.sync(),
+			userId,
+			"Set not found",
+		);
+		const { workout } = requireOwnedSetGroup(tx, userId, setGroupId);
+		// Drizzle leaves out fields that are undefined.
+		tx.update(schema.workoutSets)
+			.set({
+				type,
+				reps,
+				repetitionUnitId,
+				weight,
+				weightUnitId,
+				restTime,
+				rpe,
+				completed,
+				updatedAt: new Date(),
+			})
+			.where(eq(schema.workoutSets.id, id))
+			.run();
+		return workout;
+	});
+	return loadWorkout(owner);
+}
+
+/** Runs `edit` on a set group that `userId` owns and returns the full workout. */
+async function editSetGroup(
+	userId: string,
+	setGroupId: string,
+	edit: (tx: Transaction) => void,
+) {
+	const owner = runTransaction((tx) => {
+		const { workout } = requireOwnedSetGroup(tx, userId, setGroupId);
+		edit(tx);
+		return workout;
+	});
+	return loadWorkout(owner);
+}
+
+/** Operation: changes the given fields of a set group. */
+export async function updateSetGroup(
+	userId: string,
+	id: string,
+	{ type, comment }: UpdateSetGroupInput,
+) {
+	return editSetGroup(userId, id, (tx) => {
+		tx.update(schema.workoutSetGroups)
+			.set({ type, comment, updatedAt: new Date() })
+			.where(eq(schema.workoutSetGroups.id, id))
+			.run();
+	});
+}
+
+/**
+ * Operation: changes the given fields of every set in a set group. A `rpe` of
+ * null clears it.
+ */
+export async function bulkEditSets(
+	userId: string,
+	setGroupId: string,
+	{
+		reps,
+		repetitionUnitId,
+		weight,
+		weightUnitId,
+		restTime,
+		rpe,
+	}: BulkEditSetGroupInput,
+) {
+	return editSetGroup(userId, setGroupId, (tx) => {
+		tx.update(schema.workoutSets)
+			.set({
+				reps,
+				repetitionUnitId,
+				weight,
+				weightUnitId,
+				restTime,
+				rpe,
+				updatedAt: new Date(),
+			})
+			.where(eq(schema.workoutSets.setGroupId, setGroupId))
+			.run();
+	});
+}
+
+/** Operation: changes the exercise of every set in a set group, and nothing else. */
+export async function replaceExercise(
+	userId: string,
+	setGroupId: string,
+	exerciseId: string,
+) {
+	return editSetGroup(userId, setGroupId, (tx) => {
+		tx.update(schema.workoutSets)
+			.set({ exerciseId, updatedAt: new Date() })
+			.where(eq(schema.workoutSets.setGroupId, setGroupId))
+			.run();
+	});
 }
 
 /**
