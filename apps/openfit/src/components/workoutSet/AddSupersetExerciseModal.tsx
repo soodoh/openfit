@@ -53,7 +53,7 @@ export const AddSupersetExerciseModal = ({
 	const [numSets, setNumSets] = useState<string>(String(defaultNumSets));
 	const [isSubmitting, setIsSubmitting] = useState(false);
 
-	const createSetMutation = useCreateSet({ retry: false });
+	const createSetMutation = useCreateSet();
 
 	// Reset only on opening: the group can refetch while a failed add is still
 	// waiting to be tried again.

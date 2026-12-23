@@ -7,7 +7,6 @@ import { SetGroupType, SetType } from "@/lib/types";
 import { AddSupersetExerciseModal } from "./AddSupersetExerciseModal";
 
 const mockCreateSet = vi.fn();
-const mockUseCreateSet = vi.fn();
 
 const mockRowExercise = {
 	id: "exercise-row",
@@ -18,10 +17,9 @@ const mockRowExercise = {
 } as Exercise;
 
 vi.mock("@/hooks", () => ({
-	useCreateSet: (options?: { retry: false }) => {
-		mockUseCreateSet(options);
-		return { mutateAsync: mockCreateSet };
-	},
+	useCreateSet: () => ({
+		mutateAsync: mockCreateSet,
+	}),
 }));
 
 vi.mock("@/components/exercises/AutocompleteExercise", () => ({
@@ -94,7 +92,7 @@ describe("AddSupersetExerciseModal", () => {
 		mockCreateSet.mockResolvedValue({});
 	});
 
-	it("defaults sets to the first exercise count and adds them all in one request that isn't retried", async () => {
+	it("defaults sets to the first exercise count and adds them all in one request", async () => {
 		const onClose = vi.fn();
 
 		const screen = await render(
@@ -129,7 +127,6 @@ describe("AddSupersetExerciseModal", () => {
 		await vi.waitFor(() => {
 			expect(onClose).toHaveBeenCalledTimes(1);
 		});
-		expect(mockUseCreateSet).toHaveBeenCalledWith({ retry: false });
 		expect(mockCreateSet).toHaveBeenCalledExactlyOnceWith({
 			setGroupId: "group-1",
 			exerciseIds: ["exercise-row", "exercise-row", "exercise-row"],

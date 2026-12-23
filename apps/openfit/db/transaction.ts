@@ -70,6 +70,7 @@ export function runTransaction<T>(
 ): T {
 	let open = true;
 	try {
+		// biome-ignore lint/plugin/no-unsafe-transaction: the one direct call; runTransaction wraps it to enforce a synchronous callback
 		return db.transaction((tx) => {
 			const result: T = callback(closeable(tx, () => open));
 			if (isPromiseLike(result)) {

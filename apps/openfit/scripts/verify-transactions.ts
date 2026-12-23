@@ -44,6 +44,7 @@ try {
 
 	const asyncCallback = async (tx: Transaction) => {
 		addEquipment(tx, "Barbell");
+		// biome-ignore lint/plugin/no-unsafe-transaction: deliberately awaited instead of run, to check that a late write is refused
 		await tx.insert(schema.equipment).values({ id: "late", name: "late" });
 	};
 	assert.throws(

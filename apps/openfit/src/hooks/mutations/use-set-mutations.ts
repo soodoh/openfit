@@ -81,17 +81,17 @@ async function reorderSets(
 	});
 	return fetchJson<MutationSuccessResult>(response, "Failed to reorder sets");
 }
-/**
- * Adds sets to a set group. Pass `retry: false` when adding several: retrying
- * after a lost response would add them twice.
- */
-export function useCreateSet(options?: {
-	retry: false;
-}): UseMutationResult<WorkoutResult, Error, CreateSetInput> {
+// Adds one set, or several at once, to a set group
+export function useCreateSet(): UseMutationResult<
+	WorkoutResult,
+	Error,
+	CreateSetInput
+> {
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: createSet,
-		...options,
+		// Retrying after a lost response would add the sets twice.
+		retry: false,
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({
