@@ -76,6 +76,23 @@
 			}
 		},
 		{
+			"includes": [
+				"apps/openfit/src/**",
+				"apps/openfit/e2e/**",
+				"apps/openfit/visual/**"
+			],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"noConsole": {
+							"level": "error",
+							"options": { "allow": ["warn", "error"] }
+						}
+					}
+				}
+			}
+		},
+		{
 			"includes": ["**/*.test.tsx"],
 			"plugins": ["./scripts/biome/no-non-retrying-absence.grit"]
 		},
