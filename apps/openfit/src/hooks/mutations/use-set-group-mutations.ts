@@ -111,8 +111,6 @@ export function useCreateSetGroup(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: createSetGroup,
-		// Retrying after a lost response would add the set group twice.
-		retry: false,
 		// Offline, fail now rather than hold the request with nothing on screen.
 		networkMode: "always",
 		// A failed request may still have saved the group, so refresh either way.
@@ -210,7 +208,6 @@ export function useBulkEditSetGroup(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: bulkEditSetGroup,
-		retry: false,
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({

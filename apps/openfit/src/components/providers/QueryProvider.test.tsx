@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import {
+	focusManager,
 	MutationObserver,
 	onlineManager,
 	useQueryClient,
@@ -65,7 +66,6 @@ describe("QueryProvider", () => {
 			5 * 60 * 1000,
 		);
 		expect(capturedClient?.getDefaultOptions().queries?.retry).toBe(3);
-		expect(capturedClient?.getDefaultOptions().mutations?.retry).toBe(1);
 	});
 
 	it("keeps the same query client instance across rerenders", async () => {
@@ -89,35 +89,59 @@ describe("QueryProvider", () => {
 		expect(seenClients.size).toBe(1);
 	});
 
+	it("sends a mutation once when its request fails, so a create can't be saved twice", async () => {
+		const send = vi
+			.spyOn(globalThis, "fetch")
+			.mockRejectedValue(new TypeError("Failed to fetch"));
+		const queryClient = createQueryClient(false);
+		const save = new MutationObserver(queryClient, {
+			mutationFn: () => fetch("/api/routines", { method: "POST" }),
+		});
+
+		try {
+			await expect(save.mutate()).rejects.toThrow("Failed to fetch");
+			expect(send).toHaveBeenCalledTimes(1);
+		} finally {
+			send.mockRestore();
+			queryClient.clear();
+		}
+	});
+
 	describe("while the browser is offline", () => {
 		afterEach(() => {
 			onlineManager.setOnline(true);
+			focusManager.setFocused(undefined);
 		});
 
-		it("fails a save instead of holding it for reconnect", async () => {
-			const queryClient = createQueryClient(false);
-			const send = vi.fn(() =>
-				Promise.reject(new TypeError("Failed to fetch")),
-			);
-			const save = new MutationObserver(queryClient, {
-				mutationFn: send,
-				retryDelay: 0,
-			});
-			onlineManager.setOnline(false);
+		it.each([
+			["on screen", true],
+			["in the background", false],
+		])(
+			"fails a save made with the app %s instead of holding it for reconnect",
+			async (_, focused) => {
+				const queryClient = createQueryClient(false);
+				const send = vi.fn(() =>
+					Promise.reject(new TypeError("Failed to fetch")),
+				);
+				const save = new MutationObserver(queryClient, { mutationFn: send });
+				onlineManager.setOnline(false);
+				focusManager.setFocused(focused);
 
-			save.mutate().catch(() => {});
+				save.mutate().catch(() => {});
 
-			await vi.waitFor(() => {
-				expect(save.getCurrentResult().error?.message).toBe("Failed to fetch");
-			});
-			// The first attempt and the one retry.
-			expect(send).toHaveBeenCalledTimes(2);
+				await vi.waitFor(() => {
+					expect(save.getCurrentResult().error?.message).toBe(
+						"Failed to fetch",
+					);
+				});
 
-			onlineManager.setOnline(true);
-			await queryClient.resumePausedMutations();
-			expect(send).toHaveBeenCalledTimes(2);
-			queryClient.clear();
-		});
+				onlineManager.setOnline(true);
+				focusManager.setFocused(true);
+				await queryClient.resumePausedMutations();
+				expect(send).toHaveBeenCalledTimes(1);
+				queryClient.clear();
+			},
+		);
 	});
 
 	it("disables GC timers for server query clients", () => {

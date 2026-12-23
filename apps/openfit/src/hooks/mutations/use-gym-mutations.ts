@@ -46,8 +46,6 @@ export function useCreateGym(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: createGym,
-		// Retrying after a lost response could save it twice.
-		retry: false,
 		// Profile restores focus to the gym once the list shows it.
 		onSuccess: () =>
 			queryClient.invalidateQueries({ queryKey: queryKeys.gyms.all }),

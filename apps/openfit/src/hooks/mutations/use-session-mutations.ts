@@ -73,8 +73,6 @@ export function useCreateSession(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: createSession,
-		// Retrying after a lost response could save it twice.
-		retry: false,
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
@@ -145,8 +143,6 @@ export function useFinishSession(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: finishSession,
-		// The dialog shows the failure and lets the lifter decide to try again.
-		retry: false,
 		onSuccess: async (_session, { id }) => {
 			clearCurrentSession(queryClient, id);
 			// Even without a routine step: an earlier attempt whose response was lost may have had one.
