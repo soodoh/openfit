@@ -60,7 +60,8 @@ async function pickDarkTheme() {
 	await dark.click();
 	return {
 		failure: screen.getByText("Couldn't save your theme"),
-		toasts: screen.getByRole("status").or(screen.getByRole("alert")),
+		/** The Toaster's live region, which holds the text of every notice. */
+		notices: screen.getByRole("status"),
 		/** Reopens the menu once the save has ended and its items are usable. */
 		reopenMenu: async () => {
 			await account.click();
@@ -92,9 +93,9 @@ describe("AccountNavItem theme change", () => {
 	])("says the theme was not saved when %s", async (_, save) => {
 		stubProfileApi(save);
 
-		const menu = await pickDarkTheme();
+		const { failure } = await pickDarkTheme();
 
-		await expect.element(menu.failure).toBeVisible();
+		await expect.element(failure).toBeVisible();
 		expect(document.documentElement.className).toBe("dark");
 	});
 
@@ -103,11 +104,11 @@ describe("AccountNavItem theme change", () => {
 			Promise.resolve(createJsonSuccessResponse({})),
 		);
 
-		const menu = await pickDarkTheme();
-		await menu.reopenMenu();
+		const { notices, reopenMenu } = await pickDarkTheme();
+		await reopenMenu();
 
 		expect(saveTheme).toHaveBeenCalledExactlyOnceWith('{"theme":"dark"}');
 		await expect.poll(() => document.documentElement.className).toBe("dark");
-		await expect.element(menu.failure).not.toBeInTheDocument();
+		await expect.element(notices).toBeEmptyDOMElement();
 	});
 });
