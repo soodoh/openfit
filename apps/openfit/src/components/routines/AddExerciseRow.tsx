@@ -40,7 +40,7 @@ export const AddExerciseRow = ({
 			const title = "Failed to add exercise";
 			const description = error instanceof Error ? error.message : undefined;
 			toast.error({ title, description });
-			// Dialogs such as the routine builder cover the toast.
+			// The toast expires; this stays with the form until the next try.
 			setError(description ? `${title}: ${description}` : title);
 		} finally {
 			setIsAdding(false);

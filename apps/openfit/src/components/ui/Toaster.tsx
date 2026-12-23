@@ -1,6 +1,8 @@
+import { DismissableLayerBranch } from "@radix-ui/react-dismissable-layer";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
 import { type ReactNode, useRef, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/Button";
+import { setToasterRegion } from "@/components/ui/ToasterFocusBranch";
 import {
 	getToastsServerSnapshot,
 	getToastsSnapshot,
@@ -98,6 +100,9 @@ export function Toaster(): ReactNode {
 			<div
 				className="sr-only"
 				role="status"
+				// Open dialogs hide the rest of the page from assistive technology,
+				// except what is marked as a live region.
+				aria-live="polite"
 				aria-atomic="false"
 				aria-relevant="additions"
 			>
@@ -105,14 +110,19 @@ export function Toaster(): ReactNode {
 					<p key={id}>{description ? `${title}. ${description}` : title}</p>
 				))}
 			</div>
-			<section
-				aria-label="Notifications"
-				className="pointer-events-none fixed z-40 ml-auto flex max-w-sm flex-col gap-2 left-[max(1rem,env(safe-area-inset-left))] right-[max(1rem,env(safe-area-inset-right))] top-(--toast-top) bottom-[var(--toast-bottom,max(5rem+env(safe-area-inset-bottom),var(--shell-bottom)+0.5rem))]"
-			>
-				{toasts.map((item) => (
-					<ToastCard key={item.id} item={item} />
-				))}
-			</section>
+			{/* Above dialogs, and part of them: pressing a notice doesn't close one. */}
+			<DismissableLayerBranch asChild>
+				<section
+					ref={setToasterRegion}
+					aria-label="Notifications"
+					data-radix-aria-hidden-exclude=""
+					className="pointer-events-none fixed z-60 ml-auto flex max-w-sm flex-col gap-2 left-[max(1rem,env(safe-area-inset-left))] right-[max(1rem,env(safe-area-inset-right))] top-(--toast-top) bottom-[var(--toast-bottom,max(5rem+env(safe-area-inset-bottom),var(--shell-bottom)+0.5rem))]"
+				>
+					{toasts.map((item) => (
+						<ToastCard key={item.id} item={item} />
+					))}
+				</section>
+			</DismissableLayerBranch>
 		</>
 	);
 }
