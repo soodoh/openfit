@@ -32,6 +32,7 @@ vi.mock("@/lib/auth", () => ({
 
 import SessionsRoute from "@/routes/api/sessions";
 import SessionRoute from "@/routes/api/sessions.$id";
+import FinishRoute from "@/routes/api/sessions.$id.finish";
 
 type Handler = (args: {
 	request: Request;
@@ -46,6 +47,9 @@ const idHandlers = SessionRoute.options.server?.handlers as unknown as {
 	GET: Handler;
 	PATCH: Handler;
 	DELETE: Handler;
+};
+const finishHandlers = FinishRoute.options.server?.handlers as unknown as {
+	POST: Handler;
 };
 
 function database() {
@@ -81,6 +85,11 @@ const update = (id: string, body: unknown) =>
 	call(idHandlers.PATCH, "PATCH", `/api/sessions/${id}`, { id, body });
 const remove = (id: string) =>
 	call(idHandlers.DELETE, "DELETE", `/api/sessions/${id}`, { id });
+const finish = (
+	id: string,
+	body: unknown = { endTime: END.getTime(), notes: "" },
+) =>
+	call(finishHandlers.POST, "POST", `/api/sessions/${id}/finish`, { id, body });
 
 const START = new Date("2026-04-12T10:00:00.000Z");
 const END = new Date("2026-04-12T11:00:00.000Z");
@@ -144,6 +153,7 @@ describe("sign-in", () => {
 			request: () => update("mine", { name: "New" }),
 		},
 		{ route: "DELETE /api/sessions/:id", request: () => remove("mine") },
+		{ route: "POST /api/sessions/:id/finish", request: () => finish("mine") },
 	])("$route returns 401 when signed out", async ({ request }) => {
 		fixture.getSession.mockResolvedValue(null);
 
@@ -348,6 +358,76 @@ describe("PATCH /api/sessions/:id", () => {
 		).resolves.toEqual({
 			status: 500,
 			body: { error: "Failed to update session" },
+		});
+	});
+});
+
+describe("POST /api/sessions/:id/finish", () => {
+	beforeEach(() =>
+		addSession(database().db, {
+			id: "active",
+			userId: "user_1",
+			name: "Pull",
+			startTime: START,
+			endTime: null,
+			groups: [[{ exerciseId: "ex_1", order: 0 }]],
+		}),
+	);
+
+	it("finishes the session, saves its routine and returns the full session", async () => {
+		const { status, body } = await finish("active", {
+			endTime: END.getTime(),
+			notes: "  Felt strong  ",
+			impression: 4,
+			routine: { action: "create", name: "Pull day" },
+		});
+
+		expect(status).toBe(200);
+		expect(body).toMatchObject({
+			id: "active",
+			endTime: END.toISOString(),
+			notes: "Felt strong",
+			impression: 4,
+			setGroups: [{ sets: [{ exercise: { id: "ex_1" } }] }],
+		});
+		await expect(read("active")).resolves.toEqual({ status: 200, body });
+		expect(database().db.select().from(schema.routines).all()).toMatchObject([
+			{ userId: "user_1", name: "Pull day" },
+		]);
+	});
+
+	it("returns 404 for a missing session and 403 for another user's", async () => {
+		await expect(finish("missing")).resolves.toEqual(NOT_FOUND);
+		await expect(finish("theirs")).resolves.toEqual(NOT_OWNER);
+	});
+
+	it("returns 400 without a routine day to update, and for an invalid body", async () => {
+		await expect(
+			finish("active", {
+				endTime: END.getTime(),
+				notes: "",
+				routine: { action: "update" },
+			}),
+		).resolves.toEqual({
+			status: 400,
+			body: { error: "Session is not linked to a routine template" },
+		});
+		await expect(finish("active", {})).resolves.toMatchObject({
+			status: 400,
+			body: { error: "Invalid request body" },
+		});
+
+		await expect(read("active")).resolves.toMatchObject({
+			body: { endTime: null },
+		});
+	});
+
+	it("returns 500 when saving fails", async () => {
+		await expect(
+			whileSessionWritesFail("update", () => finish("active")),
+		).resolves.toEqual({
+			status: 500,
+			body: { error: "Failed to finish session" },
 		});
 	});
 });
