@@ -165,4 +165,26 @@ describe("AddExerciseRow", () => {
 
 		await expect.element(add).toBeEnabled();
 	});
+
+	it("says the exercise was not added next to the form, until the next attempt", async () => {
+		mockCreateSetGroup.mockRejectedValueOnce(new Error("Server exploded"));
+		const screen = await render(
+			<AddExerciseRow sessionOrDayId="day-1" isSession={false} />,
+		);
+		const add = screen.getByRole("button", { name: "Add exercise" });
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Select Exercise" }),
+		);
+		await userEvent.click(add);
+
+		// A dialog, such as the routine builder, covers the toast.
+		await expect
+			.element(screen.getByRole("status"))
+			.toHaveTextContent("Failed to add exercise: Server exploded");
+
+		await userEvent.click(add);
+
+		await expect.element(screen.getByRole("status")).toBeEmptyDOMElement();
+	});
 });

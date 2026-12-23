@@ -2,6 +2,7 @@ import { Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { AutocompleteExercise } from "@/components/exercises/AutocompleteExercise";
 import { Button } from "@/components/ui/Button";
+import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { useCreateSetGroup } from "@/hooks";
 import { toast } from "@/lib/toast";
@@ -16,6 +17,7 @@ export const AddExerciseRow = ({
 	const [exercise, setExercise] = useState<Exercise | undefined>(undefined);
 	const [numSets, setNumSets] = useState<string>("1");
 	const [isAdding, setIsAdding] = useState(false);
+	const [error, setError] = useState<string>();
 	const createSetGroupMutation = useCreateSetGroup();
 	const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
@@ -23,6 +25,7 @@ export const AddExerciseRow = ({
 			return;
 		}
 		setIsAdding(true);
+		setError(undefined);
 		try {
 			await createSetGroupMutation.mutateAsync({
 				sessionId: isSession ? sessionOrDayId : undefined,
@@ -34,46 +37,50 @@ export const AddExerciseRow = ({
 			setExercise(undefined);
 			setNumSets("1");
 		} catch (error) {
-			toast.error({
-				title: "Failed to add exercise",
-				description: error instanceof Error ? error.message : undefined,
-			});
+			const title = "Failed to add exercise";
+			const description = error instanceof Error ? error.message : undefined;
+			toast.error({ title, description });
+			// Dialogs such as the routine builder cover the toast.
+			setError(description ? `${title}: ${description}` : title);
 		} finally {
 			setIsAdding(false);
 		}
 	};
 	return (
-		<form onSubmit={handleSubmit} className="flex items-center gap-3">
-			<div className="flex-1 min-w-0">
-				<AutocompleteExercise
-					value={exercise}
-					onChange={(newExercise) => setExercise(newExercise)}
-				/>
-			</div>
-			<div className="flex items-center gap-2">
-				<div className="w-16">
-					<Input
-						type="number"
-						placeholder="Sets"
-						aria-label="Number of sets"
-						value={numSets}
-						onChange={(event) => setNumSets(event.target.value)}
-						min={1}
-						className="h-9 text-center"
+		<div className="flex flex-col gap-3">
+			<form onSubmit={handleSubmit} className="flex items-center gap-3">
+				<div className="flex-1 min-w-0">
+					<AutocompleteExercise
+						value={exercise}
+						onChange={(newExercise) => setExercise(newExercise)}
 					/>
 				</div>
-				<Button
-					type="submit"
-					aria-label="Add exercise"
-					size="sm"
-					disabled={!exercise || isAdding}
-					className="gap-1.5"
-				>
-					<Plus className="h-4 w-4" />
-					<span className="hidden sm:inline">Add</span>
-				</Button>
-			</div>
-		</form>
+				<div className="flex items-center gap-2">
+					<div className="w-16">
+						<Input
+							type="number"
+							placeholder="Sets"
+							aria-label="Number of sets"
+							value={numSets}
+							onChange={(event) => setNumSets(event.target.value)}
+							min={1}
+							className="h-9 text-center"
+						/>
+					</div>
+					<Button
+						type="submit"
+						aria-label="Add exercise"
+						size="sm"
+						disabled={!exercise || isAdding}
+						className="gap-1.5"
+					>
+						<Plus className="h-4 w-4" />
+						<span className="hidden sm:inline">Add</span>
+					</Button>
+				</div>
+			</form>
+			<InlineFeedback message={error} error />
+		</div>
 	);
 };
 
