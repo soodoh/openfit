@@ -1211,6 +1211,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={buildGroupWithHiddenSets(bench, "hidden")}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -1268,6 +1270,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={buildGroupWithHiddenSets("hidden", bench)}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 				lastPerformance={hiddenPerformance}
 				lastPerformanceByExercise={{ hidden: hiddenPerformance }}
@@ -1300,6 +1304,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={buildGroupWithHiddenSets("hidden-1", "hidden-2")}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
