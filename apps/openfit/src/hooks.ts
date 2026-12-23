@@ -45,7 +45,10 @@ import {
 import {
 	useCreateSet,
 	useDeleteSet,
+	useLatestSaved,
 	useReorderSets,
+	useRestoreSet,
+	useSetPositionsChanging,
 	useUpdateSet,
 } from "./hooks/mutations/use-set-mutations";
 import {
@@ -162,11 +165,13 @@ export {
 	useGyms,
 	useInView,
 	useLastPerformance,
+	useLatestSaved,
 	useMuscleGroups,
 	useRecentSessions,
 	useReorderSetGroups,
 	useReorderSets,
 	useReplaceExercise,
+	useRestoreSet,
 	useRoutine,
 	useRoutineDay,
 	useRoutineDaySearch,
@@ -176,6 +181,7 @@ export {
 	useSessions,
 	useSessionsByDateRange,
 	useSetDefaultGym,
+	useSetPositionsChanging,
 	useSimilarExercises,
 	useTodayWorkouts,
 	useUnits,

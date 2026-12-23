@@ -7,9 +7,6 @@ import type { Role, Theme } from "@/db/schema/user-data";
 
 export type MutationSuccessResult = { success: true };
 export type MutationIdResult = { id: string };
-export type SetDeleteResult = MutationSuccessResult & {
-	setGroupDeleted: boolean;
-};
 
 export type LookupItemDto = {
 	id: string;

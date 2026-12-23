@@ -58,6 +58,7 @@ import { Route as ApiSetGroupsIdRouteImport } from './routes/api/set-groups.$id'
 import { Route as ApiSetGroupsReorderRouteImport } from './routes/api/set-groups/reorder'
 import { Route as ApiSetsIdRouteImport } from './routes/api/sets.$id'
 import { Route as ApiSetsReorderRouteImport } from './routes/api/sets/reorder'
+import { Route as ApiSetsRestoreRouteImport } from './routes/api/sets/restore'
 import { Route as ApiStorageSplatRouteImport } from './routes/api/storage.$'
 import { Route as ApiUploadsSplatRouteImport } from './routes/api/uploads.$'
 import { Route as ApiAdminExercisesIdRouteImport } from './routes/api/admin/exercises.$id'
@@ -316,6 +317,11 @@ const ApiSetsReorderRoute = ApiSetsReorderRouteImport.update({
   path: '/reorder',
   getParentRoute: () => ApiSetsRoute,
 } as any)
+const ApiSetsRestoreRoute = ApiSetsRestoreRouteImport.update({
+  id: '/restore',
+  path: '/restore',
+  getParentRoute: () => ApiSetsRoute,
+} as any)
 const ApiStorageSplatRoute = ApiStorageSplatRouteImport.update({
   id: '/api/storage/$',
   path: '/api/storage/$',
@@ -413,6 +419,7 @@ export interface FileRoutesByFullPath {
   '/api/set-groups/reorder': typeof ApiSetGroupsReorderRoute
   '/api/sets/$id': typeof ApiSetsIdRoute
   '/api/sets/reorder': typeof ApiSetsReorderRoute
+  '/api/sets/restore': typeof ApiSetsRestoreRoute
   '/api/storage/$': typeof ApiStorageSplatRoute
   '/api/uploads/$': typeof ApiUploadsSplatRoute
   '/api/admin/exercises/$id': typeof ApiAdminExercisesIdRoute
@@ -473,6 +480,7 @@ export interface FileRoutesByTo {
   '/api/set-groups/reorder': typeof ApiSetGroupsReorderRoute
   '/api/sets/$id': typeof ApiSetsIdRoute
   '/api/sets/reorder': typeof ApiSetsReorderRoute
+  '/api/sets/restore': typeof ApiSetsRestoreRoute
   '/api/storage/$': typeof ApiStorageSplatRoute
   '/api/uploads/$': typeof ApiUploadsSplatRoute
   '/api/admin/exercises/$id': typeof ApiAdminExercisesIdRoute
@@ -534,6 +542,7 @@ export interface FileRoutesById {
   '/api/set-groups/reorder': typeof ApiSetGroupsReorderRoute
   '/api/sets/$id': typeof ApiSetsIdRoute
   '/api/sets/reorder': typeof ApiSetsReorderRoute
+  '/api/sets/restore': typeof ApiSetsRestoreRoute
   '/api/storage/$': typeof ApiStorageSplatRoute
   '/api/uploads/$': typeof ApiUploadsSplatRoute
   '/api/admin/exercises/$id': typeof ApiAdminExercisesIdRoute
@@ -596,6 +605,7 @@ export interface FileRouteTypes {
     | '/api/set-groups/reorder'
     | '/api/sets/$id'
     | '/api/sets/reorder'
+    | '/api/sets/restore'
     | '/api/storage/$'
     | '/api/uploads/$'
     | '/api/admin/exercises/$id'
@@ -656,6 +666,7 @@ export interface FileRouteTypes {
     | '/api/set-groups/reorder'
     | '/api/sets/$id'
     | '/api/sets/reorder'
+    | '/api/sets/restore'
     | '/api/storage/$'
     | '/api/uploads/$'
     | '/api/admin/exercises/$id'
@@ -716,6 +727,7 @@ export interface FileRouteTypes {
     | '/api/set-groups/reorder'
     | '/api/sets/$id'
     | '/api/sets/reorder'
+    | '/api/sets/restore'
     | '/api/storage/$'
     | '/api/uploads/$'
     | '/api/admin/exercises/$id'
@@ -1113,6 +1125,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSetsReorderRouteImport
       parentRoute: typeof ApiSetsRoute
     }
+    '/api/sets/restore': {
+      id: '/api/sets/restore'
+      path: '/restore'
+      fullPath: '/api/sets/restore'
+      preLoaderRoute: typeof ApiSetsRestoreRouteImport
+      parentRoute: typeof ApiSetsRoute
+    }
     '/api/storage/$': {
       id: '/api/storage/$'
       path: '/api/storage/$'
@@ -1301,11 +1320,13 @@ const ApiSetGroupsRouteWithChildren = ApiSetGroupsRoute._addFileChildren(
 interface ApiSetsRouteChildren {
   ApiSetsIdRoute: typeof ApiSetsIdRoute
   ApiSetsReorderRoute: typeof ApiSetsReorderRoute
+  ApiSetsRestoreRoute: typeof ApiSetsRestoreRoute
 }
 
 const ApiSetsRouteChildren: ApiSetsRouteChildren = {
   ApiSetsIdRoute: ApiSetsIdRoute,
   ApiSetsReorderRoute: ApiSetsReorderRoute,
+  ApiSetsRestoreRoute: ApiSetsRestoreRoute,
 }
 
 const ApiSetsRouteWithChildren =

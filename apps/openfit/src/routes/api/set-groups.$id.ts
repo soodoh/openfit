@@ -1,16 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { schema } from "@/db/schema";
 import { workoutErrorResponse } from "@/lib/api-resource-helpers";
-import {
-	type AuthSession,
-	checkSignedIn,
-	requireAuth,
-} from "@/lib/auth-middleware";
+import { checkSignedIn } from "@/lib/auth-middleware";
 import { parseJsonBody } from "@/lib/request-helpers";
 import { updateSetGroupSchema } from "@/lib/request-schemas";
-import { assertCanEditSetGroup, updateSetGroup } from "@/lib/workout-plan";
+import {
+	assertCanEditSetGroup,
+	deleteSetGroup,
+	updateSetGroup,
+} from "@/lib/workout-plan";
 export const Route = createFileRoute("/api/set-groups/$id")({
 	server: {
 		handlers: {
@@ -39,7 +36,7 @@ export const Route = createFileRoute("/api/set-groups/$id")({
 					return workoutErrorResponse(error, "Failed to update set group");
 				}
 			},
-			// DELETE /api/set-groups/[id] - Delete set group (cascades sets)
+			// DELETE /api/set-groups/[id] - Delete a set group and its sets; returns the full workout
 			DELETE: async ({
 				request,
 				params,
@@ -47,39 +44,15 @@ export const Route = createFileRoute("/api/set-groups/$id")({
 				request: Request;
 				params: Record<string, string>;
 			}) => {
-				let session: NonNullable<AuthSession>;
-				try {
-					session = await requireAuth(request);
-				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json({ error: "Unauthorized" }, { status: 401 });
+				const { session, response } = await checkSignedIn(request);
+				if (!session) {
+					return response;
 				}
-				const { id } = params;
 				try {
-					const setGroup = await db.query.workoutSetGroups.findFirst({
-						where: eq(schema.workoutSetGroups.id, id),
-					});
-					if (!setGroup) {
-						return Response.json(
-							{ error: "Set group not found" },
-							{ status: 404 },
-						);
-					}
-					if (setGroup.userId !== session.user.id) {
-						return Response.json({ error: "Unauthorized" }, { status: 403 });
-					}
-					// Delete set group (cascades to sets via FK)
-					await db
-						.delete(schema.workoutSetGroups)
-						.where(eq(schema.workoutSetGroups.id, id));
-					return Response.json({ success: true });
-				} catch {
-					return Response.json(
-						{ error: "Failed to delete set group" },
-						{ status: 500 },
-					);
+					const workout = await deleteSetGroup(session.user.id, params.id);
+					return Response.json(workout);
+				} catch (error) {
+					return workoutErrorResponse(error, "Failed to delete set group");
 				}
 			},
 		},
