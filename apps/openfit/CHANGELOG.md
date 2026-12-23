@@ -1,5 +1,24 @@
 # openfit
 
+## 0.10.20
+
+### Patch Changes
+
+- 875e1e5: Saving while offline now fails instead of waiting for the connection, so "Add Set" and other saves that report errors tell you right away.
+
+## 0.10.19
+
+### Patch Changes
+
+- 53fa6f5: A failed "Add exercise" now shows an error, including inside the routine builder, and keeps your choices, including when you're offline. The button is disabled while the exercise is being added, and the workout refreshes afterwards in case it was saved anyway.
+- 5cc9a92: Creating a routine, day, gym, exercise, session or lookup is no longer retried automatically, so a dropped connection can't save it twice. A workout day that fails to save now says so.
+
+## 0.10.18
+
+### Patch Changes
+
+- b94fb0d: In the routine builder on touch screens, a tap made right after flicking an exercise or set into place by its grip is no longer ignored.
+
 ## 0.10.17
 
 ### Patch Changes

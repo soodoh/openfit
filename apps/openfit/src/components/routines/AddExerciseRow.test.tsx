@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { getToastsSnapshot, toast } from "@/lib/toast";
 import { AddExerciseRow } from "./AddExerciseRow";
 
 const mockCreateSetGroup = vi.fn();
@@ -50,6 +51,7 @@ vi.mock("@/components/ui/Input", () => ({
 describe("AddExerciseRow", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		toast.clear();
 		mockCreateSetGroup.mockResolvedValue({});
 	});
 
@@ -115,5 +117,74 @@ describe("AddExerciseRow", () => {
 		form.requestSubmit();
 
 		expect(mockCreateSetGroup).not.toHaveBeenCalled();
+	});
+
+	it("shows an error toast and keeps the choices when adding the exercise fails", async () => {
+		mockCreateSetGroup.mockRejectedValueOnce(new Error("Server exploded"));
+		const screen = await render(
+			<AddExerciseRow sessionOrDayId="day-1" isSession={false} />,
+		);
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Select Exercise" }),
+		);
+		await screen.getByPlaceholder("Sets").fill("4");
+		await userEvent.click(screen.getByRole("button", { name: "Add exercise" }));
+
+		await vi.waitFor(() => {
+			expect(getToastsSnapshot()).toEqual([
+				expect.objectContaining({
+					title: "Failed to add exercise",
+					description: "Server exploded",
+					variant: "destructive",
+				}),
+			]);
+		});
+		await expect.element(screen.getByText("Bench Press")).toBeInTheDocument();
+		await expect.element(screen.getByPlaceholder("Sets")).toHaveValue(4);
+	});
+
+	it("disables Add until the request settles, so a second tap sends nothing", async () => {
+		const request = Promise.withResolvers<unknown>();
+		mockCreateSetGroup.mockReturnValueOnce(request.promise);
+		const screen = await render(
+			<AddExerciseRow sessionOrDayId="day-1" isSession={false} />,
+		);
+		const add = screen.getByRole("button", { name: "Add exercise" });
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Select Exercise" }),
+		);
+		await userEvent.click(add);
+
+		await expect.element(add).toBeDisabled();
+		await userEvent.click(add, { force: true });
+		expect(mockCreateSetGroup).toHaveBeenCalledTimes(1);
+
+		request.reject(new Error("Server exploded"));
+
+		await expect.element(add).toBeEnabled();
+	});
+
+	it("says the exercise was not added next to the form, until the next attempt", async () => {
+		mockCreateSetGroup.mockRejectedValueOnce(new Error("Server exploded"));
+		const screen = await render(
+			<AddExerciseRow sessionOrDayId="day-1" isSession={false} />,
+		);
+		const add = screen.getByRole("button", { name: "Add exercise" });
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Select Exercise" }),
+		);
+		await userEvent.click(add);
+
+		// A dialog, such as the routine builder, covers the toast.
+		await expect
+			.element(screen.getByRole("status"))
+			.toHaveTextContent("Failed to add exercise: Server exploded");
+
+		await userEvent.click(add);
+
+		await expect.element(screen.getByRole("status")).toBeEmptyDOMElement();
 	});
 });
