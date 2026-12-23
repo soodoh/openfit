@@ -82,6 +82,12 @@ describe("transaction lint rules", () => {
 		).toEqual(["tx"]);
 	});
 
+	it("reports an unrun query with comments before its first method", () => {
+		expect(
+			reported("tx // why", "	.delete(table);", "tx /* why */.delete(table);"),
+		).toEqual(["tx // why", "tx /* why */.delete(table);"]);
+	});
+
 	it("accepts a query that ends by running", () => {
 		expect(
 			reported(
