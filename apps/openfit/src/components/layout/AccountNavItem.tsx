@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/DropdownMenu";
 import { useUpdateUserProfile } from "@/hooks/mutations/use-user-profile-mutations";
 import { useUserProfile } from "@/hooks/queries/use-user-profile";
+import { toast } from "@/lib/toast";
 import { ThemeMenuOptions } from "./ThemeMenuOptions";
 
 export const AccountNavItem = (): ReactNode => {
@@ -62,7 +63,19 @@ export const AccountNavItem = (): ReactNode => {
 					<DropdownMenuLabel>Appearance</DropdownMenuLabel>
 					<ThemeMenuOptions
 						disabled={!profile || updateProfile.isPending}
-						onSelect={(theme) => updateProfile.mutate({ theme })}
+						onSelect={(theme) =>
+							updateProfile.mutate(
+								{ theme },
+								{
+									// The menu has closed, so only a toast would be seen.
+									onError: (error) =>
+										toast.error({
+											title: "Couldn't save your theme",
+											description: error.message,
+										}),
+								},
+							)
+						}
 					/>
 					<DropdownMenuSeparator />
 					<DropdownMenuItem onSelect={() => void handleSignOut()}>
