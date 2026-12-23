@@ -216,27 +216,23 @@ export async function updateSession(
 	return getSessionWithData(id);
 }
 
-/** Step: makes the plan of the session's routine day match the session's. */
-function updateRoutineDay(tx: Transaction, session: WorkoutSession): void {
-	const { id, userId, templateId } = session;
-	if (!templateId) {
-		throw new WorkoutPlanError(
-			"invalid",
-			"Session is not linked to a routine template",
-		);
-	}
-	requireOwnedRoutineDay(tx, userId, templateId);
+/** Step: replaces a routine day's plan with the session's. */
+function updateRoutineDay(
+	tx: Transaction,
+	{ id, userId }: WorkoutSession,
+	routineDayId: string,
+): void {
 	tx.delete(schema.workoutSetGroups)
-		.where(eq(schema.workoutSetGroups.routineDayId, templateId))
+		.where(eq(schema.workoutSetGroups.routineDayId, routineDayId))
 		.run();
 	copyPlan(tx, {
 		userId,
 		from: { type: "session", id },
-		to: { type: "routineDay", id: templateId },
+		to: { type: "routineDay", id: routineDayId },
 	});
 	tx.update(schema.routineDays)
 		.set({ updatedAt: new Date() })
-		.where(eq(schema.routineDays.id, templateId))
+		.where(eq(schema.routineDays.id, routineDayId))
 		.run();
 }
 
@@ -300,7 +296,14 @@ export async function finishSession(
 			return;
 		}
 		if (routine.action === "update") {
-			updateRoutineDay(tx, session);
+			if (!session.templateId) {
+				throw new WorkoutPlanError(
+					"invalid",
+					"Session is not linked to a routine template",
+				);
+			}
+			const day = requireOwnedRoutineDay(tx, userId, session.templateId);
+			updateRoutineDay(tx, session, day.id);
 		} else {
 			createRoutineFromSession(tx, session, routine.name);
 		}

@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { MutationSuccessResult, SessionResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
-import type { FinishSessionInput as FinishSessionBody } from "@/lib/request-schemas";
+import type { FinishSessionInput } from "@/lib/request-schemas";
 import type { WorkoutSessionWithData } from "@/lib/types";
 
 type CreateSessionInput = {
@@ -22,7 +22,7 @@ type UpdateSessionInput = {
 	startTime?: number;
 	endTime?: number | undefined;
 };
-type FinishSessionInput = { id: string } & FinishSessionBody;
+type FinishSessionVariables = { id: string } & FinishSessionInput;
 // Create session
 async function createSession(
 	input: CreateSessionInput,
@@ -50,7 +50,7 @@ async function updateSession({
 async function finishSession({
 	id,
 	...input
-}: FinishSessionInput): Promise<SessionResult> {
+}: FinishSessionVariables): Promise<SessionResult> {
 	const response = await fetch(`/api/sessions/${id}/finish`, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
@@ -138,7 +138,7 @@ export function useUpdateSession(): UseMutationResult<
 export function useFinishSession(): UseMutationResult<
 	SessionResult,
 	Error,
-	FinishSessionInput
+	FinishSessionVariables
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
