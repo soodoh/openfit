@@ -64,8 +64,7 @@ import { Route as ApiAdminExercisesIdRouteImport } from './routes/api/admin/exer
 import { Route as ApiAdminLookupsIdRouteImport } from './routes/api/admin/lookups.$id'
 import { Route as ApiAdminUsersIdRouteImport } from './routes/api/admin/users.$id'
 import { Route as ApiExercisesIdHistoryRouteImport } from './routes/api/exercises.$id.history'
-import { Route as ApiSessionsIdSaveAsRoutineRouteImport } from './routes/api/sessions.$id.save-as-routine'
-import { Route as ApiSessionsIdSyncTemplateRouteImport } from './routes/api/sessions.$id.sync-template'
+import { Route as ApiSessionsIdFinishRouteImport } from './routes/api/sessions.$id.finish'
 import { Route as ApiSetGroupsIdBulkEditRouteImport } from './routes/api/set-groups.$id.bulk-edit'
 import { Route as ApiSetGroupsIdReplaceExerciseRouteImport } from './routes/api/set-groups.$id.replace-exercise'
 
@@ -347,18 +346,11 @@ const ApiExercisesIdHistoryRoute = ApiExercisesIdHistoryRouteImport.update({
   path: '/history',
   getParentRoute: () => ApiExercisesIdRoute,
 } as any)
-const ApiSessionsIdSaveAsRoutineRoute =
-  ApiSessionsIdSaveAsRoutineRouteImport.update({
-    id: '/save-as-routine',
-    path: '/save-as-routine',
-    getParentRoute: () => ApiSessionsIdRoute,
-  } as any)
-const ApiSessionsIdSyncTemplateRoute =
-  ApiSessionsIdSyncTemplateRouteImport.update({
-    id: '/sync-template',
-    path: '/sync-template',
-    getParentRoute: () => ApiSessionsIdRoute,
-  } as any)
+const ApiSessionsIdFinishRoute = ApiSessionsIdFinishRouteImport.update({
+  id: '/finish',
+  path: '/finish',
+  getParentRoute: () => ApiSessionsIdRoute,
+} as any)
 const ApiSetGroupsIdBulkEditRoute = ApiSetGroupsIdBulkEditRouteImport.update({
   id: '/bulk-edit',
   path: '/bulk-edit',
@@ -427,8 +419,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/lookups/$id': typeof ApiAdminLookupsIdRoute
   '/api/admin/users/$id': typeof ApiAdminUsersIdRoute
   '/api/exercises/$id/history': typeof ApiExercisesIdHistoryRoute
-  '/api/sessions/$id/save-as-routine': typeof ApiSessionsIdSaveAsRoutineRoute
-  '/api/sessions/$id/sync-template': typeof ApiSessionsIdSyncTemplateRoute
+  '/api/sessions/$id/finish': typeof ApiSessionsIdFinishRoute
   '/api/set-groups/$id/bulk-edit': typeof ApiSetGroupsIdBulkEditRoute
   '/api/set-groups/$id/replace-exercise': typeof ApiSetGroupsIdReplaceExerciseRoute
 }
@@ -488,8 +479,7 @@ export interface FileRoutesByTo {
   '/api/admin/lookups/$id': typeof ApiAdminLookupsIdRoute
   '/api/admin/users/$id': typeof ApiAdminUsersIdRoute
   '/api/exercises/$id/history': typeof ApiExercisesIdHistoryRoute
-  '/api/sessions/$id/save-as-routine': typeof ApiSessionsIdSaveAsRoutineRoute
-  '/api/sessions/$id/sync-template': typeof ApiSessionsIdSyncTemplateRoute
+  '/api/sessions/$id/finish': typeof ApiSessionsIdFinishRoute
   '/api/set-groups/$id/bulk-edit': typeof ApiSetGroupsIdBulkEditRoute
   '/api/set-groups/$id/replace-exercise': typeof ApiSetGroupsIdReplaceExerciseRoute
 }
@@ -550,8 +540,7 @@ export interface FileRoutesById {
   '/api/admin/lookups/$id': typeof ApiAdminLookupsIdRoute
   '/api/admin/users/$id': typeof ApiAdminUsersIdRoute
   '/api/exercises/$id/history': typeof ApiExercisesIdHistoryRoute
-  '/api/sessions/$id/save-as-routine': typeof ApiSessionsIdSaveAsRoutineRoute
-  '/api/sessions/$id/sync-template': typeof ApiSessionsIdSyncTemplateRoute
+  '/api/sessions/$id/finish': typeof ApiSessionsIdFinishRoute
   '/api/set-groups/$id/bulk-edit': typeof ApiSetGroupsIdBulkEditRoute
   '/api/set-groups/$id/replace-exercise': typeof ApiSetGroupsIdReplaceExerciseRoute
 }
@@ -613,8 +602,7 @@ export interface FileRouteTypes {
     | '/api/admin/lookups/$id'
     | '/api/admin/users/$id'
     | '/api/exercises/$id/history'
-    | '/api/sessions/$id/save-as-routine'
-    | '/api/sessions/$id/sync-template'
+    | '/api/sessions/$id/finish'
     | '/api/set-groups/$id/bulk-edit'
     | '/api/set-groups/$id/replace-exercise'
   fileRoutesByTo: FileRoutesByTo
@@ -674,8 +662,7 @@ export interface FileRouteTypes {
     | '/api/admin/lookups/$id'
     | '/api/admin/users/$id'
     | '/api/exercises/$id/history'
-    | '/api/sessions/$id/save-as-routine'
-    | '/api/sessions/$id/sync-template'
+    | '/api/sessions/$id/finish'
     | '/api/set-groups/$id/bulk-edit'
     | '/api/set-groups/$id/replace-exercise'
   id:
@@ -735,8 +722,7 @@ export interface FileRouteTypes {
     | '/api/admin/lookups/$id'
     | '/api/admin/users/$id'
     | '/api/exercises/$id/history'
-    | '/api/sessions/$id/save-as-routine'
-    | '/api/sessions/$id/sync-template'
+    | '/api/sessions/$id/finish'
     | '/api/set-groups/$id/bulk-edit'
     | '/api/set-groups/$id/replace-exercise'
   fileRoutesById: FileRoutesById
@@ -1169,18 +1155,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiExercisesIdHistoryRouteImport
       parentRoute: typeof ApiExercisesIdRoute
     }
-    '/api/sessions/$id/save-as-routine': {
-      id: '/api/sessions/$id/save-as-routine'
-      path: '/save-as-routine'
-      fullPath: '/api/sessions/$id/save-as-routine'
-      preLoaderRoute: typeof ApiSessionsIdSaveAsRoutineRouteImport
-      parentRoute: typeof ApiSessionsIdRoute
-    }
-    '/api/sessions/$id/sync-template': {
-      id: '/api/sessions/$id/sync-template'
-      path: '/sync-template'
-      fullPath: '/api/sessions/$id/sync-template'
-      preLoaderRoute: typeof ApiSessionsIdSyncTemplateRouteImport
+    '/api/sessions/$id/finish': {
+      id: '/api/sessions/$id/finish'
+      path: '/finish'
+      fullPath: '/api/sessions/$id/finish'
+      preLoaderRoute: typeof ApiSessionsIdFinishRouteImport
       parentRoute: typeof ApiSessionsIdRoute
     }
     '/api/set-groups/$id/bulk-edit': {
@@ -1266,13 +1245,11 @@ const ApiRoutinesRouteWithChildren = ApiRoutinesRoute._addFileChildren(
 )
 
 interface ApiSessionsIdRouteChildren {
-  ApiSessionsIdSaveAsRoutineRoute: typeof ApiSessionsIdSaveAsRoutineRoute
-  ApiSessionsIdSyncTemplateRoute: typeof ApiSessionsIdSyncTemplateRoute
+  ApiSessionsIdFinishRoute: typeof ApiSessionsIdFinishRoute
 }
 
 const ApiSessionsIdRouteChildren: ApiSessionsIdRouteChildren = {
-  ApiSessionsIdSaveAsRoutineRoute: ApiSessionsIdSaveAsRoutineRoute,
-  ApiSessionsIdSyncTemplateRoute: ApiSessionsIdSyncTemplateRoute,
+  ApiSessionsIdFinishRoute: ApiSessionsIdFinishRoute,
 }
 
 const ApiSessionsIdRouteWithChildren = ApiSessionsIdRoute._addFileChildren(

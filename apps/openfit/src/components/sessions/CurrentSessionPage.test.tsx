@@ -22,18 +22,7 @@ vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => mockNavigate,
 }));
 vi.mock("@/hooks", () => ({
-	useUpdateSession: () => ({
-		mutateAsync: mockMutateAsync,
-		isPending: false,
-	}),
-	useSyncSessionToTemplate: () => ({
-		mutateAsync: vi.fn(),
-		isPending: false,
-	}),
-	useSaveSessionAsRoutine: () => ({
-		mutateAsync: vi.fn(),
-		isPending: false,
-	}),
+	useFinishSession: () => ({ mutateAsync: mockMutateAsync }),
 }));
 vi.mock("@/components/workoutSet/WorkoutList", () => ({
 	WorkoutList: () => <div data-testid="workout-list" />,
