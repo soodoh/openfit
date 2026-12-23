@@ -53,8 +53,14 @@ function holdSaves() {
 			vi.waitFor(() => expect(saves).toHaveLength(count)),
 		fail: (index: number) =>
 			saves[index].resolve(createJsonErrorResponse("Save failed")),
+		// A saved set comes back inside its whole workout.
 		succeed: (index: number) =>
-			saves[index].resolve(createJsonSuccessResponse(set)),
+			saves[index].resolve(
+				createJsonSuccessResponse({
+					id: "day-1",
+					setGroups: [{ id: set.setGroupId, sets: [set] }],
+				}),
+			),
 	};
 }
 
