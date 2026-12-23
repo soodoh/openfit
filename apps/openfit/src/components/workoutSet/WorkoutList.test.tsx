@@ -29,6 +29,8 @@ vi.mock("./WorkoutSetGroup", () => ({
 		startRestTimer,
 		lastPerformance,
 		lastPerformanceByExercise,
+		owner,
+		position,
 	}: {
 		setGroup: { id: string };
 		isReorderActive: boolean;
@@ -38,8 +40,11 @@ vi.mock("./WorkoutSetGroup", () => ({
 			string,
 			{ sessionId: string; sets: unknown[] }
 		>;
+		owner: { type: string; id: string };
+		position: number;
 	}) => (
 		<div>
+			<div>{`${setGroup.id} is ${owner.type} ${owner.id} group ${position}`}</div>
 			<div>{`group-${setGroup.id}-${String(isReorderActive)}`}</div>
 			{lastPerformance && (
 				<div data-testid={`last-perf-${setGroup.id}`}>
@@ -152,6 +157,27 @@ describe("WorkoutList", () => {
 		mockReorderSetGroups.mockResolvedValue({});
 		mockUseLastPerformance.mockReturnValue({ data: undefined });
 	});
+
+	it.each([
+		{ view: ListView.EditTemplate, owner: "routineDay" },
+		{ view: ListView.ViewSession, owner: "session" },
+	])(
+		"gives each group its $owner and its position in it",
+		async ({ view, owner }) => {
+			const screen = await render(
+				<WorkoutList
+					view={view}
+					setGroups={[buildSetGroup("group-1"), buildSetGroup("group-2")]}
+					units={mockUnits}
+					sessionOrDayId="workout-1"
+				/>,
+			);
+
+			await expect
+				.element(screen.getByText(`group-2 is ${owner} workout-1 group 1`))
+				.toBeInTheDocument();
+		},
+	);
 
 	it("shows the empty state when there are no set groups", async () => {
 		const screen = await render(

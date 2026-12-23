@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { SetGroupWithRelations, Units } from "@/lib/types";
 import { ListView, SetGroupType, SetType } from "@/lib/types";
@@ -165,14 +166,16 @@ vi.mock("./WorkoutSetRow", () => ({
 		previousSet,
 		exerciseName,
 		onExerciseInfoClick,
+		origin,
 	}: {
 		setNum: number;
 		set: { id: string };
 		previousSet?: { weight: number; reps: number };
 		exerciseName?: string;
 		onExerciseInfoClick?: () => void;
+		origin: SetOrigin;
 	}) => (
-		<div>
+		<div data-testid={`origin-${set.id}`} data-origin={JSON.stringify(origin)}>
 			<span>
 				{`set-row-${set.id}-${setNum}`}
 				{exerciseName ? `-${exerciseName}` : ""}
@@ -273,6 +276,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -303,6 +308,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -336,6 +343,36 @@ describe("WorkoutSetGroup", () => {
 			.toBeInTheDocument();
 	});
 
+	it("tells each set where Undo should put it back", async () => {
+		const setGroup = buildSetGroup({
+			exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
+			completed: false,
+			comment: "Slow",
+			setIds: ["set-1", "set-2"],
+		});
+		const screen = await render(
+			<WorkoutSetGroup
+				view={ListView.CurrentSession}
+				setGroup={setGroup}
+				isReorderActive={false}
+				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+
+		await expect.element(screen.getByTestId("origin-set-2")).toHaveAttribute(
+			"data-origin",
+			JSON.stringify({
+				owner: { type: "session", id: "session-1" },
+				setGroup,
+				groupPosition: 2,
+				position: 1,
+			}),
+		);
+	});
+
 	it("stays open when all sets become completed in current-session view", async () => {
 		const screen = await render(
 			<WorkoutSetGroup
@@ -346,6 +383,8 @@ describe("WorkoutSetGroup", () => {
 				})}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -363,6 +402,8 @@ describe("WorkoutSetGroup", () => {
 				})}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -385,6 +426,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -413,6 +456,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -441,6 +486,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -484,6 +531,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -528,6 +577,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -553,6 +604,8 @@ describe("WorkoutSetGroup", () => {
 				})}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -582,6 +635,8 @@ describe("WorkoutSetGroup", () => {
 				})}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -608,6 +663,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -640,6 +697,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 				lastPerformance={{
 					sessionId: "prev-session",
@@ -706,6 +765,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 				lastPerformance={lastPerformance}
 			/>,
@@ -743,6 +804,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 				lastPerformance={lastPerformance}
 			/>,
@@ -771,6 +834,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -904,6 +969,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 				lastPerformanceByExercise={{
 					bench: {
@@ -1044,6 +1111,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -1142,6 +1211,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={buildGroupWithHiddenSets(bench, "hidden")}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -1199,6 +1270,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={buildGroupWithHiddenSets("hidden", bench)}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 				lastPerformance={hiddenPerformance}
 				lastPerformanceByExercise={{ hidden: hiddenPerformance }}
@@ -1231,6 +1304,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={buildGroupWithHiddenSets("hidden-1", "hidden-2")}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);

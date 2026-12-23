@@ -68,6 +68,7 @@ import type {
 } from "@/lib/types";
 import { ListView, SetGroupType, SetType } from "@/lib/types";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import type { WorkoutOwner } from "@/lib/workout-plan";
 import { AddSupersetExerciseModal } from "./AddSupersetExerciseModal";
 import { BulkEditSetModal } from "./BulkEditSetModal";
 import { EditSetCommentModal } from "./EditSetCommentModal";
@@ -87,6 +88,8 @@ export const WorkoutSetGroup = ({
 	setGroup,
 	isReorderActive,
 	units,
+	owner,
+	position,
 	startRestTimer,
 	lastPerformance,
 	lastPerformanceByExercise,
@@ -96,12 +99,16 @@ export const WorkoutSetGroup = ({
 	moveGroupDown,
 	placement,
 	dragHelpId,
-	onDeleted,
+	chooseReturnFocus,
 }: {
 	view: ListView;
 	setGroup: SetGroupWithRelations;
 	isReorderActive: boolean;
 	units: Units;
+	/** The session or routine day this group is in. */
+	owner: WorkoutOwner;
+	/** This group's position in its workout, from 0. */
+	position: number;
 	startRestTimer: (seconds: number) => void;
 	lastPerformance?: ExerciseLastPerformance;
 	lastPerformanceByExercise?: Record<string, ExerciseLastPerformance>;
@@ -116,8 +123,8 @@ export const WorkoutSetGroup = ({
 		moveTo: (index: number) => void;
 	};
 	dragHelpId?: string;
-	/** Runs once a confirmed deletion succeeds; it may choose where focus returns. */
-	onDeleted?: (returnFocus: { current: HTMLElement | null }) => void;
+	/** Picks where focus goes once this group is deleted. */
+	chooseReturnFocus?: () => HTMLElement | null;
 }): ReactNode => {
 	const activeWorkout = view === ListView.CurrentSession;
 	const template = view === ListView.EditTemplate;
@@ -374,7 +381,7 @@ export const WorkoutSetGroup = ({
 				onClose={() => setShowDelete(false)}
 				setGroup={setGroup}
 				groupTitle={groupTitle}
-				onDeleted={onDeleted}
+				chooseReturnFocus={chooseReturnFocus}
 				returnFocusRef={deleteReturnFocus}
 			/>
 			<AddSupersetExerciseModal
@@ -737,6 +744,12 @@ export const WorkoutSetGroup = ({
 													set={set}
 													setNum={setNum}
 													units={units}
+													origin={{
+														owner,
+														setGroup,
+														groupPosition: position,
+														position: rowIndex,
+													}}
 													startRestTimer={startRestTimer}
 													previousSet={previousSet}
 													exerciseName={getSetExerciseName(set)}

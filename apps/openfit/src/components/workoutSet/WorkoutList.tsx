@@ -292,6 +292,11 @@ export const WorkoutList = memo(function WorkoutList({
 											isReorderActive={isReorderActive}
 											setGroup={setGroup}
 											units={units}
+											owner={{
+												type: template ? "routineDay" : "session",
+												id: sessionOrDayId,
+											}}
+											position={index}
 											startRestTimer={startRestTimer}
 											nextId={nextId}
 											onMoveGroup={(delta) =>
@@ -309,17 +314,17 @@ export const WorkoutList = memo(function WorkoutList({
 													: undefined
 											}
 											dragHelpId={template ? dragHelpId : undefined}
-											onDeleted={(returnFocus) => {
+											chooseReturnFocus={() => {
 												// Focus the group that takes its place, or Add exercise.
 												const neighbor =
 													setGroupIds[index + 1] ?? setGroupIds[index - 1];
-												returnFocus.current = neighbor
-													? (container.current?.querySelector<HTMLElement>(
-															`[data-group-toggle="${CSS.escape(neighbor)}"]`,
-														) ?? null)
-													: (container.current?.querySelector<HTMLElement>(
-															"[data-add-exercise] input, [data-add-exercise] button",
-														) ?? null);
+												return (
+													container.current?.querySelector<HTMLElement>(
+														neighbor
+															? `[data-group-toggle="${CSS.escape(neighbor)}"]`
+															: "[data-add-exercise] input, [data-add-exercise] button",
+													) ?? null
+												);
 											}}
 											lastPerformance={lastPerformance}
 											lastPerformanceByExercise={

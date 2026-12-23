@@ -4,16 +4,18 @@ import { renderHook } from "vitest-browser-react";
 import { useCurrentSession } from "@/hooks/queries/use-sessions";
 import type {
 	MutationSuccessResult,
-	SetDeleteResult,
 	WorkoutSetMutationResult,
 } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
 import { createTestQueryWrapper } from "@/test/query-client";
+import { useDeleteSetGroup } from "./use-set-group-mutations";
 import {
 	useCreateSet,
 	useDeleteSet,
 	useReorderSets,
+	useRestoreSet,
+	useSetPositionsChanging,
 	useUpdateSet,
 } from "./use-set-mutations";
 
@@ -219,11 +221,7 @@ describe("use-set-mutations", () => {
 	});
 
 	it("deletes a set and invalidates sessions and routineDays keys", async () => {
-		const response = {
-			success: true,
-			setGroupDeleted: false,
-		} satisfies SetDeleteResult;
-		const fetchMock = mockJsonSuccess(response);
+		const fetchMock = mockJsonSuccess(workoutWith());
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
 		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
@@ -245,6 +243,104 @@ describe("use-set-mutations", () => {
 				method: "DELETE",
 			}),
 		);
+		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
+			[
+				{ queryKey: queryKeys.sessions.all },
+				{ queryKey: queryKeys.routineDays.all },
+				{ queryKey: queryKeys.dashboard.all },
+				{ queryKey: queryKeys.exercises.historyAll() },
+				{ queryKey: queryKeys.exercises.lastPerformanceAll() },
+			],
+		);
+	});
+
+	it.each([
+		{ name: "set", useRemove: useDeleteSet },
+		{ name: "set group", useRemove: useDeleteSetGroup },
+	])(
+		"reports sets as moving after a $name delete until the workout on screen has refreshed",
+		async ({ useRemove }) => {
+			const refreshed = Promise.withResolvers<void>();
+			vi.stubGlobal(
+				"fetch",
+				vi.fn((_input: unknown, init?: RequestInit) =>
+					init?.method === "DELETE"
+						? Promise.resolve(Response.json(workoutWith()))
+						: refreshed.promise.then(() => Response.json(workoutWith())),
+				),
+			);
+			const { queryClient, wrapper } = createTestQueryWrapper();
+			queryClient.setQueryData(
+				queryKeys.sessions.current(),
+				workoutWith(setResponse),
+			);
+			const { result } = await renderHook(
+				() => ({
+					workout: useCurrentSession().data,
+					remove: useRemove().mutateAsync,
+					changing: useSetPositionsChanging(),
+				}),
+				{ wrapper },
+			);
+			expect(result.current.changing).toBe(false);
+
+			let deletion: Promise<unknown> | undefined;
+			await act(async () => {
+				deletion = result.current.remove("set-1");
+			});
+			await vi.waitFor(() => expect(result.current.changing).toBe(true));
+
+			await act(async () => {
+				refreshed.resolve();
+				await deletion;
+			});
+			await vi.waitFor(() => expect(result.current.changing).toBe(false));
+			expect(result.current.workout?.setGroups[0]?.sets).toEqual([]);
+		},
+	);
+
+	it("restores a set and refreshes the same data as deleting one", async () => {
+		const workout = workoutWith(setResponse);
+		const fetchMock = mockJsonSuccess(workout);
+		vi.stubGlobal("fetch", fetchMock);
+		const { queryClient, wrapper } = createTestQueryWrapper();
+		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
+		const input = {
+			owner: { type: "session" as const, id: "session-1" },
+			setGroup: {
+				id: "set-group-1",
+				type: "NORMAL",
+				comment: null,
+				position: 0,
+			},
+			set: {
+				id: "set-1",
+				exerciseId: "exercise-1",
+				type: "NORMAL",
+				reps: 10,
+				repetitionUnitId: "reps",
+				weight: 135,
+				weightUnitId: "lb",
+				restTime: 90,
+				rpe: null,
+				completed: true,
+				position: 1,
+			},
+		};
+
+		const { result } = await renderHook(() => useRestoreSet(), { wrapper });
+
+		await act(async () => {
+			await expect(result.current.mutateAsync(input)).resolves.toEqual(workout);
+		});
+
+		const request = getRequest(fetchMock);
+		expect(request.url.pathname).toBe("/api/sets/restore");
+		expect(request.init).toEqual({
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(input),
+		});
 		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
 			[
 				{ queryKey: queryKeys.sessions.all },

@@ -8,7 +8,7 @@ export const DeleteSetGroupModal = ({
 	onClose,
 	setGroup,
 	groupTitle,
-	onDeleted,
+	chooseReturnFocus,
 	returnFocusRef,
 }: {
 	open: boolean;
@@ -16,8 +16,8 @@ export const DeleteSetGroupModal = ({
 	setGroup: WorkoutSetGroup & { sets?: unknown[] };
 	/** The exercise or superset being deleted, named in the confirmation. */
 	groupTitle: string;
-	/** Chooses where focus returns once the group is gone. */
-	onDeleted?: (returnFocus: RefObject<HTMLElement | null>) => void;
+	/** Picks where focus returns once the group is gone. */
+	chooseReturnFocus?: () => HTMLElement | null;
 	returnFocusRef?: RefObject<HTMLElement | null>;
 }): ReactNode => {
 	const deleteSetGroupMutation = useDeleteSetGroup();
@@ -31,8 +31,17 @@ export const DeleteSetGroupModal = ({
 			action="Delete exercise"
 			returnFocusRef={returnFocusRef}
 			onConfirm={async () => {
-				await deleteSetGroupMutation.mutateAsync(setGroup.id);
-				if (returnFocusRef) onDeleted?.(returnFocusRef);
+				// Picked first: the refreshed workout can remove this dialog, with its
+				// group, before the delete settles.
+				if (returnFocusRef) {
+					returnFocusRef.current = chooseReturnFocus?.() ?? null;
+				}
+				try {
+					await deleteSetGroupMutation.mutateAsync(setGroup.id);
+				} catch (error) {
+					if (returnFocusRef) returnFocusRef.current = null;
+					throw error;
+				}
 			}}
 		/>
 	);
