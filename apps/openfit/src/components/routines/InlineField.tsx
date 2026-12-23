@@ -51,7 +51,7 @@ export function InlineField({
 	const commitCount = useRef(0);
 	const newestSavedCommit = useRef(0);
 	// What the field reverts to and compares edits against.
-	const applied = saving.at(-1)?.text ?? saved;
+	const latest = saving.at(-1)?.text ?? saved;
 	if (value !== source) {
 		setSource(value);
 		setSaved(value);
@@ -61,12 +61,12 @@ export function InlineField({
 	const commit = () => {
 		const proposed = draft.trim();
 		if (required && !proposed) {
-			setDraft(applied);
+			setDraft(latest);
 			announce(`${label} unchanged. Enter a name to rename it.`);
 			return;
 		}
 		setDraft(proposed);
-		if (proposed === applied) return;
+		if (proposed === latest) return;
 		const entry = { text: proposed };
 		commitCount.current += 1;
 		const order = commitCount.current;
@@ -95,7 +95,7 @@ export function InlineField({
 	) => {
 		if (event.nativeEvent.isComposing) return;
 		if (event.key === "Escape") {
-			if (draft !== applied) setDraft(applied);
+			if (draft !== latest) setDraft(latest);
 			return;
 		}
 		if (
@@ -112,7 +112,7 @@ export function InlineField({
 		placeholder,
 		onKeyDown,
 		onBlur: commit,
-		[UNCOMMITTED_ATTRIBUTE]: draft === applied ? undefined : "",
+		[UNCOMMITTED_ATTRIBUTE]: draft === latest ? undefined : "",
 	};
 	return (
 		<div className={cn("grid min-w-0 gap-1", className)}>

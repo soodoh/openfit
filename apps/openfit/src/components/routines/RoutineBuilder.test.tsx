@@ -102,8 +102,8 @@ async function fail(
 	);
 }
 
-/** Renames the routine to First then Second, leaving both saves to the test. */
-async function makeTwoOverlappingRenames() {
+/** Renames the routine to First then again, leaving both saves to the test. */
+async function makeTwoOverlappingRenames(secondName = "Second") {
 	const first = Promise.withResolvers<unknown>();
 	const second = Promise.withResolvers<unknown>();
 	hooks.updateRoutine
@@ -113,7 +113,7 @@ async function makeTwoOverlappingRenames() {
 	const name = builder.getByRole("textbox", { name: "Routine name" });
 	await name.fill("First");
 	await userEvent.keyboard("{Enter}");
-	await name.fill("Second");
+	await name.fill(secondName);
 	await userEvent.keyboard("{Enter}");
 	return { screen, builder, name, first, second };
 }
@@ -610,19 +610,11 @@ describe("RoutineBuilder", () => {
 	});
 
 	it("keeps a rename back to the saved name when the routine refreshes mid-save", async () => {
-		const first = Promise.withResolvers<unknown>();
-		const second = Promise.withResolvers<unknown>();
-		hooks.updateRoutine
-			.mockReturnValueOnce(first.promise)
-			.mockReturnValueOnce(second.promise);
-		const { screen, builder } = await openBuilder();
-		const name = builder
-			.getByRole("textbox", { name: "Routine name" })
-			.element() as HTMLInputElement;
-		await userEvent.fill(name, "First");
-		await userEvent.keyboard("{Enter}");
-		await userEvent.fill(name, strength.name);
-		await userEvent.keyboard("{Enter}");
+		const { screen, first, second } = await makeTwoOverlappingRenames(
+			strength.name,
+		);
+		// The dialog is renamed with the routine, so look things up on the page.
+		const name = page.getByRole("textbox", { name: "Routine name" });
 
 		// The routine refreshes with the first rename before either response arrives.
 		await screen.rerender(
@@ -634,7 +626,6 @@ describe("RoutineBuilder", () => {
 		);
 		first.resolve({});
 		second.resolve({});
-		// The dialog is renamed by now, so look the announcement up on the page.
 		await expect
 			.element(page.getByText("Routine name updated."))
 			.toBeInTheDocument();
