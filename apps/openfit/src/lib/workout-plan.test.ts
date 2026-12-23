@@ -1057,19 +1057,23 @@ describe("addSets", () => {
 		expect(storedWorkouts().groups).toEqual([]);
 	});
 
-	it.each(VISIBLE_EXERCISES)("adds $name", async ({ exercise }) => {
-		await addLogged();
+	it.each(
+		[SESSION, DAY].flatMap((owner) =>
+			VISIBLE_EXERCISES.map((visible) => ({ ...owner, ...visible })),
+		),
+	)("adds $name to a $type", async ({ type, id, exercise }) => {
+		await addWorkouts();
 		await addExercise(database().db, {
 			id: "picked",
 			name: "picked",
 			...exercise,
 		});
 
-		const workout = await addSets("user_1", { owner: SESSION }, [
+		await addSets("user_1", { owner: { type, id } }, [
 			{ exerciseId: "picked" },
 		]);
 
-		expect(workout?.setGroups[0]?.sets).toMatchObject([
+		expect(storedPlan({ type, id }).at(-1)?.sets).toMatchObject([
 			{ exerciseId: "picked" },
 		]);
 	});
@@ -1371,16 +1375,20 @@ describe("replaceExercise", () => {
 		},
 	);
 
-	it.each(VISIBLE_EXERCISES)("accepts $name", async ({ exercise }) => {
+	it.each(
+		EDITABLE.flatMap((owner) =>
+			VISIBLE_EXERCISES.map((visible) => ({ ...owner, ...visible })),
+		),
+	)("accepts $name in a $type", async ({ type, id, exercise }) => {
 		await addExercise(database().db, {
 			id: "picked",
 			name: "picked",
 			...exercise,
 		});
 
-		await replaceExercise("user_1", "logged_group_2", "picked");
+		await replaceExercise("user_1", `${id}_group_2`, "picked");
 
-		expect(storedPlan(LOGGED)[0]?.sets).toMatchObject([
+		expect(storedPlan({ type, id })[0]?.sets).toMatchObject([
 			{ exerciseId: "picked" },
 			{ exerciseId: "picked" },
 		]);

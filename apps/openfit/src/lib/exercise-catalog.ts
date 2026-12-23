@@ -178,8 +178,9 @@ function visibleCatalogCondition(viewer: ExerciseViewer): SQL | undefined {
 
 /**
  * Whether the viewer may use the exercise: it is shared or their own custom
- * exercise. An archived one still counts, as the workouts that hold it must
- * keep working.
+ * exercise. Archived ones pass, deliberately: pickers hide them, but a request
+ * that names one by id is not rejected, so existing workouts and routines keep
+ * working.
  */
 export function isExerciseVisible(
 	tx: Transaction,

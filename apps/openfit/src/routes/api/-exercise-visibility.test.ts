@@ -91,7 +91,7 @@ afterAll(() => database().close());
 describe.each([
 	{
 		name: "POST /api/sets",
-		add: (exerciseId: string) =>
+		submit: (exerciseId: string) =>
 			send(SetsRoute, "POST", {
 				body: { setGroupId: "mine_group_0", exerciseId },
 			}),
@@ -99,7 +99,7 @@ describe.each([
 	},
 	{
 		name: "POST /api/set-groups",
-		add: (exerciseId: string) =>
+		submit: (exerciseId: string) =>
 			send(SetGroupsRoute, "POST", {
 				body: { sessionId: "mine", exerciseId },
 			}),
@@ -107,21 +107,21 @@ describe.each([
 	},
 	{
 		name: "POST /api/set-groups/:id/replace-exercise",
-		add: (exerciseId: string) =>
+		submit: (exerciseId: string) =>
 			send(ReplaceExerciseRoute, "POST", {
 				id: "mine_group_0",
 				body: { exerciseId },
 			}),
 		success: 200,
 	},
-])("$name", ({ add, success }) => {
+])("$name", ({ submit, success }) => {
 	it.each([
 		{ kind: "another user's custom", exerciseId: "user_2_custom" },
 		{ kind: "a nonexistent", exerciseId: "missing" },
 	])("rejects $kind exercise and changes nothing", async ({ exerciseId }) => {
 		const before = await readSession();
 
-		await expect(add(exerciseId)).resolves.toEqual({
+		await expect(submit(exerciseId)).resolves.toEqual({
 			status: 404,
 			body: { error: "Exercise not found" },
 		});
@@ -130,6 +130,8 @@ describe.each([
 	});
 
 	it.each(["ex_2", "user_1_custom"])("accepts %s", async (exerciseId) => {
-		await expect(add(exerciseId)).resolves.toMatchObject({ status: success });
+		await expect(submit(exerciseId)).resolves.toMatchObject({
+			status: success,
+		});
 	});
 });
