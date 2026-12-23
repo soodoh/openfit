@@ -2,4 +2,4 @@
 "openfit": patch
 ---
 
-Saving while offline now fails with the usual error instead of waiting silently. Nothing is sent later when the connection returns.
+Saving while offline now fails instead of waiting for the connection, so "Add Set" and other saves that report errors tell you right away.
