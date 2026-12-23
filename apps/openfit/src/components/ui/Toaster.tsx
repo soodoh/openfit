@@ -48,6 +48,8 @@ function ToastCard({ item }: { item: ToastItem }): ReactNode {
 				if (event.pointerType !== "touch") updateInteraction("hovered", true);
 			}}
 			onPointerLeave={() => updateInteraction("hovered", false)}
+			// A press leaves focus where it was; WebKit would otherwise drop it to the body.
+			onMouseDown={(event) => event.preventDefault()}
 			onFocus={() => updateInteraction("focused", true)}
 			onBlur={(event) => {
 				if (!event.currentTarget.contains(event.relatedTarget))

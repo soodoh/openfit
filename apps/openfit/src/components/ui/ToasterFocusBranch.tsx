@@ -66,8 +66,9 @@ export function ToasterFocusBranch({
 
 		// Tab runs from the dialog's controls on to the notices' and back round.
 		const handleKeyDown = (event: KeyboardEvent) => {
-			if (event.key !== "Tab" || event.altKey || event.ctrlKey) return;
-			if (event.metaKey || !isTop()) return;
+			// Option stays in: Safari tabs to buttons with Option+Tab.
+			if (event.key !== "Tab" || event.ctrlKey || event.metaKey) return;
+			if (!isTop()) return;
 			const notices = tabbable(toaster);
 			if (notices.length === 0) return;
 			const controls = tabbable(dialog);

@@ -99,6 +99,24 @@ describe("Toaster over an open dialog", () => {
 		await expect.element(monday).toHaveFocus();
 	});
 
+	it("leaves focus in place when the notice is pressed", async () => {
+		const { notices, monday } = await openDialogWithToast();
+
+		await notices.getByText("Couldn't update the schedule").click();
+
+		await expect.element(monday).toHaveFocus();
+	});
+
+	it("takes Safari's Option+Tab to the notices", async () => {
+		const { retry, close } = await openDialogWithToast();
+		await userEvent.tab();
+		await expect.element(close).toHaveFocus();
+
+		await userEvent.keyboard("{Alt>}{Tab}{/Alt}");
+
+		await expect.element(retry).toHaveFocus();
+	});
+
 	it("serves the topmost of two stacked dialogs", async () => {
 		const onOuterChange = vi.fn();
 		const onInnerChange = vi.fn();
