@@ -11,6 +11,7 @@ import type { TestDatabase } from "@/test/test-db";
 
 type Db = TestDatabase["db"];
 type SetType = (typeof schema.workoutSets.$inferSelect)["type"];
+type SetGroupType = (typeof schema.workoutSetGroups.$inferSelect)["type"];
 
 export type SeedWeightUnit = SeededWeightUnitName;
 export type SeedRepetitionUnit = SeededRepetitionUnitName;
@@ -21,12 +22,27 @@ export type SeedSet = {
 	type?: SetType;
 	reps?: number;
 	weight?: number;
+	restTime?: number;
+	rpe?: number | null;
 	completed?: boolean;
 	/** Seeded weight unit name; `"kg"` by default. */
 	weightUnit?: SeedWeightUnit;
 	/** Seeded repetition unit name; `"Repetitions"` by default. */
 	repetitionUnit?: SeedRepetitionUnit;
 };
+
+export type SeedPlanGroup = {
+	order: number;
+	type?: SetGroupType;
+	comment?: string | null;
+	sets: SeedSet[];
+};
+
+/** The session or routine day that seeded set groups belong to, and its user. */
+export type SeedPlanOwner = { userId: string } & (
+	| { sessionId: string }
+	| { routineDayId: string }
+);
 
 export type SeedSession = {
 	id: string;
@@ -78,24 +94,54 @@ export async function addSession(db: Db, session: SeedSession): Promise<void> {
 				? new Date(session.startTime.getTime() + 3_600_000)
 				: session.endTime,
 	});
-	for (const [groupOrder, sets] of session.groups.entries()) {
-		const groupId = `${session.id}_group_${groupOrder}`;
-		await db.insert(schema.workoutSetGroups).values({
-			id: groupId,
-			userId: session.userId,
-			sessionId: session.id,
-			order: groupOrder,
-		});
+	await addPlan(
+		db,
+		{ userId: session.userId, sessionId: session.id },
+		session.groups.map((sets, order) => ({ order, sets })),
+	);
+}
+
+/** A routine day in a routine of its own, without any sets. */
+export async function addRoutineDay(
+	db: Db,
+	day: { id: string; userId: string; description?: string },
+): Promise<void> {
+	const routineId = `${day.id}_routine`;
+	await db
+		.insert(schema.routines)
+		.values({ id: routineId, userId: day.userId, name: routineId });
+	await db.insert(schema.routineDays).values({
+		id: day.id,
+		routineId,
+		userId: day.userId,
+		description: day.description ?? day.id,
+	});
+}
+
+/** Set groups and sets for a session or routine day, inserted in the given sequence. */
+export async function addPlan(
+	db: Db,
+	{ userId, ...owner }: SeedPlanOwner,
+	groups: SeedPlanGroup[],
+): Promise<void> {
+	const ownerId = "sessionId" in owner ? owner.sessionId : owner.routineDayId;
+	for (const { sets, ...group } of groups) {
+		const groupId = `${ownerId}_group_${group.order}`;
+		await db
+			.insert(schema.workoutSetGroups)
+			.values({ ...group, ...owner, id: groupId, userId });
 		await db.insert(schema.workoutSets).values(
 			sets.map((set) => ({
 				id: `${groupId}_set_${set.order}`,
-				userId: session.userId,
+				userId,
 				setGroupId: groupId,
 				exerciseId: set.exerciseId,
 				order: set.order,
 				type: set.type ?? "NORMAL",
 				reps: set.reps ?? 5,
 				weight: set.weight ?? 100,
+				restTime: set.restTime,
+				rpe: set.rpe,
 				completed: set.completed ?? true,
 				weightUnitId: set.weightUnit ?? WEIGHT_UNIT.kg,
 				repetitionUnitId: set.repetitionUnit ?? REPETITION_UNIT.repetitions,
