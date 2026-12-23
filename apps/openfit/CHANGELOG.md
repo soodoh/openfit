@@ -1,5 +1,18 @@
 # openfit
 
+## 0.10.18
+
+### Patch Changes
+
+- b94fb0d: In the routine builder on touch screens, a tap made right after flicking an exercise or set into place by its grip is no longer ignored.
+
+## 0.10.17
+
+### Patch Changes
+
+- c733dec: Adding a set or an exercise is no longer retried automatically, so a dropped connection can't save it twice.
+- b2f8673: When "Add Set" fails on a single exercise, you now see a "Failed to add set" message. The button is disabled while the set is being added.
+
 ## 0.10.16
 
 ### Patch Changes

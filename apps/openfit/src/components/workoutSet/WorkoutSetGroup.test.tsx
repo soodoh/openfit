@@ -522,6 +522,58 @@ describe("WorkoutSetGroup", () => {
 		});
 	});
 
+	it("surfaces an error toast when adding a set to a single-exercise group fails", async () => {
+		mockCreateSet.mockRejectedValueOnce(new Error("Set creation failed"));
+		const screen = await render(
+			<WorkoutSetGroup
+				view={ListView.CurrentSession}
+				setGroup={buildSetGroup({
+					exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
+					completed: false,
+				})}
+				isReorderActive={false}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+
+		await userEvent.click(screen.getByRole("button", { name: "Add Set" }));
+
+		await vi.waitFor(() => {
+			expect(getToastsSnapshot()).toEqual([
+				expect.objectContaining({
+					title: "Failed to add set",
+					description: "Set creation failed",
+					variant: "destructive",
+				}),
+			]);
+		});
+	});
+
+	it("disables Add Set on a single-exercise group while the request is pending", async () => {
+		const pending = Promise.withResolvers<unknown>();
+		mockCreateSet.mockReturnValueOnce(pending.promise);
+		const screen = await render(
+			<WorkoutSetGroup
+				view={ListView.CurrentSession}
+				setGroup={buildSetGroup({
+					exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
+					completed: false,
+				})}
+				isReorderActive={false}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+		const addSet = screen.getByRole("button", { name: "Add Set" });
+
+		await userEvent.click(addSet);
+		await expect.element(addSet).toBeDisabled();
+
+		pending.resolve({});
+		await expect.element(addSet).toBeEnabled();
+	});
+
 	it("surfaces an error toast when reordering sets fails", async () => {
 		mockReorderSets.mockRejectedValueOnce(new Error("Set reorder failed"));
 		const setGroup = buildSetGroup({
