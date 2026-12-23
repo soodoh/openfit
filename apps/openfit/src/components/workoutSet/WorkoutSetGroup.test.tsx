@@ -8,7 +8,6 @@ import { ListView, SetGroupType, SetType } from "@/lib/types";
 import { WorkoutSetGroup } from "./WorkoutSetGroup";
 
 const mockCreateSet = vi.fn();
-const mockAddRound = vi.fn();
 const mockReorderSets = vi.fn();
 const mockBulkEditSetGroup = vi.fn();
 const mockUpdateSetGroup = vi.fn();
@@ -16,9 +15,8 @@ const mockDeleteSetGroup = vi.fn();
 const mockSetNodeRef = vi.fn();
 
 vi.mock("@/hooks", () => ({
-	// Only a mutation that is never retried may add a round.
-	useCreateSet: (options?: { retry: false }) => ({
-		mutateAsync: options?.retry === false ? mockAddRound : mockCreateSet,
+	useCreateSet: () => ({
+		mutateAsync: mockCreateSet,
 	}),
 	useReorderSets: () => ({
 		mutateAsync: mockReorderSets,
@@ -240,7 +238,6 @@ describe("WorkoutSetGroup", () => {
 		vi.clearAllMocks();
 		toast.clear();
 		mockCreateSet.mockResolvedValue({});
-		mockAddRound.mockResolvedValue({});
 		mockReorderSets.mockResolvedValue({});
 		mockBulkEditSetGroup.mockResolvedValue({});
 		mockUpdateSetGroup.mockResolvedValue({});
@@ -523,6 +520,58 @@ describe("WorkoutSetGroup", () => {
 		await vi.waitFor(() => {
 			expect(mockReorderSets).not.toHaveBeenCalled();
 		});
+	});
+
+	it("surfaces an error toast when adding a set to a single-exercise group fails", async () => {
+		mockCreateSet.mockRejectedValueOnce(new Error("Set creation failed"));
+		const screen = await render(
+			<WorkoutSetGroup
+				view={ListView.CurrentSession}
+				setGroup={buildSetGroup({
+					exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
+					completed: false,
+				})}
+				isReorderActive={false}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+
+		await userEvent.click(screen.getByRole("button", { name: "Add Set" }));
+
+		await vi.waitFor(() => {
+			expect(getToastsSnapshot()).toEqual([
+				expect.objectContaining({
+					title: "Failed to add set",
+					description: "Set creation failed",
+					variant: "destructive",
+				}),
+			]);
+		});
+	});
+
+	it("disables Add Set on a single-exercise group while the request is pending", async () => {
+		const pending = Promise.withResolvers<unknown>();
+		mockCreateSet.mockReturnValueOnce(pending.promise);
+		const screen = await render(
+			<WorkoutSetGroup
+				view={ListView.CurrentSession}
+				setGroup={buildSetGroup({
+					exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
+					completed: false,
+				})}
+				isReorderActive={false}
+				units={mockUnits}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+		const addSet = screen.getByRole("button", { name: "Add Set" });
+
+		await userEvent.click(addSet);
+		await expect.element(addSet).toBeDisabled();
+
+		pending.resolve({});
+		await expect.element(addSet).toBeEnabled();
 	});
 
 	it("surfaces an error toast when reordering sets fails", async () => {
@@ -995,12 +1044,11 @@ describe("WorkoutSetGroup", () => {
 				expect.objectContaining({ title: "Round added", variant: "success" }),
 			]);
 		});
-		expect(mockAddRound).toHaveBeenCalledTimes(1);
-		expect(mockAddRound).toHaveBeenCalledWith({
+		expect(mockCreateSet).toHaveBeenCalledTimes(1);
+		expect(mockCreateSet).toHaveBeenCalledWith({
 			setGroupId: "group-triset",
 			exerciseIds: ["bench", "row", "curl"],
 		});
-		expect(mockCreateSet).not.toHaveBeenCalled();
 		toast.clear();
 
 		// Add single set for a specific exercise
@@ -1039,9 +1087,9 @@ describe("WorkoutSetGroup", () => {
 
 		// Keeps the add control disabled while the round is pending, then shows one error
 		toast.clear();
-		mockAddRound.mockClear();
+		mockCreateSet.mockClear();
 		const pending = Promise.withResolvers<unknown>();
-		mockAddRound.mockReturnValueOnce(pending.promise);
+		mockCreateSet.mockReturnValueOnce(pending.promise);
 		await userEvent.click(screen.getByRole("button", { name: "Add Set" }));
 		await userEvent.click(
 			screen.getByRole("menuitem", { name: "Add round (1 set each)" }),
@@ -1062,6 +1110,6 @@ describe("WorkoutSetGroup", () => {
 				variant: "destructive",
 			}),
 		]);
-		expect(mockAddRound).toHaveBeenCalledTimes(1);
+		expect(mockCreateSet).toHaveBeenCalledTimes(1);
 	});
 });
