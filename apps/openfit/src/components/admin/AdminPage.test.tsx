@@ -292,6 +292,27 @@ describe("Admin ledger", () => {
 		await expect.element(add).toHaveFocus();
 	});
 
+	it("keeps the draft and says so when adding a lookup fails", async () => {
+		hooks.createLookup.mockRejectedValueOnce(
+			new Error("Failed to create lookup"),
+		);
+		const screen = await render(<AdminPage />);
+		await userEvent.click(screen.getByRole("tab", { name: "Muscles" }));
+		await userEvent.click(
+			screen.getByRole("button", { name: "Add muscle group" }),
+		);
+		const dialog = screen.getByRole("dialog", { name: "Add muscle group" });
+		const name = dialog.getByRole("textbox", { name: "Name" });
+		await userEvent.fill(name, "Calves");
+		await userEvent.click(
+			dialog.getByRole("button", { name: "Add muscle group" }),
+		);
+		await expect
+			.element(dialog.getByText("Failed to create lookup"))
+			.toBeVisible();
+		await expect.element(name).toHaveValue("Calves");
+	});
+
 	it("confirms deletion by name, starting on Cancel, and recovers from a failure", async () => {
 		hooks.deleteExercise
 			.mockRejectedValueOnce(new Error("Failed to delete exercise"))
