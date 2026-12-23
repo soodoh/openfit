@@ -1,5 +1,11 @@
 # openfit
 
+## 0.10.26
+
+### Patch Changes
+
+- fd66441: Sets that already use another user's custom exercise no longer return its details, and are no longer copied into new sessions or routines or included in data exports.
+
 ## 0.10.25
 
 ### Patch Changes
