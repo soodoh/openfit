@@ -137,6 +137,61 @@ e2eTest.describe("Create Session", () => {
 		},
 	);
 	e2eTest(
+		"reports a failed set type change above set details",
+		{ tag: "@webkit" },
+		async ({ page }) => {
+			const exercises = await page.request.get("/api/exercises?limit=1");
+			await e2eExpect(exercises).toBeOK();
+			const {
+				page: [exercise],
+			} = await exercises.json();
+			const creation = await page.request.post("/api/sessions", {
+				data: { name: `Set type recovery ${randomUUID()}` },
+			});
+			await e2eExpect(creation).toBeOK();
+			const session: SessionResult = await creation.json();
+			try {
+				const added = await page.request.post("/api/set-groups", {
+					data: { sessionId: session.id, exerciseId: exercise.id, numSets: 1 },
+				});
+				await e2eExpect(added).toBeOK();
+				let shouldFail = true;
+				await page.route("**/api/sets/*", async (route) => {
+					if (shouldFail) {
+						await route.fulfill({ status: 503, json: { error: "Try later" } });
+					} else {
+						await route.continue();
+					}
+				});
+				await page.goto("/workout");
+				await page.getByRole("button", { name: /^Details for set 1/ }).click();
+				const details = page.getByRole("dialog", { name: "Set details" });
+				await details.getByRole("button", { name: "1", exact: true }).click();
+				const menu = page.getByRole("menu");
+				const dropset = menu.getByRole("menuitem", { name: "Dropset" });
+				await dropset.click();
+
+				const failure = menu.getByRole("status");
+				await e2eExpect(failure).toHaveText(
+					"Couldn't change the set type. Try again.",
+				);
+				await e2eExpect(failure).toBeInViewport();
+				// A trial click fails if the dialog or anything else covers the message.
+				await failure.click({ trial: true });
+				shouldFail = false;
+				await dropset.click();
+				await e2eExpect(menu).toBeHidden();
+				await e2eExpect(
+					details.getByRole("button", { name: "D", exact: true }),
+				).toBeVisible();
+			} finally {
+				await e2eExpect(
+					await page.request.delete(`/api/sessions/${session.id}`),
+				).toBeOK();
+			}
+		},
+	);
+	e2eTest(
 		"resumes logged progress and keeps workout controls reachable with a notification",
 		async ({ dashboardPage, page, hasTouch }) => {
 			const exercises = await page.request.get("/api/exercises?limit=1");

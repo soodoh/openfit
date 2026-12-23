@@ -1,0 +1,18 @@
+language js
+
+// Reports `await …mutateAsync(…)` whose rejection nothing in its own function catches.
+// `onConfirm` handlers are exempt because `useDeletion` catches their rejections.
+JsAwaitExpression(argument=$awaited) as $await where {
+	$awaited <: r"(?s).*\bmutateAsync\s*(?:\?\.\s*)?[(<].*",
+	$awaited <: not JsCallExpression(callee=JsStaticMemberExpression(member=r"catch")),
+	$await <: not within `onConfirm={$_}`,
+	// Only a try body with a catch counts, and only up to the enclosing function.
+	$await <: not within or {
+		JsTryStatement(body=contains $await),
+		JsTryFinallyStatement(body=contains $await, catch_clause=JsCatchClause())
+	} until or {
+		JsFunctionBody(),
+		JsArrowFunctionExpression()
+	},
+	register_diagnostic(span=$await, message="Catch this mutateAsync rejection and show the error, or a failed request does nothing. Suppress only when a caller handles it, and name that caller.", severity="error")
+}

@@ -48,6 +48,7 @@ export function LookupTable({
 		setEditItem(undefined);
 	};
 	const handleFormSubmit = async (name: string) => {
+		// biome-ignore lint/plugin: LookupFormModal's handleSubmit awaits this and shows the error.
 		await (editItem
 			? updateLookupMutation.mutateAsync({
 					id: editItem.id,
