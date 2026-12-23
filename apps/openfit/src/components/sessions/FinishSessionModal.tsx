@@ -30,11 +30,7 @@ import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Textarea } from "@/components/ui/Textarea";
-import {
-	useSaveSessionAsRoutine,
-	useSyncSessionToTemplate,
-	useUpdateSession,
-} from "@/hooks";
+import { useFinishSession } from "@/hooks";
 import { clearRestTimerState } from "@/lib/rest-timer-storage";
 import { toast } from "@/lib/toast";
 import type { WorkoutSessionWithData } from "@/lib/types";
@@ -93,9 +89,7 @@ export const FinishSessionModal = ({
 	returnFocusRef?: RefObject<HTMLButtonElement | null>;
 }): ReactNode => {
 	const navigate = useNavigate();
-	const updateSessionMutation = useUpdateSession({ retry: false });
-	const syncTemplateMutation = useSyncSessionToTemplate();
-	const saveAsRoutineMutation = useSaveSessionAsRoutine();
+	const finishSession = useFinishSession();
 
 	const [capturedEndTime, setCapturedEndTime] = useState<number>(() =>
 		Date.now(),
@@ -108,7 +102,7 @@ export const FinishSessionModal = ({
 	const [syncToTemplate, setSyncToTemplate] = useState(false);
 	const [saveAsRoutine, setSaveAsRoutine] = useState(false);
 	const [routineName, setRoutineName] = useState<string>(session.name ?? "");
-	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isPending, setIsPending] = useState(false);
 	const submitting = useRef(false);
 	const [finishError, setFinishError] = useState<string>();
 
@@ -141,83 +135,51 @@ export const FinishSessionModal = ({
 	const activeRating = hoveredStar ?? impression ?? 0;
 	const hasTemplate = Boolean(session.templateId);
 	const canSaveAsRoutine = !hasTemplate && session.setGroups.length > 0;
-	const isPending =
-		isSubmitting ||
-		updateSessionMutation.isPending ||
-		syncTemplateMutation.isPending ||
-		saveAsRoutineMutation.isPending;
+	const updatesRoutine = hasTemplate && syncToTemplate;
+	const createsRoutine = canSaveAsRoutine && saveAsRoutine;
 
 	const handleFinish = async () => {
-		if (isPending || submitting.current) return;
+		if (submitting.current) return;
 		submitting.current = true;
 		setFinishError(undefined);
-		setIsSubmitting(true);
+		setIsPending(true);
+		const newRoutineName = routineName.trim();
 		try {
-			await updateSessionMutation.mutateAsync({
+			await finishSession.mutateAsync({
 				id: session.id,
 				endTime: Date.now(),
 				notes,
-				...(impression !== undefined ? { impression } : {}),
+				impression: impression ?? null,
+				...(updatesRoutine && { routine: { action: "update" } }),
+				...(createsRoutine && {
+					routine: { action: "create", name: newRoutineName },
+				}),
 			});
 		} catch (error) {
 			const message = error instanceof Error ? ` ${error.message}` : "";
 			setFinishError(`Failed to finish workout. Try again.${message}`);
-			submitting.current = false;
-			setIsSubmitting(false);
 			return;
-		}
-
-		try {
-			if (hasTemplate && syncToTemplate) {
-				try {
-					await syncTemplateMutation.mutateAsync(session.id);
-					toast.success({
-						title: "Routine template updated",
-						description: "Your workout changes were synced to the routine.",
-					});
-				} catch (error) {
-					toast.error({
-						title: "Routine sync failed",
-						description:
-							error instanceof Error
-								? error.message
-								: "Your workout was saved, but the routine template could not be updated.",
-					});
-				}
-			} else if (canSaveAsRoutine && saveAsRoutine) {
-				const trimmedRoutineName = routineName.trim();
-				const displayName =
-					trimmedRoutineName || session.name.trim() || "Custom Routine";
-				try {
-					await saveAsRoutineMutation.mutateAsync({
-						sessionId: session.id,
-						...(trimmedRoutineName ? { routineName: trimmedRoutineName } : {}),
-						...(session.name.trim()
-							? { dayDescription: session.name.trim() }
-							: {}),
-					});
-					toast.success({
-						title: "Saved as new routine",
-						description: `"${displayName}" is now available in your routines.`,
-					});
-				} catch (error) {
-					toast.error({
-						title: "Could not save routine",
-						description:
-							error instanceof Error
-								? error.message
-								: "Your workout was saved, but creating the routine failed.",
-					});
-				}
-			}
-
-			clearRestTimerState(session.id);
-			onOpenChange(false);
-			void navigate({ to: "/logs" });
 		} finally {
 			submitting.current = false;
-			setIsSubmitting(false);
+			setIsPending(false);
 		}
+
+		clearRestTimerState(session.id);
+		if (updatesRoutine) {
+			toast.success({
+				title: "Routine template updated",
+				description: "Your workout changes were synced to the routine.",
+			});
+		} else if (createsRoutine) {
+			const displayName =
+				newRoutineName || session.name.trim() || "Custom Routine";
+			toast.success({
+				title: "Saved as new routine",
+				description: `"${displayName}" is now available in your routines.`,
+			});
+		}
+		onOpenChange(false);
+		void navigate({ to: "/logs" });
 	};
 
 	return (

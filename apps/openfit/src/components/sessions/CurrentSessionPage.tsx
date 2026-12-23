@@ -18,12 +18,18 @@ export function CurrentSessionPage({
 	session,
 	units,
 	origin,
+	onFinishOpenChange,
 }: {
 	session: WorkoutSessionWithData;
 	units: Units;
 	origin?: string;
+	onFinishOpenChange?: (open: boolean) => void;
 }) {
 	const [finishOpen, setFinishOpen] = useState(false);
+	const changeFinishOpen = (open: boolean) => {
+		setFinishOpen(open);
+		onFinishOpenChange?.(open);
+	};
 	const finishButton = useRef<HTMLButtonElement>(null);
 	const rest = useWorkoutRest(session.id);
 	const saving = useIsMutating({ mutationKey: setUpdateMutationKey }) > 0;
@@ -98,7 +104,7 @@ export function CurrentSessionPage({
 							size="sm"
 							disabled={saving}
 							className="min-h-11"
-							onClick={() => setFinishOpen(true)}
+							onClick={() => changeFinishOpen(true)}
 						>
 							Finish
 						</Button>
@@ -108,7 +114,7 @@ export function CurrentSessionPage({
 			<FinishSessionModal
 				session={session}
 				open={finishOpen}
-				onOpenChange={setFinishOpen}
+				onOpenChange={changeFinishOpen}
 				returnFocusRef={finishButton}
 			/>
 		</main>

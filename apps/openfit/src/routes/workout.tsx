@@ -9,14 +9,20 @@ import { CurrentSessionPage } from "@/components/sessions/CurrentSessionPage";
 import { EditSessionModal } from "@/components/sessions/EditSessionModal";
 import { Button } from "@/components/ui/Button";
 import { useCurrentSession, useUnits } from "@/hooks";
+import type { WorkoutSessionWithData } from "@/lib/types";
 
 function WorkoutPage() {
 	const navigate = useNavigate();
 	const origin = useLocation({
 		select: (location) => location.state.workoutOrigin,
 	});
-	const { data: currentSession, isLoading: sessionLoading } =
+	const { data: activeSession, isLoading: sessionLoading } =
 		useCurrentSession();
+	// Kept while the finish dialog is open: if a finish is saved but its response is lost,
+	// a refetch drops the workout, which would close the dialog before the lifter can retry.
+	const [finishingSession, setFinishingSession] =
+		useState<WorkoutSessionWithData>();
+	const currentSession = activeSession ?? finishingSession;
 	const { data: units, isLoading: unitsLoading } = useUnits();
 	const [showNewSessionModal, setShowNewSessionModal] = useState(false);
 	const handleModalClose = () => {
@@ -71,6 +77,9 @@ function WorkoutPage() {
 			session={currentSession}
 			units={units}
 			origin={origin}
+			onFinishOpenChange={(open) =>
+				setFinishingSession(open ? currentSession : undefined)
+			}
 		/>
 	);
 }

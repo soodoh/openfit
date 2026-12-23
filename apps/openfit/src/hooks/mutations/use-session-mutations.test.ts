@@ -5,20 +5,14 @@ import {
 	useSessions,
 	useSessionsByDateRange,
 } from "@/hooks/queries/use-sessions";
-import type {
-	MutationSuccessResult,
-	SaveSessionAsRoutineResult,
-	SessionResult,
-	SyncSessionTemplateResult,
-} from "@/lib/api-types";
+import type { MutationSuccessResult, SessionResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
-import { mockJsonSuccess } from "@/test/fetch";
+import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
 import { createTestQueryWrapper } from "@/test/query-client";
 import {
 	useCreateSession,
 	useDeleteSession,
-	useSaveSessionAsRoutine,
-	useSyncSessionToTemplate,
+	useFinishSession,
 	useUpdateSession,
 } from "./use-session-mutations";
 
@@ -225,91 +219,76 @@ describe("use-session-mutations", () => {
 		);
 	});
 
-	it("syncs a session to its template and invalidates routines, routineDays, and dashboard", async () => {
-		const response = {
-			success: true,
-			routineDayId: "day-1",
-		} satisfies SyncSessionTemplateResult;
-		const fetchMock = mockJsonSuccess(response);
+	it("finishes a session with one request and refreshes session, dashboard, history and routine data", async () => {
+		const finished = {
+			...sessionResponse,
+			endTime: "2026-02-01T11:00:00.000Z",
+		};
+		const fetchMock = mockJsonSuccess(finished);
 		vi.stubGlobal("fetch", fetchMock);
-		const { queryClient, wrapper } = createTestQueryWrapper();
-		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
-
-		const { result } = await renderHook(() => useSyncSessionToTemplate(), {
-			wrapper,
+		const { queryClient, wrapper } = createTestQueryWrapper({
+			defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
 		});
+		queryClient.setQueryData(queryKeys.sessions.current(), sessionResponse);
+		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
+		const input = {
+			endTime: 1769943600000,
+			notes: "Heavy bench work",
+			impression: 4,
+			routine: { action: "create", name: "Upper Strength" },
+		} as const;
+
+		const { result } = await renderHook(() => useFinishSession(), { wrapper });
 
 		await act(async () => {
-			await result.current.mutateAsync("session-1");
+			await result.current.mutateAsync({ id: "session-1", ...input });
 		});
 
-		await vi.waitFor(() => {
-			expect(result.current.isSuccess).toBe(true);
-		});
-
+		expect(fetchMock).toHaveBeenCalledTimes(1);
 		const request = getRequest(fetchMock);
-		expect(request.url.pathname).toBe("/api/sessions/session-1/sync-template");
-		expect(request.init).toEqual(
-			expect.objectContaining({
-				method: "POST",
-			}),
-		);
-		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
-			[
-				{ queryKey: queryKeys.routines.all },
-				{ queryKey: queryKeys.routineDays.all },
-				{ queryKey: queryKeys.dashboard.all },
-			],
-		);
-	});
-
-	it("saves a session as a routine and invalidates routines, routineDays, and dashboard", async () => {
-		const response = {
-			success: true,
-			routineId: "routine-1",
-			routineDayId: "day-1",
-		} satisfies SaveSessionAsRoutineResult;
-		const fetchMock = mockJsonSuccess(response);
-		vi.stubGlobal("fetch", fetchMock);
-		const { queryClient, wrapper } = createTestQueryWrapper();
-		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
-
-		const { result } = await renderHook(() => useSaveSessionAsRoutine(), {
-			wrapper,
-		});
-
-		await act(async () => {
-			await result.current.mutateAsync({
-				sessionId: "session-1",
-				routineName: "Upper Strength",
-				dayDescription: "Push Day",
-			});
-		});
-
-		await vi.waitFor(() => {
-			expect(result.current.isSuccess).toBe(true);
-		});
-
-		const request = getRequest(fetchMock);
-		expect(request.url.pathname).toBe(
-			"/api/sessions/session-1/save-as-routine",
-		);
+		expect(request.url.pathname).toBe("/api/sessions/session-1/finish");
 		expect(request.init).toEqual(
 			expect.objectContaining({
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					routineName: "Upper Strength",
-					dayDescription: "Push Day",
-				}),
+				body: JSON.stringify(input),
 			}),
 		);
+		// The Resume link reads this, so it goes without waiting for a refetch.
+		expect(queryClient.getQueryData(queryKeys.sessions.current())).toBeNull();
 		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
-			[
+			expect.arrayContaining([
+				{ queryKey: queryKeys.sessions.detail("session-1") },
+				{ queryKey: queryKeys.sessions.current() },
+				{ queryKey: queryKeys.sessions.lists() },
+				{ queryKey: queryKeys.sessions.dateRanges() },
+				{ queryKey: queryKeys.dashboard.all },
+				{ queryKey: queryKeys.exercises.historyAll() },
+				{ queryKey: queryKeys.exercises.lastPerformanceAll() },
 				{ queryKey: queryKeys.routines.all },
 				{ queryKey: queryKeys.routineDays.all },
-				{ queryKey: queryKeys.dashboard.all },
-			],
+			]),
 		);
+	});
+
+	it("does not retry a failed finish, even when mutations retry by default", async () => {
+		const fetchMock = mockJsonError("Try later", { status: 503 });
+		vi.stubGlobal("fetch", fetchMock);
+		const { wrapper } = createTestQueryWrapper({
+			defaultOptions: { mutations: { retry: 1, retryDelay: 0 } },
+		});
+		const { result } = await renderHook(() => useFinishSession(), { wrapper });
+
+		await act(async () => {
+			await expect(
+				result.current.mutateAsync({
+					id: "session-1",
+					endTime: 1769943600000,
+					notes: "",
+				}),
+			).rejects.toThrow("Try later");
+		});
+
+		expect(fetchMock).toHaveBeenCalledTimes(1);
 	});
 });

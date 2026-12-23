@@ -23,8 +23,22 @@ vi.mock("@tanstack/react-router", async () => {
 });
 
 vi.mock("@/components/sessions/CurrentSessionPage", () => ({
-	CurrentSessionPage: ({ session }: { session: { id: string } }) => (
-		<div data-testid="current-session-page">{session.id}</div>
+	CurrentSessionPage: ({
+		session,
+		onFinishOpenChange,
+	}: {
+		session: { id: string };
+		onFinishOpenChange: (open: boolean) => void;
+	}) => (
+		<div>
+			<div data-testid="current-session-page">{session.id}</div>
+			<button type="button" onClick={() => onFinishOpenChange(true)}>
+				Open finish
+			</button>
+			<button type="button" onClick={() => onFinishOpenChange(false)}>
+				Close finish
+			</button>
+		</div>
 	),
 }));
 
@@ -151,5 +165,31 @@ describe("workout route", () => {
 		await expect
 			.element(screen.getByTestId("current-session-page"))
 			.toHaveTextContent("session-1");
+	});
+
+	it("keeps the workout on screen while its finish dialog is open, even once a refetch no longer returns it", async () => {
+		mockUseCurrentSession.mockReturnValue({
+			data: { id: "session-1" },
+			isLoading: false,
+		});
+		const screen = await render(<WorkoutPage />);
+		await userEvent.click(screen.getByRole("button", { name: "Open finish" }));
+
+		// As when the server finished the workout but its response was lost.
+		mockUseCurrentSession.mockReturnValue({
+			data: undefined,
+			isLoading: false,
+		});
+		await screen.rerender(<WorkoutPage />);
+
+		await expect
+			.element(screen.getByTestId("current-session-page"))
+			.toHaveTextContent("session-1");
+
+		await userEvent.click(screen.getByRole("button", { name: "Close finish" }));
+
+		await expect
+			.element(screen.getByText("No Active Workout"))
+			.toBeInTheDocument();
 	});
 });
