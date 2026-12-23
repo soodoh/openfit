@@ -82,8 +82,8 @@ async function reorderSets(
 	return fetchJson<MutationSuccessResult>(response, "Failed to reorder sets");
 }
 /**
- * Adds sets to a set group. Pass `retry: false` for a round: retrying after a
- * lost response would add it twice.
+ * Adds sets to a set group. Pass `retry: false` when adding several: retrying
+ * after a lost response would add them twice.
  */
 export function useCreateSet(options?: {
 	retry: false;

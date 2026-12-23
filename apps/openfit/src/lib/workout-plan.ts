@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ne, type SQL } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { schema } from "@/db/schema";
 import type {
@@ -301,6 +301,29 @@ function addSet(
 		.run();
 }
 
+/** Step: marks a set group that holds more than one exercise as a superset. */
+function markSuperset(tx: Transaction, setGroupId: string): void {
+	const { workoutSetGroups, workoutSets } = schema;
+	const exercises = tx
+		.selectDistinct({ exerciseId: workoutSets.exerciseId })
+		.from(workoutSets)
+		.where(eq(workoutSets.setGroupId, setGroupId))
+		.limit(2)
+		.all();
+	if (exercises.length < 2) {
+		return;
+	}
+	tx.update(workoutSetGroups)
+		.set({ type: "SUPERSET", updatedAt: new Date() })
+		.where(
+			and(
+				eq(workoutSetGroups.id, setGroupId),
+				ne(workoutSetGroups.type, "SUPERSET"),
+			),
+		)
+		.run();
+}
+
 /** Step: adds an empty set group to the end of `owner` and returns its id. */
 function addSetGroup(
 	tx: Transaction,
@@ -366,7 +389,8 @@ function openTarget(tx: Transaction, userId: string, target: AddTarget) {
  * - type, rest and RPE come from the last set of that exercise in the same
  *   group, or else are normal, 0 and none.
  *
- * Sets added to a finished session are completed.
+ * A group left holding more than one exercise becomes a superset. Sets added to
+ * a finished session are completed.
  */
 export async function addSets(
 	userId: string,
@@ -384,6 +408,7 @@ export async function addSets(
 				set,
 			});
 		}
+		markSuperset(tx, setGroupId);
 		return workout;
 	});
 	return loadWorkout(owner);
