@@ -1,414 +1,1043 @@
-import { describe, expect, it } from "vitest";
+import { asc, eq } from "drizzle-orm";
 import {
-	CSV_EXPORT_HEADERS,
-	escapeCsvField,
-	formatSessionsToCsv,
-	parseOpenFitJsonExport,
-	parseWorkoutCsv,
-} from "./data-portability";
+	afterAll,
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
+import { schema } from "@/db/schema";
+import {
+	addExercise,
+	addPlan,
+	addProfile,
+	addRoutine,
+	addRoutineDay,
+	addSession,
+	seedReferenceData,
+} from "@/test/workout-seed";
 
-describe("escapeCsvField", () => {
-	it("returns empty string for null or undefined", () => {
-		expect(escapeCsvField(null)).toBe("");
-		expect(escapeCsvField(undefined)).toBe("");
-	});
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
+}));
 
-	it("leaves plain strings and numbers untouched", () => {
-		expect(escapeCsvField("Bench Press")).toBe("Bench Press");
-		expect(escapeCsvField(135.5)).toBe("135.5");
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase({
+		emulateAsyncTransactions: false,
 	});
-
-	it("escapes commas, double quotes, and newlines per RFC 4180", () => {
-		expect(escapeCsvField('Press, "Heavy"')).toBe('"Press, ""Heavy"""');
-		expect(escapeCsvField("Line 1\nLine 2")).toBe('"Line 1\nLine 2"');
-		expect(escapeCsvField("Line 1\r\nLine 2")).toBe('"Line 1\r\nLine 2"');
-	});
-
-	it("neutralizes spreadsheet formula prefixes on strings without altering numbers", () => {
-		expect(escapeCsvField("=SUM(A1:A5)")).toBe("'=SUM(A1:A5)");
-		expect(escapeCsvField("+10 lbs")).toBe("'+10 lbs");
-		expect(escapeCsvField("-5 lbs")).toBe("'-5 lbs");
-		expect(escapeCsvField("@cmd")).toBe("'@cmd");
-		expect(escapeCsvField('=HYPERLINK("a","b")')).toBe(
-			'"\'=HYPERLINK(""a"",""b"")"',
-		);
-		expect(escapeCsvField(-5)).toBe("-5");
-	});
+	return { db: fixture.database.db };
 });
 
-describe("formatSessionsToCsv", () => {
-	it("formats ordered sessions, set groups, sets, durations, and escaped notes", () => {
-		const csv = formatSessionsToCsv([
-			{
-				name: 'Push, "Heavy"',
-				startTime: "2026-04-01T10:00:00.000Z",
-				endTime: "2026-04-01T10:45:00.000Z",
-				notes: "Felt strong\nPR day",
-				setGroups: [
-					{
-						order: 1,
-						sets: [
-							{
-								order: 1,
-								type: "NORMAL",
-								weight: 185,
-								reps: 5,
-								restTime: 120,
-								rpe: 8.5,
-								exercise: { name: "Bench Press" },
-								weightUnit: { name: "lb" },
-								repetitionUnit: { name: "Repetitions" },
-							},
-							{
-								order: 0,
-								type: "WARMUP",
-								weight: 135,
-								reps: 10,
-								restTime: 60,
-								rpe: null,
-								exercise: { name: "Bench Press" },
-								weightUnit: { name: "lb" },
-								repetitionUnit: { name: "Repetitions" },
-							},
-						],
-					},
-					{
-						order: 0,
-						sets: [
-							{
-								order: 0,
-								type: "NORMAL",
-								weight: 0,
-								reps: 15,
-								restTime: 45,
-								rpe: undefined,
-								exercise: null,
-								weightUnit: null,
-								repetitionUnit: null,
-							},
-						],
-					},
-				],
-			},
-			{
-				name: "Active Session",
-				startTime: "2026-04-02T10:00:00.000Z",
-				endTime: null,
-				notes: null,
-				setGroups: [
-					{
-						order: 0,
-						sets: [
-							{
-								order: 0,
-								type: "FAILURE",
-								weight: 50,
-								reps: 12,
-								restTime: 90,
-								rpe: 10,
-								exercise: { name: "Cable Fly" },
-								weightUnit: { name: "kg" },
-								repetitionUnit: { name: "Repetitions" },
-							},
-						],
-					},
-				],
-			},
-			{
-				name: "Bad End Time",
-				startTime: "2026-04-03T10:00:00.000Z",
-				endTime: "2026-04-03T09:00:00.000Z",
-				notes: "",
-				setGroups: [
-					{
-						order: 0,
-						sets: [
-							{
-								order: 0,
-								type: "DROPSET",
-								weight: 40,
-								reps: 8,
-								restTime: 30,
-								exercise: { name: "Curl" },
-								weightUnit: { name: "lb" },
-								repetitionUnit: { name: "Repetitions" },
-							},
-						],
-					},
-				],
-			},
-		]);
+import {
+	DataImportError,
+	exportUserData,
+	importUserData,
+} from "@/lib/data-portability";
 
-		const lines = csv.split("\n");
-		expect(lines[0]).toBe(CSV_EXPORT_HEADERS.join(","));
-		expect(csv).toContain(
-			'2026-04-01T10:00:00.000Z,"Push, ""Heavy""",45,Unknown Exercise,1,NORMAL,0,,15,,,45,"Felt strong\nPR day"',
-		);
-		expect(csv).toContain(
-			'2026-04-01T10:00:00.000Z,"Push, ""Heavy""",45,Bench Press,1,WARMUP,135,lb,10,Repetitions,,60,"Felt strong\nPR day"',
-		);
-		expect(csv).toContain(
-			'2026-04-01T10:00:00.000Z,"Push, ""Heavy""",45,Bench Press,2,NORMAL,185,lb,5,Repetitions,8.5,120,"Felt strong\nPR day"',
-		);
-		expect(csv).toContain(
-			"2026-04-02T10:00:00.000Z,Active Session,,Cable Fly,1,FAILURE,50,kg,12,Repetitions,10,90,",
-		);
-		expect(csv).toContain(
-			"2026-04-03T10:00:00.000Z,Bad End Time,,Curl,1,DROPSET,40,lb,8,Repetitions,,30,",
-		);
-	});
-});
+function database() {
+	if (!fixture.database) {
+		throw new Error("test database was not created");
+	}
+	return fixture.database;
+}
 
-describe("parseWorkoutCsv", () => {
-	it("round-trips an OpenFit CSV export with quoted fields and newlines", () => {
-		const exported = formatSessionsToCsv([
-			{
-				name: 'Upper "A"',
-				startTime: "2026-04-01T10:00:00.000Z",
-				endTime: "2026-04-01T11:00:00.000Z",
-				notes: "Great session,\nnew PR",
-				setGroups: [
-					{
-						order: 0,
-						sets: [
-							{
-								order: 0,
-								type: "WARMUP",
-								weight: 135,
-								reps: 8,
-								restTime: 60,
-								rpe: 6,
-								exercise: { name: "Bench Press" },
-								weightUnit: { name: "lb" },
-								repetitionUnit: { name: "Repetitions" },
-							},
-							{
-								order: 1,
-								type: "NORMAL",
-								weight: 185,
-								reps: 5,
-								restTime: 120,
-								rpe: 8.5,
-								exercise: { name: "Bench Press" },
-								weightUnit: { name: "lb" },
-								repetitionUnit: { name: "Repetitions" },
-							},
-						],
-					},
-					{
-						order: 1,
-						sets: [
-							{
-								order: 0,
-								type: "FAILURE",
-								weight: 70,
-								reps: 12,
-								restTime: 90,
-								rpe: 10,
-								exercise: { name: "Lat Pulldown" },
-								weightUnit: { name: "kg" },
-								repetitionUnit: { name: "Repetitions" },
-							},
-						],
-					},
-				],
-			},
-		]);
+const NOW = new Date("2026-05-01T12:00:00.000Z");
+const START = new Date("2026-04-01T10:00:00.000Z");
+const CSV_HEADER =
+	"Date,Workout Name,Duration (min),Exercise,Set Order,Set Type,Weight,Weight Unit,Reps,Rep Unit,RPE,Rest (s),Notes";
 
-		const parsed = parseWorkoutCsv(`\uFEFF${exported}`);
-		expect(parsed).toHaveLength(1);
-		expect(parsed[0].name).toBe('Upper "A"');
-		expect(parsed[0].notes).toBe("Great session,\nnew PR");
-		expect(parsed[0].startTime.toISOString()).toBe("2026-04-01T10:00:00.000Z");
-		expect(parsed[0].endTime?.toISOString()).toBe("2026-04-01T11:00:00.000Z");
-		expect(parsed[0].setGroups).toHaveLength(2);
-		expect(parsed[0].setGroups[0].sets).toEqual([
-			{
-				exerciseName: "Bench Press",
-				type: "WARMUP",
-				weight: 135,
-				weightUnit: "lb",
-				reps: 8,
-				repetitionUnit: "Repetitions",
-				restTime: 60,
-				rpe: 6,
-				completed: true,
-			},
-			{
-				exerciseName: "Bench Press",
-				type: "NORMAL",
-				weight: 185,
-				weightUnit: "lb",
-				reps: 5,
-				repetitionUnit: "Repetitions",
-				restTime: 120,
-				rpe: 8.5,
-				completed: true,
-			},
-		]);
-		expect(parsed[0].setGroups[1].sets[0]).toMatchObject({
-			exerciseName: "Lat Pulldown",
-			type: "FAILURE",
-			weight: 70,
-			weightUnit: "kg",
-			reps: 12,
-			rpe: 10,
-		});
+const importCsv = (userId: string, ...lines: string[]) =>
+	importUserData(userId, { format: "csv", content: lines.join("\n") });
+const importJson = (userId: string, data: object) =>
+	importUserData(userId, {
+		format: "json",
+		content: JSON.stringify({ version: 1, ...data }),
 	});
 
-	it("parses Strong and Hevy style CSV headers with duration formats and inferred units", () => {
-		const strongCsv = [
-			"Date,Workout Name,Duration,Exercise Name,Set Order,Set Type,Weight (kg),Reps,RPE,Notes",
-			"2026-03-15 08:30:00,Leg Day,1h 15m,Back Squat,1,W,60,10,,",
-			"2026-03-15 08:30:00,Leg Day,1h 15m,Back Squat,2,D,100,5,9,Strong depth",
-			"2026-03-15 08:30:00,Leg Day,1h 15m,Romanian Deadlift,1,F,80,8,15,",
-			"2026-03-15 08:30:00,Leg Day,1h 15m,,1,,0,0,,",
-		].join("\r\n");
-
-		const parsed = parseWorkoutCsv(strongCsv);
-		expect(parsed).toHaveLength(1);
-		expect(parsed[0].name).toBe("Leg Day");
-		expect(parsed[0].notes).toBe("Strong depth");
-		expect(parsed[0].endTime).not.toBeNull();
-		expect(
-			((parsed[0].endTime?.getTime() ?? 0) - parsed[0].startTime.getTime()) /
-				60_000,
-		).toBe(75);
-		expect(parsed[0].setGroups).toHaveLength(2);
-		expect(parsed[0].setGroups[0].sets[0]).toMatchObject({
-			exerciseName: "Back Squat",
-			type: "WARMUP",
-			weight: 60,
-			weightUnit: "kg",
-			reps: 10,
-			rpe: null,
-		});
-		expect(parsed[0].setGroups[0].sets[1]).toMatchObject({
-			exerciseName: "Back Squat",
-			type: "DROPSET",
-			weight: 100,
-			weightUnit: "kg",
-			reps: 5,
-			rpe: 9,
-		});
-		// Out-of-range RPE (15) is ignored as null
-		expect(parsed[0].setGroups[1].sets[0]).toMatchObject({
-			exerciseName: "Romanian Deadlift",
-			type: "FAILURE",
-			weight: 80,
-			weightUnit: "kg",
-			reps: 8,
-			rpe: null,
-		});
-	});
-
-	it("handles minimal CSV with inferred lb header, CR line endings, and invalid date/duration", () => {
-		const csv =
-			"Exercise,Weight (lbs),Reps,Duration\rBench Press,155,8,invalid\rBench Press,-5,bad,";
-		const parsed = parseWorkoutCsv(csv);
-		expect(parsed).toHaveLength(1);
-		expect(parsed[0].name).toBe("Imported Workout");
-		expect(parsed[0].setGroups[0].sets[0]).toMatchObject({
-			exerciseName: "Bench Press",
-			weight: 155,
-			weightUnit: "lb",
-			reps: 8,
-		});
-		expect(parsed[0].setGroups[0].sets[1]).toMatchObject({
-			exerciseName: "Bench Press",
-			weight: 0,
-			reps: 0,
-		});
-	});
-
-	it("throws descriptive errors for empty CSV, missing Exercise header, or no valid rows", () => {
-		expect(() => parseWorkoutCsv("Date,Workout Name")).toThrow(
-			/header row and at least one set/i,
-		);
-		expect(() => parseWorkoutCsv("Date,Weight,Reps\n2026-04-01,100,5")).toThrow(
-			/missing a required "Exercise"/i,
-		);
-		expect(() => parseWorkoutCsv("Exercise,Reps\n,10")).toThrow(
-			/No valid workout sets/i,
-		);
-	});
-});
-
-describe("parseOpenFitJsonExport", () => {
-	it("parses a valid version 1 OpenFit export JSON payload", () => {
-		const payload = JSON.stringify({
-			version: 1,
-			exportedAt: "2026-04-01T12:00:00.000Z",
-			profile: {
-				theme: "dark",
-				defaultWeightUnit: "lb",
-				defaultRepetitionUnit: "Repetitions",
-			},
-			gyms: [{ name: "Home Gym", equipment: ["Barbell"] }],
-			customExercises: [
-				{
-					name: "Landmine Press",
-					category: "Strength",
-					level: "intermediate",
-					equipment: "Barbell",
-					force: "push",
-					mechanic: "compound",
-					primaryMuscles: ["Shoulders"],
-					secondaryMuscles: ["Triceps"],
-					instructions: ["Press up at an angle"],
+/** A user's saved sessions with their set groups and sets. Seeded units have their name as id. */
+function savedSessions(userId: string) {
+	return database()
+		.db.query.workoutSessions.findMany({
+			where: eq(schema.workoutSessions.userId, userId),
+			with: {
+				setGroups: {
+					orderBy: asc(schema.workoutSetGroups.order),
+					with: {
+						sets: {
+							orderBy: asc(schema.workoutSets.order),
+							with: { exercise: true },
+						},
+					},
 				},
-			],
-			routines: [
+			},
+		})
+		.sync();
+}
+
+const savedSets = (userId: string) =>
+	savedSessions(userId).flatMap((session) =>
+		session.setGroups.flatMap((group) => group.sets),
+	);
+
+const customExercises = (userId: string) =>
+	database()
+		.db.query.exercises.findMany({
+			where: eq(schema.exercises.createdByUserId, userId),
+			with: { primaryMuscles: true, secondaryMuscles: true },
+		})
+		.sync();
+
+/** Every row an import can write. */
+function savedRows() {
+	const { db } = database();
+	return [
+		schema.exercises,
+		schema.exercisePrimaryMuscles,
+		schema.exerciseSecondaryMuscles,
+		schema.exerciseInstructions,
+		schema.routines,
+		schema.routineDays,
+		schema.routineDayWeekdays,
+		schema.workoutSessions,
+		schema.workoutSetGroups,
+		schema.workoutSets,
+	].map((table) => db.select().from(table).all());
+}
+
+beforeEach(async () => {
+	vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+	database().reset();
+	await seedReferenceData(database().db);
+});
+
+afterEach(() => {
+	vi.useRealTimers();
+});
+
+afterAll(() => database().close());
+
+/** What `seedFullUser` saves, as its JSON export must read. */
+const FULL_EXPORT = {
+	version: 1,
+	exportedAt: "2026-05-01T12:00:00.000Z",
+	profile: {
+		theme: "system",
+		defaultWeightUnit: "kg",
+		defaultRepetitionUnit: null,
+	},
+	gyms: [{ name: "Home Gym", equipment: ["Landmine"] }],
+	customExercises: [
+		{
+			name: "Landmine Press",
+			category: "Strength",
+			level: "intermediate",
+			equipment: "Landmine",
+			force: "push",
+			mechanic: "compound",
+			primaryMuscles: ["Shoulders", "Chest"],
+			secondaryMuscles: ["Triceps"],
+			instructions: ["Brace", "Press up at an angle"],
+		},
+	],
+	routines: [
+		{
+			name: "Push Pull",
+			description: "Weekly split",
+			days: [
 				{
-					name: "Push Pull",
-					description: "Weekly split",
-					days: [
+					description: "Push day",
+					weekdays: [1, 4],
+					setGroups: [
 						{
-							description: "Push Day",
-							weekdays: [1, 4],
-							setGroups: [
+							type: "NORMAL",
+							comment: "Main lift",
+							sets: [
 								{
+									exerciseName: "Landmine Press",
 									type: "NORMAL",
-									sets: [
-										{
-											exerciseName: "Landmine Press",
-											reps: 10,
-											weight: 45,
-										},
-									],
+									reps: 8,
+									repetitionUnit: "Repetitions",
+									weight: 102.05820000000001,
+									weightUnit: "lb",
+									restTime: 120,
+									rpe: 7.5,
+									completed: true,
 								},
 							],
+						},
+					],
+				},
+				{ description: "Pull day", weekdays: [2], setGroups: [] },
+			],
+		},
+	],
+	sessions: [
+		{
+			name: "Unfinished",
+			notes: "",
+			impression: null,
+			startTime: "2026-04-02T10:00:00.000Z",
+			endTime: null,
+			setGroups: [],
+		},
+		{
+			name: "Push day",
+			notes: "Felt strong",
+			impression: 4,
+			startTime: "2026-04-01T10:00:00.000Z",
+			endTime: "2026-04-01T11:00:00.000Z",
+			setGroups: [
+				{
+					type: "SUPERSET",
+					comment: "No rest between exercises",
+					sets: [
+						{
+							exerciseName: "Landmine Press",
+							type: "WARMUP",
+							reps: 5,
+							repetitionUnit: "Repetitions",
+							weight: 22.5,
+							weightUnit: "kg",
+							restTime: 0,
+							rpe: null,
+							completed: true,
+						},
+						{
+							exerciseName: "ex_1",
+							type: "FAILURE",
+							reps: 45,
+							repetitionUnit: "Seconds",
+							weight: 102.05820000000001,
+							weightUnit: "lb",
+							restTime: 90,
+							rpe: 9.5,
+							completed: false,
+						},
+					],
+				},
+				{
+					type: "NORMAL",
+					comment: null,
+					sets: [
+						{
+							exerciseName: "ex_2",
+							type: "DROPSET",
+							reps: 12,
+							repetitionUnit: "Repetitions",
+							weight: 0,
+							weightUnit: "Body Weight",
+							restTime: 0,
+							rpe: null,
+							completed: true,
+						},
+					],
+				},
+			],
+		},
+	],
+};
+
+/** Rows are added out of order where the export has to sort them. */
+async function seedFullUser(userId: string) {
+	const { db } = database();
+	await addProfile(db, userId, "kg");
+	await addExercise(db, {
+		id: "custom",
+		name: "Landmine Press",
+		createdByUserId: userId,
+		level: "intermediate",
+		force: "push",
+		mechanic: "compound",
+		equipment: "Landmine",
+		primaryMuscles: ["Shoulders", "Chest"],
+		secondaryMuscles: ["Triceps"],
+		instructions: ["Brace", "Press up at an angle"],
+	});
+	await db.insert(schema.gyms).values({ id: "gym", userId, name: "Home Gym" });
+	await db
+		.insert(schema.gymEquipment)
+		.values({ id: "gym_landmine", gymId: "gym", equipmentId: "Landmine" });
+
+	await addRoutine(db, {
+		id: "routine",
+		userId,
+		name: "Push Pull",
+		description: "Weekly split",
+	});
+	await addRoutineDay(db, {
+		id: "push",
+		userId,
+		routineId: "routine",
+		description: "Push day",
+		weekdays: [1, 4],
+	});
+	await addRoutineDay(db, {
+		id: "pull",
+		userId,
+		routineId: "routine",
+		description: "Pull day",
+		weekdays: [2],
+	});
+	await addPlan(db, { userId, routineDayId: "push" }, [
+		{
+			order: 0,
+			comment: "Main lift",
+			sets: [
+				{
+					exerciseId: "custom",
+					order: 0,
+					reps: 8,
+					weight: 102.05820000000001,
+					weightUnit: "lb",
+					restTime: 120,
+					rpe: 7.5,
+				},
+			],
+		},
+	]);
+
+	await addSession(db, {
+		id: "finished",
+		userId,
+		name: "Push day",
+		notes: "Felt strong",
+		impression: 4,
+		startTime: START,
+		groups: [],
+	});
+	await addSession(db, {
+		id: "unfinished",
+		userId,
+		name: "Unfinished",
+		startTime: new Date("2026-04-02T10:00:00.000Z"),
+		endTime: null,
+		groups: [],
+	});
+	await addPlan(db, { userId, sessionId: "finished" }, [
+		{
+			order: 6,
+			sets: [
+				{
+					exerciseId: "ex_2",
+					order: 0,
+					type: "DROPSET",
+					reps: 12,
+					weight: 0,
+					weightUnit: "Body Weight",
+				},
+			],
+		},
+		{
+			order: 2,
+			type: "SUPERSET",
+			comment: "No rest between exercises",
+			sets: [
+				{
+					exerciseId: "ex_1",
+					order: 5,
+					type: "FAILURE",
+					reps: 45,
+					repetitionUnit: "Seconds",
+					weight: 102.05820000000001,
+					weightUnit: "lb",
+					restTime: 90,
+					rpe: 9.5,
+					completed: false,
+				},
+				{ exerciseId: "custom", order: 3, type: "WARMUP", weight: 22.5 },
+			],
+		},
+	]);
+}
+
+describe("JSON", () => {
+	it("exports everything a user has in the version 1 format", async () => {
+		await seedFullUser("user_1");
+
+		expect(exportUserData("user_1", "json")).toBe(
+			JSON.stringify(FULL_EXPORT, null, 2),
+		);
+	});
+
+	it("exports a user without any data or profile", () => {
+		expect(JSON.parse(exportUserData("user_1", "json"))).toEqual({
+			version: 1,
+			exportedAt: "2026-05-01T12:00:00.000Z",
+			profile: {
+				theme: "system",
+				defaultWeightUnit: null,
+				defaultRepetitionUnit: null,
+			},
+			gyms: [],
+			customExercises: [],
+			routines: [],
+			sessions: [],
+		});
+	});
+
+	it("restores exercises, routines and sessions for another user, with routine sets not completed", async () => {
+		await seedFullUser("user_1");
+
+		const result = importUserData("user_2", {
+			format: "json",
+			content: exportUserData("user_1", "json"),
+		});
+
+		expect(result).toEqual({
+			importedSessions: 2,
+			importedRoutines: 1,
+			createdExercises: 1,
+		});
+		const restored = JSON.parse(exportUserData("user_2", "json"));
+		expect(restored.customExercises).toEqual(FULL_EXPORT.customExercises);
+		expect(restored.sessions).toEqual(FULL_EXPORT.sessions);
+		const [routine] = FULL_EXPORT.routines;
+		const [push, pull] = routine.days;
+		const [group] = push.setGroups;
+		expect(restored.routines).toEqual([
+			{
+				...routine,
+				days: [
+					{
+						...push,
+						setGroups: [
+							{ ...group, sets: [{ ...group.sets[0], completed: false }] },
+						],
+					},
+					pull,
+				],
+			},
+		]);
+		// Gyms and profile settings in the file are ignored.
+		expect(restored.gyms).toEqual([]);
+		expect(restored.profile.defaultWeightUnit).toBeNull();
+	});
+
+	it("exports only the user's own data", async () => {
+		await seedFullUser("user_1");
+		await addSession(database().db, {
+			id: "other",
+			userId: "user_2",
+			name: "Other user's session",
+			startTime: START,
+			groups: [[{ exerciseId: "ex_1", order: 0 }]],
+		});
+
+		const exported = JSON.parse(exportUserData("user_2", "json"));
+
+		expect(exported).toMatchObject({
+			gyms: [],
+			customExercises: [],
+			routines: [],
+			sessions: [{ name: "Other user's session" }],
+		});
+		expect(exported.sessions).toHaveLength(1);
+		expect(exportUserData("user_1", "json")).not.toContain("Other user");
+		expect(exportUserData("user_2", "csv").split("\n")).toHaveLength(2);
+	});
+
+	it("fills in what a minimal file leaves out", () => {
+		importJson("user_1", {
+			routines: [{ name: "Plan", days: [{ description: "Day" }] }],
+			sessions: [
+				{
+					name: "Minimal",
+					startTime: "not a date",
+					endTime: "not a date",
+					setGroups: [{ sets: [{ exerciseName: "ex_1" }] }],
+				},
+			],
+		});
+
+		expect(savedSessions("user_1")).toMatchObject([
+			{
+				name: "Minimal",
+				notes: "",
+				impression: null,
+				startTime: NOW,
+				endTime: null,
+				setGroups: [
+					{
+						type: "NORMAL",
+						comment: null,
+						sets: [
+							{
+								exerciseId: "ex_1",
+								type: "NORMAL",
+								reps: 0,
+								weight: 0,
+								restTime: 0,
+								rpe: null,
+								completed: true,
+							},
+						],
+					},
+				],
+			},
+		]);
+	});
+});
+
+describe("CSV", () => {
+	it("exports one line per set, newest session first", async () => {
+		const { db } = database();
+		await addExercise(db, { id: "formula", name: "=SUM(A1:A5)" });
+		await addSession(db, {
+			id: "oldest",
+			userId: "user_1",
+			name: 'Push, "Heavy"',
+			notes: "Felt strong\nPR day",
+			startTime: START,
+			endTime: new Date("2026-04-01T10:45:00.000Z"),
+			groups: [
+				[
+					{
+						exerciseId: "ex_1",
+						order: 1,
+						weight: 185.5,
+						weightUnit: "lb",
+						rpe: 8.5,
+						restTime: 120,
+					},
+					{ exerciseId: "ex_1", order: 0, type: "WARMUP", reps: 10 },
+				],
+				[{ exerciseId: "formula", order: 0, repetitionUnit: "Seconds" }],
+			],
+		});
+		await addSession(db, {
+			id: "unfinished",
+			userId: "user_1",
+			name: "+10 lbs",
+			notes: "@home",
+			startTime: new Date("2026-04-02T10:00:00.000Z"),
+			endTime: null,
+			groups: [[{ exerciseId: "ex_2", order: 0 }]],
+		});
+		await addSession(db, {
+			id: "backwards",
+			userId: "user_1",
+			name: "Ends early",
+			notes: '=HYPERLINK("a","b")',
+			startTime: new Date("2026-04-03T10:00:00.000Z"),
+			endTime: new Date("2026-04-03T09:00:00.000Z"),
+			groups: [[{ exerciseId: "ex_2", order: 0 }]],
+		});
+
+		expect(exportUserData("user_1", "csv")).toBe(
+			[
+				CSV_HEADER,
+				'2026-04-03T10:00:00.000Z,Ends early,,ex_2,1,NORMAL,100,kg,5,Repetitions,,0,"\'=HYPERLINK(""a"",""b"")"',
+				"2026-04-02T10:00:00.000Z,'+10 lbs,,ex_2,1,NORMAL,100,kg,5,Repetitions,,0,'@home",
+				'2026-04-01T10:00:00.000Z,"Push, ""Heavy""",45,ex_1,1,WARMUP,100,kg,10,Repetitions,,0,"Felt strong\nPR day"',
+				'2026-04-01T10:00:00.000Z,"Push, ""Heavy""",45,ex_1,2,NORMAL,185.5,lb,5,Repetitions,8.5,120,"Felt strong\nPR day"',
+				`2026-04-01T10:00:00.000Z,"Push, ""Heavy""",45,'=SUM(A1:A5),1,NORMAL,100,kg,5,Seconds,,0,"Felt strong\nPR day"`,
+			].join("\n"),
+		);
+	});
+
+	it("exports only the header for a user without sets", () => {
+		expect(exportUserData("user_1", "csv")).toBe(CSV_HEADER);
+	});
+
+	it("reads back its own export unchanged", async () => {
+		const { db } = database();
+		await addSession(db, {
+			id: "first",
+			userId: "user_1",
+			name: 'Upper "A", heavy',
+			notes: "Great session,\nnew PR\r\ntoday",
+			startTime: START,
+			groups: [
+				[
+					{ exerciseId: "ex_1", order: 0, type: "WARMUP", rpe: 6 },
+					{ exerciseId: "ex_1", order: 1, weight: 82.5, restTime: 120 },
+				],
+				[
+					{
+						exerciseId: "ex_2",
+						order: 0,
+						type: "FAILURE",
+						weightUnit: "lb",
+						repetitionUnit: "Seconds",
+					},
+				],
+				[{ exerciseId: "ex_1", order: 0, type: "DROPSET" }],
+			],
+		});
+		await addSession(db, {
+			id: "second",
+			userId: "user_1",
+			name: "Quick",
+			startTime: new Date("2026-04-02T10:00:00.000Z"),
+			endTime: new Date("2026-04-02T10:07:00.000Z"),
+			groups: [[{ exerciseId: "ex_1", order: 0 }]],
+		});
+		const exported = exportUserData("user_1", "csv");
+
+		const result = importUserData("user_2", {
+			format: "csv",
+			// Spreadsheets add a byte order mark when they save a CSV file.
+			content: `\uFEFF${exported}`,
+		});
+
+		expect(result).toEqual({
+			importedSessions: 2,
+			importedRoutines: 0,
+			createdExercises: 0,
+		});
+		expect(exportUserData("user_2", "csv")).toBe(exported);
+	});
+
+	it("reads back text that starts like a formula or with apostrophes unchanged", async () => {
+		const { db } = database();
+		await addExercise(db, { id: "minus", name: "-Assisted Dip" });
+		await addExercise(db, { id: "equals", name: "=Press" });
+		for (const [index, text] of [
+			"- felt strong",
+			"=1+1",
+			"+5 lb",
+			"@home",
+			"'-x",
+			"''=x",
+			"'90s playlist",
+			'-10%, "deload"\nweek',
+		].entries()) {
+			await addSession(db, {
+				id: `session_${index}`,
+				userId: "user_1",
+				name: text,
+				notes: text,
+				startTime: new Date(START.getTime() + index * 86_400_000),
+				groups: [
+					[{ exerciseId: "minus", order: 0 }],
+					[{ exerciseId: "equals", order: 0 }],
+				],
+			});
+		}
+		const exported = exportUserData("user_1", "csv");
+
+		const result = importUserData("user_2", {
+			format: "csv",
+			content: exported,
+		});
+
+		expect(result.createdExercises).toBe(0);
+		expect(exportUserData("user_2", "csv")).toBe(exported);
+		const texts = (userId: string) =>
+			savedSessions(userId).map(({ name, notes }) => ({ name, notes }));
+		// The export lists the newest session first, and the import keeps that order.
+		expect(texts("user_2")).toEqual(texts("user_1").reverse());
+	});
+
+	it("reads back units that start like a formula", async () => {
+		const { db } = database();
+		await addProfile(db, "user_1", "kg", "Repetitions");
+		await db.insert(schema.weightUnits).values({ id: "minus_kg", name: "-kg" });
+		await db
+			.insert(schema.repetitionUnits)
+			.values({ id: "plus_reps", name: "+reps" });
+
+		importCsv("user_1", "Exercise,Weight Unit,Rep Unit", "ex_1,'-kg,'+reps");
+
+		expect(savedSets("user_1")).toMatchObject([
+			{ weightUnitId: "minus_kg", repetitionUnitId: "plus_reps" },
+		]);
+	});
+
+	it("doesn't read a number after an apostrophe", () => {
+		importCsv("user_1", "Exercise,Weight,Reps", "ex_1,'+50,'+5");
+
+		expect(savedSets("user_1")).toMatchObject([{ weight: 0, reps: 0 }]);
+	});
+
+	it("imports a Strong file, taking the weight unit from its header", () => {
+		importUserData("user_1", {
+			format: "csv",
+			content: [
+				"Date,Workout Name,Duration,Exercise Name,Set Order,Set Type,Weight (kg),Reps,RPE,Notes",
+				"2026-03-15 08:30:00,Leg Day,1h 15m,Back Squat,1,W,60,10,,",
+				"2026-03-15 08:30:00,Leg Day,1h 15m,back squat,2,D,100,5.4,9,Strong depth",
+				"2026-03-15 08:30:00,Leg Day,1h 15m,Romanian Deadlift,1,F,80,8,15,Later note",
+				"2026-03-15 08:30:00,Leg Day,1h 15m,,1,,0,0,,",
+			].join("\r\n"),
+		});
+
+		expect(savedSessions("user_1")).toMatchObject([
+			{
+				name: "Leg Day",
+				notes: "Strong depth",
+				impression: null,
+				// Strong writes local times, without a time zone.
+				startTime: new Date("2026-03-15T08:30:00"),
+				endTime: new Date("2026-03-15T09:45:00"),
+				setGroups: [
+					{
+						type: "NORMAL",
+						comment: null,
+						sets: [
+							{
+								exercise: { name: "Back Squat" },
+								type: "WARMUP",
+								weight: 60,
+								weightUnitId: "kg",
+								reps: 10,
+								rpe: null,
+								completed: true,
+							},
+							{
+								exercise: { name: "Back Squat" },
+								type: "DROPSET",
+								weight: 100,
+								weightUnitId: "kg",
+								reps: 5,
+								rpe: 9,
+							},
+						],
+					},
+					{
+						sets: [
+							{
+								exercise: { name: "Romanian Deadlift" },
+								type: "FAILURE",
+								weight: 80,
+								weightUnitId: "kg",
+								reps: 8,
+								// 15 is out of range.
+								rpe: null,
+							},
+						],
+					},
+				],
+			},
+		]);
+		expect(savedSets("user_1")).toHaveLength(3);
+	});
+
+	it("imports a Hevy file, with one session per start time and title", () => {
+		importCsv(
+			"user_1",
+			"title,start_time,exercise_title,set_type,weight_lbs,reps,rpe",
+			"Push,2026-03-15T08:30:00Z,ex_1,warm up,95,8,",
+			"Push,2026-03-17T08:30:00Z,ex_1,drop set,135,5,8",
+		);
+
+		expect(savedSessions("user_1")).toMatchObject([
+			{
+				name: "Push",
+				startTime: new Date("2026-03-15T08:30:00.000Z"),
+				setGroups: [
+					{ sets: [{ type: "WARMUP", weight: 95, weightUnitId: "lb" }] },
+				],
+			},
+			{
+				name: "Push",
+				startTime: new Date("2026-03-17T08:30:00.000Z"),
+				setGroups: [
+					{ sets: [{ type: "DROPSET", weight: 135, weightUnitId: "lb" }] },
+				],
+			},
+		]);
+	});
+
+	it("imports CR line endings, and replaces values it can't read", () => {
+		importUserData("user_1", {
+			format: "csv",
+			content:
+				"Exercise,Weight (lbs),Reps,Duration,Rest\rex_1,155,8,invalid,45\rex_1,-5,bad,,-1",
+		});
+
+		expect(savedSessions("user_1")).toMatchObject([
+			{
+				name: "Imported Workout",
+				startTime: NOW,
+				endTime: NOW,
+				setGroups: [
+					{
+						sets: [
+							{ weight: 155, weightUnitId: "lb", reps: 8, restTime: 45 },
+							{ weight: 0, weightUnitId: "lb", reps: 0, restTime: 0 },
+						],
+					},
+				],
+			},
+		]);
+	});
+
+	it.each([
+		{ duration: "45", endTime: new Date("2026-04-01T10:45:00.000Z") },
+		{ duration: "2h", endTime: new Date("2026-04-01T12:00:00.000Z") },
+		{ duration: "50 min", endTime: new Date("2026-04-01T10:50:00.000Z") },
+		{ duration: "", endTime: START },
+		// Later than any date JavaScript can hold.
+		{ duration: "999999999999999", endTime: null },
+	])(
+		"ends a session after a duration of '$duration'",
+		({ duration, endTime }) => {
+			importCsv(
+				"user_1",
+				"Date,Exercise,Duration",
+				`${START.toISOString()},ex_1,${duration}`,
+			);
+
+			expect(savedSessions("user_1")).toMatchObject([
+				{ startTime: START, endTime },
+			]);
+		},
+	);
+});
+
+describe("name matching", () => {
+	it("ignores case and spaces, and adds one Custom exercise per unknown name", async () => {
+		const { db } = database();
+		await db.insert(schema.categories).values({ id: "cardio", name: "Cardio" });
+
+		const result = importJson("user_1", {
+			routines: [
+				{
+					name: "Plan",
+					days: [
+						{
+							description: "Day",
+							setGroups: [{ sets: [{ exerciseName: "sled push" }] }],
 						},
 					],
 				},
 			],
 			sessions: [
 				{
-					name: "Push Day",
-					startTime: "2026-04-01T10:00:00.000Z",
-					endTime: "2026-04-01T10:50:00.000Z",
-					impression: 5,
-					setGroups: [],
+					name: "Session",
+					startTime: START.toISOString(),
+					setGroups: [
+						{ sets: [{ exerciseName: " EX_1 " }] },
+						{ sets: [{ exerciseName: " Sled Push " }] },
+					],
 				},
 			],
 		});
 
-		const parsed = parseOpenFitJsonExport(payload);
-		expect(parsed.version).toBe(1);
-		expect(parsed.customExercises).toHaveLength(1);
-		expect(parsed.routines).toHaveLength(1);
-		expect(parsed.sessions).toHaveLength(1);
+		expect(result.createdExercises).toBe(1);
+		// Without details it is a beginner exercise in the first category by name.
+		const [sledPush, ...others] = customExercises("user_1");
+		expect(others).toEqual([]);
+		expect(sledPush).toMatchObject({
+			name: "sled push",
+			categoryId: "cardio",
+			equipmentId: null,
+			level: "beginner",
+			force: null,
+			mechanic: null,
+		});
+		expect(savedSets("user_1").map((set) => set.exerciseId)).toEqual([
+			"ex_1",
+			sledPush.id,
+		]);
 	});
 
-	it("rejects malformed JSON and unsupported versions", () => {
-		expect(() => parseOpenFitJsonExport("{not json")).toThrow(
-			/Invalid JSON file/i,
+	it("matches a Custom exercise's category, equipment and muscles, skipping unknown ones", async () => {
+		const { db } = database();
+		await db.insert(schema.categories).values({ id: "cardio", name: "Cardio" });
+		await addExercise(db, {
+			id: "ex_3",
+			name: "ex_3",
+			equipment: "Barbell",
+			primaryMuscles: ["Chest", "Triceps"],
+		});
+
+		importJson("user_1", {
+			customExercises: [
+				{
+					name: "Known",
+					category: "strength",
+					equipment: "BARBELL",
+					primaryMuscles: ["chest", "Wings"],
+					secondaryMuscles: ["Gills", "triceps"],
+				},
+				{ name: "Unknown", category: "Juggling", equipment: "Pogo stick" },
+				{ name: "EX_1", category: "Strength" },
+			],
+		});
+
+		expect(customExercises("user_1")).toMatchObject([
+			{
+				name: "Known",
+				categoryId: "strength",
+				equipmentId: "Barbell",
+				primaryMuscles: [{ muscleGroupId: "Chest" }],
+				secondaryMuscles: [{ muscleGroupId: "Triceps" }],
+			},
+			{ name: "Unknown", categoryId: "cardio", equipmentId: null },
+		]);
+	});
+
+	it("never matches another user's Custom exercise", async () => {
+		await addExercise(database().db, {
+			id: "theirs",
+			name: "Landmine Press",
+			createdByUserId: "user_2",
+		});
+
+		importCsv("user_1", "Exercise", "Landmine Press");
+
+		const [own] = customExercises("user_1");
+		expect(own.name).toBe("Landmine Press");
+		expect(savedSets("user_1").map((set) => set.exerciseId)).toEqual([own.id]);
+	});
+
+	it.each([
+		["LB", "lb"],
+		["lbs", "lb"],
+		["Pound", "lb"],
+		["pounds", "lb"],
+		["kgs", "kg"],
+		["kilogram", "kg"],
+		["Kilograms", "kg"],
+		["body weight", "Body Weight"],
+	])("reads the weight unit %s as %s", (name, unit) => {
+		importCsv("user_1", "Exercise,Weight Unit", `ex_1,${name}`);
+
+		expect(savedSets("user_1")).toMatchObject([{ weightUnitId: unit }]);
+	});
+
+	it.each([
+		["rep", "Repetitions"],
+		["Reps", "Repetitions"],
+		["s", "Seconds"],
+		["sec", "Seconds"],
+		["secs", "Seconds"],
+		["miles", "Miles"],
+	])("reads the repetition unit %s as %s", (name, unit) => {
+		importCsv("user_1", "Exercise,Rep Unit", `ex_1,${name}`);
+
+		expect(savedSets("user_1")).toMatchObject([{ repetitionUnitId: unit }]);
+	});
+
+	it("matches the last by name of units that differ only in case", async () => {
+		await database()
+			.db.insert(schema.weightUnits)
+			.values({ id: "upper_kg", name: "KG" });
+
+		importCsv("user_1", "Exercise,Weight Unit", "ex_1,Kg");
+
+		expect(savedSets("user_1")).toMatchObject([{ weightUnitId: "kg" }]);
+	});
+
+	it("gives sets with an unknown or missing unit the profile's default units", async () => {
+		await addProfile(database().db, "user_1", "kg", "Minutes");
+
+		importCsv(
+			"user_1",
+			"Exercise,Weight Unit,Rep Unit",
+			"ex_1,stone,laps",
+			"ex_1,,",
 		);
-		expect(() =>
-			parseOpenFitJsonExport(JSON.stringify({ version: 2 })),
-		).toThrow(/Invalid OpenFit export format/i);
-		expect(() => parseOpenFitJsonExport("null")).toThrow(
-			/Invalid OpenFit export format/i,
+
+		const defaults = { weightUnitId: "kg", repetitionUnitId: "Minutes" };
+		expect(savedSets("user_1")).toMatchObject([defaults, defaults]);
+	});
+
+	it("falls back to lb and Repetitions without profile defaults", async () => {
+		await addProfile(database().db, "user_2", null);
+
+		// `user_1` has no profile at all.
+		for (const userId of ["user_1", "user_2"]) {
+			importCsv(userId, "Exercise,Weight Unit", "ex_1,stone", "ex_1,");
+
+			const fallback = { weightUnitId: "lb", repetitionUnitId: "Repetitions" };
+			expect(savedSets(userId)).toMatchObject([fallback, fallback]);
+		}
+	});
+});
+
+describe("a file that can't be imported", () => {
+	it.each([
+		{
+			problem: "malformed JSON",
+			format: "json",
+			content: "{not json",
+			message: "Invalid JSON file",
+		},
+		{
+			problem: "an unsupported version",
+			format: "json",
+			content: '{"version":2}',
+			message:
+				"Invalid OpenFit export format (version: Invalid input: expected 1)",
+		},
+		{
+			problem: "JSON that isn't an export",
+			format: "json",
+			content: "null",
+			message:
+				"Invalid OpenFit export format (Invalid input: expected object, received null)",
+		},
+		{
+			problem: "a CSV file without rows",
+			format: "csv",
+			content: "Date,Workout Name",
+			message: "CSV file must include a header row and at least one set",
+		},
+		{
+			problem: "a CSV file without an exercise column",
+			format: "csv",
+			content: "Date,Weight,Reps\n2026-04-01,100,5",
+			message:
+				'CSV header is missing a required "Exercise" or "Exercise Name" column',
+		},
+		{
+			problem: "a CSV file without any exercise",
+			format: "csv",
+			content: "Exercise,Reps\n,10",
+			message: "No valid workout sets found in CSV file",
+		},
+	] as const)("reports $problem", ({ format, content, message }) => {
+		// Without reference data too, because a file is read before it is saved.
+		database().reset();
+
+		expect(() => importUserData("user_1", { format, content })).toThrow(
+			new DataImportError(message),
 		);
 	});
+
+	it.each([
+		{ missing: "categories", tables: ["exercises", "categories"] },
+		{ missing: "weight units", tables: ["weight_units"] },
+		{ missing: "repetition units", tables: ["repetition_units"] },
+	])("reports missing $missing", ({ tables }) => {
+		for (const table of tables) {
+			database().sqlite.exec(`delete from ${table}`);
+		}
+
+		expect(() => importCsv("user_1", "Exercise", "ex_1")).toThrow(
+			new DataImportError(
+				"Reference data (categories and units) must be seeded before importing",
+			),
+		);
+		expect(savedSessions("user_1")).toEqual([]);
+	});
+
+	it.each(["csv", "json"] as const)(
+		"saves nothing when importing %s fails partway",
+		async (format) => {
+			await seedFullUser("user_1");
+			const content = exportUserData("user_1", format);
+			const before = savedRows();
+			// Sets are the last rows written, after the exercises, routines and sessions.
+			database().sqlite.exec(
+				"create temp trigger fail_session_set before insert on workout_sets when (select session_id from workout_set_groups where id = new.set_group_id) is not null begin select raise(abort, 'insert blocked'); end",
+			);
+
+			try {
+				const attempt = () => importUserData("user_2", { format, content });
+				expect(attempt).toThrow("insert blocked");
+				expect(attempt).not.toThrow(DataImportError);
+			} finally {
+				database().sqlite.exec("drop trigger fail_session_set");
+			}
+
+			expect(savedRows()).toEqual(before);
+		},
+	);
 });

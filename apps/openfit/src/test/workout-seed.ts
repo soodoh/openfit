@@ -1,4 +1,9 @@
 import { schema } from "@/db/schema";
+import type {
+	ExerciseForce,
+	ExerciseLevel,
+	ExerciseMechanic,
+} from "@/db/schema/exercises";
 import {
 	REPETITION_UNIT,
 	REPETITION_UNITS,
@@ -51,8 +56,26 @@ export type SeedSession = {
 	/** Omit for a finished session; `null` for one still in progress. */
 	endTime?: Date | null;
 	name?: string;
+	notes?: string;
+	impression?: number | null;
 	/** Set groups in workout order; the first is order 0. */
 	groups: SeedSet[][];
+};
+
+export type SeedExercise = {
+	id: string;
+	name: string;
+	/** Omit for a shared exercise. */
+	createdByUserId?: string;
+	level?: ExerciseLevel;
+	force?: ExerciseForce;
+	mechanic?: ExerciseMechanic;
+	archivedAt?: Date;
+	/** Equipment and muscles by name; each is added if it doesn't exist yet. */
+	equipment?: string;
+	primaryMuscles?: string[];
+	secondaryMuscles?: string[];
+	instructions?: string[];
 };
 
 /** Users `user_1` and `user_2`, the seeded units, and exercises `ex_1` and `ex_2`. */
@@ -82,12 +105,63 @@ export async function seedReferenceData(db: Db): Promise<void> {
 	);
 }
 
+/** An exercise in the seeded `Strength` category. */
+export async function addExercise(
+	db: Db,
+	{
+		equipment,
+		primaryMuscles = [],
+		secondaryMuscles = [],
+		instructions = [],
+		...exercise
+	}: SeedExercise,
+): Promise<void> {
+	const exerciseId = exercise.id;
+	if (equipment) {
+		await db
+			.insert(schema.equipment)
+			.values({ id: equipment, name: equipment })
+			.onConflictDoNothing();
+	}
+	await db.insert(schema.exercises).values({
+		...exercise,
+		categoryId: "strength",
+		equipmentId: equipment,
+	});
+	for (const [table, muscles] of [
+		[schema.exercisePrimaryMuscles, primaryMuscles],
+		[schema.exerciseSecondaryMuscles, secondaryMuscles],
+	] as const) {
+		for (const muscle of muscles) {
+			await db
+				.insert(schema.muscleGroups)
+				.values({ id: muscle, name: muscle })
+				.onConflictDoNothing();
+			await db.insert(table).values({
+				id: `${exerciseId}_${muscle}`,
+				exerciseId,
+				muscleGroupId: muscle,
+			});
+		}
+	}
+	for (const [order, instruction] of instructions.entries()) {
+		await db.insert(schema.exerciseInstructions).values({
+			id: `${exerciseId}_instruction_${order}`,
+			exerciseId,
+			instruction,
+			order,
+		});
+	}
+}
+
 /** A workout session with its set groups and sets. Sets default to completed. */
 export async function addSession(db: Db, session: SeedSession): Promise<void> {
 	await db.insert(schema.workoutSessions).values({
 		id: session.id,
 		userId: session.userId,
 		name: session.name ?? session.id,
+		notes: session.notes,
+		impression: session.impression,
 		startTime: session.startTime,
 		endTime:
 			session.endTime === undefined
@@ -101,21 +175,44 @@ export async function addSession(db: Db, session: SeedSession): Promise<void> {
 	);
 }
 
-/** A routine day in a routine of its own, without any sets. */
-export async function addRoutineDay(
+/** A routine without any days. */
+export async function addRoutine(
 	db: Db,
-	day: { id: string; userId: string; description?: string },
+	routine: { id: string; userId: string; name?: string; description?: string },
 ): Promise<void> {
-	const routineId = `${day.id}_routine`;
 	await db
 		.insert(schema.routines)
-		.values({ id: routineId, userId: day.userId, name: routineId });
+		.values({ ...routine, name: routine.name ?? routine.id });
+}
+
+/** A routine day without any sets, in a routine of its own unless `routineId` names one. */
+export async function addRoutineDay(
+	db: Db,
+	day: {
+		id: string;
+		userId: string;
+		description?: string;
+		routineId?: string;
+		weekdays?: number[];
+	},
+): Promise<void> {
+	const routineId = day.routineId ?? `${day.id}_routine`;
+	if (!day.routineId) {
+		await addRoutine(db, { id: routineId, userId: day.userId });
+	}
 	await db.insert(schema.routineDays).values({
 		id: day.id,
 		routineId,
 		userId: day.userId,
 		description: day.description ?? day.id,
 	});
+	for (const weekday of day.weekdays ?? []) {
+		await db.insert(schema.routineDayWeekdays).values({
+			id: `${day.id}_${weekday}`,
+			routineDayId: day.id,
+			weekday,
+		});
+	}
 }
 
 /** Set groups and sets for a session or routine day, inserted in the given sequence. */
