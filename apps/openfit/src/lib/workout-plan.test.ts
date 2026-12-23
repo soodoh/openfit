@@ -768,6 +768,19 @@ describe("addSets", () => {
 			});
 		});
 
+		it("adds a round to a superset, each set from its own exercise's last set", async () => {
+			const workout = await addSets(
+				"user_1",
+				{ setGroupId: `${owner.id}_group_2` },
+				[{ exerciseId: "ex_1" }, { exerciseId: "ex_2" }],
+			);
+
+			expect(workout?.setGroups[0]?.sets.slice(3)).toMatchObject([
+				{ exerciseId: "ex_1", order: 8, ...FROM_LAST_SET, restTime: 75 },
+				{ exerciseId: "ex_2", order: 9, reps: 15, weight: 20, restTime: 30 },
+			]);
+		});
+
 		it("starts a new group's sets from the last set, with a normal type, no rest and no RPE", async () => {
 			const workout = await addSets("user_1", { owner, type: "SUPERSET" }, [
 				{ exerciseId: "ex_1" },
@@ -791,19 +804,22 @@ describe("addSets", () => {
 		});
 	});
 
-	it("adds one set per entry to the end of the group, each with its own exercise's values", async () => {
-		await addWorkouts();
+	it.each([SESSION, DAY])(
+		"adds none of a round to a $type's group when one set can't be added",
+		async (owner) => {
+			await addWorkouts();
+			const before = storedWorkouts();
 
-		const workout = await addSets("user_1", { setGroupId: "logged_group_2" }, [
-			{ exerciseId: "ex_1" },
-			{ exerciseId: "ex_2" },
-		]);
+			await expect(
+				addSets("user_1", { setGroupId: `${owner.id}_group_2` }, [
+					{ exerciseId: "ex_1" },
+					{ exerciseId: "no_such_exercise" },
+				]),
+			).rejects.toThrow();
 
-		expect(workout?.setGroups[0]?.sets.slice(3)).toMatchObject([
-			{ exerciseId: "ex_1", order: 8, ...FROM_LAST_SET, restTime: 75 },
-			{ exerciseId: "ex_2", order: 9, reps: 15, weight: 20, restTime: 30 },
-		]);
-	});
+			expect(storedWorkouts()).toEqual(before);
+		},
+	);
 
 	it("keeps values that are given, including zero and no RPE", async () => {
 		await addWorkouts();
@@ -894,10 +910,14 @@ describe("addSets", () => {
 		await addSets("user_1", { owner: SESSION }, [{ exerciseId: "ex_1" }]);
 		const workout = await addSets("user_1", { setGroupId: "logged_group_2" }, [
 			{ exerciseId: "ex_1" },
+			{ exerciseId: "ex_2" },
 		]);
 
 		expect(workout?.setGroups[2]?.sets[0]).toMatchObject({ completed: true });
-		expect(workout?.setGroups[0]?.sets[3]).toMatchObject({ completed: true });
+		expect(workout?.setGroups[0]?.sets.slice(3)).toMatchObject([
+			{ exerciseId: "ex_1", completed: true },
+			{ exerciseId: "ex_2", completed: true },
+		]);
 	});
 
 	it("leaves no group or sets behind when it fails partway", async () => {
