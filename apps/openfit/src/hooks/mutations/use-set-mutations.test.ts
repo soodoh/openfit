@@ -75,7 +75,11 @@ describe("use-set-mutations", () => {
 	});
 
 	it("creates a set and invalidates sessions and routineDays keys", async () => {
-		const fetchMock = mockJsonSuccess(setResponse);
+		const workout = {
+			id: "session-1",
+			setGroups: [{ id: "set-group-1", sets: [setResponse] }],
+		};
+		const fetchMock = mockJsonSuccess(workout);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
 		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
@@ -93,7 +97,7 @@ describe("use-set-mutations", () => {
 		const { result } = await renderHook(() => useCreateSet(), { wrapper });
 
 		await act(async () => {
-			await result.current.mutateAsync(input);
+			await expect(result.current.mutateAsync(input)).resolves.toEqual(workout);
 		});
 
 		await vi.waitFor(() => {

@@ -1,16 +1,7 @@
-import { and, asc, eq, inArray, min } from "drizzle-orm";
+import { and, asc, eq, inArray, min, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
-
-export async function getFirstExerciseImageUrl(
-	exerciseId: string,
-): Promise<string | undefined> {
-	const image = await db.query.exerciseImages.findFirst({
-		where: eq(schema.exerciseImages.exerciseId, exerciseId),
-		orderBy: asc(schema.exerciseImages.order),
-	});
-	return image?.path ?? undefined;
-}
+import type { RoutineDayDetailResult } from "@/lib/api-types";
 
 export async function getFirstExerciseImageUrls(
 	exerciseIds: string[],
@@ -79,20 +70,10 @@ export async function getRoutineDaysWithWeekdays(routineId: string) {
 	);
 }
 
-export async function withSessionsData<
-	T extends {
-		id: string;
-	},
->(sessions: T[]) {
-	const uniqueSessionIds = Array.from(
-		new Set(sessions.map((session) => session.id)),
-	);
-	if (uniqueSessionIds.length === 0) {
-		return [];
-	}
-
+/** The matching set groups in order, each with its ordered sets and their exercise images. */
+async function getSetGroupsWithSets(where: SQL) {
 	const setGroups = await db.query.workoutSetGroups.findMany({
-		where: inArray(schema.workoutSetGroups.sessionId, uniqueSessionIds),
+		where,
 		orderBy: asc(schema.workoutSetGroups.order),
 	});
 	const setGroupIds = setGroups.map((group) => group.id);
@@ -111,40 +92,42 @@ export async function withSessionsData<
 	const exerciseImageUrls = await getFirstExerciseImageUrls(
 		sets.flatMap((set) => (set.exercise ? [set.exercise.id] : [])),
 	);
-	const setsByGroupId = new Map<string, typeof sets>();
+	const setsWithImages = sets.map((set) => ({
+		...set,
+		exercise: set.exercise
+			? {
+					...set.exercise,
+					imageUrl: exerciseImageUrls.get(set.exercise.id) ?? null,
+				}
+			: null,
+	}));
+	const setsByGroupId = Map.groupBy(setsWithImages, (set) => set.setGroupId);
 
-	for (const set of sets) {
-		const existingSets = setsByGroupId.get(set.setGroupId) ?? [];
-		existingSets.push(
-			Object.assign(set, {
-				exercise: set.exercise
-					? {
-							...set.exercise,
-							imageUrl: exerciseImageUrls.get(set.exercise.id) ?? null,
-						}
-					: null,
-			}),
-		);
-		setsByGroupId.set(set.setGroupId, existingSets);
+	return setGroups.map((group) => ({
+		...group,
+		sets: setsByGroupId.get(group.id) ?? [],
+	}));
+}
+
+export async function withSessionsData<
+	T extends {
+		id: string;
+	},
+>(sessions: T[]) {
+	const uniqueSessionIds = Array.from(
+		new Set(sessions.map((session) => session.id)),
+	);
+	if (uniqueSessionIds.length === 0) {
+		return [];
 	}
 
-	const setGroupsBySessionId = new Map<
-		string,
-		Array<(typeof setGroups)[number] & { sets: typeof sets }>
-	>();
-
-	for (const group of setGroups) {
-		const existingGroups =
-			setGroupsBySessionId.get(group.sessionId ?? "") ?? [];
-		existingGroups.push(
-			Object.assign(group, {
-				sets: setsByGroupId.get(group.id) ?? [],
-			}),
-		);
-		if (group.sessionId) {
-			setGroupsBySessionId.set(group.sessionId, existingGroups);
-		}
-	}
+	const setGroups = await getSetGroupsWithSets(
+		inArray(schema.workoutSetGroups.sessionId, uniqueSessionIds),
+	);
+	const setGroupsBySessionId = Map.groupBy(
+		setGroups,
+		(group) => group.sessionId,
+	);
 
 	return sessions.map((session) => ({
 		...session,
@@ -179,4 +162,23 @@ export async function getSessionWithData(sessionId: string) {
 
 	const [sessionWithData] = await withSessionsData([session]);
 	return sessionWithData ?? null;
+}
+
+/** A routine day with its routine, weekdays and full plan, as its GET returns it. */
+export async function getRoutineDayWithData(routineDayId: string) {
+	const routineDay = await db.query.routineDays.findFirst({
+		where: eq(schema.routineDays.id, routineDayId),
+		with: { routine: true, weekdays: true },
+	});
+	if (!routineDay) {
+		return null;
+	}
+
+	return {
+		...routineDay,
+		weekdays: routineDay.weekdays.map(({ weekday }) => weekday),
+		setGroups: await getSetGroupsWithSets(
+			eq(schema.workoutSetGroups.routineDayId, routineDayId),
+		),
+	} satisfies RoutineDayDetailResult;
 }

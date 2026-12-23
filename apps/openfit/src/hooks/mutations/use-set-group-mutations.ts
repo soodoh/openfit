@@ -2,8 +2,8 @@ import type { UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type {
 	MutationSuccessResult,
+	WorkoutResult,
 	WorkoutSetGroupMutationResult,
-	WorkoutSetGroupWithMutationSetsResult,
 } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
@@ -36,19 +36,16 @@ type BulkEditInput = {
 	restTime?: number;
 	rpe?: number | null;
 };
-// Create set group
+// Create set group, returning the full updated workout
 async function createSetGroup(
 	input: CreateSetGroupInput,
-): Promise<WorkoutSetGroupWithMutationSetsResult> {
+): Promise<WorkoutResult> {
 	const response = await fetch("/api/set-groups", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(input),
 	});
-	return fetchJson<WorkoutSetGroupWithMutationSetsResult>(
-		response,
-		"Failed to create set group",
-	);
+	return fetchJson<WorkoutResult>(response, "Failed to create set group");
 }
 // Update set group
 async function updateSetGroup({
@@ -117,7 +114,7 @@ async function bulkEditSetGroup({
 	return fetchJson<MutationSuccessResult>(response, "Failed to bulk edit");
 }
 export function useCreateSetGroup(): UseMutationResult<
-	WorkoutSetGroupWithMutationSetsResult,
+	WorkoutResult,
 	Error,
 	CreateSetGroupInput
 > {
