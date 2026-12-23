@@ -12,6 +12,7 @@ import { WorkoutSetRow } from "./WorkoutSetRow";
 const mockRestoreSet = vi.fn();
 const mockUpdateSet = vi.fn();
 const mockDeleteSet = vi.fn();
+const mockPositionsChanging = vi.fn();
 
 vi.mock("@dnd-kit/sortable", () => ({
 	useSortable: () => ({
@@ -39,6 +40,7 @@ vi.mock("@/hooks", () => ({
 		mutate: mockUpdateSet,
 		mutateAsync: mockUpdateSet,
 	}),
+	useSetPositionsChanging: () => mockPositionsChanging(),
 	useDeleteSet: () => ({
 		mutateAsync: mockDeleteSet,
 	}),
@@ -120,6 +122,7 @@ describe("WorkoutSetRow", () => {
 		mockRestoreSet.mockResolvedValue({});
 		mockUpdateSet.mockClear();
 		mockDeleteSet.mockResolvedValue({});
+		mockPositionsChanging.mockReturnValue(false);
 	});
 
 	it("keeps an invalid logging draft editable and does not start rest", async () => {
@@ -614,6 +617,52 @@ describe("WorkoutSetRow", () => {
 				position: 1,
 			},
 		});
+	});
+
+	it("restores edits that the list doesn't show yet when the set is deleted", async () => {
+		const screen = await render(
+			<>
+				<WorkoutSetRow
+					view={ListView.EditTemplate}
+					set={buildSet()}
+					setNum={1}
+					units={mockUnits}
+					origin={origin}
+					startRestTimer={vi.fn()}
+				/>
+				<Toaster />
+			</>,
+		);
+		await screen.getByRole("textbox", { name: "Reps" }).fill("10");
+		await screen.getByRole("textbox", { name: "Weight" }).fill("155.5");
+		await screen.getByRole("button", { name: "Delete set" }).click();
+		await screen.getByRole("button", { name: "Undo" }).click();
+
+		expect(mockRestoreSet).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({
+				set: expect.objectContaining({ id: "set-1", reps: 10, weight: 155.5 }),
+			}),
+		);
+	});
+
+	it("doesn't delete while another delete or Undo is still moving sets", async () => {
+		mockPositionsChanging.mockReturnValue(true);
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.EditTemplate}
+				set={buildSet()}
+				setNum={1}
+				units={mockUnits}
+				origin={origin}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+		const remove = screen.getByRole("button", { name: "Delete set" });
+
+		await expect.element(remove).toHaveAttribute("aria-disabled", "true");
+		await remove.click({ force: true });
+
+		expect(mockDeleteSet).not.toHaveBeenCalled();
 	});
 
 	it("shows error toasts when updating, deleting, or restoring a set fails", async () => {

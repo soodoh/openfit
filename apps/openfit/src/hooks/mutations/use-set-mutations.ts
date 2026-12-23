@@ -1,5 +1,9 @@
 import type { UseMutationResult } from "@tanstack/react-query";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+	useIsMutating,
+	useMutation,
+	useQueryClient,
+} from "@tanstack/react-query";
 import type { MutationSuccessResult, WorkoutResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
@@ -74,6 +78,7 @@ async function createSet(input: CreateSetInput): Promise<WorkoutResult> {
 	return fetchJson<WorkoutResult>(response, "Failed to create set");
 }
 export const setUpdateMutationKey = ["update-set"] as const;
+const setPositionMutationKey = ["set-position"] as const;
 
 /** The set with `setId` in a returned workout, unless it has been deleted since. */
 export function findWorkoutSet(workout: WorkoutResult, setId: string) {
@@ -209,6 +214,13 @@ export function useUpdateSet(options?: {
 		},
 	});
 }
+/**
+ * Whether a delete or restore is still changing where sets are, so the positions
+ * on screen can't be relied on yet.
+ */
+export function useSetPositionsChanging(): boolean {
+	return useIsMutating({ mutationKey: setPositionMutationKey }) > 0;
+}
 export function useDeleteSet(): UseMutationResult<
 	WorkoutResult,
 	Error,
@@ -217,11 +229,13 @@ export function useDeleteSet(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: deleteSet,
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routineDays.all,
-			});
+		mutationKey: setPositionMutationKey,
+		// Pending until the workout on screen shows the new positions.
+		onSuccess: async () => {
+			const refreshedWorkout = Promise.all([
+				queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all }),
+				queryClient.invalidateQueries({ queryKey: queryKeys.routineDays.all }),
+			]);
 			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.exercises.historyAll(),
@@ -229,6 +243,7 @@ export function useDeleteSet(): UseMutationResult<
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.exercises.lastPerformanceAll(),
 			});
+			await refreshedWorkout;
 		},
 	});
 }
@@ -240,11 +255,13 @@ export function useRestoreSet(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: restoreSet,
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routineDays.all,
-			});
+		mutationKey: setPositionMutationKey,
+		// Pending until the workout on screen shows the new positions.
+		onSuccess: async () => {
+			const refreshedWorkout = Promise.all([
+				queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all }),
+				queryClient.invalidateQueries({ queryKey: queryKeys.routineDays.all }),
+			]);
 			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.exercises.historyAll(),
@@ -252,6 +269,7 @@ export function useRestoreSet(): UseMutationResult<
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.exercises.lastPerformanceAll(),
 			});
+			await refreshedWorkout;
 		},
 	});
 }

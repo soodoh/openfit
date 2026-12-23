@@ -14,6 +14,7 @@ import {
 	useDeleteSet,
 	useReorderSets,
 	useRestoreSet,
+	useSetPositionsChanging,
 	useUpdateSet,
 } from "./use-set-mutations";
 
@@ -278,6 +279,45 @@ describe("use-set-mutations", () => {
 				{ queryKey: queryKeys.exercises.lastPerformanceAll() },
 			],
 		);
+	});
+
+	it("reports sets as moving until the workout on screen has refreshed", async () => {
+		const refreshed = Promise.withResolvers<void>();
+		vi.stubGlobal(
+			"fetch",
+			vi.fn((_input: unknown, init?: RequestInit) =>
+				init?.method === "DELETE"
+					? Promise.resolve(Response.json(workoutWith()))
+					: refreshed.promise.then(() => Response.json(workoutWith())),
+			),
+		);
+		const { queryClient, wrapper } = createTestQueryWrapper();
+		queryClient.setQueryData(
+			queryKeys.sessions.current(),
+			workoutWith(setResponse),
+		);
+		const { result } = await renderHook(
+			() => ({
+				workout: useCurrentSession().data,
+				remove: useDeleteSet().mutateAsync,
+				changing: useSetPositionsChanging(),
+			}),
+			{ wrapper },
+		);
+		expect(result.current.changing).toBe(false);
+
+		let deletion: Promise<unknown> | undefined;
+		await act(async () => {
+			deletion = result.current.remove("set-1");
+		});
+		await vi.waitFor(() => expect(result.current.changing).toBe(true));
+
+		await act(async () => {
+			refreshed.resolve();
+			await deletion;
+		});
+		await vi.waitFor(() => expect(result.current.changing).toBe(false));
+		expect(result.current.workout?.setGroups[0]?.sets).toEqual([]);
 	});
 
 	it("restores a set and refreshes the same data as deleting one", async () => {

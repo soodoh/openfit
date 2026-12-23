@@ -1,7 +1,7 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Info, Timer, Trash2 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import {
@@ -9,7 +9,12 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/Popover";
-import { useDeleteSet, useRestoreSet, useUpdateSet } from "@/hooks";
+import {
+	useDeleteSet,
+	useRestoreSet,
+	useSetPositionsChanging,
+	useUpdateSet,
+} from "@/hooks";
 import {
 	findWorkoutSet,
 	type SetOrigin,
@@ -122,15 +127,27 @@ export const WorkoutSetRow = ({
 	const restoreSetMutation = useRestoreSet();
 	const updateSetMutation = useUpdateSet(active ? { retry: false } : undefined);
 	const deleteSetMutation = useDeleteSet();
+	const positionsChanging = useSetPositionsChanging();
 	const [detailsOpen, setDetailsOpen] = useState(false);
 	const [restPopoverOpen, setRestPopoverOpen] = useState(false);
 	const [rpePopoverOpen, setRpePopoverOpen] = useState(false);
 	const [restInput, setRestInput] = useState(() =>
 		set.restTime > 0 ? formatRestSeconds(set.restTime) : "",
 	);
+	// Edits made since `set` was loaded, which it doesn't show until it refreshes.
+	const unshownEdits = useRef<{
+		loaded: SetWithRelations;
+		values: Partial<SetWithRelations>;
+	}>({ loaded: set, values: {} });
 	const updateSet = (input: Parameters<typeof updateSetMutation.mutate>[0]) => {
+		const { loaded, values } = unshownEdits.current;
+		unshownEdits.current = {
+			loaded: set,
+			values: { ...(loaded === set ? values : {}), ...input },
+		};
 		updateSetMutation.mutate(input, {
 			onError: (error) => {
+				unshownEdits.current = { loaded: set, values: {} };
 				toast.error({
 					title: "Failed to save set",
 					description: getErrorDescription(error),
@@ -139,22 +156,25 @@ export const WorkoutSetRow = ({
 		});
 	};
 	const handleDelete = async () => {
+		if (positionsChanging) return;
 		// Captured now: the row, and its group, may be gone once Undo is pressed.
 		const { owner, setGroup, position } = origin;
+		const { loaded, values } = unshownEdits.current;
+		const current = loaded === set ? { ...set, ...values } : set;
 		const deleted = {
 			owner,
 			setGroup,
 			set: {
-				id: set.id,
-				exerciseId: set.exerciseId,
-				type: set.type,
-				reps: set.reps,
-				repetitionUnitId: set.repetitionUnitId,
-				weight: set.weight,
-				weightUnitId: set.weightUnitId,
-				restTime: set.restTime,
-				rpe: set.rpe ?? null,
-				completed: set.completed,
+				id: current.id,
+				exerciseId: current.exerciseId,
+				type: current.type,
+				reps: current.reps,
+				repetitionUnitId: current.repetitionUnitId,
+				weight: current.weight,
+				weightUnitId: current.weightUnitId,
+				restTime: current.restTime,
+				rpe: current.rpe ?? null,
+				completed: current.completed,
 				position,
 			},
 		};
@@ -345,6 +365,7 @@ export const WorkoutSetRow = ({
 			variant="ghost"
 			size="icon"
 			className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0"
+			aria-disabled={positionsChanging}
 			onClick={() => void handleDelete()}
 			aria-label="Delete set"
 		>

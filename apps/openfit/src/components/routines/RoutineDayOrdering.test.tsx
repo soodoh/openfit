@@ -21,6 +21,7 @@ vi.mock("@/hooks", () => ({
 	useCreateSet: () => ({ mutateAsync: vi.fn() }),
 	useUpdateSet: () => ({ mutate: vi.fn(), mutateAsync: vi.fn() }),
 	useDeleteSet: () => ({ mutateAsync: vi.fn() }),
+	useSetPositionsChanging: () => false,
 	useRestoreSet: () => ({ mutateAsync: vi.fn() }),
 	useCreateSetGroup: () => ({ mutateAsync: vi.fn() }),
 }));

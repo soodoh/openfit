@@ -47,6 +47,7 @@ import {
 	useDeleteSet,
 	useReorderSets,
 	useRestoreSet,
+	useSetPositionsChanging,
 	useUpdateSet,
 } from "./hooks/mutations/use-set-mutations";
 import {
@@ -178,6 +179,7 @@ export {
 	useSessions,
 	useSessionsByDateRange,
 	useSetDefaultGym,
+	useSetPositionsChanging,
 	useSimilarExercises,
 	useTodayWorkouts,
 	useUnits,

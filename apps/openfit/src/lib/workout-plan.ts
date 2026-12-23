@@ -705,21 +705,21 @@ export async function restoreSet(
 	return editWorkout(
 		(tx) => ({ ...requireOwnedWorkout(tx, userId, owner), workout: owner }),
 		(tx) => {
-			const groupExists = tx.query.workoutSetGroups
+			const existingGroup = tx.query.workoutSetGroups
 				.findFirst({ where: eq(workoutSetGroups.id, group.id) })
 				.sync();
-			if (groupExists) {
+			if (existingGroup) {
 				requireSameWorkout(requireOwnedSetGroup(tx, userId, group.id), owner);
 			}
-			const setExists = tx.query.workoutSets
+			const existingSet = tx.query.workoutSets
 				.findFirst({ where: eq(workoutSets.id, set.id) })
 				.sync();
-			if (setExists) {
+			if (existingSet) {
 				requireSameWorkout(requireOwnedSet(tx, userId, set.id), owner);
 				return;
 			}
 
-			if (!groupExists) {
+			if (!existingGroup) {
 				const ids = setGroupIds(tx, owner);
 				tx.insert(workoutSetGroups)
 					.values({
@@ -736,8 +736,15 @@ export async function restoreSet(
 				);
 			}
 			const ids = setIds(tx, group.id);
+			const values: PlanSet = set;
 			tx.insert(workoutSets)
-				.values({ ...set, userId, setGroupId: group.id, order: ids.length })
+				.values({
+					...values,
+					id: set.id,
+					userId,
+					setGroupId: group.id,
+					order: ids.length,
+				})
 				.run();
 			renumber(tx, workoutSets, ids.toSpliced(position, 0, set.id));
 		},
