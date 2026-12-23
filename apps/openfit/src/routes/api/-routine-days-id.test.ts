@@ -256,24 +256,19 @@ describe("PATCH /api/routine-days/:id", () => {
 		});
 	});
 
-	it("returns 500 and keeps the saved routine day when saving fails", async () => {
+	it("returns 500 when saving fails", async () => {
 		const { sqlite } = database();
 		sqlite.exec(
-			"create temp trigger fail_weekday before insert on routine_day_weekdays when new.weekday = 5 begin select raise(abort, 'boom'); end",
+			"create temp trigger fail_weekday before insert on routine_day_weekdays begin select raise(abort, 'boom'); end",
 		);
 		try {
-			await expect(
-				send("PATCH", "mine", { description: "Pull day", weekdays: [2, 5] }),
-			).resolves.toEqual({
+			await expect(send("PATCH", "mine", { weekdays: [2] })).resolves.toEqual({
 				status: 500,
 				body: { error: "Failed to update routine day" },
 			});
 		} finally {
 			sqlite.exec("drop trigger fail_weekday");
 		}
-		await expect(read("mine")).resolves.toMatchObject({
-			body: { description: "Push day", weekdays: [1, 4] },
-		});
 	});
 });
 

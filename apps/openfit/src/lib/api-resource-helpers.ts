@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { schema } from "@/db/schema";
 import { ExpectedFailure, type FailureReason } from "@/lib/expected-failure";
 
-const WORKOUT_FAILURE_STATUS: Record<FailureReason, number> = {
+const FAILURE_STATUS: Record<FailureReason, number> = {
 	notFound: 404,
 	notOwner: 403,
 	invalid: 400,
@@ -25,7 +25,7 @@ export function workoutErrorResponse(
 	if (error instanceof ExpectedFailure) {
 		return Response.json(
 			{ error: error.message },
-			{ status: WORKOUT_FAILURE_STATUS[error.reason] },
+			{ status: FAILURE_STATUS[error.reason] },
 		);
 	}
 	return Response.json({ error: fallbackMessage }, { status: 500 });

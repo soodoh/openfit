@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
-import type { Routine, RoutineDay } from "@/db/schema/routines";
+import type { RoutineDay } from "@/db/schema/routines";
 import { runTransaction, type Transaction } from "@/db/transaction";
 import { serializeRoutine, serializeRoutineDay } from "@/lib/api-serializers";
 import type {
@@ -41,8 +41,8 @@ function requireRoutineOwner(
 	tx: Transaction,
 	userId: string,
 	id: string,
-): Routine {
-	return requireOwned(
+): void {
+	requireOwned(
 		tx.query.routines.findFirst({ where: eq(schema.routines.id, id) }).sync(),
 		userId,
 		ROUTINE_NOT_FOUND,
