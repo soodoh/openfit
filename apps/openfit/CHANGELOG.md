@@ -1,5 +1,11 @@
 # openfit
 
+## 0.10.18
+
+### Patch Changes
+
+- b94fb0d: In the routine builder on touch screens, a tap made right after flicking an exercise or set into place by its grip is no longer ignored.
+
 ## 0.10.17
 
 ### Patch Changes
