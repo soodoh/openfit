@@ -666,7 +666,7 @@ function requireSameWorkout(
 	owner: WorkoutOwner,
 ): void {
 	if (workout.type !== owner.type || workout.id !== owner.id) {
-		throw new WorkoutPlanError("invalid", "Belongs to another workout");
+		throw new ExpectedFailure("invalid", "Belongs to another workout");
 	}
 }
 
