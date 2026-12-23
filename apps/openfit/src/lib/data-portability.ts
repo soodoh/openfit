@@ -1,627 +1,390 @@
-import { array, boolean, literal, number, object, string, union } from "zod";
-import type { SetGroupType, SetType } from "@/db/schema/workouts";
-import { WEIGHT_UNIT } from "@/lib/units";
+import { asc, desc, eq } from "drizzle-orm";
+import { nanoid } from "nanoid";
+import { db } from "@/db";
+import { schema } from "@/db/schema";
+import { runTransaction, type Transaction } from "@/db/transaction";
+import type { ImportDataResult } from "@/lib/api-types";
+import {
+	DataImportError,
+	formatCsv,
+	formatJson,
+	type OpenFitExport,
+	parseCsv,
+	parseJson,
+} from "@/lib/data-portability-formats";
+import {
+	insertExercise,
+	listVisibleExerciseNames,
+} from "@/lib/exercise-catalog";
+import { REPETITION_UNIT, WEIGHT_UNIT } from "@/lib/units";
+import { type WorkoutOwner, writePlan } from "@/lib/workout-plan";
 
-export const CSV_EXPORT_HEADERS = [
-	"Date",
-	"Workout Name",
-	"Duration (min)",
-	"Exercise",
-	"Set Order",
-	"Set Type",
-	"Weight",
-	"Weight Unit",
-	"Reps",
-	"Rep Unit",
-	"RPE",
-	"Rest (s)",
-	"Notes",
-] as const;
+export { DataImportError };
 
-export type CsvExportableSet = {
-	order: number;
-	type: string;
-	weight: number;
-	reps: number;
-	restTime: number;
-	rpe?: number | null;
-	exercise?: { name: string } | null;
-	weightUnit?: { name: string } | null;
-	repetitionUnit?: { name: string } | null;
-};
+export type DataFormat = "json" | "csv";
 
-export type CsvExportableSetGroup = {
-	order: number;
-	sets: CsvExportableSet[];
-};
+type ExportSetGroup = OpenFitExport["sessions"][number]["setGroups"][number];
+type ExportCustomExercise = OpenFitExport["customExercises"][number];
 
-export type CsvExportableSession = {
-	name: string;
-	startTime: Date | string;
-	endTime?: Date | string | null;
-	notes?: string | null;
-	setGroups: CsvExportableSetGroup[];
-};
+/** The user's set groups by the id of the session or routine day they belong to. */
+function loadSetGroups(userId: string): Map<string | null, ExportSetGroup[]> {
+	const sets = db.query.workoutSets
+		.findMany({
+			where: eq(schema.workoutSets.userId, userId),
+			orderBy: asc(schema.workoutSets.order),
+			with: { exercise: true, weightUnit: true, repetitionUnit: true },
+		})
+		.sync();
+	const setsByGroupId = Map.groupBy(sets, (set) => set.setGroupId);
 
-export type NormalizedImportSet = {
-	exerciseName: string;
-	type: SetType;
-	weight: number;
-	weightUnit?: string;
-	reps: number;
-	repetitionUnit?: string;
-	restTime: number;
-	rpe?: number | null;
-	completed: boolean;
-};
+	const groupsByOwnerId = new Map<string | null, ExportSetGroup[]>();
+	const groups = db.query.workoutSetGroups
+		.findMany({
+			where: eq(schema.workoutSetGroups.userId, userId),
+			orderBy: asc(schema.workoutSetGroups.order),
+		})
+		.sync();
+	for (const group of groups) {
+		const ownerId = group.sessionId ?? group.routineDayId;
+		const ownerGroups = groupsByOwnerId.get(ownerId) ?? [];
+		groupsByOwnerId.set(ownerId, ownerGroups);
+		ownerGroups.push({
+			type: group.type,
+			comment: group.comment,
+			sets: (setsByGroupId.get(group.id) ?? []).map((set) => ({
+				exerciseName: set.exercise.name,
+				type: set.type,
+				reps: set.reps,
+				repetitionUnit: set.repetitionUnit.name,
+				weight: set.weight,
+				weightUnit: set.weightUnit.name,
+				restTime: set.restTime,
+				rpe: set.rpe,
+				completed: set.completed,
+			})),
+		});
+	}
+	return groupsByOwnerId;
+}
 
-export type NormalizedImportSetGroup = {
-	type: SetGroupType;
-	comment?: string | null;
-	sets: NormalizedImportSet[];
-};
+/**
+ * The file content of a user's data. It never awaits, so no other request can
+ * write between its queries.
+ */
+export function exportUserData(userId: string, format: DataFormat): string {
+	const setGroups = loadSetGroups(userId);
+	const sessions = db.query.workoutSessions
+		.findMany({
+			where: eq(schema.workoutSessions.userId, userId),
+			orderBy: desc(schema.workoutSessions.startTime),
+		})
+		.sync()
+		.map((session) => ({
+			name: session.name,
+			notes: session.notes,
+			impression: session.impression,
+			startTime: session.startTime.toISOString(),
+			endTime: session.endTime?.toISOString() ?? null,
+			setGroups: setGroups.get(session.id) ?? [],
+		}));
+	if (format === "csv") {
+		return formatCsv({ sessions });
+	}
 
-export type NormalizedImportSession = {
-	name: string;
-	startTime: Date;
-	endTime: Date | null;
-	notes: string;
-	impression: number | null;
-	setGroups: NormalizedImportSetGroup[];
-};
+	const profile = db.query.userProfiles
+		.findFirst({
+			where: eq(schema.userProfiles.userId, userId),
+			with: { defaultWeightUnit: true, defaultRepetitionUnit: true },
+		})
+		.sync();
+	const gyms = db.query.gyms
+		.findMany({
+			where: eq(schema.gyms.userId, userId),
+			orderBy: asc(schema.gyms.name),
+			with: { equipment: { with: { equipment: true } } },
+		})
+		.sync();
+	const customExercises = db.query.exercises
+		.findMany({
+			where: eq(schema.exercises.createdByUserId, userId),
+			orderBy: asc(schema.exercises.name),
+			with: {
+				category: true,
+				equipment: true,
+				primaryMuscles: { with: { muscleGroup: true } },
+				secondaryMuscles: { with: { muscleGroup: true } },
+				instructions: { orderBy: asc(schema.exerciseInstructions.order) },
+			},
+		})
+		.sync();
+	const routines = db.query.routines
+		.findMany({
+			where: eq(schema.routines.userId, userId),
+			orderBy: asc(schema.routines.name),
+			with: {
+				days: {
+					orderBy: asc(schema.routineDays.createdAt),
+					with: { weekdays: true },
+				},
+			},
+		})
+		.sync();
 
-const exportSetTypeSchema = union([
-	literal("NORMAL"),
-	literal("WARMUP"),
-	literal("DROPSET"),
-	literal("FAILURE"),
+	return formatJson({
+		version: 1,
+		exportedAt: new Date().toISOString(),
+		profile: {
+			theme: profile?.theme ?? "system",
+			defaultWeightUnit: profile?.defaultWeightUnit?.name ?? null,
+			defaultRepetitionUnit: profile?.defaultRepetitionUnit?.name ?? null,
+		},
+		gyms: gyms.map((gym) => ({
+			name: gym.name,
+			equipment: gym.equipment.map((entry) => entry.equipment.name),
+		})),
+		customExercises: customExercises.map((exercise) => ({
+			name: exercise.name,
+			category: exercise.category.name,
+			level: exercise.level,
+			equipment: exercise.equipment?.name ?? null,
+			force: exercise.force,
+			mechanic: exercise.mechanic,
+			primaryMuscles: exercise.primaryMuscles.map(
+				(entry) => entry.muscleGroup.name,
+			),
+			secondaryMuscles: exercise.secondaryMuscles.map(
+				(entry) => entry.muscleGroup.name,
+			),
+			instructions: exercise.instructions.map((entry) => entry.instruction),
+		})),
+		routines: routines.map((routine) => ({
+			name: routine.name,
+			description: routine.description,
+			days: routine.days.map((day) => ({
+				description: day.description,
+				weekdays: day.weekdays.map((entry) => entry.weekday),
+				setGroups: setGroups.get(day.id) ?? [],
+			})),
+		})),
+		sessions,
+	});
+}
+
+const WEIGHT_UNIT_ALIASES = new Map<string, string>([
+	["lbs", WEIGHT_UNIT.lb],
+	["pound", WEIGHT_UNIT.lb],
+	["pounds", WEIGHT_UNIT.lb],
+	["kgs", WEIGHT_UNIT.kg],
+	["kilogram", WEIGHT_UNIT.kg],
+	["kilograms", WEIGHT_UNIT.kg],
 ]);
 
-const exportSetGroupTypeSchema = union([
-	literal("NORMAL"),
-	literal("SUPERSET"),
+const REPETITION_UNIT_ALIASES = new Map<string, string>([
+	["rep", REPETITION_UNIT.repetitions],
+	["reps", REPETITION_UNIT.repetitions],
+	["sec", REPETITION_UNIT.seconds],
+	["secs", REPETITION_UNIT.seconds],
+	["s", REPETITION_UNIT.seconds],
 ]);
 
-const exportSetSchema = object({
-	exerciseName: string().trim().min(1),
-	type: exportSetTypeSchema.optional().default("NORMAL"),
-	reps: number().int().min(0).optional().default(0),
-	repetitionUnit: string().trim().nullable().optional(),
-	weight: number().finite().min(0).optional().default(0),
-	weightUnit: string().trim().nullable().optional(),
-	restTime: number().int().min(0).optional().default(0),
-	rpe: number().finite().min(1).max(10).nullable().optional(),
-	completed: boolean().optional().default(true),
-});
+function normalizeName(name: string): string {
+	return name.trim().toLowerCase();
+}
 
-const exportSetGroupSchema = object({
-	type: exportSetGroupTypeSchema.optional().default("NORMAL"),
-	comment: string().nullable().optional(),
-	sets: array(exportSetSchema).optional().default([]),
-});
-
-const exportRoutineDaySchema = object({
-	description: string().trim().min(1),
-	weekdays: array(number().int().min(0).max(6)).optional().default([]),
-	setGroups: array(exportSetGroupSchema).optional().default([]),
-});
-
-const exportRoutineSchema = object({
-	name: string().trim().min(1),
-	description: string().nullable().optional(),
-	days: array(exportRoutineDaySchema).optional().default([]),
-});
-
-const exportSessionSchema = object({
-	name: string().trim().min(1),
-	notes: string().nullable().optional(),
-	impression: number().int().min(1).max(5).nullable().optional(),
-	startTime: string().trim().min(1),
-	endTime: string().trim().nullable().optional(),
-	setGroups: array(exportSetGroupSchema).optional().default([]),
-});
-
-const exportCustomExerciseSchema = object({
-	name: string().trim().min(1),
-	category: string().trim().nullable().optional(),
-	level: union([
-		literal("beginner"),
-		literal("intermediate"),
-		literal("expert"),
-	])
-		.optional()
-		.default("beginner"),
-	equipment: string().trim().nullable().optional(),
-	force: union([literal("push"), literal("pull"), literal("static")])
-		.nullable()
-		.optional(),
-	mechanic: union([literal("compound"), literal("isolation")])
-		.nullable()
-		.optional(),
-	primaryMuscles: array(string().trim().min(1)).optional().default([]),
-	secondaryMuscles: array(string().trim().min(1)).optional().default([]),
-	instructions: array(string().trim().min(1)).optional().default([]),
-});
-
-const exportGymSchema = object({
-	name: string().trim().min(1),
-	equipment: array(string().trim().min(1)).optional().default([]),
-});
-
-export const openFitJsonExportSchema = object({
-	version: literal(1),
-	exportedAt: string().optional(),
-	profile: object({
-		theme: string().optional(),
-		defaultWeightUnit: string().nullable().optional(),
-		defaultRepetitionUnit: string().nullable().optional(),
-	}).optional(),
-	gyms: array(exportGymSchema).optional().default([]),
-	customExercises: array(exportCustomExerciseSchema).optional().default([]),
-	routines: array(exportRoutineSchema).optional().default([]),
-	sessions: array(exportSessionSchema).optional().default([]),
-});
-
-export type OpenFitJsonExport = {
-	version: 1;
-	exportedAt?: string;
-	profile?: {
-		theme?: string;
-		defaultWeightUnit?: string | null;
-		defaultRepetitionUnit?: string | null;
+/** Finds ids by name, ignoring case. The last row wins where names repeat. */
+function nameLookup(
+	rows: Array<{ id: string; name: string }>,
+	aliases?: Map<string, string>,
+) {
+	const ids = new Map(rows.map((row) => [normalizeName(row.name), row.id]));
+	return (name: string | null | undefined): string | undefined => {
+		const key = normalizeName(name ?? "");
+		return ids.get(key) ?? ids.get(normalizeName(aliases?.get(key) ?? ""));
 	};
-	gyms: Array<{
-		name: string;
-		equipment: string[];
-	}>;
-	customExercises: Array<{
-		name: string;
-		category?: string | null;
-		level: "beginner" | "intermediate" | "expert";
-		equipment?: string | null;
-		force?: "push" | "pull" | "static" | null;
-		mechanic?: "compound" | "isolation" | null;
-		primaryMuscles: string[];
-		secondaryMuscles: string[];
-		instructions: string[];
-	}>;
-	routines: Array<{
-		name: string;
-		description?: string | null;
-		days: Array<{
-			description: string;
-			weekdays: number[];
-			setGroups: Array<{
-				type: SetGroupType;
-				comment?: string | null;
-				sets: Array<{
-					exerciseName: string;
-					type: SetType;
-					reps: number;
-					repetitionUnit?: string | null;
-					weight: number;
-					weightUnit?: string | null;
-					restTime: number;
-					rpe?: number | null;
-					completed: boolean;
-				}>;
-			}>;
-		}>;
-	}>;
-	sessions: Array<{
-		name: string;
-		notes?: string | null;
-		impression?: number | null;
-		startTime: string;
-		endTime?: string | null;
-		setGroups: Array<{
-			type: SetGroupType;
-			comment?: string | null;
-			sets: Array<{
-				exerciseName: string;
-				type: SetType;
-				reps: number;
-				repetitionUnit?: string | null;
-				weight: number;
-				weightUnit?: string | null;
-				restTime: number;
-				rpe?: number | null;
-				completed: boolean;
-			}>;
-		}>;
-	}>;
-};
-
-export function escapeCsvField(
-	value: string | number | null | undefined,
-): string {
-	if (value === null || value === undefined) {
-		return "";
-	}
-	const text = String(value);
-	const safeText =
-		typeof value === "string" && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-	if (/[",\n\r]/.test(safeText)) {
-		return `"${safeText.replaceAll('"', '""')}"`;
-	}
-	return safeText;
 }
 
-function computeDurationMinutes(
-	startTime: Date | string,
-	endTime: Date | string | null | undefined,
-): string {
-	if (!endTime) {
-		return "";
-	}
-	const startMs = new Date(startTime).getTime();
-	const endMs = new Date(endTime).getTime();
-	if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs < startMs) {
-		return "";
-	}
-	return String(Math.round((endMs - startMs) / 60_000));
-}
+/** Turns the names in a file into ids, adding a Custom exercise for each unknown one. */
+function createResolver(tx: Transaction, userId: string) {
+	const { categories, equipment, muscleGroups, repetitionUnits, weightUnits } =
+		schema;
+	const allCategories = tx
+		.select()
+		.from(categories)
+		.orderBy(asc(categories.name))
+		.all();
+	const allWeightUnits = tx
+		.select()
+		.from(weightUnits)
+		.orderBy(asc(weightUnits.name))
+		.all();
+	const allRepetitionUnits = tx
+		.select()
+		.from(repetitionUnits)
+		.orderBy(asc(repetitionUnits.name))
+		.all();
+	const profile = tx.query.userProfiles
+		.findFirst({ where: eq(schema.userProfiles.userId, userId) })
+		.sync();
 
-export function formatSessionsToCsv(sessions: CsvExportableSession[]): string {
-	const lines: string[] = [CSV_EXPORT_HEADERS.join(",")];
-
-	for (const session of sessions) {
-		const isoDate = new Date(session.startTime).toISOString();
-		const durationMin = computeDurationMinutes(
-			session.startTime,
-			session.endTime,
-		);
-		const notes = session.notes ?? "";
-		const sortedGroups = [...session.setGroups].sort(
-			(a, b) => a.order - b.order,
-		);
-
-		for (const group of sortedGroups) {
-			const sortedSets = [...group.sets].sort((a, b) => a.order - b.order);
-			for (const [index, set] of sortedSets.entries()) {
-				const row = [
-					isoDate,
-					session.name,
-					durationMin,
-					set.exercise?.name ?? "Unknown Exercise",
-					index + 1,
-					set.type,
-					set.weight,
-					set.weightUnit?.name ?? "",
-					set.reps,
-					set.repetitionUnit?.name ?? "",
-					set.rpe ?? "",
-					set.restTime,
-					notes,
-				];
-				lines.push(row.map(escapeCsvField).join(","));
-			}
-		}
-	}
-
-	return lines.join("\n");
-}
-
-function parseCsvRows(csvText: string): string[][] {
-	const text = csvText.replace(/^\uFEFF/, "");
-	const rows: string[][] = [];
-	let currentRow: string[] = [];
-	let currentField = "";
-	let inQuotes = false;
-
-	for (let i = 0; i < text.length; i += 1) {
-		const char = text[i];
-
-		if (inQuotes) {
-			if (char === '"') {
-				if (text[i + 1] === '"') {
-					currentField += '"';
-					i += 1;
-				} else {
-					inQuotes = false;
-				}
-			} else {
-				currentField += char;
-			}
-			continue;
-		}
-
-		if (char === '"') {
-			inQuotes = true;
-		} else if (char === ",") {
-			currentRow.push(currentField);
-			currentField = "";
-		} else if (char === "\r") {
-			if (text[i + 1] === "\n") {
-				i += 1;
-			}
-			currentRow.push(currentField);
-			rows.push(currentRow);
-			currentRow = [];
-			currentField = "";
-		} else if (char === "\n") {
-			currentRow.push(currentField);
-			rows.push(currentRow);
-			currentRow = [];
-			currentField = "";
-		} else {
-			currentField += char;
-		}
-	}
-
-	if (currentField.length > 0 || currentRow.length > 0) {
-		currentRow.push(currentField);
-		rows.push(currentRow);
-	}
-
-	return rows.filter((row) => row.some((cell) => cell.trim().length > 0));
-}
-
-function normalizeHeader(header: string): string {
-	return header.trim().toLowerCase().replaceAll("_", " ");
-}
-
-function findColumnIndex(headers: string[], candidates: string[]): number {
-	for (const candidate of candidates) {
-		const idx = headers.indexOf(candidate);
-		if (idx !== -1) {
-			return idx;
-		}
-	}
-	return -1;
-}
-
-function normalizeSetType(raw: string | undefined): SetType {
-	const value = (raw ?? "").trim().toUpperCase();
-	if (value === "WARMUP" || value === "WARM UP" || value === "W") {
-		return "WARMUP";
-	}
-	if (value === "DROPSET" || value === "DROP SET" || value === "D") {
-		return "DROPSET";
-	}
-	if (value === "FAILURE" || value === "F") {
-		return "FAILURE";
-	}
-	return "NORMAL";
-}
-
-function parseDurationMinutes(raw: string | undefined): number | null {
-	if (!raw) {
-		return null;
-	}
-	const trimmed = raw.trim().toLowerCase();
-	if (!trimmed) {
-		return null;
-	}
-	if (/^\d+(\.\d+)?$/.test(trimmed)) {
-		return Math.round(Number(trimmed));
-	}
-	const hoursMatch = trimmed.match(/(\d+)\s*h/);
-	const minsMatch = trimmed.match(/(\d+)\s*m/);
-	if (hoursMatch || minsMatch) {
-		const hours = hoursMatch ? Number(hoursMatch[1]) : 0;
-		const mins = minsMatch ? Number(minsMatch[1]) : 0;
-		return hours * 60 + mins;
-	}
-	return null;
-}
-
-function parseOptionalNumber(raw: string | undefined): number | null {
-	if (!raw) {
-		return null;
-	}
-	const trimmed = raw.trim();
-	if (!trimmed) {
-		return null;
-	}
-	const parsed = Number(trimmed);
-	return Number.isFinite(parsed) ? parsed : null;
-}
-
-function parseDateValue(raw: string | undefined): Date {
-	if (raw?.trim()) {
-		const parsed = new Date(raw.trim());
-		if (!Number.isNaN(parsed.getTime())) {
-			return parsed;
-		}
-	}
-	return new Date();
-}
-
-export function parseWorkoutCsv(csvText: string): NormalizedImportSession[] {
-	const rows = parseCsvRows(csvText);
-	if (rows.length < 2) {
-		throw new Error("CSV file must include a header row and at least one set");
-	}
-
-	const rawHeaders = rows[0];
-	const headers = rawHeaders.map(normalizeHeader);
-
-	const exerciseCol = findColumnIndex(headers, [
-		"exercise",
-		"exercise name",
-		"exercise title",
-	]);
-	if (exerciseCol === -1) {
-		throw new Error(
-			'CSV header is missing a required "Exercise" or "Exercise Name" column',
+	const defaultCategoryId = allCategories[0]?.id;
+	const defaultWeightUnitId =
+		profile?.defaultWeightUnitId ?? allWeightUnits[0]?.id;
+	const defaultRepetitionUnitId =
+		profile?.defaultRepetitionUnitId ?? allRepetitionUnits[0]?.id;
+	if (!defaultCategoryId || !defaultWeightUnitId || !defaultRepetitionUnitId) {
+		throw new DataImportError(
+			"Reference data (categories and units) must be seeded before importing",
 		);
 	}
 
-	const dateCol = findColumnIndex(headers, ["date", "start time"]);
-	const workoutNameCol = findColumnIndex(headers, [
-		"workout name",
-		"title",
-		"session",
-		"session name",
-	]);
-	const durationCol = findColumnIndex(headers, [
-		"duration (min)",
-		"duration",
-		"workout duration",
-	]);
-	const setTypeCol = findColumnIndex(headers, ["set type"]);
-	const weightCol = findColumnIndex(headers, [
-		"weight",
-		"weight (lb)",
-		"weight (lbs)",
-		"weight (kg)",
-		"weight lbs",
-		"weight kg",
-	]);
-	const weightUnitCol = findColumnIndex(headers, ["weight unit"]);
-	const repsCol = findColumnIndex(headers, ["reps", "repetitions"]);
-	const repUnitCol = findColumnIndex(headers, ["rep unit", "repetition unit"]);
-	const rpeCol = findColumnIndex(headers, ["rpe"]);
-	const restCol = findColumnIndex(headers, [
-		"rest (s)",
-		"rest",
-		"rest time",
-		"rest seconds",
-	]);
-	const notesCol = findColumnIndex(headers, [
-		"notes",
-		"workout notes",
-		"set notes",
-		"exercise notes",
-	]);
+	const findCategory = nameLookup(allCategories);
+	const findEquipment = nameLookup(
+		tx.select().from(equipment).orderBy(asc(equipment.name)).all(),
+	);
+	const findMuscle = nameLookup(
+		tx.select().from(muscleGroups).orderBy(asc(muscleGroups.name)).all(),
+	);
+	const findWeightUnit = nameLookup(allWeightUnits, WEIGHT_UNIT_ALIASES);
+	const findRepetitionUnit = nameLookup(
+		allRepetitionUnits,
+		REPETITION_UNIT_ALIASES,
+	);
+	const muscleIds = (names: string[] = []) =>
+		names.map(findMuscle).filter((id) => id !== undefined);
 
-	// Infer weight unit from weight header if no explicit Weight Unit column exists
-	let inferredWeightUnit: string | undefined;
-	if (weightUnitCol === -1 && weightCol !== -1) {
-		const weightHeader = headers[weightCol];
-		if (weightHeader.includes("kg")) {
-			inferredWeightUnit = WEIGHT_UNIT.kg;
-		} else if (weightHeader.includes("lb")) {
-			inferredWeightUnit = WEIGHT_UNIT.lb;
+	const exerciseIds = new Map<string, string>();
+	for (const { id, name } of listVisibleExerciseNames(tx, { userId })) {
+		const key = normalizeName(name);
+		// The first match is an active exercise, if there is one.
+		if (!exerciseIds.has(key)) {
+			exerciseIds.set(key, id);
 		}
 	}
+	let createdExercises = 0;
 
-	const sessionMap = new Map<string, NormalizedImportSession>();
-
-	for (const row of rows.slice(1)) {
-		const exerciseName = (row[exerciseCol] ?? "").trim();
-		if (!exerciseName) {
-			continue;
-		}
-
-		const rawDate = dateCol !== -1 ? (row[dateCol] ?? "").trim() : "";
-		const workoutName =
-			(workoutNameCol !== -1 ? (row[workoutNameCol] ?? "").trim() : "") ||
-			"Imported Workout";
-		const sessionKey = `${rawDate}::${workoutName}`;
-
-		let session = sessionMap.get(sessionKey);
-		if (!session) {
-			const startTime = parseDateValue(rawDate);
-			const durationMins =
-				durationCol !== -1 ? parseDurationMinutes(row[durationCol]) : null;
-			const endTime =
-				durationMins !== null
-					? new Date(startTime.getTime() + durationMins * 60_000)
-					: startTime;
-			const notes = notesCol !== -1 ? (row[notesCol] ?? "").trim() : "";
-
-			session = {
-				name: workoutName,
-				startTime,
-				endTime,
-				notes,
-				impression: null,
-				setGroups: [],
-			};
-			sessionMap.set(sessionKey, session);
-		} else if (notesCol !== -1 && !session.notes) {
-			const rowNotes = (row[notesCol] ?? "").trim();
-			if (rowNotes) {
-				session.notes = rowNotes;
+	return {
+		createdExercises: () => createdExercises,
+		exerciseId(name: string, details?: ExportCustomExercise): string {
+			const key = normalizeName(name);
+			const existingId = exerciseIds.get(key);
+			if (existingId) {
+				return existingId;
 			}
+			const id = insertExercise(
+				tx,
+				{ role: "user", userId },
+				{
+					name: name.trim(),
+					categoryId: findCategory(details?.category) ?? defaultCategoryId,
+					equipmentId: findEquipment(details?.equipment),
+					level: details?.level,
+					force: details?.force,
+					mechanic: details?.mechanic,
+					primaryMuscleIds: muscleIds(details?.primaryMuscles),
+					secondaryMuscleIds: muscleIds(details?.secondaryMuscles),
+					instructions: details?.instructions,
+				},
+			);
+			exerciseIds.set(key, id);
+			createdExercises += 1;
+			return id;
+		},
+		weightUnitId: (name: string | null | undefined) =>
+			findWeightUnit(name) ?? defaultWeightUnitId,
+		repetitionUnitId: (name: string | null | undefined) =>
+			findRepetitionUnit(name) ?? defaultRepetitionUnitId,
+	};
+}
+
+function parseDate(value: string | null | undefined): Date | null {
+	const date = new Date(value ?? Number.NaN);
+	return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** Adds a file's records to a user's data, all or nothing. */
+export function importUserData(
+	userId: string,
+	{ format, content }: { format: DataFormat; content: string },
+): ImportDataResult {
+	const data = format === "csv" ? parseCsv(content) : parseJson(content);
+
+	return runTransaction((tx) => {
+		const resolver = createResolver(tx, userId);
+		for (const exercise of data.customExercises) {
+			resolver.exerciseId(exercise.name, exercise);
 		}
 
-		const parsedWeight =
-			weightCol !== -1 ? parseOptionalNumber(row[weightCol]) : null;
-		const weight =
-			parsedWeight !== null && parsedWeight >= 0 ? parsedWeight : 0;
-
-		const parsedReps =
-			repsCol !== -1 ? parseOptionalNumber(row[repsCol]) : null;
-		const reps =
-			parsedReps !== null && parsedReps >= 0 ? Math.round(parsedReps) : 0;
-
-		const parsedRpe = rpeCol !== -1 ? parseOptionalNumber(row[rpeCol]) : null;
-		const rpe =
-			parsedRpe !== null && parsedRpe >= 1 && parsedRpe <= 10
-				? parsedRpe
-				: null;
-
-		const parsedRest =
-			restCol !== -1 ? parseOptionalNumber(row[restCol]) : null;
-		const restTime =
-			parsedRest !== null && parsedRest >= 0 ? Math.round(parsedRest) : 0;
-
-		const weightUnit =
-			(weightUnitCol !== -1 ? (row[weightUnitCol] ?? "").trim() : "") ||
-			inferredWeightUnit;
-		const repetitionUnit =
-			repUnitCol !== -1
-				? (row[repUnitCol] ?? "").trim() || undefined
-				: undefined;
-
-		const setItem: NormalizedImportSet = {
-			exerciseName,
-			type: normalizeSetType(setTypeCol !== -1 ? row[setTypeCol] : undefined),
-			weight,
-			weightUnit: weightUnit || undefined,
-			reps,
-			repetitionUnit,
-			restTime,
-			rpe,
-			completed: true,
-		};
-
-		const lastGroup = session.setGroups.at(-1);
-		const lastExerciseName = lastGroup?.sets[0]?.exerciseName;
-		if (
-			lastGroup &&
-			lastExerciseName &&
-			lastExerciseName.toLowerCase() === exerciseName.toLowerCase()
-		) {
-			lastGroup.sets.push(setItem);
-		} else {
-			session.setGroups.push({
-				type: "NORMAL",
-				comment: null,
-				sets: [setItem],
+		const writeSetGroups = (to: WorkoutOwner, setGroups: ExportSetGroup[]) =>
+			writePlan(tx, {
+				userId,
+				to,
+				groups: setGroups.map((group) => ({
+					type: group.type,
+					comment: group.comment ?? null,
+					sets: group.sets.map((set) => ({
+						exerciseId: resolver.exerciseId(set.exerciseName),
+						type: set.type,
+						reps: set.reps,
+						repetitionUnitId: resolver.repetitionUnitId(set.repetitionUnit),
+						weight: set.weight,
+						weightUnitId: resolver.weightUnitId(set.weightUnit),
+						restTime: set.restTime,
+						rpe: set.rpe ?? null,
+						// A routine is a plan, so nothing in it is done yet.
+						completed: to.type === "session" && set.completed,
+					})),
+				})),
 			});
+
+		for (const routine of data.routines) {
+			const routineId = nanoid();
+			tx.insert(schema.routines)
+				.values({
+					id: routineId,
+					userId,
+					name: routine.name,
+					description: routine.description,
+				})
+				.run();
+			for (const day of routine.days) {
+				const routineDayId = nanoid();
+				tx.insert(schema.routineDays)
+					.values({
+						id: routineDayId,
+						routineId,
+						userId,
+						description: day.description,
+					})
+					.run();
+				for (const weekday of day.weekdays) {
+					tx.insert(schema.routineDayWeekdays)
+						.values({ id: nanoid(), routineDayId, weekday })
+						.run();
+				}
+				writeSetGroups({ type: "routineDay", id: routineDayId }, day.setGroups);
+			}
 		}
-	}
 
-	const result = Array.from(sessionMap.values());
-	if (result.length === 0) {
-		throw new Error("No valid workout sets found in CSV file");
-	}
-	return result;
-}
+		for (const session of data.sessions) {
+			const id = nanoid();
+			tx.insert(schema.workoutSessions)
+				.values({
+					id,
+					userId,
+					name: session.name,
+					notes: session.notes ?? "",
+					impression: session.impression,
+					startTime: parseDate(session.startTime) ?? new Date(),
+					endTime: parseDate(session.endTime),
+				})
+				.run();
+			writeSetGroups({ type: "session", id }, session.setGroups);
+		}
 
-export function parseOpenFitJsonExport(jsonText: string): OpenFitJsonExport {
-	let parsed: unknown;
-	try {
-		parsed = JSON.parse(jsonText);
-	} catch {
-		throw new Error("Invalid JSON file");
-	}
-
-	const result = openFitJsonExportSchema.safeParse(parsed);
-	if (!result.success) {
-		const firstIssue = result.error.issues[0];
-		const pathLabel =
-			firstIssue && firstIssue.path.length > 0
-				? `${firstIssue.path.join(".")}: `
-				: "";
-		throw new Error(
-			`Invalid OpenFit export format (${pathLabel}${firstIssue?.message ?? "validation failed"})`,
-		);
-	}
-
-	return result.data;
+		return {
+			importedSessions: data.sessions.length,
+			importedRoutines: data.routines.length,
+			createdExercises: resolver.createdExercises(),
+		};
+	});
 }
