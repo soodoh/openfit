@@ -380,6 +380,7 @@ e2eTest.describe("Routine builder", () => {
 				for (let step = 1; step <= 12; step += 1) {
 					await touch("touchMove", startY + ((endY - startY) * step) / 12);
 				}
+				// The finger lifts while still moving, so the tap below also catches a browser fling.
 				await touch("touchEnd");
 				// dnd-kit swallows clicks for 50ms (longer on a busy main thread) after a drop.
 				// A lifter's next tap comes after the dragged copy settles, so wait for that

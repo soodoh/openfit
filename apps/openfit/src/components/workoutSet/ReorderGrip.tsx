@@ -52,9 +52,10 @@ export function ReorderGrip({
 	const keepFocus = useReorderFocus(index);
 	const selectId = useId();
 	const title = `Move ${label}`;
-	// The first move of a drag must be claimed too, which dnd-kit leaves to the browser.
-	// Chromium would read it as a scroll, fling on release, and spend the next tap on
-	// stopping that fling. React's own touch listeners are passive, so this one is native.
+	// dnd-kit only cancels moves after the one that activates the drag. Despite touch-none,
+	// Chromium reads an uncancelled move as a scroll, flings on release, and spends the
+	// next tap on stopping that fling. React's touch listeners are passive, so this one is
+	// native.
 	useEffect(() => {
 		const button = grip.current;
 		if (!button) return;
