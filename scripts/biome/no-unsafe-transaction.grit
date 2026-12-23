@@ -1,0 +1,13 @@
+language js
+
+or {
+	JsCallExpression(callee=$callee) as $call where {
+		$callee <: r"db\s*\.\s*transaction",
+		register_diagnostic(span=$call, message="Use runTransaction from @/db/transaction with a synchronous callback.", severity="error")
+	},
+	JsExpressionStatement(expression=$expression) as $statement where {
+		$expression <: r"(?s)^(?:(?:await|void)\s+)?tx(?:\s|//[^\n]*\n|/\*.*?\*/)*\.\s*(?:insert|update|delete|select|selectDistinct|with|query)\b.*",
+		$expression <: not r"(?s).*\.(?:run|all|get|sync|values)\(\)$",
+		register_diagnostic(span=$statement, message="A tx query statement must end with .run(), .all(), .get() or .sync(), or it never runs.", severity="error")
+	}
+}

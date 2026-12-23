@@ -57,6 +57,7 @@ export const Route = createFileRoute("/api/set-groups/reorder")({
 					}
 					// Apply the reorder atomically so a later write failure cannot leave
 					// the earlier rows partially updated.
+					// biome-ignore-start lint/plugin/no-unsafe-transaction: async callback doesn't roll back in production; #196 replaces this route
 					await db.transaction(async (tx) => {
 						for (const { id, order } of setGroupsToUpdate) {
 							await tx
@@ -68,6 +69,7 @@ export const Route = createFileRoute("/api/set-groups/reorder")({
 								.where(eq(schema.workoutSetGroups.id, id));
 						}
 					});
+					// biome-ignore-end lint/plugin/no-unsafe-transaction: #196
 					return Response.json({ success: true });
 				} catch (error) {
 					if (error instanceof Response) {

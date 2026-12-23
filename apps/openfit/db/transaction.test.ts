@@ -64,10 +64,12 @@ describe("runTransaction", () => {
 	it("rejects an async callback without keeping any of its writes", async () => {
 		const callback = async (tx: Transaction) => {
 			tx.insert(schema.equipment).values({ id: "eq_1", name: "Barbell" }).run();
+			// biome-ignore-start lint/plugin/no-unsafe-transaction: deliberately awaited instead of run, to show an async callback's late writes are refused
 			await tx
 				.insert(schema.equipment)
 				.values({ id: "eq_2", name: "Dumbbell" });
 			await tx.insert(schema.equipment).values({ id: "eq_3", name: "Cable" });
+			// biome-ignore-end lint/plugin/no-unsafe-transaction: end of the deliberate misuse
 		};
 
 		// @ts-expect-error -- the callback must be synchronous
