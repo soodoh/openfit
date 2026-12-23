@@ -10,7 +10,7 @@ import {
 } from "@/lib/auth-middleware";
 import { parseJsonBody } from "@/lib/request-helpers";
 import { updateSetGroupSchema } from "@/lib/request-schemas";
-import { updateSetGroup } from "@/lib/workout-plan";
+import { assertCanEditSetGroup, updateSetGroup } from "@/lib/workout-plan";
 export const Route = createFileRoute("/api/set-groups/$id")({
 	server: {
 		handlers: {
@@ -27,6 +27,7 @@ export const Route = createFileRoute("/api/set-groups/$id")({
 					return response;
 				}
 				try {
+					assertCanEditSetGroup(session.user.id, params.id);
 					const body = await parseJsonBody(request, updateSetGroupSchema);
 					const workout = await updateSetGroup(
 						session.user.id,

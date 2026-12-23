@@ -198,20 +198,26 @@ describe.each([
 		});
 	});
 
-	it("returns 404 for a missing target and 403 for another user's", async () => {
-		const before = storedSets();
+	it.each([
+		{ kind: "valid", body: undefined },
+		{ kind: "invalid", body: edit.invalidBody },
+	])(
+		"returns 404 for a missing target and 403 for another user's, given a $kind body",
+		async ({ body }) => {
+			const before = storedSets();
 
-		await expect(run("missing")).resolves.toEqual({
-			status: 404,
-			body: { error: edit.notFound },
-		});
-		await expect(run("theirs")).resolves.toEqual({
-			status: 403,
-			body: { error: "Unauthorized" },
-		});
+			await expect(run("missing", body)).resolves.toEqual({
+				status: 404,
+				body: { error: edit.notFound },
+			});
+			await expect(run("theirs", body)).resolves.toEqual({
+				status: 403,
+				body: { error: "Unauthorized" },
+			});
 
-		expect(storedSets()).toEqual(before);
-	});
+			expect(storedSets()).toEqual(before);
+		},
+	);
 
 	it("returns 500 when it can't be saved", async () => {
 		for (const table of ["workout_sets", "workout_set_groups"]) {

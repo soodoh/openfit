@@ -10,7 +10,7 @@ import {
 } from "@/lib/auth-middleware";
 import { parseJsonBody } from "@/lib/request-helpers";
 import { updateSetSchema } from "@/lib/request-schemas";
-import { updateSet } from "@/lib/workout-plan";
+import { assertCanEditSet, updateSet } from "@/lib/workout-plan";
 export const Route = createFileRoute("/api/sets/$id")({
 	server: {
 		handlers: {
@@ -27,6 +27,7 @@ export const Route = createFileRoute("/api/sets/$id")({
 					return response;
 				}
 				try {
+					assertCanEditSet(session.user.id, params.id);
 					const body = await parseJsonBody(request, updateSetSchema);
 					const workout = await updateSet(session.user.id, params.id, body);
 					return Response.json(workout);

@@ -3,7 +3,7 @@ import { workoutErrorResponse } from "@/lib/api-resource-helpers";
 import { checkSignedIn } from "@/lib/auth-middleware";
 import { parseJsonBody } from "@/lib/request-helpers";
 import { bulkEditSetGroupSchema } from "@/lib/request-schemas";
-import { bulkEditSets } from "@/lib/workout-plan";
+import { assertCanEditSetGroup, bulkEditSets } from "@/lib/workout-plan";
 export const Route = createFileRoute("/api/set-groups/$id/bulk-edit")({
 	server: {
 		handlers: {
@@ -20,6 +20,7 @@ export const Route = createFileRoute("/api/set-groups/$id/bulk-edit")({
 					return response;
 				}
 				try {
+					assertCanEditSetGroup(session.user.id, params.id);
 					const body = await parseJsonBody(request, bulkEditSetGroupSchema);
 					const workout = await bulkEditSets(session.user.id, params.id, body);
 					return Response.json(workout);
