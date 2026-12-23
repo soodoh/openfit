@@ -1,6 +1,6 @@
 import type { DraggableSyntheticListeners } from "@dnd-kit/core";
 import { GripVertical } from "lucide-react";
-import { type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import {
 	Dialog,
@@ -52,6 +52,34 @@ export function ReorderGrip({
 	const keepFocus = useReorderFocus(index);
 	const selectId = useId();
 	const title = `Move ${label}`;
+	// dnd-kit only cancels moves after the one that activates the drag. Despite touch-none,
+	// Chromium reads an uncancelled move as a scroll, flings on release, and spends the
+	// next tap on stopping that fling. So the activating move is claimed here, but not a
+	// tap's drift: iOS sends no click once a move is cancelled. React's touch listeners are
+	// passive, so these are native.
+	useEffect(() => {
+		const button = grip.current;
+		if (!button) return;
+		let origin: Touch | undefined;
+		const start = (event: TouchEvent) => {
+			origin = event.touches[0];
+		};
+		const claim = (event: TouchEvent) => {
+			const finger = event.touches[0];
+			if (!origin || !finger) return;
+			const travel = Math.hypot(
+				finger.clientX - origin.clientX,
+				finger.clientY - origin.clientY,
+			);
+			if (travel > DRAG_DISTANCE) event.preventDefault();
+		};
+		button.addEventListener("touchstart", start, { passive: true });
+		button.addEventListener("touchmove", claim, { passive: false });
+		return () => {
+			button.removeEventListener("touchstart", start);
+			button.removeEventListener("touchmove", claim);
+		};
+	}, []);
 	return (
 		<>
 			<Button
