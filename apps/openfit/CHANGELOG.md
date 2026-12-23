@@ -1,5 +1,18 @@
 # openfit
 
+## 0.10.23
+
+### Patch Changes
+
+- a53a07d: A failed set type change, set comment save or session delete now shows an error instead of doing nothing, and the set type menu or dialog stays open so you can try again.
+
+## 0.10.22
+
+### Patch Changes
+
+- 25ce7bb: Editing all sets in a group or replacing its exercise can no longer half-apply. If any set fails to save, every set in the group stays as it was.
+- 4365766: Show notifications above open dialogs, where their buttons work by pointer and keyboard without closing the dialog.
+
 ## 0.10.21
 
 ### Patch Changes

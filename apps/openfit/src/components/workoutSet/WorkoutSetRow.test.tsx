@@ -97,6 +97,14 @@ const buildSet = (
 		...overrides,
 	}) as SetWithRelations;
 
+/** The workout a save returns: another set, then the saved `set-1`. */
+const savedWorkout = (restTime: number) => ({
+	setGroups: [
+		{ sets: [{ id: "set-0", restTime: 30 }] },
+		{ sets: [{ id: "set-1", restTime }] },
+	],
+});
+
 describe("WorkoutSetRow", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -191,7 +199,7 @@ describe("WorkoutSetRow", () => {
 
 	it("logs explicit zero without starting unconfigured rest", async () => {
 		const startRestTimer = vi.fn();
-		mockUpdateSet.mockResolvedValueOnce({ restTime: 0 });
+		mockUpdateSet.mockResolvedValueOnce(savedWorkout(0));
 		const screen = await render(
 			<WorkoutSetRow
 				view={ListView.CurrentSession}
@@ -216,10 +224,10 @@ describe("WorkoutSetRow", () => {
 	});
 
 	it("keeps timed completion explicit and recovers the same draft after a failed save", async () => {
-		const firstSave = Promise.withResolvers<{ restTime: number }>();
+		const firstSave = Promise.withResolvers<ReturnType<typeof savedWorkout>>();
 		mockUpdateSet
 			.mockReturnValueOnce(firstSave.promise)
-			.mockResolvedValueOnce({ restTime: 75 });
+			.mockResolvedValueOnce(savedWorkout(75));
 		const startRestTimer = vi.fn();
 		const screen = await render(
 			<WorkoutSetRow
@@ -273,7 +281,7 @@ describe("WorkoutSetRow", () => {
 
 	it("shows logged values as read-only and allows unmarking without starting rest", async () => {
 		const startRestTimer = vi.fn();
-		mockUpdateSet.mockResolvedValueOnce({ restTime: 75 });
+		mockUpdateSet.mockResolvedValueOnce(savedWorkout(75));
 		const screen = await render(
 			<WorkoutSetRow
 				view={ListView.CurrentSession}
@@ -441,14 +449,22 @@ describe("WorkoutSetRow", () => {
 		await rest.fill(":");
 		await save.click();
 		await expect
-			.element(dialog.getByRole("status"))
-			.toHaveTextContent("Enter a rest duration.");
+			.element(
+				dialog
+					.getByRole("status")
+					.filter({ hasText: "Enter a rest duration." }),
+			)
+			.toBeInTheDocument();
 		expect(mockUpdateSet).not.toHaveBeenCalled();
 		await rest.fill("0:30");
 		await save.click();
 		await expect
-			.element(dialog.getByRole("status"))
-			.toHaveTextContent("Couldn’t save the rest duration. Try again.");
+			.element(
+				dialog
+					.getByRole("status")
+					.filter({ hasText: "Couldn’t save the rest duration. Try again." }),
+			)
+			.toBeInTheDocument();
 		await expect.element(rest).toHaveValue("0:30");
 		await save.click();
 		await expect.element(dialog).not.toBeInTheDocument();
