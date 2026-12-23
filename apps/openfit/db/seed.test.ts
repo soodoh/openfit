@@ -57,6 +57,7 @@ async function countSharedExercises(): Promise<number> {
 
 describe("seedDatabase", () => {
 	let seedDatabase: () => Promise<void>;
+	let catalog: typeof import("@/lib/exercise-catalog");
 
 	beforeAll(async () => {
 		for (const key of [
@@ -74,6 +75,7 @@ describe("seedDatabase", () => {
 		vi.stubEnv("OPENFIT_SKIP_EXERCISE_IMAGE_DOWNLOADS", "true");
 
 		({ seedDatabase } = await import("@/db/seed"));
+		catalog = await import("@/lib/exercise-catalog");
 	});
 
 	beforeEach(() => {
@@ -171,6 +173,107 @@ describe("seedDatabase", () => {
 				createdByUserId: null,
 			}),
 		]);
+	});
+
+	async function findSharedExerciseId(name: string): Promise<string> {
+		const [exercise] = await findExercisesByName(name);
+		if (!exercise) {
+			throw new Error(`${name} was not seeded`);
+		}
+		return exercise.id;
+	}
+
+	it("keeps a built-in exercise an administrator deleted out of later seed runs", async () => {
+		await seedDatabase();
+		const sharedAfterFirstRun = await countSharedExercises();
+		await catalog.deleteExercise(
+			{ role: "admin" },
+			await findSharedExerciseId("3/4 Sit-Up"),
+		);
+
+		await seedDatabase();
+		await seedDatabase();
+
+		await expect(findExercisesByName("3/4 Sit-Up")).resolves.toEqual([]);
+		expect(await countSharedExercises()).toBe(sharedAfterFirstRun - 1);
+	});
+
+	it("does not seed a renamed built-in exercise again under its original name", async () => {
+		await seedDatabase();
+		const sharedAfterFirstRun = await countSharedExercises();
+		const id = await findSharedExerciseId("3/4 Sit-Up");
+		await catalog.updateExercise({ role: "admin" }, id, {
+			name: "Three-Quarter Sit-Up",
+		});
+
+		await seedDatabase();
+
+		await expect(findExercisesByName("3/4 Sit-Up")).resolves.toEqual([]);
+		await expect(
+			findExercisesByName("Three-Quarter Sit-Up"),
+		).resolves.toMatchObject([{ id }]);
+		expect(await countSharedExercises()).toBe(sharedAfterFirstRun);
+	});
+
+	it("keeps a built-in exercise deleted on an install that was seeded before this record existed", async () => {
+		const { db } = database();
+		await db.insert(schema.categories).values({
+			id: "cat_strength",
+			name: "Strength",
+		});
+		await db.insert(schema.exercises).values({
+			id: "old_sit_up",
+			name: "3/4 Sit-Up",
+			categoryId: "cat_strength",
+		});
+		await seedDatabase();
+		await catalog.deleteExercise({ role: "admin" }, "old_sit_up");
+
+		await seedDatabase();
+
+		await expect(findExercisesByName("3/4 Sit-Up")).resolves.toEqual([]);
+	});
+
+	it("seeds an exercise added by a later release, even after a custom exercise of that name was renamed", async () => {
+		const { db } = database();
+		const { exercises: catalogEntries } = await import(
+			"@/db/seedData/exercises"
+		);
+		await seedDatabase();
+		await db.insert(schema.users).values({
+			id: "user_1",
+			name: "Alice",
+			email: "alice@example.com",
+		});
+		const [category] = await db.select().from(schema.categories);
+		const user = { role: "user", userId: "user_1" } as const;
+		const renamed = await catalog.createExercise(user, {
+			name: "Later Release Press",
+			categoryId: category.id,
+		});
+		const deleted = await catalog.createExercise(user, {
+			name: "Later Release Row",
+			categoryId: category.id,
+		});
+		await seedDatabase();
+		await catalog.updateExercise(user, renamed.id, { name: "My Press" });
+		await catalog.deleteExercise(user, deleted.id);
+		const added = ["Later Release Press", "Later Release Row"];
+
+		catalogEntries.push(
+			...added.map((name) => ({ ...catalogEntries[0], name })),
+		);
+		try {
+			await seedDatabase();
+		} finally {
+			catalogEntries.splice(-added.length);
+		}
+
+		for (const name of added) {
+			await expect(findExercisesByName(name)).resolves.toMatchObject([
+				{ createdByUserId: null },
+			]);
+		}
 	});
 
 	it("seeds the same weight and repetition units in default order as the shared test seed", async () => {
