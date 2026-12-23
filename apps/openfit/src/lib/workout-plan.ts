@@ -480,13 +480,24 @@ function requireDistinct(ids: string[]): void {
 }
 
 /**
- * `current` with the rows named in `ids` first, in that order, and the rest
- * after them in their current order. Ids that `current` doesn't have are skipped.
+ * Step: numbers `current` from 0, the rows named in `ids` first and in that
+ * order, then the rest in their current order. Ids that `current` doesn't have
+ * are skipped.
  */
-function arrange(current: Array<{ id: string }>, ids: string[]): string[] {
+function renumber(
+	tx: Transaction,
+	table: typeof schema.workoutSetGroups | typeof schema.workoutSets,
+	current: Array<{ id: string }>,
+	ids: string[],
+): void {
 	const unlisted = new Set(current.map(({ id }) => id));
 	const listed = ids.filter((id) => unlisted.delete(id));
-	return [...listed, ...unlisted];
+	for (const [order, id] of [...listed, ...unlisted].entries()) {
+		tx.update(table)
+			.set({ order, updatedAt: new Date() })
+			.where(eq(table.id, id))
+			.run();
+	}
 }
 
 /**
@@ -522,12 +533,7 @@ export async function reorderSetGroups(userId: string, setGroupIds: string[]) {
 			.where(eq(workoutSetGroups[OWNER_COLUMN[first.type]], first.id))
 			.orderBy(asc(workoutSetGroups.order))
 			.all();
-		for (const [order, id] of arrange(current, setGroupIds).entries()) {
-			tx.update(workoutSetGroups)
-				.set({ order, updatedAt: new Date() })
-				.where(eq(workoutSetGroups.id, id))
-				.run();
-		}
+		renumber(tx, workoutSetGroups, current, setGroupIds);
 		return first;
 	});
 	return loadWorkout(owner);
@@ -574,12 +580,7 @@ export async function reorderSets(
 			.where(eq(workoutSets.setGroupId, setGroupId))
 			.orderBy(asc(workoutSets.order))
 			.all();
-		for (const [order, id] of arrange(current, setIds).entries()) {
-			tx.update(workoutSets)
-				.set({ order, updatedAt: new Date() })
-				.where(eq(workoutSets.id, id))
-				.run();
-		}
+		renumber(tx, workoutSets, current, setIds);
 		return workout;
 	});
 	return loadWorkout(owner);

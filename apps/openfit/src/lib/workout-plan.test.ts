@@ -764,9 +764,9 @@ async function failingPartway(
 
 const WORKOUTS: WorkoutOwner[] = [{ type: "session", id: "logged" }, DAY];
 
-/** The ids and orders of a returned or stored workout's set groups. */
-const groupOrder = (groups: Array<{ id: string; order: number }> = []) =>
-	groups.map(({ id, order }) => [id, order]);
+/** The id and order of each set group or set. */
+const idsAndOrders = (rows: Array<{ id: string; order: number }> = []) =>
+	rows.map(({ id, order }) => [id, order]);
 
 describe("reorderSetGroups", () => {
 	beforeEach(addReorderWorkouts);
@@ -782,21 +782,21 @@ describe("reorderSetGroups", () => {
 			]);
 
 			expect(workout?.id).toBe(owner.id);
-			expect(groupOrder(workout?.setGroups)).toEqual([
+			expect(idsAndOrders(workout?.setGroups)).toEqual([
 				[group(4), 0],
 				[group(8), 1],
 				[group(1), 2],
 			]);
 			expect(workout?.setGroups[2]?.sets).toHaveLength(3);
-			expect(groupOrder(storedPlan(owner))).toEqual(
-				groupOrder(workout?.setGroups),
+			expect(idsAndOrders(storedPlan(owner))).toEqual(
+				idsAndOrders(workout?.setGroups),
 			);
 		});
 
 		it("skips ids that don't exist and keeps unlisted groups in order after the listed ones", async () => {
 			const workout = await reorderSetGroups("user_1", ["gone", group(8)]);
 
-			expect(groupOrder(workout?.setGroups)).toEqual([
+			expect(idsAndOrders(workout?.setGroups)).toEqual([
 				[group(8), 0],
 				[group(1), 1],
 				[group(4), 2],
@@ -868,20 +868,20 @@ describe("reorderSets", () => {
 
 			expect(workout?.id).toBe(owner.id);
 			expect(workout?.setGroups).toHaveLength(3);
-			expect(groupOrder(workout?.setGroups[0]?.sets)).toEqual([
+			expect(idsAndOrders(workout?.setGroups[0]?.sets)).toEqual([
 				[set(9), 0],
 				[set(2), 1],
 				[set(5), 2],
 			]);
-			expect(groupOrder(storedPlan(owner)[0]?.sets)).toEqual(
-				groupOrder(workout?.setGroups[0]?.sets),
+			expect(idsAndOrders(storedPlan(owner)[0]?.sets)).toEqual(
+				idsAndOrders(workout?.setGroups[0]?.sets),
 			);
 		});
 
 		it("skips ids that don't exist and keeps unlisted sets in order after the listed ones", async () => {
 			const workout = await reorderSets("user_1", groupId, ["gone", set(9)]);
 
-			expect(groupOrder(workout?.setGroups[0]?.sets)).toEqual([
+			expect(idsAndOrders(workout?.setGroups[0]?.sets)).toEqual([
 				[set(9), 0],
 				[set(2), 1],
 				[set(5), 2],
