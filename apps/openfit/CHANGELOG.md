@@ -1,5 +1,12 @@
 # openfit
 
+## 0.10.25
+
+### Patch Changes
+
+- efa8d48: Fix clearing a set group comment: deleting all the text and pressing Update now removes the comment.
+- c6459e4: OpenFit no longer repeats a failed save on its own, so a lost response can't save something twice, and a change can't be held while the app is in the background and sent much later. A brief connection problem now shows up as a failed save.
+
 ## 0.10.24
 
 ### Patch Changes
