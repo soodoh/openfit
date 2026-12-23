@@ -1,4 +1,10 @@
-import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import {
+	type KeyboardEvent,
+	type ReactNode,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { toast } from "@/lib/toast";
@@ -35,30 +41,48 @@ export function InlineField({
 	className?: string;
 }): ReactNode {
 	const id = useId();
-	// The last applied text: the source value, or a commit that hasn't refreshed it yet.
+	// The last text known to be saved: the source value, or a commit that hasn't refreshed it yet.
 	const [saved, setSaved] = useState(value);
 	const [draft, setDraft] = useState(value);
 	const [source, setSource] = useState(value);
+	// Commits still being saved, oldest first.
+	const [saving, setSaving] = useState<{ text: string }[]>([]);
+	// Commits are numbered so a late response can't replace a newer saved text.
+	const commitCount = useRef(0);
+	const newestSavedCommit = useRef(0);
+	// What the field reverts to and compares edits against.
+	const latest = saving.at(-1)?.text ?? saved;
 	if (value !== source) {
 		setSource(value);
 		setSaved(value);
-		if (draft === saved) setDraft(value);
+		// Text still being saved is the user's latest, even when it matches the old saved text.
+		if (saving.length === 0 && draft === saved) setDraft(value);
 	}
 	const commit = () => {
 		const proposed = draft.trim();
 		if (required && !proposed) {
-			setDraft(saved);
+			setDraft(latest);
 			announce(`${label} unchanged. Enter a name to rename it.`);
 			return;
 		}
 		setDraft(proposed);
-		if (proposed === saved) return;
-		const previous = saved;
-		setSaved(proposed);
+		if (proposed === latest) return;
+		const entry = { text: proposed };
+		commitCount.current += 1;
+		const order = commitCount.current;
+		setSaving((entries) => [...entries, entry]);
 		onCommit(proposed).then(
-			() => announce(`${label} updated.`),
+			() => {
+				if (order > newestSavedCommit.current) {
+					newestSavedCommit.current = order;
+					setSaved(proposed);
+				}
+				// A save also supersedes any older commit that hasn't settled.
+				setSaving((entries) => entries.slice(entries.indexOf(entry) + 1));
+				announce(`${label} updated.`);
+			},
 			(error: unknown) => {
-				setSaved(previous);
+				setSaving((entries) => entries.filter((item) => item !== entry));
 				toast.error({
 					title: `Couldn't update ${label.toLowerCase()}`,
 					description: error instanceof Error ? error.message : undefined,
@@ -71,7 +95,7 @@ export function InlineField({
 	) => {
 		if (event.nativeEvent.isComposing) return;
 		if (event.key === "Escape") {
-			if (draft !== saved) setDraft(saved);
+			if (draft !== latest) setDraft(latest);
 			return;
 		}
 		if (
@@ -88,7 +112,7 @@ export function InlineField({
 		placeholder,
 		onKeyDown,
 		onBlur: commit,
-		[UNCOMMITTED_ATTRIBUTE]: draft === saved ? undefined : "",
+		[UNCOMMITTED_ATTRIBUTE]: draft === latest ? undefined : "",
 	};
 	return (
 		<div className={cn("grid min-w-0 gap-1", className)}>
