@@ -38,7 +38,7 @@ describe("use-set-group-mutations", () => {
 		vi.restoreAllMocks();
 	});
 
-	it("creates a set group, returns the created group, and invalidates session and routine-day caches", async () => {
+	it("creates a set group, returns the updated workout, and invalidates session and routine-day caches", async () => {
 		const { queryClient, wrapper } = createTestQueryWrapper(
 			RETAINED_CACHE_CONFIG,
 		);
@@ -54,12 +54,17 @@ describe("use-set-group-mutations", () => {
 			numSets: 2,
 		};
 		const response = {
-			id: "set-group-1",
-			sessionId: "session-1",
-			routineDayId: null,
-			type: "SUPERSET",
-			order: 0,
-			sets: [],
+			id: "session-1",
+			setGroups: [
+				{
+					id: "set-group-1",
+					sessionId: "session-1",
+					routineDayId: null,
+					type: "SUPERSET",
+					order: 0,
+					sets: [],
+				},
+			],
 		};
 		fetchSpy.mockResolvedValueOnce(Response.json(response));
 

@@ -5,7 +5,7 @@ import {
 	type Theme,
 	withVisualUser,
 } from "@/e2e/visual/visual-fixture";
-import type { WorkoutSetMutationResult } from "@/lib/api-types";
+import type { SessionResult } from "@/lib/api-types";
 
 const now = new Date("2026-04-08T12:00:00Z");
 
@@ -61,10 +61,13 @@ async function withLogsFixture(
 				notes: "Easy pace after lower body. Calves felt tight.",
 			});
 			await workout("Push day", "2026-03-31T17:20:00Z", 47, { impression: 5 });
-			const group = await post<{ sets: WorkoutSetMutationResult[] }>(
-				"/api/set-groups",
-				{ sessionId: push.id, exerciseId: bench.id, numSets: 2 },
-			);
+			const {
+				setGroups: [group],
+			} = await post<SessionResult>("/api/set-groups", {
+				sessionId: push.id,
+				exerciseId: bench.id,
+				numSets: 2,
+			});
 			for (const [index, set] of group.sets.entries()) {
 				await expect(
 					await page.request.patch(`/api/sets/${set.id}`, {

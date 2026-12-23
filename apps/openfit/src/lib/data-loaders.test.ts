@@ -13,7 +13,6 @@ const mocks = vi.hoisted(() => ({
 		};
 		return builder;
 	}),
-	findFirstExerciseImage: vi.fn(),
 	findManyExerciseImages: vi.fn(),
 	findFirstWorkoutSession: vi.fn(),
 	findManyWorkoutSessions: vi.fn(),
@@ -27,7 +26,6 @@ vi.mock("@/db", () => ({
 		select: mocks.dbSelect,
 		query: {
 			exerciseImages: {
-				findFirst: mocks.findFirstExerciseImage,
 				findMany: mocks.findManyExerciseImages,
 			},
 			workoutSessions: {
@@ -48,7 +46,6 @@ vi.mock("@/db", () => ({
 }));
 
 import {
-	getFirstExerciseImageUrl,
 	getFirstExerciseImageUrls,
 	getRoutineDaysWithWeekdays,
 	getSessionsWithData,
@@ -61,24 +58,6 @@ describe("data-loaders", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mocks.selectResults.length = 0;
-	});
-
-	it("returns the first exercise image path when available", async () => {
-		mocks.findFirstExerciseImage.mockResolvedValue({
-			path: "/api/uploads/bench.webp",
-		});
-
-		await expect(getFirstExerciseImageUrl("exercise_123")).resolves.toBe(
-			"/api/uploads/bench.webp",
-		);
-	});
-
-	it("returns undefined when the first exercise image does not exist", async () => {
-		mocks.findFirstExerciseImage.mockResolvedValue(null);
-
-		await expect(getFirstExerciseImageUrl("exercise_missing")).resolves.toBe(
-			undefined,
-		);
 	});
 
 	it("loads first image urls for many exercises with one SQL query result", async () => {
