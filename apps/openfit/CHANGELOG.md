@@ -1,5 +1,11 @@
 # openfit
 
+## 0.10.21
+
+### Patch Changes
+
+- a85f790: Adding an exercise to a superset happens in one step. Either all its sets are added and the group becomes a superset, or nothing changes and you can try again.
+
 ## 0.10.20
 
 ### Patch Changes
