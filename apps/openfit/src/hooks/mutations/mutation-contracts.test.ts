@@ -10,8 +10,8 @@ import type {
 	SetDeleteResult,
 	UserProfileBaseResult,
 	UserProfileResult,
+	WorkoutResult,
 	WorkoutSetGroupMutationResult,
-	WorkoutSetGroupWithMutationSetsResult,
 	WorkoutSetMutationResult,
 } from "@/lib/api-types";
 import type {
@@ -132,7 +132,7 @@ describe("mutation contracts", () => {
 			SessionResult | undefined
 		>();
 		expectTypeOf<ReturnType<typeof useCreateSetGroup>["data"]>().toEqualTypeOf<
-			WorkoutSetGroupWithMutationSetsResult | undefined
+			WorkoutResult | undefined
 		>();
 		expectTypeOf<ReturnType<typeof useUpdateSetGroup>["data"]>().toEqualTypeOf<
 			WorkoutSetGroupMutationResult | undefined
@@ -150,7 +150,7 @@ describe("mutation contracts", () => {
 			ReturnType<typeof useBulkEditSetGroup>["data"]
 		>().toEqualTypeOf<MutationSuccessResult | undefined>();
 		expectTypeOf<ReturnType<typeof useCreateSet>["data"]>().toEqualTypeOf<
-			WorkoutSetMutationResult | undefined
+			WorkoutResult | undefined
 		>();
 		expectTypeOf<ReturnType<typeof useUpdateSet>["data"]>().toEqualTypeOf<
 			WorkoutSetMutationResult | undefined

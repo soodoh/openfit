@@ -577,6 +577,16 @@ describe("createSetGroupSchema", () => {
 		).toBe(false);
 	});
 
+	it("rejects a set group for both a session and a routine day", () => {
+		expect(
+			createSetGroupSchema.safeParse({
+				sessionId: "session_123",
+				routineDayId: "routine_day_123",
+				exerciseId: "exercise_123",
+			}).success,
+		).toBe(false);
+	});
+
 	it("accepts routine-day-backed set groups", () => {
 		expect(
 			createSetGroupSchema.parse({

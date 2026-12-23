@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { runTransaction } from "@/db/transaction";
 import {
 	addPlan,
+	addProfile,
 	addRoutineDay,
 	addSession,
 	type SeedPlanGroup,
@@ -24,6 +25,7 @@ vi.mock("@/db", async () => {
 
 import { schema } from "@/db/schema";
 import {
+	addSets,
 	copyPlan,
 	createSession,
 	deleteSession,
@@ -660,5 +662,304 @@ describe("deleteSession", () => {
 		);
 
 		expect(storedWorkouts()).toEqual(before);
+	});
+});
+
+describe("addSets", () => {
+	/**
+	 * `ex_1` in groups 2 and 5 and `ex_2` in group 2, seeded out of order. The
+	 * last set of `ex_1` is the one with 3 reps.
+	 */
+	const PLAN: SeedPlanGroup[] = [
+		{
+			order: 5,
+			sets: [
+				{
+					exerciseId: "ex_1",
+					order: 4,
+					type: "FAILURE",
+					reps: 3,
+					repetitionUnit: "Minutes",
+					weight: 102.05820000000001,
+					weightUnit: "lb",
+					restTime: 240,
+					rpe: 9.5,
+				},
+				{ exerciseId: "ex_1", order: 1, reps: 4, weight: 90 },
+			],
+		},
+		{
+			order: 2,
+			type: "SUPERSET",
+			sets: [
+				{
+					exerciseId: "ex_1",
+					order: 6,
+					type: "DROPSET",
+					reps: 12,
+					weight: 60,
+					restTime: 75,
+					rpe: 7,
+				},
+				{ exerciseId: "ex_2", order: 7, reps: 15, weight: 20, restTime: 30 },
+				{ exerciseId: "ex_1", order: 3, type: "WARMUP", reps: 20, weight: 40 },
+			],
+		},
+	];
+	const FROM_LAST_SET = {
+		reps: 3,
+		repetitionUnitId: "Minutes",
+		weight: 102.05820000000001,
+		weightUnitId: "lb",
+	};
+	const FIRST_SET = {
+		type: "NORMAL",
+		reps: 10,
+		repetitionUnitId: "Repetitions",
+		weight: 0,
+		weightUnitId: "lb",
+		restTime: 0,
+		rpe: null,
+	};
+	const SESSION: WorkoutOwner = { type: "session", id: "logged" };
+
+	const addLogged = (endTime: Date | null = null, userId = "user_1") =>
+		addSession(database().db, {
+			id: SESSION.id,
+			userId,
+			startTime: START,
+			endTime,
+			groups: [],
+		});
+
+	/** An unfinished session, and a routine day, with the same plan. */
+	async function addWorkouts() {
+		const { db } = database();
+		await addLogged();
+		await addPlan(db, { userId: "user_1", sessionId: SESSION.id }, PLAN);
+		await addRoutineDay(db, { id: DAY.id, userId: "user_1" });
+		await addPlan(db, { userId: "user_1", routineDayId: DAY.id }, PLAN);
+	}
+
+	describe.each([SESSION, DAY])("in a $type", (owner) => {
+		beforeEach(addWorkouts);
+
+		it("copies the last set of the exercise in the workout, but only its own group's type, rest and RPE", async () => {
+			const workout = await addSets(
+				"user_1",
+				{ setGroupId: `${owner.id}_group_2` },
+				[{ exerciseId: "ex_1" }],
+			);
+
+			expect(workout?.id).toBe(owner.id);
+			expect(workout?.setGroups[0]?.sets).toHaveLength(4);
+			expect(workout?.setGroups[0]?.sets[3]).toMatchObject({
+				...FROM_LAST_SET,
+				exerciseId: "ex_1",
+				order: 8,
+				type: "DROPSET",
+				restTime: 75,
+				rpe: 7,
+				completed: false,
+			});
+		});
+
+		it("starts a new group's sets from the last set, with a normal type, no rest and no RPE", async () => {
+			const workout = await addSets("user_1", { owner, type: "SUPERSET" }, [
+				{ exerciseId: "ex_1" },
+				{ exerciseId: "ex_1" },
+			]);
+
+			expect(workout?.setGroups.map(({ order }) => order)).toEqual([2, 5, 6]);
+			expect(workout?.setGroups[2]).toMatchObject({
+				type: "SUPERSET",
+				comment: null,
+				sets: [0, 1].map((order) => ({
+					...FROM_LAST_SET,
+					exerciseId: "ex_1",
+					order,
+					type: "NORMAL",
+					restTime: 0,
+					rpe: null,
+					completed: false,
+				})),
+			});
+		});
+	});
+
+	it("adds one set per entry to the end of the group, each with its own exercise's values", async () => {
+		await addWorkouts();
+
+		const workout = await addSets("user_1", { setGroupId: "logged_group_2" }, [
+			{ exerciseId: "ex_1" },
+			{ exerciseId: "ex_2" },
+		]);
+
+		expect(workout?.setGroups[0]?.sets.slice(3)).toMatchObject([
+			{ exerciseId: "ex_1", order: 8, ...FROM_LAST_SET, restTime: 75 },
+			{ exerciseId: "ex_2", order: 9, reps: 15, weight: 20, restTime: 30 },
+		]);
+	});
+
+	it("keeps values that are given, including zero and no RPE", async () => {
+		await addWorkouts();
+		const given = {
+			type: "NORMAL",
+			reps: 0,
+			repetitionUnitId: "Seconds",
+			weight: 0,
+			weightUnitId: "kg",
+			restTime: 0,
+			rpe: null,
+		} as const;
+
+		const workout = await addSets("user_1", { setGroupId: "logged_group_2" }, [
+			{ exerciseId: "ex_1", ...given },
+		]);
+
+		expect(workout?.setGroups[0]?.sets[3]).toMatchObject(given);
+	});
+
+	it("starts an exercise's first set at 10 × 0 in the profile's default units", async () => {
+		await addLogged();
+		await addProfile(database().db, "user_1", "kg", "Seconds");
+
+		const workout = await addSets("user_1", { owner: SESSION }, [
+			{ exerciseId: "ex_1" },
+		]);
+
+		expect(workout?.setGroups).toMatchObject([
+			{
+				order: 0,
+				type: "NORMAL",
+				sets: [
+					{
+						...FIRST_SET,
+						order: 0,
+						repetitionUnitId: "Seconds",
+						weightUnitId: "kg",
+					},
+				],
+			},
+		]);
+	});
+
+	it.each([
+		{ name: "without a profile", addDefaults: async () => {} },
+		{
+			name: "when the profile has no default units",
+			addDefaults: () => addProfile(database().db, "user_1", null),
+		},
+	])("uses the first available units $name", async ({ addDefaults }) => {
+		await addLogged();
+		await addDefaults();
+
+		const workout = await addSets("user_1", { owner: SESSION }, [
+			{ exerciseId: "ex_1" },
+		]);
+
+		expect(workout?.setGroups[0]?.sets).toMatchObject([FIRST_SET]);
+	});
+
+	it("doesn't copy from the user's other workouts", async () => {
+		await addWorkouts();
+		await addSession(database().db, {
+			id: "other",
+			userId: "user_1",
+			startTime: START,
+			groups: [],
+		});
+
+		const workout = await addSets(
+			"user_1",
+			{ owner: { type: "session", id: "other" } },
+			[{ exerciseId: "ex_1" }],
+		);
+
+		expect(workout?.setGroups[0]?.sets).toMatchObject([FIRST_SET]);
+	});
+
+	it("completes sets added to a finished session, in a new or existing group", async () => {
+		await addLogged(new Date("2026-04-12T11:00:00.000Z"));
+		await addPlan(
+			database().db,
+			{ userId: "user_1", sessionId: SESSION.id },
+			PLAN,
+		);
+
+		await addSets("user_1", { owner: SESSION }, [{ exerciseId: "ex_1" }]);
+		const workout = await addSets("user_1", { setGroupId: "logged_group_2" }, [
+			{ exerciseId: "ex_1" },
+		]);
+
+		expect(workout?.setGroups[2]?.sets[0]).toMatchObject({ completed: true });
+		expect(workout?.setGroups[0]?.sets[3]).toMatchObject({ completed: true });
+	});
+
+	it("leaves no group or sets behind when it fails partway", async () => {
+		await addWorkouts();
+		const before = storedWorkouts();
+		database().sqlite.exec(
+			"create temp trigger fail_add before insert on workout_sets when new.\"order\" = 2 begin select raise(abort, 'boom'); end",
+		);
+		try {
+			await expect(
+				addSets(
+					"user_1",
+					{ owner: SESSION },
+					Array.from({ length: 3 }, () => ({ exerciseId: "ex_1" })),
+				),
+			).rejects.toThrow("boom");
+		} finally {
+			database().sqlite.exec("drop trigger fail_add");
+		}
+
+		expect(storedWorkouts()).toEqual(before);
+	});
+
+	it("rejects when there are no units to fall back to", async () => {
+		await addLogged();
+		database().sqlite.exec("delete from weight_units");
+		const before = storedWorkouts();
+
+		await expect(
+			addSets("user_1", { owner: SESSION }, [{ exerciseId: "ex_1" }]),
+		).rejects.toMatchObject({ reason: "noUnits" });
+
+		expect(storedWorkouts()).toEqual(before);
+	});
+
+	it.each([
+		{ name: "a session", target: { owner: SESSION } },
+		{ name: "a routine day", target: { owner: DAY } },
+		{ name: "a session's set group", target: { setGroupId: "logged_group_2" } },
+		{
+			name: "a routine day's set group",
+			target: { setGroupId: "day_1_group_2" },
+		},
+	])(
+		"rejects adding to another user's workout through $name",
+		async ({ target }) => {
+			await addWorkouts();
+			const before = storedWorkouts();
+
+			await expect(
+				addSets("user_2", target, [{ exerciseId: "ex_1" }]),
+			).rejects.toMatchObject({ reason: "notOwner" });
+
+			expect(storedWorkouts()).toEqual(before);
+		},
+	);
+
+	it.each([
+		{ name: "a session", target: { owner: SESSION } },
+		{ name: "a routine day", target: { owner: DAY } },
+		{ name: "a session's set group", target: { setGroupId: "logged_group_2" } },
+	])("rejects adding to $name that doesn't exist", async ({ target }) => {
+		await expect(
+			addSets("user_1", target, [{ exerciseId: "ex_1" }]),
+		).rejects.toMatchObject({ reason: "notFound" });
+
+		expect(storedWorkouts().groups).toEqual([]);
 	});
 });

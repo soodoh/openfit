@@ -5,7 +5,7 @@ import {
 	type Theme,
 	withVisualUser,
 } from "@/e2e/visual/visual-fixture";
-import type { WorkoutSetMutationResult } from "@/lib/api-types";
+import type { SessionResult } from "@/lib/api-types";
 
 const BENCH = "Barbell Bench Press";
 
@@ -95,10 +95,13 @@ async function withExercisesFixture(
 					startTime: Date.parse(start),
 					endTime: Date.parse(start) + 50 * 60_000,
 				});
-				const group = await post<{ sets: WorkoutSetMutationResult[] }>(
-					"/api/set-groups",
-					{ sessionId: session.id, exerciseId: bench, numSets: 2 },
-				);
+				const {
+					setGroups: [group],
+				} = await post<SessionResult>("/api/set-groups", {
+					sessionId: session.id,
+					exerciseId: bench,
+					numSets: 2,
+				});
 				for (const [index, set] of group.sets.entries()) {
 					await expect(
 						await page.request.patch(`/api/sets/${set.id}`, {

@@ -4,7 +4,7 @@ import {
 	settle,
 	withVisualUser,
 } from "@/e2e/visual/visual-fixture";
-import type { WorkoutSetMutationResult } from "@/lib/api-types";
+import type { SessionResult } from "@/lib/api-types";
 
 const now = new Date("2026-04-08T12:00:00Z");
 
@@ -36,14 +36,13 @@ for (const theme of ["light", "dark"] as const) {
 					startTime: Date.parse("2026-04-04T11:20:00Z"),
 					endTime: Date.parse("2026-04-04T12:10:00Z"),
 				});
-				const history = await post<{ sets: WorkoutSetMutationResult[] }>(
-					"/api/set-groups",
-					{
-						sessionId: previous.id,
-						exerciseId: row.id,
-						numSets: 1,
-					},
-				);
+				const {
+					setGroups: [history],
+				} = await post<SessionResult>("/api/set-groups", {
+					sessionId: previous.id,
+					exerciseId: row.id,
+					numSets: 1,
+				});
 				await expect(
 					await page.request.patch(`/api/sets/${history.sets[0].id}`, {
 						data: {
@@ -58,10 +57,9 @@ for (const theme of ["light", "dark"] as const) {
 					name: "Tempo strength",
 					startTime: Date.parse("2026-04-08T11:22:00Z"),
 				});
-				const group = await post<{
-					id: string;
-					sets: WorkoutSetMutationResult[];
-				}>("/api/set-groups", {
+				const {
+					setGroups: [group],
+				} = await post<SessionResult>("/api/set-groups", {
 					sessionId: id,
 					type: "SUPERSET",
 					exerciseId: row.id,
@@ -86,7 +84,9 @@ for (const theme of ["light", "dark"] as const) {
 					repetitionUnitId: seconds,
 					weightUnitId: kg,
 				});
-				const third = await post<{ id: string }>("/api/sets", {
+				const {
+					setGroups: [updatedGroup],
+				} = await post<SessionResult>("/api/sets", {
 					setGroupId: group.id,
 					exerciseId: row.id,
 					reps: 8,
@@ -95,7 +95,7 @@ for (const theme of ["light", "dark"] as const) {
 					weightUnitId: kg,
 				});
 				await expect(
-					await page.request.patch(`/api/sets/${third.id}`, {
+					await page.request.patch(`/api/sets/${updatedGroup.sets[2].id}`, {
 						data: { completed: true },
 					}),
 				).toBeOK();

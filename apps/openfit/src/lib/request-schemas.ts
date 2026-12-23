@@ -453,9 +453,13 @@ export const createSetGroupSchema = object({
 		.optional(),
 	exerciseId: nonEmptyString,
 	numSets: number().int().min(1).max(20).optional(),
-}).refine((value) => Boolean(value.sessionId || value.routineDayId), {
-	message: "Either sessionId or routineDayId is required",
-});
+})
+	.refine((value) => Boolean(value.sessionId || value.routineDayId), {
+		message: "Either sessionId or routineDayId is required",
+	})
+	.refine((value) => !(value.sessionId && value.routineDayId), {
+		message: "Only one of sessionId and routineDayId can be given",
+	});
 
 export const updateSetGroupSchema = object({
 	type: string()

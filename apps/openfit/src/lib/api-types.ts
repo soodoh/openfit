@@ -200,11 +200,6 @@ export type WorkoutSetGroupWithSetsResult = WorkoutSetGroupResult & {
 	sets: WorkoutSetResult[];
 };
 
-export type WorkoutSetGroupWithMutationSetsResult =
-	WorkoutSetGroupMutationResult & {
-		sets: WorkoutSetMutationResult[];
-	};
-
 export type SessionWorkoutSetGroupResult = WorkoutSetGroupMutationResult & {
 	sets: SessionWorkoutSetResult[];
 };
@@ -349,6 +344,12 @@ export type SessionResult = {
 	templateId: string | null;
 	setGroups: SessionWorkoutSetGroupResult[];
 };
+
+/**
+ * What a change to a workout's sets or set groups returns: the full session or
+ * routine day, as its own GET returns it.
+ */
+export type WorkoutResult = SessionResult | RoutineDayDetailDto;
 
 export type UserProfileBaseResult = {
 	id: string;

@@ -7,7 +7,7 @@ import type {
 	RoutineQueryDto,
 	RoutineResult,
 	SessionResult,
-	WorkoutSetGroupWithMutationSetsResult,
+	WorkoutResult,
 } from "@/lib/api-types";
 
 type Exercise = { id: string; name: string };
@@ -30,13 +30,18 @@ async function addExercise(
 	exercise: Exercise,
 	set: Record<string, unknown>,
 ): Promise<void> {
-	const group = await send<WorkoutSetGroupWithMutationSetsResult>(
+	const { setGroups } = await send<WorkoutResult>(
 		page,
 		"post",
 		"/api/set-groups",
 		{ ...owner, exerciseId: exercise.id, numSets: 1 },
 	);
-	await send(page, "patch", `/api/sets/${group.sets[0].id}`, set);
+	await send(
+		page,
+		"patch",
+		`/api/sets/${setGroups[setGroups.length - 1].sets[0].id}`,
+		set,
+	);
 }
 
 /** A routine day's exercises and set values, in order. */

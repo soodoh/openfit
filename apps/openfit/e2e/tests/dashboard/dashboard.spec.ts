@@ -479,10 +479,8 @@ e2eTest.describe("Dashboard", () => {
 						},
 					});
 					await e2eExpect(groupRes).toBeOK();
-					const group = (await groupRes.json()) as {
-						sets: Array<{ id: string }>;
-					};
-					const set = group.sets[0];
+					const workout: SessionResult = await groupRes.json();
+					const set = workout.setGroups[0]?.sets[0];
 					if (!set) throw new Error("Missing created set");
 
 					await e2eExpect(
