@@ -107,9 +107,10 @@ describe("workout controls", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Update" }));
 
 		await vi.waitFor(() => {
+			// An omitted comment leaves the stored one, so the empty string is sent.
 			expect(mockUpdateSetGroup).toHaveBeenCalledWith({
 				id: "group-1",
-				comment: undefined,
+				comment: "",
 			});
 		});
 		expect(onClose).toHaveBeenCalledTimes(1);
