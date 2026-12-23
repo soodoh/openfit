@@ -129,27 +129,33 @@ describe("use-set-mutations", () => {
 		);
 	});
 
-	it("sends a round once when retries are off, even if the app retries mutations", async () => {
-		const fetchMock = mockJsonError("Failed to create set");
-		vi.stubGlobal("fetch", fetchMock);
-		const { wrapper } = createTestQueryWrapper({
-			defaultOptions: { mutations: { retry: 1, retryDelay: 0 } },
-		});
+	it.each([
+		["one set", { setGroupId: "set-group-1", exerciseId: "exercise-1" }],
+		[
+			"a round",
+			{ setGroupId: "set-group-1", exerciseIds: ["exercise-1", "exercise-2"] },
+		],
+	])(
+		"sends %s once when the response is lost, even if the app retries mutations",
+		async (_, input) => {
+			const fetchMock = vi
+				.fn()
+				.mockRejectedValue(new TypeError("Failed to fetch"));
+			vi.stubGlobal("fetch", fetchMock);
+			const { wrapper } = createTestQueryWrapper({
+				defaultOptions: { mutations: { retry: 1, retryDelay: 0 } },
+			});
 
-		const { result } = await renderHook(() => useCreateSet({ retry: false }), {
-			wrapper,
-		});
+			const { result } = await renderHook(() => useCreateSet(), { wrapper });
 
-		await act(async () => {
-			await expect(
-				result.current.mutateAsync({
-					setGroupId: "set-group-1",
-					exerciseIds: ["exercise-1", "exercise-2"],
-				}),
-			).rejects.toThrow("Failed to create set");
-		});
-		expect(fetchMock).toHaveBeenCalledTimes(1);
-	});
+			await act(async () => {
+				await expect(result.current.mutateAsync(input)).rejects.toThrow(
+					"Failed to fetch",
+				);
+			});
+			expect(fetchMock).toHaveBeenCalledTimes(1);
+		},
+	);
 
 	it("updates a set and invalidates sessions and routineDays keys", async () => {
 		const fetchMock = mockJsonSuccess(workoutWith(setResponse));

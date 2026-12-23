@@ -92,6 +92,25 @@ describe("use-set-group-mutations", () => {
 		});
 	});
 
+	it("sends a new set group once when the response is lost, even if the app retries mutations", async () => {
+		fetchSpy.mockRejectedValue(new TypeError("Failed to fetch"));
+		const { wrapper } = createTestQueryWrapper({
+			defaultOptions: { mutations: { retry: 1, retryDelay: 0 } },
+		});
+		const { result } = await renderHook(() => useCreateSetGroup(), {
+			wrapper,
+		});
+
+		await expect(
+			result.current.mutateAsync({
+				sessionId: "session-1",
+				exerciseId: "exercise-1",
+				numSets: 2,
+			}),
+		).rejects.toThrow("Failed to fetch");
+		expect(fetchSpy).toHaveBeenCalledTimes(1);
+	});
+
 	it("updates a set group, returns the updated workout, and invalidates session and routine-day caches", async () => {
 		const { queryClient, wrapper } = createTestQueryWrapper(
 			RETAINED_CACHE_CONFIG,

@@ -28,7 +28,7 @@ import type {
 	Equipment as DbEquipment,
 	MuscleGroup as DbMuscleGroup,
 } from "@/db/schema/reference";
-import { runTransaction } from "@/db/transaction";
+import { runTransaction, type Transaction } from "@/db/transaction";
 import { withFirstExerciseImageUrls } from "@/lib/data-loaders";
 import type {
 	AdminExerciseWithRelations,
@@ -441,82 +441,115 @@ export async function listSharedExercisesPage(
 	};
 }
 
+/**
+ * Step: every exercise the viewer can use, active before archived. Takes the
+ * current transaction, so an import can match names and add exercises in one.
+ */
+export function listVisibleExerciseNames(
+	tx: Transaction,
+	viewer: ExerciseViewer,
+): Array<{ id: string; name: string }> {
+	return (
+		tx
+			.select({ id: schema.exercises.id, name: schema.exercises.name })
+			.from(schema.exercises)
+			.where(visibleCatalogCondition(viewer))
+			// SQLite sorts NULL first.
+			.orderBy(asc(schema.exercises.archivedAt))
+			.all()
+	);
+}
+
+/** Shared exercises, which administrators create, have no owner. */
+function createdByUserIdFor(actor: ExerciseActor): string | null {
+	return actor.role === "user" ? actor.userId : null;
+}
+
+/**
+ * Step: inserts an exercise with its muscles, instructions and, for admins,
+ * images, and returns its id.
+ */
+export function insertExercise(
+	tx: Transaction,
+	actor: ExerciseActor,
+	input: CreateExerciseInput,
+): string {
+	const exerciseId = createId();
+
+	tx.insert(schema.exercises)
+		.values({
+			id: exerciseId,
+			name: input.name,
+			level: input.level ?? "beginner",
+			force: input.force ?? null,
+			mechanic: input.mechanic ?? null,
+			equipmentId: input.equipmentId ?? null,
+			categoryId: input.categoryId,
+			createdByUserId: createdByUserIdFor(actor),
+		})
+		.run();
+
+	if (input.primaryMuscleIds?.length) {
+		tx.insert(schema.exercisePrimaryMuscles)
+			.values(
+				input.primaryMuscleIds.map((muscleGroupId) => ({
+					id: createId(),
+					exerciseId,
+					muscleGroupId,
+				})),
+			)
+			.run();
+	}
+
+	if (input.secondaryMuscleIds?.length) {
+		tx.insert(schema.exerciseSecondaryMuscles)
+			.values(
+				input.secondaryMuscleIds.map((muscleGroupId) => ({
+					id: createId(),
+					exerciseId,
+					muscleGroupId,
+				})),
+			)
+			.run();
+	}
+
+	if (input.instructions?.length) {
+		tx.insert(schema.exerciseInstructions)
+			.values(
+				input.instructions.map((instruction, order) => ({
+					id: createId(),
+					exerciseId,
+					instruction,
+					order,
+				})),
+			)
+			.run();
+	}
+
+	if (actor.role === "admin" && input.imageUrls?.length) {
+		tx.insert(schema.exerciseImages)
+			.values(
+				input.imageUrls.map((imagePath, order) => ({
+					id: createId(),
+					exerciseId,
+					path: imagePath,
+					order,
+				})),
+			)
+			.run();
+	}
+
+	return exerciseId;
+}
+
 export async function createExercise(
 	actor: ExerciseActor,
 	input: CreateExerciseInput,
 ): Promise<{ id: string; name: string; createdByUserId: string | null }> {
-	const exerciseId = createId();
-	const createdByUserId = actor.role === "user" ? actor.userId : null;
-
-	runTransaction((tx) => {
-		tx.insert(schema.exercises)
-			.values({
-				id: exerciseId,
-				name: input.name,
-				level: input.level ?? "beginner",
-				force: input.force ?? null,
-				mechanic: input.mechanic ?? null,
-				equipmentId: input.equipmentId ?? null,
-				categoryId: input.categoryId,
-				createdByUserId,
-			})
-			.run();
-
-		if (input.primaryMuscleIds?.length) {
-			tx.insert(schema.exercisePrimaryMuscles)
-				.values(
-					input.primaryMuscleIds.map((muscleGroupId) => ({
-						id: createId(),
-						exerciseId,
-						muscleGroupId,
-					})),
-				)
-				.run();
-		}
-
-		if (input.secondaryMuscleIds?.length) {
-			tx.insert(schema.exerciseSecondaryMuscles)
-				.values(
-					input.secondaryMuscleIds.map((muscleGroupId) => ({
-						id: createId(),
-						exerciseId,
-						muscleGroupId,
-					})),
-				)
-				.run();
-		}
-
-		if (input.instructions?.length) {
-			tx.insert(schema.exerciseInstructions)
-				.values(
-					input.instructions.map((instruction, order) => ({
-						id: createId(),
-						exerciseId,
-						instruction,
-						order,
-					})),
-				)
-				.run();
-		}
-
-		if (actor.role === "admin" && input.imageUrls?.length) {
-			tx.insert(schema.exerciseImages)
-				.values(
-					input.imageUrls.map((imagePath, order) => ({
-						id: createId(),
-						exerciseId,
-						path: imagePath,
-						order,
-					})),
-				)
-				.run();
-		}
-	});
-
 	return {
-		id: exerciseId,
+		id: runTransaction((tx) => insertExercise(tx, actor, input)),
 		name: input.name,
-		createdByUserId,
+		createdByUserId: createdByUserIdFor(actor),
 	};
 }
 
