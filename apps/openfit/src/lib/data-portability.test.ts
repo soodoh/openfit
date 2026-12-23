@@ -439,6 +439,21 @@ describe("JSON", () => {
 		expect(exportUserData("user_2", "csv").split("\n")).toHaveLength(2);
 	});
 
+	it("schedules a routine day once per weekday that the file repeats", () => {
+		importJson("user_1", {
+			routines: [
+				{
+					name: "Plan",
+					days: [{ description: "Day", weekdays: [4, 1, 4, 1] }],
+				},
+			],
+		});
+
+		expect(JSON.parse(exportUserData("user_1", "json")).routines).toMatchObject(
+			[{ days: [{ description: "Day", weekdays: [4, 1] }] }],
+		);
+	});
+
 	it("fills in what a minimal file leaves out", () => {
 		importJson("user_1", {
 			routines: [{ name: "Plan", days: [{ description: "Day" }] }],
