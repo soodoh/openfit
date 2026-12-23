@@ -65,6 +65,11 @@ const setResponse = {
 		createdAt: "2026-02-01T10:00:00.000Z",
 	},
 } satisfies WorkoutSetMutationResult;
+/** A session with one group holding `sets`, as a set update returns it. */
+const workoutWith = (...sets: WorkoutSetMutationResult[]) => ({
+	id: "session-1",
+	setGroups: [{ id: "set-group-1", sets }],
+});
 const originalFetch = globalThis.fetch;
 
 describe("use-set-mutations", () => {
@@ -153,7 +158,7 @@ describe("use-set-mutations", () => {
 	);
 
 	it("updates a set and invalidates sessions and routineDays keys", async () => {
-		const fetchMock = mockJsonSuccess(setResponse);
+		const fetchMock = mockJsonSuccess(workoutWith(setResponse));
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
 		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
@@ -200,11 +205,13 @@ describe("use-set-mutations", () => {
 		);
 	});
 
-	it("exposes the confirmed log immediately without changing neighboring sets", async () => {
+	it("patches only the logged set into the current session at once", async () => {
 		const logged = { ...setResponse, completed: true, weight: 0, reps: 6 };
-		vi.stubGlobal("fetch", mockJsonSuccess(logged));
-		const { queryClient, wrapper } = createTestQueryWrapper();
 		const neighboringSet = { ...setResponse, id: "set-2", order: 1 };
+		// The returned workout can be older than an edit that already landed.
+		const staleNeighbor = { ...neighboringSet, reps: 99, weight: 99 };
+		vi.stubGlobal("fetch", mockJsonSuccess(workoutWith(staleNeighbor, logged)));
+		const { queryClient, wrapper } = createTestQueryWrapper();
 		const neighboringGroup = {
 			id: "set-group-2",
 			sets: [{ ...setResponse, id: "set-3", setGroupId: "set-group-2" }],

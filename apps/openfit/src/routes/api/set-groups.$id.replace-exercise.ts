@@ -1,14 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { schema } from "@/db/schema";
-import { type AuthSession, requireAuth } from "@/lib/auth-middleware";
+import { workoutErrorResponse } from "@/lib/api-resource-helpers";
+import { checkSignedIn } from "@/lib/auth-middleware";
 import { parseJsonBody } from "@/lib/request-helpers";
 import { replaceExerciseSchema } from "@/lib/request-schemas";
+import { assertCanEditSetGroup, replaceExercise } from "@/lib/workout-plan";
 export const Route = createFileRoute("/api/set-groups/$id/replace-exercise")({
 	server: {
 		handlers: {
-			// POST /api/set-groups/[id]/replace-exercise - Replace exercise in all sets
+			// POST /api/set-groups/[id]/replace-exercise - Replace a set group's exercise; returns the full workout
 			POST: async ({
 				request,
 				params,
@@ -16,54 +15,24 @@ export const Route = createFileRoute("/api/set-groups/$id/replace-exercise")({
 				request: Request;
 				params: Record<string, string>;
 			}) => {
-				let session: NonNullable<AuthSession>;
-				try {
-					session = await requireAuth(request);
-				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json({ error: "Unauthorized" }, { status: 401 });
+				const { session, response } = await checkSignedIn(request);
+				if (!session) {
+					return response;
 				}
-				const { id } = params;
 				try {
-					const setGroup = await db.query.workoutSetGroups.findFirst({
-						where: eq(schema.workoutSetGroups.id, id),
-					});
-					if (!setGroup) {
-						return Response.json(
-							{ error: "Set group not found" },
-							{ status: 404 },
-						);
-					}
-					if (setGroup.userId !== session.user.id) {
-						return Response.json({ error: "Unauthorized" }, { status: 403 });
-					}
-					const body = await parseJsonBody(request, replaceExerciseSchema);
-					const { exerciseId } = body;
-					// Get all sets in this set group
-					const sets = await db.query.workoutSets.findMany({
-						where: eq(schema.workoutSets.setGroupId, id),
-					});
-					// Update each set with the new exercise
-					for (const set of sets) {
-						await db
-							.update(schema.workoutSets)
-							.set({
-								exerciseId,
-								updatedAt: new Date(),
-							})
-							.where(eq(schema.workoutSets.id, set.id));
-					}
-					return Response.json({ success: true });
-				} catch (error) {
-					if (error instanceof Response) {
-						return error;
-					}
-					return Response.json(
-						{ error: "Failed to replace exercise" },
-						{ status: 500 },
+					assertCanEditSetGroup(session.user.id, params.id);
+					const { exerciseId } = await parseJsonBody(
+						request,
+						replaceExerciseSchema,
 					);
+					const workout = await replaceExercise(
+						session.user.id,
+						params.id,
+						exerciseId,
+					);
+					return Response.json(workout);
+				} catch (error) {
+					return workoutErrorResponse(error, "Failed to replace exercise");
 				}
 			},
 		},

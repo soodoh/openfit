@@ -4,9 +4,6 @@ const mocks = vi.hoisted(() => ({
 	requireAuth: vi.fn(),
 	findFirstWorkoutSetGroup: vi.fn(),
 	findFirstWorkoutSet: vi.fn(),
-	update: vi.fn(),
-	updateSet: vi.fn(),
-	updateWhere: vi.fn(),
 	delete: vi.fn(),
 	deleteWhere: vi.fn(),
 	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
@@ -38,7 +35,6 @@ vi.mock("@/db", () => ({
 				findFirst: mocks.findFirstWorkoutSet,
 			},
 		},
-		update: mocks.update,
 		delete: mocks.delete,
 	},
 }));
@@ -55,10 +51,6 @@ import SetGroupDetailRoute from "@/routes/api/set-groups.$id";
 import SetDetailRoute from "@/routes/api/sets.$id";
 
 const setGroupDetailHandlers = SetGroupDetailRoute.options.server?.handlers as {
-	PATCH: (args: {
-		request: Request;
-		params: Record<string, string>;
-	}) => Promise<Response>;
 	DELETE: (args: {
 		request: Request;
 		params: Record<string, string>;
@@ -71,39 +63,6 @@ const setDetailHandlers = SetDetailRoute.options.server?.handlers as {
 		params: Record<string, string>;
 	}) => Promise<Response>;
 };
-
-describe("PATCH /api/set-groups/:id", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAuth.mockResolvedValue({ user: { id: "user_123" } });
-		mocks.update.mockReturnValue({
-			set: mocks.updateSet,
-		});
-		mocks.updateSet.mockReturnValue({
-			where: mocks.updateWhere,
-		});
-		mocks.updateWhere.mockResolvedValue(undefined);
-	});
-
-	it("returns 404 when the set group does not exist", async () => {
-		mocks.findFirstWorkoutSetGroup.mockResolvedValue(null);
-
-		const response = await setGroupDetailHandlers.PATCH({
-			request: new Request("http://localhost/api/set-groups/group_missing", {
-				method: "PATCH",
-				body: JSON.stringify({ type: "SUPERSET" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "group_missing" },
-		});
-
-		expect(response.status).toBe(404);
-		await expect(response.json()).resolves.toEqual({
-			error: "Set group not found",
-		});
-		expect(mocks.update).not.toHaveBeenCalled();
-	});
-});
 
 describe("DELETE /api/set-groups/:id", () => {
 	beforeEach(() => {

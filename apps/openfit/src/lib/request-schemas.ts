@@ -475,6 +475,7 @@ export const updateSetGroupSchema = object({
 }).refine(requireAtLeastOneField, {
 	message: "At least one field must be provided",
 });
+export type UpdateSetGroupInput = Infer<typeof updateSetGroupSchema>;
 
 export const replaceExerciseSchema = object({
 	exerciseId: nonEmptyString,
@@ -490,6 +491,7 @@ export const bulkEditSetGroupSchema = object({
 }).refine(requireAtLeastOneField, {
 	message: "At least one field must be provided",
 });
+export type BulkEditSetGroupInput = Infer<typeof bulkEditSetGroupSchema>;
 
 const setValuesShape = {
 	type: string()
@@ -550,6 +552,7 @@ export const updateSetSchema = object({
 }).refine(requireAtLeastOneField, {
 	message: "At least one field must be provided",
 });
+export type UpdateSetInput = Infer<typeof updateSetSchema>;
 
 export const reorderSetGroupsSchema = object({
 	setGroupIds: nonEmptyString.array().min(1),

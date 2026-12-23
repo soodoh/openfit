@@ -26,11 +26,15 @@ vi.mock("@/db", async () => {
 import { schema } from "@/db/schema";
 import {
 	addSets,
+	bulkEditSets,
 	copyPlan,
 	createSession,
 	deleteSession,
 	finishSession,
+	replaceExercise,
 	updateSession,
+	updateSet,
+	updateSetGroup,
 	type WorkoutOwner,
 } from "./workout-plan";
 
@@ -1052,5 +1056,274 @@ describe("addSets", () => {
 		).rejects.toMatchObject({ reason: "notFound" });
 
 		expect(storedWorkouts().groups).toEqual([]);
+	});
+});
+
+/** A session and a routine day of `user_1`, each with `SOURCE_PLAN`. */
+async function addEditableWorkouts() {
+	const { db } = database();
+	await addSession(db, {
+		id: "logged",
+		userId: "user_1",
+		startTime: START,
+		endTime: null,
+		groups: [],
+	});
+	await addPlan(db, { userId: "user_1", sessionId: "logged" }, SOURCE_PLAN);
+	await addSourceDay();
+}
+
+const LOGGED: WorkoutOwner = { type: "session", id: "logged" };
+const EDITABLE = [LOGGED, DAY];
+
+describe("updateSet", () => {
+	beforeEach(addEditableWorkouts);
+
+	it.each(EDITABLE)(
+		"changes only the given fields and returns the full $type",
+		async (owner) => {
+			const [superset, single] = storedPlan(owner);
+
+			const workout = await updateSet("user_1", `${owner.id}_group_2_set_9`, {
+				reps: 6,
+				completed: false,
+			});
+
+			expect(workout).toMatchObject({
+				id: owner.id,
+				setGroups: [
+					{ sets: [{ reps: 5 }, { reps: 6, completed: false }] },
+					{ sets: [{ reps: 45 }] },
+				],
+			});
+			expect(storedPlan(owner)).toEqual([
+				{
+					...superset,
+					sets: [
+						superset?.sets[0],
+						{
+							...superset?.sets[1],
+							reps: 6,
+							completed: false,
+							updatedAt: expect.any(Date),
+						},
+					],
+				},
+				single,
+			]);
+		},
+	);
+
+	it("changes every field that is given", async () => {
+		const changes = {
+			type: "FAILURE",
+			reps: 0,
+			repetitionUnitId: "Seconds",
+			weight: 0,
+			weightUnitId: "lb",
+			restTime: 0,
+			rpe: 10,
+			completed: true,
+		} as const;
+
+		await updateSet("user_1", "logged_group_2_set_4", changes);
+
+		expect(storedPlan(LOGGED)[0]?.sets[0]).toMatchObject(changes);
+	});
+
+	it("clears the RPE when it is null", async () => {
+		await updateSet("user_1", "logged_group_2_set_9", { rpe: null });
+
+		expect(storedPlan(LOGGED)[0]?.sets[1]).toMatchObject({
+			rpe: null,
+			reps: 12,
+		});
+	});
+
+	it.each([
+		{ userId: "user_1", id: "missing", reason: "notFound" },
+		{ userId: "user_2", id: "logged_group_2_set_9", reason: "notOwner" },
+		{ userId: "user_2", id: "day_1_group_2_set_9", reason: "notOwner" },
+	])("rejects $id for $userId as $reason", async ({ userId, id, reason }) => {
+		const before = storedWorkouts();
+
+		await expect(updateSet(userId, id, { reps: 1 })).rejects.toMatchObject({
+			reason,
+		});
+
+		expect(storedWorkouts()).toEqual(before);
+	});
+});
+
+describe("updateSetGroup", () => {
+	beforeEach(addEditableWorkouts);
+
+	it.each(EDITABLE)(
+		"changes only the given fields and returns the full $type",
+		async (owner) => {
+			const [superset, single] = storedPlan(owner);
+
+			const workout = await updateSetGroup("user_1", `${owner.id}_group_2`, {
+				type: "NORMAL",
+			});
+
+			expect(workout).toMatchObject({
+				id: owner.id,
+				setGroups: [
+					{ type: "NORMAL", comment: "No rest between exercises" },
+					{ type: "NORMAL" },
+				],
+			});
+			expect(storedPlan(owner)).toEqual([
+				{ ...superset, type: "NORMAL", updatedAt: expect.any(Date) },
+				single,
+			]);
+		},
+	);
+
+	it("changes the comment without changing the type", async () => {
+		await updateSetGroup("user_1", "logged_group_2", { comment: "Slow" });
+
+		expect(storedPlan(LOGGED)[0]).toMatchObject({
+			type: "SUPERSET",
+			comment: "Slow",
+		});
+	});
+});
+
+describe("bulkEditSets", () => {
+	beforeEach(addEditableWorkouts);
+
+	it.each(EDITABLE)(
+		"changes the given fields of every set in the group and returns the full $type",
+		async (owner) => {
+			const [superset, single] = storedPlan(owner);
+
+			const workout = await bulkEditSets("user_1", `${owner.id}_group_2`, {
+				reps: 8,
+				weight: 0,
+				rpe: null,
+			});
+
+			const changed = { reps: 8, weight: 0, rpe: null };
+			expect(workout).toMatchObject({
+				id: owner.id,
+				setGroups: [{ sets: [changed, changed] }, { sets: [{ reps: 45 }] }],
+			});
+			expect(storedPlan(owner)).toEqual([
+				{
+					...superset,
+					sets: superset?.sets.map((set) => ({
+						...set,
+						...changed,
+						updatedAt: expect.any(Date),
+					})),
+				},
+				single,
+			]);
+		},
+	);
+
+	it("changes units and rest time", async () => {
+		const changes = {
+			repetitionUnitId: "Seconds",
+			weightUnitId: "lb",
+			restTime: 45,
+		};
+
+		await bulkEditSets("user_1", "logged_group_2", changes);
+
+		expect(storedPlan(LOGGED)[0]?.sets).toMatchObject([changes, changes]);
+	});
+});
+
+describe("replaceExercise", () => {
+	beforeEach(addEditableWorkouts);
+
+	it.each(EDITABLE)(
+		"keeps each set's order, values and completed state and returns the full $type",
+		async (owner) => {
+			const [superset, single] = storedPlan(owner);
+
+			const workout = await replaceExercise(
+				"user_1",
+				`${owner.id}_group_2`,
+				"ex_2",
+			);
+
+			const replaced = { exercise: { id: "ex_2" } };
+			expect(workout).toMatchObject({
+				id: owner.id,
+				setGroups: [{ sets: [replaced, replaced] }, {}],
+			});
+			expect(storedPlan(owner)).toEqual([
+				{
+					...superset,
+					sets: superset?.sets.map((set) => ({
+						...set,
+						exerciseId: "ex_2",
+						updatedAt: expect.any(Date),
+					})),
+				},
+				single,
+			]);
+		},
+	);
+});
+
+describe.each([
+	{
+		operation: "updateSetGroup",
+		edit: (userId: string, id: string) =>
+			updateSetGroup(userId, id, { comment: "Changed" }),
+	},
+	{
+		operation: "bulkEditSets",
+		edit: (userId: string, id: string) => bulkEditSets(userId, id, { reps: 1 }),
+	},
+	{
+		operation: "replaceExercise",
+		edit: (userId: string, id: string) => replaceExercise(userId, id, "ex_1"),
+	},
+])("$operation on a set group it may not change", ({ edit }) => {
+	beforeEach(addEditableWorkouts);
+
+	it.each([
+		{ userId: "user_1", id: "missing", reason: "notFound" },
+		{ userId: "user_2", id: "logged_group_2", reason: "notOwner" },
+		{ userId: "user_2", id: "day_1_group_2", reason: "notOwner" },
+	])("rejects $id for $userId as $reason", async ({ userId, id, reason }) => {
+		const before = storedWorkouts();
+
+		await expect(edit(userId, id)).rejects.toMatchObject({ reason });
+
+		expect(storedWorkouts()).toEqual(before);
+	});
+});
+
+describe.each([
+	{
+		operation: "bulkEditSets",
+		edit: () => bulkEditSets("user_1", "logged_group_2", { reps: 1 }),
+	},
+	{
+		operation: "replaceExercise",
+		edit: () => replaceExercise("user_1", "logged_group_2", "ex_1"),
+	},
+])("$operation when one set can't be updated", ({ edit }) => {
+	beforeEach(addEditableWorkouts);
+
+	it("changes no set in the group", async () => {
+		const before = storedWorkouts();
+		database().sqlite.exec(
+			"create temp trigger fail_edit before update on workout_sets when old.id = 'logged_group_2_set_9' begin select raise(abort, 'boom'); end",
+		);
+		try {
+			await expect(edit()).rejects.toThrow("boom");
+		} finally {
+			database().sqlite.exec("drop trigger fail_edit");
+		}
+
+		expect(storedWorkouts()).toEqual(before);
 	});
 });
