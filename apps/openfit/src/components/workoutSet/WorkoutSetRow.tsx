@@ -10,6 +10,7 @@ import {
 	PopoverTrigger,
 } from "@/components/ui/Popover";
 import { useCreateSet, useDeleteSet, useUpdateSet } from "@/hooks";
+import { findWorkoutSet } from "@/hooks/mutations/use-set-mutations";
 import { formatRestSeconds } from "@/lib/rest-timer-storage";
 import { toast } from "@/lib/toast";
 import type {
@@ -56,6 +57,19 @@ function toSetType(value: string): SetType | undefined {
 
 function getErrorDescription(error: unknown): string | undefined {
 	return error instanceof Error ? error.message : undefined;
+}
+
+/**
+ * Captures what an uncontrolled field is submitting, and returns how to undo it
+ * if the save fails. The field is keyed on the saved value, so its default is
+ * that value, and a later save that changes it replaces the field.
+ */
+function restoreOnFailure(field: HTMLInputElement): () => void {
+	const submitted = field.value;
+	return () => {
+		// Anything typed since is a newer edit with its own save.
+		if (field.value === submitted) field.value = field.defaultValue;
+	};
 }
 
 export const WorkoutSetRow = ({
@@ -127,14 +141,18 @@ export const WorkoutSetRow = ({
 	const [restInput, setRestInput] = useState(() =>
 		set.restTime > 0 ? formatRestSeconds(set.restTime) : "",
 	);
-	const updateSet = (input: Parameters<typeof updateSetMutation.mutate>[0]) => {
-		updateSetMutation.mutate(input, {
-			onError: (error) => {
-				toast.error({
-					title: "Failed to save set",
-					description: getErrorDescription(error),
-				});
-			},
+	const updateSet = (
+		input: Parameters<typeof updateSetMutation.mutateAsync>[0],
+		onFailure?: () => void,
+	) => {
+		// Not `mutate(input, { onError })`: that callback is dropped once the row
+		// starts another save or unmounts, and this failure would go unreported.
+		void updateSetMutation.mutateAsync(input).catch((error: unknown) => {
+			onFailure?.();
+			toast.error({
+				title: "Failed to save set",
+				description: getErrorDescription(error),
+			});
 		});
 	};
 	const handleDelete = () => {
@@ -388,12 +406,13 @@ export const WorkoutSetRow = ({
 					next={next}
 					previous={previousSet}
 					save={async (update) => {
-						const saved = await updateSetMutation.mutateAsync({
+						// biome-ignore lint/plugin: ActiveWorkoutSet's toggleLogged awaits this and shows the error.
+						const workout = await updateSetMutation.mutateAsync({
 							id: set.id,
 							...update,
 						});
-						if (update.completed && saved.restTime > 0)
-							startRestTimer(saved.restTime);
+						const restTime = findWorkoutSet(workout, set.id)?.restTime ?? 0;
+						if (update.completed && restTime > 0) startRestTimer(restTime);
 					}}
 					reorder={
 						isReorderActive && (
@@ -527,10 +546,13 @@ export const WorkoutSetRow = ({
 							defaultValue={set.reps}
 							className="h-9 px-1.5 sm:px-3 text-sm text-right font-medium flex-1 min-w-11 tempo-numeric"
 							onBlur={(event) => {
-								updateSet({
-									id: set.id,
-									reps: Number.parseInt(event.target.value, 10) || 0,
-								});
+								updateSet(
+									{
+										id: set.id,
+										reps: Number.parseInt(event.target.value, 10) || 0,
+									},
+									restoreOnFailure(event.target),
+								);
 							}}
 						/>
 						{repUnitMenu}
@@ -546,10 +568,13 @@ export const WorkoutSetRow = ({
 							defaultValue={set.weight}
 							className="h-9 px-1.5 sm:px-3 text-sm text-right font-medium flex-1 min-w-11 tempo-numeric"
 							onBlur={(event) => {
-								updateSet({
-									id: set.id,
-									weight: parseWeightInput(event.target.value),
-								});
+								updateSet(
+									{
+										id: set.id,
+										weight: parseWeightInput(event.target.value),
+									},
+									restoreOnFailure(event.target),
+								);
 							}}
 						/>
 						{weightUnitMenu}

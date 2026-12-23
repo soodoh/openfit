@@ -54,6 +54,8 @@ export const SetGroupType = {
 } as const;
 type _SetGroupType = (typeof SetGroupType)[keyof typeof SetGroupType];
 export type SetGroupType = _SetGroupType;
+/** The most sets one request can add. */
+export const MAX_SETS_PER_ADD = 20;
 // Reference types — optional createdAt since API responses may omit it
 export type LookupItem = {
 	id: string;

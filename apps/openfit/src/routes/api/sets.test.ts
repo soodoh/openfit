@@ -1,4 +1,12 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	afterAll,
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
 import { schema } from "@/db/schema";
 import {
 	addPlan,
@@ -69,6 +77,12 @@ async function read(route: unknown, id: string) {
 
 const setCount = () => database().db.$count(schema.workoutSets);
 
+/** Makes the database refuse new sets that match `condition`, for one test. */
+const failSetInserts = (condition: string) =>
+	database().sqlite.exec(
+		`create temp trigger fail_set_insert before insert on workout_sets when ${condition} begin select raise(abort, 'boom'); end`,
+	);
+
 beforeEach(async () => {
 	const { db, reset } = database();
 	reset();
@@ -101,6 +115,10 @@ beforeEach(async () => {
 	fixture.getSession.mockReset();
 	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 });
+
+afterEach(() =>
+	database().sqlite.exec("drop trigger if exists fail_set_insert"),
+);
 
 afterAll(() => database().close());
 
@@ -162,10 +180,12 @@ describe("POST /api/sets", () => {
 	});
 
 	it("adds none of the named exercises' sets when one can't be saved", async () => {
+		failSetInserts("new.exercise_id = 'ex_2'");
+
 		await expect(
 			create({
 				setGroupId: "paired_group_0",
-				exerciseIds: ["ex_1", "no_such_exercise"],
+				exerciseIds: ["ex_1", "ex_2"],
 			}),
 		).resolves.toEqual({
 			status: 500,
@@ -175,8 +195,22 @@ describe("POST /api/sets", () => {
 		await expect(setCount()).resolves.toBe(5);
 	});
 
+	it("adds up to 20 sets in one request", async () => {
+		const { status } = await create({
+			setGroupId: "paired_group_0",
+			exerciseIds: Array(20).fill("ex_1"),
+		});
+
+		expect(status).toBe(201);
+		await expect(setCount()).resolves.toBe(25);
+	});
+
 	it.each([
 		{ name: "no exercise", body: {} },
+		{
+			name: "more than 20 sets",
+			body: { exerciseIds: Array(21).fill("ex_1") },
+		},
 		{ name: "an empty list", body: { exerciseIds: [] } },
 		{
 			name: "both forms",
@@ -243,8 +277,10 @@ describe("POST /api/sets", () => {
 	);
 
 	it("returns 500 when the set can't be saved", async () => {
+		failSetInserts("true");
+
 		await expect(
-			create({ setGroupId: "mine_group_0", exerciseId: "no_such_exercise" }),
+			create({ setGroupId: "mine_group_0", exerciseId: "ex_1" }),
 		).resolves.toEqual({
 			status: 500,
 			body: { error: "Failed to create set" },

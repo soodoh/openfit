@@ -1,3 +1,4 @@
+import { onlineManager } from "@tanstack/react-query";
 import {
 	afterEach,
 	beforeEach,
@@ -35,6 +36,7 @@ describe("use-set-group-mutations", () => {
 	});
 
 	afterEach(() => {
+		onlineManager.setOnline(true);
 		vi.restoreAllMocks();
 	});
 
@@ -111,7 +113,51 @@ describe("use-set-group-mutations", () => {
 		expect(fetchSpy).toHaveBeenCalledTimes(1);
 	});
 
-	it("updates a set group, returns the updated group, and invalidates session and routine-day caches", async () => {
+	it("invalidates session and routine-day caches when creating a set group fails, in case it was saved", async () => {
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
+		queryClient.setQueryData(queryKeys.sessions.all, []);
+		queryClient.setQueryData(queryKeys.routineDays.all, []);
+		const { result } = await renderHook(() => useCreateSetGroup(), {
+			wrapper,
+		});
+		fetchSpy.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
+		await expect(
+			result.current.mutateAsync({
+				routineDayId: "day-1",
+				exerciseId: "exercise-1",
+			}),
+		).rejects.toThrow("Failed to fetch");
+
+		await vi.waitFor(() => {
+			expect(
+				queryClient.getQueryState(queryKeys.sessions.all)?.isInvalidated,
+			).toBe(true);
+			expect(
+				queryClient.getQueryState(queryKeys.routineDays.all)?.isInvalidated,
+			).toBe(true);
+		});
+	});
+
+	it("fails a new set group while offline instead of holding it to send later", async () => {
+		onlineManager.setOnline(false);
+		fetchSpy.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+		const { wrapper } = createTestQueryWrapper();
+		const { result } = await renderHook(() => useCreateSetGroup(), {
+			wrapper,
+		});
+
+		await expect(
+			result.current.mutateAsync({
+				sessionId: "session-1",
+				exerciseId: "exercise-1",
+			}),
+		).rejects.toThrow("Failed to fetch");
+	});
+
+	it("updates a set group, returns the updated workout, and invalidates session and routine-day caches", async () => {
 		const { queryClient, wrapper } = createTestQueryWrapper(
 			RETAINED_CACHE_CONFIG,
 		);
@@ -128,9 +174,8 @@ describe("use-set-group-mutations", () => {
 			comment: "Drop set",
 		};
 		const response = {
-			id: "set-group-1",
-			type: "NORMAL",
-			comment: "Drop set",
+			id: "session-1",
+			setGroups: [{ id: "set-group-1", type: "NORMAL", comment: "Drop set" }],
 		};
 		fetchSpy.mockResolvedValueOnce(Response.json(response));
 
@@ -236,14 +281,15 @@ describe("use-set-group-mutations", () => {
 		const { result } = await renderHook(() => useReplaceExercise(), {
 			wrapper,
 		});
-		fetchSpy.mockResolvedValueOnce(Response.json({ success: true }));
+		const workout = { id: "session-1", setGroups: [{ id: "set-group-1" }] };
+		fetchSpy.mockResolvedValueOnce(Response.json(workout));
 
 		await expect(
 			result.current.mutateAsync({
 				id: "set-group-1",
 				exerciseId: "exercise-2",
 			}),
-		).resolves.toEqual({ success: true });
+		).resolves.toEqual(workout);
 
 		expect(fetchSpy).toHaveBeenCalledWith(
 			"/api/set-groups/set-group-1/replace-exercise",
@@ -265,7 +311,7 @@ describe("use-set-group-mutations", () => {
 		});
 	});
 
-	it("bulk-edits a set group, returns success, and invalidates session and routine-day caches", async () => {
+	it("bulk-edits a set group, returns the updated workout, and invalidates session and routine-day caches", async () => {
 		const { queryClient, wrapper } = createTestQueryWrapper(
 			RETAINED_CACHE_CONFIG,
 		);
@@ -282,11 +328,10 @@ describe("use-set-group-mutations", () => {
 			weightUnitId: "weight-1",
 			restTime: 90,
 		};
-		fetchSpy.mockResolvedValueOnce(Response.json({ success: true }));
+		const workout = { id: "session-1", setGroups: [{ id: "set-group-1" }] };
+		fetchSpy.mockResolvedValueOnce(Response.json(workout));
 
-		await expect(result.current.mutateAsync(payload)).resolves.toEqual({
-			success: true,
-		});
+		await expect(result.current.mutateAsync(payload)).resolves.toEqual(workout);
 
 		expect(fetchSpy).toHaveBeenCalledWith(
 			"/api/set-groups/set-group-1/bulk-edit",

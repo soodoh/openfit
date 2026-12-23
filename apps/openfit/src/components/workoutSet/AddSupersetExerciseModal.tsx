@@ -1,4 +1,4 @@
-import { type ReactNode, type SubmitEvent, useEffect, useState } from "react";
+import { type ReactNode, type SubmitEvent, useState } from "react";
 import { AutocompleteExercise } from "@/components/exercises/AutocompleteExercise";
 import { Button } from "@/components/ui/Button";
 import {
@@ -11,13 +11,12 @@ import {
 } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { useCreateSet, useUpdateSetGroup } from "@/hooks";
+import { useCreateSet } from "@/hooks";
 import { toast } from "@/lib/toast";
 import type { Exercise, SetGroupWithRelations } from "@/lib/types";
-import { SetGroupType } from "@/lib/types";
+import { MAX_SETS_PER_ADD } from "@/lib/types";
 
 const MIN_SETS = 1;
-const MAX_SETS = 20;
 
 function getDefaultNumSets(setGroup: SetGroupWithRelations): number {
 	const firstExerciseId = setGroup.sets[0]?.exerciseId;
@@ -27,7 +26,7 @@ function getDefaultNumSets(setGroup: SetGroupWithRelations): number {
 	const count = setGroup.sets.filter(
 		(set) => set.exerciseId === firstExerciseId,
 	).length;
-	return Math.min(MAX_SETS, Math.max(MIN_SETS, count));
+	return Math.min(MAX_SETS_PER_ADD, Math.max(MIN_SETS, count));
 }
 
 function parseSetCount(value: string, fallback: number): number {
@@ -35,7 +34,7 @@ function parseSetCount(value: string, fallback: number): number {
 	if (!Number.isFinite(parsed)) {
 		return fallback;
 	}
-	return Math.min(MAX_SETS, Math.max(MIN_SETS, parsed));
+	return Math.min(MAX_SETS_PER_ADD, Math.max(MIN_SETS, parsed));
 }
 
 export const AddSupersetExerciseModal = ({
@@ -54,15 +53,18 @@ export const AddSupersetExerciseModal = ({
 	const [numSets, setNumSets] = useState<string>(String(defaultNumSets));
 	const [isSubmitting, setIsSubmitting] = useState(false);
 
-	const updateSetGroupMutation = useUpdateSetGroup();
 	const createSetMutation = useCreateSet();
 
-	useEffect(() => {
+	// Reset only on opening: the group can refetch while a failed add is still
+	// waiting to be tried again.
+	const [wasOpen, setWasOpen] = useState(open);
+	if (open !== wasOpen) {
+		setWasOpen(open);
 		if (open) {
 			setSelectedExercise(undefined);
 			setNumSets(String(defaultNumSets));
 		}
-	}, [open, defaultNumSets]);
+	}
 
 	const handleOpenChange = (nextOpen: boolean) => {
 		if (!nextOpen && !isSubmitting) {
@@ -78,18 +80,10 @@ export const AddSupersetExerciseModal = ({
 		const setsToCreate = parseSetCount(numSets, defaultNumSets);
 		setIsSubmitting(true);
 		try {
-			if (setGroup.type !== SetGroupType.SUPERSET) {
-				await updateSetGroupMutation.mutateAsync({
-					id: setGroup.id,
-					type: SetGroupType.SUPERSET,
-				});
-			}
-			for (let index = 0; index < setsToCreate; index += 1) {
-				await createSetMutation.mutateAsync({
-					setGroupId: setGroup.id,
-					exerciseId: selectedExercise.id,
-				});
-			}
+			await createSetMutation.mutateAsync({
+				setGroupId: setGroup.id,
+				exerciseIds: Array<string>(setsToCreate).fill(selectedExercise.id),
+			});
 			toast.success({
 				title: "Exercise added to superset",
 				description: `Added ${setsToCreate} ${setsToCreate === 1 ? "set" : "sets"} of ${selectedExercise.name}`,
@@ -135,7 +129,7 @@ export const AddSupersetExerciseModal = ({
 							id="superset-num-sets"
 							type="number"
 							min={MIN_SETS}
-							max={MAX_SETS}
+							max={MAX_SETS_PER_ADD}
 							value={numSets}
 							onChange={(event) => setNumSets(event.target.value)}
 							disabled={isSubmitting}

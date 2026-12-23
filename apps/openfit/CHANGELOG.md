@@ -1,5 +1,51 @@
 # openfit
 
+## 0.10.24
+
+### Patch Changes
+
+- 2ffeef9: A set edit that fails in a routine day now always shows an error, even if you've already edited the set again or left the page, and a failed Reps or Weight edit puts the saved value back in the field.
+- 55cf69b: Adding sets or replacing an exercise now rejects another user's custom exercise, which previously returned its details.
+- 942af2c: When quick changes to a routine day's schedule fail, the weekday buttons now return to the saved days instead of keeping one that was never saved.
+
+## 0.10.23
+
+### Patch Changes
+
+- a53a07d: A failed set type change, set comment save or session delete now shows an error instead of doing nothing, and the set type menu or dialog stays open so you can try again.
+
+## 0.10.22
+
+### Patch Changes
+
+- 25ce7bb: Editing all sets in a group or replacing its exercise can no longer half-apply. If any set fails to save, every set in the group stays as it was.
+- 4365766: Show notifications above open dialogs, where their buttons work by pointer and keyboard without closing the dialog.
+
+## 0.10.21
+
+### Patch Changes
+
+- a85f790: Adding an exercise to a superset happens in one step. Either all its sets are added and the group becomes a superset, or nothing changes and you can try again.
+
+## 0.10.20
+
+### Patch Changes
+
+- 875e1e5: Saving while offline now fails instead of waiting for the connection, so "Add Set" and other saves that report errors tell you right away.
+
+## 0.10.19
+
+### Patch Changes
+
+- 53fa6f5: A failed "Add exercise" now shows an error, including inside the routine builder, and keeps your choices, including when you're offline. The button is disabled while the exercise is being added, and the workout refreshes afterwards in case it was saved anyway.
+- 5cc9a92: Creating a routine, day, gym, exercise, session or lookup is no longer retried automatically, so a dropped connection can't save it twice. A workout day that fails to save now says so.
+
+## 0.10.18
+
+### Patch Changes
+
+- b94fb0d: In the routine builder on touch screens, a tap made right after flicking an exercise or set into place by its grip is no longer ignored.
+
 ## 0.10.17
 
 ### Patch Changes
