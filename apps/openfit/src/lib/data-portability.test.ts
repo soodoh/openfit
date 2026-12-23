@@ -913,6 +913,16 @@ describe("name matching", () => {
 		expect(savedSets("user_1")).toMatchObject([{ repetitionUnitId: unit }]);
 	});
 
+	it("matches the last by name of units that differ only in case", async () => {
+		await database()
+			.db.insert(schema.weightUnits)
+			.values({ id: "upper_kg", name: "KG" });
+
+		importCsv("user_1", "Exercise,Weight Unit", "ex_1,Kg");
+
+		expect(savedSets("user_1")).toMatchObject([{ weightUnitId: "kg" }]);
+	});
+
 	it("gives sets with an unknown or missing unit the profile's default units", async () => {
 		await addProfile(database().db, "user_1", "kg", "Minutes");
 
@@ -925,6 +935,18 @@ describe("name matching", () => {
 
 		const defaults = { weightUnitId: "kg", repetitionUnitId: "Minutes" };
 		expect(savedSets("user_1")).toMatchObject([defaults, defaults]);
+	});
+
+	it("falls back to lb and Repetitions without profile defaults", async () => {
+		await addProfile(database().db, "user_2", null);
+
+		// `user_1` has no profile at all.
+		for (const userId of ["user_1", "user_2"]) {
+			importCsv(userId, "Exercise,Weight Unit", "ex_1,stone", "ex_1,");
+
+			const fallback = { weightUnitId: "lb", repetitionUnitId: "Repetitions" };
+			expect(savedSets(userId)).toMatchObject([fallback, fallback]);
+		}
 	});
 });
 

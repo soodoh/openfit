@@ -17,7 +17,12 @@ import {
 	listVisibleExerciseNames,
 } from "@/lib/exercise-catalog";
 import { REPETITION_UNIT, WEIGHT_UNIT } from "@/lib/units";
-import { type WorkoutOwner, writePlan } from "@/lib/workout-plan";
+import {
+	defaultUnitIds,
+	type WorkoutOwner,
+	WorkoutPlanError,
+	writePlan,
+} from "@/lib/workout-plan";
 
 export { DataImportError };
 
@@ -191,66 +196,75 @@ function normalizeName(name: string): string {
 	return name.trim().toLowerCase();
 }
 
-/** Finds ids by name, ignoring case. The last row wins where names repeat. */
-function nameLookup(
-	rows: Array<{ id: string; name: string }>,
+type ReferenceTable =
+	| typeof schema.categories
+	| typeof schema.equipment
+	| typeof schema.muscleGroups
+	| typeof schema.repetitionUnits
+	| typeof schema.weightUnits;
+
+/** Finds reference data by name or alias, ignoring case. */
+function loadReferenceData(
+	tx: Transaction,
+	table: ReferenceTable,
 	aliases?: Map<string, string>,
 ) {
+	const rows = tx
+		.select({ id: table.id, name: table.name })
+		.from(table)
+		.orderBy(asc(table.name))
+		.all();
 	const ids = new Map(rows.map((row) => [normalizeName(row.name), row.id]));
-	return (name: string | null | undefined): string | undefined => {
-		const key = normalizeName(name ?? "");
-		return ids.get(key) ?? ids.get(normalizeName(aliases?.get(key) ?? ""));
+	return {
+		firstId: rows[0]?.id,
+		findId(name: string | null | undefined): string | undefined {
+			if (!name) {
+				return undefined;
+			}
+			const key = normalizeName(name);
+			const alias = aliases?.get(key);
+			return ids.get(key) ?? (alias && ids.get(normalizeName(alias)));
+		},
 	};
+}
+
+/** The units for a set whose own are unknown, or null when the database has none. */
+function findDefaultUnits(tx: Transaction, userId: string) {
+	try {
+		return defaultUnitIds(tx, userId);
+	} catch (error) {
+		if (error instanceof WorkoutPlanError && error.reason === "noUnits") {
+			return null;
+		}
+		throw error;
+	}
 }
 
 /** Turns the names in a file into ids, adding a Custom exercise for each unknown one. */
 function createResolver(tx: Transaction, userId: string) {
-	const { categories, equipment, muscleGroups, repetitionUnits, weightUnits } =
-		schema;
-	const allCategories = tx
-		.select()
-		.from(categories)
-		.orderBy(asc(categories.name))
-		.all();
-	const allWeightUnits = tx
-		.select()
-		.from(weightUnits)
-		.orderBy(asc(weightUnits.name))
-		.all();
-	const allRepetitionUnits = tx
-		.select()
-		.from(repetitionUnits)
-		.orderBy(asc(repetitionUnits.name))
-		.all();
-	const profile = tx.query.userProfiles
-		.findFirst({ where: eq(schema.userProfiles.userId, userId) })
-		.sync();
-
-	const defaultCategoryId = allCategories[0]?.id;
-	const defaultWeightUnitId =
-		profile?.defaultWeightUnitId ?? allWeightUnits[0]?.id;
-	const defaultRepetitionUnitId =
-		profile?.defaultRepetitionUnitId ?? allRepetitionUnits[0]?.id;
-	if (!defaultCategoryId || !defaultWeightUnitId || !defaultRepetitionUnitId) {
+	const categories = loadReferenceData(tx, schema.categories);
+	const defaultCategoryId = categories.firstId;
+	const defaultUnits = findDefaultUnits(tx, userId);
+	if (!defaultCategoryId || !defaultUnits) {
 		throw new DataImportError(
 			"Reference data (categories and units) must be seeded before importing",
 		);
 	}
 
-	const findCategory = nameLookup(allCategories);
-	const findEquipment = nameLookup(
-		tx.select().from(equipment).orderBy(asc(equipment.name)).all(),
+	const equipment = loadReferenceData(tx, schema.equipment);
+	const muscles = loadReferenceData(tx, schema.muscleGroups);
+	const weightUnits = loadReferenceData(
+		tx,
+		schema.weightUnits,
+		WEIGHT_UNIT_ALIASES,
 	);
-	const findMuscle = nameLookup(
-		tx.select().from(muscleGroups).orderBy(asc(muscleGroups.name)).all(),
-	);
-	const findWeightUnit = nameLookup(allWeightUnits, WEIGHT_UNIT_ALIASES);
-	const findRepetitionUnit = nameLookup(
-		allRepetitionUnits,
+	const repetitionUnits = loadReferenceData(
+		tx,
+		schema.repetitionUnits,
 		REPETITION_UNIT_ALIASES,
 	);
 	const muscleIds = (names: string[] = []) =>
-		names.map(findMuscle).filter((id) => id !== undefined);
+		names.map(muscles.findId).filter((id) => id !== undefined);
 
 	const exerciseIds = new Map<string, string>();
 	for (const { id, name } of listVisibleExerciseNames(tx, { userId })) {
@@ -275,8 +289,8 @@ function createResolver(tx: Transaction, userId: string) {
 				{ role: "user", userId },
 				{
 					name: name.trim(),
-					categoryId: findCategory(details?.category) ?? defaultCategoryId,
-					equipmentId: findEquipment(details?.equipment),
+					categoryId: categories.findId(details?.category) ?? defaultCategoryId,
+					equipmentId: equipment.findId(details?.equipment),
 					level: details?.level,
 					force: details?.force,
 					mechanic: details?.mechanic,
@@ -290,9 +304,9 @@ function createResolver(tx: Transaction, userId: string) {
 			return id;
 		},
 		weightUnitId: (name: string | null | undefined) =>
-			findWeightUnit(name) ?? defaultWeightUnitId,
+			weightUnits.findId(name) ?? defaultUnits.weightUnitId,
 		repetitionUnitId: (name: string | null | undefined) =>
-			findRepetitionUnit(name) ?? defaultRepetitionUnitId,
+			repetitionUnits.findId(name) ?? defaultUnits.repetitionUnitId,
 	};
 }
 

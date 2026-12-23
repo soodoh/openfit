@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, type SQL, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { schema } from "@/db/schema";
 import type {
@@ -237,16 +237,23 @@ function findLastSet(
 		.get()?.set;
 }
 
-/** The profile's default units, or the first available where it has none. */
-function defaultUnitIds(tx: Transaction, userId: string) {
+/**
+ * Step: the profile's default units, or where it has none the first ones added
+ * to the database, which are `lb` and `Repetitions` on a seeded instance.
+ */
+export function defaultUnitIds(tx: Transaction, userId: string) {
 	const profile = tx.query.userProfiles
 		.findFirst({ where: eq(schema.userProfiles.userId, userId) })
 		.sync();
+	const firstAdded = (
+		table: typeof schema.repetitionUnits | typeof schema.weightUnits,
+	) =>
+		tx.select({ id: table.id }).from(table).orderBy(sql`rowid`).limit(1).get()
+			?.id;
 	const repetitionUnitId =
-		profile?.defaultRepetitionUnitId ??
-		tx.query.repetitionUnits.findFirst().sync()?.id;
+		profile?.defaultRepetitionUnitId ?? firstAdded(schema.repetitionUnits);
 	const weightUnitId =
-		profile?.defaultWeightUnitId ?? tx.query.weightUnits.findFirst().sync()?.id;
+		profile?.defaultWeightUnitId ?? firstAdded(schema.weightUnits);
 	if (!repetitionUnitId || !weightUnitId) {
 		throw new WorkoutPlanError(
 			"noUnits",
