@@ -13,6 +13,7 @@ import {
 	vi,
 } from "vitest";
 import { schema } from "@/db/schema";
+import AdminLookupRoute from "@/routes/api/admin/lookups.$id";
 import type { TestDatabase } from "@/test/test-db";
 import { seedReferenceData } from "@/test/workout-seed";
 
@@ -25,6 +26,8 @@ vi.mock("@/db", async () => {
 	fixture.database = await createTestDatabase();
 	return { db: fixture.database.db };
 });
+
+vi.mock("@/lib/auth-middleware", () => ({ requireAdmin: vi.fn() }));
 
 import "@/db";
 
@@ -53,6 +56,93 @@ async function countSharedExercises(): Promise<number> {
 		.from(schema.exercises)
 		.where(isNull(schema.exercises.createdByUserId));
 	return rows.length;
+}
+
+type LookupType = (typeof schema.seededLookups.$inferSelect)["type"];
+
+async function findLookups(type: LookupType) {
+	return database().db.select().from(schema[type]);
+}
+
+async function lookupNames(type: LookupType): Promise<string[]> {
+	return (await findLookups(type)).map((row) => row.name).sort();
+}
+
+async function findLookupId(type: LookupType, name: string): Promise<string> {
+	const row = (await findLookups(type)).find((lookup) => lookup.name === name);
+	if (!row) {
+		throw new Error(`${type} ${name} does not exist`);
+	}
+	return row.id;
+}
+
+/** Calls the admin lookup route, as the Admin page does. */
+async function changeLookup(
+	method: "PATCH" | "DELETE",
+	type: LookupType,
+	id: string,
+	name?: string,
+) {
+	const { options } = AdminLookupRoute as unknown as {
+		options: {
+			server: {
+				handlers: Record<
+					string,
+					(args: {
+						request: Request;
+						params: Record<string, string>;
+					}) => Promise<Response>
+				>;
+			};
+		};
+	};
+	const response = await options.server.handlers[method]({
+		request: new Request(
+			`http://localhost/api/admin/lookups/${id}?type=${type}`,
+			{
+				method,
+				...(method === "PATCH" ? { body: JSON.stringify({ type, name }) } : {}),
+			},
+		),
+		params: { id },
+	});
+	expect(response.status).toBe(200);
+}
+
+async function renameLookup(type: LookupType, from: string, to: string) {
+	const id = await findLookupId(type, from);
+	await changeLookup("PATCH", type, id, to);
+	return id;
+}
+
+/** Deletes a lookup, first removing the exercises that keep it in use. */
+async function deleteLookup(type: LookupType, name: string) {
+	const { db } = database();
+	const id = await findLookupId(type, name);
+	if (type === "equipment") {
+		await db
+			.delete(schema.exercises)
+			.where(eq(schema.exercises.equipmentId, id));
+	}
+	if (type === "categories") {
+		await db
+			.delete(schema.exercises)
+			.where(eq(schema.exercises.categoryId, id));
+	}
+	await changeLookup("DELETE", type, id);
+}
+
+async function findMuscleGroupIds(
+	table:
+		| typeof schema.exercisePrimaryMuscles
+		| typeof schema.exerciseSecondaryMuscles,
+	exerciseId: string,
+): Promise<string[]> {
+	const rows = await database()
+		.db.select()
+		.from(table)
+		.where(eq(table.exerciseId, exerciseId));
+	return rows.map((row) => row.muscleGroupId);
 }
 
 describe("seedDatabase", () => {
@@ -274,6 +364,184 @@ describe("seedDatabase", () => {
 				{ createdByUserId: null },
 			]);
 		}
+	});
+
+	it.each([
+		{ type: "equipment", from: "Body Only", to: "Bodyweight" },
+		{ type: "categories", from: "Cardio", to: "Conditioning" },
+		{ type: "muscleGroups", from: "Abdominals", to: "Abs" },
+		{ type: "repetitionUnits", from: "Seconds", to: "Secs" },
+		{ type: "weightUnits", from: "Body Weight", to: "Bodyweight" },
+	] as const)(
+		"does not create a renamed built-in of $type again under its old name",
+		async ({ type, from, to }) => {
+			await seedDatabase();
+			const namesAfterFirstRun = await lookupNames(type);
+			const id = await renameLookup(type, from, to);
+
+			await seedDatabase();
+			await seedDatabase();
+
+			expect(await lookupNames(type)).toEqual(
+				namesAfterFirstRun.map((name) => (name === from ? to : name)).sort(),
+			);
+			expect(await findLookupId(type, to)).toBe(id);
+		},
+	);
+
+	it.each([
+		{ type: "equipment", name: "Foam Roll" },
+		{ type: "categories", name: "Strongman" },
+		{ type: "muscleGroups", name: "Neck" },
+		{ type: "repetitionUnits", name: "Kilometers" },
+		{ type: "weightUnits", name: "Body Weight" },
+	] as const)(
+		"keeps a deleted built-in of $type out of later seed runs",
+		async ({ type, name }) => {
+			await seedDatabase();
+			const namesAfterFirstRun = await lookupNames(type);
+			await deleteLookup(type, name);
+
+			await seedDatabase();
+			await seedDatabase();
+
+			expect(await lookupNames(type)).toEqual(
+				namesAfterFirstRun.filter((existing) => existing !== name),
+			);
+		},
+	);
+
+	it("does not duplicate the lookups of an install seeded before they were recorded, and keeps later renames", async () => {
+		const { db } = database();
+		await db
+			.insert(schema.equipment)
+			.values({ id: "old_body_only", name: "Body Only" });
+		await seedDatabase();
+		await expect(findLookupId("equipment", "Body Only")).resolves.toBe(
+			"old_body_only",
+		);
+		await renameLookup("equipment", "Body Only", "Bodyweight");
+
+		await seedDatabase();
+
+		expect(await lookupNames("equipment")).not.toContain("Body Only");
+	});
+
+	it("adds a lookup from a later release to an existing install", async () => {
+		const { WEIGHT_UNITS } = await import("@/lib/units");
+		const releaseUnits = WEIGHT_UNITS as unknown as string[];
+		await seedDatabase();
+
+		releaseUnits.push("stone");
+		try {
+			await seedDatabase();
+		} finally {
+			releaseUnits.pop();
+		}
+
+		expect(await lookupNames("weightUnits")).toEqual([
+			"Body Weight",
+			"kg",
+			"lb",
+			"stone",
+		]);
+	});
+
+	/** Runs the seed as a release whose catalog has one more exercise would. */
+	async function seedLaterRelease(name: string) {
+		const { exercises: catalogEntries } = await import(
+			"@/db/seedData/exercises"
+		);
+		catalogEntries.push({
+			...catalogEntries[0],
+			name,
+			equipment: "body only",
+			category: "cardio",
+			primaryMuscles: ["abdominals", "chest"],
+			secondaryMuscles: ["neck"],
+		});
+		try {
+			await seedDatabase();
+		} finally {
+			catalogEntries.pop();
+		}
+		return findExercisesByName(name);
+	}
+
+	it("links an exercise from a later release to renamed lookups", async () => {
+		await seedDatabase();
+		const equipmentId = await renameLookup(
+			"equipment",
+			"Body Only",
+			"Bodyweight",
+		);
+		const categoryId = await renameLookup(
+			"categories",
+			"Cardio",
+			"Conditioning",
+		);
+		const absId = await renameLookup("muscleGroups", "Abdominals", "Abs");
+		const chestId = await findLookupId("muscleGroups", "Chest");
+		const neckId = await renameLookup("muscleGroups", "Neck", "Cervical");
+
+		const [exercise] = await seedLaterRelease("Later Release Crunch");
+
+		expect(exercise).toMatchObject({ equipmentId, categoryId });
+		await expect(
+			findMuscleGroupIds(schema.exercisePrimaryMuscles, exercise.id),
+		).resolves.toEqual([absId, chestId]);
+		await expect(
+			findMuscleGroupIds(schema.exerciseSecondaryMuscles, exercise.id),
+		).resolves.toEqual([neckId]);
+	});
+
+	it("leaves deleted equipment and muscles off an exercise from a later release", async () => {
+		await seedDatabase();
+		const chestId = await findLookupId("muscleGroups", "Chest");
+		await deleteLookup("equipment", "Body Only");
+		await deleteLookup("muscleGroups", "Abdominals");
+		await deleteLookup("muscleGroups", "Neck");
+
+		const [exercise] = await seedLaterRelease("Later Release Crunch");
+
+		expect(exercise).toMatchObject({ equipmentId: null });
+		await expect(
+			findMuscleGroupIds(schema.exercisePrimaryMuscles, exercise.id),
+		).resolves.toEqual([chestId]);
+		await expect(
+			findMuscleGroupIds(schema.exerciseSecondaryMuscles, exercise.id),
+		).resolves.toEqual([]);
+	});
+
+	it("does not treat another built-in renamed to a deleted lookup's name as that lookup", async () => {
+		await seedDatabase();
+		await deleteLookup("muscleGroups", "Chest");
+		await deleteLookup("muscleGroups", "Abdominals");
+		const neckId = await renameLookup("muscleGroups", "Neck", "Chest");
+
+		const [exercise] = await seedLaterRelease("Later Release Crunch");
+
+		await expect(
+			findMuscleGroupIds(schema.exercisePrimaryMuscles, exercise.id),
+		).resolves.toEqual([]);
+		await expect(
+			findMuscleGroupIds(schema.exerciseSecondaryMuscles, exercise.id),
+		).resolves.toEqual([neckId]);
+	});
+
+	it("skips an exercise from a later release whose category was deleted, until the category is added again", async () => {
+		const { db } = database();
+		await seedDatabase();
+		await deleteLookup("categories", "Cardio");
+
+		await expect(seedLaterRelease("Later Release Run")).resolves.toEqual([]);
+		await db
+			.insert(schema.categories)
+			.values({ id: "new_cardio", name: "Cardio" });
+
+		await expect(seedLaterRelease("Later Release Run")).resolves.toMatchObject([
+			{ categoryId: "new_cardio" },
+		]);
 	});
 
 	it("seeds the same weight and repetition units in default order as the shared test seed", async () => {

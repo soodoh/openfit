@@ -1,4 +1,9 @@
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+	integer,
+	primaryKey,
+	sqliteTable,
+	text,
+} from "drizzle-orm/sqlite-core";
 
 export const repetitionUnits = sqliteTable("repetition_units", {
 	id: text("id").primaryKey(),
@@ -39,6 +44,30 @@ export const categories = sqliteTable("categories", {
 		.notNull()
 		.$defaultFn(() => new Date()),
 });
+
+/**
+ * Built-in lookups this instance has already had, and the row each one became. Seeding never
+ * creates them again, so one an administrator renamed or deleted does not come back.
+ */
+export const seededLookups = sqliteTable(
+	"seeded_lookups",
+	{
+		type: text("type", {
+			enum: [
+				"equipment",
+				"categories",
+				"muscleGroups",
+				"repetitionUnits",
+				"weightUnits",
+			],
+		}).notNull(),
+		/** The name the lookup was seeded under, whatever its row is called now. */
+		name: text("name").notNull(),
+		/** Not a foreign key: the record has to outlive a deleted row. */
+		lookupId: text("lookup_id").notNull(),
+	},
+	(table) => [primaryKey({ columns: [table.type, table.name] })],
+);
 
 export type RepetitionUnit = typeof repetitionUnits.$inferSelect;
 export type NewRepetitionUnit = typeof repetitionUnits.$inferInsert;
