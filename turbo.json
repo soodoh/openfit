@@ -22,6 +22,11 @@
 			"persistent": true
 		},
 		"lint": {
+			"inputs": [
+				"$TURBO_DEFAULT$",
+				"$TURBO_ROOT$/biome.json",
+				"$TURBO_ROOT$/scripts/biome/**"
+			],
 			"outputs": []
 		},
 		"lint:fix": {
@@ -35,9 +40,21 @@
 			"outputs": []
 		},
 		"test:run": {
+			"inputs": [
+				"$TURBO_DEFAULT$",
+				"$TURBO_ROOT$/biome.json",
+				"$TURBO_ROOT$/scripts/biome/**",
+				"$TURBO_ROOT$/package.json"
+			],
 			"outputs": []
 		},
 		"test:coverage": {
+			"inputs": [
+				"$TURBO_DEFAULT$",
+				"$TURBO_ROOT$/biome.json",
+				"$TURBO_ROOT$/scripts/biome/**",
+				"$TURBO_ROOT$/package.json"
+			],
 			"outputs": ["coverage/**"]
 		},
 		"test:e2e": {
