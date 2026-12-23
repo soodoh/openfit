@@ -473,9 +473,7 @@ export const bulkEditSetGroupSchema = object({
 	message: "At least one field must be provided",
 });
 
-export const createSetSchema = object({
-	setGroupId: nonEmptyString,
-	exerciseId: nonEmptyString,
+const setValuesShape = {
 	type: string()
 		.trim()
 		.refine(
@@ -492,7 +490,26 @@ export const createSetSchema = object({
 	weightUnitId: nonEmptyString.optional(),
 	restTime: nonNegativeInteger.optional(),
 	rpe: rpeSchema.nullable().optional(),
-});
+};
+
+/** One set for `exerciseId`, or one per entry of `exerciseIds` (a superset round). */
+export const createSetSchema = object({
+	setGroupId: nonEmptyString,
+	exerciseId: nonEmptyString.optional(),
+	exerciseIds: nonEmptyString.array().min(1).optional(),
+	...setValuesShape,
+})
+	.refine(
+		(value) =>
+			(value.exerciseId === undefined) !== (value.exerciseIds === undefined),
+		{ message: "Give either exerciseId or exerciseIds" },
+	)
+	.refine(
+		({ setGroupId, exerciseId, exerciseIds, ...values }) =>
+			(exerciseIds?.length ?? 1) === 1 ||
+			Object.values(values).every((value) => value === undefined),
+		{ message: "Set values can only be given with a single exercise" },
+	);
 
 export const updateSetSchema = object({
 	type: string()
