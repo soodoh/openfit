@@ -37,7 +37,7 @@ export const EditSetCommentModal = ({
 		try {
 			await updateSetGroupMutation.mutateAsync({
 				id: setGroup.id,
-				comment: comment || undefined,
+				comment,
 			});
 			onClose();
 		} catch {
