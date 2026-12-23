@@ -17,7 +17,12 @@ import { WEIGHT_UNIT } from "@/lib/units";
  */
 
 /** The file can't be imported. Nothing was saved. `message` is safe to show the user. */
-export class DataImportError extends Error {}
+export class DataImportError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = "DataImportError";
+	}
+}
 
 const exportSetTypeSchema = union([
 	literal("NORMAL"),

@@ -548,7 +548,7 @@ describe("CSV", () => {
 			id: "first",
 			userId: "user_1",
 			name: 'Upper "A", heavy',
-			notes: "Great session,\nnew PR",
+			notes: "Great session,\nnew PR\r\ntoday",
 			startTime: START,
 			groups: [
 				[
@@ -658,10 +658,10 @@ describe("CSV", () => {
 			format: "csv",
 			content: [
 				"Date,Workout Name,Duration,Exercise Name,Set Order,Set Type,Weight (kg),Reps,RPE,Notes",
-				"2026-03-15T08:30:00Z,Leg Day,1h 15m,Back Squat,1,W,60,10,,",
-				"2026-03-15T08:30:00Z,Leg Day,1h 15m,back squat,2,D,100,5.4,9,Strong depth",
-				"2026-03-15T08:30:00Z,Leg Day,1h 15m,Romanian Deadlift,1,F,80,8,15,Later note",
-				"2026-03-15T08:30:00Z,Leg Day,1h 15m,,1,,0,0,,",
+				"2026-03-15 08:30:00,Leg Day,1h 15m,Back Squat,1,W,60,10,,",
+				"2026-03-15 08:30:00,Leg Day,1h 15m,back squat,2,D,100,5.4,9,Strong depth",
+				"2026-03-15 08:30:00,Leg Day,1h 15m,Romanian Deadlift,1,F,80,8,15,Later note",
+				"2026-03-15 08:30:00,Leg Day,1h 15m,,1,,0,0,,",
 			].join("\r\n"),
 		});
 
@@ -670,8 +670,9 @@ describe("CSV", () => {
 				name: "Leg Day",
 				notes: "Strong depth",
 				impression: null,
-				startTime: new Date("2026-03-15T08:30:00.000Z"),
-				endTime: new Date("2026-03-15T09:45:00.000Z"),
+				// Strong writes local times, without a time zone.
+				startTime: new Date("2026-03-15T08:30:00"),
+				endTime: new Date("2026-03-15T09:45:00"),
 				setGroups: [
 					{
 						type: "NORMAL",

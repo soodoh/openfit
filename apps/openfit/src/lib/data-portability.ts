@@ -278,7 +278,7 @@ function createResolver(tx: Transaction, userId: string) {
 
 	return {
 		createdExercises: () => createdExercises,
-		exerciseId(name: string, details?: ExportCustomExercise): string {
+		findOrCreateExercise(name: string, details?: ExportCustomExercise): string {
 			const key = normalizeName(name);
 			const existingId = exerciseIds.get(key);
 			if (existingId) {
@@ -325,7 +325,7 @@ export function importUserData(
 	return runTransaction((tx) => {
 		const resolver = createResolver(tx, userId);
 		for (const exercise of data.customExercises) {
-			resolver.exerciseId(exercise.name, exercise);
+			resolver.findOrCreateExercise(exercise.name, exercise);
 		}
 
 		const writeSetGroups = (to: WorkoutOwner, setGroups: ExportSetGroup[]) =>
@@ -336,7 +336,7 @@ export function importUserData(
 					type: group.type,
 					comment: group.comment ?? null,
 					sets: group.sets.map((set) => ({
-						exerciseId: resolver.exerciseId(set.exerciseName),
+						exerciseId: resolver.findOrCreateExercise(set.exerciseName),
 						type: set.type,
 						reps: set.reps,
 						repetitionUnitId: resolver.repetitionUnitId(set.repetitionUnit),
