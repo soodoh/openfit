@@ -28,6 +28,7 @@
 		"test": "vitest",
 		"test:run": "vitest run",
 		"test:shutdown": "bun scripts/verify-shutdown.ts",
+		"test:transactions": "bun scripts/verify-transactions.ts",
 		"test:coverage": "vitest run --coverage --fileParallelism=false",
 		"test:e2e": "playwright test",
 		"test:e2e:pr": "E2E_WEBKIT_TAGGED=1 playwright test --project=chromium --project=chromium-no-auth --project=mobile-safari",
