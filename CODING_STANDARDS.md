@@ -19,4 +19,4 @@ Run multi-statement writes through `runTransaction` (`apps/openfit/db/transactio
 - Keep the names `db` and `tx`: the lint rules for direct transactions and unrun queries (`scripts/biome/no-unsafe-transaction.grit`) match on them.
 - A query that isn't a statement of its own, such as the concise body of a `forEach` arrow, escapes lint and still never runs without `.run()`, `.all()`, `.get()` or `.sync()`.
 
-After changing `runTransaction` or upgrading Drizzle or Bun, run `bun run test:transactions` in `apps/openfit/`. It checks rollback against the real Bun driver, which Vitest doesn't load.
+CI's `Unit Tests` job runs `bun run test:transactions`, which checks rollback against the real Bun driver that Vitest doesn't load.
