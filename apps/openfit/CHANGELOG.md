@@ -1,5 +1,11 @@
 # openfit
 
+## 0.10.20
+
+### Patch Changes
+
+- 875e1e5: Saving while offline now fails instead of waiting for the connection, so "Add Set" and other saves that report errors tell you right away.
+
 ## 0.10.19
 
 ### Patch Changes
