@@ -434,14 +434,38 @@ describe("RoutineBuilder", () => {
 	});
 
 	it("restores an earlier change that saves after a later one has failed", async () => {
-		const { monday, tuesday, first, second, fail } =
+		const { builder, monday, tuesday, first, second, fail } =
 			await makeTwoOverlappingScheduleChanges();
 
 		await fail(second, "Second failed");
-		first.resolve({});
 
+		// The failed Tuesday must not be resent by the next tap.
 		await expect.element(tuesday).toHaveAttribute("aria-pressed", "false");
 		await expect.element(monday).toHaveAttribute("aria-pressed", "true");
+
+		first.resolve({});
+
+		await expect
+			.element(builder.getByText("Schedule updated."))
+			.toBeInTheDocument();
+		await expect.element(tuesday).toHaveAttribute("aria-pressed", "false");
+		await expect.element(monday).toHaveAttribute("aria-pressed", "true");
+	});
+
+	it("keeps a later saved change while an earlier one is still pending and then fails", async () => {
+		const { builder, monday, tuesday, first, second, fail } =
+			await makeTwoOverlappingScheduleChanges();
+
+		second.resolve({});
+		await expect
+			.element(builder.getByText("Schedule updated."))
+			.toBeInTheDocument();
+		await expect.element(tuesday).toHaveAttribute("aria-pressed", "true");
+
+		await fail(first, "First failed");
+
+		await expect.element(monday).toHaveAttribute("aria-pressed", "true");
+		await expect.element(tuesday).toHaveAttribute("aria-pressed", "true");
 	});
 
 	it("keeps a later saved change when an earlier one fails", async () => {

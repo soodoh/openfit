@@ -38,32 +38,27 @@ export function RoutineDayEditor({
 		setSourceWeekdays(day.weekdays);
 		setSavedWeekdays(day.weekdays);
 	}
-	// The latest choice, shown only while schedule saves are pending.
-	const [chosenWeekdays, setChosenWeekdays] = useState<number[]>();
-	const pendingSaves = useRef(0);
+	// Choices still being saved, oldest first.
+	const [savingWeekdays, setSavingWeekdays] = useState<number[][]>([]);
 	const [isDeleting, setIsDeleting] = useState(false);
 	const returnFocus = useRef<HTMLElement | null>(null);
 	const changeWeekdays = (next: number[]) => {
-		setChosenWeekdays(next);
-		pendingSaves.current += 1;
-		updateDay
-			.mutateAsync({ id: day.id, weekdays: next })
-			.then(
-				() => {
-					setSavedWeekdays(next);
-					announce("Schedule updated.");
-				},
-				(error: unknown) => {
-					toast.error({
-						title: "Couldn't update the schedule",
-						description: error instanceof Error ? error.message : undefined,
-					});
-				},
-			)
-			.finally(() => {
-				pendingSaves.current -= 1;
-				if (pendingSaves.current === 0) setChosenWeekdays(undefined);
-			});
+		setSavingWeekdays((saving) => [...saving, next]);
+		updateDay.mutateAsync({ id: day.id, weekdays: next }).then(
+			() => {
+				setSavedWeekdays(next);
+				// A save also supersedes any older choice that hasn't settled.
+				setSavingWeekdays((saving) => saving.slice(saving.indexOf(next) + 1));
+				announce("Schedule updated.");
+			},
+			(error: unknown) => {
+				setSavingWeekdays((saving) => saving.filter((item) => item !== next));
+				toast.error({
+					title: "Couldn't update the schedule",
+					description: error instanceof Error ? error.message : undefined,
+				});
+			},
+		);
 	};
 	return (
 		<div className="grid gap-5">
@@ -99,7 +94,7 @@ export function RoutineDayEditor({
 					<span className="font-normal text-muted-foreground">(optional)</span>
 				</legend>
 				<WeekdaySelector
-					selectedWeekdays={chosenWeekdays ?? savedWeekdays}
+					selectedWeekdays={savingWeekdays.at(-1) ?? savedWeekdays}
 					onChange={changeWeekdays}
 				/>
 			</fieldset>
