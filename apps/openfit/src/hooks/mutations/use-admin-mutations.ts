@@ -161,6 +161,8 @@ export function useAdminCreateExercise(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: createExercise,
+		// Retrying after a lost response could save it twice.
+		retry: false,
 		onSuccess: () => {
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.admin.exercises(),
@@ -209,6 +211,8 @@ export function useCreateLookup(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: createLookup,
+		// Retrying after a lost response could save it twice.
+		retry: false,
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.admin.all });
 			void queryClient.invalidateQueries({ queryKey: queryKeys.lookups.all });

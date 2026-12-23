@@ -10,6 +10,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/Dialog";
+import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { useCreateRoutineDay, useUpdateRoutineDay } from "@/hooks";
@@ -32,11 +33,13 @@ export const EditDayModal = ({
 	);
 	const [description, setDescription] = useState(routineDay?.description ?? "");
 	const [isPending, setIsPending] = useState(false);
+	const [error, setError] = useState<string>();
 	// Reset form when modal opens/closes or routineDay changes
 	useEffect(() => {
 		if (open) {
 			setWeekdays(routineDay?.weekdays ?? []);
 			setDescription(routineDay?.description ?? "");
+			setError(undefined);
 		}
 	}, [open, routineDay]);
 	const createDayMutation = useCreateRoutineDay();
@@ -48,6 +51,7 @@ export const EditDayModal = ({
 	const onSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		setIsPending(true);
+		setError(undefined);
 		try {
 			if (routineDay) {
 				await updateDayMutation.mutateAsync({
@@ -69,6 +73,10 @@ export const EditDayModal = ({
 			onClose();
 			setWeekdays([]);
 			setDescription("");
+		} catch {
+			setError(
+				`Couldn't ${routineDay ? "save" : "add"} this day. Your changes are kept; try again.`,
+			);
 		} finally {
 			setIsPending(false);
 		}
@@ -142,6 +150,11 @@ export const EditDayModal = ({
 								onChange={setWeekdays}
 							/>
 						</div>
+					</div>
+
+					{/* Outside the field stack, so the empty live region adds no space. */}
+					<div className={error ? "px-6 pb-5" : undefined}>
+						<InlineFeedback message={error} error />
 					</div>
 
 					{/* Footer */}

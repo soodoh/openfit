@@ -394,6 +394,25 @@ describe("ProfileModal", () => {
 				.toHaveFocus();
 		});
 
+		it("keeps a failed add inline with the draft", async () => {
+			hooks.createGym.mockRejectedValueOnce(new Error("Failed to create gym"));
+			const { dialog } = await openEquipment();
+			await userEvent.click(dialog.getByRole("button", { name: "Add gym" }));
+			const form = page.getByRole("dialog", { name: "Add gym" });
+			await form.getByRole("textbox", { name: "Gym name" }).fill("Travel");
+			await form.getByRole("textbox", { name: "Find equipment" }).fill("Bench");
+			await userEvent.click(
+				form.getByRole("button", { name: "Bench", exact: true }),
+			);
+			await userEvent.click(form.getByRole("button", { name: "Add gym" }));
+			await expect
+				.element(form.getByText(/Failed to create gym\. Your changes are kept/))
+				.toBeVisible();
+			await expect
+				.element(form.getByRole("textbox", { name: "Gym name" }))
+				.toHaveValue("Travel");
+		});
+
 		it("keeps a failed save inline with the draft", async () => {
 			hooks.updateGym.mockRejectedValueOnce(new Error("Failed to update gym"));
 			const { dialog } = await openEquipment();

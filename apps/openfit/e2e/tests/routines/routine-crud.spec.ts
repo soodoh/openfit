@@ -122,3 +122,42 @@ e2eTest.describe("Routine CRUD", () => {
 		e2eExpect(exists).toBe(false);
 	});
 });
+
+e2eTest(
+	"should save a routine once when the create response is lost",
+	async ({ routinesPage, page }) => {
+		const name = `E2E Lost Response ${Date.now()}`;
+		await routinesPage.goto();
+		await routinesPage.waitForConvexData();
+
+		// The server saves the routine, but the browser never hears back.
+		let createRequests = 0;
+		let createdId: string | undefined;
+		await page.route("**/api/routines", async (route) => {
+			if (route.request().method() !== "POST") {
+				await route.fallback();
+				return;
+			}
+			createRequests += 1;
+			const response = await route.fetch();
+			createdId = ((await response.json()) as { id: string }).id;
+			await route.abort();
+		});
+
+		await routinesPage.clickCreateRoutine();
+		const dialog = page.getByRole("dialog");
+		await dialog.getByLabel(/name/i).fill(name);
+		await dialog.getByRole("button", { name: "Create Routine" }).click();
+
+		// A retry would follow the first failure before the form reports it.
+		await e2eExpect(dialog.getByText("Failed to save routine")).toBeVisible({
+			timeout: 10_000,
+		});
+		e2eExpect(createRequests).toBe(1);
+
+		await routinesPage.goto();
+		await routinesPage.waitForConvexData();
+		await e2eExpect(routinesPage.panel(name)).toHaveCount(1);
+		await page.request.delete(`/api/routines/${createdId}`);
+	},
+);

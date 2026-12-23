@@ -85,6 +85,42 @@ describe("EditDayModal", () => {
 		});
 	});
 
+	it("says a day could not be added and keeps the draft", async () => {
+		mockCreateRoutineDay.mockRejectedValueOnce(
+			new TypeError("Failed to fetch"),
+		);
+		const onClose = vi.fn();
+		const onSuccess = vi.fn();
+
+		const screen = await render(
+			<EditDayModal
+				open
+				onClose={onClose}
+				routineId="routine-1"
+				onSuccess={onSuccess}
+			/>,
+		);
+
+		await screen.getByLabelText("Day Name").fill("Pull Day");
+		await userEvent.click(screen.getByRole("button", { name: "Add Day" }));
+
+		await expect
+			.element(
+				screen.getByText(
+					"Couldn't add this day. Your changes are kept; try again.",
+				),
+			)
+			.toBeVisible();
+		await expect
+			.element(screen.getByLabelText("Day Name"))
+			.toHaveValue("Pull Day");
+		await expect
+			.element(screen.getByRole("button", { name: "Add Day" }))
+			.toBeEnabled();
+		expect(onSuccess).not.toHaveBeenCalled();
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
 	it("updates an existing day and shows the save label", async () => {
 		const onClose = vi.fn();
 		const routineDay = {

@@ -55,6 +55,8 @@ export function useCreateRoutineDay(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: createRoutineDay,
+		// Retrying after a lost response could save it twice.
+		retry: false,
 		onSuccess: (data) => {
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.routineDays.all,

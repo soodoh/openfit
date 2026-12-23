@@ -78,6 +78,8 @@ export function useCreateUserExercise(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: createUserExercise,
+		// Retrying after a lost response could save it twice.
+		retry: false,
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.exercises.all });
 		},

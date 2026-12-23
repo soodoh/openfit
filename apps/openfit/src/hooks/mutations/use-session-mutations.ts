@@ -73,6 +73,8 @@ export function useCreateSession(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: createSession,
+		// Retrying after a lost response could save it twice.
+		retry: false,
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
