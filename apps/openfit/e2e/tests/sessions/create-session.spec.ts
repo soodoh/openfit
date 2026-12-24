@@ -251,7 +251,7 @@ e2eTest.describe("Create Session", () => {
 		},
 	);
 	e2eTest(
-		"keeps the set and rest timer button labels inside their borders on a phone",
+		"keeps the set and rest timer button labels inside their borders",
 		{ tag: "@webkit" },
 		async ({ page }) => {
 			const exercises = await page.request.get("/api/exercises?limit=1");
@@ -266,7 +266,7 @@ e2eTest.describe("Create Session", () => {
 				(unit: { name: string }) => unit.name === "Seconds",
 			);
 			const creation = await page.request.post("/api/sessions", {
-				data: { name: `Phone button labels ${randomUUID()}` },
+				data: { name: `Button labels ${randomUUID()}` },
 			});
 			await e2eExpect(creation).toBeOK();
 			const session: WorkoutSession = await creation.json();
@@ -277,10 +277,11 @@ e2eTest.describe("Create Session", () => {
 				await e2eExpect(added).toBeOK();
 				const workout: WorkoutSession = await added.json();
 				const [first, second] = workout.setGroups[0].sets;
-				// Ten minutes gives the timer its widest time.
+				// Ten minutes or more gives the timer its widest time. The extra minute
+				// outlasts the test timeout, so a running timer stays that wide.
 				await e2eExpect(
 					await page.request.patch(`/api/sets/${first.id}`, {
-						data: { restTime: 600 },
+						data: { restTime: 660 },
 					}),
 				).toBeOK();
 				await e2eExpect(
@@ -302,12 +303,20 @@ e2eTest.describe("Create Session", () => {
 					if (!bounds) throw new Error("Finish has no layout box");
 					e2eExpect(bounds.x + bounds.width).toBeLessThanOrEqual(width - 12);
 				};
+				// The workout bar lays out differently from 640px; 844px is the width of a
+				// phone in landscape. Ends on the phone width the steps below run at.
+				const expectBarToFitAtEachWidth = async (name: string) => {
+					for (const width of [640, 844, 1280, 390]) {
+						await page.setViewportSize({ width, height: 844 });
+						await expectBarToFit(name, width);
+					}
+				};
 				const firstRow = page.getByRole("group", {
 					name: `set 1 for ${exercise.name}`,
 					exact: true,
 				});
 				const complete = page.getByRole("button", { name: /^Complete set 2/ });
-				await expectBarToFit("Rest: Ready");
+				await expectBarToFitAtEachWidth("Rest: Ready");
 				await expectSidePadding(complete);
 				const log = firstRow.getByRole("button", { name: /^Log set 1/ });
 				await expectSidePadding(log);
@@ -341,24 +350,32 @@ e2eTest.describe("Create Session", () => {
 				await expectSidePadding(
 					firstRow.getByRole("button", { name: /^Logged: unmark set 1/ }),
 				);
-				await expectBarToFit("Rest: Running");
-
 				const timer = page.getByRole("dialog", { name: "Rest timer" });
+				await e2eExpect(rest).toHaveAccessibleDescription(/^10:/);
+				await expectBarToFitAtEachWidth("Rest: Running");
+
 				await rest.click();
 				await timer.getByRole("button", { name: "Pause rest" }).click();
 				await page.keyboard.press("Escape");
-				await expectBarToFit("Rest: Paused");
+				await e2eExpect(rest).toHaveAccessibleDescription(/^10:/);
+				await expectBarToFitAtEachWidth("Rest: Paused");
+
+				await rest.click();
+				await timer.getByRole("button", { name: "Reset" }).click();
+				await page.keyboard.press("Escape");
+				await e2eExpect(rest).toHaveAccessibleDescription("11:00");
+				await expectBarToFitAtEachWidth("Rest: Ready");
 
 				await rest.click();
 				await timer.getByRole("button", { name: "Skip rest" }).click();
-				await expectBarToFit("Rest: Skipped");
+				await expectBarToFitAtEachWidth("Rest: Skipped");
 
 				await rest.click();
 				await timer.getByRole("button", { name: "Start rest" }).click();
 				await page.keyboard.press("Escape");
 				await e2eExpect(timer).toBeHidden();
-				await page.clock.fastForward("10:00");
-				await expectBarToFit("Rest done");
+				await page.clock.fastForward("11:00");
+				await expectBarToFitAtEachWidth("Rest done");
 			} finally {
 				await e2eExpect(
 					await page.request.delete(`/api/sessions/${session.id}`),
