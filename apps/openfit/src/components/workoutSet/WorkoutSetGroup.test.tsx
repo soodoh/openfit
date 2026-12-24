@@ -169,23 +169,24 @@ vi.mock("@/components/exercises/ReplaceExerciseModal", () => ({
 
 vi.mock("./WorkoutSetRow", () => ({
 	WorkoutSetRow: ({
-		setNum,
 		set,
 		previousSet,
 		exerciseName,
+		round,
 		onExerciseInfoClick,
 		origin,
 	}: {
-		setNum: number;
 		set: { id: string };
 		previousSet?: { weight: number; reps: number };
 		exerciseName?: string;
+		round?: number;
 		onExerciseInfoClick?: () => void;
 		origin: SetOrigin;
 	}) => (
 		<div data-testid={`origin-${set.id}`} data-origin={JSON.stringify(origin)}>
 			<span>
-				{`set-row-${set.id}-${setNum}`}
+				{`set-row-${set.id}`}
+				{round === undefined ? "" : "-round"}
 				{exerciseName ? `-${exerciseName}` : ""}
 				{previousSet ? `-prev-${previousSet.weight}x${previousSet.reps}` : ""}
 			</span>
@@ -664,7 +665,7 @@ describe("WorkoutSetGroup", () => {
 		});
 	});
 
-	it("renders the last performance banner and passes indexed previousSet in CurrentSession", async () => {
+	it("shows the last performance banner and Previous sets in CurrentSession", async () => {
 		const setGroup = buildSetGroup({
 			exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
 			completed: false,
@@ -680,20 +681,22 @@ describe("WorkoutSetGroup", () => {
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
 				startRestTimer={vi.fn()}
-				lastPerformance={{
-					sessionId: "prev-session",
-					sessionName: "Back Day",
-					date: "2026-04-12T12:00:00.000Z",
-					sets: [
-						{
-							order: 0,
-							type: "NORMAL",
-							reps: 8,
-							weight: 185,
-							weightUnit: "lbs",
-							repetitionUnit: "Reps",
-						},
-					],
+				lastPerformanceByExercise={{
+					"exercise-1": {
+						sessionId: "prev-session",
+						sessionName: "Back Day",
+						date: "2026-04-12T12:00:00.000Z",
+						sets: [
+							{
+								order: 0,
+								type: "NORMAL",
+								reps: 8,
+								weight: 185,
+								weightUnit: "lbs",
+								repetitionUnit: "Reps",
+							},
+						],
+					},
 				}}
 			/>,
 		);
@@ -702,10 +705,7 @@ describe("WorkoutSetGroup", () => {
 			.element(screen.getByText(/Last performed Apr 12 · 1 set$/))
 			.toBeInTheDocument();
 		await expect
-			.element(screen.getByText("set-row-set-1-1-prev-185x8"))
-			.toBeInTheDocument();
-		await expect
-			.element(screen.getByText("set-row-set-2-2"))
+			.element(screen.getByText("set-row-set-1-prev-185x8"))
 			.toBeInTheDocument();
 	});
 
@@ -748,7 +748,7 @@ describe("WorkoutSetGroup", () => {
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
 				startRestTimer={vi.fn()}
-				lastPerformance={lastPerformance}
+				lastPerformanceByExercise={{ "exercise-1": lastPerformance }}
 			/>,
 		);
 		await expect
@@ -787,7 +787,7 @@ describe("WorkoutSetGroup", () => {
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
 				startRestTimer={vi.fn()}
-				lastPerformance={lastPerformance}
+				lastPerformanceByExercise={{ "exercise-1": lastPerformance }}
 			/>,
 		);
 		await userEvent.click(templateScreen.getByText("Barbell Row"));
@@ -795,7 +795,7 @@ describe("WorkoutSetGroup", () => {
 			.element(templateScreen.getByText(/Last performed/))
 			.not.toBeInTheDocument();
 		await expect
-			.element(templateScreen.getByText("set-row-set-1-1"))
+			.element(templateScreen.getByText("set-row-set-1", { exact: true }))
 			.toBeInTheDocument();
 	});
 
@@ -841,7 +841,88 @@ describe("WorkoutSetGroup", () => {
 			.not.toBeInTheDocument();
 	});
 
-	it("renders multi-exercise superset header, per-exercise set numbering, per-exercise previousSet, and exercise info actions", async () => {
+	it("presents a SUPERSET group with one exercise as a superset throughout", async () => {
+		const screen = await render(
+			<WorkoutSetGroup
+				view={ListView.CurrentSession}
+				setGroup={buildSetGroup({
+					exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
+					completed: false,
+					type: SetGroupType.SUPERSET,
+				})}
+				isReorderActive={false}
+				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
+				startRestTimer={vi.fn()}
+				lastPerformanceByExercise={{
+					"exercise-1": {
+						sessionId: "prev-session",
+						sessionName: "Back Day",
+						date: "2026-04-12T12:00:00.000Z",
+						sets: [
+							{
+								order: 0,
+								type: "NORMAL",
+								reps: 8,
+								weight: 185,
+								weightUnit: "lbs",
+								repetitionUnit: "Reps",
+							},
+						],
+					},
+				}}
+			/>,
+		);
+
+		await expect
+			.element(screen.getByText("Superset", { exact: true }))
+			.toBeInTheDocument();
+		await expect
+			.element(screen.getByText("set-row-set-1-round-Barbell Row-prev-185x8"))
+			.toBeInTheDocument();
+		await expect
+			.element(screen.getByText("Barbell Row: Apr 12 · 1 set"))
+			.toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole("button", { name: "Add Set" }));
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: "Add round (1 set each)" }),
+		);
+		await vi.waitFor(() => {
+			expect(mockCreateSet).toHaveBeenCalledWith({
+				setGroupId: "group-1",
+				exerciseIds: ["exercise-1"],
+			});
+		});
+	});
+
+	it("offers Replace for a one-exercise superset outside the active workout", async () => {
+		const screen = await render(
+			<WorkoutSetGroup
+				view={ListView.EditTemplate}
+				setGroup={buildSetGroup({
+					exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
+					completed: false,
+					type: SetGroupType.SUPERSET,
+				})}
+				isReorderActive={false}
+				units={mockUnits}
+				owner={{ type: "routineDay", id: "day-1" }}
+				position={0}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Replace with similar exercise" }),
+		);
+		await expect
+			.element(screen.getByText("replace-exercise-open"))
+			.toBeInTheDocument();
+	});
+
+	it("shows a superset's title, each exercise's last performance, and exercise info actions", async () => {
 		const bench = { id: "bench", name: "Bench Press", imageUrl: null };
 		const row = { id: "row", name: "Dumbbell Row", imageUrl: null };
 		const setGroup = createWorkoutSetGroup({
@@ -927,23 +1008,6 @@ describe("WorkoutSetGroup", () => {
 		await expect.element(screen.getByText(/Dumbbell Row:/)).toBeInTheDocument();
 		await expect
 			.element(screen.getByText(/Apr 10 · 1 set/))
-			.toBeInTheDocument();
-
-		// Per-exercise set numbering and per-exercise zero-based previousSet matching
-		await expect
-			.element(screen.getByText("set-row-s1-0-Bench Press-prev-135x10"))
-			.toBeInTheDocument();
-		await expect
-			.element(screen.getByText("set-row-s2-1-Bench Press-prev-180x8"))
-			.toBeInTheDocument();
-		await expect
-			.element(screen.getByText("set-row-s3-1-Dumbbell Row-prev-65x12"))
-			.toBeInTheDocument();
-		await expect
-			.element(screen.getByText("set-row-s4-2-Bench Press"))
-			.toBeInTheDocument();
-		await expect
-			.element(screen.getByText("set-row-s5-2-Dumbbell Row"))
 			.toBeInTheDocument();
 
 		// Row-level exercise info opens ExerciseDetailModal for that exercise
@@ -1090,10 +1154,10 @@ describe("WorkoutSetGroup", () => {
 		await userEvent.click(screen.getByText("Bench Press", { exact: true }));
 
 		await expect
-			.element(screen.getByText("set-row-set-1-1-Bench Press"))
+			.element(screen.getByText("set-row-set-1-Bench Press"))
 			.toBeInTheDocument();
 		await expect
-			.element(screen.getByText("set-row-set-2-1-Unknown exercise"))
+			.element(screen.getByText("set-row-set-2-Unknown exercise"))
 			.toBeInTheDocument();
 		await expect
 			.element(screen.getByRole("button", { name: "row-info-set-2" }))
@@ -1144,14 +1208,15 @@ describe("WorkoutSetGroup", () => {
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
 				startRestTimer={vi.fn()}
-				lastPerformance={hiddenPerformance}
 				lastPerformanceByExercise={{ hidden: hiddenPerformance }}
 			/>,
 		);
 
 		// The hidden exercise's last performance is not the visible one's.
 		await expect
-			.element(screen.getByText("set-row-set-2-1-Bench Press", { exact: true }))
+			.element(
+				screen.getByText("set-row-set-2-round-Bench Press", { exact: true }),
+			)
 			.toBeInTheDocument();
 		await screen.getByRole("button", { name: "Tools for Bench Press" }).click();
 		await expect

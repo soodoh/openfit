@@ -61,26 +61,25 @@ import { focusOpener } from "@/lib/focus-opener";
 import { resolvePlateUnit } from "@/lib/plate-calculator";
 import { toast } from "@/lib/toast";
 import type {
-	ExerciseLastPerformance,
+	LastPerformanceResponse,
 	Units,
 	WorkoutSet,
 	WorkoutSetGroup as WorkoutSetGroupData,
 } from "@/lib/types";
-import { ListView, SetGroupType, SetType } from "@/lib/types";
+import { ListView } from "@/lib/types";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { inOrderOf } from "@/lib/utils";
 import type { WorkoutOwner } from "@/lib/workout-plan";
 import { AddSupersetExerciseModal } from "./AddSupersetExerciseModal";
 import { BulkEditSetModal } from "./BulkEditSetModal";
 import { EditSetCommentModal } from "./EditSetCommentModal";
-import {
-	distinctGroupExercises,
-	formatGroupTitle,
-	formatSetSummary,
-	type GroupExercise,
-} from "./group-title";
 import { PlateCalculatorDialog } from "./PlateCalculator";
 import { REORDER_ACTIVATION, ReorderGrip } from "./ReorderGrip";
+import {
+	describeSetGroup,
+	formatSetSummary,
+	type GroupExercise,
+} from "./set-group-model";
 import { useReorderFocus } from "./use-reorder-focus";
 import { WorkoutSetRow } from "./WorkoutSetRow";
 
@@ -92,7 +91,6 @@ export const WorkoutSetGroup = ({
 	owner,
 	position,
 	startRestTimer,
-	lastPerformance,
 	lastPerformanceByExercise,
 	nextId,
 	onMoveGroup,
@@ -111,8 +109,8 @@ export const WorkoutSetGroup = ({
 	/** This group's position in its workout, from 0. */
 	position: number;
 	startRestTimer: (seconds: number) => void;
-	lastPerformance?: ExerciseLastPerformance;
-	lastPerformanceByExercise?: Record<string, ExerciseLastPerformance>;
+	/** Each exercise's last performance, shown in the active workout only. */
+	lastPerformanceByExercise?: LastPerformanceResponse;
 	nextId?: string;
 	onMoveGroup?: (delta: number) => void;
 	moveGroupUp?: boolean;
@@ -172,76 +170,24 @@ export const WorkoutSetGroup = ({
 	const [isAddingSet, setIsAddingSet] = useState(false);
 	const createSetMutation = useCreateSet();
 	const reorderSetsMutation = useReorderSets();
-	const distinctExercises = useMemo(() => distinctGroupExercises(sets), [sets]);
 	const [draggingSetId, setDraggingSetId] = useState<string>();
-	const primaryExercise = distinctExercises[0];
-	// Counted by id: a hidden exercise has no record, but its sets are still in the group.
-	const isMultiExercise = new Set(sets.map((set) => set.exerciseId)).size > 1;
-	const isSuperset = setGroup.type === SetGroupType.SUPERSET || isMultiExercise;
-	const groupTitle = formatGroupTitle(distinctExercises);
+	const {
+		title: groupTitle,
+		isSuperset,
+		exercises,
+		replaceableExercise,
+		lastPerformances,
+		rows,
+	} = useMemo(
+		() =>
+			describeSetGroup(
+				{ type: setGroup.type, sets },
+				activeWorkout ? lastPerformanceByExercise : undefined,
+			),
+		[activeWorkout, lastPerformanceByExercise, setGroup.type, sets],
+	);
+	const primaryExercise = exercises[0];
 	const setIds = useMemo(() => sets.map((s) => s.id), [sets]);
-	const setsWithNumber = useMemo(() => {
-		const normalCountsByExercise = new Map<string, number>();
-		const indexByExercise = new Map<string, number>();
-		let normalSetCount = 0;
-		return sets.map((set) => {
-			const exerciseSetIndex = indexByExercise.get(set.exerciseId) ?? 0;
-			indexByExercise.set(set.exerciseId, exerciseSetIndex + 1);
-			if (isMultiExercise) {
-				let exerciseNormalCount =
-					normalCountsByExercise.get(set.exerciseId) ?? 0;
-				if (set.type === SetType.NORMAL) {
-					exerciseNormalCount += 1;
-					normalCountsByExercise.set(set.exerciseId, exerciseNormalCount);
-				}
-				return {
-					set,
-					setNum: exerciseNormalCount,
-					exerciseSetIndex,
-				};
-			}
-			if (set.type === SetType.NORMAL) {
-				normalSetCount += 1;
-			}
-			return {
-				set,
-				setNum: normalSetCount,
-				exerciseSetIndex,
-			};
-		});
-	}, [isMultiExercise, sets]);
-	const getLastPerformanceForExercise = (
-		exerciseId: string,
-	): ExerciseLastPerformance | undefined => {
-		const byExercise = lastPerformanceByExercise?.[exerciseId];
-		if (byExercise) {
-			return byExercise;
-		}
-		// `lastPerformance` is the first set's, which a hidden exercise can own.
-		if (exerciseId === setGroup.sets[0]?.exerciseId) {
-			return lastPerformance;
-		}
-		return undefined;
-	};
-	const primaryLastPerformance = primaryExercise
-		? getLastPerformanceForExercise(primaryExercise.id)
-		: lastPerformance;
-	const multiExerciseLastPerformance = useMemo(() => {
-		if (!isMultiExercise) {
-			return [];
-		}
-		const entries: Array<{
-			exercise: GroupExercise;
-			performance: ExerciseLastPerformance;
-		}> = [];
-		for (const groupExercise of distinctExercises) {
-			const performance = lastPerformanceByExercise?.[groupExercise.id];
-			if (performance && performance.sets.length > 0) {
-				entries.push({ exercise: groupExercise, performance });
-			}
-		}
-		return entries;
-	}, [distinctExercises, isMultiExercise, lastPerformanceByExercise]);
 	const mouseSensor = useSensor(MouseSensor);
 	const touchSensor = useSensor(TouchSensor);
 	const keyboardSensor = useSensor(KeyboardSensor);
@@ -283,7 +229,7 @@ export const WorkoutSetGroup = ({
 		try {
 			await createSetMutation.mutateAsync({
 				setGroupId: setGroup.id,
-				exerciseIds: distinctExercises.map(({ id }) => id),
+				exerciseIds: exercises.map(({ id }) => id),
 			});
 			toast.success({ title: "Round added" });
 		} catch (error) {
@@ -329,12 +275,9 @@ export const WorkoutSetGroup = ({
 		setDraggingSetId(undefined);
 		if (over) moveSet(String(active.id), setIds.indexOf(String(over.id)));
 	};
-	// Names a set's exercise where the group title alone does not.
-	const getSetExerciseName = (set: WorkoutSet): string | undefined =>
-		isMultiExercise ? (set.exercise?.name ?? "Unknown exercise") : undefined;
-	const setPositions = sets.map((set) => ({
+	const setPositions = rows.map(({ set, exerciseName }) => ({
 		id: set.id,
-		label: formatSetSummary(set, getSetExerciseName(set)),
+		label: formatSetSummary(set, exerciseName),
 	}));
 	const draggingSet = setPositions.find(({ id }) => id === draggingSetId);
 	const handle = (
@@ -391,11 +334,11 @@ export const WorkoutSetGroup = ({
 				onClose={() => setShowAddSupersetExercise(false)}
 				setGroup={setGroup}
 			/>
-			{!isMultiExercise && primaryExercise && (
+			{replaceableExercise && (
 				<ReplaceExerciseModal
 					open={showReplace}
 					onClose={() => setShowReplace(false)}
-					currentExercise={primaryExercise}
+					currentExercise={replaceableExercise}
 					setGroupId={setGroup.id}
 				/>
 			)}
@@ -495,7 +438,7 @@ export const WorkoutSetGroup = ({
 									</AvatarFallback>
 								)}
 							</Avatar>
-							{isMultiExercise && (
+							{isSuperset && (
 								<span
 									aria-hidden="true"
 									className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xs ring-2 ring-card"
@@ -567,12 +510,12 @@ export const WorkoutSetGroup = ({
 								>
 									Add exercise to superset
 								</DropdownMenuItem>
-								{!isMultiExercise && primaryExercise && (
+								{replaceableExercise && (
 									<DropdownMenuItem onSelect={() => setShowReplace(true)}>
 										Replace with similar exercise
 									</DropdownMenuItem>
 								)}
-								{distinctExercises.map((exercise) => (
+								{exercises.map((exercise) => (
 									<DropdownMenuItem
 										key={exercise.id}
 										onSelect={() => setSelectedExercise(exercise)}
@@ -592,7 +535,7 @@ export const WorkoutSetGroup = ({
 					)}
 					{!activeWorkout && !isReorderActive && primaryExercise && (
 						<div className="flex items-center gap-1">
-							{!isMultiExercise && (
+							{replaceableExercise && (
 								<Button
 									type="button"
 									variant="ghost"
@@ -604,7 +547,7 @@ export const WorkoutSetGroup = ({
 									<RefreshCw className="h-4 w-4" />
 								</Button>
 							)}
-							{isMultiExercise ? (
+							{isSuperset ? (
 								<DropdownMenu>
 									<DropdownMenuTrigger asChild>
 										<Button
@@ -618,7 +561,7 @@ export const WorkoutSetGroup = ({
 										</Button>
 									</DropdownMenuTrigger>
 									<DropdownMenuContent align="end">
-										{distinctExercises.map((groupExercise) => (
+										{exercises.map((groupExercise) => (
 											<DropdownMenuItem
 												key={groupExercise.id}
 												onClick={() => setSelectedExercise(groupExercise)}
@@ -672,41 +615,33 @@ export const WorkoutSetGroup = ({
 						hidden={activeWorkout && !expanded}
 						className={activeWorkout ? "border-t" : "bg-muted/20"}
 					>
-						{view === ListView.CurrentSession &&
-							!isMultiExercise &&
-							primaryLastPerformance &&
-							primaryLastPerformance.sets.length > 0 && (
-								<div className="px-4 py-2 text-xs text-muted-foreground border-b border-border/50 bg-muted/25 flex items-center gap-1.5">
-									<History className="h-3.5 w-3.5 shrink-0 text-muted-foreground/80" />
-									<span>
-										Last performed{" "}
-										{dayjs(primaryLastPerformance.date).format("MMM D")} ·{" "}
-										{primaryLastPerformance.sets.length}{" "}
-										{primaryLastPerformance.sets.length === 1 ? "set" : "sets"}
-									</span>
-								</div>
-							)}
-						{view === ListView.CurrentSession &&
-							isMultiExercise &&
-							multiExerciseLastPerformance.length > 0 && (
-								<div className="px-4 py-2 text-xs text-muted-foreground border-b border-border/50 bg-muted/25 flex items-start gap-1.5">
-									<History className="h-3.5 w-3.5 shrink-0 mt-0.5 text-muted-foreground/80" />
-									<div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-										{multiExerciseLastPerformance.map(
-											({ exercise: groupExercise, performance }) => (
-												<span key={groupExercise.id}>
+						{lastPerformances.length > 0 && (
+							<div
+								className={`px-4 py-2 text-xs text-muted-foreground border-b border-border/50 bg-muted/25 flex gap-1.5 ${isSuperset ? "items-start" : "items-center"}`}
+							>
+								<History
+									className={`h-3.5 w-3.5 shrink-0 text-muted-foreground/80 ${isSuperset ? "mt-0.5" : ""}`}
+								/>
+								<div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+									{lastPerformances.map(
+										({ exerciseId, exerciseName, performance }) => (
+											<span key={exerciseId}>
+												{isSuperset ? (
 													<span className="font-medium text-foreground/80">
-														{groupExercise.name}:
-													</span>{" "}
-													{dayjs(performance.date).format("MMM D")} ·{" "}
-													{performance.sets.length}{" "}
-													{performance.sets.length === 1 ? "set" : "sets"}
-												</span>
-											),
-										)}
-									</div>
+														{exerciseName}:
+													</span>
+												) : (
+													"Last performed"
+												)}{" "}
+												{dayjs(performance.date).format("MMM D")} ·{" "}
+												{performance.sets.length}{" "}
+												{performance.sets.length === 1 ? "set" : "sets"}
+											</span>
+										),
+									)}
 								</div>
-							)}
+							</div>
+						)}
 						{setGroup.comment && (
 							<div className="px-4 py-3 text-sm text-muted-foreground border-b border-border/50 bg-muted/30">
 								<span className="font-medium text-foreground/80">Note:</span>{" "}
@@ -728,23 +663,24 @@ export const WorkoutSetGroup = ({
 									items={setIds}
 									strategy={verticalListSortingStrategy}
 								>
-									{setsWithNumber.map(
-										({ set, setNum, exerciseSetIndex }, rowIndex) => {
-											const exerciseLastPerf =
-												view === ListView.CurrentSession
-													? getLastPerformanceForExercise(set.exerciseId)
-													: undefined;
-											const previousSet =
-												exerciseLastPerf?.sets[exerciseSetIndex];
-											const rowExercise = isMultiExercise
-												? set.exercise
-												: undefined;
+									{rows.map(
+										(
+											{
+												set,
+												setNumber,
+												roundNumber,
+												previousSet,
+												exerciseName,
+											},
+											rowIndex,
+										) => {
+											const rowExercise = isSuperset ? set.exercise : undefined;
 											return (
 												<WorkoutSetRow
 													key={`set-row-${set.id}`}
 													view={view}
 													set={set}
-													setNum={setNum}
+													setNum={setNumber}
 													units={units}
 													origin={{
 														owner,
@@ -754,11 +690,11 @@ export const WorkoutSetGroup = ({
 													}}
 													startRestTimer={startRestTimer}
 													previousSet={previousSet}
-													exerciseName={getSetExerciseName(set)}
+													exerciseName={exerciseName}
 													next={set.id === nextId}
 													round={
 														activeWorkout && isSuperset
-															? exerciseSetIndex + 1
+															? roundNumber
 															: undefined
 													}
 													isReorderActive={isReorderActive}
@@ -799,7 +735,7 @@ export const WorkoutSetGroup = ({
 						</div>
 
 						<div className="flex items-center justify-between p-3 border-t border-border/50">
-							{isMultiExercise && primaryExercise ? (
+							{isSuperset && primaryExercise ? (
 								<DropdownMenu>
 									<DropdownMenuTrigger asChild>
 										<Button
@@ -823,7 +759,7 @@ export const WorkoutSetGroup = ({
 											Add round (1 set each)
 										</DropdownMenuItem>
 										<DropdownMenuSeparator />
-										{distinctExercises.map((groupExercise) => (
+										{exercises.map((groupExercise) => (
 											<DropdownMenuItem
 												key={groupExercise.id}
 												onClick={() => {

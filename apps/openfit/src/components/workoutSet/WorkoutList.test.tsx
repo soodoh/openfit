@@ -32,7 +32,6 @@ vi.mock("./WorkoutSetGroup", () => ({
 		setGroup,
 		isReorderActive,
 		startRestTimer,
-		lastPerformance,
 		lastPerformanceByExercise,
 		owner,
 		position,
@@ -40,22 +39,13 @@ vi.mock("./WorkoutSetGroup", () => ({
 		setGroup: { id: string };
 		isReorderActive: boolean;
 		startRestTimer: (seconds: number) => void;
-		lastPerformance?: { sessionId: string; sets: unknown[] };
-		lastPerformanceByExercise?: Record<
-			string,
-			{ sessionId: string; sets: unknown[] }
-		>;
+		lastPerformanceByExercise?: Record<string, unknown>;
 		owner: { type: string; id: string };
 		position: number;
 	}) => (
 		<div>
 			<div>{`${setGroup.id} is ${owner.type} ${owner.id} group ${position}`}</div>
 			<div>{`group-${setGroup.id}-${String(isReorderActive)}`}</div>
-			{lastPerformance && (
-				<div data-testid={`last-perf-${setGroup.id}`}>
-					{`${lastPerformance.sessionId}-${lastPerformance.sets.length}`}
-				</div>
-			)}
 			{lastPerformanceByExercise && (
 				<div data-testid={`last-perf-map-${setGroup.id}`}>
 					{Object.keys(lastPerformanceByExercise).sort().join(",")}
@@ -267,32 +257,12 @@ describe("WorkoutList", () => {
 		});
 	});
 
-	it("fetches last performance for unique exercises in CurrentSession and passes it to matching groups", async () => {
-		mockUseLastPerformance.mockReturnValue({
-			data: {
-				"exercise-1": {
-					sessionId: "prev-session",
-					sessionName: "Previous Push",
-					date: "2026-04-12T10:00:00.000Z",
-					sets: [
-						{
-							order: 0,
-							type: "NORMAL",
-							reps: 8,
-							weight: 185,
-							weightUnit: "lbs",
-							repetitionUnit: "Reps",
-						},
-					],
-				},
-			},
-		});
-
+	it("fetches last performance once for each exercise in CurrentSession", async () => {
 		const secondGroup = buildSetGroup("group-2", {
 			exercise: { id: "exercise-2", name: "Fly" },
 		});
 
-		const screen = await render(
+		await render(
 			<WorkoutList
 				view={ListView.CurrentSession}
 				startRestTimer={vi.fn()}
@@ -311,15 +281,6 @@ describe("WorkoutList", () => {
 			"session-current",
 			{ enabled: true },
 		);
-		await expect
-			.element(screen.getByTestId("last-perf-group-1"))
-			.toHaveTextContent("prev-session-1");
-		await expect
-			.element(screen.getByTestId("last-perf-group-2"))
-			.not.toBeInTheDocument();
-		await expect
-			.element(screen.getByTestId("last-perf-group-3"))
-			.toHaveTextContent("prev-session-1");
 	});
 
 	it("passes lastPerformanceByExercise with all superset exercises in CurrentSession", async () => {
