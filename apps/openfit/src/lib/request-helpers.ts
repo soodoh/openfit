@@ -90,7 +90,18 @@ export function parseSearchParams<T>(
 	return result.data;
 }
 
-/** Parse a response body as JSON with a specific type. Throws on non-OK responses. */
+/** A request the server answered with an error status. */
+export class RequestError extends Error {
+	readonly status: number;
+
+	constructor(message: string, status: number) {
+		super(message);
+		this.name = "RequestError";
+		this.status = status;
+	}
+}
+
+/** Parse a response body as JSON with a specific type. Throws `RequestError` on non-OK responses. */
 export async function fetchJson<T>(
 	response: Response,
 	errorMessage: string,
@@ -100,9 +111,9 @@ export async function fetchJson<T>(
 		try {
 			body = (await response.json()) as { error?: string };
 		} catch {
-			throw new Error(errorMessage);
+			throw new RequestError(errorMessage, response.status);
 		}
-		throw new Error(body.error ?? errorMessage);
+		throw new RequestError(body.error ?? errorMessage, response.status);
 	}
 	return (await response.json()) as T;
 }

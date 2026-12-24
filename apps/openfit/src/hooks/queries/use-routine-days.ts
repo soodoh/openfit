@@ -2,13 +2,13 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
 import type { RoutineDay, RoutineDayDetail } from "@/lib/contracts/routine-day";
 import { queryKeys } from "@/lib/query-keys";
-import { fetchJson } from "@/lib/request-helpers";
+import { fetchJson, RequestError } from "@/lib/request-helpers";
 
 // Fetch routine day with full data
 export async function fetchRoutineDay(id: string): Promise<RoutineDayDetail> {
 	const response = await fetch(`/api/routine-days/${id}`);
 	if (response.status === 404) {
-		throw new Error("Routine day not found");
+		throw new RequestError("Routine day not found", response.status);
 	}
 	return fetchJson<RoutineDayDetail>(response, "Failed to fetch routine day");
 }

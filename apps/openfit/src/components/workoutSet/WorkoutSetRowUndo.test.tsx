@@ -4,6 +4,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { Toaster } from "@/components/ui/Toaster";
 import { useBulkEditSetGroup, useUpdateSetGroup } from "@/hooks";
+import { queryKeys } from "@/lib/query-keys";
 import { toast } from "@/lib/toast";
 import type { Units, WorkoutSet } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
@@ -15,8 +16,9 @@ import { createWorkoutSession, createWorkoutSetGroup } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
 import { WorkoutSetRow } from "./WorkoutSetRow";
 
-// The real mutation hooks run here, over a small stand-in for the server. The
-// row keeps the set it was rendered with, like a list that hasn't refreshed.
+// The real mutation hooks and workout cache run here, over a small stand-in for
+// the server. The row keeps the set it was rendered with, like a list that hasn't
+// refreshed.
 
 const units: Units = {
 	repetitionUnits: [{ id: "rep", name: "Reps" }],
@@ -41,17 +43,21 @@ const [set] = setGroup.sets;
 /** Saves edits as the server would, and records what Undo sends. */
 function stubServer() {
 	const stored = structuredClone(setGroup);
+	let deleted = false;
 	const server = {
 		/** Decides what happens to each set edit; by default it is saved. */
 		onSetEdit: (_edit: object): Promise<unknown> | "fail" | undefined =>
 			undefined,
 		restored: vi.fn(),
 	};
-	vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
-		const body = init.body ? JSON.parse(String(init.body)) : {};
+	vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+		const body = init?.body ? JSON.parse(String(init.body)) : {};
 		if (url === "/api/sets/restore") {
 			server.restored(body);
-		} else if (init.method !== "DELETE") {
+			deleted = false;
+		} else if (init?.method === "DELETE") {
+			deleted = true;
+		} else if (init) {
 			if (url === "/api/sets/set-1") {
 				const outcome = server.onSetEdit(body);
 				if (outcome === "fail") return createJsonErrorResponse("Save failed");
@@ -62,7 +68,10 @@ function stubServer() {
 			Object.assign(target, body, { updatedAt: SAVED_AT });
 		}
 		return createJsonSuccessResponse(
-			structuredClone({ ...createWorkoutSession(), setGroups: [stored] }),
+			structuredClone({
+				...createWorkoutSession(),
+				setGroups: deleted ? [] : [stored],
+			}),
 		);
 	});
 	return server;
@@ -91,8 +100,14 @@ function GroupTools() {
 
 async function renderRow(view: ListView, shown: WorkoutSet = set) {
 	const queryClient = createTestQueryClient({
-		defaultOptions: { mutations: { gcTime: Number.POSITIVE_INFINITY } },
+		defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
 	});
+	const cache = (current: WorkoutSet) =>
+		queryClient.setQueryData(queryKeys.sessions.detail("session-1"), {
+			...createWorkoutSession(),
+			setGroups: [{ ...setGroup, sets: [current] }],
+		});
+	cache(shown);
 	const tree = (current: WorkoutSet) => (
 		<QueryClientProvider client={queryClient}>
 			<WorkoutSetRow
@@ -113,7 +128,12 @@ async function renderRow(view: ListView, shown: WorkoutSet = set) {
 		</QueryClientProvider>
 	);
 	const screen = await render(tree(shown));
-	return { refresh: (next: WorkoutSet) => screen.rerender(tree(next)) };
+	return {
+		refresh: (next: WorkoutSet) => {
+			cache(next);
+			return screen.rerender(tree(next));
+		},
+	};
 }
 
 const button = (name: string | RegExp) =>
@@ -193,6 +213,24 @@ describe("WorkoutSetRow Undo before the list has refreshed", () => {
 				expect.objectContaining({ set: expect.objectContaining({ reps: 10 }) }),
 			),
 		);
+	});
+
+	it("offers Undo before the workout has been refetched", async () => {
+		const server = stubServer();
+		server.onSetEdit = () => new Promise(() => {});
+		const answer = fetch;
+		vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+			init ? answer(url, init) : new Promise(() => {}),
+		);
+		await renderRow(ListView.EditTemplate);
+		await page.getByRole("textbox", { name: "Reps" }).fill("10");
+
+		await button("Delete set").click();
+
+		await expect.element(button("Undo")).toBeVisible();
+		await expect
+			.element(button("Delete set"))
+			.toHaveAttribute("aria-disabled", "true");
 	});
 
 	it("leaves out an edit that failed, but keeps one that was saved", async () => {

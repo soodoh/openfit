@@ -12,14 +12,12 @@ import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 import {
 	saveAddedExercise,
+	saveDeletion,
 	saveWorkoutChange,
 	trackWorkoutChange,
 } from "@/lib/workout-cache";
 import type { WorkoutOwner } from "@/lib/workout-plan";
-import {
-	refreshSetPositions,
-	setPositionMutationKey,
-} from "./use-set-mutations";
+import { setPositionMutationKey } from "./use-set-mutations";
 
 type UpdateSetGroupVariables = { id: string } & UpdateSetGroupInput;
 type ReplaceExerciseVariables = { id: string } & ReplaceExerciseInput;
@@ -132,9 +130,8 @@ export function useDeleteSetGroup(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: (id: string) =>
-			trackWorkoutChange(queryClient, () => deleteSetGroup(id)),
+			saveDeletion(queryClient, id, () => deleteSetGroup(id)),
 		mutationKey: setPositionMutationKey,
-		onSuccess: () => refreshSetPositions(queryClient),
 	});
 }
 export function useReorderSetGroups(): UseMutationResult<
