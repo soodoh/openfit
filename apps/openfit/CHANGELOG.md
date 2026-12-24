@@ -1,5 +1,12 @@
 # openfit
 
+## 0.11.16
+
+### Patch Changes
+
+- 6d79a59: Reordering exercises or sets in a finished session now tells screen readers the new position, as it already did in active workouts and routine days.
+- 828ca46: On phones, the workout screen's Complete and rest timer buttons now keep space between their labels and their borders.
+
 ## 0.11.15
 
 ### Patch Changes
