@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/Button";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { formatLastSetHint } from "@/lib/exercise-metrics";
+import { parseSetInput } from "@/lib/set-input";
 import type { LastPerformanceSetDto, WorkoutSet } from "@/lib/types";
 import { isTimeRepetitionUnit, REPETITION_UNIT } from "@/lib/units";
 
-import { parseSetDraft } from "./set-draft";
 import { WorkoutTimer } from "./WorkoutTimer";
 
 export function ActiveWorkoutSet({
@@ -60,7 +60,7 @@ export function ActiveWorkoutSet({
 	const reps = repsDraft ?? String(set.reps);
 
 	const validateReps = () => {
-		const parsed = parseSetDraft(reps, true);
+		const parsed = parseSetInput(reps, "reps");
 		if (parsed === undefined) {
 			setInvalid("reps");
 			setError(
@@ -74,7 +74,7 @@ export function ActiveWorkoutSet({
 		const completed = !set.completed;
 		const update: Parameters<typeof save>[0] = { completed };
 		if (completed) {
-			const parsed = parseSetDraft(weight, false);
+			const parsed = parseSetInput(weight, "weight");
 			if (parsed === undefined) {
 				setInvalid("weight");
 				setError("Enter a valid weight, including 0.");

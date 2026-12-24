@@ -19,13 +19,16 @@ import {
 	trimmedEnum,
 } from "@/lib/request-primitives";
 import { serializeTimestamp } from "@/lib/serialize-timestamp";
+import { SET_VALUE_LIMITS } from "@/lib/set-input";
 import { MAX_SETS_PER_ADD } from "@/lib/types";
+
+const { reps, weight } = SET_VALUE_LIMITS;
 
 /** The set values that a bulk edit can also give to every set in a set group. */
 export const bulkSetValuesShape = {
-	reps: nonNegativeInteger.optional(),
+	reps: number().int().min(reps.min).max(reps.max).optional(),
 	repetitionUnitId: nonEmptyString.optional(),
-	weight: number().finite().min(0).optional(),
+	weight: number().finite().min(weight.min).max(weight.max).optional(),
 	weightUnitId: nonEmptyString.optional(),
 	restTime: nonNegativeInteger.optional(),
 	rpe: number().finite().min(1).max(10).nullable().optional(),

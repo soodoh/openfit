@@ -288,6 +288,58 @@ describe("WorkoutSetRow", () => {
 		});
 	});
 
+	it.each<["Reps" | "Weight", string]>([
+		["Reps", ""],
+		["Reps", "-5"],
+		["Reps", "12x"],
+		["Reps", "1.5"],
+		["Weight", ""],
+		["Weight", "-5"],
+		["Weight", "abc"],
+	])(
+		"puts the saved %s back and saves nothing when left holding %j",
+		async (name, entry) => {
+			const screen = await render(
+				<WorkoutSetRow
+					view={ListView.EditTemplate}
+					set={buildSet({ reps: 8, weight: 135 })}
+					setNum={1}
+					units={mockUnits}
+					origin={origin}
+					startRestTimer={vi.fn()}
+				/>,
+			);
+			const field = screen.getByRole("textbox", { name });
+
+			await field.fill(entry);
+			await userEvent.tab();
+
+			await expect.element(field).toHaveValue(name === "Reps" ? "8" : "135");
+			expect(mockUpdateSet).not.toHaveBeenCalled();
+		},
+	);
+
+	it("saves a weight typed with a decimal comma, and a zero", async () => {
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.EditTemplate}
+				set={buildSet()}
+				setNum={1}
+				units={mockUnits}
+				origin={origin}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+
+		await screen.getByRole("textbox", { name: "Weight" }).fill("62,5");
+		await userEvent.tab();
+		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", weight: 62.5 });
+
+		await screen.getByRole("textbox", { name: "Reps" }).fill("0");
+		await userEvent.tab();
+		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", reps: 0 });
+	});
+
 	it("times a Minutes set in seconds and saves it in minutes", async () => {
 		vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
 		const screen = await render(
