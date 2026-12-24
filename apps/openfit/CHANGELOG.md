@@ -1,5 +1,11 @@
 # openfit
 
+## 0.11.15
+
+### Patch Changes
+
+- 61da39d: The reps input on the active workout screen is now labelled "Reps" instead of "Reps (Repetitions)".
+
 ## 0.11.14
 
 ### Patch Changes
