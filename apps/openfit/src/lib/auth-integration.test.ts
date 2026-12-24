@@ -121,7 +121,7 @@ async function callback(
 }
 
 afterAll(() => {
-	database.sqlite.close();
+	database.close();
 	rmSync(secretsDir, { recursive: true, force: true });
 });
 
