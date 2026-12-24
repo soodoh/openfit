@@ -1,5 +1,11 @@
 # openfit
 
+## 0.11.6
+
+### Patch Changes
+
+- 3901e11: Deleting a set, undoing it and deleting an exercise from a workout update the workout from the saved result instead of reloading every session, so the list changes and the Undo notice appears sooner.
+
 ## 0.11.5
 
 ### Patch Changes
