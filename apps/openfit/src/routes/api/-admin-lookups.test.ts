@@ -38,13 +38,20 @@ function signIn(userId: string) {
 
 const CREATED_AT = new Date("2026-01-01T00:00:00.000Z");
 
-/** A lookup row, with its name as its id. */
-const row = (name: string) => ({ id: name, name, createdAt: CREATED_AT });
-/** That row as the route sends it. */
-const sent = (name: string) => ({
-	id: name,
-	name,
-	createdAt: CREATED_AT.toISOString(),
+/**
+ * Lookup rows for `names`, given in name order. Their ids sort the other way, so
+ * ordering by the wrong column shows.
+ */
+const lookupRows = (names: string[]) =>
+	names.map((name, index) => ({
+		id: `lookup_${99 - index}`,
+		name,
+		createdAt: CREATED_AT,
+	}));
+/** A row as the route sends it. */
+const sent = (row: ReturnType<typeof lookupRows>[number]) => ({
+	...row,
+	createdAt: row.createdAt.toISOString(),
 });
 
 async function list(query: string) {
@@ -95,29 +102,22 @@ describe("GET /api/admin/lookups", () => {
 	});
 
 	it("returns a paginated filtered lookup list", async () => {
-		// Inserted out of name order, among names the search doesn't match.
+		const cables = lookupRows(
+			[1, 2, 3, 4, 5, 6, 7].map((number) => `Cable ${number}`),
+		);
+		// The search matches the name, not this id.
+		const bench = { id: "cable_bench", name: "Bench", createdAt: CREATED_AT };
+		// Inserted out of name order.
 		await database()
 			.db.insert(schema.equipment)
-			.values(
-				[
-					"Cable 5",
-					"Bench",
-					"Cable 1",
-					"Cable 7",
-					"Cable 3",
-					"Anvil",
-					"Cable 6",
-					"Cable 2",
-					"Cable 4",
-				].map(row),
-			);
+			.values([bench, ...cables.toReversed()]);
 
 		await expect(
 			list("?type=equipment&page=2&pageSize=3&search=cable"),
 		).resolves.toEqual({
 			status: 200,
 			body: {
-				items: ["Cable 4", "Cable 5", "Cable 6"].map(sent),
+				items: cables.slice(3, 6).map(sent),
 				total: 7,
 				page: 2,
 				pageSize: 3,
@@ -139,12 +139,13 @@ describe("GET /api/admin/lookups", () => {
 			{ length: 11 },
 			(_, index) => `Category ${String(index + 1).padStart(2, "0")}`,
 		);
-		await database().db.insert(schema.categories).values(names.map(row));
+		const rows = lookupRows(names);
+		await database().db.insert(schema.categories).values(rows.toReversed());
 
 		await expect(list("?type=categories")).resolves.toEqual({
 			status: 200,
 			body: {
-				items: names.slice(0, 10).map(sent),
+				items: rows.slice(0, 10).map(sent),
 				total: 11,
 				page: 1,
 				pageSize: 10,
@@ -191,7 +192,9 @@ describe("POST /api/admin/lookups", () => {
 	});
 
 	it("returns 500 when creating a lookup throws an unexpected error", async () => {
-		await database().db.insert(schema.equipment).values(row("Cable Machine"));
+		await database()
+			.db.insert(schema.equipment)
+			.values(lookupRows(["Cable Machine"]));
 
 		// Lookup names are unique.
 		await expect(

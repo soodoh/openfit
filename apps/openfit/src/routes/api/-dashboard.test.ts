@@ -101,36 +101,35 @@ describe("GET /api/dashboard/recent-sessions", () => {
 			impression: 5,
 			groups: [],
 		});
-		// Inserted out of order.
+		// Inserted out of order. No id, exercise or group type follows `order`.
 		await addPlan(database().db, { userId: "user_1", sessionId: "session_1" }, [
 			{
+				id: "group_a",
 				order: 1,
-				type: "SUPERSET",
-				sets: [{ exerciseId: "ex_2", order: 0 }],
+				sets: [{ id: "set_c", exerciseId: "ex_2", order: 0 }],
 			},
 			{
+				id: "group_b",
 				order: 0,
+				type: "SUPERSET",
 				sets: [
-					{ exerciseId: "ex_2", order: 1 },
-					{ exerciseId: "ex_1", order: 0 },
+					{ id: "set_a", exerciseId: "ex_1", order: 1 },
+					{ id: "set_b", exerciseId: "ex_2", order: 0 },
 				],
 			},
 		]);
 
-		const set = (group: number, order: number, exerciseId: string) => {
-			const id = `session_1_group_${group}_set_${order}`;
-			return {
-				id,
-				_id: id,
-				exerciseId,
-				exercise: {
-					id: exerciseId,
-					_id: exerciseId,
-					name: exerciseId,
-					imageUrl: null,
-				},
-			};
-		};
+		const set = (id: string, exerciseId: string) => ({
+			id,
+			_id: id,
+			exerciseId,
+			exercise: {
+				id: exerciseId,
+				_id: exerciseId,
+				name: exerciseId,
+				imageUrl: null,
+			},
+		});
 		await expect(recentSessions()).resolves.toEqual({
 			status: 200,
 			body: [
@@ -143,18 +142,18 @@ describe("GET /api/dashboard/recent-sessions", () => {
 					impression: 5,
 					setGroups: [
 						{
-							id: "session_1_group_0",
-							_id: "session_1_group_0",
-							type: "NORMAL",
+							id: "group_b",
+							_id: "group_b",
+							type: "SUPERSET",
 							order: 0,
-							sets: [set(0, 0, "ex_1"), set(0, 1, "ex_2")],
+							sets: [set("set_b", "ex_2"), set("set_a", "ex_1")],
 						},
 						{
-							id: "session_1_group_1",
-							_id: "session_1_group_1",
-							type: "SUPERSET",
+							id: "group_a",
+							_id: "group_a",
+							type: "NORMAL",
 							order: 1,
-							sets: [set(1, 0, "ex_2")],
+							sets: [set("set_c", "ex_2")],
 						},
 					],
 				},
@@ -164,11 +163,21 @@ describe("GET /api/dashboard/recent-sessions", () => {
 
 	it("returns the user's six latest finished sessions, newest first", async () => {
 		const { db } = database();
-		for (const day of [3, 7, 1, 5, 2, 6, 4]) {
+		// Neither the ids nor the end times follow the start times.
+		for (const [id, day] of [
+			["c", 3],
+			["a", 7],
+			["f", 1],
+			["b", 5],
+			["g", 2],
+			["d", 6],
+			["e", 4],
+		] as const) {
 			await addSession(db, {
-				id: `day_${day}`,
+				id,
 				userId: "user_1",
 				startTime: startOfDay(day),
+				endTime: startOfDay(20 - day),
 				groups: [],
 			});
 		}
@@ -189,12 +198,12 @@ describe("GET /api/dashboard/recent-sessions", () => {
 		const { body } = await recentSessions();
 
 		expect(body.map((session: { id: string }) => session.id)).toEqual([
-			"day_7",
-			"day_6",
-			"day_5",
-			"day_4",
-			"day_3",
-			"day_2",
+			"a",
+			"d",
+			"b",
+			"e",
+			"c",
+			"g",
 		]);
 	});
 
@@ -229,6 +238,27 @@ describe("GET /api/dashboard/recent-sessions", () => {
 					}),
 				],
 			}),
+		]);
+	});
+
+	it("sends a null exercise for one that no longer exists", async () => {
+		const { db, sqlite } = database();
+		await addSession(db, {
+			id: "session_3",
+			userId: "user_1",
+			startTime: startOfDay(1),
+			groups: [[{ exerciseId: "ex_1", order: 0 }]],
+		});
+		// Leaves the set without its exercise, which the foreign key normally prevents.
+		sqlite.exec(
+			"pragma foreign_keys=off; delete from exercises where id = 'ex_1'; pragma foreign_keys=on;",
+		);
+
+		const { status, body } = await recentSessions();
+
+		expect(status).toBe(200);
+		expect(body[0].setGroups[0].sets).toEqual([
+			expect.objectContaining({ exerciseId: "ex_1", exercise: null }),
 		]);
 	});
 });

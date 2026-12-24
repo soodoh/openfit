@@ -91,12 +91,15 @@ describe("GET /api/dashboard/stats", () => {
 			endTime: null,
 			groups: [],
 		});
-		await addSession(db, {
-			id: "someone_elses",
-			userId: "user_2",
-			startTime: april(8),
-			groups: [],
-		});
+		// Today's would count this week; the 4th would extend the streak.
+		for (const day of [8, 4]) {
+			await addSession(db, {
+				id: `someone_elses_${day}`,
+				userId: "user_2",
+				startTime: april(day),
+				groups: [],
+			});
+		}
 		for (const [id, userId] of [
 			["push", "user_1"],
 			["pull", "user_1"],

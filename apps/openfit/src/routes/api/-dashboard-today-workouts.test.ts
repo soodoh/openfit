@@ -67,6 +67,7 @@ describe("GET /api/dashboard/today-workouts", () => {
 
 	afterEach(() => {
 		vi.useRealTimers();
+		vi.unstubAllEnvs();
 	});
 
 	afterAll(() => database().close());
@@ -204,9 +205,10 @@ describe("GET /api/dashboard/today-workouts", () => {
 	});
 
 	it("defaults to server local weekday when weekday param is omitted", async () => {
-		// A local Wednesday.
+		// Late on a local Wednesday, which is already Thursday in UTC.
+		vi.stubEnv("TZ", "America/Los_Angeles");
 		vi.useFakeTimers();
-		vi.setSystemTime(new Date(2026, 3, 8, 12));
+		vi.setSystemTime(new Date(2026, 3, 8, 23));
 		for (const weekday of [2, 3, 4]) {
 			await addRoutineDay(database().db, {
 				id: `weekday_${weekday}`,

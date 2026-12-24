@@ -79,6 +79,7 @@ beforeEach(async () => {
 	await addGym(db, { id: "gym_2", userId: "user_1", name: "Garage" });
 	await addGym(db, { id: "their_gym", userId: "user_2", name: "Elsewhere" });
 	await addProfile(db, "user_1", "kg", "Repetitions");
+	await addProfile(db, "user_2", "kg", "Repetitions");
 	await db
 		.update(schema.userProfiles)
 		.set({
@@ -100,7 +101,7 @@ describe("GET /api/user-profile", () => {
 	});
 
 	it("returns null when the user profile is missing", async () => {
-		fixture.getSession.mockResolvedValue({ user: { id: "user_2" } });
+		fixture.getSession.mockResolvedValue({ user: { id: "no_profile" } });
 
 		await expect(read()).resolves.toEqual({ status: 200, body: null });
 	});
@@ -147,13 +148,13 @@ describe("PATCH /api/user-profile", () => {
 	});
 
 	it("returns 404 when the profile is missing", async () => {
-		fixture.getSession.mockResolvedValue({ user: { id: "user_2" } });
+		fixture.getSession.mockResolvedValue({ user: { id: "no_profile" } });
 
 		await expect(update({ theme: "dark" })).resolves.toEqual({
 			status: 404,
 			body: { error: "Profile not found" },
 		});
-		await expect(saved("user_2")).resolves.toBeUndefined();
+		await expect(saved("no_profile")).resolves.toBeUndefined();
 		await expect(saved()).resolves.toEqual(SEEDED);
 	});
 
@@ -175,6 +176,8 @@ describe("PATCH /api/user-profile", () => {
 			defaultWeightUnitId: "lb",
 		};
 
+		const theirs = await saved("user_2");
+
 		const { status, body } = await update(changes);
 
 		expect(status).toBe(200);
@@ -192,6 +195,7 @@ describe("PATCH /api/user-profile", () => {
 			updatedAt: expect.any(Date),
 		});
 		expect(profile?.updatedAt.getTime()).toBeGreaterThan(SEEDED_AT.getTime());
+		await expect(saved("user_2")).resolves.toEqual(theirs);
 	});
 
 	it("saves another of the user's gyms as the default", async () => {

@@ -38,13 +38,20 @@ async function get(handlers: Handlers) {
 
 const CREATED_AT = new Date("2026-01-01T00:00:00.000Z");
 
-/** A lookup row, with its name as its id. */
-const row = (name: string) => ({ id: name, name, createdAt: CREATED_AT });
-/** That row as the routes send it. */
-const sent = (name: string) => ({
-	id: name,
-	name,
-	createdAt: CREATED_AT.toISOString(),
+/**
+ * Lookup rows for `names`, given in name order. Their ids sort the other way, so
+ * ordering by the wrong column shows.
+ */
+const lookupRows = (names: string[]) =>
+	names.map((name, index) => ({
+		id: `lookup_${99 - index}`,
+		name,
+		createdAt: CREATED_AT,
+	}));
+/** A row as the routes send it. */
+const sent = (row: ReturnType<typeof lookupRows>[number]) => ({
+	...row,
+	createdAt: row.createdAt.toISOString(),
 });
 
 beforeEach(() => database().reset());
@@ -72,29 +79,32 @@ describe.each([
 	},
 ])("GET /api/lookups/$lookup", ({ handlers, table, names }) => {
 	it("returns them ordered by name", async () => {
-		await database().db.insert(table).values(names.toReversed().map(row));
+		const rows = lookupRows(names);
+		await database().db.insert(table).values(rows.toReversed());
 
 		await expect(get(handlers)).resolves.toEqual({
 			status: 200,
-			body: names.map(sent),
+			body: rows.map(sent),
 		});
 	});
 });
 
 describe("GET /api/lookups/units", () => {
 	it("returns repetition and weight units in a single payload, each ordered by name", async () => {
+		const repetitionUnits = lookupRows(["reps", "seconds"]);
+		const weightUnits = lookupRows(["kg", "lb"]);
 		await database()
 			.db.insert(schema.repetitionUnits)
-			.values(["seconds", "reps"].map(row));
+			.values(repetitionUnits.toReversed());
 		await database()
 			.db.insert(schema.weightUnits)
-			.values(["lb", "kg"].map(row));
+			.values(weightUnits.toReversed());
 
 		await expect(get(unitsHandlers)).resolves.toEqual({
 			status: 200,
 			body: {
-				repetitionUnits: ["reps", "seconds"].map(sent),
-				weightUnits: ["kg", "lb"].map(sent),
+				repetitionUnits: repetitionUnits.map(sent),
+				weightUnits: weightUnits.map(sent),
 			},
 		});
 	});

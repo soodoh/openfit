@@ -27,6 +27,8 @@ describe("Drizzle mock lint rule", () => {
 			'vi.mock(import("drizzle-orm"), () => ({ eq }));',
 			'vi.mock("drizzle-orm/sqlite-core", () => ({ sqliteTable }));',
 			'vi.mock("@/db/schema/workouts", () => ({ workoutSets }));',
+			'vi.mock<typeof import("drizzle-orm")>("drizzle-orm", () => ({ eq }));',
+			'vi.doMock<Partial<typeof import("@/db/schema")>>("@/db/schema");',
 		];
 
 		expect(reported(...mocks)).toEqual(mocks);
@@ -44,6 +46,7 @@ describe("Drizzle mock lint rule", () => {
 				'vi.mock("@/db", () => ({ db: database.db }));',
 				'vi.mock("@/lib/auth", () => ({ auth }));',
 				'vi.mock("@/db/schema-helpers", () => ({}));',
+				'vi.mock<typeof import("drizzle-orm")>("@/db", () => ({ db }));',
 			),
 		).toEqual([]);
 	});
