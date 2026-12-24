@@ -1,11 +1,7 @@
-import dayjs from "dayjs";
-import duration from "dayjs/plugin/duration";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { CurrentDuration } from "./CurrentDuration";
-
-dayjs.extend(duration);
 
 describe("CurrentDuration", () => {
 	beforeEach(() => {
@@ -48,6 +44,14 @@ describe("CurrentDuration", () => {
 		});
 
 		expect(screen.container.textContent).toBe("0:44:31");
+		await screen.unmount();
+	});
+
+	it("counts total hours past a day", async () => {
+		const startTime = "2026-04-07T09:55:00.000Z";
+		const screen = await render(<CurrentDuration startTime={startTime} />);
+
+		expect(screen.getByRole("timer").element().textContent).toBe("26:05:00");
 		await screen.unmount();
 	});
 });

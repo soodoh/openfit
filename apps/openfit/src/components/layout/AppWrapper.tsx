@@ -1,6 +1,4 @@
 import { useLocation } from "@tanstack/react-router";
-import dayjs from "dayjs";
-import duration from "dayjs/plugin/duration";
 import type { ReactNode } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ThemeSync } from "@/components/providers/ThemeSync";
@@ -9,7 +7,6 @@ import { useCurrentSession } from "@/hooks/queries/use-sessions";
 import { Header, ResumeWorkoutLink } from "./Header";
 import { PrimaryNav } from "./PrimaryNav";
 
-dayjs.extend(duration);
 export const AppWrapper = ({
 	children,
 }: Readonly<{

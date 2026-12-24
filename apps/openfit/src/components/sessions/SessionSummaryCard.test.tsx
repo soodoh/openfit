@@ -1,13 +1,9 @@
-import dayjs from "dayjs";
-import duration from "dayjs/plugin/duration";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { createWorkoutSession } from "@/test/fixtures";
 import { SessionSummaryCard } from "./SessionSummaryCard";
-
-dayjs.extend(duration);
 
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({ children, to }: { children: ReactNode; to: string }) => (
