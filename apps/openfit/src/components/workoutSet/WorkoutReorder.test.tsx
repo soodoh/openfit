@@ -51,7 +51,7 @@ const saved = createWorkoutSession({
 	],
 });
 
-const inOrderOf = <Item extends { id: string }>(
+const savedInOrder = <Item extends { id: string }>(
 	items: Item[],
 	ids: string[],
 ): Item[] =>
@@ -83,10 +83,10 @@ function stubServer() {
 		stored = {
 			...stored,
 			setGroups: body.setGroupIds
-				? inOrderOf(stored.setGroups, body.setGroupIds)
+				? savedInOrder(stored.setGroups, body.setGroupIds)
 				: stored.setGroups.map((group) =>
 						group.id === body.setGroupId
-							? { ...group, sets: inOrderOf(group.sets, body.setIds) }
+							? { ...group, sets: savedInOrder(group.sets, body.setIds) }
 							: group,
 					),
 		};
@@ -185,11 +185,14 @@ const reorders = [
 	},
 ];
 
-/** A reorder waits for `release` before the server answers it. */
+/** A reorder waits to be released, or refused, before the server answers it. */
 function holdReorder(server: ReturnType<typeof stubServer>) {
 	const answer = Promise.withResolvers<void>();
 	server.onReorder = () => answer.promise;
-	return answer.resolve;
+	return {
+		release: () => answer.resolve(),
+		refuse: () => answer.reject(new Error("Refused")),
+	};
 }
 
 const deleteSet = () => page.getByRole("button", { name: "Delete set" });
@@ -211,7 +214,7 @@ describe.each(reorders)(
 
 		it("never shows the old order again, and doesn't refetch", async () => {
 			const server = stubServer();
-			const release = holdReorder(server);
+			const { release } = holdReorder(server);
 			await renderSession();
 			// Components hear of a cache write late, well after React could have
 			// dropped the optimistic order.
@@ -246,11 +249,7 @@ describe.each(reorders)(
 			"disables Delete set until the reorder is %s",
 			async (result) => {
 				const server = stubServer();
-				const answer = Promise.withResolvers<void>();
-				server.onReorder = () =>
-					result === "saved"
-						? answer.promise
-						: answer.promise.then(() => Promise.reject(new Error("Refused")));
+				const { release, refuse } = holdReorder(server);
 				await renderSession();
 
 				await button(move).click();
@@ -258,7 +257,8 @@ describe.each(reorders)(
 				await expect
 					.element(deleteSet())
 					.toHaveAttribute("aria-disabled", "true");
-				answer.resolve();
+				if (result === "saved") release();
+				else refuse();
 
 				await expect
 					.element(deleteSet())
@@ -271,7 +271,7 @@ describe.each(reorders)(
 
 		it("shows other changes to the workout while it is saving", async () => {
 			const server = stubServer();
-			const release = holdReorder(server);
+			const { release } = holdReorder(server);
 			const { cache } = await renderSession();
 			await button(move).click();
 			await vi.waitFor(() => expect(read()).toEqual(after));
