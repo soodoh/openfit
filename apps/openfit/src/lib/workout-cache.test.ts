@@ -539,7 +539,7 @@ describe("workout cache", () => {
 
 		it("marks a finished session's records stale", async () => {
 			const finished = finishedSession({ id: "set-1" });
-			cacheSession(finished);
+			cacheSession(finished, createWorkoutSession({ id: "session-3" }));
 			serve(finished);
 			const other = savePositionChange(queryClient, async () => finished);
 
@@ -977,6 +977,39 @@ describe("workout cache", () => {
 			expect(cached(CURRENT)).toEqual(logged);
 		});
 
+		it.each([
+			{
+				change: "finished",
+				save: () =>
+					saveFinishedSession(queryClient, async () =>
+						finishedSession({ id: "set-1" }),
+					),
+				after: finishedSession({ id: "set-1" }),
+			},
+			{
+				change: "deleted",
+				save: () =>
+					saveSessionDeletion(queryClient, "session-1", async () => ({
+						success: true,
+					})),
+				after: null,
+			},
+		])(
+			"doesn't bring back a session $change before the response arrived",
+			async ({ save, after }) => {
+				serve(finishedSession({ id: "set-1" }));
+				await saveNewSession(queryClient, async () => {
+					// As the regular check for a current session finds it.
+					queryClient.setQueryData(CURRENT, started);
+					await save();
+					return started;
+				});
+
+				expect(cached(SESSION)).toEqual(after);
+				expect(cached(CURRENT)).toBeNull();
+			},
+		);
+
 		it("changes nothing when it fails", async () => {
 			queryClient.setQueryData(CURRENT, null);
 
@@ -1068,6 +1101,22 @@ describe("workout cache", () => {
 	});
 
 	describe("finishing a workout", () => {
+		it("is noticed by the next set change if its own response was lost", async () => {
+			cacheSession(session({ id: "set-1" }));
+			const saved = finishedSession({ id: "set-1", reps: 6 });
+
+			await saveSetEdit(
+				queryClient,
+				{ id: "set-1", reps: 6 },
+				async () => saved,
+			);
+
+			expect(cached(SESSION)).toEqual(saved);
+			expect(cached(CURRENT)).toBeNull();
+			// Another session may be the current one.
+			expect(staleKeys()).toContainEqual(CURRENT);
+		});
+
 		it("ends the current session, and refreshes records and routines", async () => {
 			queryClient.setQueryData(DAY, routineDay({ id: "set-1" }));
 			cacheSession(session({ id: "set-1" }));

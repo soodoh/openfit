@@ -553,8 +553,8 @@ e2eTest.describe("Create Session", () => {
 						data: { restTime: 90 },
 					}),
 				).toBeOK();
-				// The app opened the workout from its own response, so it can't know about
-				// the set these requests added.
+				// The app opened the workout from its own response, so it doesn't know yet
+				// about the set these requests added.
 				await page.reload();
 				await page
 					.getByRole("link", { name: "Back to Logs", exact: true })

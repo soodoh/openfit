@@ -30,7 +30,7 @@ type WorkoutChanges = {
 	 * with a newer one, or can't be loaded any more.
 	 */
 	waits: Map<string, PromiseWithResolvers<void>>;
-	/** Sessions deleted here. Ids are never reused, so these are never fetched. */
+	/** Sessions deleted here, which nothing in this module may fetch or write again. */
 	deleted: Set<string>;
 };
 
@@ -223,20 +223,25 @@ export async function saveNewSession(
 ): Promise<WorkoutSession> {
 	const { result: session } = await trackChange(queryClient, request);
 	const owner = ownerOf(session);
-	// A fetch may have brought the session in already, maybe with later changes.
-	const newest = cachedCopies(queryClient, owner)[0] ?? session;
-	replaceEntry(queryClient, detailKey(owner), newest);
-	if (session.endTime === null) {
-		const currentKey = queryKeys.sessions.current();
-		const current = queryClient.getQueryData<WorkoutSession | null>(currentKey);
-		if (current && current.id !== session.id) {
-			void refresh(queryClient, [currentKey]);
-		} else {
-			replaceEntry(queryClient, currentKey, newest);
+	// A fetch may have brought the session in before this response. Then it may have
+	// been changed, finished or even deleted since.
+	if (!changesOf(queryClient).deleted.has(session.id)) {
+		const newest = cachedCopies(queryClient, owner)[0] ?? session;
+		replaceEntry(queryClient, detailKey(owner), newest);
+		if (!isFinished(newest)) {
+			const currentKey = queryKeys.sessions.current();
+			const current = queryClient.getQueryData<WorkoutSession | null>(
+				currentKey,
+			);
+			if (current && current.id !== session.id) {
+				void refresh(queryClient, [currentKey]);
+			} else {
+				replaceEntry(queryClient, currentKey, newest);
+			}
 		}
 	}
 	void refreshLogs(queryClient);
-	// Its total counts every session.
+	// The dashboard's total counts every session, finished or not.
 	void refresh(queryClient, [queryKeys.dashboard.all]);
 	return session;
 }
@@ -278,8 +283,8 @@ export function saveFinishedSession(
 ): Promise<WorkoutSession> {
 	return saveSessionEdit(queryClient, async () => {
 		const session = await request();
-		// Even if this request had no routine step: an earlier attempt whose response
-		// was lost may have had one.
+		// Here, so that it doesn't wait for Logs. Even if this request had no routine
+		// step: an earlier attempt whose response was lost may have had one.
 		void refresh(queryClient, [
 			queryKeys.routines.all,
 			queryKeys.routineDays.all,
@@ -308,13 +313,14 @@ export async function saveSessionDeletion(
 	// Not removed: a dialog that still shows the session would fetch it again.
 	replaceEntry(queryClient, queryKeys.sessions.detail(id), null);
 	for (const queryKey of logsKeys()) {
+		// First, because cancelling later would restore the list with the session.
 		void queryClient.cancelQueries({ queryKey }, { silent: true });
 		queryClient.setQueriesData<{ id: string }[]>({ queryKey }, (sessions) =>
 			sessions?.filter((session) => session.id !== id),
 		);
 	}
 	endCurrentSession(queryClient, id);
-	// It may have been finished.
+	// Whether or not it was finished: the dashboard's total counts every session.
 	markDependentsStale(queryClient, { type: "session", id }, []);
 	await refreshLogs(queryClient);
 	return result;
@@ -402,6 +408,11 @@ function detailKey({ type, id }: WorkoutOwner): QueryKey {
 		: queryKeys.routineDays.detail(id);
 }
 
+/** Whether a workout is a session with an end time. */
+function isFinished(workout: WorkoutResult): boolean {
+	return "endTime" in workout && workout.endTime !== null;
+}
+
 /** Every entry that can hold a copy of the workout, by itself or in a list. */
 function copyKeys(owner: WorkoutOwner): QueryKey[] {
 	return owner.type === "session"
@@ -460,7 +471,15 @@ function writeWorkout(queryClient: QueryClient, workout: WorkoutResult): void {
 		const currentKey = queryKeys.sessions.current();
 		const current = queryClient.getQueryData<WorkoutResult | null>(currentKey);
 		if (current?.id === owner.id) {
-			replaceEntry(queryClient, currentKey, workout);
+			const finished = isFinished(workout);
+			replaceEntry(queryClient, currentKey, finished ? null : workout);
+			// Another session may be the current one. The next fetch will tell.
+			if (finished) {
+				void queryClient.invalidateQueries({
+					queryKey: currentKey,
+					refetchType: "none",
+				});
+			}
 		}
 	}
 	updateCopies(queryClient, owner, () => workout);
@@ -578,7 +597,7 @@ function refetchUntilCurrent(
 
 /**
  * Refreshes what is calculated from the workout, given the copies of it that are
- * known. A session known to be unfinished affects nothing.
+ * known. A change to a session known to be unfinished affects nothing.
  */
 function markDependentsStale(
 	queryClient: QueryClient,
