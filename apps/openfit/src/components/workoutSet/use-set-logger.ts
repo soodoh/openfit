@@ -14,8 +14,11 @@ import type { SetType, WorkoutSet } from "@/lib/types";
 import { findWorkoutSet } from "@/lib/workout-cache";
 import { useStartRest } from "./WorkoutRestContext";
 
-/** What is wrong: a rejected entry, or a log or unlog that failed to save. */
-type LogProblem = SetInputField | "log" | "unlog";
+/**
+ * What is wrong: a rejected entry, a time the set timer can't count down, or a
+ * log or unlog that failed to save.
+ */
+type LogProblem = SetInputField | "timer" | "log" | "unlog";
 type FieldEdit = Omit<UpdateSetInput, "completed">;
 
 /** Said in the toast and in the set type menu. */
@@ -180,6 +183,8 @@ export function useSetLogger({
 			setProblem(undefined);
 		},
 		validateEntry,
+		/** Says that the entered time is too long to count down. It can still be logged. */
+		refuseTimer: () => setProblem("timer"),
 		toggleLogged,
 		editSet,
 		/**
