@@ -1,4 +1,4 @@
-import { REPETITION_UNIT } from "@/lib/units";
+import { isDefaultRepetitionUnit } from "@/lib/units";
 
 export function formatLastSetHint(set: {
 	weight: number;
@@ -9,9 +9,7 @@ export function formatLastSetHint(set: {
 	const weightUnit = set.weightUnit?.trim() ?? "";
 	const rawRepUnit = set.repetitionUnit?.trim() ?? "";
 	const isDefaultRepUnit =
-		rawRepUnit === "" ||
-		rawRepUnit.toLowerCase() === "reps" ||
-		rawRepUnit.toLowerCase() === REPETITION_UNIT.repetitions.toLowerCase();
+		rawRepUnit === "" || isDefaultRepetitionUnit(rawRepUnit);
 
 	if (set.weight > 0) {
 		const weightPart = weightUnit
