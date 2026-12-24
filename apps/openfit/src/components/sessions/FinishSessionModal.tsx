@@ -32,6 +32,10 @@ import { Label } from "@/components/ui/Label";
 import { Textarea } from "@/components/ui/Textarea";
 import { useFinishSession } from "@/hooks";
 import { clearRestTimerState } from "@/lib/rest-timer-storage";
+import {
+	getSessionProgress,
+	type SessionProgress,
+} from "@/lib/session-progress";
 import { toast } from "@/lib/toast";
 import type { WorkoutSession } from "@/lib/types";
 
@@ -49,32 +53,13 @@ export function formatElapsedDuration(
 	return `${totalMinutes} min`;
 }
 
-export function formatSessionVolume(session: WorkoutSession): string {
-	const totalsByUnit = new Map<string, number>();
-
-	for (const group of session.setGroups) {
-		for (const set of group.sets) {
-			if (!set.completed || set.weight <= 0 || set.reps <= 0) {
-				continue;
-			}
-			const unitName = set.weightUnit.name;
-			const current = totalsByUnit.get(unitName) ?? 0;
-			totalsByUnit.set(unitName, current + set.reps * set.weight);
-		}
-	}
-
-	if (totalsByUnit.size === 0) {
-		return "—";
-	}
-
-	return Array.from(totalsByUnit.entries())
-		.map(([unitName, total]) => {
-			const formatted = total.toLocaleString("en-US", {
-				maximumFractionDigits: 1,
-			});
-			return `${formatted} ${unitName}`;
-		})
-		.join(" · ");
+/** One subtotal per weight unit, such as "1,080 lb · 520 kg". */
+function formatVolume(volumeByUnit: SessionProgress["volumeByUnit"]): string {
+	const subtotals = Object.entries(volumeByUnit).map(
+		([unit, volume]) =>
+			`${volume.toLocaleString("en-US", { maximumFractionDigits: 1 })} ${unit}`,
+	);
+	return subtotals.length > 0 ? subtotals.join(" · ") : "—";
 }
 
 export const FinishSessionModal = ({
@@ -119,19 +104,14 @@ export const FinishSessionModal = ({
 		}
 	}, [open, session.impression, session.notes, session.name]);
 
-	const completedSets = session.setGroups.reduce(
-		(acc, group) => acc + group.sets.filter((set) => set.completed).length,
-		0,
-	);
-	const totalSets = session.setGroups.reduce(
-		(acc, group) => acc + group.sets.length,
-		0,
+	const { completedSets, totalSets, volumeByUnit } = getSessionProgress(
+		session.setGroups,
 	);
 	const elapsedLabel = formatElapsedDuration(
 		session.startTime,
 		capturedEndTime,
 	);
-	const volumeLabel = formatSessionVolume(session);
+	const volumeLabel = formatVolume(volumeByUnit);
 	const activeRating = hoveredStar ?? impression ?? 0;
 	const hasTemplate = Boolean(session.templateId);
 	const canSaveAsRoutine = !hasTemplate && session.setGroups.length > 0;
