@@ -1,5 +1,11 @@
 # openfit
 
+## 0.11.2
+
+### Patch Changes
+
+- 217cba4: The Logs Calendar search placeholder now says that search matches workout notes as well as names, as List view does.
+
 ## 0.11.1
 
 ### Patch Changes
