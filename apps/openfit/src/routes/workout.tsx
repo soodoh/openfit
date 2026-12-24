@@ -9,7 +9,7 @@ import { CurrentSessionPage } from "@/components/sessions/CurrentSessionPage";
 import { EditSessionModal } from "@/components/sessions/EditSessionModal";
 import { Button } from "@/components/ui/Button";
 import { useCurrentSession, useUnits } from "@/hooks";
-import type { WorkoutSessionWithData } from "@/lib/types";
+import type { WorkoutSession } from "@/lib/types";
 
 function WorkoutPage() {
 	const navigate = useNavigate();
@@ -20,8 +20,7 @@ function WorkoutPage() {
 		useCurrentSession();
 	// Kept while the finish dialog is open: if a finish is saved but its response is lost,
 	// a refetch drops the workout, which would close the dialog before the lifter can retry.
-	const [finishingSession, setFinishingSession] =
-		useState<WorkoutSessionWithData>();
+	const [finishingSession, setFinishingSession] = useState<WorkoutSession>();
 	const currentSession = activeSession ?? finishingSession;
 	const { data: units, isLoading: unitsLoading } = useUnits();
 	const [showNewSessionModal, setShowNewSessionModal] = useState(false);

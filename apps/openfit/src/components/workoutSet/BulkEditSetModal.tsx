@@ -15,14 +15,14 @@ import {
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { useBulkEditSetGroup } from "@/hooks";
-import type { SetGroupWithRelations, Units } from "@/lib/types";
+import type { Units, WorkoutSetGroup } from "@/lib/types";
 import { parseSetDraft } from "./set-draft";
 
 type Props = {
 	open: boolean;
 	onClose: () => void;
 	units: Units;
-	setGroup: SetGroupWithRelations;
+	setGroup: WorkoutSetGroup;
 	groupTitle: string;
 	returnFocusRef?: RefObject<HTMLElement | null>;
 };

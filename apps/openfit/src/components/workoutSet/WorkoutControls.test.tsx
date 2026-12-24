@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { SetType } from "@/lib/types";
-import { createWorkoutSet, createWorkoutSetGroup } from "@/test/fixtures";
+import {
+	createWorkoutSession,
+	createWorkoutSet,
+	createWorkoutSetGroup,
+} from "@/test/fixtures";
 import { EditSetCommentModal } from "./EditSetCommentModal";
 import { SetTypeMenu } from "./SetTypeMenu";
 import { WorkoutTimer } from "./WorkoutTimer";
@@ -61,7 +65,7 @@ const commentedGroup = createWorkoutSetGroup({
 describe("workout controls", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mockUpdateSetGroup.mockResolvedValue({});
+		mockUpdateSetGroup.mockResolvedValue(createWorkoutSession());
 		mockUpdateSet.mockClear();
 	});
 

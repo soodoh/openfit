@@ -1,6 +1,6 @@
 import type { QueryClient, UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { MutationSuccessResult, SessionResult } from "@/lib/api-types";
+import type { MutationSuccessResult } from "@/lib/api-types";
 import type {
 	CreateSessionInput,
 	FinishSessionInput,
@@ -8,44 +8,44 @@ import type {
 } from "@/lib/contracts/session";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
-import type { WorkoutSessionWithData } from "@/lib/types";
+import type { WorkoutSession } from "@/lib/types";
 
 type UpdateSessionVariables = { id: string } & UpdateSessionInput;
 type FinishSessionVariables = { id: string } & FinishSessionInput;
 // Create session
 async function createSession(
 	input: CreateSessionInput,
-): Promise<SessionResult> {
+): Promise<WorkoutSession> {
 	const response = await fetch("/api/sessions", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(input),
 	});
-	return fetchJson<SessionResult>(response, "Failed to create session");
+	return fetchJson<WorkoutSession>(response, "Failed to create session");
 }
 // Update session
 async function updateSession({
 	id,
 	...input
-}: UpdateSessionVariables): Promise<SessionResult> {
+}: UpdateSessionVariables): Promise<WorkoutSession> {
 	const response = await fetch(`/api/sessions/${id}`, {
 		method: "PATCH",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(input),
 	});
-	return fetchJson<SessionResult>(response, "Failed to update session");
+	return fetchJson<WorkoutSession>(response, "Failed to update session");
 }
 // Finish session, optionally updating or saving its routine
 async function finishSession({
 	id,
 	...input
-}: FinishSessionVariables): Promise<SessionResult> {
+}: FinishSessionVariables): Promise<WorkoutSession> {
 	const response = await fetch(`/api/sessions/${id}/finish`, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(input),
 	});
-	return fetchJson<SessionResult>(response, "Failed to finish session");
+	return fetchJson<WorkoutSession>(response, "Failed to finish session");
 }
 // Delete session
 async function deleteSession(id: string): Promise<MutationSuccessResult> {
@@ -55,7 +55,7 @@ async function deleteSession(id: string): Promise<MutationSuccessResult> {
 	return fetchJson<MutationSuccessResult>(response, "Failed to delete session");
 }
 export function useCreateSession(): UseMutationResult<
-	SessionResult,
+	WorkoutSession,
 	Error,
 	CreateSessionInput
 > {
@@ -70,7 +70,7 @@ export function useCreateSession(): UseMutationResult<
 }
 // Hide Resume immediately, without clearing a different current workout.
 function clearCurrentSession(queryClient: QueryClient, id: string) {
-	queryClient.setQueryData<WorkoutSessionWithData | null>(
+	queryClient.setQueryData<WorkoutSession | null>(
 		queryKeys.sessions.current(),
 		(current) => (current?.id === id ? null : current),
 	);
@@ -109,7 +109,7 @@ async function refreshSession(
 }
 
 export function useUpdateSession(): UseMutationResult<
-	SessionResult,
+	WorkoutSession,
 	Error,
 	UpdateSessionVariables
 > {
@@ -125,7 +125,7 @@ export function useUpdateSession(): UseMutationResult<
 	});
 }
 export function useFinishSession(): UseMutationResult<
-	SessionResult,
+	WorkoutSession,
 	Error,
 	FinishSessionVariables
 > {
