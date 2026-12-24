@@ -172,7 +172,7 @@ describe("WorkoutSetGroup", () => {
 		mockDeleteSetGroup.mockResolvedValue(createWorkoutSession());
 	});
 
-	it("shows unknown exercise branch and does not add a set without an exercise", async () => {
+	it("shows unknown exercise branch and offers no set actions without an exercise", async () => {
 		const setGroup = buildSetGroup({ exercise: null, completed: false });
 
 		const screen = await render(
@@ -194,9 +194,9 @@ describe("WorkoutSetGroup", () => {
 				screen.getByRole("button", { name: "Replace with similar exercise" }),
 			)
 			.not.toBeInTheDocument();
-
-		await userEvent.click(screen.getByRole("button", { name: "Add Set" }));
-		expect(mockCreateSet).not.toHaveBeenCalled();
+		await expect
+			.element(screen.getByRole("button", { name: "Add Set" }))
+			.not.toBeInTheDocument();
 	});
 
 	it("adds sets and opens bulk edit/comment/delete controls", async () => {
@@ -1063,20 +1063,73 @@ describe("WorkoutSetGroup", () => {
 			.not.toBeInTheDocument();
 	});
 
-	it("does not add a set to a group of several hidden exercises", async () => {
-		const screen = await render(
-			<WorkoutSetGroup
-				view={ListView.CurrentSession}
-				setGroup={buildGroupWithHiddenSets("hidden-1", "hidden-2")}
-				isReorderActive={false}
-				units={mockUnits}
-				owner={{ type: "session", id: "session-1" }}
-				position={2}
-			/>,
-		);
+	describe.each([
+		// One exercise in a NORMAL group is the only shape with the plain button.
+		{ type: SetGroupType.NORMAL, exerciseIds: ["hidden", "hidden"] },
+		{ type: SetGroupType.SUPERSET, exerciseIds: ["hidden", "hidden"] },
+		{ type: SetGroupType.SUPERSET, exerciseIds: ["hidden-1", "hidden-2"] },
+	])(
+		"a $type group with only hidden exercises $exerciseIds",
+		({ type, exerciseIds }) => {
+			const setGroup = {
+				...buildGroupWithHiddenSets(...exerciseIds),
+				type,
+			};
 
-		await userEvent.click(screen.getByRole("button", { name: "Add Set" }));
-		await expect.element(screen.getByRole("menuitem")).not.toBeInTheDocument();
-		expect(mockCreateSet).not.toHaveBeenCalled();
-	});
+			it("offers no Add Set in the active workout, and can still be deleted", async () => {
+				const screen = await render(
+					<WorkoutSetGroup
+						view={ListView.CurrentSession}
+						setGroup={setGroup}
+						isReorderActive={false}
+						units={mockUnits}
+						owner={{ type: "session", id: "session-1" }}
+						position={2}
+					/>,
+				);
+
+				await expect
+					.element(screen.getByText("set-row-set-1", { exact: false }))
+					.toBeVisible();
+				await expect
+					.element(screen.getByRole("button", { name: "Add Set" }))
+					.not.toBeInTheDocument();
+
+				await screen
+					.getByRole("button", { name: "Tools for Unknown exercise" })
+					.click();
+				await expect
+					.element(screen.getByRole("menuitem", { name: "Delete exercise" }))
+					.toBeVisible();
+			});
+
+			it("offers no Add Set on a routine day, and keeps the other group actions", async () => {
+				const screen = await render(
+					<WorkoutSetGroup
+						view={ListView.EditTemplate}
+						setGroup={setGroup}
+						isReorderActive={false}
+						units={mockUnits}
+						owner={{ type: "routineDay", id: "day-1" }}
+						position={2}
+					/>,
+				);
+				await userEvent.click(
+					screen.getByText("Unknown exercise", { exact: true }),
+				);
+
+				await expect
+					.element(screen.getByRole("button", { name: "Bulk edit sets" }))
+					.toBeVisible();
+				await expect
+					.element(screen.getByRole("button", { name: "Add Set" }))
+					.not.toBeInTheDocument();
+				await expect
+					.element(
+						screen.getByRole("button", { name: "Delete Unknown exercise" }),
+					)
+					.toBeVisible();
+			});
+		},
+	);
 });

@@ -194,11 +194,6 @@ export const WorkoutSetGroup = ({
 			setIsAddingSet(false);
 		}
 	};
-	const handleAdd = () => {
-		if (primaryExercise) {
-			void handleAddForExercise(primaryExercise.id);
-		}
-	};
 	const handleAddRound = async () => {
 		setIsAddingSet(true);
 		try {
@@ -666,8 +661,11 @@ export const WorkoutSetGroup = ({
 							</DndContext>
 						</div>
 
-						<div className="flex items-center justify-between p-3 border-t border-border/50">
-							{isSuperset && primaryExercise ? (
+						{/* With no visible exercise there is no Add Set; the rest stay right. */}
+						<div
+							className={`flex items-center p-3 border-t border-border/50 ${primaryExercise ? "justify-between" : "justify-end"}`}
+						>
+							{!primaryExercise ? null : isSuperset ? (
 								<DropdownMenu>
 									<DropdownMenuTrigger asChild>
 										<Button
@@ -706,7 +704,9 @@ export const WorkoutSetGroup = ({
 								</DropdownMenu>
 							) : (
 								<Button
-									onClick={handleAdd}
+									onClick={() => {
+										void handleAddForExercise(primaryExercise.id);
+									}}
 									variant="ghost"
 									size="sm"
 									disabled={isAddingSet}
