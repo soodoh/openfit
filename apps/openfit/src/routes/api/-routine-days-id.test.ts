@@ -202,7 +202,34 @@ describe("GET /api/routine-days/:id", () => {
 						},
 					],
 				},
-				expect.objectContaining({ id: "mine_group_1", order: 1 }),
+				{
+					id: "mine_group_1",
+					userId: "user_1",
+					routineDayId: "mine",
+					sessionId: null,
+					type: "NORMAL",
+					order: 1,
+					comment: null,
+					...TIMESTAMPS,
+					sets: [
+						{
+							id: "mine_group_1_set_0",
+							userId: "user_1",
+							setGroupId: "mine_group_1",
+							exerciseId: "ex_2",
+							type: "NORMAL",
+							order: 0,
+							reps: 5,
+							weight: 100,
+							restTime: 0,
+							rpe: null,
+							completed: true,
+							...TIMESTAMPS,
+							...units,
+							exercise: exercise("ex_2", null),
+						},
+					],
+				},
 			],
 		});
 	});
@@ -252,7 +279,7 @@ describe("PATCH /api/routine-days/:id", () => {
 		});
 
 		expect(status).toBe(200);
-		expect(body).toEqual({
+		expect(body).toStrictEqual({
 			id: "mine",
 			routineId: "mine_routine",
 			userId: "user_1",
@@ -260,10 +287,14 @@ describe("PATCH /api/routine-days/:id", () => {
 			weekdays: [5, 2],
 			createdAt: expect.any(String),
 			updatedAt: expect.any(String),
-			routine: expect.objectContaining({
+			routine: {
 				id: "mine_routine",
+				userId: "user_1",
 				name: "mine_routine",
-			}),
+				description: null,
+				createdAt: expect.any(String),
+				updatedAt: expect.any(String),
+			},
 		});
 		await expect(read("mine")).resolves.toMatchObject({
 			body: { description: "Pull day", weekdays: [5, 2] },

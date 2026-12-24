@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { RoutineDayWithRoutine } from "@/lib/types";
+import { createRoutineDay } from "@/test/fixtures";
 import { SelectTemplate } from "./SelectTemplate";
 
 function SelectTemplateHarness() {
@@ -86,27 +87,17 @@ vi.mock("@/components/ui/Label", () => ({
 	Label: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 
-const templateA: RoutineDayWithRoutine = {
+const templateA = createRoutineDay({
 	id: "template-a",
-	routineId: "routine-a",
-	userId: "user-1",
 	description: "Push Day",
-	weekdays: [],
-	createdAt: new Date("2026-04-01T00:00:00.000Z"),
-	updatedAt: new Date("2026-04-01T00:00:00.000Z"),
 	routine: { id: "routine-a", name: "Strength" },
-};
+});
 
-const templateB: RoutineDayWithRoutine = {
+const templateB = createRoutineDay({
 	id: "template-b",
-	routineId: "routine-b",
-	userId: "user-1",
 	description: "Pull Day",
-	weekdays: [],
-	createdAt: new Date("2026-04-01T00:00:00.000Z"),
-	updatedAt: new Date("2026-04-01T00:00:00.000Z"),
 	routine: { id: "routine-b", name: "Strength" },
-};
+});
 
 describe("SelectTemplate", () => {
 	beforeEach(() => {

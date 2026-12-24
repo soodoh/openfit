@@ -5,11 +5,8 @@ import {
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
 import { textContrast } from "@/e2e/utils/contrast";
-import type {
-	RoutineDayResult,
-	RoutineResult,
-	SessionResult,
-} from "@/lib/api-types";
+import type { RoutineResult, SessionResult } from "@/lib/api-types";
+import type { RoutineDay } from "@/lib/contracts/routine-day";
 
 async function createAndVerifySession(
 	page: Page,
@@ -608,7 +605,7 @@ e2eTest.describe("Create Session", () => {
 					data: { routineId: routine.id, description: templateName },
 				});
 				await e2eExpect(dayResponse).toBeOK();
-				const day: RoutineDayResult = await dayResponse.json();
+				const day: RoutineDay = await dayResponse.json();
 
 				await dashboardPage.goto();
 				await dashboardPage.clickNewWorkout();

@@ -1,26 +1,9 @@
-import type { RoutineDayDto, RoutineDto } from "@/lib/api-types";
-
-export function serializeTimestamp(value: Date | string): string {
-	return typeof value === "string" ? value : value.toISOString();
-}
-
-type SerializableRoutineRelation = Omit<
-	NonNullable<RoutineDayDto["routine"]>,
-	"createdAt" | "updatedAt"
-> & {
-	createdAt: Date | string;
-	updatedAt: Date | string;
-};
-
-type SerializableRoutineDay = Omit<
-	RoutineDayDto,
-	"createdAt" | "updatedAt" | "weekdays" | "routine"
-> & {
-	createdAt: Date | string;
-	updatedAt: Date | string;
-	weekdays: Array<number | ({ weekday: number } & Record<string, unknown>)>;
-	routine?: SerializableRoutineRelation | null;
-};
+import type { RoutineDto } from "@/lib/api-types";
+import {
+	type LoadedRoutineDay,
+	serializeNestedRoutineDay,
+} from "@/lib/contracts/routine-day";
+import { serializeTimestamp } from "@/lib/serialize-timestamp";
 
 type SerializableRoutine = Omit<
 	RoutineDto,
@@ -28,7 +11,7 @@ type SerializableRoutine = Omit<
 > & {
 	createdAt: Date | string;
 	updatedAt: Date | string;
-	routineDays: SerializableRoutineDay[];
+	routineDays: LoadedRoutineDay[];
 };
 
 type SerializableGym = {
@@ -40,32 +23,12 @@ type SerializableGym = {
 	equipment: Array<{ equipmentId: string } & Record<string, unknown>>;
 };
 
-export function serializeRoutineDay(
-	day: SerializableRoutineDay,
-): RoutineDayDto {
-	return {
-		...day,
-		createdAt: serializeTimestamp(day.createdAt),
-		updatedAt: serializeTimestamp(day.updatedAt),
-		routine: day.routine
-			? {
-					...day.routine,
-					createdAt: serializeTimestamp(day.routine.createdAt),
-					updatedAt: serializeTimestamp(day.routine.updatedAt),
-				}
-			: day.routine,
-		weekdays: day.weekdays.map((entry) =>
-			typeof entry === "number" ? entry : entry.weekday,
-		),
-	};
-}
-
 export function serializeRoutine(routine: SerializableRoutine): RoutineDto {
 	return {
 		...routine,
 		createdAt: serializeTimestamp(routine.createdAt),
 		updatedAt: serializeTimestamp(routine.updatedAt),
-		routineDays: routine.routineDays.map(serializeRoutineDay),
+		routineDays: routine.routineDays.map(serializeNestedRoutineDay),
 	};
 }
 

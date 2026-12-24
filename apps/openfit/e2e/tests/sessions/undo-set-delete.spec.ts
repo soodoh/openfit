@@ -5,11 +5,11 @@ import {
 } from "@/e2e/fixtures/base.fixture";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
 import type {
-	RoutineDayResult,
 	RoutineResult,
 	SessionResult,
 	WorkoutResult,
 } from "@/lib/api-types";
+import type { RoutineDay } from "@/lib/contracts/routine-day";
 
 const ROUTINE = "Undo routine";
 
@@ -134,12 +134,10 @@ e2eTest(
 		const routine = await send<RoutineResult>(page, "post", "/api/routines", {
 			name: ROUTINE,
 		});
-		const day = await send<RoutineDayResult>(
-			page,
-			"post",
-			"/api/routine-days",
-			{ routineId: routine.id, description: "Undo day" },
-		);
+		const day = await send<RoutineDay>(page, "post", "/api/routine-days", {
+			routineId: routine.id,
+			description: "Undo day",
+		});
 		const names = await addPlan(page, { routineDayId: day.id });
 		const openDay = async () => {
 			await routinesPage.goto();
