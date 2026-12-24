@@ -1,6 +1,6 @@
 import { Flame } from "lucide-react";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import {
@@ -65,12 +65,21 @@ export const SetTypeMenu = ({
 	logger: SetLogger;
 }): ReactNode => {
 	const [open, setOpen] = useState(false);
+	const [error, setError] = useState<string>();
+	// The menu stays open while saving, so ignore a second pick until then.
+	const saving = useRef(false);
 	const changeOpen = (next: boolean) => {
 		setOpen(next);
-		if (!next) logger.clearTypeError();
+		if (!next) setError(undefined);
 	};
 	const chooseType = async (type: SetType) => {
-		if (await logger.changeType(type)) changeOpen(false);
+		if (saving.current) return;
+		saving.current = true;
+		setError(undefined);
+		const saved = await logger.changeType(type);
+		saving.current = false;
+		if (saved) changeOpen(false);
+		else setError("Couldn't change the set type. Try again.");
 	};
 	return (
 		<div className="flex items-center">
@@ -99,7 +108,7 @@ export const SetTypeMenu = ({
 							{setTypes[setType].label}
 						</DropdownMenuItem>
 					))}
-					<InlineFeedback message={logger.typeError} error />
+					<InlineFeedback message={error} error />
 				</DropdownMenuContent>
 			</DropdownMenu>
 		</div>

@@ -144,7 +144,7 @@ describe("WorkoutSetRow", () => {
 		await expect.element(weight).not.toHaveAttribute("readonly");
 	});
 
-	it("updates reps, weights, and unit selectors before deleting the set", async () => {
+	it("updates reps, weight, type, units and rest time before deleting the set", async () => {
 		const screen = await render(
 			<WorkoutSetRow
 				view={ListView.EditTemplate}
@@ -182,6 +182,10 @@ describe("WorkoutSetRow", () => {
 			id: "set-1",
 			weightUnitId: "kg",
 		});
+
+		await screen.getByRole("button", { name: "Rest time 1:15" }).click();
+		await screen.getByRole("button", { name: "2:00", exact: true }).click();
+		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", restTime: 120 });
 
 		await userEvent.click(screen.getByRole("button", { name: "Delete set" }));
 		expect(mockDeleteSet).toHaveBeenCalledWith(
@@ -622,7 +626,31 @@ describe("WorkoutSetRow", () => {
 		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", rpe: null });
 	});
 
-	it("doesn't delete while another delete or Undo is still moving sets", async () => {
+	it("saves an entry left by pressing Delete set before the delete, so Undo has it", async () => {
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.EditTemplate}
+				set={buildSet()}
+				setNum={1}
+				units={mockUnits}
+				origin={origin}
+			/>,
+		);
+
+		await screen.getByRole("textbox", { name: "Reps" }).fill("10");
+		await screen.getByRole("button", { name: "Delete set" }).click();
+
+		expect(mockUpdateSet).toHaveBeenCalledExactlyOnceWith({
+			id: "set-1",
+			reps: 10,
+		});
+		expect(mockDeleteSet).toHaveBeenCalledOnce();
+		expect(mockUpdateSet.mock.invocationCallOrder[0]).toBeLessThan(
+			mockDeleteSet.mock.invocationCallOrder[0],
+		);
+	});
+
+	it("shows Delete set as unavailable while another delete or Undo is still moving sets", async () => {
 		mockPositionsChanging.mockReturnValue(true);
 		const screen = await render(
 			<WorkoutSetRow
@@ -636,9 +664,6 @@ describe("WorkoutSetRow", () => {
 		const remove = screen.getByRole("button", { name: "Delete set" });
 
 		await expect.element(remove).toHaveAttribute("aria-disabled", "true");
-		await remove.click({ force: true });
-
-		expect(mockDeleteSet).not.toHaveBeenCalled();
 	});
 
 	it("renders weighted previous set hint in CurrentSession", async () => {

@@ -49,17 +49,15 @@ export function useSetLogger({
 		{},
 	);
 	const [problem, setProblem] = useState<LogProblem>();
-	const [typeError, setTypeError] = useState<string>();
 	const [saving, setSaving] = useState(false);
-	// Refs, because a second press can come before the next render.
+	// A ref, because a second press can come before the next render.
 	const toggling = useRef(false);
-	const changingType = useRef(false);
 
 	const entry = (field: SetInputField) =>
 		(set.completed ? undefined : drafts[field]) ?? String(set[field]);
 
 	/** Gets the number entered in a field, or says that the entry isn't one. */
-	const readEntry = (field: SetInputField) => {
+	const validateEntry = (field: SetInputField) => {
 		const value = parseSetInput(entry(field), field);
 		setProblem(value === undefined ? field : undefined);
 		return value;
@@ -70,9 +68,9 @@ export function useSetLogger({
 		const completed = !set.completed;
 		const update: UpdateSetInput = { completed };
 		if (completed) {
-			update.weight = readEntry("weight");
+			update.weight = validateEntry("weight");
 			if (update.weight === undefined) return;
-			update.reps = readEntry("reps");
+			update.reps = validateEntry("reps");
 			if (update.reps === undefined) return;
 		}
 		toggling.current = true;
@@ -93,7 +91,10 @@ export function useSetLogger({
 
 	const isReadOnly = () => active && (set.completed || toggling.current);
 
-	/** Sends a field edit, unless the set is read-only. Every edit goes through here. */
+	/**
+	 * Sends a field edit. Every edit goes through here. Does nothing if the set is
+	 * read-only, which its disabled controls already show.
+	 */
 	const sendEdit = async (edit: FieldEdit) => {
 		if (isReadOnly()) return;
 		// biome-ignore lint/plugin: editSet, saveRest's caller and changeType each show the error.
@@ -175,7 +176,7 @@ export function useSetLogger({
 			setDrafts((current) => ({ ...current, [field]: value }));
 			setProblem(undefined);
 		},
-		readEntry,
+		validateEntry,
 		toggleLogged,
 		editSet,
 		/**
@@ -197,26 +198,19 @@ export function useSetLogger({
 		},
 		/** Rejects if the save fails, for the rest editor to show beside its draft. */
 		saveRest: (restTime: number) => sendEdit({ restTime }),
-		/** Resolves to whether the new type is saved, so its menu can close. */
+		/**
+		 * Reports a failure and resolves to `false`, for the type menu to show it too:
+		 * dialogs such as set details cover the toast.
+		 */
 		changeType: async (type: SetType): Promise<boolean> => {
-			if (changingType.current || isReadOnly()) return false;
-			changingType.current = true;
-			setTypeError(undefined);
 			try {
 				await sendEdit({ type });
 				return true;
 			} catch (error) {
-				const title = "Couldn't change the set type";
-				reportFailure(title, error);
-				// Dialogs such as set details cover the toast.
-				setTypeError(`${title}. Try again.`);
+				reportFailure("Couldn't change the set type", error);
 				return false;
-			} finally {
-				changingType.current = false;
 			}
 		},
-		typeError,
-		clearTypeError: () => setTypeError(undefined),
 		/** False while a delete, restore or reorder is still moving sets. */
 		canDelete: !positionsChanging,
 		deleteSet,

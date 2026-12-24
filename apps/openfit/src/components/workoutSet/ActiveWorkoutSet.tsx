@@ -136,7 +136,7 @@ export function ActiveWorkoutSet({
 				<WorkoutTimer
 					key={`${repUnit}:${entries.reps}`}
 					getDuration={() => {
-						const target = logger.readEntry("reps");
+						const target = logger.validateEntry("reps");
 						if (target === undefined) return;
 						return repUnit === REPETITION_UNIT.minutes ? target * 60 : target;
 					}}

@@ -467,47 +467,21 @@ describe("useSetLogger", () => {
 			expect(toasts()).toEqual([]);
 		});
 
-		it("changes the set type, one change at a time", async () => {
-			const { server, set, run, start, answer } = await renderLogger();
-			const respond = server.hold();
-			await start(({ changeType }) => changeType(SetType.DROPSET));
-
-			await expect(
-				run(({ changeType }) => changeType(SetType.FAILURE)),
-			).resolves.toBe(false);
-			await answer(respond, "save");
-
-			expect(server.changes.map(({ body }) => body)).toEqual([
-				{ type: SetType.DROPSET },
-			]);
-			expect(set().type).toBe(SetType.DROPSET);
-			await expect(
-				run(({ changeType }) => changeType(SetType.WARMUP)),
-			).resolves.toBe(true);
-		});
-
-		it("keeps the message of a failed type change until it is cleared or tried again", async () => {
-			const { server, set, logger, run } = await renderLogger();
-			server.failNext();
+		it("changes the set type, and reports a failed change", async () => {
+			const { server, set, run } = await renderLogger();
 			server.failNext();
 
 			await expect(
 				run(({ changeType }) => changeType(SetType.DROPSET)),
 			).resolves.toBe(false);
 
-			const message = "Couldn't change the set type. Try again.";
-			expect(logger().typeError).toBe(message);
+			expect(set().type).toBe(SetType.NORMAL);
 			expect(toasts()).toEqual([
 				["Couldn't change the set type", "Server exploded"],
 			]);
-			await run(({ clearTypeError }) => clearTypeError());
-			expect(logger().typeError).toBeUndefined();
-
-			await run(({ changeType }) => changeType(SetType.DROPSET));
-			expect(logger().typeError).toBe(message);
-			await run(({ changeType }) => changeType(SetType.DROPSET));
-
-			expect(logger().typeError).toBeUndefined();
+			await expect(
+				run(({ changeType }) => changeType(SetType.DROPSET)),
+			).resolves.toBe(true);
 			expect(set().type).toBe(SetType.DROPSET);
 		});
 	});
