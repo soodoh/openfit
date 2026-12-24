@@ -347,6 +347,40 @@ async function dragDownByKeyboard(handle: Locator, next: string) {
 	await userEvent.keyboard("{Enter}");
 }
 
+describe("set drag handles in an active workout", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it.each([
+		{
+			what: "set and exercise",
+			workout: saved,
+			handles: [
+				"Drag to reorder set 1 for Bench Press",
+				"Drag to reorder set 2 for Bench Press",
+				"Drag to reorder set 1 for Squat",
+			],
+		},
+		{
+			what: "superset round and exercise",
+			workout: superset,
+			handles: [
+				"Drag to reorder Round 1 · Bench Press",
+				"Drag to reorder Round 1 · Squat",
+			],
+		},
+	])("are each named by their $what", async ({ workout, handles }) => {
+		stubServer(workout);
+		await renderWorkout({ finished: false, workout });
+		await startReordering();
+
+		for (const handle of handles) {
+			await expect.element(button(handle)).toBeInTheDocument();
+		}
+	});
+});
+
 describe("reordering a finished session", () => {
 	beforeEach(() => {
 		toast.clear();

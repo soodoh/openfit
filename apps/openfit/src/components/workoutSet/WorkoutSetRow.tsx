@@ -123,6 +123,14 @@ export const WorkoutSetRow = ({
 		setRpePopoverOpen(false);
 	};
 	const ownExerciseName = set.exercise?.name ?? "Unknown exercise";
+	const label =
+		round === undefined
+			? set.type === SetType.NORMAL
+				? `Set ${setNum}`
+				: set.type
+			: `Round ${round} · ${ownExerciseName}`;
+	const context =
+		round === undefined ? `set ${set.order + 1} for ${ownExerciseName}` : label;
 	const handle = (
 		<Button
 			variant="ghost"
@@ -132,7 +140,7 @@ export const WorkoutSetRow = ({
 			{...listeners}
 			aria-label={
 				active
-					? "Drag to reorder set"
+					? `Drag to reorder ${context}`
 					: `Drag to reorder set ${origin.position + 1} in ${ownExerciseName}`
 			}
 		>
@@ -268,16 +276,6 @@ export const WorkoutSetRow = ({
 		</Button>
 	);
 	if (active) {
-		const label =
-			round === undefined
-				? set.type === SetType.NORMAL
-					? `Set ${setNum}`
-					: set.type
-				: `Round ${round} · ${ownExerciseName}`;
-		const context =
-			round === undefined
-				? `set ${set.order + 1} for ${ownExerciseName}`
-				: label;
 		return (
 			<div
 				ref={setNodeRef}
