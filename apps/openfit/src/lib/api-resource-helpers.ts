@@ -1,6 +1,3 @@
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { schema } from "@/db/schema";
 import { ExpectedFailure, type FailureReason } from "@/lib/expected-failure";
 
 const FAILURE_STATUS: Record<FailureReason, number> = {
@@ -11,7 +8,7 @@ const FAILURE_STATUS: Record<FailureReason, number> = {
 };
 
 /**
- * The response for an error caught in a workout or routine route: a thrown
+ * The response for an error caught in a workout, routine or gym route: a thrown
  * response as-is, the matching status for an `ExpectedFailure`, or a 500 with
  * `fallbackMessage`.
  */
@@ -29,24 +26,4 @@ export function workoutErrorResponse(
 		);
 	}
 	return Response.json({ error: fallbackMessage }, { status: 500 });
-}
-
-export async function loadGymWithEquipment(id: string) {
-	return db.query.gyms.findFirst({
-		where: eq(schema.gyms.id, id),
-		with: {
-			equipment: true,
-		},
-	});
-}
-
-export async function requireOwnedGym(userId: string, id: string) {
-	const gym = await loadGymWithEquipment(id);
-	if (!gym) {
-		return { status: 404 as const, error: "Gym not found" };
-	}
-	if (gym.userId !== userId) {
-		return { status: 403 as const, error: "Unauthorized" };
-	}
-	return { status: 200 as const, gym };
 }
