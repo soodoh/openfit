@@ -1,23 +1,14 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@/e2e/fixtures/base.fixture";
+import { send } from "@/e2e/utils/api.helper";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
+import { follow } from "@/e2e/utils/journey.helper";
 import type { WorkoutResult } from "@/lib/api-types";
 import type { Routine } from "@/lib/contracts/routine";
 import type { RoutineDay, RoutineDayDetail } from "@/lib/contracts/routine-day";
 import type { WorkoutSession } from "@/lib/types";
 
 type Exercise = { id: string; name: string };
-
-async function send<T>(
-	page: Page,
-	method: "get" | "post" | "patch",
-	path: string,
-	data?: Record<string, unknown>,
-): Promise<T> {
-	const response = await page.request[method](path, { data });
-	await expect(response).toBeOK();
-	return response.json();
-}
 
 /** Adds an exercise with one set, then gives that set the values in `set`. */
 async function addExercise(
@@ -58,18 +49,6 @@ async function dayPlan(page: Page, dayId: string) {
 			completed,
 		})),
 	);
-}
-
-/** Opens a page from the navigation: a page load would empty the app's cached data. */
-async function follow(
-	page: Page,
-	link: "Dashboard" | "Routines",
-): Promise<void> {
-	await page
-		.getByRole("navigation", { name: "Primary" })
-		.getByRole("link", { name: link })
-		.click();
-	await expect(page).toHaveURL(link === "Dashboard" ? "/" : "/routines");
 }
 
 const LOGGED = { type: "NORMAL", reps: 5, weight: 82.5, restTime: 90, rpe: 8 };

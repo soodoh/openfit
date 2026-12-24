@@ -4,6 +4,7 @@ import {
 	expect as e2eExpect,
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
+import { send } from "@/e2e/utils/api.helper";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
 import { waitForAnimations } from "@/e2e/utils/wait.helper";
 import type { Routine } from "@/lib/contracts/routine";
@@ -19,29 +20,19 @@ type Fixture = {
 	exercises: Exercise[];
 };
 
-async function post<T>(
-	page: Page,
-	path: string,
-	data: Record<string, unknown>,
-): Promise<T> {
-	const response = await page.request.post(path, { data });
-	await e2eExpect(response).toBeOK();
-	return response.json();
-}
-
 /** Two named days; the lower day has three exercise groups with three sets each. */
 async function createRoutine(page: Page): Promise<Fixture> {
 	const name = `Strength foundations ${randomUUID().slice(0, 8)}`;
-	const routine = await post<Routine>(page, "/api/routines", {
+	const routine = await send<Routine>(page, "post", "/api/routines", {
 		name,
 		description: "Simple, repeatable strength work.",
 	});
-	const upper = await post<RoutineDay>(page, "/api/routine-days", {
+	const upper = await send<RoutineDay>(page, "post", "/api/routine-days", {
 		routineId: routine.id,
 		description: "Upper body",
 		weekdays: [1, 4],
 	});
-	const lower = await post<RoutineDay>(page, "/api/routine-days", {
+	const lower = await send<RoutineDay>(page, "post", "/api/routine-days", {
 		routineId: routine.id,
 		description: "Lower body",
 	});
@@ -50,7 +41,7 @@ async function createRoutine(page: Page): Promise<Fixture> {
 	const { page: exercises }: { page: Exercise[] } = await response.json();
 	e2eExpect(exercises).toHaveLength(3);
 	for (const exercise of exercises) {
-		await post(page, "/api/set-groups", {
+		await send(page, "post", "/api/set-groups", {
 			routineDayId: lower.id,
 			exerciseId: exercise.id,
 			numSets: 3,

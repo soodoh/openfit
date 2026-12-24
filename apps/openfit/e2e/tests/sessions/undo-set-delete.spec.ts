@@ -3,6 +3,7 @@ import {
 	expect as e2eExpect,
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
+import { send } from "@/e2e/utils/api.helper";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
 import type { WorkoutResult } from "@/lib/api-types";
 import type { Routine } from "@/lib/contracts/routine";
@@ -10,17 +11,6 @@ import type { RoutineDay } from "@/lib/contracts/routine-day";
 import type { WorkoutSession } from "@/lib/types";
 
 const ROUTINE = "Undo routine";
-
-async function send<T>(
-	page: Page,
-	method: "post" | "patch",
-	path: string,
-	data: Record<string, unknown>,
-): Promise<T> {
-	const response = await page.request[method](path, { data });
-	await e2eExpect(response).toBeOK();
-	return response.json();
-}
 
 /**
  * Adds three exercises to a session or routine day: three sets of 5, 6 and 7

@@ -5,28 +5,19 @@ import {
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
 import type { RoutinesPage } from "@/e2e/pages/routines.page";
+import { send } from "@/e2e/utils/api.helper";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
 import type { WorkoutResult } from "@/lib/api-types";
 import type { Routine } from "@/lib/contracts/routine";
 import type { RoutineDay } from "@/lib/contracts/routine-day";
 
-async function post<T>(
-	page: Page,
-	path: string,
-	data: Record<string, unknown>,
-): Promise<T> {
-	const response = await page.request.post(path, { data });
-	await e2eExpect(response).toBeOK();
-	return response.json();
-}
-
 /** A routine with one empty day, and three exercises to put in it. */
 async function createEmptyDay(page: Page) {
 	const routineName = `Superset ${randomUUID().slice(0, 8)}`;
-	const routine = await post<Routine>(page, "/api/routines", {
+	const routine = await send<Routine>(page, "post", "/api/routines", {
 		name: routineName,
 	});
-	const day = await post<RoutineDay>(page, "/api/routine-days", {
+	const day = await send<RoutineDay>(page, "post", "/api/routine-days", {
 		routineId: routine.id,
 		description: "Paired day",
 	});
@@ -44,7 +35,7 @@ async function createSupersetDay(page: Page) {
 		dayId,
 		exercises: [first, second],
 	} = await createEmptyDay(page);
-	const workout = await post<WorkoutResult>(page, "/api/set-groups", {
+	const workout = await send<WorkoutResult>(page, "post", "/api/set-groups", {
 		routineDayId: dayId,
 		type: "SUPERSET",
 		exerciseId: first.id,
@@ -57,7 +48,7 @@ async function createSupersetDay(page: Page) {
 			data: { reps: 8, weight: 60 },
 		}),
 	).toBeOK();
-	await post(page, "/api/sets", {
+	await send(page, "post", "/api/sets", {
 		setGroupId: group.id,
 		exerciseId: second.id,
 		reps: 12,
@@ -142,7 +133,7 @@ e2eTest(
 			2,
 		);
 
-		await post(page, "/api/sessions", { templateId: dayId });
+		await send(page, "post", "/api/sessions", { templateId: dayId });
 		await workoutPage.goto();
 		const superset = workoutPage.exerciseList.first();
 		await expectRounds(superset, 2);
@@ -161,7 +152,7 @@ e2eTest(
 			dayId,
 			exercises: [first, second, third],
 		} = await createEmptyDay(page);
-		await post(page, "/api/set-groups", {
+		await send(page, "post", "/api/set-groups", {
 			routineDayId: dayId,
 			exerciseId: first.id,
 			numSets: 1,
@@ -178,7 +169,7 @@ e2eTest(
 			3,
 		);
 
-		await post(page, "/api/sessions", { templateId: dayId });
+		await send(page, "post", "/api/sessions", { templateId: dayId });
 		await workoutPage.goto();
 		const superset = workoutPage.exerciseList.first();
 		await expectSuperset(superset, 3);

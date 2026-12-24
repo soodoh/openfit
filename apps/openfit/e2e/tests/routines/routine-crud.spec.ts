@@ -3,7 +3,7 @@ import {
 	expect as e2eExpect,
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
-import type { Routine } from "@/lib/contracts/routine";
+import { withRoutine } from "@/e2e/utils/api.helper";
 
 /**
  * Routine CRUD operations E2E tests
@@ -68,19 +68,10 @@ e2eTest.describe("Routine CRUD", () => {
 		"should open the builder from a routine panel",
 		async ({ routinesPage, page }) => {
 			const name = `E2E Builder Routine ${randomUUID()}`;
-			const created = await page.request.post("/api/routines", {
-				data: { name },
-			});
-			await e2eExpect(created).toBeOK();
-			const routine: Routine = await created.json();
-			try {
+			await withRoutine(page, name, async () => {
 				await routinesPage.goto();
 				await routinesPage.openBuilder(name);
-			} finally {
-				await e2eExpect(
-					await page.request.delete(`/api/routines/${routine.id}`),
-				).toBeOK();
-			}
+			});
 		},
 	);
 	e2eTest(

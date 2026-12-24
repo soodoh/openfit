@@ -4,7 +4,7 @@ import {
 	expect as e2eExpect,
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
-import type { Routine } from "@/lib/contracts/routine";
+import { withRoutine } from "@/e2e/utils/api.helper";
 import type { RoutineDay } from "@/lib/contracts/routine-day";
 import type { WorkoutSession } from "@/lib/types";
 
@@ -186,91 +186,95 @@ e2eTest.describe("Dashboard", () => {
 			const suffix = randomUUID().slice(0, 8);
 			const first = `Scheduled push ${suffix}`;
 			const second = `Scheduled pull ${suffix}`;
-			const routineResponse = await page.request.post("/api/routines", {
-				data: { name: `Dashboard routine ${suffix}` },
-			});
-			await e2eExpect(routineResponse).toBeOK();
-			const routine: Routine = await routineResponse.json();
-			let sessionId: string | undefined;
-			try {
-				await page.goto("/");
-				const weekday = await page.evaluate(() => new Date().getDay());
-				const days: RoutineDay[] = [];
-				for (const description of [first, second]) {
-					const response = await page.request.post("/api/routine-days", {
-						data: { routineId: routine.id, description, weekdays: [weekday] },
-					});
-					await e2eExpect(response).toBeOK();
-					days.push(await response.json());
-				}
+			await withRoutine(
+				page,
+				`Dashboard routine ${suffix}`,
+				async (routine) => {
+					let sessionId: string | undefined;
+					try {
+						await page.goto("/");
+						const weekday = await page.evaluate(() => new Date().getDay());
+						const days: RoutineDay[] = [];
+						for (const description of [first, second]) {
+							const response = await page.request.post("/api/routine-days", {
+								data: {
+									routineId: routine.id,
+									description,
+									weekdays: [weekday],
+								},
+							});
+							await e2eExpect(response).toBeOK();
+							days.push(await response.json());
+						}
 
-				// Entries keep the API's order (creation time, which can tie).
-				const scheduled = await page.request.get(
-					`/api/dashboard/today-workouts?weekday=${weekday}`,
-				);
-				const apiOrder = ((await scheduled.json()) as { description: string }[])
-					.map((day) => day.description)
-					.filter((description) => description.endsWith(suffix));
-				e2eExpect(apiOrder.toSorted()).toEqual([second, first]);
-				await dashboardPage.goto();
-				await e2eExpect(
-					dashboardPage.launchArea
-						.getByRole("listitem")
-						.filter({ hasText: suffix }),
-				).toHaveText(apiOrder.map((name) => new RegExp(`^${name}`)));
-				await dashboardPage.startButton(first).click();
-				await e2eExpect(page).toHaveURL("/workout");
-				await e2eExpect(
-					page.getByRole("heading", { name: first, exact: true }),
-				).toBeVisible();
-				const current = await page.request.get("/api/sessions/current");
-				const active: WorkoutSession = await current.json();
-				sessionId = active.id;
-				e2eExpect(active.templateId).toBe(days[0]?.id);
+						// Entries keep the API's order (creation time, which can tie).
+						const scheduled = await page.request.get(
+							`/api/dashboard/today-workouts?weekday=${weekday}`,
+						);
+						const apiOrder = (
+							(await scheduled.json()) as { description: string }[]
+						)
+							.map((day) => day.description)
+							.filter((description) => description.endsWith(suffix));
+						e2eExpect(apiOrder.toSorted()).toEqual([second, first]);
+						await dashboardPage.goto();
+						await e2eExpect(
+							dashboardPage.launchArea
+								.getByRole("listitem")
+								.filter({ hasText: suffix }),
+						).toHaveText(apiOrder.map((name) => new RegExp(`^${name}`)));
+						await dashboardPage.startButton(first).click();
+						await e2eExpect(page).toHaveURL("/workout");
+						await e2eExpect(
+							page.getByRole("heading", { name: first, exact: true }),
+						).toBeVisible();
+						const current = await page.request.get("/api/sessions/current");
+						const active: WorkoutSession = await current.json();
+						sessionId = active.id;
+						e2eExpect(active.templateId).toBe(days[0]?.id);
 
-				await page.setViewportSize({ width: 1280, height: 800 });
-				await dashboardPage.goto();
-				await e2eExpect(dashboardPage.inProgress).toContainText(first);
-				await e2eExpect(dashboardPage.scheduledWorkout(first)).toContainText(
-					"In progress",
-				);
-				await e2eExpect(dashboardPage.startButton(first)).toHaveCount(0);
-				await e2eExpect(dashboardPage.startButton(second)).toBeDisabled();
-				await e2eExpect(
-					dashboardPage.launchArea.getByText(
-						"Finish the active workout before starting another.",
-					),
-				).toBeVisible();
-				await e2eExpect(dashboardPage.newWorkoutButton).toHaveCount(0);
-				const launchResume = dashboardPage.inProgress.getByRole("link", {
-					name: "Resume workout",
-				});
-				await e2eExpect(launchResume).toBeVisible();
+						await page.setViewportSize({ width: 1280, height: 800 });
+						await dashboardPage.goto();
+						await e2eExpect(dashboardPage.inProgress).toContainText(first);
+						await e2eExpect(
+							dashboardPage.scheduledWorkout(first),
+						).toContainText("In progress");
+						await e2eExpect(dashboardPage.startButton(first)).toHaveCount(0);
+						await e2eExpect(dashboardPage.startButton(second)).toBeDisabled();
+						await e2eExpect(
+							dashboardPage.launchArea.getByText(
+								"Finish the active workout before starting another.",
+							),
+						).toBeVisible();
+						await e2eExpect(dashboardPage.newWorkoutButton).toHaveCount(0);
+						const launchResume = dashboardPage.inProgress.getByRole("link", {
+							name: "Resume workout",
+						});
+						await e2eExpect(launchResume).toBeVisible();
 
-				// Phones keep one Resume: the shell's, above the tabs.
-				await page.setViewportSize({ width: 390, height: 844 });
-				await e2eExpect(launchResume).toBeHidden();
-				await e2eExpect(dashboardPage.resumeWorkoutLink).toBeVisible();
-				if (isMobile) await dashboardPage.resumeWorkoutLink.tap();
-				else await dashboardPage.resumeWorkoutLink.click();
-				await e2eExpect(page).toHaveURL("/workout");
-				await e2eExpect(
-					page.getByRole("heading", { name: first, exact: true }),
-				).toBeVisible();
-				const resumed = await page.request.get("/api/sessions/current");
-				e2eExpect(((await resumed.json()) as WorkoutSession).id).toBe(
-					sessionId,
-				);
-			} finally {
-				if (sessionId) {
-					await e2eExpect(
-						await page.request.delete(`/api/sessions/${sessionId}`),
-					).toBeOK();
-				}
-				await e2eExpect(
-					await page.request.delete(`/api/routines/${routine.id}`),
-				).toBeOK();
-			}
+						// Phones keep one Resume: the shell's, above the tabs.
+						await page.setViewportSize({ width: 390, height: 844 });
+						await e2eExpect(launchResume).toBeHidden();
+						await e2eExpect(dashboardPage.resumeWorkoutLink).toBeVisible();
+						if (isMobile) await dashboardPage.resumeWorkoutLink.tap();
+						else await dashboardPage.resumeWorkoutLink.click();
+						await e2eExpect(page).toHaveURL("/workout");
+						await e2eExpect(
+							page.getByRole("heading", { name: first, exact: true }),
+						).toBeVisible();
+						const resumed = await page.request.get("/api/sessions/current");
+						e2eExpect(((await resumed.json()) as WorkoutSession).id).toBe(
+							sessionId,
+						);
+					} finally {
+						if (sessionId) {
+							await e2eExpect(
+								await page.request.delete(`/api/sessions/${sessionId}`),
+							).toBeOK();
+						}
+					}
+				},
+			);
 		},
 	);
 

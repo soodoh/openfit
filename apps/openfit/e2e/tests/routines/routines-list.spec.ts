@@ -3,6 +3,7 @@ import {
 	expect as e2eExpect,
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
+import { send } from "@/e2e/utils/api.helper";
 import type { Routine } from "@/lib/contracts/routine";
 
 /**
@@ -20,11 +21,9 @@ e2eTest.describe("Routines List", () => {
 		let routine: Routine;
 
 		e2eTest.beforeEach(async ({ page, routinesPage }) => {
-			const created = await page.request.post("/api/routines", {
-				data: { name: `E2E List Routine ${randomUUID()}` },
+			routine = await send<Routine>(page, "post", "/api/routines", {
+				name: `E2E List Routine ${randomUUID()}`,
 			});
-			await e2eExpect(created).toBeOK();
-			routine = await created.json();
 			await routinesPage.goto();
 		});
 

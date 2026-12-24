@@ -1,35 +1,12 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@/e2e/fixtures/base.fixture";
+import { send } from "@/e2e/utils/api.helper";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
+import { follow } from "@/e2e/utils/journey.helper";
 import type { WorkoutResult } from "@/lib/api-types";
 import type { WorkoutSession } from "@/lib/types";
 
 const WORKOUT = "Finished workout";
-
-async function send<T>(
-	page: Page,
-	method: "get" | "post" | "patch",
-	path: string,
-	data?: Record<string, unknown>,
-): Promise<T> {
-	const response = await page.request[method](path, { data });
-	await expect(response).toBeOK();
-	return response.json();
-}
-
-/** Moves between pages with the app's own links: a page load would empty the cache. */
-async function follow(
-	page: Page,
-	link: "Dashboard" | "Exercises" | "Logs",
-): Promise<void> {
-	await page
-		.getByRole("navigation", { name: "Primary" })
-		.getByRole("link", { name: link })
-		.click();
-	await expect(page).toHaveURL(
-		link === "Dashboard" ? "/" : `/${link.toLowerCase()}`,
-	);
-}
 
 /** Registers a user with one finished workout: one set of one exercise. */
 async function createFinishedWorkout(

@@ -4,8 +4,8 @@ import {
 	expect as e2eExpect,
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
+import { withRoutine } from "@/e2e/utils/api.helper";
 import { textContrast } from "@/e2e/utils/contrast";
-import type { Routine } from "@/lib/contracts/routine";
 import type { RoutineDay } from "@/lib/contracts/routine-day";
 import type { WorkoutSession } from "@/lib/types";
 
@@ -584,12 +584,7 @@ e2eTest.describe("Create Session", () => {
 		"should create session from routine template",
 		async ({ dashboardPage, page }) => {
 			const templateName = `E2E Template ${randomUUID()}`;
-			const routineResponse = await page.request.post("/api/routines", {
-				data: { name: "E2E Session Routine" },
-			});
-			await e2eExpect(routineResponse).toBeOK();
-			const routine: Routine = await routineResponse.json();
-			try {
+			await withRoutine(page, "E2E Session Routine", async (routine) => {
 				const dayResponse = await page.request.post("/api/routine-days", {
 					data: { routineId: routine.id, description: templateName },
 				});
@@ -611,11 +606,7 @@ e2eTest.describe("Create Session", () => {
 					templateName,
 				);
 				await createAndVerifySession(page, dialog, templateName, day.id);
-			} finally {
-				await e2eExpect(
-					await page.request.delete(`/api/routines/${routine.id}`),
-				).toBeOK();
-			}
+			});
 		},
 	);
 	e2eTest(

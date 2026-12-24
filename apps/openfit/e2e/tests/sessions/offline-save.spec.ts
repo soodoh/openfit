@@ -3,19 +3,10 @@ import {
 	expect as e2eExpect,
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
+import { send } from "@/e2e/utils/api.helper";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
 import type { WorkoutResult } from "@/lib/api-types";
 import type { WorkoutSession } from "@/lib/types";
-
-async function post<T>(
-	page: Page,
-	path: string,
-	data: Record<string, unknown>,
-): Promise<T> {
-	const response = await page.request.post(path, { data });
-	await e2eExpect(response).toBeOK();
-	return response.json();
-}
 
 /** A session with two sets of one exercise, then a superset holding one round. */
 async function createSession(page: Page) {
@@ -24,16 +15,16 @@ async function createSession(page: Page) {
 	const {
 		page: [single, first, second],
 	}: { page: { id: string; name: string }[] } = await response.json();
-	const session = await post<WorkoutSession>(page, "/api/sessions", {
+	const session = await send<WorkoutSession>(page, "post", "/api/sessions", {
 		name: "Offline day",
 	});
 	if (!session) throw new Error("Missing session");
-	await post(page, "/api/set-groups", {
+	await send(page, "post", "/api/set-groups", {
 		sessionId: session.id,
 		exerciseId: single.id,
 		numSets: 2,
 	});
-	const workout = await post<WorkoutResult>(page, "/api/set-groups", {
+	const workout = await send<WorkoutResult>(page, "post", "/api/set-groups", {
 		sessionId: session.id,
 		type: "SUPERSET",
 		exerciseId: first.id,
@@ -41,7 +32,7 @@ async function createSession(page: Page) {
 	});
 	const superset = workout.setGroups?.[1];
 	if (!superset) throw new Error("Missing superset group");
-	await post(page, "/api/sets", {
+	await send(page, "post", "/api/sets", {
 		setGroupId: superset.id,
 		exerciseId: second.id,
 	});
