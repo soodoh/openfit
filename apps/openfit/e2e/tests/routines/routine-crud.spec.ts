@@ -3,7 +3,7 @@ import {
 	expect as e2eExpect,
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
-import type { RoutineResult } from "@/lib/api-types";
+import type { Routine } from "@/lib/contracts/routine";
 
 /**
  * Routine CRUD operations E2E tests
@@ -72,7 +72,7 @@ e2eTest.describe("Routine CRUD", () => {
 				data: { name },
 			});
 			await e2eExpect(created).toBeOK();
-			const routine: RoutineResult = await created.json();
+			const routine: Routine = await created.json();
 			try {
 				await routinesPage.goto();
 				await routinesPage.openBuilder(name);

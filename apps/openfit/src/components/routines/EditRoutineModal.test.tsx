@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { Routine } from "@/lib/types";
+import { createRoutine } from "@/test/fixtures";
 import { EditRoutineModal } from "./EditRoutineModal";
 
 const mockCreateRoutine = vi.fn();
@@ -109,15 +109,10 @@ describe("EditRoutineModal", () => {
 
 	it("updates an existing routine with the save changes label", async () => {
 		const onClose = vi.fn();
-		const routine = {
-			id: "routine-1",
-			userId: "user-1",
+		const routine = createRoutine({
 			name: "Upper Lower",
 			description: "Existing description",
-			createdAt: new Date("2026-03-01T00:00:00.000Z"),
-			updatedAt: new Date("2026-03-01T00:00:00.000Z"),
-			routineDays: [],
-		} as Routine;
+		});
 
 		const screen = await render(
 			<EditRoutineModal open onClose={onClose} routine={routine} />,
@@ -140,15 +135,10 @@ describe("EditRoutineModal", () => {
 	});
 
 	it("resets fields when the dialog reopens for another routine", async () => {
-		const firstRoutine = {
-			id: "routine-1",
-			userId: "user-1",
+		const firstRoutine = createRoutine({
 			name: "Upper Lower",
 			description: "Existing description",
-			createdAt: new Date("2026-03-01T00:00:00.000Z"),
-			updatedAt: new Date("2026-03-01T00:00:00.000Z"),
-			routineDays: [],
-		} as Routine;
+		});
 
 		const screen = await render(
 			<EditRoutineModal open onClose={vi.fn()} routine={firstRoutine} />,

@@ -13,7 +13,7 @@ import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { useDeleteRoutine, useUpdateRoutine } from "@/hooks";
 import { focusOpener } from "@/lib/focus-opener";
 import { formatSchedule } from "@/lib/routine-schedule";
-import type { RoutineWithDays } from "@/lib/types";
+import type { Routine } from "@/lib/types";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +33,7 @@ export function RoutineBuilder({
 }: {
 	open: boolean;
 	onClose: () => void;
-	routine: RoutineWithDays;
+	routine: Routine;
 	/** Moves focus somewhere useful once the builder's trigger is gone. */
 	onDeleted?: () => void;
 }): ReactNode {

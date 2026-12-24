@@ -3,6 +3,7 @@ import type {
 	Routine as RoutineRow,
 } from "@/db/schema/routines";
 import type { WorkoutSession as WorkoutSessionRow } from "@/db/schema/workouts";
+import { serializeRoutine } from "@/lib/contracts/routine";
 import {
 	serializeNestedRoutineDay,
 	serializeRoutineDay,
@@ -21,8 +22,8 @@ import type {
 	AdminExerciseWithRelations,
 	ExerciseWithImageUrl,
 	Gym,
+	Routine,
 	RoutineDay,
-	RoutineWithDays,
 	WorkoutSession,
 	WorkoutSessionSummary,
 	WorkoutSet,
@@ -326,40 +327,28 @@ export function createNestedRoutineDay(
 	return serializeNestedRoutineDay(createLoadedRoutineDay(overrides));
 }
 
-/** A routine's day as the routines hooks return it, with parsed timestamps. */
-export function createParsedRoutineDay(
-	overrides: Omit<RoutineDayOverrides, "routine"> = {},
-): RoutineWithDays["routineDays"][number] {
-	const day = createNestedRoutineDay(overrides);
-	return {
-		...day,
-		createdAt: new Date(day.createdAt),
-		updatedAt: new Date(day.updatedAt),
-	};
-}
-
 /**
- * A routine and its days as the routines hooks return them. The days belong to
- * the routine.
+ * A routine with its days, as the server sends it; overrides are database row
+ * fields. The days belong to the routine.
  */
-export function createRoutineWithDays({
+export function createRoutine({
 	routineDays = [],
 	...overrides
 }: Partial<RoutineRow> & {
 	routineDays?: Omit<RoutineDayOverrides, "routine">[];
-} = {}): RoutineWithDays {
+} = {}): Routine {
 	const routine = createRoutineRow(overrides);
-	return {
+	return serializeRoutine({
 		...routine,
 		routineDays: routineDays.map((day, index) =>
-			createParsedRoutineDay({
+			createLoadedRoutineDay({
 				id: `${routine.id}-day-${index + 1}`,
 				...day,
 				routineId: routine.id,
 				userId: routine.userId,
 			}),
 		),
-	};
+	});
 }
 
 /**

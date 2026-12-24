@@ -3,15 +3,16 @@ import { and, desc, eq, like } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
 import { workoutErrorResponse } from "@/lib/api-resource-helpers";
-import { serializeRoutine } from "@/lib/api-serializers";
-import type { CursorPage, RoutineDto } from "@/lib/api-types";
+import type { CursorPage } from "@/lib/api-types";
 import { checkSignedIn } from "@/lib/auth-middleware";
-import { getRoutineDaysWithWeekdays } from "@/lib/data-loaders";
-import { parseJsonBody, parseSearchParams } from "@/lib/request-helpers";
 import {
 	createRoutineSchema,
+	type Routine,
 	routinesListQuerySchema,
-} from "@/lib/request-schemas";
+	serializeRoutine,
+} from "@/lib/contracts/routine";
+import { getRoutineDaysWithWeekdays } from "@/lib/data-loaders";
+import { parseJsonBody, parseSearchParams } from "@/lib/request-helpers";
 import { createRoutine } from "@/lib/routines";
 
 export const Route = createFileRoute("/api/routines")({
@@ -59,7 +60,7 @@ export const Route = createFileRoute("/api/routines")({
 						page: routinesWithDays,
 						isDone: !hasMore,
 						continueCursor: hasMore ? String((cursor ?? 0) + limit) : null,
-					} satisfies CursorPage<RoutineDto>);
+					} satisfies CursorPage<Routine>);
 				} catch (error) {
 					return workoutErrorResponse(error, "Failed to fetch routines");
 				}
