@@ -82,7 +82,7 @@ const STRAY_DEV_DEPENDENCIES = `
 const { existsSync, readFileSync } = require("node:fs");
 const { dirname, join } = require("node:path");
 const { dependencies, devDependencies } = await Bun.stdin.json();
-function find(from, name) {
+function findPackageDir(from, name) {
   for (let dir = from; ; dir = dirname(dir)) {
     const found = join(dir, "node_modules", name);
     if (existsSync(join(found, "package.json"))) return found;
@@ -90,16 +90,16 @@ function find(from, name) {
   }
 }
 const needed = new Set();
-const queue = dependencies.map((name) => find("/app", name));
+const queue = dependencies.map((name) => findPackageDir("/app", name));
 for (const dir of queue) {
   if (!dir || needed.has(dir)) continue;
   needed.add(dir);
   const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
   const names = Object.keys({ ...manifest.dependencies, ...manifest.optionalDependencies });
-  queue.push(...names.map((name) => find(dir, name)));
+  queue.push(...names.map((name) => findPackageDir(dir, name)));
 }
 const stray = devDependencies.filter((name) => {
-  const dir = find("/app", name);
+  const dir = findPackageDir("/app", name);
   return dir && !needed.has(dir);
 });
 console.log(JSON.stringify(stray));
@@ -114,6 +114,8 @@ const appManifest = JSON.parse(readRepoFile("apps/openfit/package.json")) as {
 	devDependencies: Record<string, string>;
 };
 
+const productionDependencies = Object.keys(appManifest.dependencies);
+
 /** The version `bun.lock` pins for each of OpenFit's direct production dependencies. */
 function lockedVersions(): Record<string, string | undefined> {
 	// bun.lock is JSON with trailing commas.
@@ -121,7 +123,7 @@ function lockedVersions(): Record<string, string | undefined> {
 		readRepoFile("bun.lock").replace(/,(?=\s*[}\]])/g, ""),
 	) as { packages: Record<string, [specifier: string]> };
 	return Object.fromEntries(
-		Object.keys(appManifest.dependencies).map((name) => {
+		productionDependencies.map((name) => {
 			// A version that only OpenFit uses is keyed under its workspace.
 			const [specifier] =
 				lock.packages[`openfit/${name}`] ?? lock.packages[name] ?? [];
@@ -133,17 +135,14 @@ function lockedVersions(): Record<string, string | undefined> {
 describe("image dependencies", () => {
 	test("installs each direct production dependency at its bun.lock version", async () => {
 		expect(
-			await evalInImage(
-				INSTALLED_VERSIONS,
-				Object.keys(appManifest.dependencies),
-			),
+			await evalInImage(INSTALLED_VERSIONS, productionDependencies),
 		).toEqual(lockedVersions());
 	});
 
 	test("installs no devDependency of its own accord", async () => {
 		expect(
 			await evalInImage(STRAY_DEV_DEPENDENCIES, {
-				dependencies: Object.keys(appManifest.dependencies),
+				dependencies: productionDependencies,
 				devDependencies: Object.keys(appManifest.devDependencies),
 			}),
 		).toEqual([]);
