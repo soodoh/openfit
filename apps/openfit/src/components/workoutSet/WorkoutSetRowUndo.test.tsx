@@ -121,7 +121,6 @@ async function renderRow(view: ListView, shown: WorkoutSet = set) {
 					groupPosition: 0,
 					position: 0,
 				}}
-				startRestTimer={vi.fn()}
 			/>
 			<GroupTools />
 			<Toaster />
