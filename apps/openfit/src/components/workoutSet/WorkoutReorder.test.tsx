@@ -59,9 +59,28 @@ const savedInOrder = <Item extends { id: string }>(
 		items.filter((item) => item.id === id).map((item) => ({ ...item, order })),
 	);
 
+/** One superset group that alternates between two exercises. */
+const superset = createWorkoutSession({
+	setGroups: [
+		{
+			id: "superset",
+			type: "SUPERSET",
+			sets: [
+				{ id: "set-1", order: 0 },
+				{
+					id: "set-2",
+					order: 1,
+					exerciseId: "exercise-2",
+					exercise: { name: "Squat" },
+				},
+			],
+		},
+	],
+});
+
 /** Saves reorders as the server would, and records the other requests for the session. */
-function stubServer() {
-	let stored: WorkoutSession = structuredClone(saved);
+function stubServer(workout = saved) {
+	let stored: WorkoutSession = structuredClone(workout);
 	const server = {
 		/** Decides what happens to a reorder; by default it is saved. */
 		onReorder: (): Promise<unknown> | "fail" | undefined => undefined,
@@ -110,7 +129,13 @@ function Session({ finished }: { finished: boolean }) {
 	);
 }
 
-async function renderWorkout({ finished }: { finished: boolean }) {
+async function renderWorkout({
+	finished,
+	workout: initial = saved,
+}: {
+	finished: boolean;
+	workout?: WorkoutSession;
+}) {
 	const queryClient = createTestQueryClient({
 		defaultOptions: {
 			queries: {
@@ -121,7 +146,7 @@ async function renderWorkout({ finished }: { finished: boolean }) {
 	});
 	const cache = (workout: WorkoutSession) =>
 		queryClient.setQueryData(queryKeys.sessions.detail("session-1"), workout);
-	cache(saved);
+	cache(initial);
 	await render(
 		<QueryClientProvider client={queryClient}>
 			<Session finished={finished} />
@@ -335,30 +360,47 @@ describe("reordering a finished session", () => {
 		{
 			what: "a set",
 			prepare: () => benchGroup().click(),
+			handle: "Drag to reorder set 1 in Bench Press",
 			next: "set-2",
 			moved: "Set moved to position 2 of 2 in Bench Press.",
 		},
 		{
 			what: "an exercise",
 			prepare: startReordering,
+			handle: "Drag to reorder Bench Press",
 			next: "squat",
 			moved: "Bench Press moved to position 2 of 2.",
 		},
-	])("announces where $what went", async ({ prepare, next, moved }) => {
+	])("announces where $what went", async ({ prepare, handle, next, moved }) => {
 		stubServer();
 		await renderWorkout({ finished: true });
 		await prepare();
 
-		// The handles have no name of their own in this view.
-		await dragDownByKeyboard(
-			page.elementLocator(
-				document.querySelector('[aria-roledescription="sortable"]') as Element,
-			),
-			next,
-		);
+		await dragDownByKeyboard(button(handle), next);
 
 		await expect
 			.element(page.getByRole("status").filter({ hasText: "moved" }))
 			.toHaveTextContent(moved);
+	});
+
+	it("names each superset set by its own exercise and current position", async () => {
+		stubServer(superset);
+		await renderWorkout({ finished: true, workout: superset });
+		await page.getByRole("button", { name: /^Bench Press \+ Squat/ }).click();
+		await expect
+			.element(button("Drag to reorder set 2 in Squat"))
+			.toBeInTheDocument();
+
+		await dragDownByKeyboard(
+			button("Drag to reorder set 1 in Bench Press"),
+			"set-2",
+		);
+
+		await expect
+			.element(button("Drag to reorder set 1 in Squat"))
+			.toBeInTheDocument();
+		await expect
+			.element(button("Drag to reorder set 2 in Bench Press"))
+			.toBeInTheDocument();
 	});
 });
