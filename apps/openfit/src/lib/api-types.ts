@@ -1,4 +1,5 @@
 import type { Role, Theme } from "@/db/schema/user-data";
+import type { WorkoutSession } from "@/lib/contracts/session";
 import type { WorkoutSetGroup } from "@/lib/contracts/set-group";
 
 export type MutationSuccessResult = { success: true };
@@ -154,25 +155,13 @@ export type GymResult = {
 	updatedAt: string;
 };
 
-export type SessionResult = {
-	id: string;
-	userId: string;
-	name: string;
-	createdAt: string;
-	updatedAt: string;
-	startTime: string;
-	endTime: string | null;
-	impression: number | null;
-	notes: string;
-	templateId: string | null;
-	setGroups: WorkoutSetGroup[];
-};
+export type { WorkoutSession as SessionResult };
 
 /**
  * What a change to a workout's sets or set groups returns: the full session or
  * routine day, as its own GET returns it.
  */
-export type WorkoutResult = SessionResult | RoutineDayDetailDto;
+export type WorkoutResult = WorkoutSession | RoutineDayDetailDto;
 
 export type UserProfileBaseResult = {
 	id: string;

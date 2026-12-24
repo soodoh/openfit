@@ -298,8 +298,8 @@ describe("createSession", () => {
 			name: "Evening",
 			notes: "keep notes",
 			impression: 5,
-			startTime: START,
-			endTime: new Date("2026-04-12T11:00:00.000Z"),
+			startTime: START.toISOString(),
+			endTime: "2026-04-12T11:00:00.000Z",
 			templateId: null,
 			setGroups: [],
 		});
@@ -354,8 +354,8 @@ describe("updateSession", () => {
 		).resolves.toMatchObject({
 			name: "Push",
 			notes: "Felt strong",
-			startTime: START,
-			endTime: new Date("2026-04-12T11:00:00.000Z"),
+			startTime: START.toISOString(),
+			endTime: "2026-04-12T11:00:00.000Z",
 			setGroups: [{ sets: [{ exerciseId: "ex_1" }] }],
 		});
 	});
@@ -371,8 +371,8 @@ describe("updateSession", () => {
 		).resolves.toMatchObject({
 			name: "Evening",
 			impression: 4,
-			startTime: new Date("2026-04-13T10:00:00.000Z"),
-			endTime: new Date("2026-04-13T12:00:00.000Z"),
+			startTime: "2026-04-13T10:00:00.000Z",
+			endTime: "2026-04-13T12:00:00.000Z",
 		});
 	});
 
@@ -398,8 +398,12 @@ describe("updateSession", () => {
 
 describe("finishSession", () => {
 	const SESSION: WorkoutOwner = { type: "session", id: "active" };
-	const END = new Date("2026-04-12T11:00:00.000Z");
-	const FINISH = { endTime: END.getTime(), notes: "  Strong  ", impression: 4 };
+	const END = "2026-04-12T11:00:00.000Z";
+	const FINISH = {
+		endTime: Date.parse(END),
+		notes: "  Strong  ",
+		impression: 4,
+	};
 
 	/** An unfinished session holding `SOURCE_PLAN`, with notes and a rating. */
 	async function addActiveSession({
@@ -444,7 +448,7 @@ describe("finishSession", () => {
 		).resolves.toMatchObject({
 			id: SESSION.id,
 			name: "Push",
-			startTime: START,
+			startTime: START.toISOString(),
 			endTime: END,
 			notes: "Strong",
 			impression: 4,
@@ -598,7 +602,7 @@ describe("finishSession", () => {
 
 		await expect(
 			finishSession("user_1", SESSION.id, {
-				endTime: END.getTime() + 60_000,
+				endTime: Date.parse(END) + 60_000,
 				notes: "Second try",
 				impression: 5,
 				routine,

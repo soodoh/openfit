@@ -14,38 +14,19 @@ import type { WorkoutSessionWithData } from "@/lib/types";
 import { formatWorkoutDuration } from "@/lib/workout-logs";
 import { EditSessionMenu } from "./EditSessionMenu";
 
-type SessionSummaryCardSession = {
-	id: string;
-	name: string;
-	startTime: Date | string;
-	endTime: Date | string | null | undefined;
-	impression: number | null | undefined;
-	notes?: string | null | undefined;
-	setGroups: Array<{
-		sets: unknown[];
-	}>;
-};
-
-type SessionSummaryCardProps =
-	| {
-			session: WorkoutSessionWithData;
-			isActive?: boolean;
-			onClick?: () => void;
-			showEditMenu?: true;
-			prCount?: number;
-	  }
-	| {
-			session: SessionSummaryCardSession;
-			isActive?: boolean;
-			onClick?: () => void;
-			showEditMenu: false;
-			prCount?: number;
-	  };
-
-export const SessionSummaryCard = (
-	props: SessionSummaryCardProps,
-): ReactNode => {
-	const { session, isActive = false, onClick, prCount } = props;
+export const SessionSummaryCard = ({
+	session,
+	isActive = false,
+	onClick,
+	showEditMenu = true,
+	prCount,
+}: {
+	session: WorkoutSessionWithData;
+	isActive?: boolean;
+	onClick?: () => void;
+	showEditMenu?: boolean;
+	prCount?: number;
+}): ReactNode => {
 	const duration = formatWorkoutDuration(session.startTime, session.endTime);
 	const totalSets = session.setGroups.reduce(
 		(acc, group) => acc + group.sets.length,
@@ -77,9 +58,9 @@ export const SessionSummaryCard = (
 					</div>
 				</div>
 				{/* stopPropagation to prevent card link/button click */}
-				{props.showEditMenu !== false && (
+				{showEditMenu && (
 					<div onPointerDown={(e) => e.stopPropagation()}>
-						<EditSessionMenu session={props.session} />
+						<EditSessionMenu session={session} />
 					</div>
 				)}
 			</div>

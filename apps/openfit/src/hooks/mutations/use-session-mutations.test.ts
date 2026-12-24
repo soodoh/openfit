@@ -5,10 +5,13 @@ import {
 	useSessions,
 	useSessionsByDateRange,
 } from "@/hooks/queries/use-sessions";
-import type { MutationSuccessResult, SessionResult } from "@/lib/api-types";
+import type { MutationSuccessResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { mockJsonSuccess } from "@/test/fetch";
-import { createWorkoutSessionSummary } from "@/test/fixtures";
+import {
+	createWorkoutSession,
+	createWorkoutSessionSummary,
+} from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import {
 	useCreateSession,
@@ -28,19 +31,12 @@ function getRequest(fetchMock: { mock: { calls: Array<unknown[]> } }) {
 	};
 }
 
-const sessionResponse = {
-	id: "session-1",
-	userId: "user-1",
+const sessionResponse = createWorkoutSession({
 	name: "Upper Body",
 	notes: "Heavy bench work",
 	impression: 4,
-	startTime: "2026-02-01T10:00:00.000Z",
-	endTime: null,
-	templateId: null,
-	createdAt: "2026-02-01T10:00:00.000Z",
-	updatedAt: "2026-02-01T10:00:00.000Z",
-	setGroups: [],
-} satisfies SessionResult;
+	startTime: new Date("2026-02-01T10:00:00.000Z"),
+});
 const originalFetch = globalThis.fetch;
 
 describe("use-session-mutations", () => {

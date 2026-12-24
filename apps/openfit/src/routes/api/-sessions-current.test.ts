@@ -1,126 +1,125 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { addSession, seedReferenceData } from "@/test/workout-seed";
 
-const mocks = vi.hoisted(() => ({
-	getOptionalSession: vi.fn(),
-	getSessionWithData: vi.fn(),
-	findManyWorkoutSessions: vi.fn(),
-	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
-	and: vi.fn((...conditions) => ({ type: "and", conditions })),
-	desc: vi.fn((value) => ({ type: "desc", value })),
-	isNull: vi.fn((value) => ({ type: "isNull", value })),
-	schema: {
-		workoutSessions: {
-			userId: "workout_sessions.user_id",
-			endTime: "workout_sessions.end_time",
-			startTime: "workout_sessions.start_time",
-		},
-	},
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
+	getSession: vi.fn(),
 }));
 
-vi.mock("drizzle-orm", () => ({
-	and: mocks.and,
-	desc: mocks.desc,
-	eq: mocks.eq,
-	isNull: mocks.isNull,
-}));
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase();
+	return { db: fixture.database.db };
+});
 
-vi.mock("@/db", () => ({
-	db: {
-		query: {
-			workoutSessions: {
-				findMany: mocks.findManyWorkoutSessions,
-			},
-		},
-	},
-}));
-
-vi.mock("@/db/schema", () => ({
-	schema: mocks.schema,
-}));
-
-vi.mock("@/lib/auth-middleware", () => ({
-	getOptionalSession: mocks.getOptionalSession,
-}));
-
-vi.mock("@/lib/data-loaders", () => ({
-	getSessionWithData: mocks.getSessionWithData,
+vi.mock("@/lib/auth", () => ({
+	auth: { api: { getSession: fixture.getSession } },
 }));
 
 import CurrentSessionRoute from "@/routes/api/sessions/current";
+import SessionRoute from "@/routes/api/sessions.$id";
 
-const handlers = CurrentSessionRoute.options.server?.handlers as {
-	GET: (args: { request: Request }) => Promise<Response>;
+type Handler = (args: {
+	request: Request;
+	params: Record<string, string>;
+}) => Promise<Response>;
+
+const currentHandlers = CurrentSessionRoute.options.server
+	?.handlers as unknown as { GET: Handler };
+const idHandlers = SessionRoute.options.server?.handlers as unknown as {
+	GET: Handler;
 };
 
+function database() {
+	if (!fixture.database) {
+		throw new Error("test database was not created");
+	}
+	return fixture.database;
+}
+
+async function get({ GET }: { GET: Handler }, id = "") {
+	const response = await GET({
+		request: new Request("http://localhost/"),
+		params: { id },
+	});
+	return { status: response.status, body: await response.json() };
+}
+
+const readCurrent = () => get(currentHandlers);
+
+const NONE = { status: 200, body: null };
+const EARLIER = new Date("2026-04-12T10:00:00.000Z");
+const LATER = new Date("2026-04-12T12:00:00.000Z");
+
+beforeEach(async () => {
+	const { db, reset } = database();
+	reset();
+	await seedReferenceData(db);
+	fixture.getSession.mockReset();
+	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
+});
+
+afterAll(() => database().close());
+
 describe("GET /api/sessions/current", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
+	it("returns null when signed out", async () => {
+		await addSession(database().db, {
+			id: "active",
+			userId: "user_1",
+			startTime: EARLIER,
+			endTime: null,
+			groups: [],
+		});
+		fixture.getSession.mockResolvedValue(null);
+
+		await expect(readCurrent()).resolves.toEqual(NONE);
 	});
 
-	it("returns null when the request is unauthenticated", async () => {
-		mocks.getOptionalSession.mockResolvedValue(null);
-
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/sessions/current"),
+	it("returns null when the user has only finished sessions", async () => {
+		const { db } = database();
+		await addSession(db, {
+			id: "finished",
+			userId: "user_1",
+			startTime: EARLIER,
+			groups: [],
+		});
+		await addSession(db, {
+			id: "theirs",
+			userId: "user_2",
+			startTime: EARLIER,
+			endTime: null,
+			groups: [],
 		});
 
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toBeNull();
-		expect(mocks.findManyWorkoutSessions).not.toHaveBeenCalled();
-		expect(mocks.getSessionWithData).not.toHaveBeenCalled();
+		await expect(readCurrent()).resolves.toEqual(NONE);
 	});
 
-	it("returns null when the user has no active session", async () => {
-		mocks.getOptionalSession.mockResolvedValue({ user: { id: "user_123" } });
-		mocks.findManyWorkoutSessions.mockResolvedValue([]);
+	it("returns the latest unfinished session in full, as reading it does", async () => {
+		const { db } = database();
+		for (const session of [
+			{ id: "latest", startTime: LATER },
+			{ id: "forgotten", startTime: EARLIER },
+		]) {
+			await addSession(db, {
+				...session,
+				userId: "user_1",
+				endTime: null,
+				groups: [[{ exerciseId: "ex_1", order: 0 }]],
+			});
+		}
 
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/sessions/current"),
-		});
+		const { status, body } = await readCurrent();
 
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toBeNull();
-		expect(mocks.getSessionWithData).not.toHaveBeenCalled();
-		expect(mocks.findManyWorkoutSessions).toHaveBeenCalledWith({
-			where: {
-				type: "and",
-				conditions: [
-					{
-						type: "eq",
-						left: mocks.schema.workoutSessions.userId,
-						right: "user_123",
-					},
-					{
-						type: "isNull",
-						value: mocks.schema.workoutSessions.endTime,
-					},
-				],
-			},
-			orderBy: {
-				type: "desc",
-				value: mocks.schema.workoutSessions.startTime,
-			},
-			limit: 1,
+		expect(status).toBe(200);
+		expect(body).toMatchObject({
+			id: "latest",
+			startTime: "2026-04-12T12:00:00.000Z",
+			endTime: null,
+			setGroups: [{ sets: [{ exercise: { id: "ex_1" } }] }],
 		});
-	});
-
-	it("returns the current session with its loaded data", async () => {
-		mocks.getOptionalSession.mockResolvedValue({ user: { id: "user_123" } });
-		mocks.findManyWorkoutSessions.mockResolvedValue([{ id: "session_123" }]);
-		mocks.getSessionWithData.mockResolvedValue({
-			id: "session_123",
-			name: "Active session",
+		await expect(get(idHandlers, "latest")).resolves.toEqual({
+			status: 200,
+			body,
 		});
-
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/sessions/current"),
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
-			id: "session_123",
-			name: "Active session",
-		});
-		expect(mocks.getSessionWithData).toHaveBeenCalledWith("session_123");
 	});
 });

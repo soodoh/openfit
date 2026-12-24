@@ -1,36 +1,68 @@
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
-import { createTestDatabase, type TestDatabase } from "@/test/test-db";
-import { addSession, seedReferenceData } from "@/test/workout-seed";
+import {
+	addPlan,
+	addRoutineDay,
+	addSession,
+	type SeedPlanGroup,
+	seedReferenceData,
+} from "@/test/workout-seed";
+
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
+}));
+
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase();
+	return { db: fixture.database.db };
+});
+
+import { getSetGroupsWithSets } from "@/lib/data-loaders";
 import {
 	createSessionSchema,
 	finishSessionSchema,
+	serializeSession,
 	serializeSessionSummary,
 	sessionListQuerySchema,
 	updateSessionSchema,
 } from "./session";
 
-describe("serializeSessionSummary", () => {
+describe("session serializers", () => {
 	const CREATED = new Date("2026-04-12T09:59:00.000Z");
 	const START = new Date("2026-04-12T10:00:00.000Z");
 	const END = new Date("2026-04-12T11:00:00.000Z");
-	let database: TestDatabase;
+	const UPDATED = new Date("2026-04-12T11:01:00.000Z");
+
+	function database() {
+		if (!fixture.database) {
+			throw new Error("test database was not created");
+		}
+		return fixture.database;
+	}
 
 	beforeAll(async () => {
-		database = await createTestDatabase();
-		await seedReferenceData(database.db);
+		const { db } = database();
+		await seedReferenceData(db);
+		await addRoutineDay(db, { id: "day", userId: "user_1" });
 	});
-	afterAll(() => database.close());
+	afterAll(() => database().close());
 
-	/** The summary of a session saved to, and read back from, the database. */
-	async function summaryOf(session: {
+	/** A session saved to, and read back from, the database. */
+	async function savedSession({
+		groups = [],
+		...session
+	}: {
 		id: string;
 		notes?: string;
 		impression?: number | null;
+		templateId?: string;
 		endTime: Date | null;
+		/** Saved in the given sequence. */
+		groups?: SeedPlanGroup[];
 	}) {
-		const { db } = database;
+		const { db } = database();
 		await addSession(db, {
 			...session,
 			userId: "user_1",
@@ -38,9 +70,10 @@ describe("serializeSessionSummary", () => {
 			startTime: START,
 			groups: [],
 		});
+		await addPlan(db, { userId: "user_1", sessionId: session.id }, groups);
 		await db
 			.update(schema.workoutSessions)
-			.set({ createdAt: CREATED })
+			.set({ createdAt: CREATED, updatedAt: UPDATED })
 			.where(eq(schema.workoutSessions.id, session.id));
 		const row = await db.query.workoutSessions.findFirst({
 			where: eq(schema.workoutSessions.id, session.id),
@@ -48,38 +81,125 @@ describe("serializeSessionSummary", () => {
 		if (!row) {
 			throw new Error("session was not saved");
 		}
-		return serializeSessionSummary(row);
+		return {
+			...row,
+			setGroups: await getSetGroupsWithSets(
+				eq(schema.workoutSetGroups.sessionId, session.id),
+			),
+		};
 	}
 
-	it("lists a finished session's summary fields with ISO timestamps", async () => {
-		await expect(
-			summaryOf({
+	describe("serializeSession", () => {
+		it("returns every field of a finished session with ISO timestamps", async () => {
+			const session = await savedSession({
+				id: "full",
+				notes: "Felt strong",
+				impression: 4,
+				templateId: "day",
+				endTime: END,
+			});
+
+			expect(serializeSession(session)).toStrictEqual({
+				id: "full",
+				userId: "user_1",
+				name: "Push",
+				notes: "Felt strong",
+				impression: 4,
+				startTime: "2026-04-12T10:00:00.000Z",
+				endTime: "2026-04-12T11:00:00.000Z",
+				templateId: "day",
+				createdAt: "2026-04-12T09:59:00.000Z",
+				updatedAt: "2026-04-12T11:01:00.000Z",
+				setGroups: [],
+			});
+		});
+
+		it("keeps a missing end time, rating and routine day null, and notes empty", async () => {
+			const session = await savedSession({ id: "bare", endTime: null });
+
+			expect(serializeSession(session)).toMatchObject({
+				endTime: null,
+				impression: null,
+				templateId: null,
+				notes: "",
+			});
+		});
+
+		it("lists set groups and their sets in order, serialized", async () => {
+			const session = await savedSession({
+				id: "ordered",
+				endTime: null,
+				groups: [
+					{ order: 1, sets: [{ exerciseId: "ex_1", order: 0 }] },
+					{
+						order: 0,
+						sets: [
+							{ exerciseId: "ex_2", order: 1 },
+							{ exerciseId: "ex_1", order: 0 },
+						],
+					},
+				],
+			});
+
+			expect(serializeSession(session).setGroups).toMatchObject([
+				{
+					id: "ordered_group_0",
+					createdAt: expect.any(String),
+					sets: [
+						{
+							id: "ordered_group_0_set_0",
+							createdAt: expect.any(String),
+							exercise: { id: "ex_1" },
+						},
+						{ id: "ordered_group_0_set_1", exercise: { id: "ex_2" } },
+					],
+				},
+				{ id: "ordered_group_1", sets: [{ id: "ordered_group_1_set_0" }] },
+			]);
+		});
+	});
+
+	describe("serializeSessionSummary", () => {
+		it("lists a finished session's summary fields with ISO timestamps", async () => {
+			const session = await savedSession({
 				id: "finished",
 				notes: "Felt strong",
 				impression: 4,
 				endTime: END,
-			}),
-		).resolves.toStrictEqual({
-			id: "finished",
-			createdAt: "2026-04-12T09:59:00.000Z",
-			name: "Push",
-			startTime: "2026-04-12T10:00:00.000Z",
-			endTime: "2026-04-12T11:00:00.000Z",
-			impression: 4,
-			notes: "Felt strong",
+			});
+
+			expect(serializeSessionSummary(session)).toStrictEqual({
+				id: "finished",
+				createdAt: "2026-04-12T09:59:00.000Z",
+				name: "Push",
+				startTime: "2026-04-12T10:00:00.000Z",
+				endTime: "2026-04-12T11:00:00.000Z",
+				impression: 4,
+				notes: "Felt strong",
+			});
 		});
-	});
 
-	it("keeps the end time of an unfinished session null", async () => {
-		await expect(
-			summaryOf({ id: "unfinished", impression: 2, endTime: null }),
-		).resolves.toMatchObject({ endTime: null, impression: 2, notes: "" });
-	});
+		it("keeps the end time of an unfinished session null", async () => {
+			const session = await savedSession({
+				id: "unfinished",
+				impression: 2,
+				endTime: null,
+			});
 
-	it("keeps a missing rating null", async () => {
-		await expect(
-			summaryOf({ id: "unrated", endTime: END }),
-		).resolves.toMatchObject({ impression: null });
+			expect(serializeSessionSummary(session)).toMatchObject({
+				endTime: null,
+				impression: 2,
+				notes: "",
+			});
+		});
+
+		it("keeps a missing rating null", async () => {
+			const session = await savedSession({ id: "unrated", endTime: END });
+
+			expect(serializeSessionSummary(session)).toMatchObject({
+				impression: null,
+			});
+		});
 	});
 });
 

@@ -186,6 +186,12 @@ describe("GET /api/sessions", () => {
 				setGroups: [{ sets: [{ exercise: { id: "ex_1", name: "ex_1" } }] }],
 			},
 		]);
+		for (const session of body) {
+			await expect(read(session.id)).resolves.toEqual({
+				status: 200,
+				body: session,
+			});
+		}
 	});
 
 	it("returns summaries of sessions that start within a date range, newest first and end excluded", async () => {
@@ -333,12 +339,18 @@ describe("GET /api/sessions/:id", () => {
 		});
 	});
 
-	it("returns every field of a set group and its sets, hiding another user's exercise", async () => {
+	it("returns every field of a session, its set groups and sets, hiding another user's exercise", async () => {
 		const { db } = database();
+		await addRoutineDay(db, { id: "day", userId: "user_1" });
 		await addSession(db, {
 			id: "full",
 			userId: "user_1",
+			name: "Chest",
+			notes: "Felt strong",
+			impression: 4,
+			templateId: "day",
 			startTime: START,
+			endTime: END,
 			groups: [],
 		});
 		await addExercise(db, {
@@ -383,6 +395,7 @@ describe("GET /api/sessions/:id", () => {
 		]);
 		const timestamps = { createdAt: START, updatedAt: END };
 		for (const table of [
+			schema.workoutSessions,
 			schema.workoutSetGroups,
 			schema.workoutSets,
 			schema.exercises,
@@ -410,64 +423,75 @@ describe("GET /api/sessions/:id", () => {
 			weightUnit: { id: "kg", name: "kg", createdAt: serialized.createdAt },
 		};
 		expect(status).toBe(200);
-		expect(body.setGroups).toStrictEqual([
-			{
-				id: "full_group_0",
-				userId: "user_1",
-				routineDayId: null,
-				sessionId: "full",
-				type: "SUPERSET",
-				order: 0,
-				comment: "No rest",
-				...serialized,
-				sets: [
-					{
-						id: "full_group_0_set_0",
-						userId: "user_1",
-						setGroupId: "full_group_0",
-						exerciseId: "custom",
-						type: "WARMUP",
-						order: 0,
-						reps: 12,
-						weight: 22.5,
-						restTime: 90,
-						rpe: 8.5,
-						completed: true,
-						...serialized,
-						...units,
-						exercise: {
-							id: "custom",
-							name: "Cable fly",
-							equipmentId: "Cable",
-							force: "push",
-							level: "expert",
-							mechanic: "isolation",
-							categoryId: "strength",
-							createdByUserId: "user_1",
-							archivedAt: "2026-04-12T11:00:00.000Z",
+		expect(body).toStrictEqual({
+			id: "full",
+			userId: "user_1",
+			name: "Chest",
+			notes: "Felt strong",
+			impression: 4,
+			startTime: "2026-04-12T10:00:00.000Z",
+			endTime: "2026-04-12T11:00:00.000Z",
+			templateId: "day",
+			...serialized,
+			setGroups: [
+				{
+					id: "full_group_0",
+					userId: "user_1",
+					routineDayId: null,
+					sessionId: "full",
+					type: "SUPERSET",
+					order: 0,
+					comment: "No rest",
+					...serialized,
+					sets: [
+						{
+							id: "full_group_0_set_0",
+							userId: "user_1",
+							setGroupId: "full_group_0",
+							exerciseId: "custom",
+							type: "WARMUP",
+							order: 0,
+							reps: 12,
+							weight: 22.5,
+							restTime: 90,
+							rpe: 8.5,
+							completed: true,
 							...serialized,
-							imageUrl: "fly.webp",
+							...units,
+							exercise: {
+								id: "custom",
+								name: "Cable fly",
+								equipmentId: "Cable",
+								force: "push",
+								level: "expert",
+								mechanic: "isolation",
+								categoryId: "strength",
+								createdByUserId: "user_1",
+								archivedAt: "2026-04-12T11:00:00.000Z",
+								...serialized,
+								imageUrl: "fly.webp",
+							},
 						},
-					},
-					{
-						id: "full_group_0_set_1",
-						userId: "user_1",
-						setGroupId: "full_group_0",
-						exerciseId: "private",
-						type: "NORMAL",
-						order: 1,
-						reps: 5,
-						weight: 100,
-						restTime: 0,
-						rpe: null,
-						completed: false,
-						...serialized,
-						...units,
-						exercise: null,
-					},
-				],
-			},
-		]);
+						{
+							id: "full_group_0_set_1",
+							userId: "user_1",
+							setGroupId: "full_group_0",
+							exerciseId: "private",
+							type: "NORMAL",
+							order: 1,
+							reps: 5,
+							weight: 100,
+							restTime: 0,
+							rpe: null,
+							completed: false,
+							...serialized,
+							...units,
+							exercise: null,
+						},
+					],
+				},
+			],
+		});
 	});
 
 	it("returns 404 for a missing session and 403 for another user's", async () => {

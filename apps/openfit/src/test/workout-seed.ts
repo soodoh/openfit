@@ -58,6 +58,8 @@ export type SeedSession = {
 	name?: string;
 	notes?: string;
 	impression?: number | null;
+	/** The routine day it was started from. */
+	templateId?: string;
 	/** Set groups in workout order; the first is order 0. */
 	groups: SeedSet[][];
 };
@@ -162,6 +164,7 @@ export async function addSession(db: Db, session: SeedSession): Promise<void> {
 		name: session.name ?? session.id,
 		notes: session.notes,
 		impression: session.impression,
+		templateId: session.templateId,
 		startTime: session.startTime,
 		endTime:
 			session.endTime === undefined

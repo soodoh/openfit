@@ -8,7 +8,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { WorkoutSessionWithData } from "@/lib/types";
+import { createWorkoutSession } from "@/test/fixtures";
 import { EditSessionMenu } from "./EditSessionMenu";
 
 const MenuContext = createContext<{
@@ -116,19 +116,7 @@ vi.mock("./EditSessionModal", () => ({
 		) : null,
 }));
 
-const session = {
-	id: "session-1",
-	userId: "user-1",
-	name: "Leg Day",
-	notes: "",
-	impression: null,
-	startTime: new Date("2026-04-01T10:00:00.000Z"),
-	endTime: null,
-	templateId: null,
-	createdAt: new Date("2026-04-01T10:00:00.000Z"),
-	updatedAt: new Date("2026-04-01T10:00:00.000Z"),
-	setGroups: [],
-} satisfies WorkoutSessionWithData;
+const session = createWorkoutSession();
 
 describe("EditSessionMenu", () => {
 	beforeEach(() => {

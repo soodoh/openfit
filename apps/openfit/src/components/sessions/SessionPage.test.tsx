@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { Units, WorkoutSessionWithData } from "@/lib/types";
-import { createWorkoutSetGroup } from "@/test/fixtures";
+import type { Units } from "@/lib/types";
+import { createWorkoutSession } from "@/test/fixtures";
 import { SessionPage } from "./SessionPage";
 
 dayjs.extend(duration);
@@ -49,19 +49,12 @@ const units: Units = {
 	weightUnits: [],
 };
 
-const session = {
-	id: "session-1",
-	userId: "user-1",
+const session = createWorkoutSession({
 	name: "Upper Body",
-	notes: "",
-	impression: null,
 	startTime: new Date("2026-04-08T09:00:00.000Z"),
 	endTime: new Date("2026-04-08T11:30:00.000Z"),
-	templateId: null,
-	createdAt: new Date("2026-04-08T09:00:00.000Z"),
-	updatedAt: new Date("2026-04-08T09:00:00.000Z"),
-	setGroups: [createWorkoutSetGroup({ sets: [{ completed: true }] })],
-} satisfies WorkoutSessionWithData;
+	setGroups: [{ sets: [{ completed: true }] }],
+});
 
 describe("SessionPage", () => {
 	beforeEach(() => {
@@ -120,8 +113,6 @@ describe("SessionPage", () => {
 				session={{
 					...session,
 					endTime: null,
-					notes: null,
-					impression: null,
 				}}
 				units={units}
 			/>,
@@ -148,7 +139,7 @@ describe("SessionPage", () => {
 			<SessionPage
 				session={{
 					...session,
-					endTime: new Date("2026-04-08T09:15:00.000Z"),
+					endTime: "2026-04-08T09:15:00.000Z",
 				}}
 				units={units}
 			/>,
