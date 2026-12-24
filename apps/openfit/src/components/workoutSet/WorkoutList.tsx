@@ -40,12 +40,12 @@ import type {
 import { ListView } from "@/lib/types";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { inOrderOf } from "@/lib/utils";
-import { getGroupTitle } from "./group-title";
 import {
 	PlateCalculatorDialog,
 	PlateCalculatorPopover,
 } from "./PlateCalculator";
 import { REORDER_ACTIVATION } from "./ReorderGrip";
+import { describeSetGroup } from "./set-group-model";
 import { WorkoutSetGroup } from "./WorkoutSetGroup";
 
 const noRest = () => {};
@@ -137,7 +137,7 @@ export const WorkoutList = memo(function WorkoutList({
 		() =>
 			optimisticSetGroups.map((group) => ({
 				id: group.id,
-				label: getGroupTitle(group),
+				label: describeSetGroup(group).title,
 			})),
 		[optimisticSetGroups],
 	);
@@ -159,7 +159,7 @@ export const WorkoutList = memo(function WorkoutList({
 				await reorderSetGroupsMutation.mutateAsync({ setGroupIds: newIds });
 				if (activeWorkout || template)
 					setPositionMessage(
-						`${getGroupTitle(newSetGroups[newIndex])} moved to position ${newIndex + 1} of ${newSetGroups.length}.`,
+						`${describeSetGroup(newSetGroups[newIndex]).title} moved to position ${newIndex + 1} of ${newSetGroups.length}.`,
 					);
 			} catch (error) {
 				toast.error({
@@ -280,11 +280,6 @@ export const WorkoutList = memo(function WorkoutList({
 								strategy={verticalListSortingStrategy}
 							>
 								{optimisticSetGroups.map((setGroup, index) => {
-									const groupExerciseId = setGroup.sets[0]?.exerciseId;
-									const lastPerformance =
-										view === ListView.CurrentSession && groupExerciseId
-											? lastPerformanceByExercise?.[groupExerciseId]
-											: undefined;
 									return (
 										<WorkoutSetGroup
 											view={view}
@@ -326,12 +321,7 @@ export const WorkoutList = memo(function WorkoutList({
 													) ?? null
 												);
 											}}
-											lastPerformance={lastPerformance}
-											lastPerformanceByExercise={
-												view === ListView.CurrentSession
-													? lastPerformanceByExercise
-													: undefined
-											}
+											lastPerformanceByExercise={lastPerformanceByExercise}
 										/>
 									);
 								})}
