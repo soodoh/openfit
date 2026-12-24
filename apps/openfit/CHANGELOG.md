@@ -1,5 +1,11 @@
 # openfit
 
+## 0.11.4
+
+### Patch Changes
+
+- 3a7dfe0: Logging or editing a set updates the workout from the saved result instead of reloading every session, so logging stays fast on a slow connection. Editing a set in a finished workout still refreshes the dashboard, exercise history and "Previous".
+
 ## 0.11.3
 
 ### Patch Changes
