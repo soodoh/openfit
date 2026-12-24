@@ -69,8 +69,11 @@ e2eTest.describe("Active Workout", () => {
 			// Close without creating
 			await page.keyboard.press("Escape");
 			await e2eExpect(page.getByRole("dialog")).toBeHidden({ timeout: 5000 });
-			// Should still show no active session
+			// Should still show no active session, on screen and on the server
 			await e2eExpect(workoutPage.pageHeading).toBeVisible();
+			const current = await page.request.get("/api/sessions/current");
+			await e2eExpect(current).toBeOK();
+			e2eExpect(await current.json()).toBeNull();
 		},
 	);
 });
