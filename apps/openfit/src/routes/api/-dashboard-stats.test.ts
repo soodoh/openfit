@@ -73,6 +73,7 @@ describe("GET /api/dashboard/stats", () => {
 
 	afterEach(() => {
 		vi.useRealTimers();
+		vi.unstubAllEnvs();
 	});
 
 	afterAll(() => database().close());
@@ -138,6 +139,17 @@ describe("GET /api/dashboard/stats", () => {
 				thisWeekSessions: days.length,
 				currentStreak,
 			},
+		});
+	});
+
+	it("groups sessions into days by the server's local time", async () => {
+		// Behind UTC, so a late local session falls on the next UTC day.
+		vi.stubEnv("TZ", "America/Los_Angeles");
+		vi.setSystemTime(april(8, 12));
+		await addSessions(april(7, 23), april(8, 9));
+
+		await expect(stats()).resolves.toMatchObject({
+			body: { currentStreak: 2 },
 		});
 	});
 

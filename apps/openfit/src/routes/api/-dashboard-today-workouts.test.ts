@@ -114,7 +114,19 @@ describe("GET /api/dashboard/today-workouts", () => {
 		});
 	});
 
-	it("returns scheduled routine days with deduplicated ids, exercise counts, and set counts", async () => {
+	it("lists a day once when its weekday is saved twice", async () => {
+		const { db } = database();
+		await addRoutineDay(db, { id: "day_1", userId: "user_1", weekdays: [1] });
+		await db
+			.insert(schema.routineDayWeekdays)
+			.values({ id: "day_1_again", routineDayId: "day_1", weekday: 1 });
+
+		const { body } = await todayWorkouts("?weekday=1");
+
+		expect(ids(body)).toEqual(["day_1"]);
+	});
+
+	it("returns scheduled routine days, oldest first, with exercise and set counts", async () => {
 		const { db, sqlite } = database();
 		await addExercise(db, { id: "ex_3", name: "ex_3" });
 		await addRoutine(db, {
@@ -122,7 +134,6 @@ describe("GET /api/dashboard/today-workouts", () => {
 			userId: "user_1",
 			name: "PPL Split",
 		});
-		// The later day is inserted first.
 		await addRoutineDay(db, {
 			id: "day_2",
 			userId: "user_1",
@@ -136,19 +147,16 @@ describe("GET /api/dashboard/today-workouts", () => {
 			description: "Push Day",
 			weekdays: [5, 1],
 		});
+		// day_2 is the older one, against the order of the ids.
 		for (const [id, day] of [
-			["day_1", 1],
-			["day_2", 2],
+			["day_1", 2],
+			["day_2", 1],
 		] as const) {
 			await db
 				.update(schema.routineDays)
 				.set({ createdAt: new Date(Date.UTC(2026, 0, day)) })
 				.where(eq(schema.routineDays.id, id));
 		}
-		// A second Monday row for the same day.
-		await db
-			.insert(schema.routineDayWeekdays)
-			.values({ id: "day_1_again", routineDayId: "day_1", weekday: 1 });
 		await addPlan(db, { userId: "user_1", routineDayId: "day_1" }, [
 			{
 				order: 0,
@@ -174,15 +182,6 @@ describe("GET /api/dashboard/today-workouts", () => {
 			status: 200,
 			body: [
 				{
-					id: "day_1",
-					routineId: "routine_1",
-					routineName: "PPL Split",
-					description: "Push Day",
-					weekdays: [1, 1, 5],
-					exerciseCount: 3,
-					setCount: 4,
-				},
-				{
 					id: "day_2",
 					routineId: "day_2_routine",
 					routineName: "",
@@ -190,6 +189,15 @@ describe("GET /api/dashboard/today-workouts", () => {
 					weekdays: [1],
 					exerciseCount: 0,
 					setCount: 0,
+				},
+				{
+					id: "day_1",
+					routineId: "routine_1",
+					routineName: "PPL Split",
+					description: "Push Day",
+					weekdays: [1, 5],
+					exerciseCount: 3,
+					setCount: 4,
 				},
 			],
 		});

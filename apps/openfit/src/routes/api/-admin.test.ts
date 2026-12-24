@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Role } from "@/db/schema/user-data";
 import { whileTableIsMissing } from "@/test/test-db";
 import { addUser } from "@/test/workout-seed";
 
@@ -42,7 +43,7 @@ async function list(query = "") {
 }
 
 /** A user's profile as the list sends it. */
-const item = (userId: string, email: string, role = "USER") => ({
+const item = (userId: string, email: string, role: Role = "USER") => ({
 	id: `${userId}_profile`,
 	userId,
 	email,
@@ -67,11 +68,7 @@ describe("GET /api/admin/users", () => {
 		const { db, reset } = database();
 		reset();
 		for (const { userId, email, role } of EVERYONE) {
-			await addUser(db, {
-				id: userId,
-				email,
-				role: role === "ADMIN" ? "ADMIN" : "USER",
-			});
+			await addUser(db, { id: userId, email, role });
 		}
 		await addUser(db, {
 			id: "no_profile",
