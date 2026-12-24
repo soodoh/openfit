@@ -1,0 +1,3 @@
+`$target.skip()` as $call where {
+	register_diagnostic(span=$call, message="A bare skip hides a broken seed or a regression as a skipped test: create the state the test needs, or pass skip() a condition and a reason.", severity="error")
+}

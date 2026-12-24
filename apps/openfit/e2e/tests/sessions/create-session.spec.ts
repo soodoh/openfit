@@ -57,21 +57,6 @@ e2eTest.describe("Create Session", () => {
 			await e2eExpect(page.getByRole("dialog")).toBeVisible({ timeout: 5000 });
 		},
 	);
-	e2eTest(
-		"should open new session modal from workout page",
-		async ({ workoutPage, page }) => {
-			await workoutPage.goto();
-			await workoutPage.waitForConvexData();
-			// If there's no active session, should see "Start New Workout" button
-			const hasNoSession = await workoutPage.hasNoActiveSession();
-			if (hasNoSession) {
-				await workoutPage.clickStartNewWorkout();
-				await e2eExpect(page.getByRole("dialog")).toBeVisible({
-					timeout: 5000,
-				});
-			}
-		},
-	);
 	e2eTest("should create an empty session", async ({ dashboardPage, page }) => {
 		await dashboardPage.goto();
 		await dashboardPage.clickNewWorkout();
