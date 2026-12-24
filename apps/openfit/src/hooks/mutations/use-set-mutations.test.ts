@@ -40,6 +40,9 @@ function getRequest(fetchMock: { mock: { calls: Array<unknown[]> } }) {
 /** A session with one group holding `sets`, as a set update returns it. */
 const workoutWith = (...sets: WorkoutSetOverrides[]) =>
 	createWorkoutSession({ setGroups: [{ id: "set-group-1", sets }] });
+const RETAINED_CACHE_CONFIG = {
+	defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
+};
 const originalFetch = globalThis.fetch;
 
 describe("use-set-mutations", () => {
@@ -53,9 +56,9 @@ describe("use-set-mutations", () => {
 		const workout = workoutWith({ id: "set-1" });
 		const fetchMock = mockJsonSuccess(workout);
 		vi.stubGlobal("fetch", fetchMock);
-		const { queryClient, wrapper } = createTestQueryWrapper({
-			defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
-		});
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
 		const input = {
 			setGroupId: "set-group-1",
 			exerciseId: "exercise-1",
@@ -130,7 +133,11 @@ describe("use-set-mutations", () => {
 			useChange: useCreateSet,
 			input: { setGroupId: id, exerciseId: "exercise-1" },
 		},
-		{ change: "deleting a set", useChange: useDeleteSet, input: "set-2" },
+		{
+			change: "deleting a set",
+			useChange: useDeleteSet,
+			input: { id: "set-2" },
+		},
 		{ change: "restoring a set", useChange: useRestoreSet, input: {} },
 		{ change: "reordering sets", useChange: useReorderSets, input: {} },
 		{ change: "adding an exercise", useChange: useCreateSetGroup, input: {} },
@@ -200,15 +207,15 @@ describe("use-set-mutations", () => {
 		const workout = workoutWith({ id: "set-2" });
 		const fetchMock = mockJsonSuccess(workout);
 		vi.stubGlobal("fetch", fetchMock);
-		const { queryClient, wrapper } = createTestQueryWrapper({
-			defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
-		});
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
 		const { result } = await renderHook(() => useDeleteSet(), { wrapper });
 
 		await act(async () => {
-			await expect(result.current.mutateAsync("set-1")).resolves.toEqual(
-				workout,
-			);
+			await expect(
+				result.current.mutateAsync({ id: "set-1" }),
+			).resolves.toEqual(workout);
 		});
 
 		expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/sets/set-1", {
@@ -220,7 +227,7 @@ describe("use-set-mutations", () => {
 	});
 
 	it.each([
-		{ name: "set delete", useMove: useDeleteSet, input: "set-2" },
+		{ name: "set delete", useMove: useDeleteSet, input: { id: "set-2" } },
 		{
 			name: "set group delete",
 			useMove: useDeleteSetGroup,
@@ -278,9 +285,9 @@ describe("use-set-mutations", () => {
 		const workout = workoutWith({ id: "set-1" });
 		const fetchMock = mockJsonSuccess(workout);
 		vi.stubGlobal("fetch", fetchMock);
-		const { queryClient, wrapper } = createTestQueryWrapper({
-			defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
-		});
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
 		const input = {
 			owner: { type: "session" as const, id: "session-1" },
 			setGroup: {

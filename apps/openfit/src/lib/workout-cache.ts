@@ -22,10 +22,11 @@ type WorkoutChanges = {
 	/** Each workout's latest refetch, until it ends or a newer change is saved. */
 	refetches: Map<string, { done: Promise<void> }>;
 	/**
-	 * Workouts whose cached copies may lack a saved deletion or restore. Writing
-	 * the whole workout, which only ever happens with a newer one, ends that.
+	 * Workouts whose cached copies may not show a saved deletion or restore yet.
+	 * Each wait ends once the whole workout is written, which only ever happens
+	 * with a newer one, or can't be loaded any more.
 	 */
-	behind: Set<string>;
+	waits: Map<string, PromiseWithResolvers<void>>;
 };
 
 /** How long to wait before refetching a workout again after a failure. */
@@ -36,10 +37,16 @@ const changesByClient = new WeakMap<QueryClient, WorkoutChanges>();
 function changesOf(queryClient: QueryClient): WorkoutChanges {
 	let changes = changesByClient.get(queryClient);
 	if (!changes) {
-		changes = { inFlight: new Set(), refetches: new Map(), behind: new Set() };
+		changes = { inFlight: new Set(), refetches: new Map(), waits: new Map() };
 		changesByClient.set(queryClient, changes);
 	}
 	return changes;
+}
+
+function endWait(queryClient: QueryClient, workoutId: string): void {
+	const { waits } = changesOf(queryClient);
+	waits.get(workoutId)?.resolve();
+	waits.delete(workoutId);
 }
 
 /**
@@ -201,11 +208,7 @@ export function findSavedSet(
 	setId: string,
 ): { set: WorkoutSet; setGroup: WorkoutSetGroup } | undefined {
 	const [newest] = cachedCopies(queryClient, owner);
-	for (const setGroup of newest?.setGroups ?? []) {
-		const set = setGroup.sets.find(({ id }) => id === setId);
-		if (set) return { set, setGroup };
-	}
-	return undefined;
+	return newest && locateSet(newest, setId);
 }
 
 /** The set with `setId` in a returned workout, unless it has been deleted since. */
@@ -213,10 +216,16 @@ export function findWorkoutSet(
 	workout: WorkoutResult,
 	setId: string,
 ): WorkoutSet | undefined {
-	for (const group of workout.setGroups) {
-		for (const set of group.sets) {
-			if (set.id === setId) return set;
-		}
+	return locateSet(workout, setId)?.set;
+}
+
+function locateSet(
+	workout: WorkoutResult,
+	setId: string,
+): { set: WorkoutSet; setGroup: WorkoutSetGroup } | undefined {
+	for (const setGroup of workout.setGroups) {
+		const set = setGroup.sets.find(({ id }) => id === setId);
+		if (set) return { set, setGroup };
 	}
 	return undefined;
 }
@@ -318,7 +327,7 @@ function writeWorkout(queryClient: QueryClient, workout: WorkoutResult): void {
 		if (current?.id === owner.id) replace(currentKey);
 	}
 	updateCopies(queryClient, owner, () => workout);
-	changesOf(queryClient).behind.delete(owner.id);
+	endWait(queryClient, owner.id);
 }
 
 /**
@@ -367,7 +376,7 @@ function refetchWorkout(
 	queryClient: QueryClient,
 	owner: WorkoutOwner,
 ): Promise<void> {
-	const { refetches, behind } = changesOf(queryClient);
+	const { refetches } = changesOf(queryClient);
 	const refetch = { done: Promise.resolve() };
 	refetches.set(owner.id, refetch);
 	const isLatest = () => refetches.get(owner.id) === refetch;
@@ -377,7 +386,7 @@ function refetchWorkout(
 				owner.type === "session"
 					? await fetchSession(owner.id)
 					: await fetchRoutineDay(owner.id);
-			if (!workout) behind.delete(owner.id);
+			if (!workout) endWait(queryClient, owner.id);
 			else if (isLatest()) writeWorkout(queryClient, workout);
 		} catch (error) {
 			// The workout is gone or the user signed out: trying again won't help.
@@ -385,7 +394,7 @@ function refetchWorkout(
 				error instanceof RequestError &&
 				[401, 403, 404].includes(error.status)
 			) {
-				behind.delete(owner.id);
+				endWait(queryClient, owner.id);
 			}
 			if (isLatest()) {
 				// Leave it to the queries, which retry and wait for a connection.
@@ -404,21 +413,26 @@ function refetchWorkout(
 }
 
 /**
- * Like `refetchWorkout`, but keeps trying until the cache holds a workout that is
- * newer than the change just saved, or the workout can't be loaded any more. A
- * query that is refetched or cancelled meanwhile doesn't end the wait.
+ * Keeps refetching a workout until the cache holds one that is newer than the
+ * change just saved, or it can't be loaded any more. Resolves as soon as that is
+ * so, even if an older refetch is still running. A query that is refetched or
+ * cancelled meanwhile doesn't end the wait.
  */
-async function refetchUntilCurrent(
+function refetchUntilCurrent(
 	queryClient: QueryClient,
 	owner: WorkoutOwner,
 ): Promise<void> {
-	const { behind } = changesOf(queryClient);
-	behind.add(owner.id);
-	await refetchWorkout(queryClient, owner);
-	while (behind.has(owner.id)) {
-		await new Promise((resolve) => setTimeout(resolve, REFETCH_DELAY_MS));
-		if (behind.has(owner.id)) await refetchWorkout(queryClient, owner);
-	}
+	const { waits } = changesOf(queryClient);
+	const wait = waits.get(owner.id) ?? Promise.withResolvers<void>();
+	waits.set(owner.id, wait);
+	const keepTrying = async () => {
+		while (waits.get(owner.id) === wait) {
+			await refetchWorkout(queryClient, owner);
+			await new Promise((resolve) => setTimeout(resolve, REFETCH_DELAY_MS));
+		}
+	};
+	void keepTrying();
+	return wait.promise;
 }
 
 /**

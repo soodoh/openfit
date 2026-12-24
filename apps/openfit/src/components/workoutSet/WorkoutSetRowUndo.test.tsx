@@ -215,6 +215,24 @@ describe("WorkoutSetRow Undo before the list has refreshed", () => {
 		);
 	});
 
+	it("offers Undo before the workout has been refetched", async () => {
+		const server = stubServer();
+		server.onSetEdit = () => new Promise(() => {});
+		const answer = fetch;
+		vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+			init ? answer(url, init) : new Promise(() => {}),
+		);
+		await renderRow(ListView.EditTemplate);
+		await page.getByRole("textbox", { name: "Reps" }).fill("10");
+
+		await button("Delete set").click();
+
+		await expect.element(button("Undo")).toBeVisible();
+		await expect
+			.element(button("Delete set"))
+			.toHaveAttribute("aria-disabled", "true");
+	});
+
 	it("leaves out an edit that failed, but keeps one that was saved", async () => {
 		const server = stubServer();
 		server.onSetEdit = (edit) => ("weight" in edit ? "fail" : undefined);

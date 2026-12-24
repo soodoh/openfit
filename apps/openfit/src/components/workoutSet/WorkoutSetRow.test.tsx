@@ -127,7 +127,7 @@ describe("WorkoutSetRow", () => {
 		mockRestoreSet.mockResolvedValue(createWorkoutSession());
 		mockUpdateSet.mockReset();
 		mockUpdateSet.mockResolvedValue(createWorkoutSession());
-		mockDeleteSet.mockResolvedValue(createWorkoutSession());
+		mockDeleteSet.mockImplementation(async ({ onDeleted }) => onDeleted());
 		mockPositionsChanging.mockReturnValue(false);
 	});
 
@@ -195,7 +195,9 @@ describe("WorkoutSetRow", () => {
 		});
 
 		await userEvent.click(screen.getByRole("button", { name: "Delete set" }));
-		expect(mockDeleteSet).toHaveBeenCalledWith("set-1");
+		expect(mockDeleteSet).toHaveBeenCalledWith(
+			expect.objectContaining({ id: "set-1" }),
+		);
 	});
 
 	it("logs explicit zero without starting unconfigured rest", async () => {
@@ -545,7 +547,9 @@ describe("WorkoutSetRow", () => {
 
 	it("restores a deleted set where it was, even once its row is gone", async () => {
 		const deletion = Promise.withResolvers<unknown>();
-		mockDeleteSet.mockReturnValue(deletion.promise);
+		mockDeleteSet.mockImplementation(({ onDeleted }) =>
+			deletion.promise.then(onDeleted),
+		);
 		const screen = await render(
 			<>
 				<WorkoutSetRow

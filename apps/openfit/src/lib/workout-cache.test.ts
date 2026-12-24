@@ -687,6 +687,20 @@ describe("workout cache", () => {
 				);
 			});
 
+			it("doesn't wait for its own refetch once a newer one is cached", async () => {
+				cacheSession(session(...before));
+				const { answers } = holdFetches();
+				const change = saveDuringEdit();
+				await vi.waitFor(() => expect(answers).toHaveLength(1));
+				await change.answerEdit();
+				await vi.waitFor(() => expect(answers).toHaveLength(2));
+
+				answers[1]?.(edited);
+				await change.saved;
+
+				expect(cached(SESSION)).toEqual(edited);
+			});
+
 			it("stays pending while the workout can't be refetched, even if a query is cancelled", async () => {
 				vi.useFakeTimers();
 				cacheSession(session(...before));
