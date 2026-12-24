@@ -142,4 +142,25 @@ describe("SetTypeMenu", () => {
 			.element(screen.getByRole("button", { name: "1" }))
 			.toBeDisabled();
 	});
+
+	it("closes for good when the set is logged elsewhere while it is open", async () => {
+		const queryClient = createTestQueryClient();
+		const menu = (completed: boolean) => (
+			<QueryClientProvider client={queryClient}>
+				<Menu set={createWorkoutSet({ completed })} />
+			</QueryClientProvider>
+		);
+		const screen = await render(menu(false));
+		await userEvent.click(screen.getByRole("button", { name: "1" }));
+		await expect.element(page.getByRole("menu")).toBeVisible();
+
+		await screen.rerender(menu(true));
+		await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+
+		await screen.rerender(menu(false));
+		await expect
+			.element(screen.getByRole("button", { name: "1" }))
+			.toBeEnabled();
+		await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+	});
 });

@@ -100,6 +100,8 @@ export const WorkoutSetRow = ({
 	const [detailsOpen, setDetailsOpen] = useState(false);
 	const [restPopoverOpen, setRestPopoverOpen] = useState(false);
 	const [rpePopoverOpen, setRpePopoverOpen] = useState(false);
+	// The set can be logged elsewhere while this is open.
+	if (logger.readOnly && rpePopoverOpen) setRpePopoverOpen(false);
 	const [restInput, setRestInput] = useState(() =>
 		set.restTime > 0 ? formatRestSeconds(set.restTime) : "",
 	);

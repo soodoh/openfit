@@ -12,7 +12,7 @@ import {
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import type { WorkoutSet } from "@/lib/types";
 import { SetType } from "@/lib/types";
-import type { SetLogger } from "./use-set-logger";
+import { type SetLogger, TYPE_CHANGE_FAILURE } from "./use-set-logger";
 
 // Keep labels centralized for future localization.
 const setTypes: Record<
@@ -72,6 +72,8 @@ export const SetTypeMenu = ({
 		setOpen(next);
 		if (!next) setError(undefined);
 	};
+	// The set can be logged elsewhere while this is open.
+	if (logger.readOnly && open) changeOpen(false);
 	const chooseType = async (type: SetType) => {
 		if (saving.current) return;
 		saving.current = true;
@@ -79,7 +81,7 @@ export const SetTypeMenu = ({
 		const saved = await logger.changeType(type);
 		saving.current = false;
 		if (saved) changeOpen(false);
-		else setError("Couldn't change the set type. Try again.");
+		else setError(`${TYPE_CHANGE_FAILURE}. Try again.`);
 	};
 	return (
 		<div className="flex items-center">

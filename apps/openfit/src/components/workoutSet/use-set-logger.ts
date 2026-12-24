@@ -14,9 +14,12 @@ import type { SetType, WorkoutSet } from "@/lib/types";
 import { findWorkoutSet } from "@/lib/workout-cache";
 import { useStartRest } from "./WorkoutRestContext";
 
-/** Why the set isn't logged or unlogged: a rejected entry, or a failed save. */
+/** What is wrong: a rejected entry, or a log or unlog that failed to save. */
 type LogProblem = SetInputField | "log" | "unlog";
 type FieldEdit = Omit<UpdateSetInput, "completed">;
+
+/** Said in the toast and in the set type menu. */
+export const TYPE_CHANGE_FAILURE = "Couldn't change the set type";
 
 export type SetLogger = ReturnType<typeof useSetLogger>;
 
@@ -93,7 +96,7 @@ export function useSetLogger({
 
 	/**
 	 * Sends a field edit. Every edit goes through here. Does nothing if the set is
-	 * read-only, which its disabled controls already show.
+	 * read-only: its controls are then disabled, and menus that were open close.
 	 */
 	const sendEdit = async (edit: FieldEdit) => {
 		if (isReadOnly()) return;
@@ -207,7 +210,7 @@ export function useSetLogger({
 				await sendEdit({ type });
 				return true;
 			} catch (error) {
-				reportFailure("Couldn't change the set type", error);
+				reportFailure(TYPE_CHANGE_FAILURE, error);
 				return false;
 			}
 		},

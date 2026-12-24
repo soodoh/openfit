@@ -515,6 +515,26 @@ describe("WorkoutSetRow", () => {
 		await expect.element(reps).not.toHaveAttribute("readonly");
 	});
 
+	it("closes the open RPE choices when the set is logged elsewhere", async () => {
+		const row = (completed: boolean) => (
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({ completed })}
+				setNum={1}
+				units={mockUnits}
+				origin={origin}
+			/>
+		);
+		const screen = await render(row(false));
+		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
+		await screen.getByRole("button", { name: "Set RPE" }).click();
+		await expect.element(screen.getByText("4 RIR")).toBeVisible();
+
+		await screen.rerender(row(true));
+
+		await expect.element(screen.getByText("4 RIR")).not.toBeInTheDocument();
+	});
+
 	it("keeps every field of a logged set editable in a finished session", async () => {
 		const screen = await render(
 			<WorkoutSetRow

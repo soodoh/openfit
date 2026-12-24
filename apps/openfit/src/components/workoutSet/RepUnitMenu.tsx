@@ -21,6 +21,8 @@ export const RepUnitMenu = ({
 	disabled: boolean;
 }): ReactNode => {
 	const [open, setOpen] = useState(false);
+	// The set can be logged elsewhere while this is open.
+	if (disabled && open) setOpen(false);
 	return (
 		<DropdownMenu open={open} onOpenChange={setOpen}>
 			<DropdownMenuTrigger asChild>
