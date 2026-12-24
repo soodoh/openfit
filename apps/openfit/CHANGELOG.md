@@ -1,5 +1,11 @@
 # openfit
 
+## 0.11.8
+
+### Patch Changes
+
+- 618b089: Starting a workout opens it at once, and renaming or rating a workout in progress no longer reloads the dashboard and exercise history. A set saved late can no longer bring back a workout you just finished or deleted.
+
 ## 0.11.7
 
 ### Patch Changes
