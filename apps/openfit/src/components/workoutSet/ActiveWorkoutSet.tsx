@@ -6,7 +6,11 @@ import { Input } from "@/components/ui/Input";
 import { formatLastSetHint } from "@/lib/exercise-metrics";
 import { parseSetInput } from "@/lib/set-input";
 import type { LastPerformanceSetDto, WorkoutSet } from "@/lib/types";
-import { isTimeRepetitionUnit, REPETITION_UNIT } from "@/lib/units";
+import {
+	isDefaultRepetitionUnit,
+	isTimeRepetitionUnit,
+	REPETITION_UNIT,
+} from "@/lib/units";
 
 import { WorkoutTimer } from "./WorkoutTimer";
 
@@ -45,7 +49,7 @@ export function ActiveWorkoutSet({
 	const timed = isTimeRepetitionUnit(repUnit);
 	const targetLabel = timed
 		? `Time (${repUnit.toLowerCase()})`
-		: repUnit.toLowerCase() === "reps"
+		: isDefaultRepetitionUnit(repUnit)
 			? "Reps"
 			: `Reps (${repUnit})`;
 	const actionLabel = pending
