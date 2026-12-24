@@ -1,35 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { database } from "@/test/db-mock";
+import { addUser } from "@/test/workout-seed";
 
-const mocks = vi.hoisted(() => ({
-	requireAdmin: vi.fn(),
-	update: vi.fn(),
-	updateSet: vi.fn(),
-	updateWhere: vi.fn(),
-	updateReturning: vi.fn(),
-	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
-	schema: {
-		userProfiles: {
-			id: "user_profiles.id",
-		},
-	},
+const fixture = vi.hoisted(() => ({
+	getSession: vi.fn(),
 }));
 
-vi.mock("drizzle-orm", () => ({
-	eq: mocks.eq,
-}));
+vi.mock("@/db", () => import("@/test/db-mock"));
 
-vi.mock("@/db", () => ({
-	db: {
-		update: mocks.update,
-	},
-}));
-
-vi.mock("@/db/schema", () => ({
-	schema: mocks.schema,
-}));
-
-vi.mock("@/lib/auth-middleware", () => ({
-	requireAdmin: mocks.requireAdmin,
+vi.mock("@/lib/auth", () => ({
+	auth: { api: { getSession: fixture.getSession } },
 }));
 
 import AdminUsersDetailRoute from "@/routes/api/admin/users.$id";
@@ -41,125 +21,97 @@ const handlers = AdminUsersDetailRoute.options.server?.handlers as {
 	}) => Promise<Response>;
 };
 
+function signIn(userId: string) {
+	fixture.getSession.mockResolvedValue({ user: { id: userId } });
+}
+
+async function setRole(id: string, role: string) {
+	const response = await handlers.PATCH({
+		request: new Request(`http://localhost/api/admin/users/${id}`, {
+			method: "PATCH",
+			body: JSON.stringify({ role }),
+			headers: { "Content-Type": "application/json" },
+		}),
+		params: { id },
+	});
+	return { status: response.status, body: await response.json() };
+}
+
+/** Each user's saved role. */
+async function savedRoles() {
+	const profiles = await database.db.query.userProfiles.findMany();
+	return Object.fromEntries(
+		profiles.map((profile) => [profile.userId, profile.role]),
+	);
+}
+
+const SEEDED_ROLES = { admin_123: "ADMIN", user_1: "USER", user_2: "USER" };
+
 describe("PATCH /api/admin/users/:id", () => {
-	beforeEach(() => {
+	beforeEach(async () => {
 		vi.clearAllMocks();
-		mocks.requireAdmin.mockResolvedValue({ user: { id: "admin_123" } });
-		mocks.update.mockReturnValue({
-			set: mocks.updateSet,
-		});
-		mocks.updateSet.mockReturnValue({
-			where: mocks.updateWhere,
-		});
-		mocks.updateWhere.mockReturnValue({
-			returning: mocks.updateReturning,
-		});
-		mocks.updateReturning.mockResolvedValue([
-			{
-				id: "profile_1",
-				userId: "user_1",
-				role: "ADMIN",
-			},
-		]);
+		const { db, reset } = database;
+		reset();
+		await addUser(db, { id: "admin_123", role: "ADMIN" });
+		await addUser(db, { id: "user_1", role: "USER" });
+		await addUser(db, { id: "user_2", role: "USER" });
+		signIn("admin_123");
 	});
 
+	afterAll(() => database.close());
+
 	it("returns the auth response when admin access is denied", async () => {
-		mocks.requireAdmin.mockRejectedValue(
-			Response.json({ error: "Forbidden" }, { status: 403 }),
-		);
+		signIn("user_1");
 
-		const response = await handlers.PATCH({
-			request: new Request("http://localhost/api/admin/users/profile_1", {
-				method: "PATCH",
-				body: JSON.stringify({ role: "ADMIN" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "profile_1" },
+		await expect(setRole("user_1_profile", "ADMIN")).resolves.toEqual({
+			status: 403,
+			body: { error: "Forbidden" },
 		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
-		expect(mocks.update).not.toHaveBeenCalled();
+		await expect(savedRoles()).resolves.toEqual(SEEDED_ROLES);
 	});
 
 	it("returns 400 for an invalid role payload", async () => {
-		const response = await handlers.PATCH({
-			request: new Request("http://localhost/api/admin/users/profile_1", {
-				method: "PATCH",
-				body: JSON.stringify({ role: "ROOT" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "profile_1" },
+		await expect(setRole("user_1_profile", "ROOT")).resolves.toEqual({
+			status: 400,
+			body: expect.objectContaining({ error: "Invalid request body" }),
 		});
-
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toEqual(
-			expect.objectContaining({
-				error: "Invalid request body",
-			}),
-		);
-		expect(mocks.update).not.toHaveBeenCalled();
+		await expect(savedRoles()).resolves.toEqual(SEEDED_ROLES);
 	});
 
 	it("returns 404 when the user profile is not found", async () => {
-		mocks.updateReturning.mockResolvedValue([]);
-
-		const response = await handlers.PATCH({
-			request: new Request("http://localhost/api/admin/users/profile_missing", {
-				method: "PATCH",
-				body: JSON.stringify({ role: "ADMIN" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "profile_missing" },
+		await expect(setRole("profile_missing", "ADMIN")).resolves.toEqual({
+			status: 404,
+			body: { error: "User not found" },
 		});
-
-		expect(response.status).toBe(404);
-		await expect(response.json()).resolves.toEqual({ error: "User not found" });
-		expect(mocks.updateSet).toHaveBeenCalledWith({ role: "ADMIN" });
-		expect(mocks.eq).toHaveBeenCalledWith(
-			mocks.schema.userProfiles.id,
-			"profile_missing",
-		);
+		await expect(savedRoles()).resolves.toEqual(SEEDED_ROLES);
 	});
 
 	it("updates the role and returns the updated profile", async () => {
-		const response = await handlers.PATCH({
-			request: new Request("http://localhost/api/admin/users/profile_1", {
-				method: "PATCH",
-				body: JSON.stringify({ role: "ADMIN" }),
-				headers: { "Content-Type": "application/json" },
+		await expect(setRole("user_1_profile", "ADMIN")).resolves.toEqual({
+			status: 200,
+			body: expect.objectContaining({
+				id: "user_1_profile",
+				userId: "user_1",
+				role: "ADMIN",
 			}),
-			params: { id: "profile_1" },
 		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
-			id: "profile_1",
-			userId: "user_1",
-			role: "ADMIN",
+		await expect(savedRoles()).resolves.toEqual({
+			...SEEDED_ROLES,
+			user_1: "ADMIN",
 		});
-		expect(mocks.update).toHaveBeenCalledWith(mocks.schema.userProfiles);
-		expect(mocks.updateSet).toHaveBeenCalledWith({ role: "ADMIN" });
-		expect(mocks.updateReturning).toHaveBeenCalled();
 	});
 
 	it("returns 500 when an unexpected update error occurs", async () => {
-		mocks.update.mockImplementationOnce(() => {
-			throw new Error("boom");
-		});
-
-		const response = await handlers.PATCH({
-			request: new Request("http://localhost/api/admin/users/profile_1", {
-				method: "PATCH",
-				body: JSON.stringify({ role: "ADMIN" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "profile_1" },
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to update user",
-		});
+		database.sqlite.exec(
+			"create temp trigger fail_profile before update on user_profiles begin select raise(abort, 'boom'); end",
+		);
+		try {
+			await expect(setRole("user_1_profile", "ADMIN")).resolves.toEqual({
+				status: 500,
+				body: { error: "Failed to update user" },
+			});
+		} finally {
+			database.sqlite.exec("drop trigger fail_profile");
+		}
 	});
 });

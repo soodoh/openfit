@@ -1,36 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { database } from "@/test/db-mock";
+import { addUser } from "@/test/workout-seed";
 
-const mocks = vi.hoisted(() => ({
-	requireAuth: vi.fn(),
-	findFirstUserProfile: vi.fn(),
-	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
-	schema: {
-		userProfiles: {
-			userId: "user_profiles.user_id",
-		},
-	},
+const fixture = vi.hoisted(() => ({
+	getSession: vi.fn(),
 }));
 
-vi.mock("drizzle-orm", () => ({
-	eq: mocks.eq,
-}));
+vi.mock("@/db", () => import("@/test/db-mock"));
 
-vi.mock("@/db", () => ({
-	db: {
-		query: {
-			userProfiles: {
-				findFirst: mocks.findFirstUserProfile,
-			},
-		},
-	},
-}));
-
-vi.mock("@/db/schema", () => ({
-	schema: mocks.schema,
-}));
-
-vi.mock("@/lib/auth-middleware", () => ({
-	requireAuth: mocks.requireAuth,
+vi.mock("@/lib/auth", () => ({
+	auth: { api: { getSession: fixture.getSession } },
 }));
 
 import AdminCheckRoute from "@/routes/api/admin/check";
@@ -39,78 +18,70 @@ const handlers = AdminCheckRoute.options.server?.handlers as {
 	GET: (args: { request: Request }) => Promise<Response>;
 };
 
+function signIn(userId: string) {
+	fixture.getSession.mockResolvedValue({ user: { id: userId } });
+}
+
+async function check() {
+	const response = await handlers.GET({
+		request: new Request("http://localhost/api/admin/check"),
+	});
+	return { status: response.status, body: await response.json() };
+}
+
 describe("GET /api/admin/check", () => {
-	beforeEach(() => {
+	beforeEach(async () => {
 		vi.clearAllMocks();
-		mocks.requireAuth.mockResolvedValue({ user: { id: "admin_123" } });
-		mocks.findFirstUserProfile.mockResolvedValue(null);
+		database.reset();
+		// Another admin's profile must not make the caller one.
+		await addUser(database.db, { id: "other_admin", role: "ADMIN" });
+		signIn("user_123");
 	});
 
-	it("returns the auth response when auth fails with a response", async () => {
-		mocks.requireAuth.mockRejectedValue(
-			Response.json({ error: "Forbidden" }, { status: 403 }),
-		);
+	afterAll(() => database.close());
 
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/admin/check"),
+	it("returns the auth response when nobody is signed in", async () => {
+		fixture.getSession.mockResolvedValue(null);
+
+		await expect(check()).resolves.toEqual({
+			status: 401,
+			body: { error: "Unauthorized" },
 		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
-		expect(mocks.findFirstUserProfile).not.toHaveBeenCalled();
 	});
 
 	it("returns isAdmin false when auth throws a non-response error", async () => {
-		mocks.requireAuth.mockRejectedValue(new Error("boom"));
+		fixture.getSession.mockRejectedValue(new Error("boom"));
 
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/admin/check"),
+		await expect(check()).resolves.toEqual({
+			status: 401,
+			body: { isAdmin: false },
 		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ isAdmin: false });
-		expect(mocks.findFirstUserProfile).not.toHaveBeenCalled();
 	});
 
 	it("returns true when the current profile is an admin", async () => {
-		mocks.findFirstUserProfile.mockResolvedValue({
-			role: "ADMIN",
-		});
+		await addUser(database.db, { id: "user_123", role: "ADMIN" });
 
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/admin/check"),
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({ isAdmin: true });
-		expect(mocks.findFirstUserProfile).toHaveBeenCalledWith({
-			where: {
-				type: "eq",
-				left: mocks.schema.userProfiles.userId,
-				right: "admin_123",
-			},
+		await expect(check()).resolves.toEqual({
+			status: 200,
+			body: { isAdmin: true },
 		});
 	});
 
 	it("returns false when the current profile is missing", async () => {
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/admin/check"),
-		});
+		await addUser(database.db, { id: "user_123" });
 
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({ isAdmin: false });
+		await expect(check()).resolves.toEqual({
+			status: 200,
+			body: { isAdmin: false },
+		});
 	});
 
 	it("returns false when the current profile is not an admin", async () => {
-		mocks.findFirstUserProfile.mockResolvedValue({
-			role: "USER",
-		});
+		await addUser(database.db, { id: "user_123", role: "USER" });
 
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/admin/check"),
+		await expect(check()).resolves.toEqual({
+			status: 200,
+			body: { isAdmin: false },
 		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({ isAdmin: false });
 	});
 });

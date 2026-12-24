@@ -16,14 +16,6 @@ const MIGRATIONS = new URL("../../db/migrations/", import.meta.url);
 
 type AppDatabase = BunSQLiteDatabase<typeof schema>;
 
-export type TestDatabaseOptions = {
-	/**
-	 * Set to false to commit as soon as a callback returns, as production does,
-	 * so a rollback test fails if the code it covers passes an async callback.
-	 */
-	emulateAsyncTransactions?: boolean;
-};
-
 export type TestDatabase = {
 	/** Drizzle client over the migrated database, shaped like the app's `db`. */
 	db: AppDatabase;
@@ -33,6 +25,20 @@ export type TestDatabase = {
 	reset: () => void;
 	close: () => void;
 };
+
+/** Makes every query on `table` fail while `check` runs. */
+export async function whileTableIsMissing(
+	sqlite: DatabaseSync,
+	table: string,
+	check: () => Promise<void>,
+): Promise<void> {
+	sqlite.exec(`alter table "${table}" rename to "${table}_away"`);
+	try {
+		await check();
+	} finally {
+		sqlite.exec(`alter table "${table}_away" rename to "${table}"`);
+	}
+}
 
 /** The part of a better-sqlite3 client that Drizzle's session calls. */
 function createClient(sqlite: DatabaseSync) {
@@ -61,10 +67,7 @@ function createClient(sqlite: DatabaseSync) {
  * better-sqlite3 session over `node:sqlite`; that driver's own entry point
  * can't be imported because the better-sqlite3 package isn't installed.
  */
-function createDrizzle(
-	sqlite: DatabaseSync,
-	{ emulateAsyncTransactions = true }: TestDatabaseOptions,
-): AppDatabase {
+function createDrizzle(sqlite: DatabaseSync): AppDatabase {
 	const { tables, tableNamesMap } = extractTablesRelationalConfig<
 		AppDatabase["_"]["schema"] & {}
 	>(schema, createTableRelationsHelpers);
@@ -88,12 +91,9 @@ function createDrizzle(
 
 	let transactionDepth = 0;
 	/**
-	 * A synchronous callback commits or rolls back before this returns, as in
-	 * production. By default an async callback keeps the transaction open until its
-	 * promise settles, which production does NOT do: Bun commits at the first
-	 * `await`. That emulation is only here for callers that still pass async
-	 * callbacks to `db.transaction`; `emulateAsyncTransactions: false` turns it
-	 * off. New code uses `runTransaction` from `@/db/transaction`.
+	 * Commits or rolls back before this returns, as production does. An `async`
+	 * callback is committed at its first `await`, so app code uses
+	 * `runTransaction` from `@/db/transaction`.
 	 */
 	const transaction: AppDatabase["transaction"] = (callback, config) => {
 		const depth = transactionDepth;
@@ -147,18 +147,6 @@ function createDrizzle(
 			rollback();
 			throw error;
 		}
-		if (emulateAsyncTransactions && result instanceof Promise) {
-			return result.then(
-				(value) => {
-					commit();
-					return value;
-				},
-				(error) => {
-					rollback();
-					throw error;
-				},
-			) as unknown as typeof result;
-		}
 		commit();
 		return result;
 	};
@@ -169,13 +157,10 @@ function createDrizzle(
 
 /**
  * A fresh in-memory SQLite database with every production migration applied.
- * Route and adapter tests use it behind `vi.mock("@/db", ...)` instead of
- * mocking Drizzle. Build it inside the mock factory: `vi.mock` is hoisted, so
- * import this module there with `await import("@/test/test-db")`.
+ * Route and adapter tests get it as `@/db` from `@/test/db-mock` instead of
+ * mocking Drizzle.
  */
-export async function createTestDatabase(
-	options: TestDatabaseOptions = {},
-): Promise<TestDatabase> {
+export async function createTestDatabase(): Promise<TestDatabase> {
 	const { DatabaseSync } = await import("node:sqlite");
 	const sqlite = new DatabaseSync(":memory:");
 	for (const name of readdirSync(MIGRATIONS)
@@ -185,7 +170,7 @@ export async function createTestDatabase(
 	}
 	sqlite.exec("PRAGMA foreign_keys=ON");
 	return {
-		db: createDrizzle(sqlite, options),
+		db: createDrizzle(sqlite),
 		sqlite,
 		reset: () => {
 			sqlite.exec("PRAGMA foreign_keys=OFF");

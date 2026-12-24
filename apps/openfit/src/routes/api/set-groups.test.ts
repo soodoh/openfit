@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 import {
 	addRoutineDay,
 	addSession,
@@ -7,15 +8,10 @@ import {
 } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -35,13 +31,6 @@ function handler(route: unknown, method: "GET" | "POST"): Handler {
 		options: { server: { handlers: Record<string, Handler> } };
 	};
 	return options.server.handlers[method];
-}
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
 }
 
 async function create(body: unknown) {
@@ -67,7 +56,7 @@ async function read(route: unknown, id: string) {
 }
 
 function storedCounts() {
-	const { db } = database();
+	const { db } = database;
 	return Promise.all([
 		db.$count(schema.workoutSetGroups),
 		db.$count(schema.workoutSets),
@@ -75,7 +64,7 @@ function storedCounts() {
 }
 
 beforeEach(async () => {
-	const { db, reset } = database();
+	const { db, reset } = database;
 	reset();
 	await seedReferenceData(db);
 	await addSession(db, {
@@ -96,7 +85,7 @@ beforeEach(async () => {
 	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 });
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 describe("POST /api/set-groups", () => {
 	it("adds a group to a session and returns the session as its GET does", async () => {
@@ -205,9 +194,7 @@ describe("POST /api/set-groups", () => {
 	});
 
 	it("returns 500 with the reason when the database has no units", async () => {
-		database().sqlite.exec(
-			"delete from workout_sets; delete from weight_units",
-		);
+		database.sqlite.exec("delete from workout_sets; delete from weight_units");
 
 		await expect(
 			create({ sessionId: "mine", exerciseId: "ex_1" }),
@@ -218,7 +205,7 @@ describe("POST /api/set-groups", () => {
 	});
 
 	it("saves nothing and returns 500 when the group can't be saved", async () => {
-		database().sqlite.exec(
+		database.sqlite.exec(
 			"create temp trigger fail_set_insert before insert on workout_sets begin select raise(abort, 'boom'); end",
 		);
 		try {
@@ -229,7 +216,7 @@ describe("POST /api/set-groups", () => {
 				body: { error: "Failed to create set group" },
 			});
 		} finally {
-			database().sqlite.exec("drop trigger fail_set_insert");
+			database.sqlite.exec("drop trigger fail_set_insert");
 		}
 
 		await expect(storedCounts()).resolves.toEqual([1, 1]);

@@ -1,0 +1,8 @@
+language js
+
+// The first argument is the module, as a string or `import()`, with any subpath.
+// Type arguments may come before it, nested one level.
+JsCallExpression() as $call where {
+	$call <: r"(?s)^vi\s*\.\s*(?:mock|doMock)\s*(?:<(?:[^<>]|<[^<>]*>)*>\s*)?\(\s*(?:import\s*\(\s*)?[\"'`](?:drizzle-orm|@/db/schema)(?:/[^\"'`]*)?[\"'`].*",
+	register_diagnostic(span=$call, message="Don't mock Drizzle or the schema: replace @/db with the migrated test database in @/test/db-mock.", severity="error")
+}
