@@ -1,5 +1,11 @@
 # openfit
 
+## 0.11.20
+
+### Patch Changes
+
+- 104b3be: Name each set drag handle in an active workout after its set and exercise, so screen readers can tell them apart.
+
 ## 0.11.19
 
 ### Patch Changes
