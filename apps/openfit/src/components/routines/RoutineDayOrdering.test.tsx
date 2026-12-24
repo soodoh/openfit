@@ -175,6 +175,9 @@ describe("Routine day ordering", () => {
 			.element(grip)
 			.toHaveAccessibleName("Move set 1 in Barbell back squat");
 		await expect.element(grip).toHaveFocus();
+		await expect
+			.element(screen.getByRole("status").filter({ hasText: "moved" }))
+			.toHaveTextContent("Set moved to position 1 of 3 in Barbell back squat.");
 	});
 
 	it("confirms a named group deletion, then focuses a nearby group or Add exercise", async () => {
