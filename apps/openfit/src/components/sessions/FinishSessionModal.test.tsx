@@ -11,7 +11,6 @@ import { createWorkoutSession } from "@/test/fixtures";
 import {
 	FinishSessionModal,
 	formatElapsedDuration,
-	formatSessionVolume,
 } from "./FinishSessionModal";
 
 const mockNavigate = vi.fn();
@@ -25,7 +24,6 @@ vi.mock("@/hooks", () => ({
 	useFinishSession: () => ({ mutateAsync: mockFinishSession }),
 }));
 
-const LBS = { id: "lb-1", name: "lbs" };
 const baseSession = createWorkoutSession({
 	name: "Upper Push",
 	notes: "Felt strong",
@@ -34,8 +32,14 @@ const baseSession = createWorkoutSession({
 	setGroups: [
 		{
 			sets: [
-				{ reps: 10, weight: 135, weightUnit: LBS, completed: true },
-				{ reps: 8, weight: 155, weightUnit: LBS, completed: false },
+				{ reps: 10, weight: 135.125, completed: true },
+				{
+					reps: 5,
+					weight: 60,
+					weightUnit: { id: "kg", name: "kg" },
+					completed: true,
+				},
+				{ reps: 8, weight: 155, completed: false },
 			],
 		},
 	],
@@ -48,30 +52,6 @@ describe("finish-session-modal helpers", () => {
 		expect(formatElapsedDuration(start, startMs + 45 * 60_000)).toBe("45 min");
 		expect(formatElapsedDuration(start, startMs + 95 * 60_000)).toBe("1h 35m");
 		expect(formatElapsedDuration(start, startMs - 5_000)).toBe("0 min");
-	});
-
-	it("formats total lifted volume grouped by weight unit and skips incomplete or unweighted sets", () => {
-		expect(formatSessionVolume(baseSession)).toBe("1,350 lbs");
-
-		expect(formatSessionVolume(createWorkoutSession())).toBe("—");
-
-		const mixedUnitSession = createWorkoutSession({
-			setGroups: [
-				{
-					sets: [
-						{ reps: 10, weight: 135, weightUnit: LBS, completed: true },
-						{
-							reps: 5,
-							weight: 60,
-							weightUnit: { id: "kg-1", name: "kg" },
-							completed: true,
-						},
-						{ reps: 12, weight: 0, weightUnit: LBS, completed: true },
-					],
-				},
-			],
-		});
-		expect(formatSessionVolume(mixedUnitSession)).toBe("1,350 lbs · 300 kg");
 	});
 });
 
@@ -93,8 +73,10 @@ describe("FinishSessionModal", () => {
 			/>,
 		);
 
-		await expect.element(screen.getByText("1 / 2")).toBeInTheDocument();
-		await expect.element(screen.getByText("1,350 lbs")).toBeInTheDocument();
+		await expect.element(screen.getByText("2 / 3")).toBeInTheDocument();
+		await expect
+			.element(screen.getByText("1,351.3 lb · 300 kg"))
+			.toBeInTheDocument();
 
 		const star5 = screen.getByRole("button", { name: "Set rating 5" });
 		await userEvent.hover(star5);
@@ -243,7 +225,7 @@ describe("FinishSessionModal", () => {
 		expect(getToastsSnapshot()).toEqual([]);
 	});
 
-	it("does not offer to save a workout without exercises as a routine", async () => {
+	it("offers no volume or routine for a workout without exercises", async () => {
 		const screen = await render(
 			<FinishSessionModal
 				session={{ ...baseSession, setGroups: [] }}
@@ -252,6 +234,7 @@ describe("FinishSessionModal", () => {
 			/>,
 		);
 
+		await expect.element(screen.getByText("—")).toBeInTheDocument();
 		await expect
 			.element(screen.getByRole("checkbox", { name: "Save as a new routine" }))
 			.not.toBeInTheDocument();
