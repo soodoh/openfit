@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { Toaster } from "@/components/ui/Toaster";
@@ -121,6 +121,10 @@ const origin: SetOrigin = {
 };
 
 describe("WorkoutSetRow", () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
 	beforeEach(() => {
 		vi.clearAllMocks();
 		toast.clear();
@@ -282,6 +286,74 @@ describe("WorkoutSetRow", () => {
 			weight: 62.5,
 			reps: 0,
 		});
+	});
+
+	it("times a Minutes set in seconds and saves it in minutes", async () => {
+		vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({
+					reps: 2,
+					repetitionUnit: { id: "minutes", name: "Minutes" },
+				})}
+				setNum={1}
+				units={mockUnits}
+				origin={origin}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+		const time = screen.getByRole("textbox", { name: "Time (minutes)" });
+		const complete = screen.getByRole("button", { name: /^Complete set 1/ });
+		await time.fill("1.5");
+		await complete.click();
+		await expect
+			.element(screen.getByRole("status"))
+			.toHaveTextContent(
+				"Enter time in minutes as a whole number, including 0.",
+			);
+		expect(mockUpdateSet).not.toHaveBeenCalled();
+
+		await time.fill("2");
+		await screen.getByRole("button", { name: "Start set timer" }).click();
+		await expect.element(screen.getByText("Set timer: 2:00")).toBeVisible();
+		await complete.click();
+		await vi.waitFor(() =>
+			expect(mockUpdateSet).toHaveBeenCalledExactlyOnceWith({
+				id: "set-1",
+				completed: true,
+				weight: 135,
+				reps: 2,
+			}),
+		);
+	});
+
+	it("resets the set timer when a timed set changes unit", async () => {
+		vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+		const row = (unit: string) => (
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({
+					reps: 30,
+					repetitionUnit: { id: unit.toLowerCase(), name: unit },
+				})}
+				setNum={1}
+				units={mockUnits}
+				origin={origin}
+				startRestTimer={vi.fn()}
+			/>
+		);
+		const screen = await render(row("Seconds"));
+		await screen.getByRole("button", { name: "Start set timer" }).click();
+		await expect.element(screen.getByText(/^Set timer:/)).toBeVisible();
+
+		await screen.rerender(row("Minutes"));
+
+		await expect
+			.element(screen.getByText(/^Set timer:/))
+			.not.toBeInTheDocument();
+		await screen.getByRole("button", { name: "Start set timer" }).click();
+		await expect.element(screen.getByText("Set timer: 30:00")).toBeVisible();
 	});
 
 	it("shows logged values as read-only and allows unmarking without starting rest", async () => {

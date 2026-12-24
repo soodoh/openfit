@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { WeightUnitName as LedgerWeightUnitName } from "@/lib/personal-records";
 import {
+	isTimeRepetitionUnit,
 	REPETITION_UNIT,
 	REPETITION_UNITS,
 	type SeededRepetitionUnitName,
@@ -77,5 +78,17 @@ describe("seeded unit names", () => {
 			repetitionUnit: "Reps",
 		};
 		expect(invalidRepSet.exerciseId).toBe("ex_1");
+	});
+});
+
+describe("isTimeRepetitionUnit", () => {
+	it.each([
+		["Seconds", true],
+		["Minutes", true],
+		["Repetitions", false],
+		["Miles", false],
+		["Kilometers", false],
+	])("treats %s as time-based: %s", (unit, expected) => {
+		expect(isTimeRepetitionUnit(unit)).toBe(expected);
 	});
 });

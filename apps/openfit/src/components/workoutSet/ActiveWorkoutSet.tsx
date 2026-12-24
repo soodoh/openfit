@@ -5,7 +5,7 @@ import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { formatLastSetHint } from "@/lib/exercise-metrics";
 import type { LastPerformanceSetDto, WorkoutSet } from "@/lib/types";
-import { REPETITION_UNIT } from "@/lib/units";
+import { isTimeRepetitionUnit, REPETITION_UNIT } from "@/lib/units";
 
 import { parseSetDraft } from "./set-draft";
 import { WorkoutTimer } from "./WorkoutTimer";
@@ -40,9 +40,9 @@ export function ActiveWorkoutSet({
 	const [invalid, setInvalid] = useState<"weight" | "reps">();
 	const [pending, setPending] = useState(false);
 	const lock = useRef(false);
-	const timed = set.repetitionUnit.name === REPETITION_UNIT.seconds;
 	const weightUnit = set.weightUnit.name;
 	const repUnit = set.repetitionUnit.name;
+	const timed = isTimeRepetitionUnit(repUnit);
 	const targetLabel = timed
 		? `Time (${repUnit.toLowerCase()})`
 		: repUnit.toLowerCase() === "reps"
@@ -64,7 +64,7 @@ export function ActiveWorkoutSet({
 		if (parsed === undefined) {
 			setInvalid("reps");
 			setError(
-				`Enter ${timed ? "time in seconds" : "reps"} as a whole number, including 0.`,
+				`Enter ${timed ? `time in ${repUnit.toLowerCase()}` : "reps"} as a whole number, including 0.`,
 			);
 		}
 		return parsed;
@@ -193,11 +193,12 @@ export function ActiveWorkoutSet({
 			</div>
 			{timed && !set.completed && (
 				<WorkoutTimer
-					key={reps}
+					key={`${repUnit}:${reps}`}
 					getDuration={() => {
-						const seconds = validateReps();
-						if (seconds !== undefined) clearError();
-						return seconds;
+						const target = validateReps();
+						if (target === undefined) return;
+						clearError();
+						return repUnit === REPETITION_UNIT.minutes ? target * 60 : target;
 					}}
 					disabled={pending}
 				/>

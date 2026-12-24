@@ -12,6 +12,11 @@ export const REPETITION_UNIT = {
 	kilometers: "Kilometers",
 } as const;
 
+/** Whether a repetition unit counts time, so its sets get the set timer. */
+export function isTimeRepetitionUnit(name: string): boolean {
+	return name === REPETITION_UNIT.seconds || name === REPETITION_UNIT.minutes;
+}
+
 /** Seeded weight unit names in insertion order (`lb` first, the fallback default). */
 export const WEIGHT_UNITS = [
 	WEIGHT_UNIT.lb,
