@@ -53,10 +53,12 @@ export function ActiveWorkoutSet({
 	const problems = {
 		weight: "Enter a valid weight, including 0.",
 		reps: `Enter ${timed ? `time in ${repUnit.toLowerCase()}` : "reps"} as a whole number, including 0.`,
+		timer: "That time is too long for the set timer. Enter a shorter time.",
 		log: "Set wasn’t saved. Try logging it again.",
 		unlog: "Couldn’t unmark this set. Try again.",
 	};
 	const error = problem && problems[problem];
+	const repsRefused = problem === "reps" || problem === "timer";
 
 	return (
 		<fieldset
@@ -101,8 +103,8 @@ export function ActiveWorkoutSet({
 					inputMode="numeric"
 					value={entries.reps}
 					readOnly={logger.readOnly}
-					aria-invalid={problem === "reps" || undefined}
-					aria-describedby={problem === "reps" ? id : undefined}
+					aria-invalid={repsRefused || undefined}
+					aria-describedby={repsRefused ? id : undefined}
 					className="tempo-numeric px-2 text-right read-only:bg-muted/40 @3xl:px-3"
 					onChange={(event) => logger.setEntry("reps", event.target.value)}
 				/>
@@ -140,6 +142,7 @@ export function ActiveWorkoutSet({
 						if (target === undefined) return;
 						return repUnit === REPETITION_UNIT.minutes ? target * 60 : target;
 					}}
+					onTooLong={logger.refuseTimer}
 					disabled={saving}
 				/>
 			)}
