@@ -61,7 +61,7 @@ describe("serializeRoutine", () => {
 		return { ...row, routineDays: await getRoutineDaysWithWeekdays(id) };
 	}
 
-	it("returns every field of a routine and its days, in order, with ISO timestamps", async () => {
+	it("returns every field of a routine and its days, as loaded, with ISO timestamps", async () => {
 		const routine = await savedRoutine({
 			id: "full",
 			description: "Four days a week",
