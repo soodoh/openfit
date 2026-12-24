@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ne, type SQL, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, type SQL, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { schema } from "@/db/schema";
 import type {
@@ -904,4 +904,101 @@ export function deleteSession(userId: string, id: string): void {
 			.where(eq(schema.workoutSessions.id, id))
 			.run();
 	});
+}
+
+/** Rejects a request that lists an id twice. */
+function requireDistinct(ids: string[]): void {
+	if (new Set(ids).size !== ids.length) {
+		throw new ExpectedFailure("invalid", "Ids must not repeat");
+	}
+}
+
+/**
+ * The ids in `current` that `listed` names, in its order, then the rest of
+ * `current` in theirs. Ids that `current` doesn't have are skipped.
+ */
+function arrange(current: string[], listed: string[]): string[] {
+	const unlisted = new Set(current);
+	const first = listed.filter((id) => unlisted.delete(id));
+	return [...first, ...unlisted];
+}
+
+/**
+ * Operation: puts a workout's set groups in the order of `listedIds`, followed
+ * by any it leaves out, and numbers them from 0. The listed groups name the
+ * workout, so at least one of them must exist, and all must share it.
+ */
+export async function reorderSetGroups(userId: string, listedIds: string[]) {
+	requireDistinct(listedIds);
+	return editWorkout(
+		(tx) => {
+			const { workoutSetGroups } = schema;
+			const [workout, ...others] = tx
+				.select()
+				.from(workoutSetGroups)
+				.where(inArray(workoutSetGroups.id, listedIds))
+				.all()
+				.map((group) => requireOwned(group, userId, "Set group not found"))
+				.map(workoutOwner);
+			if (!workout) {
+				throw new ExpectedFailure("notFound", "Set groups not found");
+			}
+			if (others.some((o) => o.type !== workout.type || o.id !== workout.id)) {
+				throw new ExpectedFailure(
+					"invalid",
+					"Set groups must share the same parent",
+				);
+			}
+			requireOwnedWorkout(tx, userId, workout);
+			return { workout };
+		},
+		(tx, { workout }) => {
+			const ids = arrange(setGroupIds(tx, workout), listedIds);
+			renumber(tx, schema.workoutSetGroups, ids);
+		},
+	);
+}
+
+/**
+ * Operation: puts a set group's sets in the order of `listedIds`, followed by
+ * any it leaves out, and numbers them from 0.
+ */
+export async function reorderSets(
+	userId: string,
+	setGroupId: string,
+	listedIds: string[],
+) {
+	requireDistinct(listedIds);
+	return editWorkout(
+		(tx) => {
+			const { workoutSetGroups, workoutSets } = schema;
+			const group = tx.query.workoutSetGroups
+				.findFirst({ where: eq(workoutSetGroups.id, setGroupId) })
+				.sync();
+			// A missing group is refused like another user's, not reported as missing.
+			if (!group || group.userId !== userId) {
+				throw new ExpectedFailure("notOwner", "Unauthorized");
+			}
+			const workout = workoutOwner(group);
+			requireOwnedWorkout(tx, userId, workout);
+
+			const listed = tx
+				.select()
+				.from(workoutSets)
+				.where(inArray(workoutSets.id, listedIds))
+				.all();
+			if (
+				listed.some(
+					(set) => set.userId !== userId || set.setGroupId !== setGroupId,
+				)
+			) {
+				throw new ExpectedFailure("notOwner", "Unauthorized");
+			}
+			return { workout };
+		},
+		(tx) => {
+			const ids = arrange(setIds(tx, setGroupId), listedIds);
+			renumber(tx, schema.workoutSets, ids);
+		},
+	);
 }

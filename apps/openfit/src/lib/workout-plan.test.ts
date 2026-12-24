@@ -35,6 +35,8 @@ import {
 	deleteSet,
 	deleteSetGroup,
 	finishSession,
+	reorderSetGroups,
+	reorderSets,
 	replaceExercise,
 	restoreSet,
 	updateSession,
@@ -1914,6 +1916,232 @@ describe("restoreSet", () => {
 		const before = storedWorkouts();
 
 		await failingOn(trigger, () => restoreSet("user_1", input));
+
+		expect(storedWorkouts()).toEqual(before);
+	});
+});
+
+/** Three set groups and, in the first, three sets, with gaps in both orders. */
+const REORDER_PLAN: SeedPlanGroup[] = [
+	{ order: 8, sets: [{ exerciseId: "ex_1", order: 0 }] },
+	{
+		order: 1,
+		sets: [
+			{ exerciseId: "ex_1", order: 5 },
+			{ exerciseId: "ex_1", order: 2 },
+			{ exerciseId: "ex_1", order: 9 },
+		],
+	},
+	{ order: 4, sets: [{ exerciseId: "ex_2", order: 0 }] },
+];
+
+/** A session and a routine day of `user_1`, and a session of `user_2`, with the same plan. */
+async function addReorderWorkouts() {
+	const { db } = database();
+	for (const [id, userId] of [
+		["logged", "user_1"],
+		["other", "user_1"],
+		["theirs", "user_2"],
+	] as const) {
+		await addSession(db, { id, userId, startTime: START, groups: [] });
+		await addPlan(db, { userId, sessionId: id }, REORDER_PLAN);
+	}
+	await addRoutineDay(db, { id: DAY.id, userId: "user_1" });
+	await addPlan(db, { userId: "user_1", routineDayId: DAY.id }, REORDER_PLAN);
+}
+
+/** Runs `operation` with a trigger that fails the update giving a row order 2. */
+async function failingPartway(
+	table: "workout_set_groups" | "workout_sets",
+	operation: () => Promise<unknown>,
+) {
+	database().sqlite.exec(
+		`create temp trigger fail_reorder before update on ${table} when new."order" = 2 begin select raise(abort, 'boom'); end`,
+	);
+	try {
+		await expect(operation()).rejects.toThrow("boom");
+	} finally {
+		database().sqlite.exec("drop trigger fail_reorder");
+	}
+}
+
+const WORKOUTS: WorkoutOwner[] = [{ type: "session", id: "logged" }, DAY];
+
+/** The id and order of each set group or set. */
+const idsAndOrders = (rows: Array<{ id: string; order: number }> = []) =>
+	rows.map(({ id, order }) => [id, order]);
+
+describe("reorderSetGroups", () => {
+	beforeEach(addReorderWorkouts);
+
+	describe.each(WORKOUTS)("in a $type", (owner) => {
+		const group = (order: number) => `${owner.id}_group_${order}`;
+
+		it("returns the full workout in the new order, numbered from 0", async () => {
+			const workout = await reorderSetGroups("user_1", [
+				group(4),
+				group(8),
+				group(1),
+			]);
+
+			expect(workout?.id).toBe(owner.id);
+			expect(idsAndOrders(workout?.setGroups)).toEqual([
+				[group(4), 0],
+				[group(8), 1],
+				[group(1), 2],
+			]);
+			expect(workout?.setGroups[2]?.sets).toHaveLength(3);
+			expect(idsAndOrders(storedPlan(owner))).toEqual(
+				idsAndOrders(workout?.setGroups),
+			);
+		});
+
+		it("skips ids that don't exist and keeps unlisted groups in order after the listed ones", async () => {
+			const workout = await reorderSetGroups("user_1", ["gone", group(8)]);
+
+			expect(idsAndOrders(workout?.setGroups)).toEqual([
+				[group(8), 0],
+				[group(1), 1],
+				[group(4), 2],
+			]);
+		});
+	});
+
+	it.each([
+		{ name: "a repeated id", ids: ["logged_group_1"], reason: "invalid" },
+		{
+			name: "another workout's group",
+			ids: ["other_group_4"],
+			reason: "invalid",
+		},
+		{
+			name: "a routine day's group",
+			ids: ["day_1_group_4"],
+			reason: "invalid",
+		},
+		{
+			name: "another user's group",
+			ids: ["theirs_group_4"],
+			reason: "notOwner",
+		},
+	])("rejects $name and changes nothing", async ({ ids, reason }) => {
+		const before = storedWorkouts();
+
+		await expect(
+			reorderSetGroups("user_1", ["logged_group_4", "logged_group_1", ...ids]),
+		).rejects.toMatchObject({ reason });
+
+		expect(storedWorkouts()).toEqual(before);
+	});
+
+	it("rejects when none of the groups exist", async () => {
+		await expect(
+			reorderSetGroups("user_1", ["gone", "also_gone"]),
+		).rejects.toMatchObject({ reason: "notFound" });
+	});
+
+	it("keeps the original order when it fails partway", async () => {
+		const before = storedWorkouts();
+
+		await failingPartway("workout_set_groups", () =>
+			reorderSetGroups("user_1", [
+				"logged_group_8",
+				"logged_group_4",
+				"logged_group_1",
+			]),
+		);
+
+		expect(storedWorkouts()).toEqual(before);
+	});
+});
+
+describe("reorderSets", () => {
+	beforeEach(addReorderWorkouts);
+
+	describe.each(WORKOUTS)("in a $type", (owner) => {
+		const groupId = `${owner.id}_group_1`;
+		const set = (order: number) => `${groupId}_set_${order}`;
+
+		it("returns the full workout in the new order, numbered from 0", async () => {
+			const workout = await reorderSets("user_1", groupId, [
+				set(9),
+				set(2),
+				set(5),
+			]);
+
+			expect(workout?.id).toBe(owner.id);
+			expect(workout?.setGroups).toHaveLength(3);
+			expect(idsAndOrders(workout?.setGroups[0]?.sets)).toEqual([
+				[set(9), 0],
+				[set(2), 1],
+				[set(5), 2],
+			]);
+			expect(idsAndOrders(storedPlan(owner)[0]?.sets)).toEqual(
+				idsAndOrders(workout?.setGroups[0]?.sets),
+			);
+		});
+
+		it("skips ids that don't exist and keeps unlisted sets in order after the listed ones", async () => {
+			const workout = await reorderSets("user_1", groupId, ["gone", set(9)]);
+
+			expect(idsAndOrders(workout?.setGroups[0]?.sets)).toEqual([
+				[set(9), 0],
+				[set(2), 1],
+				[set(5), 2],
+			]);
+		});
+	});
+
+	it.each([
+		{ name: "a repeated id", id: "logged_group_1_set_9", reason: "invalid" },
+		{
+			name: "another group's set",
+			id: "logged_group_4_set_0",
+			reason: "notOwner",
+		},
+		{
+			name: "another workout's set",
+			id: "other_group_1_set_2",
+			reason: "notOwner",
+		},
+		{
+			name: "another user's set",
+			id: "theirs_group_1_set_2",
+			reason: "notOwner",
+		},
+	])("rejects $name and changes nothing", async ({ id, reason }) => {
+		const before = storedWorkouts();
+
+		await expect(
+			reorderSets("user_1", "logged_group_1", ["logged_group_1_set_9", id]),
+		).rejects.toMatchObject({ reason });
+
+		expect(storedWorkouts()).toEqual(before);
+	});
+
+	it.each(["theirs_group_1", "gone"])(
+		"rejects the set group %s as not the user's",
+		async (setGroupId) => {
+			const before = storedWorkouts();
+
+			await expect(
+				reorderSets("user_1", setGroupId, ["logged_group_1_set_9"]),
+			).rejects.toMatchObject({ reason: "notOwner" });
+
+			expect(storedWorkouts()).toEqual(before);
+		},
+	);
+
+	it("keeps the original order when it fails partway", async () => {
+		const before = storedWorkouts();
+
+		await failingPartway("workout_sets", () =>
+			reorderSets("user_1", "logged_group_1", [
+				"logged_group_1_set_2",
+				"logged_group_1_set_5",
+				"logged_group_1_set_9",
+			]),
+		);
 
 		expect(storedWorkouts()).toEqual(before);
 	});
