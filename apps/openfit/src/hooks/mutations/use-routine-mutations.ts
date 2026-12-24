@@ -8,6 +8,10 @@ import type {
 } from "@/lib/contracts/routine";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
+import {
+	refreshDeletedRoutineDays,
+	refreshRoutineDaySearches,
+} from "@/lib/workout-cache";
 
 type UpdateRoutineVariables = { id: string } & UpdateRoutineInput;
 // Create routine
@@ -68,6 +72,7 @@ export function useUpdateRoutine(): UseMutationResult<
 				queryKey: queryKeys.routines.lists(),
 			});
 			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+			refreshRoutineDaySearches(queryClient);
 		},
 	});
 }
@@ -82,6 +87,7 @@ export function useDeleteRoutine(): UseMutationResult<
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.routines.all });
 			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+			refreshDeletedRoutineDays(queryClient);
 		},
 	});
 }
