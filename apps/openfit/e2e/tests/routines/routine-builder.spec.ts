@@ -6,7 +6,7 @@ import {
 } from "@/e2e/fixtures/base.fixture";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
 import { waitForAnimations } from "@/e2e/utils/wait.helper";
-import type { RoutineResult } from "@/lib/api-types";
+import type { Routine } from "@/lib/contracts/routine";
 import type { RoutineDay, RoutineDayDetail } from "@/lib/contracts/routine-day";
 import type { WorkoutSession } from "@/lib/types";
 
@@ -32,7 +32,7 @@ async function post<T>(
 /** Two named days; the lower day has three exercise groups with three sets each. */
 async function createRoutine(page: Page): Promise<Fixture> {
 	const name = `Strength foundations ${randomUUID().slice(0, 8)}`;
-	const routine = await post<RoutineResult>(page, "/api/routines", {
+	const routine = await post<Routine>(page, "/api/routines", {
 		name,
 		description: "Simple, repeatable strength work.",
 	});

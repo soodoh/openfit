@@ -209,18 +209,6 @@ export const lastPerformanceQuerySchema = object({
 	excludeSessionId: optionalNonEmptyStringQueryParam,
 });
 
-export const routinesListQuerySchema = object({
-	cursor: optionalIntegerQueryParam({
-		min: 0,
-	}),
-	limit: integerQueryParam({
-		defaultValue: 20,
-		min: 1,
-		max: 100,
-	}),
-	search: trimmedStringQueryParam,
-});
-
 export const updateGymSchema = object({
 	name: nonEmptyString.optional(),
 	equipmentIds: nonEmptyString.array().optional(),
@@ -228,20 +216,6 @@ export const updateGymSchema = object({
 	message: "At least one field must be provided",
 });
 export type UpdateGymInput = Infer<typeof updateGymSchema>;
-
-export const createRoutineSchema = object({
-	name: nonEmptyString,
-	description: string().max(1_000).optional(),
-});
-export type CreateRoutineInput = Infer<typeof createRoutineSchema>;
-
-export const updateRoutineSchema = object({
-	name: nonEmptyString.optional(),
-	description: string().max(1_000).optional(),
-}).refine(requireAtLeastOneField, {
-	message: "At least one field must be provided",
-});
-export type UpdateRoutineInput = Infer<typeof updateRoutineSchema>;
 
 const baseExerciseMutationShape = {
 	name: nonEmptyString,

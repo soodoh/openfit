@@ -1,5 +1,5 @@
 import type { Role, Theme } from "@/db/schema/user-data";
-import type { RoutineDay, RoutineDayDetail } from "@/lib/contracts/routine-day";
+import type { RoutineDayDetail } from "@/lib/contracts/routine-day";
 import type { WorkoutSession } from "@/lib/contracts/session";
 
 export type MutationSuccessResult = { success: true };
@@ -30,48 +30,6 @@ export type AdminPage<T> = {
 	total: number;
 	page: number;
 	pageSize: number;
-};
-
-/** A routine day as the routines response nests it, without its routine. */
-type NestedRoutineDay = Omit<RoutineDay, "routine">;
-
-/** A nested routine day once the routines hooks have parsed its timestamps. */
-type NestedRoutineDayResult = Omit<
-	NestedRoutineDay,
-	"createdAt" | "updatedAt"
-> & {
-	createdAt: Date;
-	updatedAt: Date;
-};
-
-export type RoutineDto = {
-	id: string;
-	userId: string;
-	name: string;
-	description: string | null;
-	createdAt: string;
-	updatedAt: string;
-	routineDays: NestedRoutineDay[];
-};
-
-export type RoutineQueryDto = RoutineDto;
-
-export type RoutineResult = Omit<
-	RoutineDto,
-	"createdAt" | "updatedAt" | "routineDays"
-> & {
-	createdAt: Date;
-	updatedAt: Date;
-	routineDays: NestedRoutineDayResult[];
-};
-
-export type RoutineQueryResult = Omit<
-	RoutineQueryDto,
-	"createdAt" | "updatedAt" | "routineDays"
-> & {
-	createdAt: Date;
-	updatedAt: Date;
-	routineDays: NestedRoutineDayResult[];
 };
 
 export type LookupResult = LookupItemDto & {

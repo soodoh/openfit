@@ -1,38 +1,35 @@
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { MutationSuccessResult, RoutineDto } from "@/lib/api-types";
+import type { MutationSuccessResult } from "@/lib/api-types";
+import type {
+	CreateRoutineInput,
+	Routine,
+	UpdateRoutineInput,
+} from "@/lib/contracts/routine";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 
-type CreateRoutineInput = {
-	name: string;
-	description?: string;
-};
-type UpdateRoutineInput = {
-	id: string;
-	name?: string;
-	description?: string;
-};
+type UpdateRoutineVariables = { id: string } & UpdateRoutineInput;
 // Create routine
-async function createRoutine(input: CreateRoutineInput): Promise<RoutineDto> {
+async function createRoutine(input: CreateRoutineInput): Promise<Routine> {
 	const response = await fetch("/api/routines", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(input),
 	});
-	return fetchJson<RoutineDto>(response, "Failed to create routine");
+	return fetchJson<Routine>(response, "Failed to create routine");
 }
 // Update routine
 async function updateRoutine({
 	id,
 	...input
-}: UpdateRoutineInput): Promise<RoutineDto> {
+}: UpdateRoutineVariables): Promise<Routine> {
 	const response = await fetch(`/api/routines/${id}`, {
 		method: "PATCH",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(input),
 	});
-	return fetchJson<RoutineDto>(response, "Failed to update routine");
+	return fetchJson<Routine>(response, "Failed to update routine");
 }
 // Delete routine
 async function deleteRoutine(id: string): Promise<MutationSuccessResult> {
@@ -42,7 +39,7 @@ async function deleteRoutine(id: string): Promise<MutationSuccessResult> {
 	return fetchJson<MutationSuccessResult>(response, "Failed to delete routine");
 }
 export function useCreateRoutine(): UseMutationResult<
-	RoutineDto,
+	Routine,
 	Error,
 	CreateRoutineInput
 > {
@@ -56,9 +53,9 @@ export function useCreateRoutine(): UseMutationResult<
 	});
 }
 export function useUpdateRoutine(): UseMutationResult<
-	RoutineDto,
+	Routine,
 	Error,
-	UpdateRoutineInput
+	UpdateRoutineVariables
 > {
 	const queryClient = useQueryClient();
 	return useMutation({

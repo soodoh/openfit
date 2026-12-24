@@ -1,9 +1,10 @@
 import { act } from "react";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
-import type { MutationSuccessResult, RoutineDto } from "@/lib/api-types";
+import type { MutationSuccessResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
+import { createRoutine } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import {
 	useCreateRoutine,
@@ -22,15 +23,10 @@ function getRequest(fetchMock: { mock: { calls: Array<unknown[]> } }) {
 	};
 }
 
-const routineResponse = {
-	id: "routine-1",
-	userId: "user-1",
+const routineResponse = createRoutine({
 	name: "Push Pull Legs",
 	description: "Rotating strength split",
-	createdAt: "2026-02-01T10:00:00.000Z",
-	updatedAt: "2026-02-01T10:00:00.000Z",
-	routineDays: [],
-} satisfies RoutineDto;
+});
 const originalFetch = globalThis.fetch;
 
 describe("use-routine-mutations", () => {

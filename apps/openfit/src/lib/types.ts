@@ -6,7 +6,6 @@ import type {
 	ExerciseLevel,
 	ExerciseMechanic,
 } from "@/db/schema/exercises";
-import type { Routine } from "@/db/schema/routines";
 import type {
 	Gym as DbGym,
 	UserProfile as DbUserProfile,
@@ -19,7 +18,6 @@ import {
 	SetGroupTypeEnum,
 	SetTypeEnum,
 } from "@/db/schema/workout-types";
-import type { RoutineQueryResult } from "./api-types";
 
 export type {
 	AdminPage as PaginatedResponse,
@@ -40,7 +38,7 @@ export type {
 } from "./api-types";
 
 // Re-export base types from DB schema
-export type { DbUserProfile as UserProfile, Routine };
+export type { DbUserProfile as UserProfile };
 // Re-export enum values with expected names
 export const SetType = SetTypeEnum;
 export type SetType = DbSetType;
@@ -104,9 +102,7 @@ export type ExerciseWithImageUrl = {
 	imageUrl: string | null | undefined;
 } & Exercise;
 // Complex types with relations
-export type RoutineWithDays = {
-	routineDays: RoutineQueryResult["routineDays"];
-} & Routine;
+export type { Routine } from "@/lib/contracts/routine";
 export type { RoutineDay } from "@/lib/contracts/routine-day";
 export type {
 	WorkoutSession,

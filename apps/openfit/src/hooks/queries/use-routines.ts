@@ -4,11 +4,8 @@ import type {
 	UseQueryResult,
 } from "@tanstack/react-query";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type {
-	CursorPage,
-	RoutineQueryDto,
-	RoutineQueryResult,
-} from "@/lib/api-types";
+import type { CursorPage } from "@/lib/api-types";
+import type { Routine } from "@/lib/contracts/routine";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 
@@ -16,31 +13,13 @@ type RoutineFilters = Record<string, unknown> & {
 	search?: string;
 };
 
-function parseRoutineDay(
-	routineDay: RoutineQueryDto["routineDays"][number],
-): RoutineQueryResult["routineDays"][number] {
-	return {
-		...routineDay,
-		createdAt: new Date(routineDay.createdAt),
-		updatedAt: new Date(routineDay.updatedAt),
-	};
-}
-
-function parseRoutine(routine: RoutineQueryDto): RoutineQueryResult {
-	return {
-		...routine,
-		createdAt: new Date(routine.createdAt),
-		updatedAt: new Date(routine.updatedAt),
-		routineDays: routine.routineDays.map(parseRoutineDay),
-	};
-}
 // Fetch paginated routines
 async function fetchRoutines(
 	filters: RoutineFilters = {},
 	cursor?: string,
 	limit = 20,
 	signal?: AbortSignal,
-): Promise<CursorPage<RoutineQueryResult>> {
+): Promise<CursorPage<Routine>> {
 	const params = new URLSearchParams();
 	if (filters.search) {
 		params.set("search", filters.search);
@@ -50,32 +29,21 @@ async function fetchRoutines(
 	}
 	params.set("limit", String(limit));
 	const response = await fetch(`/api/routines?${params}`, { signal });
-	const payload = await fetchJson<CursorPage<RoutineQueryDto>>(
-		response,
-		"Failed to fetch routines",
-	);
-	return {
-		...payload,
-		page: payload.page.map(parseRoutine),
-	};
+	return fetchJson<CursorPage<Routine>>(response, "Failed to fetch routines");
 }
 // Fetch single routine
-async function fetchRoutine(id: string): Promise<RoutineQueryResult> {
+async function fetchRoutine(id: string): Promise<Routine> {
 	const response = await fetch(`/api/routines/${id}`);
 	if (response.status === 404) {
 		throw new Error("Routine not found");
 	}
-	const payload = await fetchJson<RoutineQueryDto>(
-		response,
-		"Failed to fetch routine",
-	);
-	return parseRoutine(payload);
+	return fetchJson<Routine>(response, "Failed to fetch routine");
 }
 // Hook for paginated routine list
 export function useRoutines(
 	filters: RoutineFilters = {},
 ): UseInfiniteQueryResult<
-	InfiniteData<CursorPage<RoutineQueryResult>, string | undefined>
+	InfiniteData<CursorPage<Routine>, string | undefined>
 > {
 	return useInfiniteQuery({
 		queryKey: queryKeys.routines.list(filters),
@@ -87,9 +55,7 @@ export function useRoutines(
 	});
 }
 // Hook for single routine
-export function useRoutine(
-	id: string | undefined,
-): UseQueryResult<RoutineQueryResult> {
+export function useRoutine(id: string | undefined): UseQueryResult<Routine> {
 	return useQuery({
 		queryKey: queryKeys.routines.detail(id ?? ""),
 		queryFn: async () => {
@@ -105,7 +71,7 @@ export function useRoutine(
 export function useRoutineSearch(
 	term: string,
 ): UseInfiniteQueryResult<
-	InfiniteData<CursorPage<RoutineQueryResult>, string | undefined>
+	InfiniteData<CursorPage<Routine>, string | undefined>
 > {
 	return useRoutines({ search: term });
 }

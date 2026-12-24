@@ -3,7 +3,7 @@ import {
 	expect as e2eExpect,
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
-import type { RoutineResult } from "@/lib/api-types";
+import type { Routine } from "@/lib/contracts/routine";
 
 /**
  * Routines List Page E2E tests
@@ -17,7 +17,7 @@ e2eTest.describe("Routines List", () => {
 		await e2eExpect(routinesPage.pageSubtext).toBeVisible();
 	});
 	e2eTest.describe("with a routine", () => {
-		let routine: RoutineResult;
+		let routine: Routine;
 
 		e2eTest.beforeEach(async ({ page, routinesPage }) => {
 			const created = await page.request.post("/api/routines", {

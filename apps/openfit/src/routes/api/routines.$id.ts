@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { workoutErrorResponse } from "@/lib/api-resource-helpers";
 import type { MutationSuccessResult } from "@/lib/api-types";
 import { checkSignedIn } from "@/lib/auth-middleware";
+import { updateRoutineSchema } from "@/lib/contracts/routine";
 import { parseJsonBody } from "@/lib/request-helpers";
-import { updateRoutineSchema } from "@/lib/request-schemas";
 import { deleteRoutine, getRoutine, updateRoutine } from "@/lib/routines";
 
 export const Route = createFileRoute("/api/routines/$id")({

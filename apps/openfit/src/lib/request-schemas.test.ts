@@ -8,7 +8,6 @@ import {
 	adminUserRoleUpdateSchema,
 	createAdminExerciseSchema,
 	createGymSchema,
-	createRoutineSchema,
 	createUserExerciseSchema,
 	exerciseSearchQuerySchema,
 	exercisesListQuerySchema,
@@ -16,12 +15,10 @@ import {
 	importDataSchema,
 	lastPerformanceQuerySchema,
 	MAX_IMPORT_CONTENT_BYTES,
-	routinesListQuerySchema,
 	similarExercisesQuerySchema,
 	todayWorkoutsQuerySchema,
 	updateAdminExerciseSchema,
 	updateGymSchema,
-	updateRoutineSchema,
 	updateUserExerciseSchema,
 	updateUserProfileSchema,
 	uploadDeleteQuerySchema,
@@ -238,19 +235,6 @@ describe("query schemas", () => {
 		});
 	});
 
-	it("parses routine search params", () => {
-		expect(
-			routinesListQuerySchema.parse({
-				cursor: "10",
-				search: " push ",
-			}),
-		).toEqual({
-			cursor: 10,
-			limit: 20,
-			search: "push",
-		});
-	});
-
 	it("validates admin lookup queries", () => {
 		expect(
 			adminLookupListQuerySchema.parse({
@@ -315,21 +299,6 @@ describe("gym schemas", () => {
 
 	it("rejects empty gym names on update", () => {
 		expect(updateGymSchema.safeParse({ name: "" }).success).toBe(false);
-	});
-});
-
-describe("routine schemas", () => {
-	it("accepts routine creation payloads", () => {
-		expect(
-			createRoutineSchema.safeParse({
-				name: "Push Day",
-				description: "Chest, shoulders, triceps",
-			}).success,
-		).toBe(true);
-	});
-
-	it("rejects empty routine updates", () => {
-		expect(updateRoutineSchema.safeParse({}).success).toBe(false);
 	});
 });
 

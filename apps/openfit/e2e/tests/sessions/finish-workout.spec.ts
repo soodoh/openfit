@@ -1,11 +1,8 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@/e2e/fixtures/base.fixture";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
-import type {
-	RoutineQueryDto,
-	RoutineResult,
-	WorkoutResult,
-} from "@/lib/api-types";
+import type { WorkoutResult } from "@/lib/api-types";
+import type { Routine } from "@/lib/contracts/routine";
 import type { RoutineDay, RoutineDayDetail } from "@/lib/contracts/routine-day";
 import type { WorkoutSession } from "@/lib/types";
 
@@ -102,7 +99,7 @@ test.describe("Finish a workout with its routine", { tag: "@webkit" }, () => {
 		routinesPage,
 		workoutPage,
 	}) => {
-		const routine = await send<RoutineResult>(page, "post", "/api/routines", {
+		const routine = await send<Routine>(page, "post", "/api/routines", {
 			name: "Push block",
 		});
 		const day = await send<RoutineDay>(page, "post", "/api/routine-days", {
@@ -210,7 +207,7 @@ test.describe("Finish a workout with its routine", { tag: "@webkit" }, () => {
 		await expect(routinesPage.panel("Garage block")).toContainText(
 			"Garage push",
 		);
-		const { page: routines } = await send<{ page: RoutineQueryDto[] }>(
+		const { page: routines } = await send<{ page: Routine[] }>(
 			page,
 			"get",
 			"/api/routines",

@@ -1,10 +1,11 @@
 import { act } from "react";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
-import type { CursorPage, RoutineQueryDto } from "@/lib/api-types";
+import type { CursorPage } from "@/lib/api-types";
+import type { Routine } from "@/lib/contracts/routine";
 import { queryKeys } from "@/lib/query-keys";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
-import { createNestedRoutineDay } from "@/test/fixtures";
+import { createRoutine } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import { useRoutine, useRoutineSearch, useRoutines } from "./use-routines";
 
@@ -27,29 +28,6 @@ function getFetchRequest(fetchMock: FetchMock, callIndex = 0) {
 	};
 }
 
-function createRoutineDto(id: string, searchLabel: string): RoutineQueryDto {
-	return {
-		id,
-		userId: "user-1",
-		name: `${searchLabel} Routine`,
-		description: null,
-		createdAt: "2026-02-01T00:00:00.000Z",
-		updatedAt: "2026-02-02T00:00:00.000Z",
-		routineDays: [
-			createNestedRoutineDay({
-				id: `${id}-day-1`,
-				routineId: id,
-				weekdays: [1, 3],
-			}),
-			createNestedRoutineDay({
-				id: `${id}-day-2`,
-				routineId: id,
-				weekdays: [2, 4],
-			}),
-		],
-	};
-}
-
 describe("use-routines queries", () => {
 	afterEach(() => {
 		vi.restoreAllMocks();
@@ -58,7 +36,7 @@ describe("use-routines queries", () => {
 	});
 
 	it("does not fetch a single routine when the id is undefined", async () => {
-		const fetchMock = mockJsonSuccess(createRoutineDto("routine-1", "Push"));
+		const fetchMock = mockJsonSuccess(createRoutine());
 		vi.stubGlobal("fetch", fetchMock);
 		const { wrapper } = createTestQueryWrapper();
 
@@ -74,8 +52,11 @@ describe("use-routines queries", () => {
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
-	it("fetches and parses a single routine detail payload", async () => {
-		const routine = createRoutineDto("routine-1", "Push");
+	it("returns a single routine as the server sends it", async () => {
+		const routine = createRoutine({
+			id: "routine-1",
+			routineDays: [{ weekdays: [1, 3] }, { weekdays: [2, 4] }],
+		});
 		const fetchMock = mockJsonSuccess(routine);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
@@ -88,10 +69,7 @@ describe("use-routines queries", () => {
 			expect(result.current.isSuccess).toBe(true);
 		});
 
-		expect(result.current.data?.createdAt).toBeInstanceOf(Date);
-		expect(result.current.data?.updatedAt).toBeInstanceOf(Date);
-		expect(result.current.data?.routineDays[0]?.createdAt).toBeInstanceOf(Date);
-		expect(result.current.data?.routineDays[1]?.updatedAt).toBeInstanceOf(Date);
+		expect(result.current.data).toEqual(routine);
 		expect(getFetchRequest(fetchMock).url.pathname).toBe(
 			"/api/routines/routine-1",
 		);
@@ -146,15 +124,15 @@ describe("use-routines queries", () => {
 	it("fetches paginated routines with semantic params and cursor progression", async () => {
 		const filters = { search: "push" };
 		const pageOne = {
-			page: [createRoutineDto("routine-1", "Push")],
+			page: [createRoutine({ id: "routine-1" })],
 			isDone: false,
 			continueCursor: "cursor-2",
-		} satisfies CursorPage<RoutineQueryDto>;
+		} satisfies CursorPage<Routine>;
 		const pageTwo = {
-			page: [createRoutineDto("routine-2", "Push")],
+			page: [createRoutine({ id: "routine-2" })],
 			isDone: true,
 			continueCursor: null,
-		} satisfies CursorPage<RoutineQueryDto>;
+		} satisfies CursorPage<Routine>;
 		const fetchMock = vi
 			.fn()
 			.mockResolvedValueOnce(Response.json(pageOne))
@@ -178,16 +156,14 @@ describe("use-routines queries", () => {
 		expect(firstRequest.init).toEqual(
 			expect.objectContaining({ signal: expect.any(AbortSignal) }),
 		);
-		expect(result.current.data?.pages[0]?.page[0]?.createdAt).toBeInstanceOf(
-			Date,
-		);
+		expect(result.current.data?.pages).toEqual([pageOne]);
 
 		await act(async () => {
 			await result.current.fetchNextPage();
 		});
 
 		await vi.waitFor(() => {
-			expect(result.current.data?.pages).toHaveLength(2);
+			expect(result.current.data?.pages).toEqual([pageOne, pageTwo]);
 		});
 
 		const secondRequest = getFetchRequest(fetchMock, 1);
@@ -200,10 +176,10 @@ describe("use-routines queries", () => {
 
 	it("returns no next routines page when the continue cursor is absent", async () => {
 		const page = {
-			page: [createRoutineDto("routine-1", "Push")],
+			page: [createRoutine({ id: "routine-1" })],
 			isDone: false,
 			continueCursor: null,
-		} satisfies CursorPage<RoutineQueryDto>;
+		} satisfies CursorPage<Routine>;
 		const fetchMock = mockJsonSuccess(page);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
@@ -244,10 +220,10 @@ describe("use-routines queries", () => {
 	it("uses the routine search hook as a routines list query with search filters", async () => {
 		const filters = { search: "core" };
 		const page = {
-			page: [createRoutineDto("routine-3", "Core")],
+			page: [createRoutine({ id: "routine-3" })],
 			isDone: true,
 			continueCursor: null,
-		} satisfies CursorPage<RoutineQueryDto>;
+		} satisfies CursorPage<Routine>;
 		const fetchMock = mockJsonSuccess(page);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();

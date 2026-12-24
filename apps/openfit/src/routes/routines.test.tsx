@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { getToastsSnapshot, toast } from "@/lib/toast";
-import type { RoutineWithDays } from "@/lib/types";
-import { createRoutineWithDays, createWorkoutSession } from "@/test/fixtures";
+import type { Routine } from "@/lib/types";
+import { createRoutine, createWorkoutSession } from "@/test/fixtures";
 import { getRouteComponent } from "@/test/route";
 import RoutinesRoute from "./routines";
 
@@ -53,7 +53,7 @@ vi.mock("@/hooks", () => ({
 	useCreateSession: () => ({ mutateAsync: hooks.createSession }),
 }));
 
-const strength = createRoutineWithDays({
+const strength = createRoutine({
 	id: "strength",
 	name: "Strength foundations",
 	description: "A four-day rotation for simple, repeatable strength work.",
@@ -68,14 +68,14 @@ const strength = createRoutineWithDays({
 	],
 });
 
-const draft = createRoutineWithDays({
+const draft = createRoutine({
 	id: "draft",
 	name: "Next block draft",
 	description: null,
 	updatedAt: new Date("2026-04-08T12:00:00Z"),
 });
 
-function listRoutines(page: RoutineWithDays[]) {
+function listRoutines(page: Routine[]) {
 	hooks.useRoutines.mockReturnValue({
 		data: { pages: [{ page }] },
 		isLoading: false,

@@ -61,7 +61,8 @@ export function serializeNestedRoutineDay(day: LoadedRoutineDay) {
 	};
 }
 
-function serializeParentRoutine(routine: RoutineRow) {
+/** A routine's own fields, without its days. */
+export function serializeRoutineFields(routine: RoutineRow) {
 	return {
 		id: routine.id,
 		userId: routine.userId,
@@ -78,7 +79,7 @@ type LoadedRoutineDayWithRoutine = LoadedRoutineDay & { routine: RoutineRow };
 export function serializeRoutineDay(day: LoadedRoutineDayWithRoutine) {
 	return {
 		...serializeNestedRoutineDay(day),
-		routine: serializeParentRoutine(day.routine),
+		routine: serializeRoutineFields(day.routine),
 	};
 }
 export type RoutineDay = ReturnType<typeof serializeRoutineDay>;
