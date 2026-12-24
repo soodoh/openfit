@@ -11,16 +11,14 @@ import type {
 	RestoreSetInput,
 	UpdateSetInput,
 } from "@/lib/contracts/set";
-import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 import type { WorkoutSet, WorkoutSetGroup } from "@/lib/types";
 import {
 	findSavedSet,
 	saveDeletion,
-	saveRestoredSet,
+	savePositionChange,
 	saveSetEdit,
 	saveWorkoutChange,
-	trackWorkoutChange,
 } from "@/lib/workout-cache";
 import type { WorkoutOwner } from "@/lib/workout-plan";
 
@@ -138,8 +136,8 @@ export function useLatestSaved() {
 	};
 }
 /**
- * Whether a delete or restore is still changing where sets are, so the positions
- * on screen can't be relied on yet.
+ * Whether a delete, restore or reorder is still changing where sets are, so the
+ * positions on screen can't be relied on yet.
  */
 export function useSetPositionsChanging(): boolean {
 	return useIsMutating({ mutationKey: setPositionMutationKey }) > 0;
@@ -168,7 +166,7 @@ export function useRestoreSet(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: (input: RestoreSetInput) =>
-			saveRestoredSet(queryClient, () => restoreSet(input)),
+			savePositionChange(queryClient, () => restoreSet(input)),
 		mutationKey: setPositionMutationKey,
 	});
 }
@@ -180,19 +178,7 @@ export function useReorderSets(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: (input: ReorderSetsInput) =>
-			trackWorkoutChange(queryClient, () => reorderSets(input)),
-		onSuccess: async () => {
-			const refreshedOrder = Promise.all([
-				queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all }),
-				queryClient.invalidateQueries({ queryKey: queryKeys.routineDays.all }),
-			]);
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.historyAll(),
-			});
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.lastPerformanceAll(),
-			});
-			await refreshedOrder;
-		},
+			savePositionChange(queryClient, () => reorderSets(input)),
+		mutationKey: setPositionMutationKey,
 	});
 }
