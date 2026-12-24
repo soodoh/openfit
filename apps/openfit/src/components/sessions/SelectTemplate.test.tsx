@@ -3,12 +3,12 @@ import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { RoutineDayWithRoutine } from "@/lib/types";
+import type { RoutineDay } from "@/lib/types";
 import { createRoutineDay } from "@/test/fixtures";
 import { SelectTemplate } from "./SelectTemplate";
 
 function SelectTemplateHarness() {
-	const [value, setValue] = useState<RoutineDayWithRoutine | undefined>();
+	const [value, setValue] = useState<RoutineDay | undefined>();
 	return (
 		<SelectTemplate
 			value={value}

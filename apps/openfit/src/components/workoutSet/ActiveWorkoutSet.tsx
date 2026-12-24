@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { formatLastSetHint } from "@/lib/exercise-metrics";
-import type { LastPerformanceSetDto, SetWithRelations } from "@/lib/types";
+import type { LastPerformanceSetDto, WorkoutSet } from "@/lib/types";
 import { REPETITION_UNIT } from "@/lib/units";
 
 import { parseSetDraft } from "./set-draft";
@@ -20,7 +20,7 @@ export function ActiveWorkoutSet({
 	reorder,
 	save,
 }: {
-	set: SetWithRelations;
+	set: WorkoutSet;
 	label: string;
 	context: string;
 	next: boolean;

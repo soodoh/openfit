@@ -31,7 +31,11 @@ import { Switch } from "@/components/ui/Switch";
 import { useLastPerformance, useReorderSetGroups } from "@/hooks";
 import { resolvePlateUnit } from "@/lib/plate-calculator";
 import { toast } from "@/lib/toast";
-import type { RoutineDayId, SetGroupWithRelations, Units } from "@/lib/types";
+import type {
+	RoutineDayId,
+	Units,
+	WorkoutSetGroup as WorkoutSetGroupData,
+} from "@/lib/types";
 import { ListView } from "@/lib/types";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { getGroupTitle } from "./group-title";
@@ -45,7 +49,7 @@ import { WorkoutSetGroup } from "./WorkoutSetGroup";
 const noRest = () => {};
 
 type WorkoutListProps = {
-	setGroups: SetGroupWithRelations[];
+	setGroups: WorkoutSetGroupData[];
 	units: Units;
 	sessionOrDayId: RoutineDayId;
 } & (
@@ -68,8 +72,8 @@ export const WorkoutList = memo(function WorkoutList({
 }: WorkoutListProps): ReactNode {
 	const [, startTransition] = useTransition();
 	const [optimisticSetGroups, optimisticUpdateSetGroups] = useOptimistic<
-		SetGroupWithRelations[],
-		SetGroupWithRelations[]
+		WorkoutSetGroupData[],
+		WorkoutSetGroupData[]
 	>(setGroups, (_, newSetGroups) => newSetGroups);
 	const [isReorderActive, setReorderActive] = useState(false);
 	const activeWorkout = view === ListView.CurrentSession;

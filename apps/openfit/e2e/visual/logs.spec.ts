@@ -5,7 +5,7 @@ import {
 	type Theme,
 	withVisualUser,
 } from "@/e2e/visual/visual-fixture";
-import type { SessionResult } from "@/lib/api-types";
+import type { WorkoutSession } from "@/lib/types";
 
 const now = new Date("2026-04-08T12:00:00Z");
 
@@ -63,7 +63,7 @@ async function withLogsFixture(
 			await workout("Push day", "2026-03-31T17:20:00Z", 47, { impression: 5 });
 			const {
 				setGroups: [group],
-			} = await post<SessionResult>("/api/set-groups", {
+			} = await post<WorkoutSession>("/api/set-groups", {
 				sessionId: push.id,
 				exerciseId: bench.id,
 				numSets: 2,

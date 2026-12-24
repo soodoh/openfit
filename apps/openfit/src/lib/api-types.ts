@@ -86,8 +86,6 @@ export type GymResult = {
 	updatedAt: string;
 };
 
-export type { WorkoutSession as SessionResult };
-
 /**
  * What a change to a workout's sets or set groups returns: the full session or
  * routine day, as its own GET returns it.

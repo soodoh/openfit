@@ -5,7 +5,7 @@ import {
 	type Theme,
 	withVisualUser,
 } from "@/e2e/visual/visual-fixture";
-import type { SessionResult } from "@/lib/api-types";
+import type { WorkoutSession } from "@/lib/types";
 
 const BENCH = "Barbell Bench Press";
 
@@ -97,7 +97,7 @@ async function withExercisesFixture(
 				});
 				const {
 					setGroups: [group],
-				} = await post<SessionResult>("/api/set-groups", {
+				} = await post<WorkoutSession>("/api/set-groups", {
 					sessionId: session.id,
 					exerciseId: bench,
 					numSets: 2,

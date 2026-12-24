@@ -17,7 +17,7 @@ import {
 	PopoverTrigger,
 } from "@/components/ui/Popover";
 import { useRoutineDaySearch } from "@/hooks";
-import type { RoutineDayWithRoutine } from "@/lib/types";
+import type { RoutineDay } from "@/lib/types";
 import { cn } from "@/lib/utils";
 export const SelectTemplate = ({
 	value,
@@ -25,8 +25,8 @@ export const SelectTemplate = ({
 	disabled,
 	label,
 }: {
-	value: RoutineDayWithRoutine | undefined;
-	onChange: (newValue: RoutineDayWithRoutine | undefined) => void;
+	value: RoutineDay | undefined;
+	onChange: (newValue: RoutineDay | undefined) => void;
 	disabled: boolean;
 	label: string;
 }): ReactNode => {

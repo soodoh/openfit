@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Mock } from "vitest";
 import { WorkoutList } from "@/components/workoutSet/WorkoutList";
-import type { SetGroupWithRelations, Units } from "@/lib/types";
+import type { Units, WorkoutSetGroup } from "@/lib/types";
 import { ListView } from "@/lib/types";
 import { REPETITION_UNIT, WEIGHT_UNIT } from "@/lib/units";
 import { createWorkoutSetGroup } from "@/test/fixtures";
@@ -18,11 +18,7 @@ const units: Units = {
 	weightUnits: [{ id: WEIGHT_UNIT.lb, name: WEIGHT_UNIT.lb }],
 };
 
-const group = (
-	id: string,
-	name: string,
-	weights: number[],
-): SetGroupWithRelations =>
+const group = (id: string, name: string, weights: number[]): WorkoutSetGroup =>
 	createWorkoutSetGroup({
 		id,
 		routineDayId: "lower",

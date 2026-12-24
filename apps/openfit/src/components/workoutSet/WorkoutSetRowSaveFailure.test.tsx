@@ -11,7 +11,11 @@ import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
 } from "@/test/fetch";
-import { createWorkoutSet, createWorkoutSetGroup } from "@/test/fixtures";
+import {
+	createRoutineDayDetail,
+	createWorkoutSet,
+	createWorkoutSetGroup,
+} from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
 import { WorkoutSetRow } from "./WorkoutSetRow";
 
@@ -53,8 +57,8 @@ function holdSaves() {
 		succeed: (index: number) =>
 			saves[index].resolve(
 				createJsonSuccessResponse({
-					id: "day-1",
-					setGroups: [{ id: set.setGroupId, sets: [set] }],
+					...createRoutineDayDetail({ id: "day-1" }),
+					setGroups: [{ ...origin.setGroup, sets: [set] }],
 				}),
 			),
 	};

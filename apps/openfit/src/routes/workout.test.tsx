@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { createWorkoutSession } from "@/test/fixtures";
 import { getRouteComponent } from "@/test/route";
 import WorkoutRoute from "./workout";
 
@@ -156,7 +157,7 @@ describe("workout route", () => {
 
 	it("renders the current session page when a workout is active", async () => {
 		mockUseCurrentSession.mockReturnValue({
-			data: { id: "session-1" },
+			data: createWorkoutSession(),
 			isLoading: false,
 		});
 
@@ -169,7 +170,7 @@ describe("workout route", () => {
 
 	it("keeps the workout on screen while its finish dialog is open, even once a refetch no longer returns it", async () => {
 		mockUseCurrentSession.mockReturnValue({
-			data: { id: "session-1" },
+			data: createWorkoutSession(),
 			isLoading: false,
 		});
 		const screen = await render(<WorkoutPage />);

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { WorkoutList } from "@/components/workoutSet/WorkoutList";
 import { setUpdateMutationKey } from "@/hooks/mutations/use-set-mutations";
 import { useWorkoutRest } from "@/hooks/use-workout-rest";
-import type { Units, WorkoutSessionWithData } from "@/lib/types";
+import type { Units, WorkoutSession } from "@/lib/types";
 import { ListView } from "@/lib/types";
 import { getWorkoutBackLink } from "@/lib/workout-origin";
 import { CurrentDuration } from "./CurrentDuration";
@@ -20,7 +20,7 @@ export function CurrentSessionPage({
 	origin,
 	onFinishOpenChange,
 }: {
-	session: WorkoutSessionWithData;
+	session: WorkoutSession;
 	units: Units;
 	origin?: string;
 	onFinishOpenChange?: (open: boolean) => void;

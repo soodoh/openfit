@@ -22,7 +22,7 @@ import {
 import { WorkoutList } from "@/components/workoutSet/WorkoutList";
 import { useDeleteSession, useSession } from "@/hooks";
 import { useWorkoutRest } from "@/hooks/use-workout-rest";
-import type { Units, WorkoutSessionWithData } from "@/lib/types";
+import type { Units, WorkoutSession } from "@/lib/types";
 import { ListView } from "@/lib/types";
 import { formatWorkoutDuration } from "@/lib/workout-logs";
 import { EditWorkoutForm } from "./EditWorkoutForm";
@@ -34,7 +34,7 @@ function ActiveWorkoutSets({
 	session,
 	units,
 }: {
-	session: WorkoutSessionWithData;
+	session: WorkoutSession;
 	units: Units;
 }) {
 	const rest = useWorkoutRest(session.id);
@@ -67,7 +67,7 @@ function DeleteConfirmation({
 	onDeleted,
 	onPendingChange,
 }: {
-	session: WorkoutSessionWithData;
+	session: WorkoutSession;
 	onCancel: () => void;
 	onDeleted: () => void;
 	onPendingChange: (pending: boolean) => void;
@@ -127,7 +127,7 @@ export const WorkoutDetailDialog = ({
 	const deleteButton = useRef<HTMLButtonElement>(null);
 	const { data } = useSession(sessionId);
 	// Keep showing the workout while a deletion refreshes its (now missing) record.
-	const lastSession = useRef<WorkoutSessionWithData | undefined>(undefined);
+	const lastSession = useRef<WorkoutSession | undefined>(undefined);
 	if (data) lastSession.current = data;
 	const session =
 		data ??

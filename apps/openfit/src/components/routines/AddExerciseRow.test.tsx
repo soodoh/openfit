@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { getToastsSnapshot, toast } from "@/lib/toast";
+import { createWorkoutSession } from "@/test/fixtures";
 import { AddExerciseRow } from "./AddExerciseRow";
 
 const mockCreateSetGroup = vi.fn();
@@ -52,7 +53,7 @@ describe("AddExerciseRow", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		toast.clear();
-		mockCreateSetGroup.mockResolvedValue({});
+		mockCreateSetGroup.mockResolvedValue(createWorkoutSession());
 	});
 
 	it("submits the selected exercise with the configured set count and resets the form", async () => {

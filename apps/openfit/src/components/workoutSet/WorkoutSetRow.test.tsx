@@ -5,9 +5,10 @@ import { render } from "vitest-browser-react";
 import { Toaster } from "@/components/ui/Toaster";
 import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
 import { toast } from "@/lib/toast";
-import type { SetWithRelations, Units } from "@/lib/types";
+import type { Units, WorkoutSet } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
 import {
+	createWorkoutSession,
 	createWorkoutSet,
 	createWorkoutSetGroup,
 	type WorkoutSetOverrides,
@@ -87,7 +88,7 @@ const mockUnits: Units = {
 	],
 };
 
-const buildSet = (overrides: WorkoutSetOverrides = {}): SetWithRelations =>
+const buildSet = (overrides: WorkoutSetOverrides = {}): WorkoutSet =>
 	createWorkoutSet({
 		restTime: 75,
 		repetitionUnit: { id: "rep", name: "Reps" },
@@ -96,12 +97,13 @@ const buildSet = (overrides: WorkoutSetOverrides = {}): SetWithRelations =>
 	});
 
 /** The workout a save returns: another set, then the saved `set-1`. */
-const savedWorkout = (restTime: number) => ({
-	setGroups: [
-		{ sets: [{ id: "set-0", restTime: 30 }] },
-		{ sets: [{ id: "set-1", restTime }] },
-	],
-});
+const savedWorkout = (restTime: number) =>
+	createWorkoutSession({
+		setGroups: [
+			{ sets: [{ id: "set-0", restTime: 30 }] },
+			{ sets: [{ id: "set-1", restTime }] },
+		],
+	});
 
 /** The second set of the third group in a session. */
 const origin: SetOrigin = {
@@ -120,10 +122,10 @@ describe("WorkoutSetRow", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		toast.clear();
-		mockRestoreSet.mockResolvedValue({});
+		mockRestoreSet.mockResolvedValue(createWorkoutSession());
 		mockUpdateSet.mockReset();
-		mockUpdateSet.mockResolvedValue({});
-		mockDeleteSet.mockResolvedValue({});
+		mockUpdateSet.mockResolvedValue(createWorkoutSession());
+		mockDeleteSet.mockResolvedValue(createWorkoutSession());
 		mockPositionsChanging.mockReturnValue(false);
 	});
 
@@ -360,7 +362,7 @@ describe("WorkoutSetRow", () => {
 	});
 
 	it("keeps a custom rest draft on Escape and saves only on explicit action", async () => {
-		mockUpdateSet.mockResolvedValue({});
+		mockUpdateSet.mockResolvedValue(createWorkoutSession());
 		const screen = await render(
 			<WorkoutSetRow
 				view={ListView.CurrentSession}
@@ -415,7 +417,7 @@ describe("WorkoutSetRow", () => {
 	it("rejects an incomplete rest duration and lets the lifter retry a failed rest update", async () => {
 		mockUpdateSet
 			.mockRejectedValueOnce(new Error("Offline"))
-			.mockResolvedValueOnce({ restTime: 30 });
+			.mockResolvedValueOnce(savedWorkout(30));
 		const screen = await render(
 			<WorkoutSetRow
 				view={ListView.CurrentSession}
@@ -558,7 +560,7 @@ describe("WorkoutSetRow", () => {
 		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
 		await screen.getByRole("button", { name: "Delete set" }).click();
 		await screen.rerender(<Toaster />);
-		deletion.resolve({});
+		deletion.resolve(createWorkoutSession());
 
 		const notifications = screen.getByRole("region", { name: "Notifications" });
 		await expect

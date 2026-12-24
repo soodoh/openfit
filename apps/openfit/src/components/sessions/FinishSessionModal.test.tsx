@@ -80,7 +80,7 @@ describe("FinishSessionModal", () => {
 		vi.clearAllMocks();
 		toast.clear();
 		clearRestTimerState(baseSession.id);
-		mockFinishSession.mockResolvedValue({});
+		mockFinishSession.mockResolvedValue(createWorkoutSession());
 	});
 
 	it("renders workout stats, supports rating and notes edits, and cancels cleanly", async () => {

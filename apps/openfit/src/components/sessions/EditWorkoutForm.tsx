@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Textarea } from "@/components/ui/Textarea";
 import { useUpdateSession } from "@/hooks";
-import type { WorkoutSessionWithData } from "@/lib/types";
+import type { WorkoutSession } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { DAY_KEY } from "@/lib/workout-logs";
 
@@ -33,7 +33,7 @@ type Errors = Partial<Record<Field | "save", string>>;
 
 const TIME = "HH:mm";
 
-function draftFrom(session: WorkoutSessionWithData): Draft {
+function draftFrom(session: WorkoutSession): Draft {
 	const start = dayjs(session.startTime);
 	const end = session.endTime ? dayjs(session.endTime) : undefined;
 	return {
@@ -77,7 +77,7 @@ export function EditWorkoutForm({
 	onSaved,
 	onDirtyChange,
 }: {
-	session: WorkoutSessionWithData;
+	session: WorkoutSession;
 	onCancel: () => void;
 	onSaved: () => void;
 	onDirtyChange: (dirty: boolean) => void;

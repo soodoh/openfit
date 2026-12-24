@@ -6,8 +6,9 @@ import {
 } from "@/e2e/fixtures/base.fixture";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
 import { waitForAnimations } from "@/e2e/utils/wait.helper";
-import type { RoutineResult, SessionResult } from "@/lib/api-types";
+import type { RoutineResult } from "@/lib/api-types";
 import type { RoutineDay, RoutineDayDetail } from "@/lib/contracts/routine-day";
+import type { WorkoutSession } from "@/lib/types";
 
 type Exercise = { id: string; name: string };
 type Fixture = {
@@ -110,7 +111,7 @@ e2eTest.describe("Routine builder", () => {
 						response.request().method() === "POST",
 				);
 				await routinesPage.startButton("Lower body").click();
-				const session: SessionResult = await (await created).json();
+				const session: WorkoutSession = await (await created).json();
 				sessionId = session.id;
 				e2eExpect(session.templateId).toBe(fixture.lower.id);
 				await e2eExpect(page).toHaveURL("/workout");

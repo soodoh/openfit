@@ -34,7 +34,7 @@ describe("use-routine-days queries", () => {
 	});
 
 	it("does not fetch a routine day when the id is undefined", async () => {
-		const fetchMock = mockJsonSuccess({});
+		const fetchMock = mockJsonSuccess(createRoutineDayDetail());
 		vi.stubGlobal("fetch", fetchMock);
 		const { wrapper } = createTestQueryWrapper();
 

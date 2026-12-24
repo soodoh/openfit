@@ -94,13 +94,7 @@ export const ListView = {
 export type ListView = (typeof ListView)[keyof typeof ListView];
 // ID type aliases (just strings, preserves readability)
 export type ExerciseId = string;
-export type RoutineId = string;
 export type RoutineDayId = string;
-export type WorkoutSessionId = string;
-export type WorkoutSetGroupId = string;
-export type WorkoutSetId = string;
-export type RepetitionUnitId = string;
-export type WeightUnitId = string;
 export type EquipmentId = string;
 export type MuscleGroupId = string;
 export type CategoryId = string;
@@ -113,22 +107,13 @@ export type ExerciseWithImageUrl = {
 export type RoutineWithDays = {
 	routineDays: RoutineQueryResult["routineDays"];
 } & Routine;
+export type { RoutineDay } from "@/lib/contracts/routine-day";
 export type {
-	RoutineDay,
-	RoutineDay as RoutineDayWithRoutine,
-} from "@/lib/contracts/routine-day";
-export type {
-	WorkoutSession as WorkoutSessionWithData,
+	WorkoutSession,
 	WorkoutSessionSummary,
 } from "@/lib/contracts/session";
-export type {
-	WorkoutSet,
-	WorkoutSet as SetWithRelations,
-} from "@/lib/contracts/set";
-export type {
-	WorkoutSetGroup,
-	WorkoutSetGroup as SetGroupWithRelations,
-} from "@/lib/contracts/set-group";
+export type { WorkoutSet } from "@/lib/contracts/set";
+export type { WorkoutSetGroup } from "@/lib/contracts/set-group";
 export type Units = {
 	repetitionUnits: RepetitionUnit[];
 	weightUnits: WeightUnit[];

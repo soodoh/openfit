@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { getToastsSnapshot, toast } from "@/lib/toast";
-import type { SetWithRelations } from "@/lib/types";
 import { SetType } from "@/lib/types";
+import { createWorkoutSession, createWorkoutSet } from "@/test/fixtures";
 import { SetTypeMenu } from "./SetTypeMenu";
 
 const mockUpdateSet = vi.fn();
@@ -12,10 +12,7 @@ vi.mock("@/hooks", () => ({
 	useUpdateSet: () => ({ mutateAsync: mockUpdateSet }),
 }));
 
-const set = {
-	id: "set-1",
-	type: SetType.NORMAL,
-} as SetWithRelations;
+const set = createWorkoutSet({ type: SetType.NORMAL });
 
 async function chooseDropset() {
 	const screen = await render(<SetTypeMenu set={set} setNum={1} />);
@@ -27,7 +24,7 @@ describe("SetTypeMenu", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		toast.clear();
-		mockUpdateSet.mockResolvedValue({});
+		mockUpdateSet.mockResolvedValue(createWorkoutSession());
 	});
 
 	it("changes the set type and closes the menu", async () => {
@@ -70,7 +67,7 @@ describe("SetTypeMenu", () => {
 
 		await userEvent.click(page.getByRole("menuitem", { name: "Failure" }));
 		expect(mockUpdateSet).toHaveBeenCalledTimes(1);
-		request.resolve({});
+		request.resolve(createWorkoutSession());
 
 		await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
 	});

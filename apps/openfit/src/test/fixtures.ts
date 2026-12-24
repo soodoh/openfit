@@ -22,8 +22,9 @@ import type {
 	ExerciseWithImageUrl,
 	Gym,
 	RoutineDay,
+	RoutineWithDays,
+	WorkoutSession,
 	WorkoutSessionSummary,
-	WorkoutSessionWithData,
 	WorkoutSet,
 	WorkoutSetGroup,
 } from "@/lib/types";
@@ -123,7 +124,7 @@ export type WorkoutSessionOverrides = Partial<WorkoutSessionRow> & {
 export function createWorkoutSession({
 	setGroups = [],
 	...overrides
-}: WorkoutSessionOverrides = {}): WorkoutSessionWithData {
+}: WorkoutSessionOverrides = {}): WorkoutSession {
 	const session = createSessionRow(overrides);
 	return serializeSession({
 		...session,
@@ -279,6 +280,18 @@ type RoutineDayOverrides = Partial<RoutineDayRow> & {
 	routine?: Partial<RoutineRow>;
 };
 
+function createRoutineRow(overrides: Partial<RoutineRow>): RoutineRow {
+	return {
+		id: "routine-1",
+		userId: "user-1",
+		name: "Strength",
+		description: null,
+		createdAt: FIXTURE_DATE,
+		updatedAt: FIXTURE_DATE,
+		...overrides,
+	};
+}
+
 function createLoadedRoutineDay({
 	weekdays = [],
 	routine,
@@ -295,15 +308,7 @@ function createLoadedRoutineDay({
 		userId,
 		routineId,
 		weekdays: weekdays.map((weekday) => ({ weekday })),
-		routine: {
-			name: "Strength",
-			description: null,
-			createdAt: FIXTURE_DATE,
-			updatedAt: FIXTURE_DATE,
-			...routine,
-			id: routineId,
-			userId,
-		},
+		routine: createRoutineRow({ ...routine, id: routineId, userId }),
 	};
 }
 
@@ -319,6 +324,42 @@ export function createNestedRoutineDay(
 	overrides: Omit<RoutineDayOverrides, "routine"> = {},
 ) {
 	return serializeNestedRoutineDay(createLoadedRoutineDay(overrides));
+}
+
+/** A routine's day as the routines hooks return it, with parsed timestamps. */
+export function createParsedRoutineDay(
+	overrides: Omit<RoutineDayOverrides, "routine"> = {},
+): RoutineWithDays["routineDays"][number] {
+	const day = createNestedRoutineDay(overrides);
+	return {
+		...day,
+		createdAt: new Date(day.createdAt),
+		updatedAt: new Date(day.updatedAt),
+	};
+}
+
+/**
+ * A routine and its days as the routines hooks return them. The days belong to
+ * the routine.
+ */
+export function createRoutineWithDays({
+	routineDays = [],
+	...overrides
+}: Partial<RoutineRow> & {
+	routineDays?: Omit<RoutineDayOverrides, "routine">[];
+} = {}): RoutineWithDays {
+	const routine = createRoutineRow(overrides);
+	return {
+		...routine,
+		routineDays: routineDays.map((day, index) =>
+			createParsedRoutineDay({
+				id: `${routine.id}-day-${index + 1}`,
+				...day,
+				routineId: routine.id,
+				userId: routine.userId,
+			}),
+		),
+	};
 }
 
 /**

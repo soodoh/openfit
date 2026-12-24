@@ -4,7 +4,7 @@ import {
 	settle,
 	withVisualUser,
 } from "@/e2e/visual/visual-fixture";
-import type { SessionResult } from "@/lib/api-types";
+import type { WorkoutSession } from "@/lib/types";
 
 const now = new Date("2026-04-08T12:00:00Z");
 
@@ -38,7 +38,7 @@ for (const theme of ["light", "dark"] as const) {
 				});
 				const {
 					setGroups: [history],
-				} = await post<SessionResult>("/api/set-groups", {
+				} = await post<WorkoutSession>("/api/set-groups", {
 					sessionId: previous.id,
 					exerciseId: row.id,
 					numSets: 1,
@@ -59,7 +59,7 @@ for (const theme of ["light", "dark"] as const) {
 				});
 				const {
 					setGroups: [group],
-				} = await post<SessionResult>("/api/set-groups", {
+				} = await post<WorkoutSession>("/api/set-groups", {
 					sessionId: id,
 					type: "SUPERSET",
 					exerciseId: row.id,
@@ -86,7 +86,7 @@ for (const theme of ["light", "dark"] as const) {
 				});
 				const {
 					setGroups: [updatedGroup],
-				} = await post<SessionResult>("/api/sets", {
+				} = await post<WorkoutSession>("/api/sets", {
 					setGroupId: group.id,
 					exerciseId: row.id,
 					reps: 8,

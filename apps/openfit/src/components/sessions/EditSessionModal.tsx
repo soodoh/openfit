@@ -20,16 +20,11 @@ import {
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { useCreateSession, useCurrentSession, useUpdateSession } from "@/hooks";
-import type {
-	RoutineDayWithRoutine,
-	WorkoutSessionWithData,
-} from "@/lib/types";
+import type { RoutineDay, WorkoutSession } from "@/lib/types";
 import type { WorkoutOrigin } from "@/lib/workout-origin";
 import { SelectTemplate } from "./SelectTemplate";
 
-function isEditingDescription(
-	session: WorkoutSessionWithData | undefined,
-): string {
+function isEditingDescription(session: WorkoutSession | undefined): string {
 	return session
 		? "Update your workout session details"
 		: "Create a new workout session to track your exercises";
@@ -43,7 +38,7 @@ export const EditSessionModal = ({
 	workoutOrigin,
 }: {
 	open: boolean;
-	session?: WorkoutSessionWithData;
+	session?: WorkoutSession;
 	onClose: () => void;
 	defaultStartDate?: Date;
 	workoutOrigin?: WorkoutOrigin;
@@ -60,7 +55,7 @@ export const EditSessionModal = ({
 		session?.endTime ? new Date(session.endTime) : undefined,
 	);
 	const [workoutTemplate, setWorkoutTemplate] = useState<
-		RoutineDayWithRoutine | undefined
+		RoutineDay | undefined
 	>(undefined);
 	const [hoveredStar, setHoveredStar] = useState<number | undefined>(undefined);
 	const [isPending, setIsPending] = useState(false);

@@ -5,8 +5,9 @@ import {
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
 import { textContrast } from "@/e2e/utils/contrast";
-import type { RoutineResult, SessionResult } from "@/lib/api-types";
+import type { RoutineResult } from "@/lib/api-types";
 import type { RoutineDay } from "@/lib/contracts/routine-day";
+import type { WorkoutSession } from "@/lib/types";
 
 async function createAndVerifySession(
 	page: Page,
@@ -24,7 +25,7 @@ async function createAndVerifySession(
 		submit.click(),
 	]);
 	e2eExpect(response.status()).toBe(201);
-	const session: SessionResult = await response.json();
+	const session: WorkoutSession = await response.json();
 	try {
 		e2eExpect(session.templateId).toBe(templateId);
 		await e2eExpect(page).toHaveURL("/workout");
@@ -87,7 +88,7 @@ e2eTest.describe("Create Session", () => {
 				data: { name },
 			});
 			await e2eExpect(creation).toBeOK();
-			const session: SessionResult = await creation.json();
+			const session: WorkoutSession = await creation.json();
 			const sessionPath = `/api/sessions/${session.id}`;
 			let shouldFail = true;
 			try {
@@ -146,7 +147,7 @@ e2eTest.describe("Create Session", () => {
 				data: { name: `Set type recovery ${randomUUID()}` },
 			});
 			await e2eExpect(creation).toBeOK();
-			const session: SessionResult = await creation.json();
+			const session: WorkoutSession = await creation.json();
 			try {
 				const added = await page.request.post("/api/set-groups", {
 					data: { sessionId: session.id, exerciseId: exercise.id, numSets: 1 },
@@ -223,7 +224,7 @@ e2eTest.describe("Create Session", () => {
 				setup.getByRole("button", { name: "Create Session" }).click(),
 			]);
 			e2eExpect(sessionResponse.status()).toBe(201);
-			const session: SessionResult = await sessionResponse.json();
+			const session: WorkoutSession = await sessionResponse.json();
 			const sessionPath = `/api/sessions/${session.id}`;
 			try {
 				await e2eExpect(page).toHaveURL("/workout");
@@ -231,7 +232,7 @@ e2eTest.describe("Create Session", () => {
 					data: { sessionId: session.id, exerciseId: exercise.id, numSets: 2 },
 				});
 				await e2eExpect(added).toBeOK();
-				const workout: SessionResult = await added.json();
+				const workout: WorkoutSession = await added.json();
 				const [first, second] = workout.setGroups[0].sets;
 				const firstPath = `/api/sets/${first.id}`;
 				await e2eExpect(
@@ -547,7 +548,7 @@ e2eTest.describe("Create Session", () => {
 				create.getByRole("button", { name: "Create Session" }).click(),
 			]);
 			e2eExpect(response.status()).toBe(201);
-			const session: SessionResult = await response.json();
+			const session: WorkoutSession = await response.json();
 			try {
 				const exercisesResponse = await page.request.get(
 					"/api/exercises?limit=1",
@@ -560,7 +561,7 @@ e2eTest.describe("Create Session", () => {
 					data: { sessionId: session.id, exerciseId: exercise.id, numSets: 1 },
 				});
 				await e2eExpect(added).toBeOK();
-				const workout: SessionResult = await added.json();
+				const workout: WorkoutSession = await added.json();
 				const [set] = workout.setGroups[0].sets;
 				await e2eExpect(
 					await page.request.patch(`/api/sets/${set.id}`, {

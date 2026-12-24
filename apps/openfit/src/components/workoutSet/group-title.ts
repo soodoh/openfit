@@ -1,4 +1,4 @@
-import type { SetGroupWithRelations, SetWithRelations } from "@/lib/types";
+import type { WorkoutSet, WorkoutSetGroup } from "@/lib/types";
 
 export type GroupExercise = {
 	id: string;
@@ -7,9 +7,7 @@ export type GroupExercise = {
 };
 
 /** The group's exercises in the order its sets first use them. */
-export function distinctGroupExercises(
-	sets: SetWithRelations[],
-): GroupExercise[] {
+export function distinctGroupExercises(sets: WorkoutSet[]): GroupExercise[] {
 	const seen = new Set<string>();
 	const ordered: GroupExercise[] = [];
 	for (const set of sets) {
@@ -35,13 +33,13 @@ export function formatGroupTitle(exercises: GroupExercise[]): string {
 }
 
 /** The group's name: its exercise, or its first exercises when it is a superset. */
-export function getGroupTitle(setGroup: SetGroupWithRelations): string {
+export function getGroupTitle(setGroup: WorkoutSetGroup): string {
 	return formatGroupTitle(distinctGroupExercises(setGroup.sets));
 }
 
 /** A set's planned load for position choices, such as "185 lb × 5". */
 export function formatSetSummary(
-	set: SetWithRelations,
+	set: WorkoutSet,
 	exerciseName?: string,
 ): string {
 	const load = `${set.weight} ${set.weightUnit.name} × ${set.reps}`;

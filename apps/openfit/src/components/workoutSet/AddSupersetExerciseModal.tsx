@@ -13,12 +13,12 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { useCreateSet } from "@/hooks";
 import { toast } from "@/lib/toast";
-import type { Exercise, SetGroupWithRelations } from "@/lib/types";
+import type { Exercise, WorkoutSetGroup } from "@/lib/types";
 import { MAX_SETS_PER_ADD } from "@/lib/types";
 
 const MIN_SETS = 1;
 
-function getDefaultNumSets(setGroup: SetGroupWithRelations): number {
+function getDefaultNumSets(setGroup: WorkoutSetGroup): number {
 	const firstExerciseId = setGroup.sets[0]?.exerciseId;
 	if (!firstExerciseId) {
 		return MIN_SETS;
@@ -44,7 +44,7 @@ export const AddSupersetExerciseModal = ({
 }: {
 	open: boolean;
 	onClose: () => void;
-	setGroup: SetGroupWithRelations;
+	setGroup: WorkoutSetGroup;
 }): ReactNode => {
 	const defaultNumSets = getDefaultNumSets(setGroup);
 	const [selectedExercise, setSelectedExercise] = useState<

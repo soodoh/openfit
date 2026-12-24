@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { WorkoutSetGroup } from "@/lib/types";
+import { createWorkoutSession, createWorkoutSetGroup } from "@/test/fixtures";
 import { DeleteSetGroupModal } from "./DeleteSetGroupModal";
 
 const mockDeleteSetGroup = vi.fn();
@@ -12,10 +12,7 @@ vi.mock("@/hooks", () => ({
 	}),
 }));
 
-const setGroup = {
-	id: "set-group-1",
-	sets: [{}, {}, {}],
-} as unknown as WorkoutSetGroup;
+const setGroup = createWorkoutSetGroup({ sets: [{}, {}, {}] });
 
 const nextGroup = document.createElement("button");
 
@@ -64,7 +61,7 @@ describe("DeleteSetGroupModal", () => {
 		// Set before the delete settles, since the group can unmount this first.
 		expect(returnFocusRef.current).toBe(nextGroup);
 		expect(onClose).not.toHaveBeenCalled();
-		deletion.resolve({});
+		deletion.resolve(createWorkoutSession());
 		await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
 	});
 

@@ -11,14 +11,14 @@ import {
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { WorkoutList } from "@/components/workoutSet/WorkoutList";
-import type { Units, WorkoutSessionWithData } from "@/lib/types";
+import type { Units, WorkoutSession } from "@/lib/types";
 import { ListView } from "@/lib/types";
 import { EditSessionMenu } from "./EditSessionMenu";
 export const SessionPage = ({
 	session,
 	units,
 }: {
-	session: WorkoutSessionWithData;
+	session: WorkoutSession;
 	units: Units;
 }): ReactNode => {
 	const durationDate = session.endTime

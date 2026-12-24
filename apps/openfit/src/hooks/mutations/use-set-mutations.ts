@@ -13,11 +13,7 @@ import type {
 } from "@/lib/contracts/set";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
-import type {
-	WorkoutSessionWithData,
-	WorkoutSet,
-	WorkoutSetGroup,
-} from "@/lib/types";
+import type { WorkoutSession, WorkoutSet, WorkoutSetGroup } from "@/lib/types";
 import type { WorkoutOwner } from "@/lib/workout-plan";
 
 type UpdateSetVariables = { id: string } & UpdateSetInput;
@@ -130,7 +126,7 @@ export function useUpdateSet(): UseMutationResult<
 			if (update.completed !== undefined && saved) {
 				const currentKey = queryKeys.sessions.current();
 				await queryClient.cancelQueries({ queryKey: currentKey });
-				queryClient.setQueryData<WorkoutSessionWithData | null>(
+				queryClient.setQueryData<WorkoutSession | null>(
 					currentKey,
 					(session) => {
 						if (

@@ -4,7 +4,8 @@ import {
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
-import type { SessionResult, WorkoutResult } from "@/lib/api-types";
+import type { WorkoutResult } from "@/lib/api-types";
+import type { WorkoutSession } from "@/lib/types";
 
 async function post<T>(
 	page: Page,
@@ -23,7 +24,7 @@ async function createSession(page: Page) {
 	const {
 		page: [single, first, second],
 	}: { page: { id: string; name: string }[] } = await response.json();
-	const session = await post<SessionResult>(page, "/api/sessions", {
+	const session = await post<WorkoutSession>(page, "/api/sessions", {
 		name: "Offline day",
 	});
 	if (!session) throw new Error("Missing session");

@@ -62,9 +62,9 @@ import { resolvePlateUnit } from "@/lib/plate-calculator";
 import { toast } from "@/lib/toast";
 import type {
 	ExerciseLastPerformance,
-	SetGroupWithRelations,
-	SetWithRelations,
 	Units,
+	WorkoutSet,
+	WorkoutSetGroup as WorkoutSetGroupData,
 } from "@/lib/types";
 import { ListView, SetGroupType, SetType } from "@/lib/types";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
@@ -102,7 +102,7 @@ export const WorkoutSetGroup = ({
 	chooseReturnFocus,
 }: {
 	view: ListView;
-	setGroup: SetGroupWithRelations;
+	setGroup: WorkoutSetGroupData;
 	isReorderActive: boolean;
 	units: Units;
 	/** The session or routine day this group is in. */
@@ -148,8 +148,8 @@ export const WorkoutSetGroup = ({
 	const keepMoveFocus = useReorderFocus(index);
 	const [, startTransition] = useTransition();
 	const [sets, optimisticUpdateSets] = useOptimistic<
-		SetWithRelations[],
-		SetWithRelations[]
+		WorkoutSet[],
+		WorkoutSet[]
 	>(setGroup.sets, (_, newSets) => newSets);
 	const [expanded, setExpanded] = useState(activeWorkout);
 	const [positionMessage, setPositionMessage] = useState<string>();
@@ -328,7 +328,7 @@ export const WorkoutSetGroup = ({
 		if (over) moveSet(String(active.id), setIds.indexOf(String(over.id)));
 	};
 	// Names a set's exercise where the group title alone does not.
-	const getSetExerciseName = (set: SetWithRelations): string | undefined =>
+	const getSetExerciseName = (set: WorkoutSet): string | undefined =>
 		isMultiExercise ? (set.exercise?.name ?? "Unknown exercise") : undefined;
 	const setPositions = sets.map((set) => ({
 		id: set.id,

@@ -2,18 +2,12 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
-import type {
-	WorkoutSessionSummary,
-	WorkoutSessionWithData,
-} from "@/lib/types";
+import type { WorkoutSession, WorkoutSessionSummary } from "@/lib/types";
 
 // Fetch all sessions
-async function fetchSessions(): Promise<WorkoutSessionWithData[]> {
+async function fetchSessions(): Promise<WorkoutSession[]> {
 	const response = await fetch("/api/sessions");
-	return fetchJson<WorkoutSessionWithData[]>(
-		response,
-		"Failed to fetch sessions",
-	);
+	return fetchJson<WorkoutSession[]>(response, "Failed to fetch sessions");
 }
 // Fetch sessions by date range (for calendar)
 async function fetchSessionsByDateRange(
@@ -30,27 +24,25 @@ async function fetchSessionsByDateRange(
 	);
 }
 // Fetch current active session
-async function fetchCurrentSession(): Promise<WorkoutSessionWithData | null> {
+async function fetchCurrentSession(): Promise<WorkoutSession | null> {
 	const response = await fetch("/api/sessions/current");
-	return fetchJson<WorkoutSessionWithData | null>(
+	return fetchJson<WorkoutSession | null>(
 		response,
 		"Failed to fetch current session",
 	);
 }
 // Fetch single session
-async function fetchSession(
-	id: string,
-): Promise<WorkoutSessionWithData | null> {
+async function fetchSession(id: string): Promise<WorkoutSession | null> {
 	const response = await fetch(`/api/sessions/${id}`);
 	if (response.status === 404) {
 		return null;
 	}
-	return fetchJson<WorkoutSessionWithData>(response, "Failed to fetch session");
+	return fetchJson<WorkoutSession>(response, "Failed to fetch session");
 }
 // Hook for all sessions
 export function useSessions(options?: {
 	enabled?: boolean;
-}): UseQueryResult<WorkoutSessionWithData[]> {
+}): UseQueryResult<WorkoutSession[]> {
 	return useQuery({
 		queryKey: queryKeys.sessions.lists(),
 		queryFn: fetchSessions,
@@ -77,7 +69,7 @@ export function useSessionsByDateRange(
 // Hook for current active session
 export function useCurrentSession(options?: {
 	enabled?: boolean;
-}): UseQueryResult<WorkoutSessionWithData | undefined> {
+}): UseQueryResult<WorkoutSession | undefined> {
 	return useQuery({
 		queryKey: queryKeys.sessions.current(),
 		queryFn: fetchCurrentSession,
@@ -89,7 +81,7 @@ export function useCurrentSession(options?: {
 // Hook for single session
 export function useSession(
 	id: string | undefined,
-): UseQueryResult<WorkoutSessionWithData | undefined> {
+): UseQueryResult<WorkoutSession | undefined> {
 	return useQuery({
 		queryKey: queryKeys.sessions.detail(id ?? ""),
 		queryFn: async () => {
