@@ -1,189 +1,110 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { schema } from "@/db/schema";
 
-const mocks = vi.hoisted(() => ({
-	asc: vi.fn((value) => ({ type: "asc", value })),
-	findManyCategories: vi.fn(),
-	findManyEquipment: vi.fn(),
-	findManyMuscleGroups: vi.fn(),
-	findManyRepetitionUnits: vi.fn(),
-	findManyWeightUnits: vi.fn(),
-	schema: {
-		categories: {
-			name: "categories.name",
-		},
-		equipment: {
-			name: "equipment.name",
-		},
-		muscleGroups: {
-			name: "muscle_groups.name",
-		},
-		repetitionUnits: {
-			name: "repetition_units.name",
-		},
-		weightUnits: {
-			name: "weight_units.name",
-		},
-	},
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 }));
 
-vi.mock("drizzle-orm", () => ({
-	asc: mocks.asc,
-}));
-
-vi.mock("@/db", () => ({
-	db: {
-		query: {
-			categories: {
-				findMany: mocks.findManyCategories,
-			},
-			equipment: {
-				findMany: mocks.findManyEquipment,
-			},
-			muscleGroups: {
-				findMany: mocks.findManyMuscleGroups,
-			},
-			repetitionUnits: {
-				findMany: mocks.findManyRepetitionUnits,
-			},
-			weightUnits: {
-				findMany: mocks.findManyWeightUnits,
-			},
-		},
-	},
-}));
-
-vi.mock("@/db/schema", () => ({
-	schema: mocks.schema,
-}));
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase();
+	return { db: fixture.database.db };
+});
 
 import CategoriesRoute from "@/routes/api/lookups/categories";
 import EquipmentRoute from "@/routes/api/lookups/equipment";
 import MuscleGroupsRoute from "@/routes/api/lookups/muscle-groups";
 import UnitsRoute from "@/routes/api/lookups/units";
 
-const categoriesHandlers = CategoriesRoute.options.server?.handlers as {
-	GET: () => Promise<Response>;
-};
+type Handlers = { GET: () => Promise<Response> };
 
-const equipmentHandlers = EquipmentRoute.options.server?.handlers as {
-	GET: () => Promise<Response>;
-};
+const categoriesHandlers = CategoriesRoute.options.server?.handlers as Handlers;
+const equipmentHandlers = EquipmentRoute.options.server?.handlers as Handlers;
+const muscleGroupsHandlers = MuscleGroupsRoute.options.server
+	?.handlers as Handlers;
+const unitsHandlers = UnitsRoute.options.server?.handlers as Handlers;
 
-const muscleGroupsHandlers = MuscleGroupsRoute.options.server?.handlers as {
-	GET: () => Promise<Response>;
-};
+function database() {
+	if (!fixture.database) {
+		throw new Error("test database was not created");
+	}
+	return fixture.database;
+}
 
-const unitsHandlers = UnitsRoute.options.server?.handlers as {
-	GET: () => Promise<Response>;
-};
+async function get(handlers: Handlers) {
+	const response = await handlers.GET();
+	return { status: response.status, body: await response.json() };
+}
 
-describe("GET /api/lookups/categories", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.findManyCategories.mockResolvedValue([
-			{ id: "category_1", name: "Barbell" },
-			{ id: "category_2", name: "Cardio" },
-		]);
-	});
+const CREATED_AT = new Date("2026-01-01T00:00:00.000Z");
 
-	it("returns categories ordered by name", async () => {
-		const response = await categoriesHandlers.GET();
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual([
-			{ id: "category_1", name: "Barbell" },
-			{ id: "category_2", name: "Cardio" },
-		]);
-		expect(mocks.findManyCategories).toHaveBeenCalledWith({
-			orderBy: {
-				type: "asc",
-				value: mocks.schema.categories.name,
-			},
-		});
-	});
+/**
+ * Lookup rows for `names`, given in name order. Their ids sort the other way, so
+ * ordering by the wrong column shows.
+ */
+const lookupRows = (names: string[]) =>
+	names.map((name, index) => ({
+		id: `lookup_${99 - index}`,
+		name,
+		createdAt: CREATED_AT,
+	}));
+/** A row as the routes send it. */
+const sent = (row: ReturnType<typeof lookupRows>[number]) => ({
+	...row,
+	createdAt: row.createdAt.toISOString(),
 });
 
-describe("GET /api/lookups/equipment", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.findManyEquipment.mockResolvedValue([
-			{ id: "equipment_1", name: "Barbell" },
-			{ id: "equipment_2", name: "Dumbbell" },
-		]);
-	});
+beforeEach(() => database().reset());
 
-	it("returns equipment ordered by name", async () => {
-		const response = await equipmentHandlers.GET();
+afterAll(() => database().close());
 
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual([
-			{ id: "equipment_1", name: "Barbell" },
-			{ id: "equipment_2", name: "Dumbbell" },
-		]);
-		expect(mocks.findManyEquipment).toHaveBeenCalledWith({
-			orderBy: {
-				type: "asc",
-				value: mocks.schema.equipment.name,
-			},
-		});
-	});
-});
+describe.each([
+	{
+		lookup: "categories",
+		handlers: categoriesHandlers,
+		table: schema.categories,
+		names: ["Barbell", "Cardio"],
+	},
+	{
+		lookup: "equipment",
+		handlers: equipmentHandlers,
+		table: schema.equipment,
+		names: ["Barbell", "Dumbbell"],
+	},
+	{
+		lookup: "muscle-groups",
+		handlers: muscleGroupsHandlers,
+		table: schema.muscleGroups,
+		names: ["Chest", "Triceps"],
+	},
+])("GET /api/lookups/$lookup", ({ handlers, table, names }) => {
+	it("returns them ordered by name", async () => {
+		const rows = lookupRows(names);
+		await database().db.insert(table).values(rows.toReversed());
 
-describe("GET /api/lookups/muscle-groups", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.findManyMuscleGroups.mockResolvedValue([
-			{ id: "muscle_1", name: "Chest" },
-			{ id: "muscle_2", name: "Triceps" },
-		]);
-	});
-
-	it("returns muscle groups ordered by name", async () => {
-		const response = await muscleGroupsHandlers.GET();
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual([
-			{ id: "muscle_1", name: "Chest" },
-			{ id: "muscle_2", name: "Triceps" },
-		]);
-		expect(mocks.findManyMuscleGroups).toHaveBeenCalledWith({
-			orderBy: {
-				type: "asc",
-				value: mocks.schema.muscleGroups.name,
-			},
+		await expect(get(handlers)).resolves.toEqual({
+			status: 200,
+			body: rows.map(sent),
 		});
 	});
 });
 
 describe("GET /api/lookups/units", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.findManyRepetitionUnits.mockResolvedValue([
-			{ id: "rep_1", name: "reps" },
-		]);
-		mocks.findManyWeightUnits.mockResolvedValue([
-			{ id: "weight_1", name: "kg" },
-		]);
-	});
+	it("returns repetition and weight units in a single payload, each ordered by name", async () => {
+		const repetitionUnits = lookupRows(["reps", "seconds"]);
+		const weightUnits = lookupRows(["kg", "lb"]);
+		await database()
+			.db.insert(schema.repetitionUnits)
+			.values(repetitionUnits.toReversed());
+		await database()
+			.db.insert(schema.weightUnits)
+			.values(weightUnits.toReversed());
 
-	it("returns repetition and weight units in a single payload", async () => {
-		const response = await unitsHandlers.GET();
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
-			repetitionUnits: [{ id: "rep_1", name: "reps" }],
-			weightUnits: [{ id: "weight_1", name: "kg" }],
-		});
-		expect(mocks.findManyRepetitionUnits).toHaveBeenCalledWith({
-			orderBy: {
-				type: "asc",
-				value: mocks.schema.repetitionUnits.name,
-			},
-		});
-		expect(mocks.findManyWeightUnits).toHaveBeenCalledWith({
-			orderBy: {
-				type: "asc",
-				value: mocks.schema.weightUnits.name,
+		await expect(get(unitsHandlers)).resolves.toEqual({
+			status: 200,
+			body: {
+				repetitionUnits: repetitionUnits.map(sent),
+				weightUnits: weightUnits.map(sent),
 			},
 		});
 	});

@@ -34,6 +34,20 @@ export type TestDatabase = {
 	close: () => void;
 };
 
+/** Makes every query on `table` fail while `check` runs. */
+export async function whileTableIsMissing(
+	sqlite: DatabaseSync,
+	table: string,
+	check: () => Promise<void>,
+): Promise<void> {
+	sqlite.exec(`alter table "${table}" rename to "${table}_away"`);
+	try {
+		await check();
+	} finally {
+		sqlite.exec(`alter table "${table}_away" rename to "${table}"`);
+	}
+}
+
 /** The part of a better-sqlite3 client that Drizzle's session calls. */
 function createClient(sqlite: DatabaseSync) {
 	return {

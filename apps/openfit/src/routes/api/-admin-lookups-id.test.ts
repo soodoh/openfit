@@ -1,249 +1,187 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { schema } from "@/db/schema";
+import { addExercise, addUser } from "@/test/workout-seed";
 
-const mocks = vi.hoisted(() => ({
-	requireAdmin: vi.fn(),
-	update: vi.fn(),
-	updateSet: vi.fn(),
-	updateWhere: vi.fn(),
-	delete: vi.fn(),
-	deleteWhere: vi.fn(),
-	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
-	schema: {
-		equipment: {
-			id: "equipment.id",
-			name: "equipment.name",
-		},
-		categories: {
-			id: "categories.id",
-			name: "categories.name",
-		},
-		muscleGroups: {
-			id: "muscle_groups.id",
-			name: "muscle_groups.name",
-		},
-		repetitionUnits: {
-			id: "repetition_units.id",
-			name: "repetition_units.name",
-		},
-		weightUnits: {
-			id: "weight_units.id",
-			name: "weight_units.name",
-		},
-	},
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
+	getSession: vi.fn(),
 }));
 
-vi.mock("drizzle-orm", () => ({
-	eq: mocks.eq,
-}));
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase();
+	return { db: fixture.database.db };
+});
 
-vi.mock("@/db", () => ({
-	db: {
-		update: mocks.update,
-		delete: mocks.delete,
-	},
-}));
-
-vi.mock("@/db/schema", () => ({
-	schema: mocks.schema,
-}));
-
-vi.mock("@/lib/auth-middleware", () => ({
-	requireAdmin: mocks.requireAdmin,
+vi.mock("@/lib/auth", () => ({
+	auth: { api: { getSession: fixture.getSession } },
 }));
 
 import AdminLookupDetailRoute from "@/routes/api/admin/lookups.$id";
 
+type Handler = (args: {
+	request: Request;
+	params: Record<string, string>;
+}) => Promise<Response>;
+
 const handlers = AdminLookupDetailRoute.options.server?.handlers as {
-	PATCH: (args: {
-		request: Request;
-		params: Record<string, string>;
-	}) => Promise<Response>;
-	DELETE: (args: {
-		request: Request;
-		params: Record<string, string>;
-	}) => Promise<Response>;
+	PATCH: Handler;
+	DELETE: Handler;
 };
 
-describe("PATCH /api/admin/lookups/:id", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAdmin.mockResolvedValue({ user: { id: "admin_123" } });
-		mocks.update.mockReturnValue({
-			set: mocks.updateSet,
-		});
-		mocks.updateSet.mockReturnValue({
-			where: mocks.updateWhere,
-		});
-		mocks.updateWhere.mockResolvedValue(undefined);
+function database() {
+	if (!fixture.database) {
+		throw new Error("test database was not created");
+	}
+	return fixture.database;
+}
+
+function signIn(userId: string) {
+	fixture.getSession.mockResolvedValue({ user: { id: userId } });
+}
+
+async function update(id: string, body: unknown) {
+	const response = await handlers.PATCH({
+		request: new Request(`http://localhost/api/admin/lookups/${id}`, {
+			method: "PATCH",
+			body: JSON.stringify(body),
+			headers: { "Content-Type": "application/json" },
+		}),
+		params: { id },
 	});
+	return { status: response.status, body: await response.json() };
+}
 
+async function remove(id: string, query: string) {
+	const response = await handlers.DELETE({
+		request: new Request(`http://localhost/api/admin/lookups/${id}${query}`, {
+			method: "DELETE",
+		}),
+		params: { id },
+	});
+	return { status: response.status, body: await response.json() };
+}
+
+/** The id and name of every equipment and category row. */
+async function saved() {
+	const { db } = database();
+	const columns = { id: true, name: true } as const;
+	const [equipment, categories] = await Promise.all([
+		db.query.equipment.findMany({ columns }),
+		db.query.categories.findMany({ columns }),
+	]);
+	return { equipment, categories };
+}
+
+/** Equipment and a category share each id, so a change to the wrong table shows. */
+const SEEDED = [
+	{ id: "lookup_1", name: "First" },
+	{ id: "lookup_2", name: "Second" },
+];
+
+beforeEach(async () => {
+	vi.clearAllMocks();
+	const { db, reset } = database();
+	reset();
+	await addUser(db, { id: "admin_123", role: "ADMIN" });
+	await addUser(db, { id: "user_123", role: "USER" });
+	await db.insert(schema.equipment).values(SEEDED);
+	await db.insert(schema.categories).values(SEEDED);
+	signIn("admin_123");
+});
+
+afterAll(() => database().close());
+
+const unchanged = { equipment: SEEDED, categories: SEEDED };
+
+describe("PATCH /api/admin/lookups/:id", () => {
 	it("returns the auth response when admin access fails", async () => {
-		mocks.requireAdmin.mockRejectedValue(
-			Response.json({ error: "Forbidden" }, { status: 403 }),
-		);
+		signIn("user_123");
 
-		const response = await handlers.PATCH({
-			request: new Request("http://localhost/api/admin/lookups/lookup_1", {
-				method: "PATCH",
-				body: JSON.stringify({
-					type: "equipment",
-					name: "Cable Machine",
-				}),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "lookup_1" },
-		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
-		expect(mocks.update).not.toHaveBeenCalled();
+		await expect(
+			update("lookup_1", { type: "equipment", name: "Cable Machine" }),
+		).resolves.toEqual({ status: 403, body: { error: "Forbidden" } });
+		await expect(saved()).resolves.toEqual(unchanged);
 	});
 
 	it("returns 400 for an invalid update payload", async () => {
-		const response = await handlers.PATCH({
-			request: new Request("http://localhost/api/admin/lookups/lookup_1", {
-				method: "PATCH",
-				body: JSON.stringify({ type: "equipment" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "lookup_1" },
+		await expect(update("lookup_1", { type: "equipment" })).resolves.toEqual({
+			status: 400,
+			body: expect.objectContaining({ error: "Invalid request body" }),
 		});
-
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toEqual(
-			expect.objectContaining({
-				error: "Invalid request body",
-			}),
-		);
-		expect(mocks.update).not.toHaveBeenCalled();
+		await expect(saved()).resolves.toEqual(unchanged);
 	});
 
 	it("updates the lookup and returns success", async () => {
-		const response = await handlers.PATCH({
-			request: new Request("http://localhost/api/admin/lookups/lookup_1", {
-				method: "PATCH",
-				body: JSON.stringify({
-					type: "categories",
-					name: "Strength",
-				}),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "lookup_1" },
+		await expect(
+			update("lookup_1", { type: "categories", name: "Strength" }),
+		).resolves.toEqual({ status: 200, body: { success: true } });
+		await expect(saved()).resolves.toEqual({
+			equipment: SEEDED,
+			categories: [{ id: "lookup_1", name: "Strength" }, SEEDED[1]],
 		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({ success: true });
-		expect(mocks.update).toHaveBeenCalledWith(mocks.schema.categories);
-		expect(mocks.updateSet).toHaveBeenCalledWith({ name: "Strength" });
-		expect(mocks.eq).toHaveBeenCalledWith(
-			mocks.schema.categories.id,
-			"lookup_1",
-		);
 	});
 
 	it("returns 500 when updating a lookup throws an unexpected error", async () => {
-		mocks.update.mockImplementationOnce(() => {
-			throw new Error("boom");
+		// Lookup names are unique.
+		await expect(
+			update("lookup_1", { type: "categories", name: "Second" }),
+		).resolves.toEqual({
+			status: 500,
+			body: { error: "Failed to update lookup" },
 		});
-
-		const response = await handlers.PATCH({
-			request: new Request("http://localhost/api/admin/lookups/lookup_1", {
-				method: "PATCH",
-				body: JSON.stringify({
-					type: "categories",
-					name: "Strength",
-				}),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "lookup_1" },
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to update lookup",
-		});
+		await expect(saved()).resolves.toEqual(unchanged);
 	});
 });
 
 describe("DELETE /api/admin/lookups/:id", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAdmin.mockResolvedValue({ user: { id: "admin_123" } });
-		mocks.delete.mockReturnValue({
-			where: mocks.deleteWhere,
-		});
-		mocks.deleteWhere.mockResolvedValue(undefined);
-	});
-
 	it("returns the auth response when admin access fails", async () => {
-		mocks.requireAdmin.mockRejectedValue(
-			Response.json({ error: "Forbidden" }, { status: 403 }),
-		);
+		signIn("user_123");
 
-		const response = await handlers.DELETE({
-			request: new Request(
-				"http://localhost/api/admin/lookups/lookup_1?type=equipment",
-				{ method: "DELETE" },
-			),
-			params: { id: "lookup_1" },
+		await expect(remove("lookup_1", "?type=equipment")).resolves.toEqual({
+			status: 403,
+			body: { error: "Forbidden" },
 		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
-		expect(mocks.delete).not.toHaveBeenCalled();
+		await expect(saved()).resolves.toEqual(unchanged);
 	});
 
 	it("returns 400 for a missing lookup type", async () => {
-		const response = await handlers.DELETE({
-			request: new Request("http://localhost/api/admin/lookups/lookup_1", {
-				method: "DELETE",
-			}),
-			params: { id: "lookup_1" },
+		await expect(remove("lookup_1", "")).resolves.toEqual({
+			status: 400,
+			body: expect.objectContaining({ error: "Invalid query parameters" }),
 		});
-
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toEqual(
-			expect.objectContaining({
-				error: "Invalid query parameters",
-			}),
-		);
-		expect(mocks.delete).not.toHaveBeenCalled();
+		await expect(saved()).resolves.toEqual(unchanged);
 	});
 
 	it("deletes a lookup and returns success", async () => {
-		const response = await handlers.DELETE({
-			request: new Request(
-				"http://localhost/api/admin/lookups/lookup_1?type=equipment",
-				{ method: "DELETE" },
-			),
-			params: { id: "lookup_1" },
+		await expect(remove("lookup_1", "?type=equipment")).resolves.toEqual({
+			status: 200,
+			body: { success: true },
 		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({ success: true });
-		expect(mocks.delete).toHaveBeenCalledWith(mocks.schema.equipment);
-		expect(mocks.eq).toHaveBeenCalledWith(
-			mocks.schema.equipment.id,
-			"lookup_1",
-		);
+		await expect(saved()).resolves.toEqual({
+			equipment: [SEEDED[1]],
+			categories: SEEDED,
+		});
 	});
 
 	it("returns 500 when deleting a lookup throws an unexpected error", async () => {
-		mocks.delete.mockImplementationOnce(() => {
-			throw new Error("boom");
+		// An exercise still uses the equipment.
+		await database()
+			.db.insert(schema.categories)
+			.values({ id: "strength", name: "Strength" });
+		await addExercise(database().db, {
+			id: "curl",
+			name: "Curl",
+			equipment: "cable",
 		});
 
-		const response = await handlers.DELETE({
-			request: new Request(
-				"http://localhost/api/admin/lookups/lookup_1?type=equipment",
-				{ method: "DELETE" },
-			),
-			params: { id: "lookup_1" },
+		await expect(remove("cable", "?type=equipment")).resolves.toEqual({
+			status: 500,
+			body: { error: "Failed to delete lookup" },
 		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to delete lookup",
+		expect((await saved()).equipment).toContainEqual({
+			id: "cable",
+			name: "cable",
 		});
 	});
 });
