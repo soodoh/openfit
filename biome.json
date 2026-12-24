@@ -96,6 +96,10 @@
 			}
 		},
 		{
+			"includes": ["apps/openfit/e2e/**"],
+			"plugins": ["./scripts/biome/no-bare-skip.grit"]
+		},
+		{
 			"includes": ["**/*.test.tsx"],
 			"plugins": ["./scripts/biome/no-non-retrying-absence.grit"]
 		},

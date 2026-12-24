@@ -80,13 +80,5 @@ export class DashboardPage extends BasePage {
 	async clickNewWorkout(): Promise<void> {
 		await this.newWorkoutButton.click();
 	}
-
-	async hasActiveSession(): Promise<boolean> {
-		return this.isVisible(this.inProgress);
-	}
-
-	async clickResumeSession(): Promise<void> {
-		await this.clickAndNavigate(this.resumeWorkoutLink);
-	}
 }
 export default DashboardPage;

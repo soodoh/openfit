@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import {
 	expect as e2eExpect,
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
+import type { RoutineResult } from "@/lib/api-types";
 
 /**
  * Routine CRUD operations E2E tests
@@ -65,17 +67,20 @@ e2eTest.describe("Routine CRUD", () => {
 	e2eTest(
 		"should open the builder from a routine panel",
 		async ({ routinesPage, page }) => {
-			await routinesPage.goto();
-			await routinesPage.waitForConvexData();
-			const hasEmpty = await routinesPage.hasEmptyState();
-			if (hasEmpty) {
-				e2eTest.skip();
-				return;
+			const name = `E2E Builder Routine ${randomUUID()}`;
+			const created = await page.request.post("/api/routines", {
+				data: { name },
+			});
+			await e2eExpect(created).toBeOK();
+			const routine: RoutineResult = await created.json();
+			try {
+				await routinesPage.goto();
+				await routinesPage.openBuilder(name);
+			} finally {
+				await e2eExpect(
+					await page.request.delete(`/api/routines/${routine.id}`),
+				).toBeOK();
 			}
-			await routinesPage.clickRoutineByIndex(0);
-			await e2eExpect(
-				page.getByRole("dialog", { name: /^Build routine: / }),
-			).toBeVisible({ timeout: 5000 });
 		},
 	);
 	e2eTest(

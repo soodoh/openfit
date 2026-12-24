@@ -3,10 +3,10 @@
  * Biome upgrade or a config change can't silently turn a plugin rule off.
  */
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { afterAll, beforeAll } from "vitest";
 
 const repositoryRoot = resolve(import.meta.dirname, "../../..");
@@ -35,6 +35,7 @@ export function createPluginSandbox(
 	afterAll(() => rmSync(sandbox, { recursive: true, force: true }));
 
 	return (...lines) => {
+		mkdirSync(dirname(join(sandbox, file)), { recursive: true });
 		writeFileSync(join(sandbox, file), lines.join("\n"));
 		const { stdout } = spawnSync(
 			process.execPath,

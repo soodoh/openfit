@@ -2,6 +2,7 @@ import {
 	expect as e2eExpect,
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
+import { getTestCredentials } from "@/e2e/utils/auth.helper";
 
 /**
  * Login page E2E tests
@@ -23,12 +24,7 @@ e2eTest.describe("Login Page", () => {
 	e2eTest(
 		"should login with valid credentials",
 		async ({ loginPage, page }) => {
-			const email = process.env.E2E_ADMIN_USER;
-			const password = process.env.E2E_ADMIN_PASSWORD;
-			if (!email || !password) {
-				e2eTest.skip();
-				return;
-			}
+			const { email, password } = getTestCredentials();
 			// Perform login
 			await loginPage.login(email, password);
 			// Should redirect to dashboard
