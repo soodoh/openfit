@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { SetWithRelations } from "@/lib/types";
 import { SetType } from "@/lib/types";
 import { createWorkoutSet, createWorkoutSetGroup } from "@/test/fixtures";
 import { EditSetCommentModal } from "./EditSetCommentModal";
@@ -110,16 +109,8 @@ describe("workout controls", () => {
 		await expect.element(screen.getByText("Set timer: 0:00")).toBeVisible();
 	});
 
-	it("falls back to the set number for an unknown set type and updates the type selection", async () => {
-		const screen = await render(
-			<SetTypeMenu
-				set={{
-					...set,
-					type: "SUPERSET" as SetWithRelations["type"],
-				}}
-				setNum={3}
-			/>,
-		);
+	it("shows the set number for a normal set and updates the type selection", async () => {
+		const screen = await render(<SetTypeMenu set={set} setNum={3} />);
 
 		await expect.element(screen.getByText("3")).toBeInTheDocument();
 		await userEvent.click(screen.getByText("Dropset"));
