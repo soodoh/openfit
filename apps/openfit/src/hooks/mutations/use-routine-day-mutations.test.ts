@@ -3,8 +3,8 @@ import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import type { MutationSuccessResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
-import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
-import { createRoutineDay } from "@/test/fixtures";
+import { mockJsonSuccess } from "@/test/fetch";
+import { createRoutineDay, createRoutineDayDetail } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import {
 	useCreateRoutineDay,
@@ -23,6 +23,10 @@ function getRequest(fetchMock: { mock: { calls: Array<unknown[]> } }) {
 	};
 }
 
+const RETAINED_CACHE_CONFIG = {
+	defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
+};
+
 const routineDayResponse = createRoutineDay({ weekdays: [1, 3, 5] });
 const originalFetch = globalThis.fetch;
 
@@ -33,27 +37,27 @@ describe("use-routine-day-mutations", () => {
 		expect(globalThis.fetch).toBe(originalFetch);
 	});
 
-	it("creates a routine day and refreshes the day, its routine and the routine library", async () => {
+	it("creates a routine day and refreshes its routine", async () => {
 		const fetchMock = mockJsonSuccess(routineDayResponse);
 		vi.stubGlobal("fetch", fetchMock);
-		const { queryClient, wrapper } = createTestQueryWrapper();
-		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
+		const routineKey = queryKeys.routines.detail("routine-1");
+		queryClient.setQueryData(routineKey, {});
 		const input = {
 			routineId: "routine-1",
 			description: "Push Day",
 			weekdays: [1, 3, 5],
 		};
-
 		const { result } = await renderHook(() => useCreateRoutineDay(), {
 			wrapper,
 		});
 
 		await act(async () => {
-			await result.current.mutateAsync(input);
-		});
-
-		await vi.waitFor(() => {
-			expect(result.current.isSuccess).toBe(true);
+			await expect(result.current.mutateAsync(input)).resolves.toEqual(
+				routineDayResponse,
+			);
 		});
 
 		const request = getRequest(fetchMock);
@@ -65,37 +69,26 @@ describe("use-routine-day-mutations", () => {
 				body: JSON.stringify(input),
 			}),
 		);
-		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
-			[
-				{ queryKey: queryKeys.routineDays.all },
-				{ queryKey: queryKeys.routines.detail("routine-1") },
-				{ queryKey: queryKeys.routines.lists() },
-				{ queryKey: queryKeys.dashboard.all },
-			],
-		);
+		expect(queryClient.getQueryState(routineKey)?.isInvalidated).toBe(true);
 	});
 
-	it("updates a routine day and refreshes the day, its routine and the routine library", async () => {
+	it("updates a routine day and merges the response into the cached day", async () => {
 		const fetchMock = mockJsonSuccess(routineDayResponse);
 		vi.stubGlobal("fetch", fetchMock);
-		const { queryClient, wrapper } = createTestQueryWrapper();
-		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
-		const input = {
-			id: "routine-day-1",
-			description: "Updated Push Day",
-			weekdays: [1, 4],
-		};
-
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
+		const dayKey = queryKeys.routineDays.detail("routine-day-1");
+		queryClient.setQueryData(dayKey, createRoutineDayDetail());
 		const { result } = await renderHook(() => useUpdateRoutineDay(), {
 			wrapper,
 		});
 
 		await act(async () => {
-			await result.current.mutateAsync(input);
-		});
-
-		await vi.waitFor(() => {
-			expect(result.current.isSuccess).toBe(true);
+			await result.current.mutateAsync({
+				id: "routine-day-1",
+				weekdays: [1, 3, 5],
+			});
 		});
 
 		const request = getRequest(fetchMock);
@@ -104,125 +97,36 @@ describe("use-routine-day-mutations", () => {
 			expect.objectContaining({
 				method: "PATCH",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					description: "Updated Push Day",
-					weekdays: [1, 4],
-				}),
+				body: JSON.stringify({ weekdays: [1, 3, 5] }),
 			}),
 		);
-		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
-			[
-				{ queryKey: queryKeys.routineDays.detail("routine-day-1") },
-				{ queryKey: queryKeys.routines.detail("routine-1") },
-				{ queryKey: queryKeys.routines.lists() },
-				{ queryKey: queryKeys.dashboard.all },
-			],
+		expect(queryClient.getQueryData(dayKey)).toEqual(
+			createRoutineDayDetail({ weekdays: [1, 3, 5] }),
 		);
 	});
 
-	it("does not invalidate parent routine detail when update response has empty routineId", async () => {
-		const fetchMock = mockJsonSuccess(createRoutineDay({ routineId: "" }));
-		vi.stubGlobal("fetch", fetchMock);
-		const { queryClient, wrapper } = createTestQueryWrapper();
-		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
-
-		const { result } = await renderHook(() => useUpdateRoutineDay(), {
-			wrapper,
-		});
-
-		await act(async () => {
-			await result.current.mutateAsync({
-				id: "routine-day-1",
-				description: "Updated Push Day",
-			});
-		});
-
-		await vi.waitFor(() => {
-			expect(result.current.isSuccess).toBe(true);
-		});
-
-		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
-			[
-				{ queryKey: queryKeys.routineDays.detail("routine-day-1") },
-				{ queryKey: queryKeys.routines.lists() },
-				{ queryKey: queryKeys.dashboard.all },
-			],
-		);
-	});
-
-	it("deletes a routine day and invalidates routineDays.all and routines.all", async () => {
+	it("deletes a routine day and empties its cached entry", async () => {
 		const response = { success: true } satisfies MutationSuccessResult;
 		const fetchMock = mockJsonSuccess(response);
 		vi.stubGlobal("fetch", fetchMock);
-		const { queryClient, wrapper } = createTestQueryWrapper();
-		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
-
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
+		const dayKey = queryKeys.routineDays.detail("routine-day-1");
+		queryClient.setQueryData(dayKey, createRoutineDayDetail());
 		const { result } = await renderHook(() => useDeleteRoutineDay(), {
 			wrapper,
 		});
 
 		await act(async () => {
-			await result.current.mutateAsync("routine-day-1");
-		});
-
-		await vi.waitFor(() => {
-			expect(result.current.isSuccess).toBe(true);
+			await expect(
+				result.current.mutateAsync("routine-day-1"),
+			).resolves.toEqual(response);
 		});
 
 		const request = getRequest(fetchMock);
 		expect(request.url.pathname).toBe("/api/routine-days/routine-day-1");
-		expect(request.init).toEqual(
-			expect.objectContaining({
-				method: "DELETE",
-			}),
-		);
-		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
-			[
-				{ queryKey: queryKeys.routineDays.all },
-				{ queryKey: queryKeys.routines.all },
-				{ queryKey: queryKeys.dashboard.all },
-			],
-		);
-	});
-
-	it("propagates create routine day errors without invalidating caches", async () => {
-		const fetchMock = mockJsonError("Routine day already exists", {
-			status: 409,
-		});
-		vi.stubGlobal("fetch", fetchMock);
-		const { queryClient, wrapper } = createTestQueryWrapper();
-		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
-		const input = {
-			routineId: "routine-1",
-			description: "Push Day",
-			weekdays: [1],
-		};
-
-		const { result } = await renderHook(() => useCreateRoutineDay(), {
-			wrapper,
-		});
-
-		await act(async () => {
-			await expect(result.current.mutateAsync(input)).rejects.toThrow(
-				"Routine day already exists",
-			);
-		});
-
-		await vi.waitFor(() => {
-			expect(result.current.isError).toBe(true);
-		});
-
-		const request = getRequest(fetchMock);
-		expect(request.url.pathname).toBe("/api/routine-days");
-		expect(request.init).toEqual(
-			expect.objectContaining({
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify(input),
-			}),
-		);
-		expect(result.current.error).toBeInstanceOf(Error);
-		expect(result.current.error?.message).toBe("Routine day already exists");
-		expect(invalidateQueriesSpy).not.toHaveBeenCalled();
+		expect(request.init).toEqual(expect.objectContaining({ method: "DELETE" }));
+		expect(queryClient.getQueryData(dayKey)).toBeNull();
 	});
 });

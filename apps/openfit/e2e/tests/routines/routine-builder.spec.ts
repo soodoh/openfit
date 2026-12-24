@@ -227,6 +227,56 @@ e2eTest.describe("Routine builder", () => {
 	);
 
 	e2eTest(
+		"offers a renamed day under its new name when starting from a routine",
+		async ({ page, routinesPage, dashboardPage }) => {
+			await page.setViewportSize({ width: 1280, height: 800 });
+			const fixture = await createRoutine(page);
+			const nav = page.getByRole("navigation", { name: "Primary" });
+			const picker = page.getByRole("dialog", { name: "New Session" });
+			const openPicker = async () => {
+				await dashboardPage.clickNewWorkout();
+				await picker.getByRole("combobox").click();
+			};
+			const closePicker = async () => {
+				// The first press closes the list, the second the dialog.
+				await page.keyboard.press("Escape");
+				await page.keyboard.press("Escape");
+				await e2eExpect(picker).toBeHidden();
+			};
+			await dashboardPage.goto();
+			await openPicker();
+			await e2eExpect(
+				page.getByRole("option", { name: /Lower body/ }),
+			).toBeVisible();
+			await closePicker();
+
+			// Only in-app navigation from here, so the picker's cached names stay.
+			await nav.getByRole("link", { name: "Routines", exact: true }).click();
+			const builder = await routinesPage.openBuilder(fixture.name);
+			await builder
+				.getByRole("navigation", { name: "Workout days" })
+				.getByRole("button", { name: /Lower body/ })
+				.click();
+			const dayName = builder.getByRole("textbox", { name: "Day name" });
+			await dayName.fill("Posterior chain");
+			await dayName.press("Enter");
+			await e2eExpect(
+				builder.getByRole("region", { name: "Posterior chain" }),
+			).toBeVisible();
+			await builder.getByRole("button", { name: "Close", exact: true }).click();
+
+			await nav.getByRole("link", { name: "Dashboard", exact: true }).click();
+			await openPicker();
+			await e2eExpect(
+				page.getByRole("option", { name: /Posterior chain/ }),
+			).toBeVisible();
+			await e2eExpect(
+				page.getByRole("option", { name: /Lower body/ }),
+			).toHaveCount(0);
+		},
+	);
+
+	e2eTest(
 		"starts an exercise added again from its last set in the day",
 		async ({ page, routinesPage }) => {
 			await page.setViewportSize({ width: 1280, height: 800 });
