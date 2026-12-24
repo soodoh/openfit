@@ -161,7 +161,7 @@ export const WorkoutSetRow = ({
 		if (positionsChanging) return;
 		// Captured now: the row, and its group, may be gone once Undo is pressed.
 		const { owner, groupPosition, position } = origin;
-		const { set: saved, setGroup } = latestSaved(set, origin.setGroup);
+		const { set: saved, setGroup } = latestSaved(set, origin);
 		const deleted = {
 			owner,
 			setGroup: {
@@ -196,7 +196,14 @@ export const WorkoutSetRow = ({
 		};
 		try {
 			// Unlike `mutate` callbacks, this still settles after the row unmounts.
-			await deleteSetMutation.mutateAsync(set.id);
+			await deleteSetMutation.mutateAsync({
+				id: set.id,
+				onDeleted: () =>
+					toast.info({
+						title: "Set deleted",
+						action: { label: "Undo", onClick: undo },
+					}),
+			});
 		} catch (error) {
 			toast.error({
 				title: "Failed to delete set",
@@ -205,10 +212,6 @@ export const WorkoutSetRow = ({
 			return;
 		}
 		setDetailsOpen(false);
-		toast.info({
-			title: "Set deleted",
-			action: { label: "Undo", onClick: undo },
-		});
 	};
 	const handleRestPopoverOpenChange = (nextOpen: boolean) => {
 		setRestPopoverOpen(nextOpen);

@@ -168,12 +168,10 @@ describe("use-set-group-mutations", () => {
 		expect(fetchSpy).toHaveBeenCalledOnce();
 	});
 
-	it("deletes a set group and invalidates session and routine-day caches", async () => {
+	it("deletes a set group and puts the returned workout in the cache", async () => {
 		const { queryClient, wrapper } = createTestQueryWrapper(
 			RETAINED_CACHE_CONFIG,
 		);
-		queryClient.setQueryData(queryKeys.sessions.all, []);
-		queryClient.setQueryData(queryKeys.routineDays.all, []);
 		const { result } = await renderHook(() => useDeleteSetGroup(), {
 			wrapper,
 		});
@@ -187,14 +185,10 @@ describe("use-set-group-mutations", () => {
 		expect(fetchSpy).toHaveBeenCalledWith("/api/set-groups/set-group-1", {
 			method: "DELETE",
 		});
-		await vi.waitFor(() => {
-			expect(
-				queryClient.getQueryState(queryKeys.sessions.all)?.isInvalidated,
-			).toBe(true);
-			expect(
-				queryClient.getQueryState(queryKeys.routineDays.all)?.isInvalidated,
-			).toBe(true);
-		});
+		expect(
+			queryClient.getQueryData(queryKeys.sessions.detail(workout.id)),
+		).toEqual(workout);
+		expect(fetchSpy).toHaveBeenCalledOnce();
 	});
 
 	it("reorders set groups and invalidates session and routine-day caches", async () => {
