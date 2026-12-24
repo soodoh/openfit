@@ -1,7 +1,6 @@
 import { type input as Input, number, object, string } from "zod";
 import { SetGroupTypeEnum } from "@/db/schema/workout-types";
 import type { WorkoutSetGroup as WorkoutSetGroupRow } from "@/db/schema/workouts";
-import { serializeTimestamp } from "@/lib/api-serializers";
 import {
 	bulkSetValuesShape,
 	type LoadedSet,
@@ -12,6 +11,7 @@ import {
 	requireAtLeastOneField,
 	trimmedEnum,
 } from "@/lib/request-primitives";
+import { serializeTimestamp } from "@/lib/serialize-timestamp";
 import { MAX_SETS_PER_ADD } from "@/lib/types";
 
 const setGroupTypeSchema = trimmedEnum(SetGroupTypeEnum);

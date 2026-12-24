@@ -6,7 +6,6 @@ import type {
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type {
 	CursorPage,
-	RoutineDayResult,
 	RoutineQueryDto,
 	RoutineQueryResult,
 } from "@/lib/api-types";
@@ -19,18 +18,11 @@ type RoutineFilters = Record<string, unknown> & {
 
 function parseRoutineDay(
 	routineDay: RoutineQueryDto["routineDays"][number],
-): RoutineDayResult {
+): RoutineQueryResult["routineDays"][number] {
 	return {
 		...routineDay,
 		createdAt: new Date(routineDay.createdAt),
 		updatedAt: new Date(routineDay.updatedAt),
-		routine: routineDay.routine
-			? {
-					...routineDay.routine,
-					createdAt: new Date(routineDay.routine.createdAt),
-					updatedAt: new Date(routineDay.routine.updatedAt),
-				}
-			: routineDay.routine,
 	};
 }
 

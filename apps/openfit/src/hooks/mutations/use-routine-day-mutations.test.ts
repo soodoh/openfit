@@ -1,9 +1,10 @@
 import { act } from "react";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
-import type { MutationSuccessResult, RoutineDayDto } from "@/lib/api-types";
+import type { MutationSuccessResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
+import { createRoutineDay } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import {
 	useCreateRoutineDay,
@@ -22,15 +23,7 @@ function getRequest(fetchMock: { mock: { calls: Array<unknown[]> } }) {
 	};
 }
 
-const routineDayResponse = {
-	id: "routine-day-1",
-	routineId: "routine-1",
-	userId: "user-1",
-	description: "Push Day",
-	createdAt: "2026-02-01T10:00:00.000Z",
-	updatedAt: "2026-02-01T10:00:00.000Z",
-	weekdays: [1, 3, 5],
-} satisfies RoutineDayDto;
+const routineDayResponse = createRoutineDay({ weekdays: [1, 3, 5] });
 const originalFetch = globalThis.fetch;
 
 describe("use-routine-day-mutations", () => {
@@ -128,10 +121,7 @@ describe("use-routine-day-mutations", () => {
 	});
 
 	it("does not invalidate parent routine detail when update response has empty routineId", async () => {
-		const fetchMock = mockJsonSuccess({
-			...routineDayResponse,
-			routineId: "",
-		} satisfies RoutineDayDto);
+		const fetchMock = mockJsonSuccess(createRoutineDay({ routineId: "" }));
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
 		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");

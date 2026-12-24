@@ -6,19 +6,15 @@ import {
 } from "@/e2e/fixtures/base.fixture";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
 import { waitForAnimations } from "@/e2e/utils/wait.helper";
-import type {
-	RoutineDayDetailDto,
-	RoutineDayResult,
-	RoutineResult,
-	SessionResult,
-} from "@/lib/api-types";
+import type { RoutineResult, SessionResult } from "@/lib/api-types";
+import type { RoutineDay, RoutineDayDetail } from "@/lib/contracts/routine-day";
 
 type Exercise = { id: string; name: string };
 type Fixture = {
 	name: string;
 	routineId: string;
-	upper: RoutineDayResult;
-	lower: RoutineDayResult;
+	upper: RoutineDay;
+	lower: RoutineDay;
 	exercises: Exercise[];
 };
 
@@ -39,12 +35,12 @@ async function createRoutine(page: Page): Promise<Fixture> {
 		name,
 		description: "Simple, repeatable strength work.",
 	});
-	const upper = await post<RoutineDayResult>(page, "/api/routine-days", {
+	const upper = await post<RoutineDay>(page, "/api/routine-days", {
 		routineId: routine.id,
 		description: "Upper body",
 		weekdays: [1, 4],
 	});
-	const lower = await post<RoutineDayResult>(page, "/api/routine-days", {
+	const lower = await post<RoutineDay>(page, "/api/routine-days", {
 		routineId: routine.id,
 		description: "Lower body",
 	});
@@ -65,7 +61,7 @@ async function createRoutine(page: Page): Promise<Fixture> {
 async function dayOrder(page: Page, dayId: string) {
 	const response = await page.request.get(`/api/routine-days/${dayId}`);
 	await e2eExpect(response).toBeOK();
-	const day: RoutineDayDetailDto = await response.json();
+	const day: RoutineDayDetail = await response.json();
 	return day.setGroups.map((group) => ({
 		name: group.sets[0]?.exercise?.name,
 		sets: group.sets.map((set) => set.id),
