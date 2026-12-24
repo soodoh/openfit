@@ -2,6 +2,8 @@
 // `deploy/compose.yaml` and checks the operator contract. Needs Docker; run it
 // with `bun run test:smoke` (set OPENFIT_SMOKE_IMAGE to skip the image build).
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, test } from "vitest";
 import {
 	type CommandResult,
@@ -9,6 +11,8 @@ import {
 	type DeploymentOptions,
 	ensureSmokeImage,
 	generateSecret,
+	REPO_ROOT,
+	runCommand,
 } from "./deployment";
 
 let image = "";
@@ -40,6 +44,110 @@ function expectNoSecretValues(output: string, values: Iterable<string>): void {
 const PROCESS_IDS = `for p in /proc/[0-9]*; do
   if tr '\\0' ' ' < "$p/cmdline" 2>/dev/null | grep -q "$1"; then grep -E '^(Uid|Gid):' "$p/status"; fi
 done`;
+
+/** Runs a Bun script in the image with `input` as JSON on stdin, and parses what it prints. */
+async function evalInImage(script: string, input: unknown): Promise<unknown> {
+	const result = await runCommand(
+		[
+			"docker",
+			"run",
+			"--rm",
+			"--interactive",
+			"--network",
+			"none",
+			"--entrypoint",
+			"bun",
+			image,
+			"-e",
+			script,
+		],
+		{ stdin: JSON.stringify(input) },
+	);
+	expect(result.exitCode, result.stderr).toBe(0);
+	return JSON.parse(result.stdout);
+}
+
+/** The version of each named package that `/app` resolves, or null when absent. */
+const INSTALLED_VERSIONS = `
+const { existsSync, readFileSync } = require("node:fs");
+const versions = (await Bun.stdin.json()).map((name) => {
+  const manifest = "/app/node_modules/" + name + "/package.json";
+  return [name, existsSync(manifest) ? JSON.parse(readFileSync(manifest, "utf8")).version : null];
+});
+console.log(JSON.stringify(Object.fromEntries(versions)));
+`;
+
+/** The devDependencies installed although no production dependency depends on them. */
+const STRAY_DEV_DEPENDENCIES = `
+const { existsSync, readFileSync } = require("node:fs");
+const { dirname, join } = require("node:path");
+const { dependencies, devDependencies } = await Bun.stdin.json();
+function findPackageDir(from, name) {
+  for (let dir = from; ; dir = dirname(dir)) {
+    const found = join(dir, "node_modules", name);
+    if (existsSync(join(found, "package.json"))) return found;
+    if (dir === "/") return null;
+  }
+}
+const needed = new Set();
+const queue = dependencies.map((name) => findPackageDir("/app", name));
+for (const dir of queue) {
+  if (!dir || needed.has(dir)) continue;
+  needed.add(dir);
+  const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+  const names = Object.keys({ ...manifest.dependencies, ...manifest.optionalDependencies });
+  queue.push(...names.map((name) => findPackageDir(dir, name)));
+}
+const stray = devDependencies.filter((name) => {
+  const dir = findPackageDir("/app", name);
+  return dir && !needed.has(dir);
+});
+console.log(JSON.stringify(stray));
+`;
+
+function readRepoFile(path: string): string {
+	return readFileSync(join(REPO_ROOT, path), "utf8");
+}
+
+const appManifest = JSON.parse(readRepoFile("apps/openfit/package.json")) as {
+	dependencies: Record<string, string>;
+	devDependencies: Record<string, string>;
+};
+
+const productionDependencies = Object.keys(appManifest.dependencies);
+
+/** The version `bun.lock` pins for each of OpenFit's direct production dependencies. */
+function lockedVersions(): Record<string, string | undefined> {
+	// bun.lock is JSON with trailing commas.
+	const lock = JSON.parse(
+		readRepoFile("bun.lock").replace(/,(?=\s*[}\]])/g, ""),
+	) as { packages: Record<string, [specifier: string]> };
+	return Object.fromEntries(
+		productionDependencies.map((name) => {
+			// A version that only OpenFit uses is keyed under its workspace.
+			const [specifier] =
+				lock.packages[`openfit/${name}`] ?? lock.packages[name] ?? [];
+			return [name, specifier?.slice(specifier.lastIndexOf("@") + 1)];
+		}),
+	);
+}
+
+describe("image dependencies", () => {
+	test("installs each direct production dependency at its bun.lock version", async () => {
+		expect(
+			await evalInImage(INSTALLED_VERSIONS, productionDependencies),
+		).toEqual(lockedVersions());
+	});
+
+	test("installs no devDependency of its own accord", async () => {
+		expect(
+			await evalInImage(STRAY_DEV_DEPENDENCIES, {
+				dependencies: productionDependencies,
+				devDependencies: Object.keys(appManifest.devDependencies),
+			}),
+		).toEqual([]);
+	});
+});
 
 describe("reference Compose deployment", () => {
 	test("serves the probes as non-root 1000:1000 on a named volume", async () => {
