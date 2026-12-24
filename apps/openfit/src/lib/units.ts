@@ -17,6 +17,12 @@ export function isTimeRepetitionUnit(name: string): boolean {
 	return name === REPETITION_UNIT.seconds || name === REPETITION_UNIT.minutes;
 }
 
+/** Whether a repetition unit is the default one, which reads as plain "reps". */
+export function isDefaultRepetitionUnit(name: string): boolean {
+	const unit = name.toLowerCase();
+	return unit === "reps" || unit === REPETITION_UNIT.repetitions.toLowerCase();
+}
+
 /** Seeded weight unit names in insertion order (`lb` first, the fallback default). */
 export const WEIGHT_UNITS = [
 	WEIGHT_UNIT.lb,
