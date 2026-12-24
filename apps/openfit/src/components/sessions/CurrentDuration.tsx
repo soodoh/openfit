@@ -1,8 +1,13 @@
 import dayjs from "dayjs";
 import { type ReactNode, useEffect, useState } from "react";
 
-const getTimestamp = (startTime: string) =>
-	dayjs.duration(dayjs().diff(dayjs(startTime))).format("H:mm:ss");
+const pad = (value: number) => String(value).padStart(2, "0");
+/** Elapsed time as H:mm:ss, counting total hours past a day. */
+const getTimestamp = (startTime: string) => {
+	const seconds = Math.max(0, Math.floor(dayjs().diff(startTime) / 1000));
+	const hours = Math.floor(seconds / 3600);
+	return `${hours}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
+};
 export const CurrentDuration = ({
 	startTime,
 	compact = false,

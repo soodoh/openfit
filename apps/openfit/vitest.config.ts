@@ -54,7 +54,7 @@ export default defineConfig({
 		tsconfigPaths: true,
 	},
 	optimizeDeps: {
-		include: ["dayjs", "dayjs/plugin/duration", "dayjs/plugin/relativeTime"],
+		include: ["dayjs"],
 	},
 	test: {
 		globals: true,
