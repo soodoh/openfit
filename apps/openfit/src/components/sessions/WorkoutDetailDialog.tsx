@@ -20,6 +20,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/Dialog";
 import { WorkoutList } from "@/components/workoutSet/WorkoutList";
+import { WorkoutRestProvider } from "@/components/workoutSet/WorkoutRestContext";
 import { useDeleteSession, useSession } from "@/hooks";
 import { useWorkoutRest } from "@/hooks/use-workout-rest";
 import type { Units, WorkoutSession } from "@/lib/types";
@@ -41,13 +42,14 @@ function ActiveWorkoutSets({
 	return (
 		<>
 			<RestTimer rest={rest} />
-			<WorkoutList
-				view={ListView.CurrentSession}
-				sessionOrDayId={session.id}
-				setGroups={session.setGroups}
-				units={units}
-				startRestTimer={rest.start}
-			/>
+			<WorkoutRestProvider start={rest.start}>
+				<WorkoutList
+					view={ListView.CurrentSession}
+					sessionOrDayId={session.id}
+					setGroups={session.setGroups}
+					units={units}
+				/>
+			</WorkoutRestProvider>
 		</>
 	);
 }
