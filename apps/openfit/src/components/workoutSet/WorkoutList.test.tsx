@@ -25,14 +25,12 @@ vi.mock("./WorkoutSetGroup", () => ({
 	WorkoutSetGroup: ({
 		setGroup,
 		isReorderActive,
-		startRestTimer,
 		lastPerformanceByExercise,
 		owner,
 		position,
 	}: {
 		setGroup: { id: string };
 		isReorderActive: boolean;
-		startRestTimer: (seconds: number) => void;
 		lastPerformanceByExercise?: Record<string, unknown>;
 		owner: { type: string; id: string };
 		position: number;
@@ -45,9 +43,6 @@ vi.mock("./WorkoutSetGroup", () => ({
 					{Object.keys(lastPerformanceByExercise).sort().join(",")}
 				</div>
 			)}
-			<button type="button" onClick={() => startRestTimer(75)}>
-				Start rest
-			</button>
 		</div>
 	),
 }));
@@ -112,7 +107,6 @@ describe("WorkoutList", () => {
 		const screen = await render(
 			<WorkoutList
 				view={ListView.CurrentSession}
-				startRestTimer={vi.fn()}
 				setGroups={[buildSetGroup("group-1"), buildSetGroup("group-2")]}
 				units={mockUnits}
 				sessionOrDayId="day-1"
@@ -149,7 +143,6 @@ describe("WorkoutList", () => {
 		await render(
 			<WorkoutList
 				view={ListView.CurrentSession}
-				startRestTimer={vi.fn()}
 				setGroups={[
 					buildSetGroup("group-1"),
 					secondGroup,
@@ -194,7 +187,6 @@ describe("WorkoutList", () => {
 		const screen = await render(
 			<WorkoutList
 				view={ListView.CurrentSession}
-				startRestTimer={vi.fn()}
 				setGroups={[supersetGroup]}
 				units={mockUnits}
 				sessionOrDayId="session-superset"
@@ -219,7 +211,6 @@ describe("WorkoutList", () => {
 		const screen = await render(
 			<WorkoutList
 				view={ListView.CurrentSession}
-				startRestTimer={vi.fn()}
 				setGroups={[kgGroup]}
 				units={{
 					repetitionUnits: [],

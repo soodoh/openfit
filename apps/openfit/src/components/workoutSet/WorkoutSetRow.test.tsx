@@ -13,6 +13,7 @@ import {
 	createWorkoutSetGroup,
 	type WorkoutSetOverrides,
 } from "@/test/fixtures";
+import { WorkoutRestProvider } from "./WorkoutRestContext";
 import { WorkoutSetRow } from "./WorkoutSetRow";
 
 const mockRestoreSet = vi.fn();
@@ -138,14 +139,15 @@ describe("WorkoutSetRow", () => {
 	it("keeps an invalid logging draft editable and does not start rest", async () => {
 		const startRestTimer = vi.fn();
 		const screen = await render(
-			<WorkoutSetRow
-				view={ListView.CurrentSession}
-				set={buildSet()}
-				setNum={1}
-				units={mockUnits}
-				origin={origin}
-				startRestTimer={startRestTimer}
-			/>,
+			<WorkoutRestProvider start={startRestTimer}>
+				<WorkoutSetRow
+					view={ListView.CurrentSession}
+					set={buildSet()}
+					setNum={1}
+					units={mockUnits}
+					origin={origin}
+				/>
+			</WorkoutRestProvider>,
 		);
 		const weight = screen.getByRole("textbox", { name: "Weight (lbs)" });
 		await weight.fill("12x");
@@ -166,7 +168,6 @@ describe("WorkoutSetRow", () => {
 				setNum={2}
 				units={mockUnits}
 				origin={origin}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 
@@ -208,14 +209,15 @@ describe("WorkoutSetRow", () => {
 		const startRestTimer = vi.fn();
 		mockUpdateSet.mockResolvedValueOnce(savedWorkout(0));
 		const screen = await render(
-			<WorkoutSetRow
-				view={ListView.CurrentSession}
-				set={buildSet({ restTime: 0 })}
-				setNum={1}
-				units={mockUnits}
-				origin={origin}
-				startRestTimer={startRestTimer}
-			/>,
+			<WorkoutRestProvider start={startRestTimer}>
+				<WorkoutSetRow
+					view={ListView.CurrentSession}
+					set={buildSet({ restTime: 0 })}
+					setNum={1}
+					units={mockUnits}
+					origin={origin}
+				/>
+			</WorkoutRestProvider>,
 		);
 		await screen.getByRole("textbox", { name: "Weight (lbs)" }).fill("0");
 		await screen.getByRole("textbox", { name: "Reps" }).fill("0");
@@ -238,14 +240,15 @@ describe("WorkoutSetRow", () => {
 			.mockResolvedValueOnce(savedWorkout(75));
 		const startRestTimer = vi.fn();
 		const screen = await render(
-			<WorkoutSetRow
-				view={ListView.CurrentSession}
-				set={buildSet({ repetitionUnit: { id: "seconds", name: "Seconds" } })}
-				setNum={1}
-				units={mockUnits}
-				origin={origin}
-				startRestTimer={startRestTimer}
-			/>,
+			<WorkoutRestProvider start={startRestTimer}>
+				<WorkoutSetRow
+					view={ListView.CurrentSession}
+					set={buildSet({ repetitionUnit: { id: "seconds", name: "Seconds" } })}
+					setNum={1}
+					units={mockUnits}
+					origin={origin}
+				/>
+			</WorkoutRestProvider>,
 		);
 		const time = screen.getByRole("textbox", { name: "Time (seconds)" });
 		const weight = screen.getByRole("textbox", { name: "Weight (lbs)" });
@@ -306,7 +309,6 @@ describe("WorkoutSetRow", () => {
 					setNum={1}
 					units={mockUnits}
 					origin={origin}
-					startRestTimer={vi.fn()}
 				/>,
 			);
 			const field = screen.getByRole("textbox", { name });
@@ -327,7 +329,6 @@ describe("WorkoutSetRow", () => {
 				setNum={1}
 				units={mockUnits}
 				origin={origin}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 
@@ -356,7 +357,6 @@ describe("WorkoutSetRow", () => {
 				setNum={1}
 				units={mockUnits}
 				origin={origin}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 		await expect
@@ -376,7 +376,6 @@ describe("WorkoutSetRow", () => {
 				setNum={1}
 				units={mockUnits}
 				origin={origin}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 		const time = screen.getByRole("textbox", { name: "Time (minutes)" });
@@ -416,7 +415,6 @@ describe("WorkoutSetRow", () => {
 				setNum={1}
 				units={mockUnits}
 				origin={origin}
-				startRestTimer={vi.fn()}
 			/>
 		);
 		const screen = await render(row("Seconds"));
@@ -436,14 +434,15 @@ describe("WorkoutSetRow", () => {
 		const startRestTimer = vi.fn();
 		mockUpdateSet.mockResolvedValueOnce(savedWorkout(75));
 		const screen = await render(
-			<WorkoutSetRow
-				view={ListView.CurrentSession}
-				set={buildSet({ completed: true })}
-				setNum={1}
-				units={mockUnits}
-				origin={origin}
-				startRestTimer={startRestTimer}
-			/>,
+			<WorkoutRestProvider start={startRestTimer}>
+				<WorkoutSetRow
+					view={ListView.CurrentSession}
+					set={buildSet({ completed: true })}
+					setNum={1}
+					units={mockUnits}
+					origin={origin}
+				/>
+			</WorkoutRestProvider>,
 		);
 		await expect
 			.element(screen.getByRole("textbox", { name: "Weight (lbs)" }))
@@ -469,14 +468,15 @@ describe("WorkoutSetRow", () => {
 		mockUpdateSet.mockRejectedValueOnce(new Error("Offline"));
 		const startRestTimer = vi.fn();
 		const screen = await render(
-			<WorkoutSetRow
-				view={ListView.CurrentSession}
-				set={buildSet({ completed: true })}
-				setNum={1}
-				units={mockUnits}
-				origin={origin}
-				startRestTimer={startRestTimer}
-			/>,
+			<WorkoutRestProvider start={startRestTimer}>
+				<WorkoutSetRow
+					view={ListView.CurrentSession}
+					set={buildSet({ completed: true })}
+					setNum={1}
+					units={mockUnits}
+					origin={origin}
+				/>
+			</WorkoutRestProvider>,
 		);
 		const logged = screen.getByRole("button", {
 			name: /^Logged: unmark set 1/,
@@ -501,7 +501,6 @@ describe("WorkoutSetRow", () => {
 				setNum={1}
 				units={mockUnits}
 				origin={origin}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 
@@ -522,7 +521,6 @@ describe("WorkoutSetRow", () => {
 				setNum={1}
 				units={mockUnits}
 				origin={origin}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 		const details = screen.getByRole("button", { name: /^Details for set 1/ });
@@ -577,7 +575,6 @@ describe("WorkoutSetRow", () => {
 				setNum={1}
 				units={mockUnits}
 				origin={origin}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
@@ -620,7 +617,6 @@ describe("WorkoutSetRow", () => {
 				setNum={1}
 				units={mockUnits}
 				origin={origin}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
@@ -640,7 +636,6 @@ describe("WorkoutSetRow", () => {
 				setNum={1}
 				units={mockUnits}
 				origin={origin}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 
@@ -664,7 +659,6 @@ describe("WorkoutSetRow", () => {
 				setNum={1}
 				units={mockUnits}
 				origin={origin}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 
@@ -684,7 +678,6 @@ describe("WorkoutSetRow", () => {
 				setNum={1}
 				units={mockUnits}
 				origin={origin}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
@@ -706,7 +699,6 @@ describe("WorkoutSetRow", () => {
 					setNum={1}
 					units={mockUnits}
 					origin={origin}
-					startRestTimer={vi.fn()}
 				/>
 				<Toaster />
 			</>,
@@ -755,7 +747,6 @@ describe("WorkoutSetRow", () => {
 				setNum={1}
 				units={mockUnits}
 				origin={origin}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 		const remove = screen.getByRole("button", { name: "Delete set" });
@@ -779,7 +770,6 @@ describe("WorkoutSetRow", () => {
 					setNum={1}
 					units={mockUnits}
 					origin={origin}
-					startRestTimer={vi.fn()}
 				/>
 				<Toaster />
 			</>,
@@ -816,7 +806,6 @@ describe("WorkoutSetRow", () => {
 				setNum={1}
 				units={mockUnits}
 				origin={origin}
-				startRestTimer={vi.fn()}
 				previousSet={{
 					order: 0,
 					type: "NORMAL",
@@ -840,7 +829,6 @@ describe("WorkoutSetRow", () => {
 				setNum={1}
 				units={mockUnits}
 				origin={origin}
-				startRestTimer={vi.fn()}
 				previousSet={{
 					order: 0,
 					type: "NORMAL",
@@ -864,7 +852,6 @@ describe("WorkoutSetRow", () => {
 				setNum={1}
 				units={mockUnits}
 				origin={origin}
-				startRestTimer={vi.fn()}
 				previousSet={{
 					order: 0,
 					type: "NORMAL",
@@ -891,7 +878,6 @@ describe("WorkoutSetRow", () => {
 				setNum={1}
 				units={mockUnits}
 				origin={origin}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 		await expect

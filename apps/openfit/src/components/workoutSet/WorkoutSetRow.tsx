@@ -32,6 +32,7 @@ import { SetRestEditor } from "./SetRestEditor";
 import { SetTypeMenu } from "./SetTypeMenu";
 import { useReorderFocus } from "./use-reorder-focus";
 import { WeightUnitMenu } from "./WeightUnitMenu";
+import { useStartRest } from "./WorkoutRestContext";
 
 const RPE_OPTIONS = [
 	{ rpe: 6, rir: "4 RIR" },
@@ -68,7 +69,6 @@ export const WorkoutSetRow = ({
 	setNum,
 	units,
 	origin,
-	startRestTimer,
 	previousSet,
 	exerciseName,
 	onExerciseInfoClick,
@@ -86,7 +86,6 @@ export const WorkoutSetRow = ({
 	units: Units;
 	/** Where Undo puts the set back after a delete. */
 	origin: SetOrigin;
-	startRestTimer: (seconds: number) => void;
 	previousSet?: LastPerformanceSetDto;
 	exerciseName?: string;
 	onExerciseInfoClick?: () => void;
@@ -106,6 +105,7 @@ export const WorkoutSetRow = ({
 	};
 }): ReactNode => {
 	const active = view === ListView.CurrentSession;
+	const startRest = useStartRest();
 	const reducedMotion = useReducedMotion();
 	const {
 		attributes,
@@ -427,7 +427,7 @@ export const WorkoutSetRow = ({
 							...update,
 						});
 						const restTime = findWorkoutSet(workout, set.id)?.restTime ?? 0;
-						if (update.completed && restTime > 0) startRestTimer(restTime);
+						if (update.completed && restTime > 0) startRest(restTime);
 					}}
 					reorder={
 						isReorderActive && (

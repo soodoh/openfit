@@ -72,7 +72,6 @@ export const WorkoutSetGroup = ({
 	units,
 	owner,
 	position,
-	startRestTimer,
 	lastPerformanceByExercise,
 	nextId,
 	onMoveGroup,
@@ -90,7 +89,6 @@ export const WorkoutSetGroup = ({
 	owner: WorkoutOwner;
 	/** This group's position in its workout, from 0. */
 	position: number;
-	startRestTimer: (seconds: number) => void;
 	/** Each exercise's last performance, shown in the active workout only. */
 	lastPerformanceByExercise?: LastPerformanceResponse;
 	nextId?: string;
@@ -623,7 +621,6 @@ export const WorkoutSetGroup = ({
 														groupPosition: position,
 														position: rowIndex,
 													}}
-													startRestTimer={startRestTimer}
 													previousSet={previousSet}
 													exerciseName={exerciseName}
 													next={set.id === nextId}

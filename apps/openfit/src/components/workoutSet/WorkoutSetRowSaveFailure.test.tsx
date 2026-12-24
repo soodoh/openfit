@@ -75,7 +75,6 @@ async function renderRow() {
 					setNum={1}
 					units={units}
 					origin={origin}
-					startRestTimer={vi.fn()}
 				/>
 			)}
 			<Toaster />
