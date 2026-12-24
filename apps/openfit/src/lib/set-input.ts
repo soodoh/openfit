@@ -4,8 +4,8 @@
  */
 export const SET_VALUE_LIMITS = {
 	/** Whole numbers only, held exactly. */
-	reps: { min: 0, max: Number.MAX_SAFE_INTEGER, integer: true },
-	weight: { min: 0, max: Number.MAX_VALUE, integer: false },
+	reps: { min: 0, max: Number.MAX_SAFE_INTEGER },
+	weight: { min: 0, max: Number.MAX_VALUE },
 } as const;
 
 export type SetInputField = keyof typeof SET_VALUE_LIMITS;
@@ -19,9 +19,10 @@ export function parseSetInput(
 	raw: string,
 	field: SetInputField,
 ): number | undefined {
-	const { min, max, integer } = SET_VALUE_LIMITS[field];
+	const { min, max } = SET_VALUE_LIMITS[field];
 	const entry = raw.trim();
-	if (!(integer ? WHOLE_NUMBER : DECIMAL_NUMBER).test(entry)) return undefined;
+	const format = field === "reps" ? WHOLE_NUMBER : DECIMAL_NUMBER;
+	if (!format.test(entry)) return undefined;
 	const value = Number(entry.replace(",", "."));
 	return value >= min && value <= max ? value : undefined;
 }
