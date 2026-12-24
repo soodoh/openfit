@@ -8,9 +8,10 @@ import type { WorkoutSet } from "@/lib/types";
 import type { WorkoutOwner } from "@/lib/workout-plan";
 
 /**
- * The only code that knows how a workout (a session or a routine day) is cached,
- * and which queries depend on it. A mutation hook passes its request here and
- * says what kind of change it is.
+ * Knows how a workout (a session or a routine day) is cached, and which queries
+ * depend on it. A mutation hook passes its request here and says what kind of
+ * change it is. Hooks that use `trackWorkoutChange` still refresh the cache
+ * themselves.
  */
 
 /** The workout changes one query client knows about. */
@@ -162,7 +163,8 @@ function copyKeys(owner: WorkoutOwner): QueryKey[] {
 function writeWorkout(queryClient: QueryClient, workout: WorkoutResult): void {
 	const owner = ownerOf(workout);
 	const replace = (queryKey: QueryKey) => {
-		// Cancels at once; only what is left of the old fetch settles later.
+		// These entries hold only this workout, so a running fetch isn't needed
+		// any more. Cancelling takes effect at once.
 		void queryClient.cancelQueries({ queryKey, exact: true });
 		queryClient.setQueryData(queryKey, workout);
 	};
@@ -255,6 +257,9 @@ function markDependentsStale(
 		);
 	}
 	for (const queryKey of dependents) {
+		// A fetch already running may bring back older results, and would clear the
+		// stale mark. Cancelled first, because cancelling restores the earlier state.
+		void queryClient.cancelQueries({ queryKey });
 		void queryClient.invalidateQueries({ queryKey });
 	}
 }

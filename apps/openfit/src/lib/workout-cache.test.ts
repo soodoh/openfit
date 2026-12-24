@@ -1,4 +1,8 @@
-import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import {
+	type QueryClient,
+	type QueryKey,
+	QueryObserver,
+} from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkoutResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
@@ -464,6 +468,45 @@ describe("workout cache", () => {
 			await running.answer();
 
 			expect(cached(CURRENT)).toEqual(saved);
+		});
+	});
+
+	describe("a dashboard fetch that started before the edit was saved", () => {
+		const saved = finishedSession({ id: "set-1", weight: 140 });
+		const saveEdit = () =>
+			saveSetEdit(queryClient, { id: "set-1", weight: 140 }, async () => saved);
+
+		it("can't make the old records count as fresh once the page is left", async () => {
+			const answer = Promise.withResolvers<string>();
+			const fetching = queryClient
+				.fetchQuery({ queryKey: STATS, queryFn: () => answer.promise })
+				.catch(() => {});
+
+			await saveEdit();
+			answer.resolve("old records");
+			await fetching;
+
+			expect(staleKeys()).toContainEqual(STATS);
+		});
+
+		it("is repeated for a page that is loading for the first time", async () => {
+			queryClient.removeQueries({ queryKey: STATS });
+			const answer = Promise.withResolvers<string>();
+			const observer = new QueryObserver(queryClient, {
+				queryKey: STATS,
+				queryFn: vi
+					.fn<() => Promise<string>>()
+					.mockResolvedValue("new records")
+					.mockReturnValueOnce(answer.promise),
+			});
+			const unsubscribe = observer.subscribe(() => {});
+
+			await saveEdit();
+			answer.resolve("old records");
+
+			await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
+			expect(cached(STATS)).toBe("new records");
+			unsubscribe();
 		});
 	});
 });
