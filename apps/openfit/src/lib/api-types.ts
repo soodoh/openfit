@@ -54,10 +54,7 @@ export type RoutineDto = {
 	routineDays: NestedRoutineDay[];
 };
 
-export type RoutineQueryDto = Omit<RoutineDto, "createdAt" | "updatedAt"> & {
-	createdAt: string;
-	updatedAt: string;
-};
+export type RoutineQueryDto = RoutineDto;
 
 export type RoutineResult = Omit<
 	RoutineDto,
