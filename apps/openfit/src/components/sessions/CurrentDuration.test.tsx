@@ -51,8 +51,7 @@ describe("CurrentDuration", () => {
 		const startTime = "2026-04-07T09:55:00.000Z";
 		const screen = await render(<CurrentDuration startTime={startTime} />);
 
-		const valueEl = screen.container.querySelector("p.text-base");
-		expect(valueEl?.textContent).toBe("26:05:00");
+		expect(screen.getByRole("timer").element().textContent).toBe("26:05:00");
 		await screen.unmount();
 	});
 });
