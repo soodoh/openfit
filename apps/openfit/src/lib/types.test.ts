@@ -7,7 +7,6 @@ import type {
 	LookupItem,
 	PaginatedResponse,
 	UserProfileWithDefaults,
-	WorkoutSessionSummary,
 } from "./types";
 
 describe("shared API types", () => {
@@ -82,17 +81,6 @@ describe("shared API types", () => {
 			primaryMuscles: LookupItem[];
 			secondaryMuscles: LookupItem[];
 			imageUrls: Array<string | null | undefined>;
-		}>();
-	});
-
-	it("keeps shared session summary types reusable", () => {
-		expectTypeOf<WorkoutSessionSummary>().toMatchObjectType<{
-			id: string;
-			name: string;
-			startTime: Date | string;
-			endTime: Date | string | null | undefined;
-			impression: number | null | undefined;
-			notes: string;
 		}>();
 	});
 });

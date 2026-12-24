@@ -8,6 +8,7 @@ import {
 import type { MutationSuccessResult, SessionResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { mockJsonSuccess } from "@/test/fetch";
+import { createWorkoutSessionSummary } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import {
 	useCreateSession,
@@ -148,14 +149,17 @@ describe("use-session-mutations", () => {
 			let saved = false;
 			vi.stubGlobal(
 				"fetch",
-				vi.fn(async (_url: string, init?: RequestInit) => {
+				vi.fn(async (url: string, init?: RequestInit) => {
 					if (init?.method) {
 						saved = true;
 						return Response.json(sessionResponse);
 					}
 					// Let the mutation settle first unless it waits for this refresh.
 					await new Promise((resolve) => setTimeout(resolve, 20));
-					return Response.json(saved ? [sessionResponse] : []);
+					const found = url.includes("startDate=")
+						? createWorkoutSessionSummary()
+						: sessionResponse;
+					return Response.json(saved ? [found] : []);
 				}),
 			);
 			const { wrapper } = createTestQueryWrapper();
