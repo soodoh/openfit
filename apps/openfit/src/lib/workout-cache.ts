@@ -696,11 +696,28 @@ function refreshRoutineDayDependents(
 }
 
 /**
- * Refreshes the "Start from a Routine" picker after a routine is changed or
- * deleted: it lists routine days under their routine's name.
+ * Refreshes the "Start from a Routine" picker, which lists routine days under
+ * their routine's name.
  */
 export function refreshRoutineDaySearches(queryClient: QueryClient): void {
 	void refresh(queryClient, [queryKeys.routineDays.searches()]);
+}
+
+/**
+ * Takes a deleted routine's days out of the picker, and marks cached days stale.
+ * The response doesn't say which days went, so all are marked and none is
+ * refetched now: one still on screen would get a 404.
+ */
+export function refreshDeletedRoutineDays(queryClient: QueryClient): void {
+	refreshRoutineDaySearches(queryClient);
+	const queryKey = queryKeys.routineDays.details();
+	// A refetch already running may have read the day before the deletion, and
+	// would clear the mark. A first load stays: nothing would start it again.
+	void queryClient.cancelQueries({
+		queryKey,
+		predicate: ({ state }) => state.data !== undefined,
+	});
+	void queryClient.invalidateQueries({ queryKey, refetchType: "none" });
 }
 
 /** The Logs list and calendar. */

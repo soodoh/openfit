@@ -47,7 +47,7 @@ const originalFetch = globalThis.fetch;
  * keeps it fresh as the app does. `reopen` runs it again, and the server then
  * answers with `daysNow`.
  */
-async function closedDaySearch(daysNow: RoutineDay[]) {
+async function setUpClosedDaySearch(daysNow: RoutineDay[]) {
 	let days = [createRoutineDay({ routine: { name: "Push Pull Legs" } })];
 	vi.stubGlobal(
 		"fetch",
@@ -63,18 +63,18 @@ async function closedDaySearch(daysNow: RoutineDay[]) {
 			);
 		}),
 	);
-	const { queryClient, wrapper } = createTestQueryWrapper({
+	const { wrapper } = createTestQueryWrapper({
 		defaultOptions: { queries: { staleTime: 60_000, gcTime: 60_000 } },
 	});
-	const open = () => renderHook(() => useRoutineDaySearch(""), { wrapper });
+	const reopen = () => renderHook(() => useRoutineDaySearch(""), { wrapper });
 
-	const first = await open();
+	const first = await reopen();
 	await vi.waitFor(() => {
 		expect(first.result.current.data).toHaveLength(1);
 	});
 	await first.unmount();
 
-	return { queryClient, wrapper, reopen: open };
+	return { wrapper, reopen };
 }
 
 describe("use-routine-mutations", () => {
@@ -199,7 +199,7 @@ describe("use-routine-mutations", () => {
 	});
 
 	it("shows the new routine name the next time routine days are searched", async () => {
-		const { wrapper, reopen } = await closedDaySearch([
+		const { wrapper, reopen } = await setUpClosedDaySearch([
 			createRoutineDay({ routine: { name: "PPL + Arms" } }),
 		]);
 		const { result } = await renderHook(() => useUpdateRoutine(), { wrapper });
@@ -218,7 +218,7 @@ describe("use-routine-mutations", () => {
 	});
 
 	it("drops a deleted routine's days the next time routine days are searched", async () => {
-		const { wrapper, reopen } = await closedDaySearch([]);
+		const { wrapper, reopen } = await setUpClosedDaySearch([]);
 		const { result } = await renderHook(() => useDeleteRoutine(), { wrapper });
 
 		await act(async () => {
@@ -265,6 +265,51 @@ describe("use-routine-mutations", () => {
 			"/api/routine-days/day-1",
 			"/api/routines/routine-1",
 		]);
+	});
+
+	it("keeps a day stale when a refetch from before the deletion is answered after it", async () => {
+		const day = createRoutineDayDetail({ id: "day-1" });
+		const late = Promise.withResolvers<Response>();
+		let dayRequests = 0;
+		vi.stubGlobal(
+			"fetch",
+			vi.fn((url: string) => {
+				if (url !== "/api/routine-days/day-1") {
+					return Promise.resolve(createJsonSuccessResponse({ success: true }));
+				}
+				dayRequests += 1;
+				return dayRequests === 1
+					? Promise.resolve(createJsonSuccessResponse(day))
+					: late.promise;
+			}),
+		);
+		const { queryClient, wrapper } = createTestQueryWrapper();
+		const { result } = await renderHook(
+			() => ({
+				editorDay: useRoutineDay("day-1"),
+				deleteRoutine: useDeleteRoutine(),
+			}),
+			{ wrapper },
+		);
+		await vi.waitFor(() => {
+			expect(result.current.editorDay.data).toEqual(day);
+		});
+		act(() => {
+			void result.current.editorDay.refetch();
+		});
+
+		await act(async () => {
+			await result.current.deleteRoutine.mutateAsync("routine-1");
+		});
+		await act(async () => {
+			late.resolve(createJsonSuccessResponse(day));
+		});
+
+		const dayKey = queryKeys.routineDays.detail("day-1");
+		await vi.waitFor(() => {
+			expect(queryClient.getQueryState(dayKey)?.fetchStatus).toBe("idle");
+		});
+		expect(queryClient.getQueryState(dayKey)?.isInvalidated).toBe(true);
 	});
 
 	it("propagates routine update errors without invalidating caches", async () => {

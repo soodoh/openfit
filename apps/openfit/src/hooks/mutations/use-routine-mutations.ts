@@ -8,7 +8,10 @@ import type {
 } from "@/lib/contracts/routine";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
-import { refreshRoutineDaySearches } from "@/lib/workout-cache";
+import {
+	refreshDeletedRoutineDays,
+	refreshRoutineDaySearches,
+} from "@/lib/workout-cache";
 
 type UpdateRoutineVariables = { id: string } & UpdateRoutineInput;
 // Create routine
@@ -84,13 +87,7 @@ export function useDeleteRoutine(): UseMutationResult<
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.routines.all });
 			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
-			refreshRoutineDaySearches(queryClient);
-			// The response doesn't name the removed days, so every cached day is
-			// marked stale. None is refetched now: one still on screen would get a 404.
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routineDays.details(),
-				refetchType: "none",
-			});
+			refreshDeletedRoutineDays(queryClient);
 		},
 	});
 }

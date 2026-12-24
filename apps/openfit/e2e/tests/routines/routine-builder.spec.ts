@@ -277,6 +277,69 @@ e2eTest.describe("Routine builder", () => {
 	);
 
 	e2eTest(
+		"keeps the routine picker up to date when a routine is renamed or deleted",
+		async ({ page, routinesPage, dashboardPage }) => {
+			await page.setViewportSize({ width: 1280, height: 800 });
+			const fixture = await createRoutine(page);
+			const renamed = `Renamed ${fixture.name}`;
+			const nav = page.getByRole("navigation", { name: "Primary" });
+			const picker = page.getByRole("dialog", { name: "New Session" });
+			const openPicker = async () => {
+				await dashboardPage.clickNewWorkout();
+				await picker.getByRole("combobox").click();
+			};
+			const closePicker = async () => {
+				// The first press closes the list, the second the dialog.
+				await page.keyboard.press("Escape");
+				await page.keyboard.press("Escape");
+				await e2eExpect(picker).toBeHidden();
+			};
+			const lowerDayUnder = (routineName: string) =>
+				page
+					.getByRole("option", { name: /Lower body/ })
+					.filter({ hasText: routineName });
+			await dashboardPage.goto();
+			await openPicker();
+			await e2eExpect(lowerDayUnder(fixture.name)).toBeVisible();
+			await closePicker();
+
+			// Only in-app navigation from here, so the picker's cached names stay.
+			await nav.getByRole("link", { name: "Routines", exact: true }).click();
+			const builder = await routinesPage.openBuilder(fixture.name);
+			const routineName = builder.getByRole("textbox", {
+				name: "Routine name",
+			});
+			await routineName.fill(renamed);
+			await routineName.press("Enter");
+			await e2eExpect(
+				page.getByRole("dialog", { name: `Build routine: ${renamed}` }),
+			).toBeVisible();
+			await page.getByRole("button", { name: "Close", exact: true }).click();
+
+			await nav.getByRole("link", { name: "Dashboard", exact: true }).click();
+			await openPicker();
+			await e2eExpect(lowerDayUnder(renamed)).toBeVisible();
+			await closePicker();
+
+			await nav.getByRole("link", { name: "Routines", exact: true }).click();
+			await routinesPage.openBuilder(renamed);
+			await page
+				.getByRole("button", { name: `Delete routine: ${renamed}` })
+				.click();
+			await page
+				.getByRole("alertdialog")
+				.getByRole("button", { name: /Delete/ })
+				.click();
+			await e2eExpect(page.getByRole("dialog")).toHaveCount(0);
+
+			await nav.getByRole("link", { name: "Dashboard", exact: true }).click();
+			await openPicker();
+			await e2eExpect(picker.getByRole("combobox")).toBeVisible();
+			await e2eExpect(lowerDayUnder(renamed)).toHaveCount(0);
+		},
+	);
+
+	e2eTest(
 		"starts an exercise added again from its last set in the day",
 		async ({ page, routinesPage }) => {
 			await page.setViewportSize({ width: 1280, height: 800 });
