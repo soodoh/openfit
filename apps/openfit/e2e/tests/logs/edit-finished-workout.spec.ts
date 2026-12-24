@@ -31,13 +31,13 @@ async function follow(
 	);
 }
 
-test("shows a set edited in a finished workout in the exercise's history", async ({
-	page,
-	baseURL,
-	exercisesPage,
-	logsPage,
-}) => {
-	await registerFreshUser(page, baseURL, "edit-finished");
+/** Registers a user with one finished workout: one set of one exercise. */
+async function createFinishedWorkout(
+	page: Page,
+	baseURL: string | undefined,
+	user: string,
+) {
+	await registerFreshUser(page, baseURL, user);
 	const {
 		page: [exercise],
 	} = await send<{ page: { id: string; name: string }[] }>(
@@ -56,6 +56,20 @@ test("shows a set edited in a finished workout in the exercise's history", async
 		"post",
 		"/api/set-groups",
 		{ sessionId: session.id, exerciseId: exercise.id, numSets: 1 },
+	);
+	return { exercise, setGroups };
+}
+
+test("shows a set edited in a finished workout in the exercise's history", async ({
+	page,
+	baseURL,
+	exercisesPage,
+	logsPage,
+}) => {
+	const { exercise, setGroups } = await createFinishedWorkout(
+		page,
+		baseURL,
+		"edit-finished",
 	);
 	const setId = setGroups[0].sets[0].id;
 	await send(page, "patch", `/api/sets/${setId}`, {
@@ -105,26 +119,11 @@ test("counts an exercise added to a finished workout on the dashboard", async ({
 	dashboardPage,
 	logsPage,
 }) => {
-	await registerFreshUser(page, baseURL, "add-to-finished");
-	const {
-		page: [exercise],
-	} = await send<{ page: { id: string; name: string }[] }>(
+	const { exercise } = await createFinishedWorkout(
 		page,
-		"get",
-		"/api/exercises?limit=1",
+		baseURL,
+		"add-to-finished",
 	);
-	const end = Date.now() - 60_000;
-	const session = await send<WorkoutSession>(page, "post", "/api/sessions", {
-		name: WORKOUT,
-		startTime: end - 30 * 60_000,
-		endTime: end,
-	});
-	await send(page, "post", "/api/set-groups", {
-		sessionId: session.id,
-		exerciseId: exercise.id,
-		numSets: 1,
-	});
-
 	await dashboardPage.goto();
 	const recent = page.getByRole("button").filter({ hasText: WORKOUT });
 	await expect(recent).toContainText("1 set");

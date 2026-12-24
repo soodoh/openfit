@@ -40,7 +40,11 @@ function changesOf(queryClient: QueryClient): WorkoutChanges {
 async function sendChange(
 	queryClient: QueryClient,
 	request: () => Promise<WorkoutResult>,
-): Promise<{ workout: WorkoutResult; overlapped: boolean }> {
+): Promise<{
+	workout: WorkoutResult;
+	overlapped: boolean;
+	droppedRefetch: boolean;
+}> {
 	const { inFlight, refetches } = changesOf(queryClient);
 	const change = { overlapped: inFlight.size > 0 };
 	for (const other of inFlight) other.overlapped = true;
@@ -49,8 +53,8 @@ async function sendChange(
 		const workout = await request();
 		// A refetch still running may have missed this change, whose hook updates
 		// or refreshes the workout next.
-		refetches.delete(workout.id);
-		return { workout, overlapped: change.overlapped };
+		const droppedRefetch = refetches.delete(workout.id);
+		return { workout, overlapped: change.overlapped, droppedRefetch };
 	} finally {
 		inFlight.delete(change);
 	}
@@ -64,7 +68,9 @@ export async function trackWorkoutChange(
 	queryClient: QueryClient,
 	request: () => Promise<WorkoutResult>,
 ): Promise<WorkoutResult> {
-	const { workout } = await sendChange(queryClient, request);
+	const { workout, droppedRefetch } = await sendChange(queryClient, request);
+	// A change may be waiting on the dropped refetch, so another takes its place.
+	if (droppedRefetch) void refetchWorkout(queryClient, ownerOf(workout));
 	return workout;
 }
 
@@ -270,8 +276,8 @@ function updateCopies(
 
 /**
  * Fetches one workout and writes it to every copy, unless a newer change is saved
- * first. Resolves once the cache is up to date, so if a newer refetch has taken
- * over, when that one has finished.
+ * first. Resolves once the cache is up to date, or stale if the workout can't be
+ * fetched. If a newer refetch has taken over, waits for that one too.
  */
 function refetchWorkout(
 	queryClient: QueryClient,

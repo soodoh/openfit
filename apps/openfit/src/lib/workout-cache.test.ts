@@ -37,6 +37,8 @@ const SCHEDULED = queryKeys.dashboard.todayWorkouts(1);
 const HISTORY = queryKeys.exercises.history("exercise-1");
 const PREVIOUS = queryKeys.exercises.lastPerformance(["exercise-1"]);
 const EXERCISES = queryKeys.exercises.lists();
+/** What goes stale when a change can affect records. */
+const RECORD_KEYS = [STATS, RECENT, SCHEDULED, HISTORY, PREVIOUS];
 
 /** `sets` in one set group of a session. */
 const session = (...sets: WorkoutSetOverrides[]) =>
@@ -143,13 +145,7 @@ describe("workout cache", () => {
 			expect(cached(SESSION)).toEqual(saved);
 			expect(cached(CURRENT)).toEqual(active);
 			expect(cached(LOGS)).toEqual([otherSession, saved]);
-			expect(staleKeys()).toEqual([
-				STATS,
-				RECENT,
-				SCHEDULED,
-				HISTORY,
-				PREVIOUS,
-			]);
+			expect(staleKeys()).toEqual(RECORD_KEYS);
 		});
 
 		it("updates a routine day and marks only the scheduled workouts stale", async () => {
@@ -409,13 +405,7 @@ describe("workout cache", () => {
 
 			expect(cached(SESSION)).toEqual(saved);
 			expect(cached(LOGS)).toEqual([otherSession, saved]);
-			expect(staleKeys()).toEqual([
-				STATS,
-				RECENT,
-				SCHEDULED,
-				HISTORY,
-				PREVIOUS,
-			]);
+			expect(staleKeys()).toEqual(RECORD_KEYS);
 		});
 
 		it("updates a routine day and marks only the scheduled workouts stale", async () => {
@@ -533,6 +523,25 @@ describe("workout cache", () => {
 			expect(cached(CURRENT)).toEqual(both);
 		});
 
+		it("waits for a new refetch when a delete is saved during its own", async () => {
+			cacheSession(before);
+			const { answers } = holdFetches();
+			const changes = startBoth();
+			changes.answerAddition(added);
+			await vi.waitFor(() => expect(answers).toHaveLength(1));
+
+			await trackWorkoutChange(queryClient, async () => added);
+			await vi.waitFor(() => expect(answers).toHaveLength(2));
+			answers[0]?.(added);
+			await vi.waitFor(() => expect(fetch).toHaveResolvedTimes(1));
+			await new Promise((resolve) => setTimeout(resolve));
+			expect(changes.isAdditionSettled()).toBe(false);
+			answers[1]?.(added);
+			await changes.additionSaved;
+
+			expect(cached(SESSION)).toEqual(added);
+		});
+
 		it("marks a finished session's records stale", async () => {
 			const finished = finishedSession({ id: "set-1" });
 			cacheSession(finished);
@@ -542,13 +551,7 @@ describe("workout cache", () => {
 			await saveWorkoutChange(queryClient, async () => finished);
 			await other;
 
-			expect(staleKeys()).toEqual([
-				STATS,
-				RECENT,
-				SCHEDULED,
-				HISTORY,
-				PREVIOUS,
-			]);
+			expect(staleKeys()).toEqual(RECORD_KEYS);
 		});
 	});
 
@@ -592,13 +595,7 @@ describe("workout cache", () => {
 
 			await addAndLose();
 
-			expect(staleKeys()).toEqual([
-				STATS,
-				RECENT,
-				SCHEDULED,
-				HISTORY,
-				PREVIOUS,
-			]);
+			expect(staleKeys()).toEqual(RECORD_KEYS);
 		});
 
 		it("refetches a routine day and marks only the scheduled workouts stale", async () => {
