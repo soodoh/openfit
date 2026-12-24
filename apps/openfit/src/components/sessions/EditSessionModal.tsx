@@ -54,7 +54,7 @@ export const EditSessionModal = ({
 		session?.impression ?? undefined,
 	);
 	const [startTime, setStartTime] = useState<Date | undefined>(
-		session?.startTime ? new Date(session.startTime) : new Date(),
+		session ? new Date(session.startTime) : new Date(),
 	);
 	const [endTime, setEndTime] = useState<Date | undefined>(
 		session?.endTime ? new Date(session.endTime) : undefined,
@@ -81,7 +81,7 @@ export const EditSessionModal = ({
 			setName(session?.name ?? "");
 			setNotes(session?.notes ?? "");
 			setImpression(session?.impression ?? undefined);
-			const initial = session?.startTime
+			const initial = session
 				? new Date(session.startTime)
 				: (defaultStartDate ?? new Date());
 			initialStartTime.current = initial;

@@ -1,7 +1,9 @@
 import { and, asc, eq, inArray, min, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
+import type { WorkoutSession as WorkoutSessionRow } from "@/db/schema/workouts";
 import type { RoutineDayDetailResult } from "@/lib/api-types";
+import { serializeSession, type WorkoutSession } from "@/lib/contracts/session";
 import {
 	type LoadedSetGroup,
 	serializeSetGroup,
@@ -127,11 +129,10 @@ export async function getSetGroupsWithSets(
 	}));
 }
 
-export async function withSessionsData<
-	T extends {
-		id: string;
-	},
->(sessions: T[]) {
+/** The given sessions in full, serialized for a response. */
+export async function withSessionsData(
+	sessions: WorkoutSessionRow[],
+): Promise<WorkoutSession[]> {
 	const uniqueSessionIds = Array.from(
 		new Set(sessions.map((session) => session.id)),
 	);
@@ -147,12 +148,12 @@ export async function withSessionsData<
 		(group) => group.sessionId,
 	);
 
-	return sessions.map((session) => ({
-		...session,
-		setGroups: (setGroupsBySessionId.get(session.id) ?? []).map(
-			serializeSetGroup,
-		),
-	}));
+	return sessions.map((session) =>
+		serializeSession({
+			...session,
+			setGroups: setGroupsBySessionId.get(session.id) ?? [],
+		}),
+	);
 }
 
 export async function getSessionsWithData(sessionIds: string[]) {

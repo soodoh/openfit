@@ -1,13 +1,13 @@
 import dayjs from "dayjs";
 import { type ReactNode, useEffect, useState } from "react";
 
-const getTimestamp = (startTime: Date | number | string) =>
+const getTimestamp = (startTime: string) =>
 	dayjs.duration(dayjs().diff(dayjs(startTime))).format("H:mm:ss");
 export const CurrentDuration = ({
 	startTime,
 	compact = false,
 }: {
-	startTime: Date | number | string;
+	startTime: string;
 	compact?: boolean;
 }): ReactNode => {
 	const [durationString, setDuration] = useState<string>(

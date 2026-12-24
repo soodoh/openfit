@@ -43,7 +43,7 @@ function draftFrom(session: WorkoutSessionWithData): Draft {
 		endDate: end?.format(DAY_KEY) ?? "",
 		endTime: end?.format(TIME) ?? "",
 		rating: session.impression ?? undefined,
-		notes: session.notes ?? "",
+		notes: session.notes,
 	};
 }
 

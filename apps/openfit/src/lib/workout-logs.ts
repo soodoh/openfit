@@ -21,18 +21,14 @@ export function isRatingFilter(value: string): value is RatingFilter {
 	return RATING_FILTER_OPTIONS.some((option) => option.value === value);
 }
 
-/**
- * A session summary, or a full session, whose type also allows missing notes and
- * rating. Every field is required, so dropping one from the summary won't compile.
- */
-type FilterableWorkout = {
-	name: WorkoutSessionSummary["name"];
-	notes: WorkoutSessionSummary["notes"] | null | undefined;
-	impression: WorkoutSessionSummary["impression"] | undefined;
-};
+/** The fields that filters read from a session summary or a full session. */
+type FilterableWorkout = Pick<
+	WorkoutSessionSummary,
+	"name" | "notes" | "impression"
+>;
 
 function matchesRating(
-	impression: number | null | undefined,
+	impression: FilterableWorkout["impression"],
 	filter: RatingFilter,
 ): boolean {
 	switch (filter) {
@@ -43,7 +39,7 @@ function matchesRating(
 		case "3+":
 			return (impression ?? 0) >= 3;
 		case "unrated":
-			return impression === null || impression === undefined;
+			return impression === null;
 		case "all":
 			return true;
 	}
@@ -60,12 +56,12 @@ export function filterWorkouts<T extends FilterableWorkout>(
 		(workout) =>
 			(needle.length === 0 ||
 				workout.name.toLowerCase().includes(needle) ||
-				(workout.notes ?? "").toLowerCase().includes(needle)) &&
+				workout.notes.toLowerCase().includes(needle)) &&
 			matchesRating(workout.impression, rating),
 	);
 }
 
-type DatedWorkout = { startTime: Date | string };
+type DatedWorkout = Pick<WorkoutSessionSummary, "startTime">;
 
 /** Every workout that starts on `day`, earliest first. */
 export function workoutsOnDay<T extends DatedWorkout>(

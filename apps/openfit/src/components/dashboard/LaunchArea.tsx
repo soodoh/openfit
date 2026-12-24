@@ -11,7 +11,7 @@ import { type ReactNode, useId } from "react";
 import { ResumeWorkoutLink } from "@/components/layout/Header";
 import { CreateSessionButton } from "@/components/sessions/CreateSession";
 import { Button } from "@/components/ui/Button";
-import type { TodayWorkout } from "@/lib/types";
+import type { TodayWorkout, WorkoutSessionWithData } from "@/lib/types";
 import { SectionError } from "./SectionError";
 
 type QueryState<T> = {
@@ -90,7 +90,7 @@ export function LaunchArea({
 	onStart,
 }: {
 	today: QueryState<TodayWorkout[]>;
-	current: QueryState<{ name: string; templateId?: string | null }>;
+	current: QueryState<Pick<WorkoutSessionWithData, "name" | "templateId">>;
 	firstWorkout: boolean;
 	startingDayId: string | null;
 	onStart: (day: TodayWorkout) => void;

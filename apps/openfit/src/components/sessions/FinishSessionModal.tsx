@@ -36,7 +36,7 @@ import { toast } from "@/lib/toast";
 import type { WorkoutSessionWithData } from "@/lib/types";
 
 export function formatElapsedDuration(
-	startTime: Date | string,
+	startTime: string,
 	endTimeMs: number,
 ): string {
 	const diffMs = Math.max(0, endTimeMs - dayjs(startTime).valueOf());
@@ -98,10 +98,10 @@ export const FinishSessionModal = ({
 		session.impression ?? undefined,
 	);
 	const [hoveredStar, setHoveredStar] = useState<number | undefined>(undefined);
-	const [notes, setNotes] = useState<string>(session.notes ?? "");
+	const [notes, setNotes] = useState<string>(session.notes);
 	const [syncToTemplate, setSyncToTemplate] = useState(false);
 	const [saveAsRoutine, setSaveAsRoutine] = useState(false);
-	const [routineName, setRoutineName] = useState<string>(session.name ?? "");
+	const [routineName, setRoutineName] = useState<string>(session.name);
 	const [isPending, setIsPending] = useState(false);
 	const submitting = useRef(false);
 	const [finishError, setFinishError] = useState<string>();
@@ -111,10 +111,10 @@ export const FinishSessionModal = ({
 			setCapturedEndTime(Date.now());
 			setImpression(session.impression ?? undefined);
 			setHoveredStar(undefined);
-			setNotes(session.notes ?? "");
+			setNotes(session.notes);
 			setSyncToTemplate(false);
 			setSaveAsRoutine(false);
-			setRoutineName(session.name ?? "");
+			setRoutineName(session.name);
 			setFinishError(undefined);
 		}
 	}, [open, session.impression, session.notes, session.name]);
@@ -195,7 +195,7 @@ export const FinishSessionModal = ({
 				dirty={
 					isPending ||
 					impression !== (session.impression ?? undefined) ||
-					notes !== (session.notes ?? "") ||
+					notes !== session.notes ||
 					syncToTemplate ||
 					saveAsRoutine
 				}

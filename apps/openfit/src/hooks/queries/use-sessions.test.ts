@@ -1,9 +1,11 @@
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
-import type { WorkoutSessionWithData } from "@/lib/types";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
-import { createWorkoutSessionSummary, type Jsonified } from "@/test/fixtures";
+import {
+	createWorkoutSession,
+	createWorkoutSessionSummary,
+} from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import {
 	useCurrentSession,
@@ -26,19 +28,7 @@ function getFetchRequest(fetchMock: FetchMock) {
 	return new URL(input, "http://localhost");
 }
 
-const session = {
-	id: "session-1",
-	userId: "user-1",
-	name: "Upper Body",
-	notes: "",
-	impression: null,
-	startTime: "2026-02-01T10:00:00.000Z",
-	endTime: null,
-	templateId: null,
-	createdAt: "2026-02-01T10:00:00.000Z",
-	updatedAt: "2026-02-01T10:00:00.000Z",
-	setGroups: [],
-} satisfies Jsonified<WorkoutSessionWithData>;
+const session = createWorkoutSession({ name: "Upper Body" });
 
 const originalFetch = globalThis.fetch;
 

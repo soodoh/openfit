@@ -19,7 +19,6 @@ import {
 	SetGroupTypeEnum,
 	SetTypeEnum,
 } from "@/db/schema/workout-types";
-import type { WorkoutSession as DbWorkoutSession } from "@/db/schema/workouts";
 import type { WorkoutSetGroup } from "@/lib/contracts/set-group";
 
 export type {
@@ -41,11 +40,7 @@ export type {
 } from "./api-types";
 
 // Re-export base types from DB schema
-export type {
-	DbUserProfile as UserProfile,
-	DbWorkoutSession as WorkoutSession,
-	Routine,
-};
+export type { DbUserProfile as UserProfile, Routine };
 // Re-export enum values with expected names
 export const SetType = SetTypeEnum;
 export type SetType = DbSetType;
@@ -148,18 +143,10 @@ export type RoutineDayWithData = {
 		| undefined;
 	setGroups: WorkoutSetGroup[];
 } & RoutineDay;
-export type WorkoutSessionWithData = {
-	setGroups: WorkoutSetGroup[];
-	startTime: Date | string;
-	endTime: Date | string | null | undefined;
-	impression: number | null | undefined;
-	notes: string | null | undefined;
-	templateId: string | null | undefined;
-} & Omit<
-	DbWorkoutSession,
-	"startTime" | "endTime" | "impression" | "notes" | "templateId"
->;
-export type { WorkoutSessionSummary } from "@/lib/contracts/session";
+export type {
+	WorkoutSession as WorkoutSessionWithData,
+	WorkoutSessionSummary,
+} from "@/lib/contracts/session";
 export type Units = {
 	repetitionUnits: RepetitionUnit[];
 	weightUnits: WeightUnit[];

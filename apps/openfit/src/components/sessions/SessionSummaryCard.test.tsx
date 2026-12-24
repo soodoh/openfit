@@ -23,15 +23,15 @@ describe("SessionSummaryCard", () => {
 	it("links to the workout view for active sessions and hides the edit menu when requested", async () => {
 		const screen = await render(
 			<SessionSummaryCard
-				session={{
+				session={createWorkoutSession({
 					id: "session-1",
 					name: "Upper Day",
 					startTime: new Date("2026-04-01T08:00:00.000Z"),
 					endTime: new Date("2026-04-01T09:15:00.000Z"),
 					impression: 5,
 					notes: "Strong set",
-					setGroups: [{ sets: [1, 2] }],
-				}}
+					setGroups: [{ sets: [{}, {}] }],
+				})}
 				isActive
 				showEditMenu={false}
 			/>,
@@ -56,9 +56,6 @@ describe("SessionSummaryCard", () => {
 					name: "Pull Day",
 					startTime: new Date("2026-04-01T08:00:00.000Z"),
 					endTime: new Date("2026-04-01T08:45:00.000Z"),
-					impression: null,
-					notes: null,
-					setGroups: [],
 				})}
 			/>,
 		);
@@ -81,9 +78,6 @@ describe("SessionSummaryCard", () => {
 					id: "session-2",
 					name: "Push Day",
 					startTime: new Date("2026-04-01T08:00:00.000Z"),
-					endTime: null,
-					impression: null,
-					setGroups: [],
 				})}
 				onClick={onClick}
 				showEditMenu
@@ -104,9 +98,6 @@ describe("SessionSummaryCard", () => {
 					name: "Accessory Day",
 					startTime: new Date("2026-04-01T08:00:00.000Z"),
 					endTime: new Date("2026-04-01T08:30:00.000Z"),
-					impression: null,
-					notes: null,
-					setGroups: [],
 				})}
 				onClick={onClick}
 				showEditMenu
@@ -124,15 +115,12 @@ describe("SessionSummaryCard", () => {
 	it("omits duration text when the session is still in progress and uses the singular set label", async () => {
 		const screen = await render(
 			<SessionSummaryCard
-				session={{
+				session={createWorkoutSession({
 					id: "session-5",
 					name: "Singles Day",
 					startTime: new Date("2026-04-01T08:00:00.000Z"),
-					endTime: null,
-					impression: null,
-					notes: null,
-					setGroups: [{ sets: [1] }],
-				}}
+					setGroups: [{ sets: [{}] }],
+				})}
 				showEditMenu={false}
 			/>,
 		);
@@ -151,8 +139,6 @@ describe("SessionSummaryCard", () => {
 					startTime: new Date("2026-04-01T08:00:00.000Z"),
 					endTime: new Date("2026-04-01T08:30:00.000Z"),
 					impression: 3,
-					notes: null,
-					setGroups: [],
 				})}
 			/>,
 		);
@@ -169,9 +155,6 @@ describe("SessionSummaryCard", () => {
 					name: "Upper Body",
 					startTime: new Date("2026-04-01T08:00:00.000Z"),
 					endTime: new Date("2026-04-01T08:45:00.000Z"),
-					impression: null,
-					notes: null,
-					setGroups: [],
 				})}
 				showEditMenu={false}
 				prCount={1}
@@ -186,9 +169,6 @@ describe("SessionSummaryCard", () => {
 					name: "Lower Body",
 					startTime: new Date("2026-04-01T08:00:00.000Z"),
 					endTime: new Date("2026-04-01T08:45:00.000Z"),
-					impression: null,
-					notes: null,
-					setGroups: [],
 				})}
 				showEditMenu={false}
 				prCount={3}
@@ -203,9 +183,6 @@ describe("SessionSummaryCard", () => {
 					name: "Recovery Session",
 					startTime: new Date("2026-04-01T08:00:00.000Z"),
 					endTime: new Date("2026-04-01T08:45:00.000Z"),
-					impression: null,
-					notes: null,
-					setGroups: [],
 				})}
 				showEditMenu={false}
 				prCount={0}

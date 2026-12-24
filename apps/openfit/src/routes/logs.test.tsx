@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type {
-	WorkoutSessionSummary,
-	WorkoutSessionWithData,
-} from "@/lib/types";
-import { createWorkoutSessionSummary } from "@/test/fixtures";
+import type { WorkoutSessionSummary } from "@/lib/types";
+import {
+	createWorkoutSession,
+	createWorkoutSessionSummary,
+} from "@/test/fixtures";
 import { getRouteComponent } from "@/test/route";
 import LogsRoute from "./logs";
 
@@ -393,15 +393,21 @@ describe("Logs", () => {
 	});
 
 	describe("workout detail", () => {
-		const full = (workout: WorkoutSessionSummary): WorkoutSessionWithData => ({
-			...workout,
-			userId: "user-1",
-			notes: "Calves felt tight",
-			templateId: null,
-			createdAt: new Date(workout.startTime),
-			updatedAt: new Date(workout.startTime),
-			setGroups: [],
-		});
+		const full = ({
+			id,
+			name,
+			startTime,
+			endTime,
+			impression,
+		}: WorkoutSessionSummary) =>
+			createWorkoutSession({
+				id,
+				name,
+				notes: "Calves felt tight",
+				impression,
+				startTime: new Date(startTime),
+				endTime: endTime ? new Date(endTime) : null,
+			});
 		beforeEach(() => {
 			hooks.useSession.mockImplementation((id: string | undefined) => ({
 				data: busyMonth

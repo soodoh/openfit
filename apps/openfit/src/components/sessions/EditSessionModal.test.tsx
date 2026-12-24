@@ -1,10 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type {
-	RoutineDayWithRoutine,
-	WorkoutSessionWithData,
-} from "@/lib/types";
+import type { RoutineDayWithRoutine } from "@/lib/types";
+import { createWorkoutSession } from "@/test/fixtures";
 import { EditSessionModal } from "./EditSessionModal";
 
 const mockCreateSession = vi.fn();
@@ -231,19 +229,14 @@ describe("EditSessionModal", () => {
 
 	it("submits update flow when editing an existing session", async () => {
 		const onClose = vi.fn();
-		const session: WorkoutSessionWithData = {
+		const session = createWorkoutSession({
 			id: "session-1",
-			userId: "user-1",
 			name: "Original Name",
 			notes: "keep moving",
 			impression: 4,
 			startTime: new Date("2026-03-10T09:00:00.000Z"),
 			endTime: new Date("2026-03-10T10:00:00.000Z"),
-			templateId: null,
-			createdAt: new Date("2026-03-10T09:00:00.000Z"),
-			updatedAt: new Date("2026-03-10T09:00:00.000Z"),
-			setGroups: [],
-		};
+		});
 
 		const screen = await render(
 			<EditSessionModal open onClose={onClose} session={session} />,
@@ -328,19 +321,14 @@ describe("EditSessionModal", () => {
 	it("uses the update failure fallback when saving an existing session fails", async () => {
 		mockUpdateSession.mockRejectedValueOnce("boom");
 		const onClose = vi.fn();
-		const session: WorkoutSessionWithData = {
+		const session = createWorkoutSession({
 			id: "session-2",
-			userId: "user-1",
 			name: "Original Name",
 			notes: "keep moving",
 			impression: 4,
 			startTime: new Date("2026-03-10T09:00:00.000Z"),
 			endTime: new Date("2026-03-10T10:00:00.000Z"),
-			templateId: null,
-			createdAt: new Date("2026-03-10T09:00:00.000Z"),
-			updatedAt: new Date("2026-03-10T09:00:00.000Z"),
-			setGroups: [],
-		};
+		});
 
 		const screen = await render(
 			<EditSessionModal open onClose={onClose} session={session} />,

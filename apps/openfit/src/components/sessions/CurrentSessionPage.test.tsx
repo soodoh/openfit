@@ -7,8 +7,8 @@ import {
 	loadRestTimerState,
 	saveRestTimerState,
 } from "@/lib/rest-timer-storage";
-import type { Units, WorkoutSessionWithData } from "@/lib/types";
-import { createWorkoutSetGroup } from "@/test/fixtures";
+import type { Units } from "@/lib/types";
+import { createWorkoutSession } from "@/test/fixtures";
 import { CurrentSessionPage } from "./CurrentSessionPage";
 
 const mockNavigate = vi.fn();
@@ -34,19 +34,7 @@ vi.mock("./CurrentDuration", () => ({
 vi.mock("./EditSessionMenu", () => ({
 	EditSessionMenu: () => <div data-testid="edit-session-menu" />,
 }));
-const mockSession = {
-	id: "session-1",
-	userId: "user-1",
-	name: "Leg Day",
-	notes: "",
-	impression: null,
-	startTime: new Date("2026-02-19T10:00:00.000Z"),
-	endTime: null,
-	templateId: null,
-	createdAt: new Date("2026-02-19T10:00:00.000Z"),
-	updatedAt: new Date("2026-02-19T10:00:00.000Z"),
-	setGroups: [],
-} satisfies WorkoutSessionWithData;
+const mockSession = createWorkoutSession({ name: "Leg Day" });
 const mockUnits: Units = {
 	repetitionUnits: [],
 	weightUnits: [],
@@ -109,14 +97,11 @@ describe("CurrentSessionPage end session confirmation", () => {
 	});
 
 	it("renders fallback title, notes, and computed progress stats", async () => {
-		const sessionWithProgress = {
-			...mockSession,
+		const sessionWithProgress = createWorkoutSession({
 			name: "",
 			notes: "Keep elbows tucked",
-			setGroups: [
-				createWorkoutSetGroup({ sets: [{ completed: true }, {}, {}] }),
-			],
-		} satisfies WorkoutSessionWithData;
+			setGroups: [{ sets: [{ completed: true }, {}, {}] }],
+		});
 
 		const screen = await render(
 			<CurrentSessionPage session={sessionWithProgress} units={mockUnits} />,

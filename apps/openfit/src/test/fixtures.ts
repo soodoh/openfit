@@ -1,5 +1,8 @@
-import type { WorkoutSession } from "@/db/schema/workouts";
-import { serializeSessionSummary } from "@/lib/contracts/session";
+import type { WorkoutSession as WorkoutSessionRow } from "@/db/schema/workouts";
+import {
+	serializeSession,
+	serializeSessionSummary,
+} from "@/lib/contracts/session";
 import { type LoadedSet, serializeSet } from "@/lib/contracts/set";
 import {
 	type LoadedSetGroup,
@@ -80,30 +83,10 @@ export function createAdminExercise(
 	};
 }
 
-export function createWorkoutSession(
-	overrides: Partial<WorkoutSessionWithData> = {},
-): WorkoutSessionWithData {
+function createSessionRow(
+	overrides: Partial<WorkoutSessionRow>,
+): WorkoutSessionRow {
 	return {
-		id: "session-1",
-		userId: "user-1",
-		name: "Workout",
-		notes: null,
-		impression: null,
-		startTime: FIXTURE_DATE,
-		endTime: null,
-		templateId: null,
-		setGroups: [],
-		createdAt: FIXTURE_DATE,
-		updatedAt: FIXTURE_DATE,
-		...overrides,
-	};
-}
-
-/** A session summary as the server sends it; overrides are database row fields. */
-export function createWorkoutSessionSummary(
-	overrides: Partial<WorkoutSession> = {},
-): WorkoutSessionSummary {
-	return serializeSessionSummary({
 		id: "session-1",
 		userId: "user-1",
 		name: "Workout",
@@ -115,7 +98,42 @@ export function createWorkoutSessionSummary(
 		createdAt: FIXTURE_DATE,
 		updatedAt: FIXTURE_DATE,
 		...overrides,
+	};
+}
+
+/** Database row fields of a session, and overrides for each of its set groups. */
+export type WorkoutSessionOverrides = Partial<WorkoutSessionRow> & {
+	setGroups?: WorkoutSetGroupOverrides[];
+};
+
+/**
+ * A full session as the server sends it. Its set groups belong to the session
+ * and are numbered in the given order.
+ */
+export function createWorkoutSession({
+	setGroups = [],
+	...overrides
+}: WorkoutSessionOverrides = {}): WorkoutSessionWithData {
+	const session = createSessionRow(overrides);
+	return serializeSession({
+		...session,
+		setGroups: setGroups.map((setGroup, order) =>
+			createLoadedSetGroup({
+				id: `${session.id}-set-group-${order + 1}`,
+				userId: session.userId,
+				sessionId: session.id,
+				order,
+				...setGroup,
+			}),
+		),
 	});
+}
+
+/** A session summary as the server sends it; overrides are database row fields. */
+export function createWorkoutSessionSummary(
+	overrides: Partial<WorkoutSessionRow> = {},
+): WorkoutSessionSummary {
+	return serializeSessionSummary(createSessionRow(overrides));
 }
 
 type LoadedSetRelations = Pick<
@@ -200,16 +218,15 @@ export function createWorkoutSet(
 	return serializeSet(createLoadedSet(overrides));
 }
 
-/**
- * A set group as the server sends it, in a session unless `routineDayId` is
- * given. Its sets belong to the group and are numbered in the given order.
- */
-export function createWorkoutSetGroup({
+/** Database row fields of a set group, and overrides for each of its sets. */
+type WorkoutSetGroupOverrides = Partial<Omit<LoadedSetGroup, "sets">> & {
+	sets?: WorkoutSetOverrides[];
+};
+
+function createLoadedSetGroup({
 	sets = [],
 	...overrides
-}: Partial<Omit<LoadedSetGroup, "sets">> & {
-	sets?: WorkoutSetOverrides[];
-} = {}): WorkoutSetGroup {
+}: WorkoutSetGroupOverrides): LoadedSetGroup {
 	const group = {
 		id: "set-group-1",
 		userId: "user-1",
@@ -222,7 +239,7 @@ export function createWorkoutSetGroup({
 		updatedAt: FIXTURE_DATE,
 		...overrides,
 	};
-	return serializeSetGroup({
+	return {
 		...group,
 		sets: sets.map((set, order) =>
 			createLoadedSet({
@@ -233,5 +250,15 @@ export function createWorkoutSetGroup({
 				...set,
 			}),
 		),
-	});
+	};
+}
+
+/**
+ * A set group as the server sends it, in a session unless `routineDayId` is
+ * given. Its sets belong to the group and are numbered in the given order.
+ */
+export function createWorkoutSetGroup(
+	overrides: WorkoutSetGroupOverrides = {},
+): WorkoutSetGroup {
+	return serializeSetGroup(createLoadedSetGroup(overrides));
 }
