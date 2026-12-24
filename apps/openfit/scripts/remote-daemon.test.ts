@@ -66,11 +66,9 @@ describe("forwardLoopback", () => {
 	});
 
 	it("drops the client when the target refuses the connection", async () => {
-		const closed = createServer();
-		const target = await listen(closed);
-		closed.close();
-
-		const client = connect(await forward(target), "127.0.0.1");
+		// Nothing listens on port 1, and no parallel test can be given it. A port freed
+		// here could be taken again before the forwarder connects.
+		const client = connect(await forward(1), "127.0.0.1");
 		client.on("error", () => {});
 
 		await once(client, "close");
