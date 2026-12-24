@@ -3,7 +3,15 @@ import {
 	type QueryKey,
 	QueryObserver,
 } from "@tanstack/react-query";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	onTestFinished,
+	vi,
+} from "vitest";
 import type { WorkoutResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import type { WorkoutSession } from "@/lib/types";
@@ -19,7 +27,11 @@ import {
 	findSavedSet,
 	saveAddedExercise,
 	saveDeletion,
+	saveFinishedSession,
+	saveNewSession,
 	savePositionChange,
+	saveSessionDeletion,
+	saveSessionEdit,
 	saveSetEdit,
 	saveWorkoutChange,
 } from "./workout-cache";
@@ -527,7 +539,7 @@ describe("workout cache", () => {
 
 		it("marks a finished session's records stale", async () => {
 			const finished = finishedSession({ id: "set-1" });
-			cacheSession(finished);
+			cacheSession(finished, createWorkoutSession({ id: "session-3" }));
 			serve(finished);
 			const other = savePositionChange(queryClient, async () => finished);
 
@@ -884,6 +896,485 @@ describe("workout cache", () => {
 			await vi.waitFor(() => expect(cached(SESSION)).toEqual(both));
 			expect(cached(CURRENT)).toEqual(both);
 			expect(cached(LOGS)).toEqual([otherSession, both]);
+		});
+	});
+
+	describe("starting or adding a session", () => {
+		const started = session({ id: "set-1" });
+		const add = (workout = started) =>
+			saveNewSession(queryClient, async () => workout);
+
+		beforeEach(() => {
+			queryClient.setQueryData(LOGS, [otherSession]);
+		});
+
+		it.each([
+			{ name: "no current session", current: null },
+			{ name: "a current session that isn't loaded", current: undefined },
+		])("opens it from the response with $name", async ({ current }) => {
+			const fetchMock = serve(started);
+			queryClient.setQueryData(CURRENT, current);
+
+			await expect(add()).resolves.toEqual(started);
+
+			expect(cached(SESSION)).toEqual(started);
+			expect(cached(CURRENT)).toEqual(started);
+			expect(staleKeys()).toEqual([CALENDAR, STATS, RECENT, SCHEDULED, LOGS]);
+			expect(fetchMock).not.toHaveBeenCalled();
+		});
+
+		it("asks the server which session is current when another one is", async () => {
+			const active = createWorkoutSession({ id: "session-3" });
+			queryClient.setQueryData(CURRENT, active);
+
+			await add();
+
+			expect(cached(SESSION)).toEqual(started);
+			expect(cached(CURRENT)).toEqual(active);
+			expect(staleKeys()).toEqual([
+				CALENDAR,
+				STATS,
+				RECENT,
+				SCHEDULED,
+				LOGS,
+				CURRENT,
+			]);
+		});
+
+		it("doesn't make a finished session the current one", async () => {
+			queryClient.setQueryData(CURRENT, null);
+			const finished = finishedSession({ id: "set-1" });
+
+			await add(finished);
+
+			expect(cached(SESSION)).toEqual(finished);
+			expect(cached(CURRENT)).toBeNull();
+			expect(staleKeys()).toEqual([CALENDAR, STATS, RECENT, SCHEDULED, LOGS]);
+		});
+
+		it("can't be hidden by a current session fetch that started before", async () => {
+			queryClient.setQueryData(CURRENT, null);
+			const answer = Promise.withResolvers<null>();
+			const fetching = queryClient
+				.fetchQuery({ queryKey: CURRENT, queryFn: () => answer.promise })
+				.catch(() => {});
+
+			await add();
+			answer.resolve(null);
+			await fetching;
+
+			expect(cached(CURRENT)).toEqual(started);
+		});
+
+		it("keeps a newer copy that was fetched before the response arrived", async () => {
+			const logged = session({ id: "set-1", completed: true });
+			await saveNewSession(queryClient, async () => {
+				queryClient.setQueryData(CURRENT, logged);
+				return started;
+			});
+
+			expect(cached(SESSION)).toEqual(logged);
+			expect(cached(CURRENT)).toEqual(logged);
+		});
+
+		it.each([
+			{
+				change: "finished",
+				save: () =>
+					saveFinishedSession(queryClient, async () =>
+						finishedSession({ id: "set-1" }),
+					),
+				after: finishedSession({ id: "set-1" }),
+			},
+			{
+				change: "deleted",
+				save: () =>
+					saveSessionDeletion(queryClient, "session-1", async () => ({
+						success: true,
+					})),
+				after: null,
+			},
+		])(
+			"doesn't bring back a session $change before the response arrived",
+			async ({ save, after }) => {
+				serve(finishedSession({ id: "set-1" }));
+				await saveNewSession(queryClient, async () => {
+					// As the regular check for a current session finds it.
+					queryClient.setQueryData(CURRENT, started);
+					await save();
+					return started;
+				});
+
+				expect(cached(SESSION)).toEqual(after);
+				expect(cached(CURRENT)).toBeNull();
+			},
+		);
+
+		it("changes nothing when it fails", async () => {
+			queryClient.setQueryData(CURRENT, null);
+
+			await expect(
+				saveNewSession(queryClient, async () => {
+					throw new Error("Failed to create session");
+				}),
+			).rejects.toThrow("Failed to create session");
+
+			expect(cached(SESSION)).toBeUndefined();
+			expect(cached(CURRENT)).toBeNull();
+			expect(staleKeys()).toEqual([]);
+		});
+	});
+
+	/** Keeps `queryKey` on screen, answering its fetches with `queryFn`. */
+	function show(queryKey: QueryKey, queryFn: () => Promise<unknown>) {
+		onTestFinished(
+			new QueryObserver(queryClient, {
+				queryKey,
+				queryFn,
+				staleTime: Number.POSITIVE_INFINITY,
+			}).subscribe(() => {}),
+		);
+	}
+
+	const active = createWorkoutSession({ id: "session-3" });
+
+	describe("editing a session's details", () => {
+		it("updates an unfinished session and refreshes only Logs", async () => {
+			const fetchMock = serve(session());
+			cacheSession(session({ id: "set-1" }));
+			const saved = { ...session({ id: "set-1" }), name: "Renamed" };
+
+			await expect(
+				saveSessionEdit(queryClient, async () => saved),
+			).resolves.toEqual(saved);
+
+			expect(cached(SESSION)).toEqual(saved);
+			expect(cached(CURRENT)).toEqual(saved);
+			expect(staleKeys()).toEqual([CALENDAR, LOGS]);
+			expect(fetchMock).not.toHaveBeenCalled();
+		});
+
+		it("updates a finished session and refreshes what depends on records", async () => {
+			cacheSession(finishedSession({ id: "set-1" }), active);
+			const saved = { ...finishedSession({ id: "set-1" }), name: "Renamed" };
+
+			await saveSessionEdit(queryClient, async () => saved);
+
+			expect(cached(SESSION)).toEqual(saved);
+			expect(cached(CURRENT)).toEqual(active);
+			expect(staleKeys()).toEqual([CALENDAR, ...RECORD_KEYS, CURRENT, LOGS]);
+		});
+
+		it("treats a session that was given an end time as finished", async () => {
+			cacheSession(session({ id: "set-1" }));
+			const saved = finishedSession({ id: "set-1" });
+
+			await saveSessionEdit(queryClient, async () => saved);
+
+			expect(cached(SESSION)).toEqual(saved);
+			expect(cached(CURRENT)).toBeNull();
+			expect(staleKeys()).toEqual([CALENDAR, ...RECORD_KEYS, CURRENT, LOGS]);
+		});
+
+		it("keeps the new name when an earlier set edit is answered late", async () => {
+			cacheSession(session({ id: "set-1" }));
+			const edit = Promise.withResolvers<WorkoutResult>();
+			const edited = saveSetEdit(
+				queryClient,
+				{ id: "set-1", reps: 6 },
+				() => edit.promise,
+			);
+			const renamed = {
+				...session({ id: "set-1", reps: 6 }),
+				name: "Renamed",
+			};
+			serve(renamed);
+
+			await saveSessionEdit(queryClient, async () => renamed);
+			edit.resolve(session({ id: "set-1", reps: 6 }));
+			await edited;
+			await vi.waitFor(() => expect(fetch).toHaveResolvedTimes(2));
+
+			expect(cached(SESSION)).toEqual(renamed);
+			expect(cached(CURRENT)).toEqual(renamed);
+		});
+	});
+
+	describe("finishing a workout", () => {
+		it("is noticed by the next set change if its own response was lost", async () => {
+			cacheSession(session({ id: "set-1" }));
+			const saved = finishedSession({ id: "set-1", reps: 6 });
+
+			await saveSetEdit(
+				queryClient,
+				{ id: "set-1", reps: 6 },
+				async () => saved,
+			);
+
+			expect(cached(SESSION)).toEqual(saved);
+			expect(cached(CURRENT)).toBeNull();
+			// Another session may be the current one.
+			expect(staleKeys()).toContainEqual(CURRENT);
+		});
+
+		it("ends the current session, and refreshes records and routines", async () => {
+			queryClient.setQueryData(DAY, routineDay({ id: "set-1" }));
+			cacheSession(session({ id: "set-1" }));
+			const saved = finishedSession({ id: "set-1" });
+
+			await expect(
+				saveFinishedSession(queryClient, async () => saved),
+			).resolves.toEqual(saved);
+
+			expect(cached(SESSION)).toEqual(saved);
+			expect(cached(CURRENT)).toBeNull();
+			expect(staleKeys()).toEqual([
+				CALENDAR,
+				DAY_SEARCH,
+				ROUTINES,
+				...RECORD_KEYS,
+				DAY,
+				CURRENT,
+				LOGS,
+			]);
+		});
+
+		it("ends the current session at once, even if a set edit is still in flight", async () => {
+			cacheSession(session({ id: "set-1" }));
+			serve(() => new Promise(() => {}));
+			void saveWorkoutChange(queryClient, () => new Promise(() => {}));
+
+			void saveFinishedSession(queryClient, async () =>
+				finishedSession({ id: "set-1" }),
+			);
+
+			await vi.waitFor(() => expect(cached(CURRENT)).toBeNull());
+			expect(cached(SESSION)).toEqual(finishedSession({ id: "set-1" }));
+		});
+	});
+
+	describe("deleting a session", () => {
+		const remove = () =>
+			saveSessionDeletion(queryClient, "session-1", async () => ({
+				success: true,
+			}));
+
+		it("drops it from the cache and refreshes Logs and records", async () => {
+			const fetchMock = serve(session());
+			cacheSession(session({ id: "set-1" }));
+
+			await expect(remove()).resolves.toEqual({ success: true });
+
+			expect(cached(SESSION)).toBeNull();
+			expect(cached(CURRENT)).toBeNull();
+			expect(cached(LOGS)).toEqual([otherSession]);
+			expect(cached(CALENDAR)).toEqual([]);
+			expect(staleKeys()).toEqual([CALENDAR, ...RECORD_KEYS, CURRENT, LOGS]);
+			expect(fetchMock).not.toHaveBeenCalled();
+		});
+
+		it("doesn't fetch the session for a dialog that still shows it", async () => {
+			cacheSession(finishedSession({ id: "set-1" }), active);
+			const fetchSession = vi.fn(async () => null);
+			show(SESSION, fetchSession);
+
+			await remove();
+
+			expect(cached(SESSION)).toBeNull();
+			expect(fetchSession).not.toHaveBeenCalled();
+		});
+
+		it("changes nothing when it fails", async () => {
+			const before = finishedSession({ id: "set-1" });
+			cacheSession(before);
+
+			await expect(
+				saveSessionDeletion(queryClient, "session-1", async () => {
+					throw new Error("Failed to delete session");
+				}),
+			).rejects.toThrow("Failed to delete session");
+
+			expect(cached(SESSION)).toEqual(before);
+			expect(cached(CURRENT)).toEqual(before);
+			expect(cached(LOGS)).toEqual([otherSession, before]);
+			expect(staleKeys()).toEqual([]);
+		});
+
+		it("ends the wait of a set deletion that can't be refetched", async () => {
+			vi.useFakeTimers();
+			onTestFinished(() => {
+				vi.useRealTimers();
+			});
+			cacheSession(session({ id: "set-1" }, { id: "set-2" }));
+			const fetchMock = mockJsonError("Unavailable", { status: 503 });
+			vi.stubGlobal("fetch", fetchMock);
+			const other = Promise.withResolvers<WorkoutResult>();
+			const edited = saveSetEdit(
+				queryClient,
+				{ id: "set-1", reps: 6 },
+				() => other.promise,
+			);
+			let settled = false;
+			void saveDeletion(queryClient, "set-2", async () =>
+				session({ id: "set-1" }),
+			).then(() => {
+				settled = true;
+			});
+			other.resolve(session({ id: "set-1", reps: 6 }));
+			await edited;
+			await vi.advanceTimersByTimeAsync(3000);
+			expect(settled).toBe(false);
+			fetchMock.mockClear();
+
+			await remove();
+			await vi.advanceTimersByTimeAsync(10_000);
+
+			expect(settled).toBe(true);
+			expect(fetchMock).not.toHaveBeenCalled();
+		});
+	});
+
+	describe.each([
+		{
+			change: "finished",
+			save: () =>
+				saveFinishedSession(queryClient, async () =>
+					finishedSession({ id: "set-1" }),
+				),
+			after: finishedSession({ id: "set-1" }),
+			logs: [otherSession, finishedSession({ id: "set-1" })],
+		},
+		{
+			change: "deleted",
+			save: () =>
+				saveSessionDeletion(queryClient, "session-1", async () => ({
+					success: true,
+				})),
+			after: null,
+			logs: [otherSession],
+		},
+	])("a session that was $change", ({ change, save, after, logs }) => {
+		const unfinished = session({ id: "set-1" });
+
+		it.each([
+			{
+				late: "a set edit",
+				send: (request: () => Promise<WorkoutResult>) =>
+					saveSetEdit(queryClient, { id: "set-1", reps: 5 }, request),
+			},
+			{
+				late: "a set group change",
+				send: (request: () => Promise<WorkoutResult>) =>
+					saveWorkoutChange(queryClient, request),
+			},
+			{
+				late: "a set deletion",
+				send: (request: () => Promise<WorkoutResult>) =>
+					saveDeletion(queryClient, "set-2", request),
+			},
+			{
+				late: "a reorder",
+				send: (request: () => Promise<WorkoutResult>) =>
+					savePositionChange(queryClient, request),
+			},
+		])("isn't brought back by $late answered late", async ({ send }) => {
+			cacheSession(unfinished);
+			const fetchMock = serve(finishedSession({ id: "set-1" }));
+			const answer = Promise.withResolvers<WorkoutResult>();
+			const late = send(() => answer.promise);
+
+			await save();
+			answer.resolve(unfinished);
+			await late;
+			await vi.waitFor(() => expect(cached(SESSION)).toEqual(after));
+
+			expect(cached(CURRENT)).toBeNull();
+			expect(cached(LOGS)).toEqual(logs);
+			if (change === "deleted") expect(fetchMock).not.toHaveBeenCalled();
+		});
+
+		it("isn't brought back by a refetch that started before", async () => {
+			cacheSession(unfinished);
+			const { answers } = holdFetches();
+			const lost = () => Promise.reject(new TypeError("Failed to fetch"));
+			await expect(
+				saveAddedExercise(
+					queryClient,
+					{ type: "session", id: "session-1" },
+					lost,
+				),
+			).rejects.toThrow("Failed to fetch");
+			await vi.waitFor(() => expect(answers).toHaveLength(1));
+
+			await save();
+			answers[0]?.(unfinished);
+			await vi.waitFor(() => expect(fetch).toHaveResolved());
+			await new Promise((resolve) => setTimeout(resolve));
+
+			expect(cached(SESSION)).toEqual(after);
+			expect(cached(CURRENT)).toBeNull();
+			expect(cached(LOGS)).toEqual(logs);
+		});
+
+		it("isn't brought back by a current session fetch that started before", async () => {
+			cacheSession(unfinished);
+			const old = Promise.withResolvers<WorkoutResult>();
+			show(
+				CURRENT,
+				vi
+					.fn<() => Promise<WorkoutResult | null>>()
+					.mockResolvedValue(null)
+					.mockReturnValueOnce(old.promise),
+			);
+			void queryClient.refetchQueries({ queryKey: CURRENT });
+
+			await save();
+			old.resolve(unfinished);
+			await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
+
+			expect(cached(CURRENT)).toBeNull();
+		});
+
+		it("makes way for another unfinished session", async () => {
+			cacheSession(unfinished);
+			show(CURRENT, async () => active);
+
+			await save();
+
+			await vi.waitFor(() => expect(cached(CURRENT)).toEqual(active));
+		});
+
+		it("doesn't hide a different current session", async () => {
+			cacheSession(unfinished, active);
+
+			await save();
+
+			expect(cached(CURRENT)).toEqual(active);
+		});
+
+		it("stays pending until the latest refresh of Logs", async () => {
+			cacheSession(unfinished);
+			const answers: ((data: unknown[]) => void)[] = [];
+			for (const queryKey of [LOGS, CALENDAR]) {
+				show(
+					queryKey,
+					() => new Promise<unknown[]>((resolve) => answers.push(resolve)),
+				);
+			}
+			let settled = false;
+
+			const saved = save().then(() => {
+				settled = true;
+			});
+			await vi.waitFor(() => expect(answers).toHaveLength(2));
+			await saveNewSession(queryClient, async () => otherSession);
+			await vi.waitFor(() => expect(answers).toHaveLength(4));
+			for (const answer of answers.slice(0, 3)) answer([]);
+			await new Promise((resolve) => setTimeout(resolve));
+			expect(settled).toBe(false);
+			answers[3]?.([]);
+
+			await saved;
 		});
 	});
 

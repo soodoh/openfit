@@ -20,6 +20,10 @@ import {
 	useUpdateSession,
 } from "./use-session-mutations";
 
+const RETAINED_CACHE_CONFIG = {
+	defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
+};
+
 function getRequest(fetchMock: { mock: { calls: Array<unknown[]> } }) {
 	const [input, init] = fetchMock.mock.calls[0] ?? [];
 
@@ -37,6 +41,10 @@ const sessionResponse = createWorkoutSession({
 	impression: 4,
 	startTime: new Date("2026-02-01T10:00:00.000Z"),
 });
+const finishedResponse = {
+	...sessionResponse,
+	endTime: "2026-02-01T11:00:00.000Z",
+};
 const originalFetch = globalThis.fetch;
 
 describe("use-session-mutations", () => {
@@ -46,11 +54,12 @@ describe("use-session-mutations", () => {
 		expect(globalThis.fetch).toBe(originalFetch);
 	});
 
-	it("creates a session with the expected payload and invalidates sessions and dashboard", async () => {
+	it("creates a session and makes it the current one", async () => {
 		const fetchMock = mockJsonSuccess(sessionResponse);
 		vi.stubGlobal("fetch", fetchMock);
-		const { queryClient, wrapper } = createTestQueryWrapper();
-		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
 		const input = {
 			name: "Upper Body",
 			notes: "Heavy bench work",
@@ -58,16 +67,11 @@ describe("use-session-mutations", () => {
 			impression: 4,
 			templateId: "template-1",
 		};
-
 		const { result } = await renderHook(() => useCreateSession(), { wrapper });
 
-		await act(async () => {
-			await result.current.mutateAsync(input);
-		});
-
-		await vi.waitFor(() => {
-			expect(result.current.isSuccess).toBe(true);
-		});
+		await expect(result.current.mutateAsync(input)).resolves.toEqual(
+			sessionResponse,
+		);
 
 		const request = getRequest(fetchMock);
 		expect(request.url.pathname).toBe("/api/sessions");
@@ -78,36 +82,28 @@ describe("use-session-mutations", () => {
 				body: JSON.stringify(input),
 			}),
 		);
-		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
-			[
-				{ queryKey: queryKeys.sessions.all },
-				{ queryKey: queryKeys.dashboard.all },
-			],
+		expect(queryClient.getQueryData(queryKeys.sessions.current())).toEqual(
+			sessionResponse,
 		);
 	});
 
-	it("updates a session and invalidates detail, current, list, calendar, and dashboard keys", async () => {
-		const fetchMock = mockJsonSuccess(sessionResponse);
+	it("updates a session and puts the returned one in the cache", async () => {
+		const fetchMock = mockJsonSuccess(finishedResponse);
 		vi.stubGlobal("fetch", fetchMock);
-		const { queryClient, wrapper } = createTestQueryWrapper();
-		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
 		const input = {
-			id: "session-1",
 			name: "Updated Session",
 			notes: "More volume",
 			impression: 5,
 			endTime: 1706785200000,
 		};
-
 		const { result } = await renderHook(() => useUpdateSession(), { wrapper });
 
-		await act(async () => {
-			await result.current.mutateAsync(input);
-		});
-
-		await vi.waitFor(() => {
-			expect(result.current.isSuccess).toBe(true);
-		});
+		await expect(
+			result.current.mutateAsync({ id: "session-1", ...input }),
+		).resolves.toEqual(finishedResponse);
 
 		const request = getRequest(fetchMock);
 		expect(request.url.pathname).toBe("/api/sessions/session-1");
@@ -115,136 +111,35 @@ describe("use-session-mutations", () => {
 			expect.objectContaining({
 				method: "PATCH",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					name: "Updated Session",
-					notes: "More volume",
-					impression: 5,
-					endTime: 1706785200000,
-				}),
+				body: JSON.stringify(input),
 			}),
 		);
-		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
-			[
-				{ queryKey: queryKeys.sessions.detail("session-1") },
-				{ queryKey: queryKeys.sessions.current() },
-				{ queryKey: queryKeys.sessions.lists() },
-				{ queryKey: queryKeys.sessions.dateRanges() },
-				{ queryKey: queryKeys.dashboard.all },
-				{ queryKey: queryKeys.exercises.historyAll() },
-				{ queryKey: queryKeys.exercises.lastPerformanceAll() },
-			],
-		);
+		expect(
+			queryClient.getQueryData(queryKeys.sessions.detail("session-1")),
+		).toEqual(finishedResponse);
 	});
 
-	it.each([
-		["an edit", (id: string) => ({ id, name: "Moved workout" })],
-		["a deletion", (id: string) => id],
-	] as const)(
-		"refreshes the visible calendar and list before %s resolves",
-		async (_label, input) => {
-			let saved = false;
-			vi.stubGlobal(
-				"fetch",
-				vi.fn(async (url: string, init?: RequestInit) => {
-					if (init?.method) {
-						saved = true;
-						return Response.json(sessionResponse);
-					}
-					// Let the mutation settle first unless it waits for this refresh.
-					await new Promise((resolve) => setTimeout(resolve, 20));
-					const found = url.includes("startDate=")
-						? createWorkoutSessionSummary()
-						: sessionResponse;
-					return Response.json(saved ? [found] : []);
-				}),
-			);
-			const { wrapper } = createTestQueryWrapper();
-			const { result } = await renderHook(
-				() => ({
-					calendar: useSessionsByDateRange(1, 2),
-					list: useSessions(),
-					update: useUpdateSession(),
-					remove: useDeleteSession(),
-				}),
-				{ wrapper },
-			);
-			await vi.waitFor(() => {
-				expect(result.current.calendar.data).toEqual([]);
-				expect(result.current.list.data).toEqual([]);
-			});
-
-			await act(async () => {
-				const value = input("session-1");
-				await (typeof value === "string"
-					? result.current.remove.mutateAsync(value)
-					: result.current.update.mutateAsync(value));
-			});
-
-			expect(result.current.calendar.data).toHaveLength(1);
-			expect(result.current.list.data).toHaveLength(1);
-		},
-	);
-
-	it("deletes a session and invalidates sessions and dashboard", async () => {
-		const response = { success: true } satisfies MutationSuccessResult;
-		const fetchMock = mockJsonSuccess(response);
+	it("finishes a session with one request, and refreshes routines", async () => {
+		const fetchMock = mockJsonSuccess(finishedResponse);
 		vi.stubGlobal("fetch", fetchMock);
-		const { queryClient, wrapper } = createTestQueryWrapper();
-		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
-
-		const { result } = await renderHook(() => useDeleteSession(), { wrapper });
-
-		await act(async () => {
-			await result.current.mutateAsync("session-1");
-		});
-
-		await vi.waitFor(() => {
-			expect(result.current.isSuccess).toBe(true);
-		});
-
-		const request = getRequest(fetchMock);
-		expect(request.url.pathname).toBe("/api/sessions/session-1");
-		expect(request.init).toEqual(
-			expect.objectContaining({
-				method: "DELETE",
-			}),
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
 		);
-		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
-			[
-				{ queryKey: queryKeys.sessions.all },
-				{ queryKey: queryKeys.dashboard.all },
-				{ queryKey: queryKeys.exercises.historyAll() },
-				{ queryKey: queryKeys.exercises.lastPerformanceAll() },
-			],
-		);
-	});
-
-	it("finishes a session with one request and refreshes session, dashboard, history and routine data", async () => {
-		const finished = {
-			...sessionResponse,
-			endTime: "2026-02-01T11:00:00.000Z",
-		};
-		const fetchMock = mockJsonSuccess(finished);
-		vi.stubGlobal("fetch", fetchMock);
-		const { queryClient, wrapper } = createTestQueryWrapper({
-			defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
-		});
-		queryClient.setQueryData(queryKeys.sessions.current(), sessionResponse);
-		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
+		const routines = queryKeys.routines.lists();
+		queryClient.setQueryData(routines, []);
 		const input = {
 			endTime: 1769943600000,
 			notes: "Heavy bench work",
 			impression: 4,
 			routine: { action: "create", name: "Upper Strength" },
 		} as const;
-
 		const { result } = await renderHook(() => useFinishSession(), { wrapper });
 
-		await act(async () => {
-			await result.current.mutateAsync({ id: "session-1", ...input });
-		});
+		await expect(
+			result.current.mutateAsync({ id: "session-1", ...input }),
+		).resolves.toEqual(finishedResponse);
 
-		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(fetchMock).toHaveBeenCalledOnce();
 		const request = getRequest(fetchMock);
 		expect(request.url.pathname).toBe("/api/sessions/session-1/finish");
 		expect(request.init).toEqual(
@@ -254,20 +149,88 @@ describe("use-session-mutations", () => {
 				body: JSON.stringify(input),
 			}),
 		);
-		// The Resume link reads this, so it goes without waiting for a refetch.
-		expect(queryClient.getQueryData(queryKeys.sessions.current())).toBeNull();
-		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
-			expect.arrayContaining([
-				{ queryKey: queryKeys.sessions.detail("session-1") },
-				{ queryKey: queryKeys.sessions.current() },
-				{ queryKey: queryKeys.sessions.lists() },
-				{ queryKey: queryKeys.sessions.dateRanges() },
-				{ queryKey: queryKeys.dashboard.all },
-				{ queryKey: queryKeys.exercises.historyAll() },
-				{ queryKey: queryKeys.exercises.lastPerformanceAll() },
-				{ queryKey: queryKeys.routines.all },
-				{ queryKey: queryKeys.routineDays.all },
-			]),
-		);
+		expect(
+			queryClient.getQueryData(queryKeys.sessions.detail("session-1")),
+		).toEqual(finishedResponse);
+		expect(queryClient.getQueryState(routines)?.isInvalidated).toBe(true);
 	});
+
+	it("deletes a session and drops it from the cache", async () => {
+		const response = { success: true } satisfies MutationSuccessResult;
+		const fetchMock = mockJsonSuccess(response);
+		vi.stubGlobal("fetch", fetchMock);
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
+		queryClient.setQueryData(queryKeys.sessions.lists(), [sessionResponse]);
+		const { result } = await renderHook(() => useDeleteSession(), { wrapper });
+
+		await expect(result.current.mutateAsync("session-1")).resolves.toEqual(
+			response,
+		);
+
+		expect(fetchMock).toHaveBeenCalledOnce();
+		const request = getRequest(fetchMock);
+		expect(request.url.pathname).toBe("/api/sessions/session-1");
+		expect(request.init).toEqual(expect.objectContaining({ method: "DELETE" }));
+		expect(queryClient.getQueryData(queryKeys.sessions.lists())).toEqual([]);
+	});
+
+	it.each(["edit", "finish", "remove"] as const)(
+		"refreshes the visible calendar and list before %s resolves",
+		async (change) => {
+			let saved = false;
+			vi.stubGlobal(
+				"fetch",
+				vi.fn(async (url: string, init?: RequestInit) => {
+					if (init?.method) {
+						saved = true;
+						return Response.json(
+							change === "remove" ? { success: true } : finishedResponse,
+						);
+					}
+					// Let the mutation settle first unless it waits for this refresh.
+					await new Promise((resolve) => setTimeout(resolve, 20));
+					const found = {
+						...(url.includes("startDate=")
+							? createWorkoutSessionSummary()
+							: sessionResponse),
+						id: "session-2",
+					};
+					return Response.json(saved ? [found] : []);
+				}),
+			);
+			const { wrapper } = createTestQueryWrapper();
+			const { result } = await renderHook(
+				() => ({
+					calendar: useSessionsByDateRange(1, 2),
+					list: useSessions(),
+					update: useUpdateSession(),
+					finish: useFinishSession(),
+					remove: useDeleteSession(),
+				}),
+				{ wrapper },
+			);
+			await vi.waitFor(() => {
+				expect(result.current.calendar.data).toEqual([]);
+				expect(result.current.list.data).toEqual([]);
+			});
+			const save: () => Promise<unknown> = {
+				edit: () =>
+					result.current.update.mutateAsync({ id: "session-1", name: "Moved" }),
+				finish: () =>
+					result.current.finish.mutateAsync({
+						id: "session-1",
+						endTime: 1,
+						notes: "",
+					}),
+				remove: () => result.current.remove.mutateAsync("session-1"),
+			}[change];
+
+			await act(save);
+
+			expect(result.current.calendar.data).toHaveLength(1);
+			expect(result.current.list.data).toHaveLength(1);
+		},
+	);
 });

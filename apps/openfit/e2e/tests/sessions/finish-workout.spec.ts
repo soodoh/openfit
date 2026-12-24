@@ -60,13 +60,16 @@ async function dayPlan(page: Page, dayId: string) {
 	);
 }
 
-/** Opens Routines from the navigation, keeping the app's cached data. */
-async function openRoutines(page: Page): Promise<void> {
+/** Opens a page from the navigation: a page load would empty the app's cached data. */
+async function follow(
+	page: Page,
+	link: "Dashboard" | "Routines",
+): Promise<void> {
 	await page
 		.getByRole("navigation", { name: "Primary" })
-		.getByRole("link", { name: "Routines" })
+		.getByRole("link", { name: link })
 		.click();
-	await expect(page).toHaveURL("/routines");
+	await expect(page).toHaveURL(link === "Dashboard" ? "/" : "/routines");
 }
 
 const LOGGED = { type: "NORMAL", reps: 5, weight: 82.5, restTime: 90, rpe: 8 };
@@ -138,7 +141,7 @@ test.describe("Finish a workout with its routine", { tag: "@webkit" }, () => {
 		).toHaveCount(0);
 		expect(await dayPlan(page, day.id)).toEqual(finishedPlan());
 
-		await openRoutines(page);
+		await follow(page, "Routines");
 		const builder = await routinesPage.openBuilder("Push block");
 		await builder
 			.getByRole("navigation", { name: "Workout days" })
@@ -202,7 +205,7 @@ test.describe("Finish a workout with its routine", { tag: "@webkit" }, () => {
 		).toBeVisible();
 		expect(attempts).toBe(2);
 
-		await openRoutines(page);
+		await follow(page, "Routines");
 		await expect(routinesPage.routinePanels).toHaveCount(1);
 		await expect(routinesPage.panel("Garage block")).toContainText(
 			"Garage push",
@@ -217,5 +220,70 @@ test.describe("Finish a workout with its routine", { tag: "@webkit" }, () => {
 		expect(await dayPlan(page, routines[0].routineDays[0].id)).toEqual(
 			finishedPlan(),
 		);
+	});
+
+	test("shows a new record on the dashboard", async ({
+		page,
+		dashboardPage,
+		workoutPage,
+	}) => {
+		const [exercise] = exercises;
+		const end = Date.now() - 24 * 60 * 60_000;
+		const earlier = await send<WorkoutSession>(page, "post", "/api/sessions", {
+			name: "Earlier push",
+			startTime: end - 30 * 60_000,
+			endTime: end,
+		});
+		await addExercise(page, { sessionId: earlier.id }, exercise, {
+			reps: 5,
+			weight: 100,
+			completed: true,
+		});
+		const routine = await send<Routine>(page, "post", "/api/routines", {
+			name: "Push block",
+		});
+		const day = await send<RoutineDay>(page, "post", "/api/routine-days", {
+			routineId: routine.id,
+			description: "Push day",
+			weekdays: [0, 1, 2, 3, 4, 5, 6],
+		});
+		await send(page, "post", "/api/set-groups", {
+			routineDayId: day.id,
+			exerciseId: exercise.id,
+			numSets: 2,
+		});
+
+		await dashboardPage.goto();
+		const heaviest = dashboardPage.progress
+			.getByRole("button", { name: exercise.name })
+			.locator('[data-record-metric="heaviestWeight"] dd');
+		await expect(heaviest).toContainText(/^100 /);
+
+		// The workout opens from the response, so it needs no answer from here.
+		await page.route("**/api/sessions/current", () => {});
+		await dashboardPage.startButton("Push day").click();
+		await expect(workoutPage.sessionTitle).toHaveText("Push day");
+		await page.unroute("**/api/sessions/current");
+
+		for (const [index, weight] of ["110", "120"].entries()) {
+			const set = workoutPage.activeWorkout.getByRole("group", {
+				name: `set ${index + 1} for ${exercise.name}`,
+			});
+			await set.getByRole("textbox", { name: /^Weight/ }).fill(weight);
+			await set.getByRole("textbox", { name: "Reps" }).fill("5");
+			await set.getByRole("button", { name: /^Log / }).click();
+			await expect(
+				set.getByRole("button", { name: /^Logged: unmark/ }),
+			).toBeVisible();
+		}
+		await workoutPage.clickFinishSession();
+		await workoutPage.confirmFinishSession();
+		await expect(page).toHaveURL("/logs");
+		await expect(
+			page.getByRole("link", { name: "Resume workout" }),
+		).toHaveCount(0);
+
+		await follow(page, "Dashboard");
+		await expect(heaviest).toContainText(/^120 /);
 	});
 });
