@@ -191,12 +191,10 @@ describe("use-set-group-mutations", () => {
 		expect(fetchSpy).toHaveBeenCalledOnce();
 	});
 
-	it("reorders set groups and invalidates session and routine-day caches", async () => {
+	it("reorders set groups and puts the returned workout in the cache", async () => {
 		const { queryClient, wrapper } = createTestQueryWrapper(
 			RETAINED_CACHE_CONFIG,
 		);
-		queryClient.setQueryData(queryKeys.sessions.all, []);
-		queryClient.setQueryData(queryKeys.routineDays.all, []);
 		const { result } = await renderHook(() => useReorderSetGroups(), {
 			wrapper,
 		});
@@ -217,14 +215,10 @@ describe("use-set-group-mutations", () => {
 		expect(
 			JSON.parse((fetchSpy.mock.calls[0][1]?.body as string) ?? "{}"),
 		).toEqual({ setGroupIds: ["a", "b", "c"] });
-		await vi.waitFor(() => {
-			expect(
-				queryClient.getQueryState(queryKeys.sessions.all)?.isInvalidated,
-			).toBe(true);
-			expect(
-				queryClient.getQueryState(queryKeys.routineDays.all)?.isInvalidated,
-			).toBe(true);
-		});
+		expect(
+			queryClient.getQueryData(queryKeys.sessions.detail(workout.id)),
+		).toEqual(workout);
+		expect(fetchSpy).toHaveBeenCalledOnce();
 	});
 
 	it("replaces the exercise in a set group and puts the returned workout in the cache", async () => {

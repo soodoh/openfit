@@ -68,6 +68,7 @@ import type {
 } from "@/lib/types";
 import { ListView, SetGroupType, SetType } from "@/lib/types";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { inOrderOf } from "@/lib/utils";
 import type { WorkoutOwner } from "@/lib/workout-plan";
 import { AddSupersetExerciseModal } from "./AddSupersetExerciseModal";
 import { BulkEditSetModal } from "./BulkEditSetModal";
@@ -147,10 +148,11 @@ export const WorkoutSetGroup = ({
 	});
 	const keepMoveFocus = useReorderFocus(index);
 	const [, startTransition] = useTransition();
-	const [sets, optimisticUpdateSets] = useOptimistic<
-		WorkoutSet[],
-		WorkoutSet[]
-	>(setGroup.sets, (_, newSets) => newSets);
+	// Only the order is optimistic: other changes still show while it saves.
+	const [sets, optimisticReorderSets] = useOptimistic<WorkoutSet[], string[]>(
+		setGroup.sets,
+		inOrderOf,
+	);
 	const [expanded, setExpanded] = useState(activeWorkout);
 	const [positionMessage, setPositionMessage] = useState<string>();
 	const [selectedExercise, setSelectedExercise] = useState<
@@ -303,13 +305,13 @@ export const WorkoutSetGroup = ({
 			oldIndex === newIndex
 		)
 			return;
-		const newSets = arrayMove(sets, oldIndex, newIndex);
+		const newIds = arrayMove(setIds, oldIndex, newIndex);
 		startTransition(async () => {
-			optimisticUpdateSets(newSets);
+			optimisticReorderSets(newIds);
 			try {
 				await reorderSetsMutation.mutateAsync({
 					setGroupId: setGroup.id,
-					setIds: newSets.map(({ id }) => id),
+					setIds: newIds,
 				});
 				if (activeWorkout || template)
 					setPositionMessage(

@@ -1,4 +1,8 @@
-import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import {
+	notifyManager,
+	type QueryClient,
+	type QueryKey,
+} from "@tanstack/react-query";
 import { fetchRoutineDay } from "@/hooks/queries/use-routine-days";
 import { fetchSession } from "@/hooks/queries/use-sessions";
 import type { WorkoutResult } from "@/lib/api-types";
@@ -11,8 +15,7 @@ import type { WorkoutOwner } from "@/lib/workout-plan";
 /**
  * Knows how a workout (a session or a routine day) is cached, and which queries
  * depend on it. A mutation hook passes its request here and says what kind of
- * change it is. Hooks that use `trackWorkoutChange` still refresh the cache
- * themselves.
+ * change it is.
  */
 
 /** The workout changes one query client knows about. */
@@ -22,7 +25,7 @@ type WorkoutChanges = {
 	/** Each workout's latest refetch, until it ends or a newer change is saved. */
 	refetches: Map<string, { done: Promise<void> }>;
 	/**
-	 * Workouts whose cached copies may not show a saved deletion or restore yet.
+	 * Workouts whose cached copies may not show where a saved change put sets yet.
 	 * Each wait ends once the whole workout is written, which only ever happens
 	 * with a newer one, or can't be loaded any more.
 	 */
@@ -56,38 +59,20 @@ function endWait(queryClient: QueryClient, workoutId: string): void {
 async function sendChange(
 	queryClient: QueryClient,
 	request: () => Promise<WorkoutResult>,
-): Promise<{
-	workout: WorkoutResult;
-	overlapped: boolean;
-	droppedRefetch: boolean;
-}> {
+): Promise<{ workout: WorkoutResult; overlapped: boolean }> {
 	const { inFlight, refetches } = changesOf(queryClient);
 	const change = { overlapped: inFlight.size > 0 };
 	for (const other of inFlight) other.overlapped = true;
 	inFlight.add(change);
 	try {
 		const workout = await request();
-		// A refetch still running may have missed this change, whose hook updates
-		// or refreshes the workout next.
-		const droppedRefetch = refetches.delete(workout.id);
-		return { workout, overlapped: change.overlapped, droppedRefetch };
+		// A refetch still running may have missed this change, which is written or
+		// refetched next.
+		refetches.delete(workout.id);
+		return { workout, overlapped: change.overlapped };
 	} finally {
 		inFlight.delete(change);
 	}
-}
-
-/**
- * Sends a reorder, whose hook still refreshes the cache itself, so that
- * overlapping changes know their response may be out of date.
- */
-export async function trackWorkoutChange(
-	queryClient: QueryClient,
-	request: () => Promise<WorkoutResult>,
-): Promise<WorkoutResult> {
-	const { workout, droppedRefetch } = await sendChange(queryClient, request);
-	// A change may be waiting on the dropped refetch, so another takes its place.
-	if (droppedRefetch) void refetchWorkout(queryClient, ownerOf(workout));
-	return workout;
 }
 
 /**
@@ -189,16 +174,21 @@ export function saveDeletion(
 }
 
 /**
- * Sends the restore of a deleted set, and resolves once the cache holds the new
- * positions. A failed restore changes nothing.
+ * Sends a change that moves sets or set groups without removing any (a reorder,
+ * or the restore of a deleted set), and resolves once the cache holds the new
+ * positions and components have been told. A failed change changes nothing.
  */
-export function saveRestoredSet(
+export async function savePositionChange(
 	queryClient: QueryClient,
 	request: () => Promise<WorkoutResult>,
 ): Promise<WorkoutResult> {
-	return saveChange(queryClient, request, (owner) =>
+	const workout = await saveChange(queryClient, request, (owner) =>
 		refetchUntilCurrent(queryClient, owner),
 	);
+	// Components hear of a cache write in a later task. Resolving after them lets
+	// an optimistic order stay up until they have the saved one.
+	await new Promise<void>((resolve) => notifyManager.schedule(resolve));
+	return workout;
 }
 
 /** A set and its set group as last saved, if a copy of the workout is cached. */

@@ -8,13 +8,12 @@ import type {
 	ReplaceExerciseInput,
 	UpdateSetGroupInput,
 } from "@/lib/contracts/set-group";
-import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 import {
 	saveAddedExercise,
 	saveDeletion,
+	savePositionChange,
 	saveWorkoutChange,
-	trackWorkoutChange,
 } from "@/lib/workout-cache";
 import type { WorkoutOwner } from "@/lib/workout-plan";
 import { setPositionMutationKey } from "./use-set-mutations";
@@ -142,13 +141,8 @@ export function useReorderSetGroups(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: (input: ReorderSetGroupsInput) =>
-			trackWorkoutChange(queryClient, () => reorderSetGroups(input)),
-		onSuccess: async () => {
-			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all }),
-				queryClient.invalidateQueries({ queryKey: queryKeys.routineDays.all }),
-			]);
-		},
+			savePositionChange(queryClient, () => reorderSetGroups(input)),
+		mutationKey: setPositionMutationKey,
 	});
 }
 export function useReplaceExercise(): UseMutationResult<
