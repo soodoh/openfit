@@ -1,4 +1,4 @@
-import type { QueryClient, UseMutationResult } from "@tanstack/react-query";
+import type { UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { MutationSuccessResult } from "@/lib/api-types";
 import type {
@@ -6,9 +6,14 @@ import type {
 	FinishSessionInput,
 	UpdateSessionInput,
 } from "@/lib/contracts/session";
-import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 import type { WorkoutSession } from "@/lib/types";
+import {
+	saveFinishedSession,
+	saveNewSession,
+	saveSessionDeletion,
+	saveSessionEdit,
+} from "@/lib/workout-cache";
 
 type UpdateSessionVariables = { id: string } & UpdateSessionInput;
 type FinishSessionVariables = { id: string } & FinishSessionInput;
@@ -61,53 +66,10 @@ export function useCreateSession(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: createSession,
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
-			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
-		},
+		mutationFn: (input: CreateSessionInput) =>
+			saveNewSession(queryClient, () => createSession(input)),
 	});
 }
-// Hide Resume immediately, without clearing a different current workout.
-function clearCurrentSession(queryClient: QueryClient, id: string) {
-	queryClient.setQueryData<WorkoutSession | null>(
-		queryKeys.sessions.current(),
-		(current) => (current?.id === id ? null : current),
-	);
-}
-
-/** Refreshes everything that shows a session's details. Resolves once Logs is up to date. */
-async function refreshSession(
-	queryClient: QueryClient,
-	id: string,
-): Promise<void> {
-	void queryClient.invalidateQueries({
-		queryKey: queryKeys.sessions.detail(id),
-	});
-	void queryClient.invalidateQueries({
-		queryKey: queryKeys.sessions.current(),
-	});
-	// Logs restores focus once the browsing results reflect the edit.
-	const browsingRefresh = Promise.all([
-		queryClient.invalidateQueries({
-			queryKey: queryKeys.sessions.lists(),
-		}),
-		queryClient.invalidateQueries({
-			queryKey: queryKeys.sessions.dateRanges(),
-		}),
-	]);
-	void queryClient.invalidateQueries({
-		queryKey: queryKeys.dashboard.all,
-	});
-	void queryClient.invalidateQueries({
-		queryKey: queryKeys.exercises.historyAll(),
-	});
-	void queryClient.invalidateQueries({
-		queryKey: queryKeys.exercises.lastPerformanceAll(),
-	});
-	await browsingRefresh;
-}
-
 export function useUpdateSession(): UseMutationResult<
 	WorkoutSession,
 	Error,
@@ -115,13 +77,8 @@ export function useUpdateSession(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: updateSession,
-		onSuccess: async (session, variables) => {
-			if (session?.endTime != null) {
-				clearCurrentSession(queryClient, session.id);
-			}
-			await refreshSession(queryClient, variables.id);
-		},
+		mutationFn: (input: UpdateSessionVariables) =>
+			saveSessionEdit(queryClient, () => updateSession(input)),
 	});
 }
 export function useFinishSession(): UseMutationResult<
@@ -131,16 +88,8 @@ export function useFinishSession(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: finishSession,
-		onSuccess: async (_session, { id }) => {
-			clearCurrentSession(queryClient, id);
-			// Even without a routine step: an earlier attempt whose response was lost may have had one.
-			void queryClient.invalidateQueries({ queryKey: queryKeys.routines.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routineDays.all,
-			});
-			await refreshSession(queryClient, id);
-		},
+		mutationFn: (input: FinishSessionVariables) =>
+			saveFinishedSession(queryClient, () => finishSession(input)),
 	});
 }
 export function useDeleteSession(): UseMutationResult<
@@ -150,20 +99,7 @@ export function useDeleteSession(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: deleteSession,
-		onSuccess: async (_result, id) => {
-			clearCurrentSession(queryClient, id);
-			const sessionsRefresh = queryClient.invalidateQueries({
-				queryKey: queryKeys.sessions.all,
-			});
-			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.historyAll(),
-			});
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.lastPerformanceAll(),
-			});
-			await sessionsRefresh;
-		},
+		mutationFn: (id: string) =>
+			saveSessionDeletion(queryClient, id, () => deleteSession(id)),
 	});
 }
