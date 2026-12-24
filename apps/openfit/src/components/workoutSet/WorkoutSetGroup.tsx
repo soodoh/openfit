@@ -61,7 +61,7 @@ import { focusOpener } from "@/lib/focus-opener";
 import { resolvePlateUnit } from "@/lib/plate-calculator";
 import { toast } from "@/lib/toast";
 import type {
-	ExerciseLastPerformance,
+	LastPerformanceResponse,
 	Units,
 	WorkoutSet,
 	WorkoutSetGroup as WorkoutSetGroupData,
@@ -110,7 +110,7 @@ export const WorkoutSetGroup = ({
 	position: number;
 	startRestTimer: (seconds: number) => void;
 	/** Each exercise's last performance, shown in the active workout only. */
-	lastPerformanceByExercise?: Record<string, ExerciseLastPerformance>;
+	lastPerformanceByExercise?: LastPerformanceResponse;
 	nextId?: string;
 	onMoveGroup?: (delta: number) => void;
 	moveGroupUp?: boolean;

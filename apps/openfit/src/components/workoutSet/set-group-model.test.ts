@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { ExerciseLastPerformance } from "@/lib/types";
+import type {
+	ExerciseLastPerformance,
+	LastPerformanceResponse,
+} from "@/lib/types";
 import {
 	createWorkoutSet,
 	createWorkoutSetGroup,
@@ -40,18 +43,9 @@ const performance = (...weights: number[]): ExerciseLastPerformance => ({
 
 const describeSets = (
 	sets: WorkoutSetOverrides[],
-	lastPerformanceByExercise?: Record<string, ExerciseLastPerformance>,
+	lastPerformanceByExercise?: LastPerformanceResponse,
 ) =>
 	describeSetGroup(createWorkoutSetGroup({ sets }), lastPerformanceByExercise);
-
-const describeSuperset = (
-	sets: WorkoutSetOverrides[],
-	lastPerformanceByExercise?: Record<string, ExerciseLastPerformance>,
-) =>
-	describeSetGroup(
-		createWorkoutSetGroup({ type: "SUPERSET", sets }),
-		lastPerformanceByExercise,
-	);
 
 const setNumbers = (sets: WorkoutSetOverrides[]) =>
 	describeSets(sets).rows.map((row) => row.setNumber);
@@ -59,7 +53,7 @@ const roundNumbers = (sets: WorkoutSetOverrides[]) =>
 	describeSets(sets).rows.map((row) => row.roundNumber);
 const previousWeights = (
 	sets: WorkoutSetOverrides[],
-	lastPerformanceByExercise?: Record<string, ExerciseLastPerformance>,
+	lastPerformanceByExercise?: LastPerformanceResponse,
 ) =>
 	describeSets(sets, lastPerformanceByExercise).rows.map(
 		(row) => row.previousSet?.weight,
@@ -153,7 +147,12 @@ describe("superset", () => {
 	});
 
 	it("is a SUPERSET group with one exercise, which can still be replaced", () => {
-		const group = describeSuperset([set("Bench"), set("Bench")]);
+		const group = describeSetGroup(
+			createWorkoutSetGroup({
+				type: "SUPERSET",
+				sets: [set("Bench"), set("Bench")],
+			}),
+		);
 
 		expect(group.isSuperset).toBe(true);
 		expect(group.rows.map((row) => row.exerciseName)).toEqual([

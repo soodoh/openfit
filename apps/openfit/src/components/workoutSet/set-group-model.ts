@@ -1,5 +1,6 @@
 import type {
 	ExerciseLastPerformance,
+	LastPerformanceResponse,
 	LastPerformanceSetDto,
 	WorkoutSet,
 	WorkoutSetGroup,
@@ -54,7 +55,7 @@ export type SetGroupDescription = {
  */
 export function describeSetGroup(
 	{ type, sets }: Pick<WorkoutSetGroup, "type" | "sets">,
-	lastPerformanceByExercise: Record<string, ExerciseLastPerformance> = {},
+	lastPerformanceByExercise: LastPerformanceResponse = {},
 ): SetGroupDescription {
 	const exerciseById = new Map<string, GroupExercise | null>();
 	for (const set of sets) {
