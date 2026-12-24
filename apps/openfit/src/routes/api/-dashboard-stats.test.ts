@@ -7,18 +7,14 @@ import {
 	it,
 	vi,
 } from "vitest";
+import { database } from "@/test/db-mock";
 import { addRoutine, addSession, seedReferenceData } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -29,13 +25,6 @@ import DashboardStatsRoute from "@/routes/api/dashboard/stats";
 const handlers = DashboardStatsRoute.options.server?.handlers as {
 	GET: (args: { request: Request }) => Promise<Response>;
 };
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 async function stats() {
 	const response = await handlers.GET({
@@ -51,7 +40,7 @@ const april = (day: number, hour = 9, minute = 0) =>
 /** Finished sessions of `user_1` starting at the given times. */
 async function addSessions(...startTimes: Date[]) {
 	for (const startTime of startTimes) {
-		await addSession(database().db, {
+		await addSession(database.db, {
 			id: `session_${startTime.getTime()}`,
 			userId: "user_1",
 			startTime,
@@ -63,8 +52,8 @@ async function addSessions(...startTimes: Date[]) {
 describe("GET /api/dashboard/stats", () => {
 	beforeEach(async () => {
 		vi.clearAllMocks();
-		database().reset();
-		await seedReferenceData(database().db);
+		database.reset();
+		await seedReferenceData(database.db);
 		// Wednesday.
 		vi.useFakeTimers();
 		vi.setSystemTime(april(8, 12));
@@ -76,10 +65,10 @@ describe("GET /api/dashboard/stats", () => {
 		vi.unstubAllEnvs();
 	});
 
-	afterAll(() => database().close());
+	afterAll(() => database.close());
 
 	it("returns dashboard counts and the current streak", async () => {
-		const { db } = database();
+		const { db } = database;
 		// Sunday 23:59 is last week; Monday 00:00 starts this one.
 		await addSessions(april(1), april(5, 23, 59), april(6, 0, 0));
 		await addSessions(april(7), april(8, 8), april(8, 10));
@@ -157,7 +146,7 @@ describe("GET /api/dashboard/stats", () => {
 	});
 
 	it("does not count an unfinished session towards the streak", async () => {
-		await addSession(database().db, {
+		await addSession(database.db, {
 			id: "in_progress",
 			userId: "user_1",
 			startTime: april(8),

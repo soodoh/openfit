@@ -9,21 +9,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 
 const dataDir = mkdtempSync(join(tmpdir(), "openfit-exercises-route-"));
 const uploadsDir = join(dataDir, "uploads");
 vi.stubEnv("OPENFIT_DATA_DIR", dataDir);
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -52,15 +48,8 @@ const detailHandlers = ExerciseDetailRoute.options.server?.handlers as {
 	}) => Promise<Response>;
 };
 
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
-
 async function seedFixture() {
-	const { db } = database();
+	const { db } = database;
 	await db.insert(schema.users).values([
 		{ id: "user_1", name: "User One", email: "u1@example.com" },
 		{ id: "user_2", name: "User Two", email: "u2@example.com" },
@@ -82,7 +71,7 @@ async function seedFixture() {
 }
 
 beforeEach(async () => {
-	database().reset();
+	database.reset();
 	rmSync(dataDir, { recursive: true, force: true });
 	mkdirSync(uploadsDir, { recursive: true });
 	await seedFixture();
@@ -91,7 +80,7 @@ beforeEach(async () => {
 });
 
 afterAll(() => {
-	database().close();
+	database.close();
 	rmSync(dataDir, { recursive: true, force: true });
 	vi.unstubAllEnvs();
 });
@@ -109,7 +98,7 @@ describe("GET /api/exercises", () => {
 	});
 
 	it("paginates filtered shared exercises and includes the authenticated user's custom exercises", async () => {
-		const { db } = database();
+		const { db } = database;
 		await db.insert(schema.exercises).values([
 			{
 				id: "ex_bench",
@@ -185,7 +174,7 @@ describe("GET /api/exercises", () => {
 	});
 
 	it("returns 500 when the catalog query fails unexpectedly", async () => {
-		const { sqlite } = database();
+		const { sqlite } = database;
 		sqlite.exec("alter table exercises rename to exercises_away");
 		let response: Response;
 		try {
@@ -304,7 +293,7 @@ describe("POST /api/exercises", () => {
 
 describe("GET / PATCH / DELETE /api/exercises/:id", () => {
 	it("returns 404 for missing or another user's private exercise and 200 for visible detail", async () => {
-		const { db } = database();
+		const { db } = database;
 		await db.insert(schema.exercises).values({
 			id: "ex_private",
 			name: "Secret Lift",
@@ -345,7 +334,7 @@ describe("GET / PATCH / DELETE /api/exercises/:id", () => {
 	});
 
 	it("enforces auth, 404, 403, and 200 on PATCH", async () => {
-		const { db } = database();
+		const { db } = database;
 		await db.insert(schema.exercises).values([
 			{ id: "ex_shared", name: "Shared Lift", categoryId: "strength" },
 			{
@@ -406,7 +395,7 @@ describe("GET / PATCH / DELETE /api/exercises/:id", () => {
 	});
 
 	it("enforces auth, 404, 403, and deletes own custom exercise with orphan upload cleanup", async () => {
-		const { db } = database();
+		const { db } = database;
 		const orphanPath = join(uploadsDir, "custom-orphan.png");
 		writeFileSync(orphanPath, "bytes");
 		await db.insert(schema.exercises).values([

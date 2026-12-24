@@ -17,7 +17,7 @@ describe("Drizzle mock lint rule", () => {
 	it("points to the migrated test database", () => {
 		const [diagnostic] = diagnose('vi.mock("drizzle-orm", () => ({}));');
 
-		expect(diagnostic.message).toContain("createTestDatabase()");
+		expect(diagnostic.message).toContain("@/test/db-mock");
 	});
 
 	it("reports the other ways to replace those modules", () => {

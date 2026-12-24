@@ -1,18 +1,14 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 import { whileTableIsMissing } from "@/test/test-db";
 import { addUser } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -24,13 +20,6 @@ const handlers = AdminLookupsRoute.options.server?.handlers as {
 	GET: (args: { request: Request }) => Promise<Response>;
 	POST: (args: { request: Request }) => Promise<Response>;
 };
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 function signIn(userId: string) {
 	fixture.getSession.mockResolvedValue({ user: { id: userId } });
@@ -72,17 +61,17 @@ async function create(body: unknown) {
 	return { status: response.status, body: await response.json() };
 }
 
-const savedEquipment = () => database().db.select().from(schema.equipment);
+const savedEquipment = () => database.db.select().from(schema.equipment);
 
 beforeEach(async () => {
 	vi.clearAllMocks();
-	database().reset();
-	await addUser(database().db, { id: "admin_123", role: "ADMIN" });
-	await addUser(database().db, { id: "user_123", role: "USER" });
+	database.reset();
+	await addUser(database.db, { id: "admin_123", role: "ADMIN" });
+	await addUser(database.db, { id: "user_123", role: "USER" });
 	signIn("admin_123");
 });
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 describe("GET /api/admin/lookups", () => {
 	it("returns the auth response when admin access fails", async () => {
@@ -108,8 +97,8 @@ describe("GET /api/admin/lookups", () => {
 		// The search matches anywhere in the name, but not this id.
 		const bench = { id: "cable_bench", name: "Bench", createdAt: CREATED_AT };
 		// Inserted out of name order.
-		await database()
-			.db.insert(schema.equipment)
+		await database.db
+			.insert(schema.equipment)
 			.values([bench, ...cables.toReversed()]);
 
 		await expect(
@@ -126,7 +115,7 @@ describe("GET /api/admin/lookups", () => {
 	});
 
 	it("returns 500 when fetching lookups throws an unexpected error", async () => {
-		await whileTableIsMissing(database().sqlite, "equipment", async () => {
+		await whileTableIsMissing(database.sqlite, "equipment", async () => {
 			await expect(list("?type=equipment")).resolves.toEqual({
 				status: 500,
 				body: { error: "Failed to fetch lookups" },
@@ -140,7 +129,7 @@ describe("GET /api/admin/lookups", () => {
 			(_, index) => `Category ${String(index + 1).padStart(2, "0")}`,
 		);
 		const rows = lookupRows(names);
-		await database().db.insert(schema.categories).values(rows.toReversed());
+		await database.db.insert(schema.categories).values(rows.toReversed());
 
 		await expect(list("?type=categories")).resolves.toEqual({
 			status: 200,
@@ -192,8 +181,8 @@ describe("POST /api/admin/lookups", () => {
 	});
 
 	it("returns 500 when creating a lookup throws an unexpected error", async () => {
-		await database()
-			.db.insert(schema.equipment)
+		await database.db
+			.insert(schema.equipment)
 			.values(lookupRows(["Cable Machine"]));
 
 		// Lookup names are unique.

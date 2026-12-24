@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 import {
 	addExercise,
 	addPlan,
@@ -9,15 +10,10 @@ import {
 } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -62,13 +58,6 @@ function handler(route: unknown, method: Method): Handler {
 	return options.server.handlers[method];
 }
 
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
-
 async function send(
 	route: unknown,
 	method: Method,
@@ -90,7 +79,7 @@ async function send(
 const readSession = () => send(SessionRoute, "GET", { id: "mine" });
 
 beforeEach(async () => {
-	const { db, reset } = database();
+	const { db, reset } = database;
 	reset();
 	await seedReferenceData(db);
 	for (const userId of ["user_1", "user_2"]) {
@@ -110,7 +99,7 @@ beforeEach(async () => {
 	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 });
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 describe.each([
 	{
@@ -173,7 +162,7 @@ const LEGACY_GROUPS = [
 /** Rows like these were written before the API rejected another user's custom exercise. */
 describe("sets that already use another user's custom exercise", () => {
 	beforeEach(async () => {
-		const { db } = database();
+		const { db } = database;
 		await db.insert(schema.exerciseImages).values({
 			id: "foreign_image",
 			exerciseId: "user_2_custom",
@@ -204,7 +193,7 @@ describe("sets that already use another user's custom exercise", () => {
 	});
 
 	it("GET /api/dashboard/recent-sessions returns no exercise for them", async () => {
-		database().sqlite.exec(
+		database.sqlite.exec(
 			"update workout_sessions set end_time = start_time + 3600 where id = 'legacy'",
 		);
 
@@ -219,7 +208,7 @@ describe("sets that already use another user's custom exercise", () => {
 	});
 
 	it("GET /api/dashboard/analytics returns neither their name nor muscles", async () => {
-		database().sqlite.exec(
+		database.sqlite.exec(
 			"update workout_sessions set end_time = start_time + 3600 where id = 'legacy'",
 		);
 
@@ -337,7 +326,7 @@ describe("sets that already use another user's custom exercise", () => {
 	});
 
 	it("leaves them out of a routine day updated from a session", async () => {
-		database().sqlite.exec(
+		database.sqlite.exec(
 			"update workout_sessions set template_id = 'legacy_day' where id = 'legacy'",
 		);
 

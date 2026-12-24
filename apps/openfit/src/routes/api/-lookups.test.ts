@@ -1,15 +1,8 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 
-const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
-}));
-
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 import CategoriesRoute from "@/routes/api/lookups/categories";
 import EquipmentRoute from "@/routes/api/lookups/equipment";
@@ -23,13 +16,6 @@ const equipmentHandlers = EquipmentRoute.options.server?.handlers as Handlers;
 const muscleGroupsHandlers = MuscleGroupsRoute.options.server
 	?.handlers as Handlers;
 const unitsHandlers = UnitsRoute.options.server?.handlers as Handlers;
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 async function get(handlers: Handlers) {
 	const response = await handlers.GET();
@@ -54,9 +40,9 @@ const sent = (row: ReturnType<typeof lookupRows>[number]) => ({
 	createdAt: row.createdAt.toISOString(),
 });
 
-beforeEach(() => database().reset());
+beforeEach(() => database.reset());
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 describe.each([
 	{
@@ -80,7 +66,7 @@ describe.each([
 ])("GET /api/lookups/$lookup", ({ handlers, table, names }) => {
 	it("returns them ordered by name", async () => {
 		const rows = lookupRows(names);
-		await database().db.insert(table).values(rows.toReversed());
+		await database.db.insert(table).values(rows.toReversed());
 
 		await expect(get(handlers)).resolves.toEqual({
 			status: 200,
@@ -93,11 +79,11 @@ describe("GET /api/lookups/units", () => {
 	it("returns repetition and weight units in a single payload, each ordered by name", async () => {
 		const repetitionUnits = lookupRows(["reps", "seconds"]);
 		const weightUnits = lookupRows(["kg", "lb"]);
-		await database()
-			.db.insert(schema.repetitionUnits)
+		await database.db
+			.insert(schema.repetitionUnits)
 			.values(repetitionUnits.toReversed());
-		await database()
-			.db.insert(schema.weightUnits)
+		await database.db
+			.insert(schema.weightUnits)
 			.values(weightUnits.toReversed());
 
 		await expect(get(unitsHandlers)).resolves.toEqual({

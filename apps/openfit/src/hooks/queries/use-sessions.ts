@@ -32,7 +32,7 @@ async function fetchCurrentSession(): Promise<WorkoutSession | null> {
 	);
 }
 // Fetch single session
-async function fetchSession(id: string): Promise<WorkoutSession | null> {
+export async function fetchSession(id: string): Promise<WorkoutSession | null> {
 	const response = await fetch(`/api/sessions/${id}`);
 	if (response.status === 404) {
 		return null;

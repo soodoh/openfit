@@ -7,18 +7,12 @@ import {
 	it,
 	vi,
 } from "vitest";
+import { database } from "@/test/db-mock";
 import { addSession, seedReferenceData } from "@/test/workout-seed";
 
-const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
-}));
 const mocks = vi.hoisted(() => ({ requireAuth: vi.fn() }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth-middleware", () => ({
 	requireAuth: mocks.requireAuth,
@@ -29,13 +23,6 @@ import ExportRoute from "@/routes/api/export";
 const handlers = ExportRoute.options.server?.handlers as {
 	GET: (args: { request: Request }) => Promise<Response>;
 };
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 const getExport = (query = "") =>
 	handlers.GET({
@@ -48,10 +35,10 @@ describe("GET /api/export", () => {
 			now: new Date("2026-05-01T12:00:00.000Z"),
 			toFake: ["Date"],
 		});
-		database().reset();
-		await seedReferenceData(database().db);
+		database.reset();
+		await seedReferenceData(database.db);
 		for (const userId of ["user_1", "user_2"]) {
-			await addSession(database().db, {
+			await addSession(database.db, {
 				id: `${userId}_session`,
 				userId,
 				startTime: new Date("2026-04-01T10:00:00.000Z"),
@@ -66,7 +53,7 @@ describe("GET /api/export", () => {
 		vi.useRealTimers();
 	});
 
-	afterAll(() => database().close());
+	afterAll(() => database.close());
 
 	it("returns 401 when signed out", async () => {
 		mocks.requireAuth.mockRejectedValueOnce(
@@ -117,7 +104,7 @@ describe("GET /api/export", () => {
 	});
 
 	it("returns 500 without details when the data can't be read", async () => {
-		database().sqlite.exec("alter table workout_sets rename to moved_sets");
+		database.sqlite.exec("alter table workout_sets rename to moved_sets");
 		try {
 			const response = await getExport();
 
@@ -126,7 +113,7 @@ describe("GET /api/export", () => {
 				error: "Failed to export data",
 			});
 		} finally {
-			database().sqlite.exec("alter table moved_sets rename to workout_sets");
+			database.sqlite.exec("alter table moved_sets rename to workout_sets");
 		}
 	});
 });

@@ -16,15 +16,13 @@ import {
 	useSetPositionsChanging,
 	useUpdateSet,
 } from "@/hooks";
-import {
-	findWorkoutSet,
-	type SetOrigin,
-} from "@/hooks/mutations/use-set-mutations";
+import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
 import { formatRestSeconds } from "@/lib/rest-timer-storage";
 import { toast } from "@/lib/toast";
 import type { LastPerformanceSetDto, Units, WorkoutSet } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { findWorkoutSet } from "@/lib/workout-cache";
 import { ActiveWorkoutSet } from "./ActiveWorkoutSet";
 import { ReorderGrip } from "./ReorderGrip";
 import { RepUnitMenu } from "./RepUnitMenu";
