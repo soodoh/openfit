@@ -18,21 +18,26 @@ async function send<T>(
 }
 
 /** Moves between pages with the app's own links: a page load would empty the cache. */
-async function follow(page: Page, link: "Exercises" | "Logs"): Promise<void> {
+async function follow(
+	page: Page,
+	link: "Dashboard" | "Exercises" | "Logs",
+): Promise<void> {
 	await page
 		.getByRole("navigation", { name: "Primary" })
 		.getByRole("link", { name: link })
 		.click();
-	await expect(page).toHaveURL(`/${link.toLowerCase()}`);
+	await expect(page).toHaveURL(
+		link === "Dashboard" ? "/" : `/${link.toLowerCase()}`,
+	);
 }
 
-test("shows a set edited in a finished workout in the exercise's history", async ({
-	page,
-	baseURL,
-	exercisesPage,
-	logsPage,
-}) => {
-	await registerFreshUser(page, baseURL, "edit-finished");
+/** Registers a user with one finished workout: one set of one exercise. */
+async function createFinishedWorkout(
+	page: Page,
+	baseURL: string | undefined,
+	user: string,
+) {
+	await registerFreshUser(page, baseURL, user);
 	const {
 		page: [exercise],
 	} = await send<{ page: { id: string; name: string }[] }>(
@@ -51,6 +56,20 @@ test("shows a set edited in a finished workout in the exercise's history", async
 		"post",
 		"/api/set-groups",
 		{ sessionId: session.id, exerciseId: exercise.id, numSets: 1 },
+	);
+	return { exercise, setGroups };
+}
+
+test("shows a set edited in a finished workout in the exercise's history", async ({
+	page,
+	baseURL,
+	exercisesPage,
+	logsPage,
+}) => {
+	const { exercise, setGroups } = await createFinishedWorkout(
+		page,
+		baseURL,
+		"edit-finished",
 	);
 	const setId = setGroups[0].sets[0].id;
 	await send(page, "patch", `/api/sets/${setId}`, {
@@ -92,4 +111,36 @@ test("shows a set edited in a finished workout in the exercise's history", async
 
 	await follow(page, "Exercises");
 	await expect(await openHistory()).toContainText(/100 \S+ × 9/);
+});
+
+test("counts an exercise added to a finished workout on the dashboard", async ({
+	page,
+	baseURL,
+	dashboardPage,
+	logsPage,
+}) => {
+	const { exercise } = await createFinishedWorkout(
+		page,
+		baseURL,
+		"add-to-finished",
+	);
+	await dashboardPage.goto();
+	const recent = page.getByRole("button").filter({ hasText: WORKOUT });
+	await expect(recent).toContainText("1 set");
+
+	await follow(page, "Logs");
+	await logsPage.listButton.click();
+	await logsPage.listCard(WORKOUT).click();
+	const workout = logsPage.dialog(WORKOUT);
+	await workout.getByPlaceholder("Search exercises...").fill(exercise.name);
+	await page
+		.getByRole("option")
+		.filter({ has: page.getByText(exercise.name, { exact: true }) })
+		.click();
+	await workout.getByRole("button", { name: "Add exercise" }).click();
+	await expect(workout.locator("[data-group-toggle]")).toHaveCount(2);
+	await workout.getByRole("button", { name: "Close", exact: true }).click();
+
+	await follow(page, "Dashboard");
+	await expect(recent).toContainText("2 sets");
 });

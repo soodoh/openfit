@@ -49,12 +49,13 @@ describe("use-set-mutations", () => {
 		expect(globalThis.fetch).toBe(originalFetch);
 	});
 
-	it("creates a set and invalidates sessions and routineDays keys", async () => {
+	it("creates a set and puts the returned workout in the cache", async () => {
 		const workout = workoutWith({ id: "set-1" });
 		const fetchMock = mockJsonSuccess(workout);
 		vi.stubGlobal("fetch", fetchMock);
-		const { queryClient, wrapper } = createTestQueryWrapper();
-		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
+		const { queryClient, wrapper } = createTestQueryWrapper({
+			defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
+		});
 		const input = {
 			setGroupId: "set-group-1",
 			exerciseId: "exercise-1",
@@ -85,15 +86,10 @@ describe("use-set-mutations", () => {
 				body: JSON.stringify(input),
 			}),
 		);
-		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
-			[
-				{ queryKey: queryKeys.sessions.all },
-				{ queryKey: queryKeys.routineDays.all },
-				{ queryKey: queryKeys.dashboard.all },
-				{ queryKey: queryKeys.exercises.historyAll() },
-				{ queryKey: queryKeys.exercises.lastPerformanceAll() },
-			],
-		);
+		expect(
+			queryClient.getQueryData(queryKeys.sessions.detail(workout.id)),
+		).toEqual(workout);
+		expect(fetchMock).toHaveBeenCalledOnce();
 	});
 
 	it("updates a set and shows the returned workout, with no other request", async () => {

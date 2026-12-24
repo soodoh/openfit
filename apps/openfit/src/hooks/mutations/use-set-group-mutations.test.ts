@@ -10,7 +10,7 @@ import {
 } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
-import { createWorkoutSession } from "@/test/fixtures";
+import { createRoutineDayDetail, createWorkoutSession } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import {
 	useBulkEditSetGroup,
@@ -41,12 +41,10 @@ describe("use-set-group-mutations", () => {
 		vi.restoreAllMocks();
 	});
 
-	it("creates a set group, returns the updated workout, and invalidates session and routine-day caches", async () => {
+	it("creates a set group and puts the returned workout in the cache", async () => {
 		const { queryClient, wrapper } = createTestQueryWrapper(
 			RETAINED_CACHE_CONFIG,
 		);
-		queryClient.setQueryData(queryKeys.sessions.all, []);
-		queryClient.setQueryData(queryKeys.routineDays.all, []);
 		const { result } = await renderHook(() => useCreateSetGroup(), {
 			wrapper,
 		});
@@ -75,47 +73,42 @@ describe("use-set-group-mutations", () => {
 		expect(
 			JSON.parse((fetchSpy.mock.calls[0][1]?.body as string) ?? "{}"),
 		).toEqual(payload);
-		await vi.waitFor(() => {
-			expect(
-				queryClient.getQueryState(queryKeys.sessions.all)?.isInvalidated,
-			).toBe(true);
-			expect(
-				queryClient.getQueryState(queryKeys.routineDays.all)?.isInvalidated,
-			).toBe(true);
-		});
+		expect(
+			queryClient.getQueryData(queryKeys.sessions.detail(response.id)),
+		).toEqual(response);
+		expect(fetchSpy).toHaveBeenCalledOnce();
 	});
 
-	it("invalidates session and routine-day caches when creating a set group fails, in case it was saved", async () => {
+	it("refetches the named routine day when adding an exercise fails, in case it was saved", async () => {
 		const { queryClient, wrapper } = createTestQueryWrapper(
 			RETAINED_CACHE_CONFIG,
 		);
-		queryClient.setQueryData(queryKeys.sessions.all, []);
-		queryClient.setQueryData(queryKeys.routineDays.all, []);
 		const { result } = await renderHook(() => useCreateSetGroup(), {
 			wrapper,
 		});
-		fetchSpy.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+		const saved = createRoutineDayDetail({ setGroups: [{ sets: [{}] }] });
+		fetchSpy
+			.mockRejectedValueOnce(new TypeError("Failed to fetch"))
+			.mockResolvedValueOnce(Response.json(saved));
 
 		await expect(
 			result.current.mutateAsync({
-				routineDayId: "day-1",
+				routineDayId: saved.id,
 				exerciseId: "exercise-1",
 			}),
 		).rejects.toThrow("Failed to fetch");
 
 		await vi.waitFor(() => {
 			expect(
-				queryClient.getQueryState(queryKeys.sessions.all)?.isInvalidated,
-			).toBe(true);
-			expect(
-				queryClient.getQueryState(queryKeys.routineDays.all)?.isInvalidated,
-			).toBe(true);
+				queryClient.getQueryData(queryKeys.routineDays.detail(saved.id)),
+			).toEqual(saved);
 		});
+		expect(fetchSpy).toHaveBeenLastCalledWith(`/api/routine-days/${saved.id}`);
 	});
 
 	it("fails a new set group while offline instead of holding it to send later", async () => {
 		onlineManager.setOnline(false);
-		fetchSpy.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+		fetchSpy.mockRejectedValue(new TypeError("Failed to fetch"));
 		const { wrapper } = createTestQueryWrapper();
 		const { result } = await renderHook(() => useCreateSetGroup(), {
 			wrapper,
@@ -127,14 +120,18 @@ describe("use-set-group-mutations", () => {
 				exerciseId: "exercise-1",
 			}),
 		).rejects.toThrow("Failed to fetch");
+
+		onlineManager.setOnline(true);
+		await new Promise((resolve) => setTimeout(resolve));
+		expect(
+			fetchSpy.mock.calls.filter(([, init]) => init?.method === "POST"),
+		).toHaveLength(1);
 	});
 
-	it("updates a set group, returns the updated workout, and invalidates session and routine-day caches", async () => {
+	it("updates a set group and puts the returned workout in the cache", async () => {
 		const { queryClient, wrapper } = createTestQueryWrapper(
 			RETAINED_CACHE_CONFIG,
 		);
-		queryClient.setQueryData(queryKeys.sessions.all, []);
-		queryClient.setQueryData(queryKeys.routineDays.all, []);
 		const { result } = await renderHook(() => useUpdateSetGroup(), {
 			wrapper,
 		});
@@ -165,14 +162,10 @@ describe("use-set-group-mutations", () => {
 			type: "NORMAL",
 			comment: "Drop set",
 		});
-		await vi.waitFor(() => {
-			expect(
-				queryClient.getQueryState(queryKeys.sessions.all)?.isInvalidated,
-			).toBe(true);
-			expect(
-				queryClient.getQueryState(queryKeys.routineDays.all)?.isInvalidated,
-			).toBe(true);
-		});
+		expect(
+			queryClient.getQueryData(queryKeys.sessions.detail(response.id)),
+		).toEqual(response);
+		expect(fetchSpy).toHaveBeenCalledOnce();
 	});
 
 	it("deletes a set group and invalidates session and routine-day caches", async () => {
@@ -240,12 +233,10 @@ describe("use-set-group-mutations", () => {
 		});
 	});
 
-	it("replaces the exercise in a set group and invalidates session and routine-day caches", async () => {
+	it("replaces the exercise in a set group and puts the returned workout in the cache", async () => {
 		const { queryClient, wrapper } = createTestQueryWrapper(
 			RETAINED_CACHE_CONFIG,
 		);
-		queryClient.setQueryData(queryKeys.sessions.all, []);
-		queryClient.setQueryData(queryKeys.routineDays.all, []);
 		const { result } = await renderHook(() => useReplaceExercise(), {
 			wrapper,
 		});
@@ -271,22 +262,16 @@ describe("use-set-group-mutations", () => {
 		expect(
 			JSON.parse((fetchSpy.mock.calls[0][1]?.body as string) ?? "{}"),
 		).toEqual({ exerciseId: "exercise-2" });
-		await vi.waitFor(() => {
-			expect(
-				queryClient.getQueryState(queryKeys.sessions.all)?.isInvalidated,
-			).toBe(true);
-			expect(
-				queryClient.getQueryState(queryKeys.routineDays.all)?.isInvalidated,
-			).toBe(true);
-		});
+		expect(
+			queryClient.getQueryData(queryKeys.sessions.detail(workout.id)),
+		).toEqual(workout);
+		expect(fetchSpy).toHaveBeenCalledOnce();
 	});
 
-	it("bulk-edits a set group, returns the updated workout, and invalidates session and routine-day caches", async () => {
+	it("bulk-edits a set group and puts the returned workout in the cache", async () => {
 		const { queryClient, wrapper } = createTestQueryWrapper(
 			RETAINED_CACHE_CONFIG,
 		);
-		queryClient.setQueryData(queryKeys.sessions.all, []);
-		queryClient.setQueryData(queryKeys.routineDays.all, []);
 		const { result } = await renderHook(() => useBulkEditSetGroup(), {
 			wrapper,
 		});
@@ -321,14 +306,10 @@ describe("use-set-group-mutations", () => {
 			weightUnitId: "weight-1",
 			restTime: 90,
 		});
-		await vi.waitFor(() => {
-			expect(
-				queryClient.getQueryState(queryKeys.sessions.all)?.isInvalidated,
-			).toBe(true);
-			expect(
-				queryClient.getQueryState(queryKeys.routineDays.all)?.isInvalidated,
-			).toBe(true);
-		});
+		expect(
+			queryClient.getQueryData(queryKeys.sessions.detail(workout.id)),
+		).toEqual(workout);
+		expect(fetchSpy).toHaveBeenCalledOnce();
 	});
 
 	it("propagates set-group errors from the server response", async () => {
