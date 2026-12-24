@@ -223,7 +223,7 @@ export const WorkoutSetGroup = ({
 			className="touch-none text-muted-foreground"
 			{...attributes}
 			{...listeners}
-			aria-label={activeWorkout ? `Drag to reorder ${groupTitle}` : undefined}
+			aria-label={`Drag to reorder ${groupTitle}`}
 		>
 			<GripVertical className="h-4 w-4" />
 		</Button>

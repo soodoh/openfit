@@ -57,7 +57,7 @@ export const WorkoutSetRow = ({
 	set: WorkoutSet;
 	setNum: number;
 	units: Units;
-	/** Where Undo puts the set back after a delete. */
+	/** Where Undo puts the set back after a delete; also names its handle. */
 	origin: SetOrigin;
 	previousSet?: LastPerformanceSetDto;
 	exerciseName?: string;
@@ -122,6 +122,7 @@ export const WorkoutSetRow = ({
 		logger.editSet({ rpe: nextRpe });
 		setRpePopoverOpen(false);
 	};
+	const ownExerciseName = set.exercise?.name ?? "Unknown exercise";
 	const handle = (
 		<Button
 			variant="ghost"
@@ -129,7 +130,11 @@ export const WorkoutSetRow = ({
 			className="touch-manipulation h-8 w-8 text-muted-foreground hover:text-foreground shrink-0"
 			{...attributes}
 			{...listeners}
-			aria-label={active ? "Drag to reorder set" : undefined}
+			aria-label={
+				active
+					? "Drag to reorder set"
+					: `Drag to reorder set ${origin.position + 1} in ${ownExerciseName}`
+			}
 		>
 			<GripVertical className="h-4 w-4" />
 		</Button>
@@ -268,10 +273,10 @@ export const WorkoutSetRow = ({
 				? set.type === SetType.NORMAL
 					? `Set ${setNum}`
 					: set.type
-				: `Round ${round} · ${set.exercise?.name ?? "Unknown exercise"}`;
+				: `Round ${round} · ${ownExerciseName}`;
 		const context =
 			round === undefined
-				? `set ${set.order + 1} for ${set.exercise?.name ?? "Unknown exercise"}`
+				? `set ${set.order + 1} for ${ownExerciseName}`
 				: label;
 		return (
 			<div
