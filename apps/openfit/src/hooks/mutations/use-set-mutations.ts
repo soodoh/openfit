@@ -1,4 +1,4 @@
-import type { QueryClient, UseMutationResult } from "@tanstack/react-query";
+import type { UseMutationResult } from "@tanstack/react-query";
 import {
 	useIsMutating,
 	useMutation,
@@ -15,7 +15,9 @@ import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 import type { WorkoutSet, WorkoutSetGroup } from "@/lib/types";
 import {
-	findWorkoutSet,
+	findSavedSet,
+	saveDeletion,
+	saveRestoredSet,
 	saveSetEdit,
 	saveWorkoutChange,
 	trackWorkoutChange,
@@ -107,70 +109,24 @@ export function useUpdateSet(): UseMutationResult<
 	});
 }
 /**
- * Refreshes what a deleted or restored set affects. Resolves once the workout on
- * screen shows the new positions, so the mutation stays pending until then.
- */
-export async function refreshSetPositions(
-	queryClient: QueryClient,
-): Promise<void> {
-	const refreshedWorkout = Promise.all([
-		queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all }),
-		queryClient.invalidateQueries({ queryKey: queryKeys.routineDays.all }),
-	]);
-	void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
-	void queryClient.invalidateQueries({
-		queryKey: queryKeys.exercises.historyAll(),
-	});
-	void queryClient.invalidateQueries({
-		queryKey: queryKeys.exercises.lastPerformanceAll(),
-	});
-	await refreshedWorkout;
-}
-
-function isWorkout(data: unknown): data is WorkoutResult {
-	return (
-		typeof data === "object" &&
-		data !== null &&
-		"setGroups" in data &&
-		Array.isArray(data.setGroups)
-	);
-}
-
-type Saved = Pick<WorkoutSet, "updatedAt">;
-
-/** Saved times are in whole seconds, so on a tie the later response wins. */
-function isCurrent(saved: Saved, shown: Saved): boolean {
-	return Date.parse(saved.updatedAt) >= Date.parse(shown.updatedAt);
-}
-
-/**
- * Gets a set and its group as last saved. The list on screen refreshes only a
- * moment after a save, but every edit returns the workout it saved, so the
- * newest of those counts. So do edits of the set that are still being saved.
+ * Gets a set and its group as last saved, plus the edits of the set that are still
+ * being saved: leaving a field by pressing Delete set sends both together.
  */
 export function useLatestSaved() {
 	const queryClient = useQueryClient();
-	return (shownSet: WorkoutSet, shownGroup: WorkoutSetGroup) => {
-		const mutations = queryClient.getMutationCache();
-		let set = shownSet;
-		let setGroup = shownGroup;
-		for (const { state } of mutations.getAll()) {
-			if (!isWorkout(state.data)) continue;
-			const savedSet = findWorkoutSet(state.data, set.id);
-			if (savedSet && isCurrent(savedSet, set)) set = savedSet;
-			const savedGroup = state.data.setGroups.find(
-				({ id }) => id === shownGroup.id,
-			);
-			if (savedGroup && isCurrent(savedGroup, setGroup)) setGroup = savedGroup;
-		}
-		for (const { state } of mutations.findAll({
+	return (shownSet: WorkoutSet, { owner, setGroup }: SetOrigin) => {
+		const latest = findSavedSet(queryClient, owner, shownSet.id) ?? {
+			set: shownSet,
+			setGroup,
+		};
+		for (const { state } of queryClient.getMutationCache().findAll({
 			mutationKey: setUpdateMutationKey,
 			status: "pending",
 		})) {
 			const edit = state.variables as UpdateSetVariables;
-			if (edit.id === set.id) set = { ...set, ...edit };
+			if (edit.id === shownSet.id) latest.set = { ...latest.set, ...edit };
 		}
-		return { set, setGroup };
+		return latest;
 	};
 }
 /**
@@ -188,9 +144,8 @@ export function useDeleteSet(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: (id: string) =>
-			trackWorkoutChange(queryClient, () => deleteSet(id)),
+			saveDeletion(queryClient, id, () => deleteSet(id)),
 		mutationKey: setPositionMutationKey,
-		onSuccess: () => refreshSetPositions(queryClient),
 	});
 }
 export function useRestoreSet(): UseMutationResult<
@@ -201,9 +156,8 @@ export function useRestoreSet(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: (input: RestoreSetInput) =>
-			trackWorkoutChange(queryClient, () => restoreSet(input)),
+			saveRestoredSet(queryClient, () => restoreSet(input)),
 		mutationKey: setPositionMutationKey,
-		onSuccess: () => refreshSetPositions(queryClient),
 	});
 }
 export function useReorderSets(): UseMutationResult<

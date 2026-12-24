@@ -4,7 +4,8 @@ import { fetchSession } from "@/hooks/queries/use-sessions";
 import type { WorkoutResult } from "@/lib/api-types";
 import type { UpdateSetInput } from "@/lib/contracts/set";
 import { queryKeys } from "@/lib/query-keys";
-import type { WorkoutSet } from "@/lib/types";
+import { RequestError } from "@/lib/request-helpers";
+import type { WorkoutSet, WorkoutSetGroup } from "@/lib/types";
 import type { WorkoutOwner } from "@/lib/workout-plan";
 
 /**
@@ -20,14 +21,22 @@ type WorkoutChanges = {
 	inFlight: Set<{ overlapped: boolean }>;
 	/** Each workout's latest refetch, until it ends or a newer change is saved. */
 	refetches: Map<string, { done: Promise<void> }>;
+	/**
+	 * Workouts whose cached copies may lack a saved deletion or restore. Writing
+	 * the whole workout, which only ever happens with a newer one, ends that.
+	 */
+	behind: Set<string>;
 };
+
+/** How long to wait before refetching a workout again after a failure. */
+const REFETCH_DELAY_MS = 2000;
 
 const changesByClient = new WeakMap<QueryClient, WorkoutChanges>();
 
 function changesOf(queryClient: QueryClient): WorkoutChanges {
 	let changes = changesByClient.get(queryClient);
 	if (!changes) {
-		changes = { inFlight: new Set(), refetches: new Map() };
+		changes = { inFlight: new Set(), refetches: new Map(), behind: new Set() };
 		changesByClient.set(queryClient, changes);
 	}
 	return changes;
@@ -61,8 +70,8 @@ async function sendChange(
 }
 
 /**
- * Sends a set or set group change whose hook still refreshes the cache itself, so
- * that overlapping changes know their response may be out of date.
+ * Sends a reorder, whose hook still refreshes the cache itself, so that
+ * overlapping changes know their response may be out of date.
  */
 export async function trackWorkoutChange(
 	queryClient: QueryClient,
@@ -75,22 +84,37 @@ export async function trackWorkoutChange(
 }
 
 /**
- * Sends a change that adds to a workout or edits a set group, and resolves once
- * the cache holds the result. A failed change changes nothing.
+ * Sends a change and writes the returned workout to the cache, or lets `refetch`
+ * update the cache if the change overlapped another one. A failed change changes
+ * nothing.
  */
-export async function saveWorkoutChange(
+async function saveChange(
 	queryClient: QueryClient,
 	request: () => Promise<WorkoutResult>,
+	refetch: (owner: WorkoutOwner) => Promise<void>,
 ): Promise<WorkoutResult> {
 	const { workout, overlapped } = await sendChange(queryClient, request);
 	const owner = ownerOf(workout);
 	markDependentsStale(queryClient, owner, [workout]);
 	if (overlapped) {
-		await refetchWorkout(queryClient, owner);
+		await refetch(owner);
 	} else {
 		writeWorkout(queryClient, workout);
 	}
 	return workout;
+}
+
+/**
+ * Sends a change that adds to a workout or edits a set group, and resolves once
+ * the cache holds the result. A failed change changes nothing.
+ */
+export function saveWorkoutChange(
+	queryClient: QueryClient,
+	request: () => Promise<WorkoutResult>,
+): Promise<WorkoutResult> {
+	return saveChange(queryClient, request, (owner) =>
+		refetchWorkout(queryClient, owner),
+	);
 }
 
 /**
@@ -140,6 +164,50 @@ export async function saveSetEdit(
 	return workout;
 }
 
+/**
+ * Sends the deletion of the set or set group with `id`, and resolves once the
+ * cache holds the new positions. A failed deletion changes nothing.
+ */
+export function saveDeletion(
+	queryClient: QueryClient,
+	id: string,
+	request: () => Promise<WorkoutResult>,
+): Promise<WorkoutResult> {
+	return saveChange(queryClient, request, (owner) => {
+		// Removed before the refetch, however long that takes: the confirmation for
+		// a set group can't be closed until this resolves, but goes with its group.
+		updateCopies(queryClient, owner, (copy) => withoutDeleted(copy, id));
+		return refetchUntilCurrent(queryClient, owner);
+	});
+}
+
+/**
+ * Sends the restore of a deleted set, and resolves once the cache holds the new
+ * positions. A failed restore changes nothing.
+ */
+export function saveRestoredSet(
+	queryClient: QueryClient,
+	request: () => Promise<WorkoutResult>,
+): Promise<WorkoutResult> {
+	return saveChange(queryClient, request, (owner) =>
+		refetchUntilCurrent(queryClient, owner),
+	);
+}
+
+/** A set and its set group as last saved, if a copy of the workout is cached. */
+export function findSavedSet(
+	queryClient: QueryClient,
+	owner: WorkoutOwner,
+	setId: string,
+): { set: WorkoutSet; setGroup: WorkoutSetGroup } | undefined {
+	const [newest] = cachedCopies(queryClient, owner);
+	for (const setGroup of newest?.setGroups ?? []) {
+		const set = setGroup.sets.find(({ id }) => id === setId);
+		if (set) return { set, setGroup };
+	}
+	return undefined;
+}
+
 /** The set with `setId` in a returned workout, unless it has been deleted since. */
 export function findWorkoutSet(
 	workout: WorkoutResult,
@@ -180,6 +248,19 @@ function withEditedSet(
 	};
 }
 
+/** `workout` without the set or set group with `id`, or a group that empties. */
+function withoutDeleted(workout: WorkoutResult, id: string): WorkoutResult {
+	return {
+		...workout,
+		setGroups: workout.setGroups.flatMap((group) => {
+			if (group.id === id) return [];
+			const sets = group.sets.filter((set) => set.id !== id);
+			if (sets.length === group.sets.length) return [group];
+			return sets.length > 0 ? [{ ...group, sets }] : [];
+		}),
+	};
+}
+
 function ownerOf(workout: WorkoutResult): WorkoutOwner {
 	return {
 		type: "routineId" in workout ? "routineDay" : "session",
@@ -204,18 +285,20 @@ function copyKeys(owner: WorkoutOwner): QueryKey[] {
 		: [detailKey(owner)];
 }
 
-/** The copies of the workout that are cached now. */
+/** The copies of the workout that are cached now, the last fetched one first. */
 function cachedCopies(
 	queryClient: QueryClient,
 	owner: WorkoutOwner,
 ): WorkoutResult[] {
+	const queryCache = queryClient.getQueryCache();
 	return copyKeys(owner)
-		.flatMap((queryKey) =>
-			queryClient.getQueriesData<WorkoutResult | WorkoutResult[] | null>({
-				queryKey,
-			}),
+		.flatMap((queryKey) => queryCache.findAll({ queryKey }))
+		.sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)
+		.flatMap(
+			({ state }) =>
+				(state.data as WorkoutResult | WorkoutResult[] | null | undefined) ??
+				[],
 		)
-		.flatMap(([, data]) => data ?? [])
 		.filter((copy) => copy.id === owner.id);
 }
 
@@ -235,6 +318,7 @@ function writeWorkout(queryClient: QueryClient, workout: WorkoutResult): void {
 		if (current?.id === owner.id) replace(currentKey);
 	}
 	updateCopies(queryClient, owner, () => workout);
+	changesOf(queryClient).behind.delete(owner.id);
 }
 
 /**
@@ -283,7 +367,7 @@ function refetchWorkout(
 	queryClient: QueryClient,
 	owner: WorkoutOwner,
 ): Promise<void> {
-	const { refetches } = changesOf(queryClient);
+	const { refetches, behind } = changesOf(queryClient);
 	const refetch = { done: Promise.resolve() };
 	refetches.set(owner.id, refetch);
 	const isLatest = () => refetches.get(owner.id) === refetch;
@@ -293,8 +377,16 @@ function refetchWorkout(
 				owner.type === "session"
 					? await fetchSession(owner.id)
 					: await fetchRoutineDay(owner.id);
-			if (workout && isLatest()) writeWorkout(queryClient, workout);
-		} catch {
+			if (!workout) behind.delete(owner.id);
+			else if (isLatest()) writeWorkout(queryClient, workout);
+		} catch (error) {
+			// The workout is gone or the user signed out: trying again won't help.
+			if (
+				error instanceof RequestError &&
+				[401, 403, 404].includes(error.status)
+			) {
+				behind.delete(owner.id);
+			}
 			if (isLatest()) {
 				// Leave it to the queries, which retry and wait for a connection.
 				await Promise.all(
@@ -309,6 +401,24 @@ function refetchWorkout(
 	};
 	refetch.done = run();
 	return refetch.done;
+}
+
+/**
+ * Like `refetchWorkout`, but keeps trying until the cache holds a workout that is
+ * newer than the change just saved, or the workout can't be loaded any more. A
+ * query that is refetched or cancelled meanwhile doesn't end the wait.
+ */
+async function refetchUntilCurrent(
+	queryClient: QueryClient,
+	owner: WorkoutOwner,
+): Promise<void> {
+	const { behind } = changesOf(queryClient);
+	behind.add(owner.id);
+	await refetchWorkout(queryClient, owner);
+	while (behind.has(owner.id)) {
+		await new Promise((resolve) => setTimeout(resolve, REFETCH_DELAY_MS));
+		if (behind.has(owner.id)) await refetchWorkout(queryClient, owner);
+	}
 }
 
 /**

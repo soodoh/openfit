@@ -47,10 +47,12 @@ vi.mock("@/hooks", () => ({
 		mutateAsync: mockUpdateSet,
 	}),
 	useSetPositionsChanging: () => mockPositionsChanging(),
-	useLatestSaved: () => (set: unknown, setGroup: unknown) => ({
-		set,
-		setGroup,
-	}),
+	useLatestSaved:
+		() =>
+		(set: WorkoutSet, { setGroup }: SetOrigin) => ({
+			set,
+			setGroup,
+		}),
 	useDeleteSet: () => ({
 		mutateAsync: mockDeleteSet,
 	}),

@@ -161,7 +161,7 @@ export const WorkoutSetRow = ({
 		if (positionsChanging) return;
 		// Captured now: the row, and its group, may be gone once Undo is pressed.
 		const { owner, groupPosition, position } = origin;
-		const { set: saved, setGroup } = latestSaved(set, origin.setGroup);
+		const { set: saved, setGroup } = latestSaved(set, origin);
 		const deleted = {
 			owner,
 			setGroup: {
