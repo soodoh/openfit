@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { AdminPage } from "@/e2e/pages/admin.page";
+import { withRoutine } from "@/e2e/utils/api.helper";
 import { expectHeaderStaysWhileRevealing } from "@/e2e/utils/journey.helper";
-import type { Routine } from "@/lib/contracts/routine";
 
 test("keeps the gym draft and equipment recovery in one named overlay", async ({
 	page,
@@ -112,10 +112,7 @@ test("keeps Close clear of the routine builder fields and day list", async ({
 	hasTouch,
 }) => {
 	const name = `Routine tabs ${randomUUID()}`;
-	const response = await page.request.post("/api/routines", { data: { name } });
-	await expect(response).toBeOK();
-	const routine: Routine = await response.json();
-	try {
+	await withRoutine(page, name, async (routine) => {
 		for (const description of [
 			"First training day",
 			"Second training day",
@@ -153,11 +150,7 @@ test("keeps Close clear of the routine builder fields and day list", async ({
 		await expect(
 			dialog.getByRole("button", { name: "All days", exact: true }),
 		).toBeFocused();
-	} finally {
-		await expect(
-			await page.request.delete(`/api/routines/${routine.id}`),
-		).toBeOK();
-	}
+	});
 });
 
 test.describe("phone sheets above a soft keyboard", { tag: "@webkit" }, () => {
@@ -171,12 +164,7 @@ test.describe("phone sheets above a soft keyboard", { tag: "@webkit" }, () => {
 		page,
 	}) => {
 		const name = `Replace sheet ${randomUUID()}`;
-		const response = await page.request.post("/api/routines", {
-			data: { name },
-		});
-		await expect(response).toBeOK();
-		const routine: Routine = await response.json();
-		try {
+		await withRoutine(page, name, async (routine) => {
 			const day = await page.request.post("/api/routine-days", {
 				data: { routineId: routine.id, description: "Push day" },
 			});
@@ -217,11 +205,7 @@ test.describe("phone sheets above a soft keyboard", { tag: "@webkit" }, () => {
 				sheet.getByRole("textbox", { name: "Search exercises" }),
 				sheet.getByRole("button", { name: "Replace", exact: true }),
 			);
-		} finally {
-			await expect(
-				await page.request.delete(`/api/routines/${routine.id}`),
-			).toBeOK();
-		}
+		});
 	});
 
 	test("keeps the Admin exercise editor's title and Close put and Save reachable", async ({

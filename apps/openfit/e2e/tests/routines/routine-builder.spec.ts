@@ -4,6 +4,7 @@ import {
 	expect as e2eExpect,
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
+import { send } from "@/e2e/utils/api.helper";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
 import { waitForAnimations } from "@/e2e/utils/wait.helper";
 import type { Routine } from "@/lib/contracts/routine";
@@ -19,29 +20,19 @@ type Fixture = {
 	exercises: Exercise[];
 };
 
-async function post<T>(
-	page: Page,
-	path: string,
-	data: Record<string, unknown>,
-): Promise<T> {
-	const response = await page.request.post(path, { data });
-	await e2eExpect(response).toBeOK();
-	return response.json();
-}
-
 /** Two named days; the lower day has three exercise groups with three sets each. */
 async function createRoutine(page: Page): Promise<Fixture> {
 	const name = `Strength foundations ${randomUUID().slice(0, 8)}`;
-	const routine = await post<Routine>(page, "/api/routines", {
+	const routine = await send<Routine>(page, "post", "/api/routines", {
 		name,
 		description: "Simple, repeatable strength work.",
 	});
-	const upper = await post<RoutineDay>(page, "/api/routine-days", {
+	const upper = await send<RoutineDay>(page, "post", "/api/routine-days", {
 		routineId: routine.id,
 		description: "Upper body",
 		weekdays: [1, 4],
 	});
-	const lower = await post<RoutineDay>(page, "/api/routine-days", {
+	const lower = await send<RoutineDay>(page, "post", "/api/routine-days", {
 		routineId: routine.id,
 		description: "Lower body",
 	});
@@ -50,7 +41,7 @@ async function createRoutine(page: Page): Promise<Fixture> {
 	const { page: exercises }: { page: Exercise[] } = await response.json();
 	e2eExpect(exercises).toHaveLength(3);
 	for (const exercise of exercises) {
-		await post(page, "/api/set-groups", {
+		await send(page, "post", "/api/set-groups", {
 			routineDayId: lower.id,
 			exerciseId: exercise.id,
 			numSets: 3,
@@ -273,6 +264,69 @@ e2eTest.describe("Routine builder", () => {
 			await e2eExpect(
 				page.getByRole("option", { name: /Lower body/ }),
 			).toHaveCount(0);
+		},
+	);
+
+	e2eTest(
+		"keeps the routine picker up to date when a routine is renamed or deleted",
+		async ({ page, routinesPage, dashboardPage }) => {
+			await page.setViewportSize({ width: 1280, height: 800 });
+			const fixture = await createRoutine(page);
+			const renamed = `Renamed ${fixture.name}`;
+			const nav = page.getByRole("navigation", { name: "Primary" });
+			const picker = page.getByRole("dialog", { name: "New Session" });
+			const openPicker = async () => {
+				await dashboardPage.clickNewWorkout();
+				await picker.getByRole("combobox").click();
+			};
+			const closePicker = async () => {
+				// The first press closes the list, the second the dialog.
+				await page.keyboard.press("Escape");
+				await page.keyboard.press("Escape");
+				await e2eExpect(picker).toBeHidden();
+			};
+			const lowerDayUnder = (routineName: string) =>
+				page
+					.getByRole("option", { name: /Lower body/ })
+					.filter({ hasText: routineName });
+			await dashboardPage.goto();
+			await openPicker();
+			await e2eExpect(lowerDayUnder(fixture.name)).toBeVisible();
+			await closePicker();
+
+			// Only in-app navigation from here, so the picker's cached names stay.
+			await nav.getByRole("link", { name: "Routines", exact: true }).click();
+			const builder = await routinesPage.openBuilder(fixture.name);
+			const routineName = builder.getByRole("textbox", {
+				name: "Routine name",
+			});
+			await routineName.fill(renamed);
+			await routineName.press("Enter");
+			await e2eExpect(
+				page.getByRole("dialog", { name: `Build routine: ${renamed}` }),
+			).toBeVisible();
+			await page.getByRole("button", { name: "Close", exact: true }).click();
+
+			await nav.getByRole("link", { name: "Dashboard", exact: true }).click();
+			await openPicker();
+			await e2eExpect(lowerDayUnder(renamed)).toBeVisible();
+			await closePicker();
+
+			await nav.getByRole("link", { name: "Routines", exact: true }).click();
+			await routinesPage.openBuilder(renamed);
+			await page
+				.getByRole("button", { name: `Delete routine: ${renamed}` })
+				.click();
+			await page
+				.getByRole("alertdialog")
+				.getByRole("button", { name: /Delete/ })
+				.click();
+			await e2eExpect(page.getByRole("dialog")).toHaveCount(0);
+
+			await nav.getByRole("link", { name: "Dashboard", exact: true }).click();
+			await openPicker();
+			await e2eExpect(picker.getByRole("combobox")).toBeVisible();
+			await e2eExpect(lowerDayUnder(renamed)).toHaveCount(0);
 		},
 	);
 

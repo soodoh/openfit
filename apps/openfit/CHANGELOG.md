@@ -1,5 +1,17 @@
 # openfit
 
+## 0.11.10
+
+### Patch Changes
+
+- 7b112cc: Renaming or deleting a routine now updates the "Start from a Routine" picker too, without reloading.
+
+## 0.11.9
+
+### Patch Changes
+
+- 4c10205: Renaming, rescheduling, adding or deleting a routine day now updates the "Start from a Routine" picker too, without reloading your workout history.
+
 ## 0.11.8
 
 ### Patch Changes
