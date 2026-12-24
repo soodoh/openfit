@@ -13,6 +13,7 @@ import type {
 	WorkoutSetGroupMutationResult,
 	WorkoutSetMutationResult,
 } from "@/lib/api-types";
+import type { SetGroupType, SetType } from "@/lib/types";
 import type {
 	useAdminCreateExercise,
 	useAdminDeleteExercise,
@@ -165,6 +166,30 @@ describe("mutation contracts", () => {
 		>().toEqualTypeOf<UserProfileResult | undefined>();
 		expectTypeOf<ReturnType<typeof useSetDefaultGym>["data"]>().toEqualTypeOf<
 			UserProfileResult | undefined
+		>();
+	});
+
+	it("only accepts known set types and set group types", () => {
+		type Input<Hook extends () => { mutate: (input: never) => void }> =
+			Parameters<ReturnType<Hook>["mutate"]>[0];
+
+		expectTypeOf<Input<typeof useCreateSet>["type"]>().toEqualTypeOf<
+			SetType | undefined
+		>();
+		expectTypeOf<Input<typeof useUpdateSet>["type"]>().toEqualTypeOf<
+			SetType | undefined
+		>();
+		expectTypeOf<
+			Input<typeof useRestoreSet>["set"]["type"]
+		>().toEqualTypeOf<SetType>();
+		expectTypeOf<
+			Input<typeof useRestoreSet>["setGroup"]["type"]
+		>().toEqualTypeOf<SetGroupType>();
+		expectTypeOf<Input<typeof useCreateSetGroup>["type"]>().toEqualTypeOf<
+			SetGroupType | undefined
+		>();
+		expectTypeOf<Input<typeof useUpdateSetGroup>["type"]>().toEqualTypeOf<
+			SetGroupType | undefined
 		>();
 	});
 });

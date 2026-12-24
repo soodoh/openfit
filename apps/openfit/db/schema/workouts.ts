@@ -3,22 +3,12 @@ import { users } from "./auth";
 import { exercises } from "./exercises";
 import { repetitionUnits, weightUnits } from "./reference";
 import { routineDays } from "./routines";
-
-// Set type enums
-export const SetTypeEnum = {
-	NORMAL: "NORMAL",
-	WARMUP: "WARMUP",
-	DROPSET: "DROPSET",
-	FAILURE: "FAILURE",
-} as const;
-export type SetType = (typeof SetTypeEnum)[keyof typeof SetTypeEnum];
-
-export const SetGroupTypeEnum = {
-	NORMAL: "NORMAL",
-	SUPERSET: "SUPERSET",
-} as const;
-export type SetGroupType =
-	(typeof SetGroupTypeEnum)[keyof typeof SetGroupTypeEnum];
+import {
+	type SetGroupType,
+	SetGroupTypeEnum,
+	type SetType,
+	SetTypeEnum,
+} from "./workout-types";
 
 export const workoutSessions = sqliteTable("workout_sessions", {
 	id: text("id").primaryKey(),
@@ -52,7 +42,9 @@ export const workoutSetGroups = sqliteTable("workout_set_groups", {
 	sessionId: text("session_id").references(() => workoutSessions.id, {
 		onDelete: "cascade",
 	}),
-	type: text("type", { enum: ["NORMAL", "SUPERSET"] })
+	type: text("type", {
+		enum: Object.values(SetGroupTypeEnum) as [SetGroupType, ...SetGroupType[]],
+	})
 		.notNull()
 		.default("NORMAL"),
 	order: integer("order").notNull(),
@@ -79,7 +71,9 @@ export const workoutSets = sqliteTable("workout_sets", {
 	exerciseId: text("exercise_id")
 		.notNull()
 		.references(() => exercises.id, { onDelete: "no action" }),
-	type: text("type", { enum: ["NORMAL", "WARMUP", "DROPSET", "FAILURE"] })
+	type: text("type", {
+		enum: Object.values(SetTypeEnum) as [SetType, ...SetType[]],
+	})
 		.notNull()
 		.default("NORMAL"),
 	order: integer("order").notNull(),
