@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { database } from "@/test/db-mock";
 import {
 	addPlan,
 	addRoutineDay,
@@ -7,15 +8,10 @@ import {
 } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -40,13 +36,6 @@ function handler(route: unknown, method: Method): Handler {
 		options: { server: { handlers: Record<string, Handler> } };
 	};
 	return options.server.handlers[method];
-}
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
 }
 
 async function send(
@@ -74,7 +63,7 @@ const WORKOUTS = [
 ];
 
 beforeEach(async () => {
-	const { db, reset } = database();
+	const { db, reset } = database;
 	reset();
 	await seedReferenceData(db);
 	const sets = [
@@ -100,7 +89,7 @@ beforeEach(async () => {
 	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 });
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 describe.each([
 	{
@@ -190,7 +179,7 @@ describe.each([
 	const takesBody = edit.body !== undefined;
 
 	const storedSets = () =>
-		database().sqlite.prepare("select * from workout_sets order by id").all();
+		database.sqlite.prepare("select * from workout_sets order by id").all();
 
 	it.each(WORKOUTS)(
 		"returns the full $owner as its GET does",
@@ -248,7 +237,7 @@ describe.each([
 	it("returns 500 when it can't be saved", async () => {
 		const statement = edit.method === "DELETE" ? "delete" : "update";
 		for (const table of ["workout_sets", "workout_set_groups"]) {
-			database().sqlite.exec(
+			database.sqlite.exec(
 				`create temp trigger fail_${table} before ${statement} on ${table} begin select raise(abort, 'boom'); end`,
 			);
 		}
@@ -258,8 +247,8 @@ describe.each([
 				body: { error: edit.fallback },
 			});
 		} finally {
-			database().sqlite.exec("drop trigger fail_workout_sets");
-			database().sqlite.exec("drop trigger fail_workout_set_groups");
+			database.sqlite.exec("drop trigger fail_workout_sets");
+			database.sqlite.exec("drop trigger fail_workout_set_groups");
 		}
 	});
 });
@@ -373,7 +362,7 @@ describe("POST /api/sets/restore", () => {
 
 	it("returns 500 when it can't be saved", async () => {
 		await send(SetRoute, "DELETE", "mine_group_0_set_0");
-		database().sqlite.exec(
+		database.sqlite.exec(
 			"create temp trigger fail_restore before insert on workout_sets begin select raise(abort, 'boom'); end",
 		);
 		try {
@@ -382,7 +371,7 @@ describe("POST /api/sets/restore", () => {
 				body: { error: "Failed to restore set" },
 			});
 		} finally {
-			database().sqlite.exec("drop trigger fail_restore");
+			database.sqlite.exec("drop trigger fail_restore");
 		}
 	});
 });

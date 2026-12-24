@@ -9,6 +9,7 @@ import {
 	vi,
 } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 import { whileTableIsMissing } from "@/test/test-db";
 import {
 	addExercise,
@@ -19,15 +20,10 @@ import {
 } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -38,13 +34,6 @@ import TodayWorkoutsRoute from "@/routes/api/dashboard/today-workouts";
 const handlers = TodayWorkoutsRoute.options.server?.handlers as {
 	GET: (args: { request: Request }) => Promise<Response>;
 };
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 async function todayWorkouts(query = "") {
 	const response = await handlers.GET({
@@ -60,8 +49,8 @@ const ids = (days: { id: string }[]) => days.map((day) => day.id);
 describe("GET /api/dashboard/today-workouts", () => {
 	beforeEach(async () => {
 		vi.clearAllMocks();
-		database().reset();
-		await seedReferenceData(database().db);
+		database.reset();
+		await seedReferenceData(database.db);
 		fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 	});
 
@@ -70,7 +59,7 @@ describe("GET /api/dashboard/today-workouts", () => {
 		vi.unstubAllEnvs();
 	});
 
-	afterAll(() => database().close());
+	afterAll(() => database.close());
 
 	it("returns the auth response when nobody is signed in", async () => {
 		fixture.getSession.mockResolvedValueOnce(null);
@@ -98,12 +87,12 @@ describe("GET /api/dashboard/today-workouts", () => {
 	});
 
 	it("returns an empty array when no routine days match the weekday", async () => {
-		await addRoutineDay(database().db, {
+		await addRoutineDay(database.db, {
 			id: "monday",
 			userId: "user_1",
 			weekdays: [1],
 		});
-		await addRoutineDay(database().db, {
+		await addRoutineDay(database.db, {
 			id: "someone_elses",
 			userId: "user_2",
 			weekdays: [2],
@@ -116,7 +105,7 @@ describe("GET /api/dashboard/today-workouts", () => {
 	});
 
 	it("lists a day once when its weekday is saved twice", async () => {
-		const { db } = database();
+		const { db } = database;
 		await addRoutineDay(db, { id: "day_1", userId: "user_1", weekdays: [1] });
 		await db
 			.insert(schema.routineDayWeekdays)
@@ -128,7 +117,7 @@ describe("GET /api/dashboard/today-workouts", () => {
 	});
 
 	it("returns scheduled routine days, oldest first, with exercise and set counts", async () => {
-		const { db, sqlite } = database();
+		const { db, sqlite } = database;
 		await addExercise(db, { id: "ex_3", name: "ex_3" });
 		await addRoutine(db, {
 			id: "routine_1",
@@ -210,7 +199,7 @@ describe("GET /api/dashboard/today-workouts", () => {
 		vi.useFakeTimers();
 		vi.setSystemTime(new Date(2026, 3, 8, 23));
 		for (const weekday of [2, 3, 4]) {
-			await addRoutineDay(database().db, {
+			await addRoutineDay(database.db, {
 				id: `weekday_${weekday}`,
 				userId: "user_1",
 				weekdays: [weekday],
@@ -225,7 +214,7 @@ describe("GET /api/dashboard/today-workouts", () => {
 
 	it("returns 500 when querying the database fails", async () => {
 		await whileTableIsMissing(
-			database().sqlite,
+			database.sqlite,
 			"routine_day_weekdays",
 			async () => {
 				await expect(todayWorkouts("?weekday=4")).resolves.toEqual({

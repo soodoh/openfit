@@ -1,19 +1,11 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 import { seedReferenceData } from "@/test/workout-seed";
 
-const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
-}));
 const mocks = vi.hoisted(() => ({ requireAuth: vi.fn() }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase({
-		emulateAsyncTransactions: false,
-	});
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth-middleware", () => ({
 	requireAuth: mocks.requireAuth,
@@ -24,13 +16,6 @@ import ImportRoute from "@/routes/api/import";
 const handlers = ImportRoute.options.server?.handlers as {
 	POST: (args: { request: Request }) => Promise<Response>;
 };
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 async function postImport(body: unknown) {
 	const response = await handlers.POST({
@@ -44,7 +29,7 @@ async function postImport(body: unknown) {
 }
 
 const savedSessions = () =>
-	database().db.select().from(schema.workoutSessions).all();
+	database.db.select().from(schema.workoutSessions).all();
 
 const CSV_FILE = {
 	format: "csv",
@@ -53,13 +38,13 @@ const CSV_FILE = {
 
 describe("POST /api/import", () => {
 	beforeEach(async () => {
-		database().reset();
-		await seedReferenceData(database().db);
+		database.reset();
+		await seedReferenceData(database.db);
 		mocks.requireAuth.mockReset();
 		mocks.requireAuth.mockResolvedValue({ user: { id: "user_1" } });
 	});
 
-	afterAll(() => database().close());
+	afterAll(() => database.close());
 
 	it("returns 401 when signed out", async () => {
 		mocks.requireAuth.mockRejectedValueOnce(
@@ -83,7 +68,7 @@ describe("POST /api/import", () => {
 	});
 
 	it("returns 400 when reference data is missing", async () => {
-		database().sqlite.exec("delete from weight_units");
+		database.sqlite.exec("delete from weight_units");
 
 		await expect(postImport(CSV_FILE)).resolves.toEqual({
 			status: 400,
@@ -103,7 +88,7 @@ describe("POST /api/import", () => {
 	});
 
 	it("returns 500 without details when saving fails", async () => {
-		database().sqlite.exec(
+		database.sqlite.exec(
 			"create temp trigger fail_import before insert on workout_sets begin select raise(abort, 'insert blocked'); end",
 		);
 		try {
@@ -112,7 +97,7 @@ describe("POST /api/import", () => {
 				body: { error: "Failed to import data" },
 			});
 		} finally {
-			database().sqlite.exec("drop trigger fail_import");
+			database.sqlite.exec("drop trigger fail_import");
 		}
 		expect(savedSessions()).toEqual([]);
 	});

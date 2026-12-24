@@ -1,16 +1,12 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { database } from "@/test/db-mock";
 import { addSession, seedReferenceData } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -30,13 +26,6 @@ const idHandlers = SessionRoute.options.server?.handlers as unknown as {
 	GET: Handler;
 };
 
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
-
 async function get({ GET }: { GET: Handler }, id = "") {
 	const response = await GET({
 		request: new Request("http://localhost/"),
@@ -52,18 +41,18 @@ const EARLIER = new Date("2026-04-12T10:00:00.000Z");
 const LATER = new Date("2026-04-12T12:00:00.000Z");
 
 beforeEach(async () => {
-	const { db, reset } = database();
+	const { db, reset } = database;
 	reset();
 	await seedReferenceData(db);
 	fixture.getSession.mockReset();
 	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 });
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 describe("GET /api/sessions/current", () => {
 	it("returns null when signed out", async () => {
-		await addSession(database().db, {
+		await addSession(database.db, {
 			id: "active",
 			userId: "user_1",
 			startTime: EARLIER,
@@ -76,7 +65,7 @@ describe("GET /api/sessions/current", () => {
 	});
 
 	it("returns null when only another user has an unfinished session", async () => {
-		const { db } = database();
+		const { db } = database;
 		await addSession(db, {
 			id: "finished",
 			userId: "user_1",
@@ -95,7 +84,7 @@ describe("GET /api/sessions/current", () => {
 	});
 
 	it("returns the latest unfinished session in full, as reading it does", async () => {
-		const { db } = database();
+		const { db } = database;
 		for (const session of [
 			{ id: "latest", startTime: LATER },
 			{ id: "forgotten", startTime: EARLIER },

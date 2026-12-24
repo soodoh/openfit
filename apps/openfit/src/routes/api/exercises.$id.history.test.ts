@@ -1,17 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { database } from "@/test/db-mock";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
 // Only the SQLite adapter and Better Auth's session lookup are replaced; the
 // route, sign-in check, read adapter and ledger run against the migrated schema.
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -48,13 +44,6 @@ async function getHistory(exerciseId = "ex_1") {
 	return (await response.json()) as ExerciseHistoryResponse;
 }
 
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
-
 const day = (date: string) => new Date(`2026-04-${date}T10:00:00.000Z`);
 
 /** A finished `user_1` session of `ex_1` sets, logged in lb unless a set says otherwise. */
@@ -64,7 +53,7 @@ function addLbSession(
 	sets: Omit<SeedSet, "exerciseId" | "order">[],
 	overrides: { userId?: string; endTime?: Date | null } = {},
 ) {
-	return addSession(database().db, {
+	return addSession(database.db, {
 		id,
 		userId: overrides.userId ?? "user_1",
 		startTime,
@@ -88,12 +77,12 @@ function recordSessions(history: ExerciseHistoryResponse) {
 
 describe("GET /api/exercises/$id/history", () => {
 	beforeEach(async () => {
-		database().reset();
-		await seedReferenceData(database().db);
+		database.reset();
+		await seedReferenceData(database.db);
 		fixture.getSession.mockReset();
 		fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 	});
-	afterAll(() => database().close());
+	afterAll(() => database.close());
 
 	it("returns the 401 from the sign-in check", async () => {
 		fixture.getSession.mockResolvedValue(null);
@@ -127,7 +116,7 @@ describe("GET /api/exercises/$id/history", () => {
 	});
 
 	it("returns each record with its holder session and flags the estimated 1RM holder (150 × 4, then 160 × 1)", async () => {
-		await addSession(database().db, {
+		await addSession(database.db, {
 			id: "sess_heavy_single",
 			name: "Heavy Day",
 			userId: "user_1",
@@ -152,7 +141,7 @@ describe("GET /api/exercises/$id/history", () => {
 				],
 			],
 		});
-		await addSession(database().db, {
+		await addSession(database.db, {
 			id: "sess_reps",
 			name: "Volume Day",
 			userId: "user_1",
@@ -252,7 +241,7 @@ describe("GET /api/exercises/$id/history", () => {
 
 	describe("display unit", () => {
 		it("converts records and volume to the profile's default weight unit, to one decimal place", async () => {
-			await addProfile(database().db, "user_1", "kg");
+			await addProfile(database.db, "user_1", "kg");
 			await addLbSession("sess_lb", day("01"), [
 				{ reps: 3, weight: 225 },
 				{ type: "WARMUP", reps: 10, weight: 45 },
@@ -302,7 +291,7 @@ describe("GET /api/exercises/$id/history", () => {
 			["a Body Weight default", "Body Weight" as const],
 		])("shows values in lb with %s", async (_label, defaultWeightUnit) => {
 			if (defaultWeightUnit !== undefined) {
-				await addProfile(database().db, "user_1", defaultWeightUnit);
+				await addProfile(database.db, "user_1", defaultWeightUnit);
 			}
 			await addLbSession("sess_kg", day("01"), [
 				{ reps: 1, weight: 100, weightUnit: "kg" },
@@ -359,7 +348,7 @@ describe("GET /api/exercises/$id/history", () => {
 	});
 
 	it("ignores other exercises", async () => {
-		await addSession(database().db, {
+		await addSession(database.db, {
 			id: "sess",
 			userId: "user_1",
 			startTime: day("01"),
@@ -445,7 +434,7 @@ describe("GET /api/exercises/$id/history", () => {
 	});
 
 	it("returns 500 when loading fails", async () => {
-		database().sqlite.exec("drop table workout_sets");
+		database.sqlite.exec("drop table workout_sets");
 
 		const response = await get();
 
