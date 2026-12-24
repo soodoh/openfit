@@ -17,6 +17,7 @@ import { queryKeys } from "@/lib/query-keys";
 import type { WorkoutSession } from "@/lib/types";
 import { mockJsonError } from "@/test/fetch";
 import {
+	createRoutineDay,
 	createRoutineDayDetail,
 	createWorkoutSession,
 	createWorkoutSessionSummary,
@@ -30,6 +31,8 @@ import {
 	saveFinishedSession,
 	saveNewSession,
 	savePositionChange,
+	saveRoutineDay,
+	saveRoutineDayDeletion,
 	saveSessionDeletion,
 	saveSessionEdit,
 	saveSetEdit,
@@ -45,6 +48,8 @@ const CALENDAR = queryKeys.sessions.byDateRange(0, 1);
 const DAY = queryKeys.routineDays.detail("routine-day-1");
 const DAY_SEARCH = queryKeys.routineDays.search("push");
 const ROUTINES = queryKeys.routines.lists();
+const ROUTINE = queryKeys.routines.detail("routine-1");
+const OTHER_ROUTINE = queryKeys.routines.detail("routine-2");
 const STATS = queryKeys.dashboard.stats();
 const RECENT = queryKeys.dashboard.recentSessions();
 const SCHEDULED = queryKeys.dashboard.todayWorkouts(1);
@@ -1508,6 +1513,296 @@ describe("workout cache", () => {
 			await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
 			expect(cached(STATS)).toBe("new records");
 			unsubscribe();
+		});
+	});
+
+	/** What lists routine days, for a change to one day of `routine-1`. */
+	const DAY_LIST_KEYS = [DAY_SEARCH, ROUTINES, SCHEDULED, ROUTINE];
+
+	/** Caches what a change to a routine day must leave alone, and two routines. */
+	function cacheAroundDay() {
+		queryClient.setQueryData(ROUTINE, {});
+		queryClient.setQueryData(OTHER_ROUTINE, {});
+		cacheSession(finishedSession({ id: "set-1" }), active);
+	}
+
+	/** The response to a create or update: the day without its set groups. */
+	const dayFields = (overrides: Parameters<typeof createRoutineDay>[0] = {}) =>
+		createRoutineDay(overrides);
+
+	describe("creating or editing a routine day", () => {
+		const changed = { description: "Pull", weekdays: [2, 4] };
+
+		it("merges the returned fields into the cached day, which keeps its plan", async () => {
+			const before = routineDay({ id: "set-1" });
+			const fetchMock = serve(before);
+			queryClient.setQueryData(DAY, before);
+			cacheAroundDay();
+
+			await expect(
+				saveRoutineDay(queryClient, async () => dayFields(changed)),
+			).resolves.toEqual(dayFields(changed));
+
+			expect(cached(DAY)).toEqual({ ...before, ...changed });
+			expect(staleKeys()).toEqual(DAY_LIST_KEYS);
+			expect(fetchMock).not.toHaveBeenCalled();
+		});
+
+		it("creates no entry for a day that isn't cached", async () => {
+			const fetchMock = serve(routineDay());
+			cacheAroundDay();
+
+			await saveRoutineDay(queryClient, async () => dayFields(changed));
+
+			expect(queryClient.getQueryState(DAY)).toBeUndefined();
+			expect(staleKeys()).toEqual(DAY_LIST_KEYS);
+			expect(fetchMock).not.toHaveBeenCalled();
+		});
+
+		it("starts over a first load of the day, which may have read the old name", async () => {
+			const after = { ...routineDay({ id: "set-1" }), ...changed };
+			const old = Promise.withResolvers<WorkoutResult>();
+			show(
+				DAY,
+				vi
+					.fn<() => Promise<WorkoutResult>>()
+					.mockResolvedValue(after)
+					.mockReturnValueOnce(old.promise),
+			);
+
+			await saveRoutineDay(queryClient, async () => dayFields(changed));
+			old.resolve(routineDay({ id: "set-1" }));
+
+			await vi.waitFor(() => expect(cached(DAY)).toEqual(after));
+		});
+
+		it("changes nothing when it fails", async () => {
+			const before = routineDay({ id: "set-1" });
+			queryClient.setQueryData(DAY, before);
+			cacheAroundDay();
+
+			await expect(
+				saveRoutineDay(queryClient, async () => {
+					throw new Error("Failed to update routine day");
+				}),
+			).rejects.toThrow("Failed to update routine day");
+
+			expect(cached(DAY)).toEqual(before);
+			expect(staleKeys()).toEqual([]);
+		});
+
+		it.each([
+			{ order: "in order", answerOrder: [0, 1] },
+			{ order: "in reverse order", answerOrder: [1, 0] },
+		])(
+			"ends on the last schedule chosen when overlapping changes are answered $order",
+			async ({ answerOrder }) => {
+				const before = routineDay({ id: "set-1" });
+				const chosen = [[1], [1, 3]];
+				const latest = { ...before, weekdays: [1, 3] };
+				serve(latest);
+				queryClient.setQueryData(DAY, before);
+				const answers = chosen.map((weekdays) => {
+					const response = Promise.withResolvers<void>();
+					const saved = saveRoutineDay(queryClient, async () => {
+						await response.promise;
+						return dayFields({ weekdays });
+					});
+					return async () => {
+						response.resolve();
+						await saved;
+					};
+				});
+
+				for (const index of answerOrder) await answers[index]?.();
+
+				await vi.waitFor(() => expect(cached(DAY)).toEqual(latest));
+				expect(staleKeys()).toContainEqual(SCHEDULED);
+			},
+		);
+
+		it("can't be hidden by a routine fetch that an earlier schedule change started", async () => {
+			const answers: ((data: string) => void)[] = [];
+			queryClient.setQueryData(ROUTINE, "no schedule");
+			show(
+				ROUTINE,
+				() => new Promise<string>((resolve) => answers.push(resolve)),
+			);
+
+			await saveRoutineDay(queryClient, async () => dayFields());
+			await saveRoutineDay(queryClient, async () => dayFields());
+			await vi.waitFor(() => expect(answers).toHaveLength(2));
+			answers[1]?.("latest schedule");
+			answers[0]?.("earlier schedule");
+			await new Promise((resolve) => setTimeout(resolve));
+
+			expect(cached(ROUTINE)).toBe("latest schedule");
+		});
+
+		it("keeps the new name when an earlier set edit is answered late", async () => {
+			queryClient.setQueryData(DAY, routineDay({ id: "set-1" }));
+			const renamed = { ...routineDay({ id: "set-1", reps: 6 }), ...changed };
+			serve(renamed);
+			const response = Promise.withResolvers<WorkoutResult>();
+			const edited = saveSetEdit(
+				queryClient,
+				{ id: "set-1", reps: 6 },
+				() => response.promise,
+			);
+
+			await saveRoutineDay(queryClient, async () => dayFields(changed));
+			response.resolve(routineDay({ id: "set-1", reps: 6 }));
+			await edited;
+
+			await vi.waitFor(() => expect(cached(DAY)).toEqual(renamed));
+		});
+
+		it("doesn't fetch an uncached day just because it overlapped another change", async () => {
+			const fetchMock = serve(routineDay());
+			void saveWorkoutChange(queryClient, () => new Promise(() => {}));
+
+			await saveRoutineDay(queryClient, async () => dayFields(changed));
+
+			expect(queryClient.getQueryState(DAY)).toBeUndefined();
+			expect(fetchMock).not.toHaveBeenCalled();
+		});
+
+		it("replaces a refetch of the day that may have read it before the change", async () => {
+			const before = routineDay({ id: "set-1" });
+			const after = { ...before, ...changed };
+			const { answers } = holdFetches();
+			queryClient.setQueryData(DAY, before);
+			const lost = () => Promise.reject(new TypeError("Failed to fetch"));
+			await expect(
+				saveAddedExercise(
+					queryClient,
+					{ type: "routineDay", id: "routine-day-1" },
+					lost,
+				),
+			).rejects.toThrow("Failed to fetch");
+			await vi.waitFor(() => expect(answers).toHaveLength(1));
+
+			await saveRoutineDay(queryClient, async () => dayFields(changed));
+			await vi.waitFor(() => expect(answers).toHaveLength(2));
+			answers[1]?.(after);
+			await vi.waitFor(() => expect(fetch).toHaveResolvedTimes(1));
+			answers[0]?.(before);
+			await vi.waitFor(() => expect(fetch).toHaveResolvedTimes(2));
+			await new Promise((resolve) => setTimeout(resolve));
+
+			expect(cached(DAY)).toEqual(after);
+		});
+	});
+
+	describe("deleting a routine day", () => {
+		const remove = () =>
+			saveRoutineDayDeletion(queryClient, "routine-day-1", async () => ({
+				success: true,
+			}));
+
+		it("empties its entry and refreshes what lists routine days", async () => {
+			const fetchMock = serve(routineDay());
+			queryClient.setQueryData(DAY, routineDay({ id: "set-1" }));
+			cacheAroundDay();
+
+			await expect(remove()).resolves.toEqual({ success: true });
+
+			expect(cached(DAY)).toBeNull();
+			expect(staleKeys()).toEqual([...DAY_LIST_KEYS, OTHER_ROUTINE]);
+			expect(fetchMock).not.toHaveBeenCalled();
+		});
+
+		it("doesn't fetch the day for an editor that still shows it", async () => {
+			queryClient.setQueryData(DAY, routineDay());
+			const fetchDay = vi.fn(async () => null);
+			show(DAY, fetchDay);
+
+			await remove();
+
+			expect(cached(DAY)).toBeNull();
+			expect(fetchDay).not.toHaveBeenCalled();
+		});
+
+		it("changes nothing when it fails", async () => {
+			const before = routineDay({ id: "set-1" });
+			queryClient.setQueryData(DAY, before);
+			cacheAroundDay();
+
+			await expect(
+				saveRoutineDayDeletion(queryClient, "routine-day-1", async () => {
+					throw new Error("Failed to delete routine day");
+				}),
+			).rejects.toThrow("Failed to delete routine day");
+
+			expect(cached(DAY)).toEqual(before);
+			expect(staleKeys()).toEqual([]);
+		});
+
+		it.each([
+			{
+				late: "a set edit",
+				send: (request: () => Promise<WorkoutResult>) =>
+					saveSetEdit(queryClient, { id: "set-1", reps: 5 }, request),
+			},
+			{
+				late: "a set group change",
+				send: (request: () => Promise<WorkoutResult>) =>
+					saveWorkoutChange(queryClient, request),
+			},
+			{
+				late: "a set deletion",
+				send: (request: () => Promise<WorkoutResult>) =>
+					saveDeletion(queryClient, "set-2", request),
+			},
+			{
+				late: "a reorder",
+				send: (request: () => Promise<WorkoutResult>) =>
+					savePositionChange(queryClient, request),
+			},
+			{
+				late: "a rename",
+				send: (_: unknown) =>
+					saveRoutineDay(queryClient, async () => dayFields()),
+			},
+		])(
+			"sends no request for it after $late answered late",
+			async ({ send }) => {
+				const before = routineDay({ id: "set-1" });
+				queryClient.setQueryData(DAY, before);
+				const fetchMock = serve(before);
+				const answer = Promise.withResolvers<WorkoutResult>();
+				const late = send(() => answer.promise);
+
+				await remove();
+				answer.resolve(before);
+				await late;
+				await new Promise((resolve) => setTimeout(resolve));
+
+				expect(cached(DAY)).toBeNull();
+				expect(fetchMock).not.toHaveBeenCalled();
+			},
+		);
+
+		it("isn't brought back by a refetch that started before", async () => {
+			const before = routineDay({ id: "set-1" });
+			const { answers } = holdFetches();
+			queryClient.setQueryData(DAY, before);
+			const lost = () => Promise.reject(new TypeError("Failed to fetch"));
+			await expect(
+				saveAddedExercise(
+					queryClient,
+					{ type: "routineDay", id: "routine-day-1" },
+					lost,
+				),
+			).rejects.toThrow("Failed to fetch");
+			await vi.waitFor(() => expect(answers).toHaveLength(1));
+
+			await remove();
+			answers[0]?.(before);
+			await vi.waitFor(() => expect(fetch).toHaveResolved());
+			await new Promise((resolve) => setTimeout(resolve));
+
+			expect(cached(DAY)).toBeNull();
 		});
 	});
 });
