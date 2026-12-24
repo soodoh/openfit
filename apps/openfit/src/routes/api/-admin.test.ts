@@ -50,8 +50,9 @@ const item = (userId: string, email: string, role: Role = "USER") => ({
 	role,
 });
 
+/** The search term sits mid-email, so a search anchored to the start finds none. */
 const ATHLETES = Array.from({ length: 9 }, (_, index) =>
-	item(`user_${index + 1}`, `athlete${index + 1}@example.com`),
+	item(`user_${index + 1}`, `team.athlete${index + 1}@example.com`),
 );
 const ADMIN = item("admin_123", "admin_123@example.com", "ADMIN");
 const COACH = item("coach", "coach@example.com");

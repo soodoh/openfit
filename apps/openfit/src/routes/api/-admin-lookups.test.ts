@@ -103,9 +103,9 @@ describe("GET /api/admin/lookups", () => {
 
 	it("returns a paginated filtered lookup list", async () => {
 		const cables = lookupRows(
-			[1, 2, 3, 4, 5, 6, 7].map((number) => `Cable ${number}`),
+			[1, 2, 3, 4, 5, 6, 7].map((number) => `Low Cable ${number}`),
 		);
-		// The search matches the name, not this id.
+		// The search matches anywhere in the name, but not this id.
 		const bench = { id: "cable_bench", name: "Bench", createdAt: CREATED_AT };
 		// Inserted out of name order.
 		await database()
