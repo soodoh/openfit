@@ -40,9 +40,9 @@ export function ActiveWorkoutSet({
 	const [invalid, setInvalid] = useState<"weight" | "reps">();
 	const [pending, setPending] = useState(false);
 	const lock = useRef(false);
-	const timed = set.repetitionUnit?.name === REPETITION_UNIT.seconds;
-	const weightUnit = set.weightUnit?.name ?? "lbs";
-	const repUnit = set.repetitionUnit?.name ?? "reps";
+	const timed = set.repetitionUnit.name === REPETITION_UNIT.seconds;
+	const weightUnit = set.weightUnit.name;
+	const repUnit = set.repetitionUnit.name;
 	const targetLabel = timed
 		? `Time (${repUnit.toLowerCase()})`
 		: repUnit.toLowerCase() === "reps"

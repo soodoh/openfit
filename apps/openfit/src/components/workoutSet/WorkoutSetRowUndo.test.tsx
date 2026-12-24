@@ -11,6 +11,7 @@ import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
 } from "@/test/fetch";
+import { createWorkoutSetGroup } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
 import { WorkoutSetRow } from "./WorkoutSetRow";
 
@@ -23,39 +24,23 @@ const units: Units = {
 };
 const LOADED_AT = "2026-04-12T10:00:00.000Z";
 const SAVED_AT = "2026-04-12T10:00:05.000Z";
-const set = {
-	id: "set-1",
-	userId: "user-1",
-	setGroupId: "group-1",
-	exerciseId: "exercise-1",
-	type: SetType.NORMAL,
-	order: 0,
-	reps: 8,
-	repetitionUnitId: "rep",
-	weight: 135,
-	weightUnitId: "lb",
-	restTime: 60,
-	rpe: null,
-	completed: false,
-	updatedAt: LOADED_AT,
-	exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
-	repetitionUnit: units.repetitionUnits[0],
-	weightUnit: units.weightUnits[0],
-} satisfies SetWithRelations;
-const setGroup = {
+const setGroup = createWorkoutSetGroup({
 	id: "group-1",
-	userId: "user-1",
-	sessionId: "session-1",
-	routineDayId: null,
-	type: "NORMAL",
-	order: 0,
-	comment: null,
-	updatedAt: LOADED_AT,
-};
+	updatedAt: new Date(LOADED_AT),
+	sets: [
+		{
+			id: "set-1",
+			updatedAt: new Date(LOADED_AT),
+			repetitionUnit: { id: "rep", name: "Reps" },
+			weightUnit: { id: "lb", name: "lbs" },
+		},
+	],
+});
+const [set] = setGroup.sets;
 
 /** Saves edits as the server would, and records what Undo sends. */
 function stubServer() {
-	const stored = { ...setGroup, sets: [{ ...set }] };
+	const stored = structuredClone(setGroup);
 	const server = {
 		/** Decides what happens to each set edit; by default it is saved. */
 		onSetEdit: (_edit: object): Promise<unknown> | "fail" | undefined =>

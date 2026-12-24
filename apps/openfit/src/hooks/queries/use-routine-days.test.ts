@@ -3,6 +3,7 @@ import { renderHook } from "vitest-browser-react";
 import type { RoutineDayDetailDto, RoutineDaySearchDto } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
+import { createWorkoutSetGroup } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import { useRoutineDay, useRoutineDaySearch } from "./use-routine-days";
 
@@ -68,61 +69,10 @@ describe("use-routine-days queries", () => {
 				updatedAt: "2026-01-02T00:00:00.000Z",
 			},
 			setGroups: [
-				{
-					id: "set-group-1",
-					userId: "user-1",
+				createWorkoutSetGroup({
 					routineDayId: "day-1",
-					sessionId: null,
-					type: "NORMAL",
-					order: 1,
-					comment: null,
-					createdAt: "2026-01-10T00:00:00.000Z",
-					updatedAt: "2026-01-11T00:00:00.000Z",
-					sets: [
-						{
-							id: "set-1",
-							userId: "user-1",
-							setGroupId: "set-group-1",
-							exerciseId: "exercise-1",
-							type: "NORMAL",
-							order: 1,
-							reps: 10,
-							repetitionUnitId: "reps",
-							weight: 135,
-							weightUnitId: "lb",
-							restTime: 90,
-							completed: false,
-							createdAt: "2026-01-10T00:00:00.000Z",
-							updatedAt: "2026-01-11T00:00:00.000Z",
-							exercise: {
-								id: "exercise-1",
-								name: "Bench Press",
-								imageUrl: undefined,
-							},
-							repetitionUnit: { id: "reps", name: "Reps" },
-							weightUnit: { id: "lb", name: "lb" },
-						},
-						{
-							id: "set-2",
-							userId: "user-1",
-							setGroupId: "set-group-1",
-							exerciseId: "exercise-2",
-							type: "NORMAL",
-							order: 2,
-							reps: 8,
-							repetitionUnitId: "reps",
-							weight: 155,
-							weightUnitId: "lb",
-							restTime: 120,
-							completed: true,
-							createdAt: "2026-01-10T00:00:00.000Z",
-							updatedAt: "2026-01-11T00:00:00.000Z",
-							exercise: null,
-							repetitionUnit: null,
-							weightUnit: null,
-						},
-					],
-				},
+					sets: [{}, { exercise: null }],
+				}),
 			],
 		} satisfies RoutineDayDetailDto;
 		const fetchMock = mockJsonSuccess(detail);
@@ -140,10 +90,8 @@ describe("use-routine-days queries", () => {
 		expect(result.current.data?.createdAt).toBeInstanceOf(Date);
 		expect(result.current.data?.updatedAt).toBeInstanceOf(Date);
 		expect(result.current.data?.routine?.createdAt).toBeInstanceOf(Date);
-		expect(
-			result.current.data?.setGroups[0]?.sets[0]?.exercise?.imageUrl,
-		).toBeNull();
-		expect(result.current.data?.setGroups[0]?.sets[1]?.exercise).toBeNull();
+		// Set groups and sets stay as the server sent them, timestamps included.
+		expect(result.current.data?.setGroups).toEqual(detail.setGroups);
 		expect(getFetchRequest(fetchMock).pathname).toBe("/api/routine-days/day-1");
 		expect(
 			queryClient.getQueryData(queryKeys.routineDays.detail("day-1")),

@@ -56,10 +56,6 @@ const setTypeIcons: Partial<Record<SetType, ReactNode>> = {
 	),
 };
 
-function isSetType(value: string): value is SetType {
-	return value in setTypes;
-}
-
 export const SetTypeMenu = ({
 	set,
 	setNum,
@@ -100,7 +96,7 @@ export const SetTypeMenu = ({
 			<DropdownMenu open={open} onOpenChange={changeOpen}>
 				<DropdownMenuTrigger asChild>
 					<Button variant="ghost" className="p-0 h-auto">
-						{(isSetType(set.type) ? setTypeIcons[set.type] : undefined) ?? (
+						{setTypeIcons[set.type] ?? (
 							<Avatar className="w-8 h-8">
 								<AvatarFallback>{setNum}</AvatarFallback>
 							</Avatar>

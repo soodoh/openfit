@@ -5,12 +5,13 @@ import { render } from "vitest-browser-react";
 import { Toaster } from "@/components/ui/Toaster";
 import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
 import { toast } from "@/lib/toast";
-import type { SetWithRelations, Units } from "@/lib/types";
-import { ListView, SetType } from "@/lib/types";
+import type { Units } from "@/lib/types";
+import { ListView } from "@/lib/types";
 import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
 } from "@/test/fetch";
+import { createWorkoutSet, createWorkoutSetGroup } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
 import { WorkoutSetRow } from "./WorkoutSetRow";
 
@@ -22,37 +23,16 @@ const units: Units = {
 	weightUnits: [{ id: "lb", name: "lbs" }],
 };
 
-const set = {
-	id: "set-1",
-	userId: "user-1",
+const set = createWorkoutSet({
 	setGroupId: "group-1",
-	exerciseId: "exercise-1",
-	type: SetType.NORMAL,
-	order: 0,
-	reps: 8,
-	repetitionUnitId: "rep",
-	weight: 135,
-	weightUnitId: "lb",
-	restTime: 75,
-	rpe: null,
-	completed: false,
-	exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
-	repetitionUnit: units.repetitionUnits[0],
-	weightUnit: units.weightUnits[0],
-} as SetWithRelations;
+	repetitionUnit: { id: "rep", name: "Reps" },
+	weightUnit: { id: "lb", name: "lbs" },
+});
 
 /** Holds every PATCH open so a test decides when, and how, each save ends. */
 const origin: SetOrigin = {
 	owner: { type: "routineDay", id: "day-1" },
-	setGroup: {
-		id: "group-1",
-		userId: "user-1",
-		sessionId: null,
-		routineDayId: "day-1",
-		type: "NORMAL",
-		order: 0,
-		comment: null,
-	},
+	setGroup: createWorkoutSetGroup({ id: "group-1", routineDayId: "day-1" }),
 	groupPosition: 0,
 	position: 0,
 };

@@ -8,7 +8,11 @@ import {
 	union,
 	enum as zodEnum,
 } from "zod";
+import type { Exercise } from "@/db/schema/exercises";
+import type { RepetitionUnit, WeightUnit } from "@/db/schema/reference";
 import { SetGroupTypeEnum, SetTypeEnum } from "@/db/schema/workout-types";
+import type { WorkoutSet as WorkoutSetRow } from "@/db/schema/workouts";
+import { serializeTimestamp } from "@/lib/api-serializers";
 import {
 	nonEmptyString,
 	nonNegativeInteger,
@@ -90,3 +94,66 @@ export const reorderSetsSchema = object({
 	setIds: nonEmptyString.array().min(1),
 });
 export type ReorderSetsInput = Input<typeof reorderSetsSchema>;
+
+/** A set's exercise, with the URL of its first image. */
+type LoadedSetExercise = Exercise & { imageUrl: string | null };
+
+/** A set as the data loaders return it. */
+export type LoadedSet = WorkoutSetRow & {
+	/** Null when the set's user may not see the exercise. */
+	exercise: LoadedSetExercise | null;
+	repetitionUnit: RepetitionUnit;
+	weightUnit: WeightUnit;
+};
+
+function serializeSetExercise(exercise: LoadedSetExercise) {
+	return {
+		id: exercise.id,
+		name: exercise.name,
+		equipmentId: exercise.equipmentId,
+		force: exercise.force,
+		level: exercise.level,
+		mechanic: exercise.mechanic,
+		categoryId: exercise.categoryId,
+		createdByUserId: exercise.createdByUserId,
+		archivedAt: exercise.archivedAt
+			? serializeTimestamp(exercise.archivedAt)
+			: null,
+		createdAt: serializeTimestamp(exercise.createdAt),
+		updatedAt: serializeTimestamp(exercise.updatedAt),
+		imageUrl: exercise.imageUrl,
+	};
+}
+
+function serializeSetUnit(unit: RepetitionUnit | WeightUnit) {
+	return {
+		id: unit.id,
+		name: unit.name,
+		createdAt: serializeTimestamp(unit.createdAt),
+	};
+}
+
+/** A set as every workout response returns it. */
+export function serializeSet(set: LoadedSet) {
+	return {
+		id: set.id,
+		userId: set.userId,
+		setGroupId: set.setGroupId,
+		exerciseId: set.exerciseId,
+		type: set.type,
+		order: set.order,
+		reps: set.reps,
+		repetitionUnitId: set.repetitionUnitId,
+		weight: set.weight,
+		weightUnitId: set.weightUnitId,
+		restTime: set.restTime,
+		rpe: set.rpe,
+		completed: set.completed,
+		createdAt: serializeTimestamp(set.createdAt),
+		updatedAt: serializeTimestamp(set.updatedAt),
+		exercise: set.exercise ? serializeSetExercise(set.exercise) : null,
+		repetitionUnit: serializeSetUnit(set.repetitionUnit),
+		weightUnit: serializeSetUnit(set.weightUnit),
+	};
+}
+export type WorkoutSet = ReturnType<typeof serializeSet>;

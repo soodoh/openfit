@@ -9,6 +9,7 @@ import {
 } from "vitest";
 import { schema } from "@/db/schema";
 import {
+	addExercise,
 	addPlan,
 	addRoutineDay,
 	addSession,
@@ -330,6 +331,143 @@ describe("GET /api/sessions/:id", () => {
 				setGroups: [{ sets: [{ exercise: { id: "ex_1" } }] }],
 			},
 		});
+	});
+
+	it("returns every field of a set group and its sets, hiding another user's exercise", async () => {
+		const { db } = database();
+		await addSession(db, {
+			id: "full",
+			userId: "user_1",
+			startTime: START,
+			groups: [],
+		});
+		await addExercise(db, {
+			id: "custom",
+			name: "Cable fly",
+			createdByUserId: "user_1",
+			force: "push",
+			level: "expert",
+			mechanic: "isolation",
+			equipment: "Cable",
+			archivedAt: END,
+		});
+		await addExercise(db, {
+			id: "private",
+			name: "Their fly",
+			createdByUserId: "user_2",
+		});
+		await db.insert(schema.exerciseImages).values({
+			id: "image",
+			exerciseId: "custom",
+			path: "fly.webp",
+			order: 0,
+		});
+		await addPlan(db, { userId: "user_1", sessionId: "full" }, [
+			{
+				order: 0,
+				type: "SUPERSET",
+				comment: "No rest",
+				sets: [
+					{
+						exerciseId: "custom",
+						order: 0,
+						type: "WARMUP",
+						reps: 12,
+						weight: 22.5,
+						restTime: 90,
+						rpe: 8.5,
+					},
+					{ exerciseId: "private", order: 1, completed: false },
+				],
+			},
+		]);
+		const timestamps = { createdAt: START, updatedAt: END };
+		for (const table of [
+			schema.workoutSetGroups,
+			schema.workoutSets,
+			schema.exercises,
+		]) {
+			await db.update(table).set(timestamps);
+		}
+		for (const table of [schema.repetitionUnits, schema.weightUnits]) {
+			await db.update(table).set({ createdAt: START });
+		}
+
+		const { status, body } = await read("full");
+
+		const serialized = {
+			createdAt: "2026-04-12T10:00:00.000Z",
+			updatedAt: "2026-04-12T11:00:00.000Z",
+		};
+		const units = {
+			repetitionUnitId: "Repetitions",
+			repetitionUnit: {
+				id: "Repetitions",
+				name: "Repetitions",
+				createdAt: serialized.createdAt,
+			},
+			weightUnitId: "kg",
+			weightUnit: { id: "kg", name: "kg", createdAt: serialized.createdAt },
+		};
+		expect(status).toBe(200);
+		expect(body.setGroups).toStrictEqual([
+			{
+				id: "full_group_0",
+				userId: "user_1",
+				routineDayId: null,
+				sessionId: "full",
+				type: "SUPERSET",
+				order: 0,
+				comment: "No rest",
+				...serialized,
+				sets: [
+					{
+						id: "full_group_0_set_0",
+						userId: "user_1",
+						setGroupId: "full_group_0",
+						exerciseId: "custom",
+						type: "WARMUP",
+						order: 0,
+						reps: 12,
+						weight: 22.5,
+						restTime: 90,
+						rpe: 8.5,
+						completed: true,
+						...serialized,
+						...units,
+						exercise: {
+							id: "custom",
+							name: "Cable fly",
+							equipmentId: "Cable",
+							force: "push",
+							level: "expert",
+							mechanic: "isolation",
+							categoryId: "strength",
+							createdByUserId: "user_1",
+							archivedAt: "2026-04-12T11:00:00.000Z",
+							...serialized,
+							imageUrl: "fly.webp",
+						},
+					},
+					{
+						id: "full_group_0_set_1",
+						userId: "user_1",
+						setGroupId: "full_group_0",
+						exerciseId: "private",
+						type: "NORMAL",
+						order: 1,
+						reps: 5,
+						weight: 100,
+						restTime: 0,
+						rpe: null,
+						completed: false,
+						...serialized,
+						...units,
+						exercise: null,
+					},
+				],
+			},
+		]);
 	});
 
 	it("returns 404 for a missing session and 403 for another user's", async () => {

@@ -3,7 +3,8 @@ import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { Exercise, SetGroupWithRelations } from "@/lib/types";
-import { SetGroupType, SetType } from "@/lib/types";
+import { SetGroupType } from "@/lib/types";
+import { createWorkoutSetGroup } from "@/test/fixtures";
 import { AddSupersetExerciseModal } from "./AddSupersetExerciseModal";
 
 const mockCreateSet = vi.fn();
@@ -46,44 +47,16 @@ const buildSetGroup = ({
 	type = SetGroupType.NORMAL,
 	exerciseCounts = [{ id: "exercise-bench", name: "Bench Press", count: 3 }],
 }: {
-	type?: string;
+	type?: SetGroupType;
 	exerciseCounts?: Array<{ id: string; name: string; count: number }>;
-} = {}): SetGroupWithRelations => {
-	const sets: SetGroupWithRelations["sets"] = [];
-	let order = 0;
-	for (const entry of exerciseCounts) {
-		for (let i = 0; i < entry.count; i += 1) {
-			sets.push({
-				id: `set-${order}`,
-				userId: "user-1",
-				setGroupId: "group-1",
-				exerciseId: entry.id,
-				type: SetType.NORMAL,
-				order,
-				reps: 8,
-				repetitionUnitId: "rep",
-				weight: 135,
-				weightUnitId: "lb",
-				restTime: 90,
-				completed: false,
-				exercise: { id: entry.id, name: entry.name, imageUrl: null },
-				repetitionUnit: { id: "rep", name: "Reps" },
-				weightUnit: { id: "lb", name: "lbs" },
-			});
-			order += 1;
-		}
-	}
-	return {
+} = {}): SetGroupWithRelations =>
+	createWorkoutSetGroup({
 		id: "group-1",
-		userId: "user-1",
-		routineDayId: null,
-		sessionId: "session-1",
 		type,
-		order: 0,
-		comment: null,
-		sets,
-	};
-};
+		sets: exerciseCounts.flatMap(({ id, name, count }) =>
+			Array.from({ length: count }, () => ({ exercise: { id, name } })),
+		),
+	});
 
 describe("AddSupersetExerciseModal", () => {
 	beforeEach(() => {

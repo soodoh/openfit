@@ -8,6 +8,7 @@ import {
 } from "@/lib/rest-timer-storage";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { WorkoutSessionWithData } from "@/lib/types";
+import { createWorkoutSetGroup } from "@/test/fixtures";
 import {
 	FinishSessionModal,
 	formatElapsedDuration,
@@ -25,6 +26,7 @@ vi.mock("@/hooks", () => ({
 	useFinishSession: () => ({ mutateAsync: mockFinishSession }),
 }));
 
+const LBS = { id: "lb-1", name: "lbs" };
 const baseSession: WorkoutSessionWithData = {
 	id: "session-1",
 	userId: "user-1",
@@ -37,51 +39,12 @@ const baseSession: WorkoutSessionWithData = {
 	createdAt: new Date("2026-04-10T10:00:00.000Z"),
 	updatedAt: new Date("2026-04-10T10:00:00.000Z"),
 	setGroups: [
-		{
-			id: "group-1",
-			userId: "user-1",
-			routineDayId: null,
-			sessionId: "session-1",
-			type: "NORMAL",
-			order: 0,
-			comment: null,
+		createWorkoutSetGroup({
 			sets: [
-				{
-					id: "set-1",
-					userId: "user-1",
-					setGroupId: "group-1",
-					exerciseId: "ex-1",
-					type: "NORMAL",
-					order: 0,
-					reps: 10,
-					repetitionUnitId: "rep-1",
-					weight: 135,
-					weightUnitId: "lb-1",
-					restTime: 90,
-					completed: true,
-					exercise: { id: "ex-1", name: "Bench Press", imageUrl: null },
-					repetitionUnit: { id: "rep-1", name: "Reps" },
-					weightUnit: { id: "lb-1", name: "lbs" },
-				},
-				{
-					id: "set-2",
-					userId: "user-1",
-					setGroupId: "group-1",
-					exerciseId: "ex-1",
-					type: "NORMAL",
-					order: 1,
-					reps: 8,
-					repetitionUnitId: "rep-1",
-					weight: 155,
-					weightUnitId: "lb-1",
-					restTime: 90,
-					completed: false,
-					exercise: { id: "ex-1", name: "Bench Press", imageUrl: null },
-					repetitionUnit: { id: "rep-1", name: "Reps" },
-					weightUnit: { id: "lb-1", name: "lbs" },
-				},
+				{ reps: 10, weight: 135, weightUnit: LBS, completed: true },
+				{ reps: 8, weight: 155, weightUnit: LBS, completed: false },
 			],
-		},
+		}),
 	],
 };
 
@@ -109,37 +72,21 @@ describe("finish-session-modal helpers", () => {
 		const mixedUnitSession: WorkoutSessionWithData = {
 			...baseSession,
 			setGroups: [
-				{
-					...baseSession.setGroups[0],
+				createWorkoutSetGroup({
 					sets: [
-						baseSession.setGroups[0].sets[0],
+						{ reps: 10, weight: 135, weightUnit: LBS, completed: true },
 						{
-							...baseSession.setGroups[0].sets[0],
-							id: "set-kg",
 							reps: 5,
 							weight: 60,
 							weightUnit: { id: "kg-1", name: "kg" },
+							completed: true,
 						},
-						{
-							...baseSession.setGroups[0].sets[0],
-							id: "set-no-unit",
-							reps: 10,
-							weight: 20,
-							weightUnit: null,
-						},
-						{
-							...baseSession.setGroups[0].sets[0],
-							id: "set-zero-weight",
-							reps: 12,
-							weight: 0,
-						},
+						{ reps: 12, weight: 0, weightUnit: LBS, completed: true },
 					],
-				},
+				}),
 			],
 		};
-		expect(formatSessionVolume(mixedUnitSession)).toBe(
-			"1,350 lbs · 300 kg · 200",
-		);
+		expect(formatSessionVolume(mixedUnitSession)).toBe("1,350 lbs · 300 kg");
 	});
 });
 

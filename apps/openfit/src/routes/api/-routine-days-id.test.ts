@@ -109,14 +109,41 @@ describe("GET /api/routine-days/:id", () => {
 			schema.routineDays,
 			schema.workoutSetGroups,
 			schema.workoutSets,
+			schema.exercises,
 		]) {
 			await db.update(table).set({ createdAt: CREATED, updatedAt: UPDATED });
+		}
+		for (const table of [schema.repetitionUnits, schema.weightUnits]) {
+			await db.update(table).set({ createdAt: CREATED });
 		}
 
 		const { status, body } = await read("mine");
 
+		const exercise = (id: string, imageUrl: string | null) => ({
+			id,
+			name: id,
+			equipmentId: null,
+			force: null,
+			level: "beginner",
+			mechanic: null,
+			categoryId: "strength",
+			createdByUserId: null,
+			archivedAt: null,
+			...TIMESTAMPS,
+			imageUrl,
+		});
+		const units = {
+			repetitionUnitId: "Repetitions",
+			repetitionUnit: {
+				id: "Repetitions",
+				name: "Repetitions",
+				createdAt: TIMESTAMPS.createdAt,
+			},
+			weightUnitId: "kg",
+			weightUnit: { id: "kg", name: "kg", createdAt: TIMESTAMPS.createdAt },
+		};
 		expect(status).toBe(200);
-		expect(body).toEqual({
+		expect(body).toStrictEqual({
 			id: "mine",
 			routineId: "mine_routine",
 			userId: "user_1",
@@ -131,35 +158,53 @@ describe("GET /api/routine-days/:id", () => {
 				...TIMESTAMPS,
 			},
 			setGroups: [
-				expect.objectContaining({
+				{
 					id: "mine_group_0",
+					userId: "user_1",
 					routineDayId: "mine",
 					sessionId: null,
 					type: "SUPERSET",
+					order: 0,
 					comment: "No rest",
 					...TIMESTAMPS,
-				}),
+					sets: [
+						{
+							id: "mine_group_0_set_0",
+							userId: "user_1",
+							setGroupId: "mine_group_0",
+							exerciseId: "ex_1",
+							type: "DROPSET",
+							order: 0,
+							reps: 12,
+							weight: 22.5,
+							restTime: 90,
+							rpe: 8.5,
+							completed: false,
+							...TIMESTAMPS,
+							...units,
+							exercise: exercise("ex_1", "first.webp"),
+						},
+						{
+							id: "mine_group_0_set_1",
+							userId: "user_1",
+							setGroupId: "mine_group_0",
+							exerciseId: "ex_2",
+							type: "NORMAL",
+							order: 1,
+							reps: 5,
+							weight: 100,
+							restTime: 0,
+							rpe: null,
+							completed: true,
+							...TIMESTAMPS,
+							...units,
+							exercise: exercise("ex_2", null),
+						},
+					],
+				},
 				expect.objectContaining({ id: "mine_group_1", order: 1 }),
 			],
 		});
-		expect(body.setGroups[0].sets).toMatchObject([
-			{
-				id: "mine_group_0_set_0",
-				exerciseId: "ex_1",
-				order: 0,
-				type: "DROPSET",
-				reps: 12,
-				weight: 22.5,
-				restTime: 90,
-				rpe: 8.5,
-				completed: false,
-				...TIMESTAMPS,
-				exercise: { id: "ex_1", name: "ex_1", imageUrl: "first.webp" },
-				repetitionUnit: { name: "Repetitions" },
-				weightUnit: { name: "kg" },
-			},
-			{ exerciseId: "ex_2", order: 1 },
-		]);
 	});
 
 	it("returns an empty plan for a routine day without sets", async () => {

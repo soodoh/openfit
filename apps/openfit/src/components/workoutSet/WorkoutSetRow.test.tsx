@@ -7,6 +7,11 @@ import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
 import { toast } from "@/lib/toast";
 import type { SetWithRelations, Units } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
+import {
+	createWorkoutSet,
+	createWorkoutSetGroup,
+	type WorkoutSetOverrides,
+} from "@/test/fixtures";
 import { WorkoutSetRow } from "./WorkoutSetRow";
 
 const mockRestoreSet = vi.fn();
@@ -82,27 +87,13 @@ const mockUnits: Units = {
 	],
 };
 
-const buildSet = (
-	overrides: Partial<SetWithRelations> = {},
-): SetWithRelations =>
-	({
-		id: "set-1",
-		userId: "user-1",
-		setGroupId: "group-1",
-		exerciseId: "exercise-1",
-		type: SetType.NORMAL,
-		order: 0,
-		reps: 8,
-		repetitionUnitId: "rep",
-		weight: 135,
-		weightUnitId: "lb",
+const buildSet = (overrides: WorkoutSetOverrides = {}): SetWithRelations =>
+	createWorkoutSet({
 		restTime: 75,
-		completed: false,
-		exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
 		repetitionUnit: { id: "rep", name: "Reps" },
 		weightUnit: { id: "lb", name: "lbs" },
 		...overrides,
-	}) as SetWithRelations;
+	});
 
 /** The workout a save returns: another set, then the saved `set-1`. */
 const savedWorkout = (restTime: number) => ({
@@ -115,15 +106,12 @@ const savedWorkout = (restTime: number) => ({
 /** The second set of the third group in a session. */
 const origin: SetOrigin = {
 	owner: { type: "session", id: "session-1" },
-	setGroup: {
+	setGroup: createWorkoutSetGroup({
 		id: "group-1",
-		userId: "user-1",
-		sessionId: "session-1",
-		routineDayId: null,
 		type: "SUPERSET",
 		order: 2,
 		comment: "Slow",
-	},
+	}),
 	groupPosition: 2,
 	position: 1,
 };
@@ -349,27 +337,6 @@ describe("WorkoutSetRow", () => {
 			.element(screen.getByRole("textbox", { name: "Reps" }))
 			.toHaveAttribute("readonly");
 		expect(startRestTimer).not.toHaveBeenCalled();
-	});
-
-	it("falls back to default unit labels when set units are missing", async () => {
-		const screen = await render(
-			<WorkoutSetRow
-				view={ListView.EditTemplate}
-				set={buildSet({
-					repetitionUnit: undefined,
-					repetitionUnitId: undefined,
-					weightUnit: undefined,
-					weightUnitId: undefined,
-				})}
-				setNum={1}
-				units={mockUnits}
-				origin={origin}
-				startRestTimer={vi.fn()}
-			/>,
-		);
-
-		await expect.element(screen.getByText("reps").nth(0)).toBeInTheDocument();
-		await expect.element(screen.getByText("lbs").nth(0)).toBeInTheDocument();
 	});
 
 	it("uses mobile numeric and decimal inputMode attributes on reps and weight inputs", async () => {

@@ -848,7 +848,7 @@ export const WorkoutSetGroup = ({
 							)}
 							{activeWorkout && sets[0] && (
 								<PlateCalculatorDialog
-									defaultUnit={resolvePlateUnit(sets[0].weightUnit?.name)}
+									defaultUnit={resolvePlateUnit(sets[0].weightUnit.name)}
 									defaultTargetWeight={sets[0].weight}
 								/>
 							)}
