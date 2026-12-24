@@ -6,6 +6,8 @@ import {
 	object,
 	string,
 } from "zod";
+import type { WorkoutSession } from "@/db/schema/workouts";
+import { serializeTimestamp } from "@/lib/api-serializers";
 import {
 	nonEmptyString,
 	optionalIntegerQueryParam,
@@ -70,3 +72,17 @@ export const sessionListQuerySchema = object({
 		path: ["startDate"],
 	},
 );
+
+/** A session as the date-range list returns it, for the Logs calendar. */
+export function serializeSessionSummary(session: WorkoutSession) {
+	return {
+		id: session.id,
+		createdAt: serializeTimestamp(session.createdAt),
+		name: session.name,
+		startTime: serializeTimestamp(session.startTime),
+		endTime: session.endTime ? serializeTimestamp(session.endTime) : null,
+		impression: session.impression,
+		notes: session.notes,
+	};
+}
+export type WorkoutSessionSummary = ReturnType<typeof serializeSessionSummary>;

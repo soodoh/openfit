@@ -1,4 +1,5 @@
 import dayjs from "dayjs";
+import type { WorkoutSessionSummary } from "@/lib/contracts/session";
 
 /** The date format that identifies a calendar day. */
 export const DAY_KEY = "YYYY-MM-DD";
@@ -20,10 +21,14 @@ export function isRatingFilter(value: string): value is RatingFilter {
 	return RATING_FILTER_OPTIONS.some((option) => option.value === value);
 }
 
+/**
+ * A session summary, or a full session, whose type also allows missing notes and
+ * rating. Every field is required, so dropping one from the summary won't compile.
+ */
 type FilterableWorkout = {
-	name: string;
-	impression: number | null | undefined;
-	notes?: string | null | undefined;
+	name: WorkoutSessionSummary["name"];
+	notes: WorkoutSessionSummary["notes"] | null | undefined;
+	impression: WorkoutSessionSummary["impression"] | undefined;
 };
 
 function matchesRating(

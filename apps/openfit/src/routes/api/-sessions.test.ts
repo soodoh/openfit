@@ -187,29 +187,45 @@ describe("GET /api/sessions", () => {
 		]);
 	});
 
-	it("returns summaries of sessions that start within a date range, end excluded", async () => {
+	it("returns summaries of sessions that start within a date range, newest first and end excluded", async () => {
 		const { db } = database();
-		for (const [id, startTime] of [
-			["before", new Date(START.getTime() - 1000)],
-			["later", new Date(END.getTime() - 1000)],
-			["at_end", END],
-		] as const) {
-			await addSession(db, { id, userId: "user_1", startTime, groups: [] });
+		for (const session of [
+			{ id: "before", startTime: new Date(START.getTime() - 1000) },
+			{
+				id: "later",
+				name: "Pull",
+				notes: "Felt strong",
+				impression: 4,
+				startTime: new Date(END.getTime() - 1000),
+				endTime: null,
+			},
+			{ id: "at_end", startTime: END },
+		]) {
+			await addSession(db, { ...session, userId: "user_1", groups: [] });
 		}
+		await db.update(schema.workoutSessions).set({ createdAt: START });
 
 		const { status, body } = await list(
 			`?startDate=${START.getTime()}&endDate=${END.getTime()}`,
 		);
 
 		expect(status).toBe(200);
-		expect(body).toEqual([
-			expect.objectContaining({ id: "later" }),
+		expect(body).toStrictEqual([
+			{
+				id: "later",
+				createdAt: "2026-04-12T10:00:00.000Z",
+				name: "Pull",
+				startTime: "2026-04-12T10:59:59.000Z",
+				endTime: null,
+				impression: 4,
+				notes: "Felt strong",
+			},
 			{
 				id: "mine",
-				createdAt: expect.any(String),
+				createdAt: "2026-04-12T10:00:00.000Z",
 				name: "Push",
-				startTime: START.toISOString(),
-				endTime: END.toISOString(),
+				startTime: "2026-04-12T10:00:00.000Z",
+				endTime: "2026-04-12T11:00:00.000Z",
 				impression: null,
 				notes: "",
 			},

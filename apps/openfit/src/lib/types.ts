@@ -204,16 +204,7 @@ export type WorkoutSessionWithData = {
 	DbWorkoutSession,
 	"startTime" | "endTime" | "impression" | "notes" | "templateId"
 >;
-// Minimal session data for calendar cards
-export type WorkoutSessionSummary = {
-	id: string;
-	createdAt: Date | string;
-	name: string;
-	startTime: Date | string;
-	endTime: Date | string | null | undefined;
-	impression: number | null | undefined;
-	notes: string;
-};
+export type { WorkoutSessionSummary } from "@/lib/contracts/session";
 export type Units = {
 	repetitionUnits: RepetitionUnit[];
 	weightUnits: WeightUnit[];
