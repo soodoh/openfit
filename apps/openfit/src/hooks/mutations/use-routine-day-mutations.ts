@@ -1,19 +1,14 @@
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { MutationSuccessResult, RoutineDayDto } from "@/lib/api-types";
+import type {
+	CreateRoutineDayInput,
+	UpdateRoutineDayInput,
+} from "@/lib/contracts/routine-day";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 
-type CreateRoutineDayInput = {
-	routineId: string;
-	description: string;
-	weekdays?: number[];
-};
-type UpdateRoutineDayInput = {
-	id: string;
-	description?: string;
-	weekdays?: number[];
-};
+type UpdateRoutineDayVariables = { id: string } & UpdateRoutineDayInput;
 // Create routine day
 async function createRoutineDay(
 	input: CreateRoutineDayInput,
@@ -29,7 +24,7 @@ async function createRoutineDay(
 async function updateRoutineDay({
 	id,
 	...input
-}: UpdateRoutineDayInput): Promise<RoutineDayDto> {
+}: UpdateRoutineDayVariables): Promise<RoutineDayDto> {
 	const response = await fetch(`/api/routine-days/${id}`, {
 		method: "PATCH",
 		headers: { "Content-Type": "application/json" },
@@ -75,7 +70,7 @@ export function useCreateRoutineDay(): UseMutationResult<
 export function useUpdateRoutineDay(): UseMutationResult<
 	RoutineDayDto,
 	Error,
-	UpdateRoutineDayInput
+	UpdateRoutineDayVariables
 > {
 	const queryClient = useQueryClient();
 	return useMutation({

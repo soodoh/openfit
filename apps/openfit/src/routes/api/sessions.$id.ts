@@ -4,9 +4,9 @@ import { db } from "@/db";
 import { schema } from "@/db/schema";
 import { workoutErrorResponse } from "@/lib/api-resource-helpers";
 import { checkSignedIn } from "@/lib/auth-middleware";
+import { updateSessionSchema } from "@/lib/contracts/session";
 import { getSessionWithData } from "@/lib/data-loaders";
 import { parseJsonBody } from "@/lib/request-helpers";
-import { updateSessionSchema } from "@/lib/request-schemas";
 import { deleteSession, updateSession } from "@/lib/workout-plan";
 export const Route = createFileRoute("/api/sessions/$id")({
 	server: {

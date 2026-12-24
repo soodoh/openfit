@@ -7,8 +7,13 @@ import {
 	type output,
 	string,
 	union,
+	enum as zodEnum,
 } from "zod";
-import type { SetType } from "@/db/schema/workouts";
+import {
+	SetGroupTypeEnum,
+	type SetType,
+	SetTypeEnum,
+} from "@/db/schema/workout-types";
 import { WEIGHT_UNIT } from "@/lib/units";
 
 /**
@@ -24,17 +29,9 @@ export class DataImportError extends Error {
 	}
 }
 
-const exportSetTypeSchema = union([
-	literal("NORMAL"),
-	literal("WARMUP"),
-	literal("DROPSET"),
-	literal("FAILURE"),
-]);
+const exportSetTypeSchema = zodEnum(SetTypeEnum);
 
-const exportSetGroupTypeSchema = union([
-	literal("NORMAL"),
-	literal("SUPERSET"),
-]);
+const exportSetGroupTypeSchema = zodEnum(SetGroupTypeEnum);
 
 const exportSetSchema = object({
 	exerciseName: string().trim().min(1),

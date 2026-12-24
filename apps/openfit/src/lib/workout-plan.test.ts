@@ -25,7 +25,7 @@ vi.mock("@/db", async () => {
 });
 
 import { schema } from "@/db/schema";
-import type { RestoreSetInput } from "@/lib/request-schemas";
+import type { RestoreSetInput } from "@/lib/contracts/set";
 import {
 	addSets,
 	bulkEditSets,

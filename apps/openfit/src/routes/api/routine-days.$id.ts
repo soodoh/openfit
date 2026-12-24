@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { workoutErrorResponse } from "@/lib/api-resource-helpers";
 import type { MutationSuccessResult } from "@/lib/api-types";
 import { checkSignedIn } from "@/lib/auth-middleware";
+import { updateRoutineDaySchema } from "@/lib/contracts/routine-day";
 import { parseJsonBody } from "@/lib/request-helpers";
-import { updateRoutineDaySchema } from "@/lib/request-schemas";
 import {
 	deleteRoutineDay,
 	getRoutineDay,

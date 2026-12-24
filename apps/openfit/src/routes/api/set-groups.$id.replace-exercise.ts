@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { workoutErrorResponse } from "@/lib/api-resource-helpers";
 import { checkSignedIn } from "@/lib/auth-middleware";
+import { replaceExerciseSchema } from "@/lib/contracts/set-group";
 import { parseJsonBody } from "@/lib/request-helpers";
-import { replaceExerciseSchema } from "@/lib/request-schemas";
 import { assertCanEditSetGroup, replaceExercise } from "@/lib/workout-plan";
 export const Route = createFileRoute("/api/set-groups/$id/replace-exercise")({
 	server: {

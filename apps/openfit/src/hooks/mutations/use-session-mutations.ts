@@ -1,27 +1,16 @@
 import type { QueryClient, UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { MutationSuccessResult, SessionResult } from "@/lib/api-types";
+import type {
+	CreateSessionInput,
+	FinishSessionInput,
+	UpdateSessionInput,
+} from "@/lib/contracts/session";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
-import type { FinishSessionInput } from "@/lib/request-schemas";
 import type { WorkoutSessionWithData } from "@/lib/types";
 
-type CreateSessionInput = {
-	name?: string;
-	notes?: string;
-	startTime?: number;
-	endTime?: number;
-	impression?: number;
-	templateId?: string;
-};
-type UpdateSessionInput = {
-	id: string;
-	name?: string;
-	notes?: string;
-	impression?: number;
-	startTime?: number;
-	endTime?: number | undefined;
-};
+type UpdateSessionVariables = { id: string } & UpdateSessionInput;
 type FinishSessionVariables = { id: string } & FinishSessionInput;
 // Create session
 async function createSession(
@@ -38,7 +27,7 @@ async function createSession(
 async function updateSession({
 	id,
 	...input
-}: UpdateSessionInput): Promise<SessionResult> {
+}: UpdateSessionVariables): Promise<SessionResult> {
 	const response = await fetch(`/api/sessions/${id}`, {
 		method: "PATCH",
 		headers: { "Content-Type": "application/json" },
@@ -122,7 +111,7 @@ async function refreshSession(
 export function useUpdateSession(): UseMutationResult<
 	SessionResult,
 	Error,
-	UpdateSessionInput
+	UpdateSessionVariables
 > {
 	const queryClient = useQueryClient();
 	return useMutation({

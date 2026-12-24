@@ -306,14 +306,14 @@ describe("use-set-mutations", () => {
 			owner: { type: "session" as const, id: "session-1" },
 			setGroup: {
 				id: "set-group-1",
-				type: "NORMAL",
+				type: "NORMAL" as const,
 				comment: null,
 				position: 0,
 			},
 			set: {
 				id: "set-1",
 				exerciseId: "exercise-1",
-				type: "NORMAL",
+				type: "NORMAL" as const,
 				reps: 10,
 				repetitionUnitId: "reps",
 				weight: 135,
