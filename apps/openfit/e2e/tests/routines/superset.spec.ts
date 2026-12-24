@@ -6,7 +6,8 @@ import {
 } from "@/e2e/fixtures/base.fixture";
 import type { RoutinesPage } from "@/e2e/pages/routines.page";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
-import type { RoutineResult, WorkoutResult } from "@/lib/api-types";
+import type { WorkoutResult } from "@/lib/api-types";
+import type { Routine } from "@/lib/contracts/routine";
 import type { RoutineDay } from "@/lib/contracts/routine-day";
 
 async function post<T>(
@@ -22,7 +23,7 @@ async function post<T>(
 /** A routine with one empty day, and three exercises to put in it. */
 async function createEmptyDay(page: Page) {
 	const routineName = `Superset ${randomUUID().slice(0, 8)}`;
-	const routine = await post<RoutineResult>(page, "/api/routines", {
+	const routine = await post<Routine>(page, "/api/routines", {
 		name: routineName,
 	});
 	const day = await post<RoutineDay>(page, "/api/routine-days", {

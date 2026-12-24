@@ -7,7 +7,7 @@ import { useCreateSession } from "@/hooks";
 import { focusOpener } from "@/lib/focus-opener";
 import { formatSchedule } from "@/lib/routine-schedule";
 import { toast } from "@/lib/toast";
-import type { RoutineWithDays } from "@/lib/types";
+import type { Routine } from "@/lib/types";
 
 /** A library entry: start one named day, or open the builder separately. */
 export function RoutinePanel({
@@ -15,7 +15,7 @@ export function RoutinePanel({
 	activeWorkoutNoteId,
 	onDeleted,
 }: {
-	routine: RoutineWithDays;
+	routine: Routine;
 	/** Describes why Start is unavailable while another workout is running. */
 	activeWorkoutNoteId?: string;
 	/** Moves focus somewhere useful once this panel's builder trigger is gone. */

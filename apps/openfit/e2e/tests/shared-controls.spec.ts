@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { AdminPage } from "@/e2e/pages/admin.page";
 import { expectHeaderStaysWhileRevealing } from "@/e2e/utils/journey.helper";
-import type { RoutineResult } from "@/lib/api-types";
+import type { Routine } from "@/lib/contracts/routine";
 
 test("keeps the gym draft and equipment recovery in one named overlay", async ({
 	page,
@@ -114,7 +114,7 @@ test("keeps Close clear of the routine builder fields and day list", async ({
 	const name = `Routine tabs ${randomUUID()}`;
 	const response = await page.request.post("/api/routines", { data: { name } });
 	await expect(response).toBeOK();
-	const routine: RoutineResult = await response.json();
+	const routine: Routine = await response.json();
 	try {
 		for (const description of [
 			"First training day",
@@ -175,7 +175,7 @@ test.describe("phone sheets above a soft keyboard", { tag: "@webkit" }, () => {
 			data: { name },
 		});
 		await expect(response).toBeOK();
-		const routine: RoutineResult = await response.json();
+		const routine: Routine = await response.json();
 		try {
 			const day = await page.request.post("/api/routine-days", {
 				data: { routineId: routine.id, description: "Push day" },
