@@ -334,6 +334,16 @@ describe("Logs", () => {
 			.toBeVisible();
 	});
 
+	it("says in both views that search covers names and notes", async () => {
+		const screen = await render(<LogsPage />);
+		const search = screen.getByRole("searchbox", { name: "Search sessions" });
+		const placeholder = "Search sessions by name or notes...";
+		await expect.element(search).toHaveAttribute("placeholder", placeholder);
+
+		await screen.getByRole("button", { name: "List" }).click();
+		await expect.element(search).toHaveAttribute("placeholder", placeholder);
+	});
+
 	it("matches search text against notes in List", async () => {
 		hooks.useSessions.mockReturnValue({
 			data: busyMonth.map((workout) => ({ ...workout, setGroups: [] })),

@@ -194,11 +194,7 @@ function LogsPage() {
 								/>
 								<Input
 									type="search"
-									placeholder={
-										view === "list"
-											? "Search sessions by name or notes..."
-											: "Search sessions by name..."
-									}
+									placeholder="Search sessions by name or notes..."
 									aria-label="Search sessions"
 									value={searchQuery}
 									onChange={(e) => setSearchQuery(e.target.value)}
