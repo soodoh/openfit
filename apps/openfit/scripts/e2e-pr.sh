@@ -49,6 +49,7 @@ log="$app/test-results/docker-openfit.log"
 container=
 browser_server=
 forwarder=
+in_playwright=false
 secrets=$(mktemp -d)
 forwarder_output=$(mktemp)
 built_id_file=$(mktemp)
@@ -69,7 +70,8 @@ cleanup() {
   if [[ -n $container ]]; then
     if (( status != 0 )); then
       if mkdir -p "$(dirname "$log")" && docker logs "$container" > "$log" 2>&1; then
-        tail -n 40 "$log" >&2
+        # A failed test run has its own report, which the log would push out of view.
+        if [[ $in_playwright == false ]]; then tail -n 40 "$log" >&2; fi
         echo "Docker logs: $log" >&2
       fi
     fi
@@ -271,7 +273,9 @@ for arg in "$@"; do
 done
 
 # Use the CI browser settings, including its single worker, retries, and no Vite server.
+in_playwright=true
 CI=true bun run "$runner" "$@"
+in_playwright=false
 
 if [[ $verify_shutdown == true ]]; then
   for cycle in 1 2; do

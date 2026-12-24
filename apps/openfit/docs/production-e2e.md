@@ -24,4 +24,4 @@ The runner starts `playwright run-server` there, using the installed `playwright
 
 GitHub Actions never uses the container: CI installs the libraries with `playwright install --with-deps`. To use your own browser server, set `PW_TEST_CONNECT_WS_ENDPOINT` and `PW_TEST_CONNECT_EXPOSE_NETWORK='<loopback>'`, so its browsers can reach the app. The runner then starts no container of its own.
 
-On exit, the runner removes the app container and its database. On failure, look for `apps/openfit/test-results/docker-openfit.log` alongside the Playwright diagnostics.
+On exit, the runner removes the app container and its database. On failure, look for `apps/openfit/test-results/docker-openfit.log` alongside the Playwright diagnostics. The runner prints that path, and before it the log's last 40 lines unless the Playwright run itself failed, so that the test report stays in view.
