@@ -38,6 +38,7 @@ import type {
 } from "@/lib/types";
 import { ListView } from "@/lib/types";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { inOrderOf } from "@/lib/utils";
 import { getGroupTitle } from "./group-title";
 import {
 	PlateCalculatorDialog,
@@ -71,10 +72,11 @@ export const WorkoutList = memo(function WorkoutList({
 	startRestTimer = noRest,
 }: WorkoutListProps): ReactNode {
 	const [, startTransition] = useTransition();
-	const [optimisticSetGroups, optimisticUpdateSetGroups] = useOptimistic<
+	// Only the order is optimistic: other changes still show while it saves.
+	const [optimisticSetGroups, optimisticReorderSetGroups] = useOptimistic<
 		WorkoutSetGroupData[],
-		WorkoutSetGroupData[]
-	>(setGroups, (_, newSetGroups) => newSetGroups);
+		string[]
+	>(setGroups, inOrderOf);
 	const [isReorderActive, setReorderActive] = useState(false);
 	const activeWorkout = view === ListView.CurrentSession;
 	const template = view === ListView.EditTemplate;
@@ -149,12 +151,11 @@ export const WorkoutList = memo(function WorkoutList({
 		)
 			return;
 		const newSetGroups = arrayMove(optimisticSetGroups, oldIndex, newIndex);
+		const newIds = newSetGroups.map((group) => group.id);
 		startTransition(async () => {
-			optimisticUpdateSetGroups(newSetGroups);
+			optimisticReorderSetGroups(newIds);
 			try {
-				await reorderSetGroupsMutation.mutateAsync({
-					setGroupIds: newSetGroups.map((group) => group.id),
-				});
+				await reorderSetGroupsMutation.mutateAsync({ setGroupIds: newIds });
 				if (activeWorkout || template)
 					setPositionMessage(
 						`${getGroupTitle(newSetGroups[newIndex])} moved to position ${newIndex + 1} of ${newSetGroups.length}.`,

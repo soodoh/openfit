@@ -234,6 +234,8 @@ describe("use-set-mutations", () => {
 			input: "set-group-1",
 		},
 		{ name: "restore", useMove: useRestoreSet, input: {} },
+		{ name: "set reorder", useMove: useReorderSets, input: {} },
+		{ name: "set group reorder", useMove: useReorderSetGroups, input: {} },
 	])(
 		"reports sets as moving after a $name until the workout is refetched, when an edit overlapped it",
 		async ({ useMove, input }) => {
@@ -330,44 +332,28 @@ describe("use-set-mutations", () => {
 		expect(fetchMock).toHaveBeenCalledOnce();
 	});
 
-	it("reorders sets and invalidates sessions and routineDays keys", async () => {
-		const response = createWorkoutSession();
-		const fetchMock = mockJsonSuccess(response);
+	it("reorders sets and puts the returned workout in the cache", async () => {
+		const workout = workoutWith({ id: "set-2" }, { id: "set-1" });
+		const fetchMock = mockJsonSuccess(workout);
 		vi.stubGlobal("fetch", fetchMock);
-		const { queryClient, wrapper } = createTestQueryWrapper();
-		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
-		const input = {
-			setGroupId: "set-group-1",
-			setIds: ["set-2", "set-1", "set-3"],
-		};
-
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
+		const input = { setGroupId: "set-group-1", setIds: ["set-2", "set-1"] };
 		const { result } = await renderHook(() => useReorderSets(), { wrapper });
 
 		await act(async () => {
-			await result.current.mutateAsync(input);
+			await expect(result.current.mutateAsync(input)).resolves.toEqual(workout);
 		});
 
-		await vi.waitFor(() => {
-			expect(result.current.isSuccess).toBe(true);
+		expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/sets/reorder", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(input),
 		});
-
-		const request = getRequest(fetchMock);
-		expect(request.url.pathname).toBe("/api/sets/reorder");
-		expect(request.init).toEqual(
-			expect.objectContaining({
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify(input),
-			}),
-		);
-		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
-			[
-				{ queryKey: queryKeys.sessions.all },
-				{ queryKey: queryKeys.routineDays.all },
-				{ queryKey: queryKeys.exercises.historyAll() },
-				{ queryKey: queryKeys.exercises.lastPerformanceAll() },
-			],
-		);
+		expect(
+			queryClient.getQueryData(queryKeys.sessions.detail(workout.id)),
+		).toEqual(workout);
 	});
 
 	it("propagates set update errors without invalidating caches", async () => {

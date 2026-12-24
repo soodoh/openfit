@@ -19,10 +19,9 @@ import {
 	findSavedSet,
 	saveAddedExercise,
 	saveDeletion,
-	saveRestoredSet,
+	savePositionChange,
 	saveSetEdit,
 	saveWorkoutChange,
-	trackWorkoutChange,
 } from "./workout-cache";
 
 const FINISHED = new Date("2026-01-01T01:00:00.000Z");
@@ -526,30 +525,11 @@ describe("workout cache", () => {
 			expect(cached(CURRENT)).toEqual(both);
 		});
 
-		it("waits for a new refetch when a reorder is saved during its own", async () => {
-			cacheSession(before);
-			const { answers } = holdFetches();
-			const changes = startBoth();
-			changes.answerAddition(added);
-			await vi.waitFor(() => expect(answers).toHaveLength(1));
-
-			await trackWorkoutChange(queryClient, async () => added);
-			await vi.waitFor(() => expect(answers).toHaveLength(2));
-			answers[0]?.(added);
-			await vi.waitFor(() => expect(fetch).toHaveResolvedTimes(1));
-			await new Promise((resolve) => setTimeout(resolve));
-			expect(changes.isAdditionSettled()).toBe(false);
-			answers[1]?.(added);
-			await changes.additionSaved;
-
-			expect(cached(SESSION)).toEqual(added);
-		});
-
 		it("marks a finished session's records stale", async () => {
 			const finished = finishedSession({ id: "set-1" });
 			cacheSession(finished);
 			serve(finished);
-			const other = trackWorkoutChange(queryClient, async () => finished);
+			const other = savePositionChange(queryClient, async () => finished);
 
 			await saveWorkoutChange(queryClient, async () => finished);
 			await other;
@@ -569,9 +549,16 @@ describe("workout cache", () => {
 		{
 			change: "restoring a set",
 			save: (request: () => Promise<WorkoutResult>) =>
-				saveRestoredSet(queryClient, request),
+				savePositionChange(queryClient, request),
 			before: [{ id: "set-1" }],
 			after: [{ id: "set-1" }, { id: "set-2" }],
+		},
+		{
+			change: "reordering sets",
+			save: (request: () => Promise<WorkoutResult>) =>
+				savePositionChange(queryClient, request),
+			before: [{ id: "set-1" }, { id: "set-2" }],
+			after: [{ id: "set-2" }, { id: "set-1" }],
 		},
 	])("$change", ({ save, before, after }) => {
 		it("updates every copy of an unfinished session and refreshes nothing", async () => {
@@ -980,14 +967,13 @@ describe("workout cache", () => {
 			cacheSession(before);
 			serve(() => new Promise(() => {}));
 			const running = startFetch(CURRENT, before, saved);
-			const other = trackWorkoutChange(queryClient, async () => before);
+			void saveWorkoutChange(queryClient, () => new Promise(() => {}));
 
 			await saveSetEdit(
 				queryClient,
 				{ id: "set-1", reps: 6 },
 				async () => saved,
 			);
-			await other;
 			expect(cached(CURRENT)).toEqual(saved);
 			await running.answer();
 
