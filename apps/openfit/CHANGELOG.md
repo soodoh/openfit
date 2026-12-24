@@ -1,5 +1,12 @@
 # openfit
 
+## 0.11.19
+
+### Patch Changes
+
+- 922651f: In a finished session, the drag handles for exercises and sets now have accessible names, so a screen reader says which exercise or set each one moves.
+- 1b51944: Starting the set timer with a time that is too long to count down now shows an error instead of "NaN:NaN".
+
 ## 0.11.18
 
 ### Patch Changes
