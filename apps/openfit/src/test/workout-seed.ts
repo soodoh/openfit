@@ -250,6 +250,33 @@ export async function addPlan(
 	}
 }
 
+/** A gym with its equipment in the given order; each is added if it doesn't exist yet. */
+export async function addGym(
+	db: Db,
+	{
+		equipmentIds = [],
+		...gym
+	}: {
+		id: string;
+		userId: string;
+		name: string;
+		equipmentIds?: string[];
+	},
+): Promise<void> {
+	await db.insert(schema.gyms).values(gym);
+	for (const equipmentId of equipmentIds) {
+		await db
+			.insert(schema.equipment)
+			.values({ id: equipmentId, name: equipmentId })
+			.onConflictDoNothing();
+		await db.insert(schema.gymEquipment).values({
+			id: `${gym.id}_${equipmentId}`,
+			gymId: gym.id,
+			equipmentId,
+		});
+	}
+}
+
 /** A profile for `userId` with the given default units. */
 export async function addProfile(
 	db: Db,
