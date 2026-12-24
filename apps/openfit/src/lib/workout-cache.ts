@@ -19,7 +19,7 @@ type WorkoutChanges = {
 	/** Changes still waiting for their response. */
 	inFlight: Set<{ overlapped: boolean }>;
 	/** Each workout's latest refetch, until it ends or a newer change is saved. */
-	refetches: Map<string, symbol>;
+	refetches: Map<string, { done: Promise<void> }>;
 };
 
 const changesByClient = new WeakMap<QueryClient, WorkoutChanges>();
@@ -69,6 +69,45 @@ export async function trackWorkoutChange(
 }
 
 /**
+ * Sends a change that adds to a workout or edits a set group, and resolves once
+ * the cache holds the result. A failed change changes nothing.
+ */
+export async function saveWorkoutChange(
+	queryClient: QueryClient,
+	request: () => Promise<WorkoutResult>,
+): Promise<WorkoutResult> {
+	const { workout, overlapped } = await sendChange(queryClient, request);
+	const owner = ownerOf(workout);
+	markDependentsStale(queryClient, owner, [workout]);
+	if (overlapped) {
+		await refetchWorkout(queryClient, owner);
+	} else {
+		writeWorkout(queryClient, workout);
+	}
+	return workout;
+}
+
+/**
+ * Like `saveWorkoutChange`, for adding an exercise to `owner`. A failed request
+ * may still have saved it, if only the response was lost, so a failure refetches
+ * the workout.
+ */
+export async function saveAddedExercise(
+	queryClient: QueryClient,
+	owner: WorkoutOwner,
+	request: () => Promise<WorkoutResult>,
+): Promise<WorkoutResult> {
+	try {
+		return await saveWorkoutChange(queryClient, request);
+	} catch (error) {
+		markDependentsStale(queryClient, owner, cachedCopies(queryClient, owner));
+		// Not awaited: the failure should show now.
+		void refetchWorkout(queryClient, owner);
+		throw error;
+	}
+}
+
+/**
  * Sends an edit of one set and puts the result in the cache before it resolves.
  * A failed edit changes nothing.
  */
@@ -91,7 +130,7 @@ export async function saveSetEdit(
 	} else {
 		writeWorkout(queryClient, workout);
 	}
-	markDependentsStale(queryClient, workout);
+	markDependentsStale(queryClient, ownerOf(workout), [workout]);
 	return workout;
 }
 
@@ -159,6 +198,21 @@ function copyKeys(owner: WorkoutOwner): QueryKey[] {
 		: [detailKey(owner)];
 }
 
+/** The copies of the workout that are cached now. */
+function cachedCopies(
+	queryClient: QueryClient,
+	owner: WorkoutOwner,
+): WorkoutResult[] {
+	return copyKeys(owner)
+		.flatMap((queryKey) =>
+			queryClient.getQueriesData<WorkoutResult | WorkoutResult[] | null>({
+				queryKey,
+			}),
+		)
+		.flatMap(([, data]) => data ?? [])
+		.filter((copy) => copy.id === owner.id);
+}
+
 /** Puts the whole workout in its detail entry and in every other cached copy. */
 function writeWorkout(queryClient: QueryClient, workout: WorkoutResult): void {
 	const owner = ownerOf(workout);
@@ -214,42 +268,60 @@ function updateCopies(
 	}
 }
 
-/** Fetches one workout and writes it to every copy, unless a newer change is saved first. */
-async function refetchWorkout(
+/**
+ * Fetches one workout and writes it to every copy, unless a newer change is saved
+ * first. Resolves once the cache is up to date, so if a newer refetch has taken
+ * over, when that one has finished.
+ */
+function refetchWorkout(
 	queryClient: QueryClient,
 	owner: WorkoutOwner,
 ): Promise<void> {
 	const { refetches } = changesOf(queryClient);
-	const refetch = Symbol(owner.id);
+	const refetch = { done: Promise.resolve() };
 	refetches.set(owner.id, refetch);
 	const isLatest = () => refetches.get(owner.id) === refetch;
-	try {
-		const workout =
-			owner.type === "session"
-				? await fetchSession(owner.id)
-				: await fetchRoutineDay(owner.id);
-		if (workout && isLatest()) writeWorkout(queryClient, workout);
-	} catch {
-		if (!isLatest()) return;
-		// Leave it to the queries, which retry and wait for a connection.
-		for (const queryKey of copyKeys(owner)) {
-			void queryClient.invalidateQueries({ queryKey });
+	const run = async () => {
+		try {
+			const workout =
+				owner.type === "session"
+					? await fetchSession(owner.id)
+					: await fetchRoutineDay(owner.id);
+			if (workout && isLatest()) writeWorkout(queryClient, workout);
+		} catch {
+			if (isLatest()) {
+				// Leave it to the queries, which retry and wait for a connection.
+				await Promise.all(
+					copyKeys(owner).map((queryKey) =>
+						queryClient.invalidateQueries({ queryKey }),
+					),
+				);
+			}
 		}
-	} finally {
 		if (isLatest()) refetches.delete(owner.id);
-	}
+		await refetches.get(owner.id)?.done;
+	};
+	refetch.done = run();
+	return refetch.done;
 }
 
-/** Refreshes what is calculated from the workout. An unfinished session affects nothing. */
+/**
+ * Refreshes what is calculated from the workout, given the copies of it that are
+ * known. A session known to be unfinished affects nothing.
+ */
 function markDependentsStale(
 	queryClient: QueryClient,
-	workout: WorkoutResult,
+	{ type }: WorkoutOwner,
+	copies: WorkoutResult[],
 ): void {
 	const dependents: QueryKey[] = [];
-	if ("routineId" in workout) {
+	const unfinished =
+		copies.length > 0 &&
+		copies.every((copy) => "endTime" in copy && copy.endTime === null);
+	if (type === "routineDay") {
 		// They show the day's exercise and set counts.
 		dependents.push(queryKeys.dashboard.todayWorkouts());
-	} else if (workout.endTime !== null) {
+	} else if (!unfinished) {
 		dependents.push(
 			queryKeys.dashboard.all,
 			queryKeys.exercises.historyAll(),

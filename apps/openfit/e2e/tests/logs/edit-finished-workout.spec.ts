@@ -18,12 +18,17 @@ async function send<T>(
 }
 
 /** Moves between pages with the app's own links: a page load would empty the cache. */
-async function follow(page: Page, link: "Exercises" | "Logs"): Promise<void> {
+async function follow(
+	page: Page,
+	link: "Dashboard" | "Exercises" | "Logs",
+): Promise<void> {
 	await page
 		.getByRole("navigation", { name: "Primary" })
 		.getByRole("link", { name: link })
 		.click();
-	await expect(page).toHaveURL(`/${link.toLowerCase()}`);
+	await expect(page).toHaveURL(
+		link === "Dashboard" ? "/" : `/${link.toLowerCase()}`,
+	);
 }
 
 test("shows a set edited in a finished workout in the exercise's history", async ({
@@ -92,4 +97,51 @@ test("shows a set edited in a finished workout in the exercise's history", async
 
 	await follow(page, "Exercises");
 	await expect(await openHistory()).toContainText(/100 \S+ × 9/);
+});
+
+test("counts an exercise added to a finished workout on the dashboard", async ({
+	page,
+	baseURL,
+	dashboardPage,
+	logsPage,
+}) => {
+	await registerFreshUser(page, baseURL, "add-to-finished");
+	const {
+		page: [exercise],
+	} = await send<{ page: { id: string; name: string }[] }>(
+		page,
+		"get",
+		"/api/exercises?limit=1",
+	);
+	const end = Date.now() - 60_000;
+	const session = await send<WorkoutSession>(page, "post", "/api/sessions", {
+		name: WORKOUT,
+		startTime: end - 30 * 60_000,
+		endTime: end,
+	});
+	await send(page, "post", "/api/set-groups", {
+		sessionId: session.id,
+		exerciseId: exercise.id,
+		numSets: 1,
+	});
+
+	await dashboardPage.goto();
+	const recent = page.getByRole("button").filter({ hasText: WORKOUT });
+	await expect(recent).toContainText("1 set");
+
+	await follow(page, "Logs");
+	await logsPage.listButton.click();
+	await logsPage.listCard(WORKOUT).click();
+	const workout = logsPage.dialog(WORKOUT);
+	await workout.getByPlaceholder("Search exercises...").fill(exercise.name);
+	await page
+		.getByRole("option")
+		.filter({ has: page.getByText(exercise.name, { exact: true }) })
+		.click();
+	await workout.getByRole("button", { name: "Add exercise" }).click();
+	await expect(workout.locator("[data-group-toggle]")).toHaveCount(2);
+	await workout.getByRole("button", { name: "Close", exact: true }).click();
+
+	await follow(page, "Dashboard");
+	await expect(recent).toContainText("2 sets");
 });
