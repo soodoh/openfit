@@ -1,818 +1,331 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { schema } from "@/db/schema";
+import { seedReferenceData } from "@/test/workout-seed";
 
-const mocks = vi.hoisted(() => ({
-	requireAuth: vi.fn(),
-	requireOwnedGym: vi.fn(),
-	loadGymWithEquipment: vi.fn(),
-	findManyGyms: vi.fn(),
-	insert: vi.fn(),
-	insertValues: vi.fn(),
-	update: vi.fn(),
-	updateSet: vi.fn(),
-	updateWhere: vi.fn(),
-	delete: vi.fn(),
-	deleteWhere: vi.fn(),
-	nanoid: vi.fn(),
-	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
-	asc: vi.fn((value) => ({ type: "asc", value })),
-	schema: {
-		gyms: {
-			id: "gyms.id",
-			userId: "gyms.user_id",
-			name: "gyms.name",
-		},
-		gymEquipment: {
-			gymId: "gym_equipment.gym_id",
-		},
-	},
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
+	getSession: vi.fn(),
 }));
 
-vi.mock("drizzle-orm", () => ({
-	asc: mocks.asc,
-	eq: mocks.eq,
-}));
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase();
+	return { db: fixture.database.db };
+});
 
-vi.mock("nanoid", () => ({
-	nanoid: mocks.nanoid,
-}));
-
-vi.mock("@/db", () => ({
-	db: {
-		query: {
-			gyms: {
-				findMany: mocks.findManyGyms,
-			},
-		},
-		insert: mocks.insert,
-		update: mocks.update,
-		delete: mocks.delete,
-	},
-}));
-
-vi.mock("@/db/schema", () => ({
-	schema: mocks.schema,
-}));
-
-vi.mock("@/lib/auth-middleware", () => ({
-	requireAuth: mocks.requireAuth,
-}));
-
-vi.mock("@/lib/api-resource-helpers", () => ({
-	loadGymWithEquipment: mocks.loadGymWithEquipment,
-	requireOwnedGym: mocks.requireOwnedGym,
+vi.mock("@/lib/auth", () => ({
+	auth: { api: { getSession: fixture.getSession } },
 }));
 
 import GymsRoute from "@/routes/api/gyms";
-import GymDetailRoute from "@/routes/api/gyms.$id";
+import GymRoute from "@/routes/api/gyms.$id";
 
-const listHandlers = GymsRoute.options.server?.handlers as {
-	GET: (args: { request: Request }) => Promise<Response>;
-	POST: (args: { request: Request }) => Promise<Response>;
+type Handler = (args: {
+	request: Request;
+	params: Record<string, string>;
+}) => Promise<Response>;
+
+const listHandlers = GymsRoute.options.server?.handlers as unknown as {
+	GET: Handler;
+	POST: Handler;
+};
+const detailHandlers = GymRoute.options.server?.handlers as unknown as {
+	GET: Handler;
+	PATCH: Handler;
+	DELETE: Handler;
 };
 
-const detailHandlers = GymDetailRoute.options.server?.handlers as {
-	GET: (args: {
-		request: Request;
-		params: Record<string, string>;
-	}) => Promise<Response>;
-	PATCH: (args: {
-		request: Request;
-		params: Record<string, string>;
-	}) => Promise<Response>;
-	DELETE: (args: {
-		request: Request;
-		params: Record<string, string>;
-	}) => Promise<Response>;
-};
-
-function makeGym(overrides: Partial<Record<string, unknown>> = {}) {
-	return {
-		id: "gym_1",
-		userId: "user_123",
-		name: "Home Gym",
-		createdAt: new Date("2025-01-01T00:00:00.000Z"),
-		updatedAt: new Date("2025-01-02T00:00:00.000Z"),
-		equipment: [],
-		...overrides,
-	};
+function database() {
+	if (!fixture.database) {
+		throw new Error("test database was not created");
+	}
+	return fixture.database;
 }
 
+async function call(
+	handler: Handler,
+	{ method, id, body }: { method: string; id?: string; body?: unknown },
+) {
+	const response = await handler({
+		request: new Request(`http://localhost/api/gyms${id ? `/${id}` : ""}`, {
+			method,
+			body: body === undefined ? undefined : JSON.stringify(body),
+		}),
+		params: id ? { id } : {},
+	});
+	return { status: response.status, body: await response.json() };
+}
+
+const list = () => call(listHandlers.GET, { method: "GET" });
+const create = (body: unknown) =>
+	call(listHandlers.POST, { method: "POST", body });
+const read = (id: string) => call(detailHandlers.GET, { method: "GET", id });
+const update = (id: string, body: unknown) =>
+	call(detailHandlers.PATCH, { method: "PATCH", id, body });
+const remove = (id: string) =>
+	call(detailHandlers.DELETE, { method: "DELETE", id });
+
+/** Makes every `operation` on gyms fail while `check` runs. */
+async function whileGymsFail(
+	operation: "insert" | "update" | "delete",
+	check: () => Promise<void>,
+) {
+	const { sqlite } = database();
+	sqlite.exec(
+		`create temp trigger fail_gym before ${operation} on gyms begin select raise(abort, 'boom'); end`,
+	);
+	try {
+		await check();
+	} finally {
+		sqlite.exec("drop trigger fail_gym");
+	}
+}
+
+async function whileGymsAreUnreadable(check: () => Promise<void>) {
+	const { sqlite } = database();
+	sqlite.exec("alter table gyms rename to gyms_away");
+	try {
+		await check();
+	} finally {
+		sqlite.exec("alter table gyms_away rename to gyms");
+	}
+}
+
+const TIMESTAMPS = {
+	createdAt: "2026-04-01T00:00:00.000Z",
+	updatedAt: "2026-04-03T00:00:00.000Z",
+};
+
+/** What the seeded `home` gym reads as. */
+const HOME = {
+	id: "home",
+	userId: "user_1",
+	name: "Home Gym",
+	...TIMESTAMPS,
+	equipmentIds: ["dumbbell", "barbell"],
+};
+/** What the seeded `garage` gym reads as. */
+const GARAGE = {
+	id: "garage",
+	userId: "user_1",
+	name: "Garage",
+	...TIMESTAMPS,
+	equipmentIds: [],
+};
+
+beforeEach(async () => {
+	const { db, reset } = database();
+	reset();
+	await seedReferenceData(db);
+	await db
+		.insert(schema.equipment)
+		.values(["barbell", "dumbbell", "cable"].map((id) => ({ id, name: id })));
+	await db.insert(schema.gyms).values(
+		[
+			{ id: "home", userId: "user_1", name: "Home Gym" },
+			{ id: "garage", userId: "user_1", name: "Garage" },
+			{ id: "theirs", userId: "user_2", name: "Their Gym" },
+		].map((gym) => ({
+			...gym,
+			createdAt: new Date(TIMESTAMPS.createdAt),
+			updatedAt: new Date(TIMESTAMPS.updatedAt),
+		})),
+	);
+	await db.insert(schema.gymEquipment).values(
+		["dumbbell", "barbell"].map((equipmentId) => ({
+			id: `home_${equipmentId}`,
+			gymId: "home",
+			equipmentId,
+		})),
+	);
+	fixture.getSession.mockReset();
+	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
+});
+
+afterAll(() => database().close());
+
+describe("when signed out", () => {
+	it.each([
+		{ name: "GET /api/gyms", send: () => list() },
+		{ name: "POST /api/gyms", send: () => create({ name: "Work" }) },
+		{ name: "GET /api/gyms/:id", send: () => read("home") },
+		{
+			name: "PATCH /api/gyms/:id",
+			send: () => update("home", { name: "Work" }),
+		},
+		{ name: "DELETE /api/gyms/:id", send: () => remove("home") },
+	])("$name returns 401", async ({ send }) => {
+		fixture.getSession.mockResolvedValue(null);
+
+		await expect(send()).resolves.toEqual({
+			status: 401,
+			body: { error: "Unauthorized" },
+		});
+	});
+});
+
 describe("GET /api/gyms", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAuth.mockResolvedValue({ user: { id: "user_123" } });
-		mocks.findManyGyms.mockResolvedValue([]);
-	});
-
-	it("returns the auth response when authentication throws a Response", async () => {
-		const authResponse = Response.json({ error: "Denied" }, { status: 403 });
-		mocks.requireAuth.mockRejectedValue(authResponse);
-
-		const response = await listHandlers.GET({
-			request: new Request("http://localhost/api/gyms"),
-		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Denied" });
-		expect(mocks.findManyGyms).not.toHaveBeenCalled();
-	});
-
-	it("returns 401 when authentication fails unexpectedly", async () => {
-		mocks.requireAuth.mockRejectedValue(new Error("boom"));
-
-		const response = await listHandlers.GET({
-			request: new Request("http://localhost/api/gyms"),
-		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.findManyGyms).not.toHaveBeenCalled();
-	});
-
-	it("returns serialized gyms for the current user", async () => {
-		mocks.findManyGyms.mockResolvedValue([
-			makeGym({
-				id: "gym_1",
-				name: "Home Gym",
-				equipment: [
-					{ equipmentId: "barbell", equipment: { id: "barbell" } },
-					{ equipmentId: "rack", equipment: { id: "rack" } },
-				],
-			}),
-		]);
-
-		const response = await listHandlers.GET({
-			request: new Request("http://localhost/api/gyms"),
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual([
-			{
-				id: "gym_1",
-				userId: "user_123",
-				name: "Home Gym",
-				createdAt: "2025-01-01T00:00:00.000Z",
-				updatedAt: "2025-01-02T00:00:00.000Z",
-				equipmentIds: ["barbell", "rack"],
-			},
-		]);
-		expect(mocks.findManyGyms).toHaveBeenCalledWith({
-			where: {
-				type: "eq",
-				left: mocks.schema.gyms.userId,
-				right: "user_123",
-			},
-			orderBy: {
-				type: "asc",
-				value: mocks.schema.gyms.name,
-			},
-			with: {
-				equipment: {
-					with: {
-						equipment: true,
-					},
-				},
-			},
+	it("returns the user's own gyms, by name", async () => {
+		await expect(list()).resolves.toEqual({
+			status: 200,
+			body: [GARAGE, HOME],
 		});
 	});
 
-	it("returns 500 when loading gyms throws an unexpected error", async () => {
-		mocks.findManyGyms.mockRejectedValue(new Error("database unavailable"));
-
-		const response = await listHandlers.GET({
-			request: new Request("http://localhost/api/gyms"),
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to fetch gyms",
+	it("returns 500 when loading fails", async () => {
+		await whileGymsAreUnreadable(async () => {
+			await expect(list()).resolves.toEqual({
+				status: 500,
+				body: { error: "Failed to fetch gyms" },
+			});
 		});
 	});
 });
 
 describe("POST /api/gyms", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAuth.mockResolvedValue({ user: { id: "user_123" } });
-		mocks.insert.mockReturnValue({
-			values: mocks.insertValues,
+	it("creates a gym and returns it", async () => {
+		const { status, body } = await create({
+			name: "  Work Gym  ",
+			equipmentIds: ["cable", "barbell"],
 		});
-		mocks.insertValues.mockResolvedValue(undefined);
-		mocks.nanoid.mockReturnValue("gym_new");
-		mocks.loadGymWithEquipment.mockResolvedValue(
-			makeGym({ id: "gym_new", equipment: [] }),
-		);
+
+		expect(status).toBe(201);
+		expect(body).toEqual({
+			id: expect.any(String),
+			userId: "user_1",
+			name: "Work Gym",
+			createdAt: expect.any(String),
+			updatedAt: expect.any(String),
+			equipmentIds: ["cable", "barbell"],
+		});
+		await expect(read(body.id)).resolves.toEqual({ status: 200, body });
 	});
 
-	it("returns the auth response when authentication throws a Response", async () => {
-		const authResponse = Response.json({ error: "Denied" }, { status: 403 });
-		mocks.requireAuth.mockRejectedValue(authResponse);
-
-		const response = await listHandlers.POST({
-			request: new Request("http://localhost/api/gyms", {
-				method: "POST",
-				body: JSON.stringify({ name: "Home Gym" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Denied" });
-		expect(mocks.insert).not.toHaveBeenCalled();
-	});
-
-	it("returns 401 when authentication fails unexpectedly", async () => {
-		mocks.requireAuth.mockRejectedValue(new Error("boom"));
-
-		const response = await listHandlers.POST({
-			request: new Request("http://localhost/api/gyms", {
-				method: "POST",
-				body: JSON.stringify({ name: "Home Gym" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.insert).not.toHaveBeenCalled();
-	});
-
-	it("returns 400 for an invalid create payload", async () => {
-		const response = await listHandlers.POST({
-			request: new Request("http://localhost/api/gyms", {
-				method: "POST",
-				body: JSON.stringify({ equipmentIds: ["barbell"] }),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toEqual(
-			expect.objectContaining({
-				error: "Invalid request body",
-			}),
-		);
-		expect(mocks.insert).not.toHaveBeenCalled();
-	});
-
-	it("creates a gym without equipment ids", async () => {
-		mocks.loadGymWithEquipment.mockResolvedValue(
-			makeGym({ id: "gym_new", name: "Minimal Gym", equipment: [] }),
-		);
-
-		const response = await listHandlers.POST({
-			request: new Request("http://localhost/api/gyms", {
-				method: "POST",
-				body: JSON.stringify({ name: "Minimal Gym" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(201);
-		await expect(response.json()).resolves.toEqual({
-			id: "gym_new",
-			userId: "user_123",
-			name: "Minimal Gym",
-			createdAt: "2025-01-01T00:00:00.000Z",
-			updatedAt: "2025-01-02T00:00:00.000Z",
-			equipmentIds: [],
-		});
-		expect(mocks.insert).toHaveBeenCalledTimes(1);
-		expect(mocks.loadGymWithEquipment).toHaveBeenCalledWith("gym_new");
-	});
-
-	it("creates a gym and its equipment associations when equipment ids are provided", async () => {
-		mocks.nanoid
-			.mockReturnValueOnce("gym_new")
-			.mockReturnValueOnce("gym_equipment_1")
-			.mockReturnValueOnce("gym_equipment_2");
-		mocks.loadGymWithEquipment.mockResolvedValue(
-			makeGym({
-				id: "gym_new",
-				name: "Garage Gym",
-				equipment: [
-					{ equipmentId: "barbell", equipment: { id: "barbell" } },
-					{ equipmentId: "rack", equipment: { id: "rack" } },
-				],
-			}),
-		);
-
-		const response = await listHandlers.POST({
-			request: new Request("http://localhost/api/gyms", {
-				method: "POST",
-				body: JSON.stringify({
-					name: "Garage Gym",
-					equipmentIds: ["barbell", "rack"],
-				}),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(201);
-		await expect(response.json()).resolves.toEqual({
-			id: "gym_new",
-			userId: "user_123",
-			name: "Garage Gym",
-			createdAt: "2025-01-01T00:00:00.000Z",
-			updatedAt: "2025-01-02T00:00:00.000Z",
-			equipmentIds: ["barbell", "rack"],
-		});
-		expect(mocks.insert).toHaveBeenNthCalledWith(1, mocks.schema.gyms);
-		expect(mocks.insert).toHaveBeenNthCalledWith(2, mocks.schema.gymEquipment);
-		expect(mocks.insert).toHaveBeenNthCalledWith(3, mocks.schema.gymEquipment);
-		expect(mocks.nanoid).toHaveBeenCalledTimes(3);
-	});
-
-	it("returns 500 when the created gym cannot be reloaded", async () => {
-		mocks.loadGymWithEquipment.mockResolvedValue(null);
-
-		const response = await listHandlers.POST({
-			request: new Request("http://localhost/api/gyms", {
-				method: "POST",
-				body: JSON.stringify({ name: "Garage Gym" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to create gym",
+	it("returns 400 for an invalid body", async () => {
+		await expect(create({ equipmentIds: [] })).resolves.toMatchObject({
+			status: 400,
+			body: { error: "Invalid request body" },
 		});
 	});
 
-	it("returns 500 when creating a gym throws an unexpected error", async () => {
-		mocks.loadGymWithEquipment.mockRejectedValue(new Error("boom"));
-
-		const response = await listHandlers.POST({
-			request: new Request("http://localhost/api/gyms", {
-				method: "POST",
-				body: JSON.stringify({ name: "Garage Gym" }),
-				headers: { "Content-Type": "application/json" },
-			}),
+	it("returns 400 for equipment that no longer exists", async () => {
+		await expect(
+			create({ name: "Work Gym", equipmentIds: ["cable", "deleted"] }),
+		).resolves.toEqual({
+			status: 400,
+			body: { error: "Some equipment no longer exists" },
 		});
+	});
 
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to create gym",
+	it("returns 500 when saving fails", async () => {
+		await whileGymsFail("insert", async () => {
+			await expect(create({ name: "Work Gym" })).resolves.toEqual({
+				status: 500,
+				body: { error: "Failed to create gym" },
+			});
 		});
 	});
 });
 
+describe("a gym the user doesn't own", () => {
+	it.each([
+		{ method: "GET", send: read },
+		{
+			method: "PATCH",
+			send: (id: string) => update(id, { name: "Changed" }),
+		},
+		{ method: "DELETE", send: remove },
+	])(
+		"$method returns 404 when missing and 403 when another user's",
+		async ({ send }) => {
+			await expect(send("missing")).resolves.toEqual({
+				status: 404,
+				body: { error: "Gym not found" },
+			});
+			await expect(send("theirs")).resolves.toEqual({
+				status: 403,
+				body: { error: "Unauthorized" },
+			});
+		},
+	);
+});
+
 describe("GET /api/gyms/:id", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAuth.mockResolvedValue({ user: { id: "user_123" } });
+	it("returns the gym with its equipment ids", async () => {
+		await expect(read("home")).resolves.toEqual({ status: 200, body: HOME });
 	});
 
-	it("returns the auth response when authentication throws a Response", async () => {
-		const authResponse = Response.json({ error: "Denied" }, { status: 403 });
-		mocks.requireAuth.mockRejectedValue(authResponse);
-
-		const response = await detailHandlers.GET({
-			request: new Request("http://localhost/api/gyms/gym_123"),
-			params: { id: "gym_123" },
-		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Denied" });
-		expect(mocks.requireOwnedGym).not.toHaveBeenCalled();
-	});
-
-	it("returns 401 when authentication fails unexpectedly", async () => {
-		mocks.requireAuth.mockRejectedValue(new Error("boom"));
-
-		const response = await detailHandlers.GET({
-			request: new Request("http://localhost/api/gyms/gym_123"),
-			params: { id: "gym_123" },
-		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.requireOwnedGym).not.toHaveBeenCalled();
-	});
-
-	it("returns 404 when the gym does not exist", async () => {
-		mocks.requireOwnedGym.mockResolvedValue({
-			status: 404,
-			error: "Gym not found",
-		});
-
-		const response = await detailHandlers.GET({
-			request: new Request("http://localhost/api/gyms/gym_missing"),
-			params: { id: "gym_missing" },
-		});
-
-		expect(response.status).toBe(404);
-		await expect(response.json()).resolves.toEqual({ error: "Gym not found" });
-	});
-
-	it("returns ownership failures from the helper as-is", async () => {
-		mocks.requireOwnedGym.mockResolvedValue({
-			status: 403,
-			error: "Unauthorized",
-		});
-
-		const response = await detailHandlers.GET({
-			request: new Request("http://localhost/api/gyms/gym_other_user"),
-			params: { id: "gym_other_user" },
-		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-	});
-
-	it("returns the serialized gym when ownership succeeds", async () => {
-		mocks.requireOwnedGym.mockResolvedValue({
-			status: 200,
-			gym: makeGym({
-				id: "gym_123",
-				equipment: [{ equipmentId: "barbell", equipment: { id: "barbell" } }],
-			}),
-		});
-
-		const response = await detailHandlers.GET({
-			request: new Request("http://localhost/api/gyms/gym_123"),
-			params: { id: "gym_123" },
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
-			id: "gym_123",
-			userId: "user_123",
-			name: "Home Gym",
-			createdAt: "2025-01-01T00:00:00.000Z",
-			updatedAt: "2025-01-02T00:00:00.000Z",
-			equipmentIds: ["barbell"],
-		});
-	});
-
-	it("returns 500 when loading the gym throws an unexpected error", async () => {
-		mocks.requireOwnedGym.mockRejectedValue(new Error("boom"));
-
-		const response = await detailHandlers.GET({
-			request: new Request("http://localhost/api/gyms/gym_123"),
-			params: { id: "gym_123" },
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to load gym",
+	it("returns 500 when loading fails", async () => {
+		await whileGymsAreUnreadable(async () => {
+			await expect(read("home")).resolves.toEqual({
+				status: 500,
+				body: { error: "Failed to load gym" },
+			});
 		});
 	});
 });
 
 describe("PATCH /api/gyms/:id", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAuth.mockResolvedValue({ user: { id: "user_123" } });
-		mocks.requireOwnedGym.mockResolvedValue({
-			status: 200,
-			gym: {
-				id: "gym_123",
-				userId: "user_123",
-			},
+	it("saves the change and returns the gym", async () => {
+		const { status, body } = await update("home", {
+			name: "  Basement  ",
+			equipmentIds: ["cable"],
 		});
-		mocks.update.mockReturnValue({
-			set: mocks.updateSet,
+
+		expect(status).toBe(200);
+		expect(body).toEqual({
+			...HOME,
+			name: "Basement",
+			updatedAt: expect.any(String),
+			equipmentIds: ["cable"],
 		});
-		mocks.updateSet.mockReturnValue({
-			where: mocks.updateWhere,
-		});
-		mocks.updateWhere.mockResolvedValue(undefined);
-		mocks.delete.mockReturnValue({
-			where: mocks.deleteWhere,
-		});
-		mocks.deleteWhere.mockResolvedValue(undefined);
-		mocks.loadGymWithEquipment.mockResolvedValue(
-			makeGym({ id: "gym_123", equipment: [] }),
-		);
+		await expect(read("home")).resolves.toEqual({ status: 200, body });
 	});
 
-	it("returns the auth response when authentication throws a Response", async () => {
-		const authResponse = Response.json({ error: "Denied" }, { status: 403 });
-		mocks.requireAuth.mockRejectedValue(authResponse);
+	it.each(["home", "missing", "theirs"])(
+		"returns 400 for an invalid body sent to %s",
+		async (id) => {
+			await expect(update(id, {})).resolves.toMatchObject({
+				status: 400,
+				body: { error: "Invalid request body" },
+			});
+		},
+	);
 
-		const response = await detailHandlers.PATCH({
-			request: new Request("http://localhost/api/gyms/gym_123", {
-				method: "PATCH",
-				body: JSON.stringify({ name: "Updated Gym" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "gym_123" },
-		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Denied" });
-		expect(mocks.requireOwnedGym).not.toHaveBeenCalled();
-	});
-
-	it("returns 403 when updating another user's gym", async () => {
-		mocks.requireOwnedGym.mockResolvedValue({
-			status: 403,
-			error: "Unauthorized",
-		});
-
-		const response = await detailHandlers.PATCH({
-			request: new Request("http://localhost/api/gyms/gym_456", {
-				method: "PATCH",
-				body: JSON.stringify({ name: "Updated" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "gym_456" },
-		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.update).not.toHaveBeenCalled();
-	});
-
-	it("returns 404 when the gym does not exist", async () => {
-		mocks.requireOwnedGym.mockResolvedValue({
-			status: 404,
-			error: "Gym not found",
-		});
-
-		const response = await detailHandlers.PATCH({
-			request: new Request("http://localhost/api/gyms/gym_missing", {
-				method: "PATCH",
-				body: JSON.stringify({ name: "Updated Gym" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "gym_missing" },
-		});
-
-		expect(response.status).toBe(404);
-		await expect(response.json()).resolves.toEqual({ error: "Gym not found" });
-		expect(mocks.update).not.toHaveBeenCalled();
-	});
-
-	it("updates the name without replacing equipment when only the name changes", async () => {
-		mocks.loadGymWithEquipment.mockResolvedValue(
-			makeGym({
-				id: "gym_123",
-				name: "Updated Gym",
-				equipment: [{ equipmentId: "barbell", equipment: { id: "barbell" } }],
-			}),
-		);
-
-		const response = await detailHandlers.PATCH({
-			request: new Request("http://localhost/api/gyms/gym_123", {
-				method: "PATCH",
-				body: JSON.stringify({ name: "Updated Gym" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "gym_123" },
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
-			id: "gym_123",
-			userId: "user_123",
-			name: "Updated Gym",
-			createdAt: "2025-01-01T00:00:00.000Z",
-			updatedAt: "2025-01-02T00:00:00.000Z",
-			equipmentIds: ["barbell"],
-		});
-		expect(mocks.deleteWhere).not.toHaveBeenCalled();
-		expect(mocks.insert).not.toHaveBeenCalled();
-		expect(mocks.updateSet).toHaveBeenCalledWith(
-			expect.objectContaining({
-				name: "Updated Gym",
-				updatedAt: expect.any(Date),
-			}),
-		);
-	});
-
-	it("returns 401 when authentication fails unexpectedly", async () => {
-		mocks.requireAuth.mockRejectedValue(new Error("boom"));
-
-		const response = await detailHandlers.PATCH({
-			request: new Request("http://localhost/api/gyms/gym_123", {
-				method: "PATCH",
-				body: JSON.stringify({ name: "Updated Gym" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "gym_123" },
-		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.requireOwnedGym).not.toHaveBeenCalled();
-	});
-
-	it("replaces equipment when equipment ids are provided", async () => {
-		mocks.nanoid
-			.mockReturnValueOnce("gym_equipment_1")
-			.mockReturnValueOnce("gym_equipment_2");
-		mocks.loadGymWithEquipment.mockResolvedValue(
-			makeGym({
-				id: "gym_123",
-				equipment: [
-					{ equipmentId: "barbell", equipment: { id: "barbell" } },
-					{ equipmentId: "rack", equipment: { id: "rack" } },
-				],
-			}),
-		);
-
-		const response = await detailHandlers.PATCH({
-			request: new Request("http://localhost/api/gyms/gym_123", {
-				method: "PATCH",
-				body: JSON.stringify({ equipmentIds: ["barbell", "rack"] }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "gym_123" },
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
-			id: "gym_123",
-			userId: "user_123",
-			name: "Home Gym",
-			createdAt: "2025-01-01T00:00:00.000Z",
-			updatedAt: "2025-01-02T00:00:00.000Z",
-			equipmentIds: ["barbell", "rack"],
-		});
-		expect(mocks.deleteWhere).toHaveBeenCalledWith({
-			type: "eq",
-			left: mocks.schema.gymEquipment.gymId,
-			right: "gym_123",
-		});
-		expect(mocks.insert).toHaveBeenCalledTimes(2);
-		expect(mocks.nanoid).toHaveBeenCalledTimes(2);
-	});
-
-	it("returns 404 when the updated gym can no longer be loaded", async () => {
-		mocks.loadGymWithEquipment.mockResolvedValue(null);
-
-		const response = await detailHandlers.PATCH({
-			request: new Request("http://localhost/api/gyms/gym_123", {
-				method: "PATCH",
-				body: JSON.stringify({ equipmentIds: ["barbell"] }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "gym_123" },
-		});
-
-		expect(response.status).toBe(404);
-		await expect(response.json()).resolves.toEqual({ error: "Gym not found" });
-		expect(mocks.deleteWhere).toHaveBeenCalledWith({
-			type: "eq",
-			left: mocks.schema.gymEquipment.gymId,
-			right: "gym_123",
+	it("returns 400 for equipment that no longer exists", async () => {
+		await expect(
+			update("home", { name: "Basement", equipmentIds: ["cable", "deleted"] }),
+		).resolves.toEqual({
+			status: 400,
+			body: { error: "Some equipment no longer exists" },
 		});
 	});
 
-	it("returns 500 when updating a gym throws an unexpected error", async () => {
-		mocks.updateWhere.mockRejectedValue(new Error("boom"));
-
-		const response = await detailHandlers.PATCH({
-			request: new Request("http://localhost/api/gyms/gym_123", {
-				method: "PATCH",
-				body: JSON.stringify({ name: "Updated Gym" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "gym_123" },
+	it("returns 500 when saving fails", async () => {
+		await whileGymsFail("update", async () => {
+			await expect(update("home", { name: "Basement" })).resolves.toEqual({
+				status: 500,
+				body: { error: "Failed to update gym" },
+			});
 		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to update gym",
-		});
-	});
-
-	it("returns a thrown Response from the update flow", async () => {
-		mocks.updateWhere.mockRejectedValue(
-			Response.json({ error: "Stop" }, { status: 418 }),
-		);
-
-		const response = await detailHandlers.PATCH({
-			request: new Request("http://localhost/api/gyms/gym_123", {
-				method: "PATCH",
-				body: JSON.stringify({ name: "Updated Gym" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "gym_123" },
-		});
-
-		expect(response.status).toBe(418);
-		await expect(response.json()).resolves.toEqual({ error: "Stop" });
 	});
 });
 
 describe("DELETE /api/gyms/:id", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAuth.mockResolvedValue({ user: { id: "user_123" } });
-		mocks.requireOwnedGym.mockResolvedValue({
+	it("deletes the gym", async () => {
+		await expect(remove("home")).resolves.toEqual({
 			status: 200,
-			gym: {
-				id: "gym_123",
-				userId: "user_123",
-			},
+			body: { success: true },
 		});
-		mocks.delete.mockReturnValue({
-			where: mocks.deleteWhere,
-		});
-		mocks.deleteWhere.mockResolvedValue(undefined);
+		await expect(read("home")).resolves.toMatchObject({ status: 404 });
 	});
 
-	it("returns 403 when deleting another user's gym", async () => {
-		mocks.requireOwnedGym.mockResolvedValue({
-			status: 403,
-			error: "Unauthorized",
-		});
-
-		const response = await detailHandlers.DELETE({
-			request: new Request("http://localhost/api/gyms/gym_456", {
-				method: "DELETE",
-			}),
-			params: { id: "gym_456" },
-		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.delete).not.toHaveBeenCalled();
-	});
-
-	it("returns 404 when the gym does not exist", async () => {
-		mocks.requireOwnedGym.mockResolvedValue({
-			status: 404,
-			error: "Gym not found",
-		});
-
-		const response = await detailHandlers.DELETE({
-			request: new Request("http://localhost/api/gyms/gym_missing", {
-				method: "DELETE",
-			}),
-			params: { id: "gym_missing" },
-		});
-
-		expect(response.status).toBe(404);
-		await expect(response.json()).resolves.toEqual({ error: "Gym not found" });
-		expect(mocks.delete).not.toHaveBeenCalled();
-	});
-
-	it("deletes an owned gym", async () => {
-		const response = await detailHandlers.DELETE({
-			request: new Request("http://localhost/api/gyms/gym_123", {
-				method: "DELETE",
-			}),
-			params: { id: "gym_123" },
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({ success: true });
-		expect(mocks.deleteWhere).toHaveBeenCalledWith({
-			type: "eq",
-			left: mocks.schema.gyms.id,
-			right: "gym_123",
-		});
-	});
-
-	it("returns 401 when authentication fails unexpectedly", async () => {
-		mocks.requireAuth.mockRejectedValue(new Error("boom"));
-
-		const response = await detailHandlers.DELETE({
-			request: new Request("http://localhost/api/gyms/gym_123", {
-				method: "DELETE",
-			}),
-			params: { id: "gym_123" },
-		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.requireOwnedGym).not.toHaveBeenCalled();
-	});
-
-	it("returns the auth response when authentication throws a Response", async () => {
-		const authResponse = Response.json({ error: "Denied" }, { status: 403 });
-		mocks.requireAuth.mockRejectedValue(authResponse);
-
-		const response = await detailHandlers.DELETE({
-			request: new Request("http://localhost/api/gyms/gym_123", {
-				method: "DELETE",
-			}),
-			params: { id: "gym_123" },
-		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Denied" });
-		expect(mocks.requireOwnedGym).not.toHaveBeenCalled();
-	});
-
-	it("returns 500 when deleting a gym throws an unexpected error", async () => {
-		mocks.deleteWhere.mockRejectedValue(new Error("boom"));
-
-		const response = await detailHandlers.DELETE({
-			request: new Request("http://localhost/api/gyms/gym_123", {
-				method: "DELETE",
-			}),
-			params: { id: "gym_123" },
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to delete gym",
+	it("returns 500 when deleting fails", async () => {
+		await whileGymsFail("delete", async () => {
+			await expect(remove("home")).resolves.toEqual({
+				status: 500,
+				body: { error: "Failed to delete gym" },
+			});
 		});
 	});
 });

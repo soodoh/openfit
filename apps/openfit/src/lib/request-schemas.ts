@@ -163,6 +163,7 @@ export const createGymSchema = object({
 	name: nonEmptyString,
 	equipmentIds: nonEmptyString.array().optional(),
 });
+export type CreateGymInput = Infer<typeof createGymSchema>;
 
 export const exercisesListQuerySchema = object({
 	cursor: optionalIntegerQueryParam({
@@ -226,6 +227,7 @@ export const updateGymSchema = object({
 }).refine(requireAtLeastOneField, {
 	message: "At least one field must be provided",
 });
+export type UpdateGymInput = Infer<typeof updateGymSchema>;
 
 export const createRoutineSchema = object({
 	name: nonEmptyString,
