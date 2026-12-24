@@ -307,6 +307,59 @@ describe("WorkoutSetRow", () => {
 		);
 	});
 
+	it("refuses a time too long for the set timer", async () => {
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({ repetitionUnit: { id: "minutes", name: "Minutes" } })}
+				setNum={1}
+				units={mockUnits}
+				origin={origin}
+			/>,
+		);
+		const time = screen.getByRole("textbox", { name: "Time (minutes)" });
+		await time.fill("1000000000000");
+		await screen.getByRole("button", { name: "Start set timer" }).click();
+
+		await expect
+			.element(screen.getByRole("status"))
+			.toHaveTextContent(
+				"That time is too long for the set timer. Enter a shorter time.",
+			);
+		await expect.element(time).toHaveAttribute("aria-invalid", "true");
+		await expect.element(screen.getByText(/NaN/)).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByText(/^Set timer:/))
+			.not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole("button", { name: "Start set timer" }))
+			.toBeVisible();
+	});
+
+	it("still counts down a very long Seconds time", async () => {
+		vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({ repetitionUnit: { id: "seconds", name: "Seconds" } })}
+				setNum={1}
+				units={mockUnits}
+				origin={origin}
+			/>,
+		);
+		await screen
+			.getByRole("textbox", { name: "Time (seconds)" })
+			.fill("1000000000000");
+		await screen.getByRole("button", { name: "Start set timer" }).click();
+		await expect
+			.element(screen.getByText("Set timer: 16666666666:40"))
+			.toBeVisible();
+		await vi.advanceTimersByTimeAsync(5000);
+		await expect
+			.element(screen.getByText("Set timer: 16666666666:35"))
+			.toBeVisible();
+	});
+
 	it("resets the set timer when a timed set changes unit", async () => {
 		vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
 		const row = (unit: string) => (

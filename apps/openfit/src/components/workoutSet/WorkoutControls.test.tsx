@@ -72,7 +72,11 @@ describe("workout controls", () => {
 	it("keeps timed-set start, pause and adjustment inline", async () => {
 		vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
 		const screen = await render(
-			<WorkoutTimer getDuration={() => 20} disabled={false} />,
+			<WorkoutTimer
+				getDuration={() => 20}
+				onTooLong={vi.fn()}
+				disabled={false}
+			/>,
 		);
 		await screen.getByRole("button", { name: "Start set timer" }).click();
 		await vi.advanceTimersByTimeAsync(5000);

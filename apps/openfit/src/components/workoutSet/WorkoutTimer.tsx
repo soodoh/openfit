@@ -4,13 +4,20 @@ import { useCountdownTimer } from "@/hooks/use-countdown-timer";
 import { formatRestSeconds } from "@/lib/rest-timer-storage";
 
 const idle = new Date(0);
-const expiry = (seconds: number) => new Date(Date.now() + 1000 * seconds);
+/** When a countdown of `seconds` ends, or `undefined` if no date is that late. */
+const expiry = (seconds: number) => {
+	const end = new Date(Date.now() + 1000 * seconds);
+	return Number.isNaN(end.getTime()) ? undefined : end;
+};
 
 export function WorkoutTimer({
 	getDuration,
+	onTooLong,
 	disabled,
 }: {
 	getDuration: () => number | undefined;
+	/** The duration is too long to count down, so the timer didn't start. */
+	onTooLong: () => void;
 	disabled: boolean;
 }) {
 	const [started, setStarted] = useState(false);
@@ -23,13 +30,16 @@ export function WorkoutTimer({
 		} else {
 			const seconds = getDuration();
 			if (seconds === undefined) return;
+			const end = expiry(seconds);
+			if (!end) return onTooLong();
 			setStarted(true);
-			timer.restart(expiry(seconds), seconds > 0);
+			timer.restart(end, seconds > 0);
 		}
 	};
 	const adjust = (delta: number) => {
 		const seconds = Math.max(0, timer.totalSeconds + delta);
-		timer.restart(expiry(seconds), timer.isRunning && seconds > 0);
+		const end = expiry(seconds);
+		if (end) timer.restart(end, timer.isRunning && seconds > 0);
 	};
 	return (
 		<div className="workout-set-extra flex flex-wrap items-center gap-2 text-sm">
