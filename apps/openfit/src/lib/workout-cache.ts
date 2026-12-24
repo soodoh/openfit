@@ -695,6 +695,14 @@ function refreshRoutineDayDependents(
 	]);
 }
 
+/**
+ * Refreshes the "Start from a Routine" picker after a routine is changed or
+ * deleted: it lists routine days under their routine's name.
+ */
+export function refreshRoutineDaySearches(queryClient: QueryClient): void {
+	void refresh(queryClient, [queryKeys.routineDays.searches()]);
+}
+
 /** The Logs list and calendar. */
 function logsKeys(): QueryKey[] {
 	return [queryKeys.sessions.lists(), queryKeys.sessions.dateRanges()];
