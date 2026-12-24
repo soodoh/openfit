@@ -210,7 +210,7 @@ e2eTest.describe("Create Session", () => {
 				(unit: { name: string }) => unit.name === "Seconds",
 			);
 			const creation = await page.request.post("/api/sessions", {
-				data: { name: `Phone button labels ${randomUUID()}` },
+				data: { name: `Button labels ${randomUUID()}` },
 			});
 			await e2eExpect(creation).toBeOK();
 			const session: WorkoutSession = await creation.json();
@@ -247,8 +247,8 @@ e2eTest.describe("Create Session", () => {
 					if (!bounds) throw new Error("Finish has no layout box");
 					e2eExpect(bounds.x + bounds.width).toBeLessThanOrEqual(width - 12);
 				};
-				// The workout bar lays out differently from 640px; 844px is a phone in
-				// landscape. Ends on the phone width the steps below run at.
+				// The workout bar lays out differently from 640px; 844px is the width of a
+				// phone in landscape. Ends on the phone width the steps below run at.
 				const expectBarToFitAtEachWidth = async (name: string) => {
 					for (const width of [640, 844, 1280, 390]) {
 						await page.setViewportSize({ width, height: 844 });
