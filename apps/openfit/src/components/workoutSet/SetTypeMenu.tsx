@@ -10,10 +10,9 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/DropdownMenu";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
-import { useUpdateSet } from "@/hooks";
-import { toast } from "@/lib/toast";
 import type { WorkoutSet } from "@/lib/types";
 import { SetType } from "@/lib/types";
+import { type SetLogger, TYPE_CHANGE_FAILURE } from "./use-set-logger";
 
 // Keep labels centralized for future localization.
 const setTypes: Record<
@@ -59,43 +58,40 @@ const setTypeIcons: Partial<Record<SetType, ReactNode>> = {
 export const SetTypeMenu = ({
 	set,
 	setNum,
+	logger,
 }: {
 	set: WorkoutSet;
 	setNum: number;
+	logger: SetLogger;
 }): ReactNode => {
 	const [open, setOpen] = useState(false);
 	const [error, setError] = useState<string>();
-	const updateSetMutation = useUpdateSet();
 	// The menu stays open while saving, so ignore a second pick until then.
 	const saving = useRef(false);
 	const changeOpen = (next: boolean) => {
 		setOpen(next);
 		if (!next) setError(undefined);
 	};
+	// The set can be logged elsewhere while this is open.
+	if (logger.readOnly && open) changeOpen(false);
 	const chooseType = async (type: SetType) => {
 		if (saving.current) return;
 		saving.current = true;
 		setError(undefined);
-		try {
-			await updateSetMutation.mutateAsync({ id: set.id, type });
-			changeOpen(false);
-		} catch (caught) {
-			const title = "Couldn't change the set type";
-			toast.error({
-				title,
-				description: caught instanceof Error ? caught.message : undefined,
-			});
-			// Dialogs such as set details cover the toast.
-			setError(`${title}. Try again.`);
-		} finally {
-			saving.current = false;
-		}
+		const saved = await logger.changeType(type);
+		saving.current = false;
+		if (saved) changeOpen(false);
+		else setError(`${TYPE_CHANGE_FAILURE}. Try again.`);
 	};
 	return (
 		<div className="flex items-center">
 			<DropdownMenu open={open} onOpenChange={changeOpen}>
 				<DropdownMenuTrigger asChild>
-					<Button variant="ghost" className="p-0 h-auto">
+					<Button
+						variant="ghost"
+						className="p-0 h-auto"
+						disabled={logger.readOnly}
+					>
 						{setTypeIcons[set.type] ?? (
 							<Avatar className="w-8 h-8">
 								<AvatarFallback>{setNum}</AvatarFallback>

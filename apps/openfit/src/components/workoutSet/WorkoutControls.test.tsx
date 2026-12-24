@@ -1,23 +1,18 @@
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { SetType } from "@/lib/types";
-import {
-	createWorkoutSession,
-	createWorkoutSet,
-	createWorkoutSetGroup,
-} from "@/test/fixtures";
+import type { Units } from "@/lib/types";
+import { createWorkoutSession, createWorkoutSetGroup } from "@/test/fixtures";
 import { EditSetCommentModal } from "./EditSetCommentModal";
-import { SetTypeMenu } from "./SetTypeMenu";
+import { RepUnitMenu } from "./RepUnitMenu";
+import { WeightUnitMenu } from "./WeightUnitMenu";
 import { WorkoutTimer } from "./WorkoutTimer";
 
 const mockUpdateSetGroup = vi.fn();
-const mockUpdateSet = vi.fn();
 
 vi.mock("@/hooks", () => ({
 	useUpdateSetGroup: () => ({ mutateAsync: mockUpdateSetGroup }),
-	useUpdateSet: () => ({ mutate: mockUpdateSet, mutateAsync: mockUpdateSet }),
 }));
 
 vi.mock("@/components/ui/Dialog", () => ({
@@ -35,28 +30,10 @@ vi.mock("@/components/ui/Dialog", () => ({
 	DialogTitle: ({ children }: { children: ReactNode }) => <h2>{children}</h2>,
 }));
 
-vi.mock("@/components/ui/DropdownMenu", () => ({
-	DropdownMenu: ({ children }: { children: ReactNode }) => <>{children}</>,
-	DropdownMenuContent: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	DropdownMenuItem: ({
-		children,
-		onClick,
-	}: {
-		children: ReactNode;
-		onClick?: () => void;
-	}) => (
-		<button type="button" onClick={onClick}>
-			{children}
-		</button>
-	),
-	DropdownMenuTrigger: ({ children }: { children: ReactNode }) => (
-		<>{children}</>
-	),
-}));
-
-const set = createWorkoutSet({ type: SetType.NORMAL });
+const units: Units = {
+	repetitionUnits: [{ id: "reps", name: "Reps" }],
+	weightUnits: [{ id: "lb", name: "lb" }],
+};
 const commentedGroup = createWorkoutSetGroup({
 	id: "group-1",
 	comment: "Tempo work",
@@ -66,7 +43,6 @@ describe("workout controls", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mockUpdateSetGroup.mockResolvedValue(createWorkoutSession());
-		mockUpdateSet.mockClear();
 	});
 
 	afterEach(() => {
@@ -113,17 +89,38 @@ describe("workout controls", () => {
 		await expect.element(screen.getByText("Set timer: 0:00")).toBeVisible();
 	});
 
-	it("shows the set number for a normal set and updates the type selection", async () => {
-		const screen = await render(<SetTypeMenu set={set} setNum={3} />);
+	it.each([
+		{
+			name: "rep unit",
+			menu: (disabled: boolean) => (
+				<RepUnitMenu
+					id="set-1"
+					label="Unit"
+					units={units}
+					disabled={disabled}
+					onChange={() => {}}
+				/>
+			),
+		},
+		{
+			name: "weight unit",
+			menu: (disabled: boolean) => (
+				<WeightUnitMenu
+					id="set-1"
+					label="Unit"
+					units={units}
+					disabled={disabled}
+					onChange={() => {}}
+				/>
+			),
+		},
+	])("closes an open $name menu once it is disabled", async ({ menu }) => {
+		const screen = await render(menu(false));
+		await screen.getByRole("button", { name: "Unit" }).click();
+		await expect.element(page.getByRole("menu")).toBeVisible();
 
-		await expect.element(screen.getByText("3")).toBeInTheDocument();
-		await userEvent.click(screen.getByText("Dropset"));
+		await screen.rerender(menu(true));
 
-		await vi.waitFor(() => {
-			expect(mockUpdateSet).toHaveBeenCalledWith({
-				id: "set-1",
-				type: SetType.DROPSET,
-			});
-		});
+		await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
 	});
 });

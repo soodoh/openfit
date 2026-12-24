@@ -9,21 +9,11 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/Popover";
-import {
-	useDeleteSet,
-	useLatestSaved,
-	useRestoreSet,
-	useSetPositionsChanging,
-	useUpdateSet,
-} from "@/hooks";
 import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
 import { formatRestSeconds } from "@/lib/rest-timer-storage";
-import { parseSetInput, type SetInputField } from "@/lib/set-input";
-import { toast } from "@/lib/toast";
 import type { LastPerformanceSetDto, Units, WorkoutSet } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
-import { findWorkoutSet } from "@/lib/workout-cache";
 import { ActiveWorkoutSet } from "./ActiveWorkoutSet";
 import { ReorderGrip } from "./ReorderGrip";
 import { RepUnitMenu } from "./RepUnitMenu";
@@ -31,8 +21,8 @@ import { SetDetailsDialog } from "./SetDetailsDialog";
 import { SetRestEditor } from "./SetRestEditor";
 import { SetTypeMenu } from "./SetTypeMenu";
 import { useReorderFocus } from "./use-reorder-focus";
+import { useSetLogger } from "./use-set-logger";
 import { WeightUnitMenu } from "./WeightUnitMenu";
-import { useStartRest } from "./WorkoutRestContext";
 
 const RPE_OPTIONS = [
 	{ rpe: 6, rir: "4 RIR" },
@@ -45,23 +35,6 @@ const RPE_OPTIONS = [
 	{ rpe: 9.5, rir: "0.5 RIR" },
 	{ rpe: 10, rir: "0 RIR" },
 ] as const;
-
-function getErrorDescription(error: unknown): string | undefined {
-	return error instanceof Error ? error.message : undefined;
-}
-
-/**
- * Captures what an uncontrolled field is submitting, and returns how to undo it
- * if the save fails. The field is keyed on the saved value, so its default is
- * that value, and a later save that changes it replaces the field.
- */
-function restoreOnFailure(field: HTMLInputElement): () => void {
-	const submitted = field.value;
-	return () => {
-		// Anything typed since is a newer edit with its own save.
-		if (field.value === submitted) field.value = field.defaultValue;
-	};
-}
 
 export const WorkoutSetRow = ({
 	view,
@@ -105,7 +78,7 @@ export const WorkoutSetRow = ({
 	};
 }): ReactNode => {
 	const active = view === ListView.CurrentSession;
-	const startRest = useStartRest();
+	const logger = useSetLogger({ set, origin, active });
 	const reducedMotion = useReducedMotion();
 	const {
 		attributes,
@@ -124,96 +97,16 @@ export const WorkoutSetRow = ({
 		transition: active || reducedMotion ? null : undefined,
 	});
 	const keepMoveFocus = useReorderFocus(index);
-	const isRowDisabled = set.completed && view === ListView.CurrentSession;
-	const restoreSetMutation = useRestoreSet();
-	const updateSetMutation = useUpdateSet();
-	const deleteSetMutation = useDeleteSet();
-	const positionsChanging = useSetPositionsChanging();
-	const latestSaved = useLatestSaved();
 	const [detailsOpen, setDetailsOpen] = useState(false);
 	const [restPopoverOpen, setRestPopoverOpen] = useState(false);
 	const [rpePopoverOpen, setRpePopoverOpen] = useState(false);
+	// The set can be logged elsewhere while this is open.
+	if (logger.readOnly && rpePopoverOpen) setRpePopoverOpen(false);
 	const [restInput, setRestInput] = useState(() =>
 		set.restTime > 0 ? formatRestSeconds(set.restTime) : "",
 	);
-	const updateSet = (
-		input: Parameters<typeof updateSetMutation.mutateAsync>[0],
-		onFailure?: () => void,
-	) => {
-		// Not `mutate(input, { onError })`: that callback is dropped once the row
-		// starts another save or unmounts, and this failure would go unreported.
-		void updateSetMutation.mutateAsync(input).catch((error: unknown) => {
-			onFailure?.();
-			toast.error({
-				title: "Failed to save set",
-				description: getErrorDescription(error),
-			});
-		});
-	};
-	/** Saves what a field holds, or puts its saved value back if that isn't one. */
-	const saveField = (input: HTMLInputElement, field: SetInputField) => {
-		const value = parseSetInput(input.value, field);
-		if (value === undefined) {
-			input.value = input.defaultValue;
-			return;
-		}
-		updateSet({ id: set.id, [field]: value }, restoreOnFailure(input));
-	};
 	const handleDelete = async () => {
-		if (positionsChanging) return;
-		// Captured now: the row, and its group, may be gone once Undo is pressed.
-		const { owner, groupPosition, position } = origin;
-		const { set: saved, setGroup } = latestSaved(set, origin);
-		const deleted = {
-			owner,
-			setGroup: {
-				id: setGroup.id,
-				type: setGroup.type,
-				comment: setGroup.comment,
-				position: groupPosition,
-			},
-			set: {
-				id: saved.id,
-				exerciseId: saved.exerciseId,
-				type: saved.type,
-				reps: saved.reps,
-				repetitionUnitId: saved.repetitionUnitId,
-				weight: saved.weight,
-				weightUnitId: saved.weightUnitId,
-				restTime: saved.restTime,
-				rpe: saved.rpe,
-				completed: saved.completed,
-				position,
-			},
-		};
-		const undo = async () => {
-			try {
-				await restoreSetMutation.mutateAsync(deleted);
-			} catch (error) {
-				toast.error({
-					title: "Failed to restore set",
-					description: getErrorDescription(error),
-				});
-			}
-		};
-		try {
-			// Unlike `mutate` callbacks, this still settles after the row unmounts.
-			await deleteSetMutation.mutateAsync({
-				id: set.id,
-				onDeleted: () =>
-					toast.info({
-						title: "Set deleted",
-						action: { label: "Undo", onClick: undo },
-					}),
-			});
-		} catch (error) {
-			toast.error({
-				title: "Failed to delete set",
-				description: getErrorDescription(error),
-			});
-			return;
-		}
-		setDetailsOpen(false);
+		if (await logger.deleteSet()) setDetailsOpen(false);
 	};
 	const handleRestPopoverOpenChange = (nextOpen: boolean) => {
 		setRestPopoverOpen(nextOpen);
@@ -222,17 +115,11 @@ export const WorkoutSetRow = ({
 		}
 	};
 	const handleSaveRestTime = (seconds: number) => {
-		updateSet({
-			id: set.id,
-			restTime: Math.max(0, seconds),
-		});
+		logger.editSet({ restTime: Math.max(0, seconds) });
 		setRestPopoverOpen(false);
 	};
 	const handleSaveRpe = (nextRpe: number | null) => {
-		updateSet({
-			id: set.id,
-			rpe: nextRpe,
-		});
+		logger.editSet({ rpe: nextRpe });
 		setRpePopoverOpen(false);
 	};
 	const handle = (
@@ -252,12 +139,8 @@ export const WorkoutSetRow = ({
 			id={set.id}
 			label={set.repetitionUnit.name}
 			units={units}
-			onChange={(repUnit) => {
-				updateSet({
-					id: set.id,
-					repetitionUnitId: repUnit.id,
-				});
-			}}
+			disabled={logger.readOnly}
+			onChange={(repUnit) => logger.editSet({ repetitionUnitId: repUnit.id })}
 		/>
 	);
 	const weightUnitMenu = (
@@ -265,12 +148,8 @@ export const WorkoutSetRow = ({
 			id={set.id}
 			label={set.weightUnit.name}
 			units={units}
-			onChange={(weightUnit) => {
-				updateSet({
-					id: set.id,
-					weightUnitId: weightUnit.id,
-				});
-			}}
+			disabled={logger.readOnly}
+			onChange={(weightUnit) => logger.editSet({ weightUnitId: weightUnit.id })}
 		/>
 	);
 	const restPopover = (
@@ -280,7 +159,7 @@ export const WorkoutSetRow = ({
 					type="button"
 					variant="ghost"
 					size="sm"
-					disabled={isRowDisabled}
+					disabled={logger.readOnly}
 					aria-label={
 						set.restTime > 0
 							? `Rest time ${formatRestSeconds(set.restTime)}`
@@ -318,7 +197,7 @@ export const WorkoutSetRow = ({
 					type="button"
 					variant="ghost"
 					size="sm"
-					disabled={isRowDisabled}
+					disabled={logger.readOnly}
 					aria-label={set.rpe != null ? `RPE ${set.rpe}` : "Set RPE"}
 					className={`h-8 shrink-0 gap-1 rounded-full text-xs font-medium tempo-numeric ${
 						set.rpe != null
@@ -376,7 +255,7 @@ export const WorkoutSetRow = ({
 			variant="ghost"
 			size="icon"
 			className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0"
-			aria-disabled={positionsChanging}
+			aria-disabled={!logger.canDelete}
 			onClick={() => void handleDelete()}
 			aria-label="Delete set"
 		>
@@ -420,15 +299,7 @@ export const WorkoutSetRow = ({
 					context={context}
 					next={next}
 					previous={previousSet}
-					save={async (update) => {
-						// biome-ignore lint/plugin: ActiveWorkoutSet's toggleLogged awaits this and shows the error.
-						const workout = await updateSetMutation.mutateAsync({
-							id: set.id,
-							...update,
-						});
-						const restTime = findWorkoutSet(workout, set.id)?.restTime ?? 0;
-						if (update.completed && restTime > 0) startRest(restTime);
-					}}
+					logger={logger}
 					reorder={
 						isReorderActive && (
 							<>
@@ -464,20 +335,18 @@ export const WorkoutSetRow = ({
 							</>
 						)
 					}
-					details={(busy) => (
+					details={
 						<SetDetailsDialog
 							context={context}
 							open={detailsOpen}
 							onOpenChange={setDetailsOpen}
-							busy={busy}
+							busy={logger.saving}
 							restSeconds={set.restTime}
 							logged={set.completed}
-							saveRest={(restTime) =>
-								updateSetMutation.mutateAsync({ id: set.id, restTime })
-							}
+							saveRest={logger.saveRest}
 							settings={
 								<>
-									<SetTypeMenu set={set} setNum={setNum} />
+									<SetTypeMenu set={set} setNum={setNum} logger={logger} />
 									{repUnitMenu}
 									{weightUnitMenu}
 									{effortPopover}
@@ -499,7 +368,7 @@ export const WorkoutSetRow = ({
 								</>
 							}
 						/>
-					)}
+					}
 				/>
 			</div>
 		);
@@ -529,7 +398,7 @@ export const WorkoutSetRow = ({
 				handle
 			)}
 
-			<SetTypeMenu set={set} setNum={setNum} />
+			<SetTypeMenu set={set} setNum={setNum} logger={logger} />
 
 			<div className="flex-1 min-w-0">
 				{exerciseName && (
@@ -557,10 +426,10 @@ export const WorkoutSetRow = ({
 							type="text"
 							inputMode="numeric"
 							aria-label="Reps"
-							disabled={isRowDisabled}
+							disabled={logger.readOnly}
 							defaultValue={set.reps}
 							className="h-9 px-1.5 sm:px-3 text-sm text-right font-medium flex-1 min-w-11 tempo-numeric"
-							onBlur={(event) => saveField(event.target, "reps")}
+							onBlur={(event) => logger.saveField(event.target, "reps")}
 						/>
 						{repUnitMenu}
 					</div>
@@ -571,10 +440,10 @@ export const WorkoutSetRow = ({
 							type="text"
 							inputMode="decimal"
 							aria-label="Weight"
-							disabled={isRowDisabled}
+							disabled={logger.readOnly}
 							defaultValue={set.weight}
 							className="h-9 px-1.5 sm:px-3 text-sm text-right font-medium flex-1 min-w-11 tempo-numeric"
-							onBlur={(event) => saveField(event.target, "weight")}
+							onBlur={(event) => logger.saveField(event.target, "weight")}
 						/>
 						{weightUnitMenu}
 					</div>
