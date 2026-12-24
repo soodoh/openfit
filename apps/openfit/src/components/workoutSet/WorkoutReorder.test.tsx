@@ -106,11 +106,7 @@ function Session({ finished }: { finished: boolean }) {
 	return finished ? (
 		<WorkoutList view={ListView.ViewSession} {...workout} />
 	) : (
-		<WorkoutList
-			view={ListView.CurrentSession}
-			startRestTimer={vi.fn()}
-			{...workout}
-		/>
+		<WorkoutList view={ListView.CurrentSession} {...workout} />
 	);
 }
 

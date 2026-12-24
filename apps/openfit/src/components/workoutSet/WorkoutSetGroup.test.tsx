@@ -183,7 +183,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 
@@ -215,7 +214,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 
@@ -263,7 +261,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 
@@ -290,7 +287,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 
@@ -309,7 +305,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 
@@ -332,7 +327,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 
@@ -362,7 +356,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 
@@ -407,7 +400,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 
@@ -453,7 +445,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 
@@ -473,7 +464,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 
@@ -504,7 +494,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 		const addSet = screen.getByRole("button", { name: "Add Set" });
@@ -531,7 +520,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 				lastPerformanceByExercise={{
 					"exercise-1": {
 						sessionId: "prev-session",
@@ -598,7 +586,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 				lastPerformanceByExercise={{ "exercise-1": lastPerformance }}
 			/>,
 		);
@@ -637,7 +624,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 				lastPerformanceByExercise={{ "exercise-1": lastPerformance }}
 			/>,
 		);
@@ -665,7 +651,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 
@@ -705,7 +690,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 				lastPerformanceByExercise={{
 					"exercise-1": {
 						sessionId: "prev-session",
@@ -761,7 +745,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "routineDay", id: "day-1" }}
 				position={0}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 
@@ -796,7 +779,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 				lastPerformanceByExercise={{
 					bench: {
 						sessionId: "prev-1",
@@ -899,7 +881,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 
@@ -999,7 +980,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 		await userEvent.click(screen.getByText("Bench Press", { exact: true }));
@@ -1058,7 +1038,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 				lastPerformanceByExercise={{ hidden: hiddenPerformance }}
 			/>,
 		);
@@ -1093,7 +1072,6 @@ describe("WorkoutSetGroup", () => {
 				units={mockUnits}
 				owner={{ type: "session", id: "session-1" }}
 				position={2}
-				startRestTimer={vi.fn()}
 			/>,
 		);
 
