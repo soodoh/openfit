@@ -17,17 +17,38 @@
 # Keep in step with packageManager in the root package.json.
 ARG BUN_VERSION=1.5.0
 
-# Stage 1: Build
-FROM oven/bun:${BUN_VERSION}-alpine AS builder
+# The manifests and lockfile that both installs resolve from (cached layers -
+# dependencies only reinstall when these change).
+FROM oven/bun:${BUN_VERSION}-alpine AS manifests
 
 WORKDIR /repo
 
-# Install dependencies (cached layer - only re-runs when lockfile changes).
-# Skip lifecycle scripts: the root "prepare" runs lefthook, which needs .git.
-COPY package.json bun.lock turbo.json ./
+COPY package.json bun.lock ./
 COPY apps/openfit/package.json ./apps/openfit/package.json
 COPY apps/docs/package.json ./apps/docs/package.json
 COPY apps/mobile-app/package.json ./apps/mobile-app/package.json
+
+# Stage 1: Runtime dependencies of the bundled start script, seed and server.
+# - Hoisted: the flat node_modules that /app/scripts and /app/.output resolve from.
+#   It holds everything only while nothing nests under apps/openfit, so fail then.
+# - No peers: a devDependency that satisfies an optional peer (vitest,
+#   drizzle-kit) would be installed too. Peers needed at runtime must be
+#   dependencies of the app or of another package.
+FROM manifests AS deps
+
+RUN bun install --frozen-lockfile --production --ignore-scripts \
+      --filter openfit --linker hoisted --omit=peer \
+  && rm -f node_modules/openfit \
+  && if [ -e apps/openfit/node_modules ]; then \
+       echo 'Packages nested under apps/openfit/node_modules would be left out of the image.' >&2; \
+       exit 1; \
+     fi
+
+# Stage 2: Build
+FROM manifests AS builder
+
+# Skip lifecycle scripts: the root "prepare" runs lefthook, which needs .git.
+COPY turbo.json ./
 RUN bun install --frozen-lockfile --ignore-scripts
 
 # Copy source and build the openfit workspace
@@ -38,7 +59,7 @@ RUN bun run build:openfit
 RUN bun build apps/openfit/scripts/start.ts --target=bun --packages=external \
   --outfile=apps/openfit/.start/start.js
 
-# Stage 2: Runtime
+# Stage 3: Runtime
 FROM oven/bun:${BUN_VERSION}-alpine AS runner
 
 # tini forwards signals to the server and reaps zombies as PID 1.
@@ -46,10 +67,8 @@ RUN apk add --no-cache tini
 
 WORKDIR /app
 
-# Production dependencies of the bundled start script and seed.
+COPY --from=deps /repo/node_modules ./node_modules
 COPY --from=builder /repo/apps/openfit/package.json ./package.json
-RUN bun install --production --ignore-scripts
-
 COPY --from=builder /repo/apps/openfit/.output ./.output
 COPY --from=builder /repo/apps/openfit/db/migrations ./db/migrations
 COPY --from=builder /repo/apps/openfit/.start/start.js ./scripts/start.js
