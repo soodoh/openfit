@@ -17,9 +17,9 @@ for (const theme of ["light", "dark"] as const) {
 			async ({ post, lookup }) => {
 				const categoryId = await lookup("categories", "Strength");
 				const muscleId = await lookup("muscleGroups", "Back");
-				const reps = await lookup("repetitionUnits", "Reps");
+				const reps = await lookup("repetitionUnits", "Repetitions");
 				const seconds = await lookup("repetitionUnits", "Seconds");
-				const lb = await lookup("weightUnits", "lbs");
+				const lb = await lookup("weightUnits", "lb");
 				const kg = await lookup("weightUnits", "kg");
 				const [row, hold] = await Promise.all(
 					["Barbell Row", "Single-leg Isometric Calf Raise"].map((name) =>
@@ -117,7 +117,7 @@ for (const theme of ["light", "dark"] as const) {
 				await expect(
 					active
 						.getByRole("group", { name: "Round 1 · Barbell Row" })
-						.getByText("Previous: 130 lbs × 8"),
+						.getByText("Previous: 130 lb × 8"),
 				).toBeVisible();
 				await settle(page, theme);
 				await expect(page).toHaveScreenshot(`active-workout-${theme}.png`);
@@ -133,7 +133,7 @@ for (const theme of ["light", "dark"] as const) {
 					await expect(
 						review.getByText("1 set is unlogged.", { exact: false }),
 					).toBeVisible();
-					await expect(review.getByText("1,080 lbs · 520 kg")).toBeVisible();
+					await expect(review.getByText("1,080 lb · 520 kg")).toBeVisible();
 					await expect(page).toHaveScreenshot("finish-review-dark.png");
 				}
 			},

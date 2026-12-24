@@ -1,5 +1,17 @@
 # openfit
 
+## 0.11.12
+
+### Patch Changes
+
+- ccc4be8: The Finish dialog now counts volume the same way as the dashboard and exercise history: only completed repetition sets with a lb or kg load add to it, warmups included. Timed, distance and Body Weight sets no longer add volume.
+
+## 0.11.11
+
+### Patch Changes
+
+- b70d78e: Sets measured in Minutes now show the set timer in an active workout, like sets measured in Seconds. A 2 minute target counts down from 2:00 and is still saved as 2.
+
 ## 0.11.10
 
 ### Patch Changes
