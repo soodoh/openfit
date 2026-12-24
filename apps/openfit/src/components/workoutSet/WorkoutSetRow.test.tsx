@@ -340,6 +340,30 @@ describe("WorkoutSetRow", () => {
 		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", reps: 0 });
 	});
 
+	it.each([
+		["Repetitions", "Reps"],
+		["repetitions", "Reps"],
+		["Reps", "Reps"],
+		["Seconds", "Time (seconds)"],
+		["Minutes", "Time (minutes)"],
+		["Miles", "Reps (Miles)"],
+		["Kilometers", "Reps (Kilometers)"],
+	])("labels the target of a %s set %s", async (unit, label) => {
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({ repetitionUnit: { id: "unit", name: unit } })}
+				setNum={1}
+				units={mockUnits}
+				origin={origin}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+		await expect
+			.element(screen.getByRole("textbox", { name: label, exact: true }))
+			.toBeVisible();
+	});
+
 	it("times a Minutes set in seconds and saves it in minutes", async () => {
 		vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
 		const screen = await render(
