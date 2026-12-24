@@ -10,6 +10,7 @@ import type {
 } from "@/lib/contracts/set-group";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
+import { trackWorkoutChange } from "@/lib/workout-cache";
 import {
 	refreshSetPositions,
 	setPositionMutationKey,
@@ -90,7 +91,8 @@ export function useCreateSetGroup(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: createSetGroup,
+		mutationFn: (input: CreateSetGroupInput) =>
+			trackWorkoutChange(queryClient, () => createSetGroup(input)),
 		// Offline, fail now rather than hold the request with nothing on screen.
 		networkMode: "always",
 		// A failed request may still have saved the group, so refresh either way.
@@ -109,7 +111,8 @@ export function useUpdateSetGroup(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: updateSetGroup,
+		mutationFn: (input: UpdateSetGroupVariables) =>
+			trackWorkoutChange(queryClient, () => updateSetGroup(input)),
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({
@@ -125,7 +128,8 @@ export function useDeleteSetGroup(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: deleteSetGroup,
+		mutationFn: (id: string) =>
+			trackWorkoutChange(queryClient, () => deleteSetGroup(id)),
 		mutationKey: setPositionMutationKey,
 		onSuccess: () => refreshSetPositions(queryClient),
 	});
@@ -137,7 +141,8 @@ export function useReorderSetGroups(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: reorderSetGroups,
+		mutationFn: (input: ReorderSetGroupsInput) =>
+			trackWorkoutChange(queryClient, () => reorderSetGroups(input)),
 		onSuccess: async () => {
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all }),
@@ -153,7 +158,8 @@ export function useReplaceExercise(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: replaceExercise,
+		mutationFn: (input: ReplaceExerciseVariables) =>
+			trackWorkoutChange(queryClient, () => replaceExercise(input)),
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({
@@ -176,7 +182,8 @@ export function useBulkEditSetGroup(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: bulkEditSetGroup,
+		mutationFn: (input: BulkEditSetGroupVariables) =>
+			trackWorkoutChange(queryClient, () => bulkEditSetGroup(input)),
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({
