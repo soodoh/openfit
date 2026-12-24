@@ -1,18 +1,14 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "@/db/schema/user-data";
+import { database } from "@/test/db-mock";
 import { whileTableIsMissing } from "@/test/test-db";
 import { addUser } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -23,13 +19,6 @@ import AdminUsersRoute from "@/routes/api/admin/users";
 const handlers = AdminUsersRoute.options.server?.handlers as {
 	GET: (args: { request: Request }) => Promise<Response>;
 };
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 function signIn(userId: string) {
 	fixture.getSession.mockResolvedValue({ user: { id: userId } });
@@ -66,7 +55,7 @@ const sorted = (items: { id: string }[]) =>
 describe("GET /api/admin/users", () => {
 	beforeEach(async () => {
 		vi.clearAllMocks();
-		const { db, reset } = database();
+		const { db, reset } = database;
 		reset();
 		for (const { userId, email, role } of EVERYONE) {
 			await addUser(db, { id: userId, email, role });
@@ -78,7 +67,7 @@ describe("GET /api/admin/users", () => {
 		signIn("admin_123");
 	});
 
-	afterAll(() => database().close());
+	afterAll(() => database.close());
 
 	it("returns the auth response when admin access fails", async () => {
 		signIn("coach");
@@ -124,7 +113,7 @@ describe("GET /api/admin/users", () => {
 	});
 
 	it("returns 500 when fetching users throws an unexpected error", async () => {
-		await whileTableIsMissing(database().sqlite, "users", async () => {
+		await whileTableIsMissing(database.sqlite, "users", async () => {
 			await expect(list()).resolves.toEqual({
 				status: 500,
 				body: { error: "Failed to fetch users" },

@@ -1,17 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 import { addSession, seedReferenceData } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -39,13 +35,6 @@ function handler(route: unknown, method: string): Handler {
 		options: { server: { handlers: Record<string, Handler> } };
 	};
 	return options.server.handlers[method];
-}
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
 }
 
 async function call(
@@ -89,17 +78,15 @@ const deleteAsUser = (id: string) => {
 };
 
 function setIds(exerciseId: string): string[] {
-	const rows = database()
-		.sqlite.prepare(
-			"select id from workout_sets where exercise_id = ? order by id",
-		)
+	const rows = database.sqlite
+		.prepare("select id from workout_sets where exercise_id = ? order by id")
 		.all(exerciseId) as Array<{ id: string }>;
 	return rows.map((row) => row.id);
 }
 
 /** One routine day for `user_1` with a single set of `exerciseId`. */
 async function addRoutineSet(exerciseId: string) {
-	const { db } = database();
+	const { db } = database;
 	await db
 		.insert(schema.routines)
 		.values({ id: "routine", userId: "user_1", name: "Push" });
@@ -127,7 +114,7 @@ async function addRoutineSet(exerciseId: string) {
 }
 
 beforeEach(async () => {
-	const { db, reset } = database();
+	const { db, reset } = database;
 	reset();
 	await seedReferenceData(db);
 	await db
@@ -145,7 +132,7 @@ beforeEach(async () => {
 });
 
 afterAll(() => {
-	database().close();
+	database.close();
 });
 
 const DELETIONS = [
@@ -157,7 +144,7 @@ describe("deleting an exercise", () => {
 	it.each(DELETIONS)(
 		"keeps every set that uses it when $actor deletes it",
 		async ({ remove, exerciseId }) => {
-			await addSession(database().db, {
+			await addSession(database.db, {
 				id: "logged",
 				userId: "user_1",
 				startTime: new Date("2026-01-01T10:00:00Z"),
@@ -184,7 +171,7 @@ describe("deleting an exercise", () => {
 	);
 
 	it("hides an archived exercise from browsing, search, similar exercises, and labels it in the admin list", async () => {
-		const { db } = database();
+		const { db } = database;
 		await db.insert(schema.muscleGroups).values({ id: "chest", name: "Chest" });
 		await db.insert(schema.exercisePrimaryMuscles).values(
 			["ex_1", "ex_2", "custom"].map((exerciseId) => ({
@@ -231,7 +218,7 @@ describe("deleting an exercise", () => {
 	});
 
 	it("keeps names, routines, history and personal records of an archived exercise", async () => {
-		const { db } = database();
+		const { db } = database;
 		await addSession(db, {
 			id: "logged",
 			userId: "user_1",
@@ -294,8 +281,8 @@ describe("deleting an exercise", () => {
 				}),
 			).resolves.toMatchObject({ status: 404 });
 			expect(
-				database()
-					.sqlite.prepare("select id from exercises where id = ?")
+				database.sqlite
+					.prepare("select id from exercises where id = ?")
 					.get(exerciseId),
 			).toBeUndefined();
 		},
@@ -319,7 +306,7 @@ describe("importing workouts that name an archived exercise", () => {
 	};
 
 	beforeEach(async () => {
-		await addSession(database().db, {
+		await addSession(database.db, {
 			id: "logged",
 			userId: "user_1",
 			startTime: new Date("2026-01-01T10:00:00Z"),
@@ -329,7 +316,7 @@ describe("importing workouts that name an archived exercise", () => {
 	});
 
 	it("prefers an active exercise with the same name", async () => {
-		await database().db.insert(schema.exercises).values({
+		await database.db.insert(schema.exercises).values({
 			id: "replacement",
 			name: "Landmine Press",
 			categoryId: "strength",
@@ -357,7 +344,7 @@ describe("importing workouts that name an archived exercise", () => {
 
 describe("workout_sets.exercise_id in SQLite", () => {
 	beforeEach(() =>
-		addSession(database().db, {
+		addSession(database.db, {
 			id: "logged",
 			userId: "user_1",
 			startTime: new Date("2026-01-01T10:00:00Z"),
@@ -367,13 +354,13 @@ describe("workout_sets.exercise_id in SQLite", () => {
 
 	it("rejects deleting an exercise that a set uses", () => {
 		expect(() =>
-			database().sqlite.exec("delete from exercises where id = 'custom'"),
+			database.sqlite.exec("delete from exercises where id = 'custom'"),
 		).toThrow(/FOREIGN KEY constraint failed/);
 		expect(setIds("custom")).toEqual(["logged_group_0_set_0"]);
 	});
 
 	it("still lets a user be deleted with their custom exercises and sets", () => {
-		database().sqlite.exec("delete from users where id = 'user_1'");
+		database.sqlite.exec("delete from users where id = 'user_1'");
 		expect(setIds("custom")).toEqual([]);
 	});
 });

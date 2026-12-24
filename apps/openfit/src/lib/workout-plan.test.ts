@@ -1,6 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { runTransaction } from "@/db/transaction";
+import { database } from "@/test/db-mock";
 import {
 	addExercise,
 	addPlan,
@@ -11,18 +12,7 @@ import {
 	seedReferenceData,
 } from "@/test/workout-seed";
 
-const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
-}));
-
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	// Commit when a callback returns, as production does, so that rollback tests are real.
-	fixture.database = await createTestDatabase({
-		emulateAsyncTransactions: false,
-	});
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 import { schema } from "@/db/schema";
 import type { RestoreSetInput } from "@/lib/contracts/set";
@@ -44,13 +34,6 @@ import {
 	updateSetGroup,
 	type WorkoutOwner,
 } from "./workout-plan";
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 const DAY: WorkoutOwner = { type: "routineDay", id: "day_1" };
 const START = new Date("2026-04-12T10:00:00.000Z");
@@ -167,16 +150,16 @@ function storedPlan(owner: WorkoutOwner) {
 		owner.type === "session"
 			? workoutSetGroups.sessionId
 			: workoutSetGroups.routineDayId;
-	return database()
-		.db.select()
+	return database.db
+		.select()
 		.from(workoutSetGroups)
 		.where(eq(column, owner.id))
 		.orderBy(asc(workoutSetGroups.order))
 		.all()
 		.map((group) => ({
 			...group,
-			sets: database()
-				.db.select()
+			sets: database.db
+				.select()
 				.from(workoutSets)
 				.where(eq(workoutSets.setGroupId, group.id))
 				.orderBy(asc(workoutSets.order))
@@ -186,7 +169,7 @@ function storedPlan(owner: WorkoutOwner) {
 
 /** Everything in the workout tables, to check that an operation changed nothing. */
 function storedWorkouts() {
-	const { db } = database();
+	const { db } = database;
 	return {
 		routines: db.select().from(schema.routines).all(),
 		sessions: db.select().from(schema.workoutSessions).all(),
@@ -197,20 +180,20 @@ function storedWorkouts() {
 }
 
 async function addSourceDay(userId = "user_1") {
-	await addRoutineDay(database().db, {
+	await addRoutineDay(database.db, {
 		id: DAY.id,
 		userId,
 		description: "Push day",
 	});
-	await addPlan(database().db, { userId, routineDayId: DAY.id }, SOURCE_PLAN);
+	await addPlan(database.db, { userId, routineDayId: DAY.id }, SOURCE_PLAN);
 }
 
 beforeEach(async () => {
-	database().reset();
-	await seedReferenceData(database().db);
+	database.reset();
+	await seedReferenceData(database.db);
 });
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 describe("createSession", () => {
 	it("copies a routine day's plan in order, with nothing completed", async () => {
@@ -242,7 +225,7 @@ describe("createSession", () => {
 		await addSourceDay();
 		const before = storedWorkouts();
 		// The last set to be copied, after the superset is already in place.
-		database().sqlite.exec(
+		database.sqlite.exec(
 			"create temp trigger fail_copy before insert on workout_sets when new.reps = 45 begin select raise(abort, 'boom'); end",
 		);
 		try {
@@ -250,7 +233,7 @@ describe("createSession", () => {
 				createSession("user_1", { templateId: DAY.id }),
 			).rejects.toThrow("boom");
 		} finally {
-			database().sqlite.exec("drop trigger fail_copy");
+			database.sqlite.exec("drop trigger fail_copy");
 		}
 
 		expect(storedWorkouts()).toEqual(before);
@@ -316,7 +299,7 @@ describe("createSession", () => {
 
 describe("copyPlan", () => {
 	it("copies a session's plan to a routine day in order, with nothing completed", async () => {
-		const { db } = database();
+		const { db } = database;
 		await addSession(db, {
 			id: "logged",
 			userId: "user_1",
@@ -339,7 +322,7 @@ describe("copyPlan", () => {
 
 describe("updateSession", () => {
 	beforeEach(() =>
-		addSession(database().db, {
+		addSession(database.db, {
 			id: "logged",
 			userId: "user_1",
 			name: "Push",
@@ -413,7 +396,7 @@ describe("finishSession", () => {
 		name?: string;
 		templateId?: string;
 	} = {}) {
-		const { db } = database();
+		const { db } = database;
 		await addSession(db, {
 			id: SESSION.id,
 			userId: "user_1",
@@ -431,7 +414,7 @@ describe("finishSession", () => {
 
 	/** A routine day whose plan differs from the session's. */
 	async function addStaleDay(userId = "user_1") {
-		const { db } = database();
+		const { db } = database;
 		await addRoutineDay(db, { id: DAY.id, userId, description: "Push day" });
 		await addPlan(db, { userId, routineDayId: DAY.id }, [
 			{ order: 0, sets: [{ exerciseId: "ex_1", order: 0, reps: 3 }] },
@@ -547,7 +530,7 @@ describe("finishSession", () => {
 			await addActiveSession({ templateId });
 			const before = storedWorkouts();
 			// The last set to be copied, after the superset is already in place.
-			database().sqlite.exec(
+			database.sqlite.exec(
 				"create temp trigger fail_copy before insert on workout_sets when new.reps = 45 begin select raise(abort, 'boom'); end",
 			);
 			try {
@@ -558,7 +541,7 @@ describe("finishSession", () => {
 					}),
 				).rejects.toThrow("boom");
 			} finally {
-				database().sqlite.exec("drop trigger fail_copy");
+				database.sqlite.exec("drop trigger fail_copy");
 			}
 
 			expect(storedWorkouts()).toEqual(before);
@@ -621,7 +604,7 @@ describe("finishSession", () => {
 		await addActiveSession({ templateId: DAY.id });
 		const input = { ...FINISH, routine: { action: "update" } } as const;
 		await finishSession("user_1", SESSION.id, input);
-		database().db.update(schema.workoutSets).set({ reps: 99 }).run();
+		database.db.update(schema.workoutSets).set({ reps: 99 }).run();
 		const edited = storedPlan(DAY);
 
 		await finishSession("user_1", SESSION.id, input);
@@ -646,7 +629,7 @@ describe("finishSession", () => {
 
 describe("deleteSession", () => {
 	beforeEach(() =>
-		addSession(database().db, {
+		addSession(database.db, {
 			id: "logged",
 			userId: "user_1",
 			startTime: START,
@@ -700,7 +683,7 @@ const VISIBLE_EXERCISES = [
 
 /** A custom exercise with the id `custom`. */
 const addCustomExercise = (createdByUserId: string) =>
-	addExercise(database().db, {
+	addExercise(database.db, {
 		id: "custom",
 		name: "custom",
 		createdByUserId,
@@ -765,7 +748,7 @@ describe("addSets", () => {
 	const SESSION: WorkoutOwner = { type: "session", id: "logged" };
 
 	const addLogged = (endTime: Date | null = null, userId = "user_1") =>
-		addSession(database().db, {
+		addSession(database.db, {
 			id: SESSION.id,
 			userId,
 			startTime: START,
@@ -775,7 +758,7 @@ describe("addSets", () => {
 
 	/** An unfinished session, and a routine day, with the same plan. */
 	async function addWorkouts() {
-		const { db } = database();
+		const { db } = database;
 		await addLogged();
 		await addPlan(db, { userId: "user_1", sessionId: SESSION.id }, PLAN);
 		await addRoutineDay(db, { id: DAY.id, userId: "user_1" });
@@ -892,7 +875,7 @@ describe("addSets", () => {
 		async (owner) => {
 			await addWorkouts();
 			const before = storedWorkouts();
-			database().sqlite.exec(
+			database.sqlite.exec(
 				"create temp trigger fail_add before insert on workout_sets when new.\"order\" = 6 begin select raise(abort, 'boom'); end",
 			);
 			try {
@@ -903,7 +886,7 @@ describe("addSets", () => {
 					]),
 				).rejects.toThrow("boom");
 			} finally {
-				database().sqlite.exec("drop trigger fail_add");
+				database.sqlite.exec("drop trigger fail_add");
 			}
 
 			expect(storedWorkouts()).toEqual(before);
@@ -913,7 +896,7 @@ describe("addSets", () => {
 	it("adds no sets when the group can't be marked a superset", async () => {
 		await addWorkouts();
 		const before = storedWorkouts();
-		database().sqlite.exec(
+		database.sqlite.exec(
 			"create temp trigger fail_type before update of type on workout_set_groups begin select raise(abort, 'boom'); end",
 		);
 		try {
@@ -923,7 +906,7 @@ describe("addSets", () => {
 				]),
 			).rejects.toThrow("boom");
 		} finally {
-			database().sqlite.exec("drop trigger fail_type");
+			database.sqlite.exec("drop trigger fail_type");
 		}
 
 		expect(storedWorkouts()).toEqual(before);
@@ -950,7 +933,7 @@ describe("addSets", () => {
 
 	it("starts an exercise's first set at 10 × 0 in the profile's default units", async () => {
 		await addLogged();
-		await addProfile(database().db, "user_1", "kg", "Seconds");
+		await addProfile(database.db, "user_1", "kg", "Seconds");
 
 		const workout = await addSets("user_1", { owner: SESSION }, [
 			{ exerciseId: "ex_1" },
@@ -976,7 +959,7 @@ describe("addSets", () => {
 		{ name: "without a profile", addDefaults: async () => {} },
 		{
 			name: "when the profile has no default units",
-			addDefaults: () => addProfile(database().db, "user_1", null),
+			addDefaults: () => addProfile(database.db, "user_1", null),
 		},
 	])("uses the first available units $name", async ({ addDefaults }) => {
 		await addLogged();
@@ -991,7 +974,7 @@ describe("addSets", () => {
 
 	it("doesn't copy from the user's other workouts", async () => {
 		await addWorkouts();
-		await addSession(database().db, {
+		await addSession(database.db, {
 			id: "other",
 			userId: "user_1",
 			startTime: START,
@@ -1010,7 +993,7 @@ describe("addSets", () => {
 	it("completes sets added to a finished session, in a new or existing group", async () => {
 		await addLogged(new Date("2026-04-12T11:00:00.000Z"));
 		await addPlan(
-			database().db,
+			database.db,
 			{ userId: "user_1", sessionId: SESSION.id },
 			PLAN,
 		);
@@ -1073,7 +1056,7 @@ describe("addSets", () => {
 		),
 	)("adds $name to a $type", async ({ type, id, exercise }) => {
 		await addWorkouts();
-		await addExercise(database().db, {
+		await addExercise(database.db, {
 			id: "picked",
 			name: "picked",
 			...exercise,
@@ -1091,7 +1074,7 @@ describe("addSets", () => {
 	it("leaves no group or sets behind when it fails partway", async () => {
 		await addWorkouts();
 		const before = storedWorkouts();
-		database().sqlite.exec(
+		database.sqlite.exec(
 			"create temp trigger fail_add before insert on workout_sets when new.\"order\" = 2 begin select raise(abort, 'boom'); end",
 		);
 		try {
@@ -1103,7 +1086,7 @@ describe("addSets", () => {
 				),
 			).rejects.toThrow("boom");
 		} finally {
-			database().sqlite.exec("drop trigger fail_add");
+			database.sqlite.exec("drop trigger fail_add");
 		}
 
 		expect(storedWorkouts()).toEqual(before);
@@ -1111,7 +1094,7 @@ describe("addSets", () => {
 
 	it("rejects when there are no units to fall back to", async () => {
 		await addLogged();
-		database().sqlite.exec("delete from weight_units");
+		database.sqlite.exec("delete from weight_units");
 		const before = storedWorkouts();
 
 		await expect(
@@ -1158,7 +1141,7 @@ describe("addSets", () => {
 
 /** A session and a routine day of `user_1`, each with `SOURCE_PLAN`. */
 async function addEditableWorkouts() {
-	const { db } = database();
+	const { db } = database;
 	await addSession(db, {
 		id: "logged",
 		userId: "user_1",
@@ -1390,7 +1373,7 @@ describe("replaceExercise", () => {
 			VISIBLE_EXERCISES.map((visible) => ({ ...owner, ...visible })),
 		),
 	)("accepts $name in a $type", async ({ type, id, exercise }) => {
-		await addExercise(database().db, {
+		await addExercise(database.db, {
 			id: "picked",
 			name: "picked",
 			...exercise,
@@ -1466,13 +1449,13 @@ describe.each([
 
 	it("changes no set in the group", async () => {
 		const before = storedWorkouts();
-		database().sqlite.exec(
+		database.sqlite.exec(
 			"create temp trigger fail_edit before update on workout_sets when old.id = 'logged_group_2_set_9' begin select raise(abort, 'boom'); end",
 		);
 		try {
 			await expect(edit()).rejects.toThrow("boom");
 		} finally {
-			database().sqlite.exec("drop trigger fail_edit");
+			database.sqlite.exec("drop trigger fail_edit");
 		}
 
 		expect(storedWorkouts()).toEqual(before);
@@ -1490,13 +1473,13 @@ function outline(owner: WorkoutOwner) {
 
 /** Runs `write` with an SQLite trigger that fails one statement partway through it. */
 async function failingOn(when: string, write: () => Promise<unknown>) {
-	database().sqlite.exec(
+	database.sqlite.exec(
 		`create temp trigger fail_write before ${when} begin select raise(abort, 'boom'); end`,
 	);
 	try {
 		await expect(write()).rejects.toThrow("boom");
 	} finally {
-		database().sqlite.exec("drop trigger fail_write");
+		database.sqlite.exec("drop trigger fail_write");
 	}
 }
 
@@ -1645,7 +1628,7 @@ describe("restoreSet", () => {
 	];
 
 	beforeEach(async () => {
-		const { db } = database();
+		const { db } = database;
 		for (const [id, userId, endTime] of [
 			["logged", "user_1", null],
 			["finished", "user_1", START],
@@ -1876,7 +1859,7 @@ describe("restoreSet", () => {
 	});
 
 	it("rejects another user's custom exercise, but not an archived one", async () => {
-		const { db } = database();
+		const { db } = database;
 		await addExercise(db, {
 			id: "their_exercise",
 			name: "Theirs",
@@ -1941,7 +1924,7 @@ const REORDER_PLAN: SeedPlanGroup[] = [
 
 /** A session and a routine day of `user_1`, and a session of `user_2`, with the same plan. */
 async function addReorderWorkouts() {
-	const { db } = database();
+	const { db } = database;
 	for (const [id, userId] of [
 		["logged", "user_1"],
 		["other", "user_1"],
@@ -1959,13 +1942,13 @@ async function failingPartway(
 	table: "workout_set_groups" | "workout_sets",
 	operation: () => Promise<unknown>,
 ) {
-	database().sqlite.exec(
+	database.sqlite.exec(
 		`create temp trigger fail_reorder before update on ${table} when new."order" = 2 begin select raise(abort, 'boom'); end`,
 	);
 	try {
 		await expect(operation()).rejects.toThrow("boom");
 	} finally {
-		database().sqlite.exec("drop trigger fail_reorder");
+		database.sqlite.exec("drop trigger fail_reorder");
 	}
 }
 

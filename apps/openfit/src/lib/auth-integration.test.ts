@@ -1,7 +1,6 @@
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { DatabaseSync } from "node:sqlite";
 import {
 	afterAll,
 	afterEach,
@@ -11,19 +10,12 @@ import {
 	it,
 	vi,
 } from "vitest";
-
-const fixture = vi.hoisted(() => ({
-	sqlite: undefined as DatabaseSync | undefined,
-}));
+import { database } from "@/test/db-mock";
 
 // Replace only the SQLite runtime adapter, not configuration, policy, routes, or Better Auth.
 // The production migrations and schema run against a disposable native SQLite database.
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	const { db, sqlite } = await createTestDatabase();
-	fixture.sqlite = sqlite;
-	return { db };
-});
+// Not `import("@/test/db-mock")`: after `vi.resetModules` that builds another database.
+vi.mock("@/db", () => ({ db: database.db }));
 
 // Random, read-only secret files, as every harness passes them.
 const secretsDir = mkdtempSync(join(tmpdir(), "openfit-auth-integration-"));
@@ -129,14 +121,14 @@ async function callback(
 }
 
 afterAll(() => {
-	fixture.sqlite?.close();
+	database.sqlite.close();
 	rmSync(secretsDir, { recursive: true, force: true });
 });
 
 describe("registration through real Better Auth and SQLite", () => {
 	beforeEach(() => {
 		vi.resetModules();
-		fixture.sqlite?.exec("delete from users; delete from verifications");
+		database.sqlite.exec("delete from users; delete from verifications");
 		for (const key of Object.keys(process.env).filter((key) =>
 			/^(OPENFIT_)?(AUTH_|OIDC_\d+_)/.test(key),
 		))
@@ -160,7 +152,7 @@ describe("registration through real Better Auth and SQLite", () => {
 		});
 		expect(first.status).toBe(200);
 		expect(
-			fixture.sqlite?.prepare("select role from user_profiles").get(),
+			database.sqlite.prepare("select role from user_profiles").get(),
 		).toMatchObject({ role: "ADMIN" });
 		expect(
 			(await registrationPolicy.getProviderStatus()).emailPassword
@@ -183,7 +175,7 @@ describe("registration through real Better Auth and SQLite", () => {
 		});
 		expect(signIn.status).toBe(200);
 		expect(
-			fixture.sqlite?.prepare("select count(*) as total from users").get(),
+			database.sqlite.prepare("select count(*) as total from users").get(),
 		).toMatchObject({ total: 1 });
 	});
 
@@ -201,12 +193,12 @@ describe("registration through real Better Auth and SQLite", () => {
 			),
 		).rejects.toThrow("Account creation origin is not recognized");
 		expect(
-			fixture.sqlite?.prepare("select count(*) as total from users").get(),
+			database.sqlite.prepare("select count(*) as total from users").get(),
 		).toMatchObject({ total: 0 });
 		const created = await auth.api.signUpEmail({ body: credentials });
 		expect(created.user.email).toBe(credentials.email);
 		expect(
-			fixture.sqlite?.prepare("select role from user_profiles").get(),
+			database.sqlite.prepare("select role from user_profiles").get(),
 		).toMatchObject({ role: "ADMIN" });
 	});
 
@@ -252,13 +244,13 @@ describe("registration through real Better Auth and SQLite", () => {
 		const completed = await callback(auth, initiation);
 		expect(completed.status).toBe(302);
 		expect(
-			fixture.sqlite
-				?.prepare("select email from users where email = 'oidc@example.com'")
+			database.sqlite
+				.prepare("select email from users where email = 'oidc@example.com'")
 				.get(),
 		).toMatchObject({ email: "oidc@example.com" });
 		expect(
-			fixture.sqlite
-				?.prepare(
+			database.sqlite
+				.prepare(
 					"select role from user_profiles join users on users.id = user_profiles.user_id where email = 'oidc@example.com'",
 				)
 				.get(),
@@ -282,7 +274,7 @@ describe("registration through real Better Auth and SQLite", () => {
 			new URL(created.headers.get("location") ?? "", baseURL).pathname,
 		).toBe("/");
 		expect(
-			fixture.sqlite?.prepare("select role from user_profiles").get(),
+			database.sqlite.prepare("select role from user_profiles").get(),
 		).toMatchObject({ role: "ADMIN" });
 		const returning = await handlers.POST({
 			request: request("sign-in/social", {
@@ -297,7 +289,7 @@ describe("registration through real Better Auth and SQLite", () => {
 			new URL(signedIn.headers.get("location") ?? "", baseURL).pathname,
 		).toBe("/");
 		expect(
-			fixture.sqlite?.prepare("select count(*) as total from users").get(),
+			database.sqlite.prepare("select count(*) as total from users").get(),
 		).toMatchObject({ total: 1 });
 	});
 
@@ -318,11 +310,11 @@ describe("registration through real Better Auth and SQLite", () => {
 		).toBe(200);
 		await callback(auth, initiation);
 		expect(
-			fixture.sqlite?.prepare("select count(*) as total from users").get(),
+			database.sqlite.prepare("select count(*) as total from users").get(),
 		).toMatchObject({ total: 1 });
 		expect(
-			fixture.sqlite
-				?.prepare("select email from users where email = 'oidc@example.com'")
+			database.sqlite
+				.prepare("select email from users where email = 'oidc@example.com'")
 				.get(),
 		).toBeUndefined();
 	});

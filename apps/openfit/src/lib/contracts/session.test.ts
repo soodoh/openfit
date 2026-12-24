@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 import {
 	addPlan,
 	addRoutineDay,
@@ -9,15 +10,7 @@ import {
 	seedReferenceData,
 } from "@/test/workout-seed";
 
-const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
-}));
-
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 import { getSetGroupsWithSets } from "@/lib/data-loaders";
 import {
@@ -35,19 +28,12 @@ describe("session serializers", () => {
 	const END = new Date("2026-04-12T11:00:00.000Z");
 	const UPDATED = new Date("2026-04-12T11:01:00.000Z");
 
-	function database() {
-		if (!fixture.database) {
-			throw new Error("test database was not created");
-		}
-		return fixture.database;
-	}
-
 	beforeAll(async () => {
-		const { db } = database();
+		const { db } = database;
 		await seedReferenceData(db);
 		await addRoutineDay(db, { id: "day", userId: "user_1" });
 	});
-	afterAll(() => database().close());
+	afterAll(() => database.close());
 
 	/** A session saved to, and read back from, the database. */
 	async function savedSession({
@@ -62,7 +48,7 @@ describe("session serializers", () => {
 		/** Saved in the given sequence. */
 		groups?: SeedPlanGroup[];
 	}) {
-		const { db } = database();
+		const { db } = database;
 		await addSession(db, {
 			...session,
 			userId: "user_1",

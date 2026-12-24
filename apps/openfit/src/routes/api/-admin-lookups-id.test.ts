@@ -1,17 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 import { addExercise, addUser } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -28,13 +24,6 @@ const handlers = AdminLookupDetailRoute.options.server?.handlers as {
 	PATCH: Handler;
 	DELETE: Handler;
 };
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 function signIn(userId: string) {
 	fixture.getSession.mockResolvedValue({ user: { id: userId } });
@@ -64,7 +53,7 @@ async function remove(id: string, query: string) {
 
 /** The id and name of every equipment and category row. */
 async function saved() {
-	const { db } = database();
+	const { db } = database;
 	const columns = { id: true, name: true } as const;
 	const [equipment, categories] = await Promise.all([
 		db.query.equipment.findMany({ columns }),
@@ -81,7 +70,7 @@ const SEEDED = [
 
 beforeEach(async () => {
 	vi.clearAllMocks();
-	const { db, reset } = database();
+	const { db, reset } = database;
 	reset();
 	await addUser(db, { id: "admin_123", role: "ADMIN" });
 	await addUser(db, { id: "user_123", role: "USER" });
@@ -90,7 +79,7 @@ beforeEach(async () => {
 	signIn("admin_123");
 });
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 const unchanged = { equipment: SEEDED, categories: SEEDED };
 
@@ -166,10 +155,10 @@ describe("DELETE /api/admin/lookups/:id", () => {
 
 	it("returns 500 when deleting a lookup throws an unexpected error", async () => {
 		// An exercise still uses the equipment.
-		await database()
-			.db.insert(schema.categories)
+		await database.db
+			.insert(schema.categories)
 			.values({ id: "strength", name: "Strength" });
-		await addExercise(database().db, {
+		await addExercise(database.db, {
 			id: "curl",
 			name: "Curl",
 			equipment: "cable",

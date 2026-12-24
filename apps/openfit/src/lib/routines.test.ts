@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { database } from "@/test/db-mock";
 import {
 	addPlan,
 	addRoutine,
@@ -8,18 +9,7 @@ import {
 	seedReferenceData,
 } from "@/test/workout-seed";
 
-const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
-}));
-
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	// Commit when a callback returns, as production does, so that rollback tests are real.
-	fixture.database = await createTestDatabase({
-		emulateAsyncTransactions: false,
-	});
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 import { schema } from "@/db/schema";
 import {
@@ -33,16 +23,9 @@ import {
 	updateRoutineDay,
 } from "./routines";
 
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
-
 /** Every row a routine operation can change. */
 function savedRows() {
-	const { db } = database();
+	const { db } = database;
 	return {
 		routines: db.select().from(schema.routines).all(),
 		days: db.select().from(schema.routineDays).all(),
@@ -58,7 +41,7 @@ const savedSchedule = async (dayId: string) =>
 
 /** Runs `check` while saving Friday (5) fails. */
 async function whileFridayFails(check: () => Promise<void>) {
-	const { sqlite } = database();
+	const { sqlite } = database;
 	sqlite.exec(
 		"create temp trigger fail_friday before insert on routine_day_weekdays when new.weekday = 5 begin select raise(abort, 'boom'); end",
 	);
@@ -72,7 +55,7 @@ async function whileFridayFails(check: () => Promise<void>) {
 const SEEDED = new Date("2026-04-01T00:00:00.000Z");
 
 beforeEach(async () => {
-	const { db, reset } = database();
+	const { db, reset } = database;
 	reset();
 	await seedReferenceData(db);
 	await addRoutine(db, {
@@ -101,7 +84,7 @@ beforeEach(async () => {
 	}
 });
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 describe("a routine", () => {
 	it("is returned with its days and their schedules", async () => {
@@ -240,8 +223,8 @@ describe("a routine day", () => {
 	});
 
 	it("loses repeats that were already saved when its schedule is saved", async () => {
-		await database()
-			.db.insert(schema.routineDayWeekdays)
+		await database.db
+			.insert(schema.routineDayWeekdays)
 			.values({ id: "repeat", routineDayId: "push", weekday: 1 });
 		await expect(savedSchedule("push")).resolves.toEqual([1, 4, 1]);
 
@@ -280,7 +263,7 @@ describe("a routine day", () => {
 
 describe("deleting", () => {
 	beforeEach(async () => {
-		const { db } = database();
+		const { db } = database;
 		await addSession(db, {
 			id: "workout",
 			userId: "user_1",

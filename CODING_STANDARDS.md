@@ -8,11 +8,11 @@ When a change alters a default in a shared UI primitive (`apps/openfit/src/compo
 
 ## API route tests
 
-API route tests run against migrated in-memory SQLite. Use `createTestDatabase()` from `src/test/test-db.ts` behind `vi.mock("@/db", ...)`, and mock only what is outside the database (for example the session lookup).
+API route tests run against migrated in-memory SQLite. Replace `@/db` with the shared module `src/test/db-mock.ts` (`vi.mock("@/db", () => import("@/test/db-mock"))`, then seed and read through its `database`), and mock only what is outside the database (for example the session lookup).
 
 ## Database transactions
 
-Run multi-statement writes through `runTransaction` (`apps/openfit/db/transaction.ts`). Its callback is synchronous because the production Bun SQLite driver commits as soon as the callback returns, which for an `async` callback is its first `await`: later statements run outside the transaction, and a failure leaves the earlier ones saved. All requests share one connection, so a transaction held open across an `await` would also take in other requests' statements. `createTestDatabase()` emulates `async` callbacks, so a passing test doesn't show that one rolls back in production.
+Run multi-statement writes through `runTransaction` (`apps/openfit/db/transaction.ts`). Its callback is synchronous because the production Bun SQLite driver commits as soon as the callback returns, which for an `async` callback is its first `await`: later statements run outside the transaction, and a failure leaves the earlier ones saved. All requests share one connection, so a transaction held open across an `await` would also take in other requests' statements.
 
 - Pass the callback's `tx` to helpers that take part in the transaction, and keep them synchronous too.
 - Load response data after the transaction commits.
