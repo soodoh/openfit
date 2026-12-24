@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { WorkoutList } from "@/components/workoutSet/WorkoutList";
+import { WorkoutRestProvider } from "@/components/workoutSet/WorkoutRestContext";
 import { setUpdateMutationKey } from "@/hooks/mutations/use-set-mutations";
 import { useWorkoutRest } from "@/hooks/use-workout-rest";
 import { getSessionProgress } from "@/lib/session-progress";
@@ -69,13 +70,14 @@ export function CurrentSessionPage({
 				)}
 			</header>
 
-			<WorkoutList
-				view={ListView.CurrentSession}
-				sessionOrDayId={session.id}
-				setGroups={session.setGroups}
-				units={units}
-				startRestTimer={rest.start}
-			/>
+			<WorkoutRestProvider start={rest.start}>
+				<WorkoutList
+					view={ListView.CurrentSession}
+					sessionOrDayId={session.id}
+					setGroups={session.setGroups}
+					units={units}
+				/>
+			</WorkoutRestProvider>
 
 			<section
 				aria-label="Active workout bar"
