@@ -76,6 +76,7 @@ test("shows a set edited in a finished workout in the exercise's history", async
 	await logsPage.listButton.click();
 	await logsPage.listCard(WORKOUT).click();
 	const workout = logsPage.dialog(WORKOUT);
+	await workout.locator("[data-group-toggle]").click();
 	const reps = workout.getByRole("textbox", { name: "Reps" });
 	await expect(reps).toHaveValue("5");
 	const saved = page.waitForResponse(
