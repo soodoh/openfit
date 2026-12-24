@@ -1,6 +1,9 @@
 import { number, preprocess, string, enum as zodEnum } from "zod";
 
-/** Validation shared by `request-schemas.ts` and the workout contracts. */
+/**
+ * Validation shared by `request-schemas.ts` and `contracts/`, which holds the
+ * request schemas for sessions, set groups, sets and routine days.
+ */
 
 export const nonEmptyString = string().trim().min(1);
 export const nonNegativeInteger = number().int().min(0);
