@@ -1,4 +1,18 @@
-import { expect, type Locator } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+
+/** Moves between pages with the app's own links: a page load would empty the cache. */
+export async function follow(
+	page: Page,
+	link: "Dashboard" | "Exercises" | "Logs" | "Routines",
+): Promise<void> {
+	await page
+		.getByRole("navigation", { name: "Primary" })
+		.getByRole("link", { name: link })
+		.click();
+	await expect(page).toHaveURL(
+		link === "Dashboard" ? "/" : `/${link.toLowerCase()}`,
+	);
+}
 
 /** Measure actual hit areas: at least 44 × 44 CSS px, hit where drawn, and clear of each other. */
 export async function expectSeparateTargets(targets: Locator[]): Promise<void> {
