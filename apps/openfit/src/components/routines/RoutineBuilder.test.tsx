@@ -513,7 +513,7 @@ describe("RoutineBuilder", () => {
 			.element();
 
 		// The first rename saves and the routine refreshes before the second settles.
-		first.resolve(createRoutineDay());
+		first.resolve({});
 		await expect
 			.element(builder.getByText("Routine name updated."))
 			.toBeInTheDocument();
@@ -547,8 +547,8 @@ describe("RoutineBuilder", () => {
 				routine={{ ...strength, name: "First" }}
 			/>,
 		);
-		first.resolve(createRoutineDay());
-		second.resolve(createRoutineDay());
+		first.resolve({});
+		second.resolve({});
 		await expect
 			.element(page.getByText("Routine name updated."))
 			.toBeInTheDocument();

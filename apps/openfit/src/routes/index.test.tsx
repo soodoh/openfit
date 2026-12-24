@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { getToastsSnapshot, toast } from "@/lib/toast";
+import type { WorkoutSession } from "@/lib/types";
 import { createWorkoutSession } from "@/test/fixtures";
 import { getRouteComponent } from "@/test/route";
 import HomeRoute from "./index";
@@ -311,7 +312,7 @@ describe("home route", () => {
 		});
 
 		it("starts a scheduled workout through its existing direct entry and blocks a second start meanwhile", async () => {
-			let finish: (value: { id: string }) => void = () => {};
+			let finish: (value: WorkoutSession) => void = () => {};
 			mockCreateSession.mockReturnValue(
 				new Promise((resolve) => {
 					finish = resolve;
@@ -330,7 +331,7 @@ describe("home route", () => {
 			expect(mockCreateSession).toHaveBeenCalledExactlyOnceWith({
 				templateId: "day-1",
 			});
-			finish({ id: "new-session-1" });
+			finish(createWorkoutSession({ id: "new-session-1" }));
 			await vi.waitFor(() => {
 				expect(mockNavigate).toHaveBeenCalledWith({ to: "/workout" });
 			});
