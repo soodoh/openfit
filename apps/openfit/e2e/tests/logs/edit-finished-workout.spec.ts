@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@/e2e/fixtures/base.fixture";
+import type { LogsPage } from "@/e2e/pages/logs.page";
 import { send } from "@/e2e/utils/api.helper";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
 import { follow } from "@/e2e/utils/journey.helper";
@@ -37,6 +38,16 @@ async function createFinishedWorkout(
 	return { exercise, setGroups };
 }
 
+/** Opens the finished workout from Logs, with its sets showing. */
+async function openFinishedWorkout(page: Page, logsPage: LogsPage) {
+	await follow(page, "Logs");
+	await logsPage.listButton.click();
+	await logsPage.listCard(WORKOUT).click();
+	const workout = logsPage.dialog(WORKOUT);
+	await workout.locator("[data-group-toggle]").click();
+	return workout;
+}
+
 test("shows a set edited in a finished workout in the exercise's history", async ({
 	page,
 	baseURL,
@@ -68,11 +79,7 @@ test("shows a set edited in a finished workout in the exercise's history", async
 	await expect(history).toContainText(/100 \S+ × 5/);
 	await page.keyboard.press("Escape");
 
-	await follow(page, "Logs");
-	await logsPage.listButton.click();
-	await logsPage.listCard(WORKOUT).click();
-	const workout = logsPage.dialog(WORKOUT);
-	await workout.locator("[data-group-toggle]").click();
+	const workout = await openFinishedWorkout(page, logsPage);
 	const reps = workout.getByRole("textbox", { name: "Reps" });
 	await expect(reps).toHaveValue("5");
 	const saved = page.waitForResponse(
@@ -88,6 +95,52 @@ test("shows a set edited in a finished workout in the exercise's history", async
 
 	await follow(page, "Exercises");
 	await expect(await openHistory()).toContainText(/100 \S+ × 9/);
+});
+
+test("keeps the previous value in a finished workout when a typo is left", async ({
+	page,
+	baseURL,
+	dashboardPage,
+	logsPage,
+}) => {
+	const { setGroups } = await createFinishedWorkout(
+		page,
+		baseURL,
+		"typo-finished",
+	);
+	const setId = setGroups[0].sets[0].id;
+	await send(page, "patch", `/api/sets/${setId}`, {
+		reps: 5,
+		weight: 100,
+		completed: true,
+	});
+	await dashboardPage.goto();
+	const sent: unknown[] = [];
+	page.on("request", (request) => {
+		if (request.url().endsWith(`/api/sets/${setId}`)) {
+			sent.push(request.postDataJSON());
+		}
+	});
+	const workout = await openFinishedWorkout(page, logsPage);
+	const reps = workout.getByRole("textbox", { name: "Reps" });
+	const weight = workout.getByRole("textbox", { name: "Weight" });
+
+	await weight.fill("-5");
+	await weight.blur();
+	await expect(weight).toHaveValue("100");
+	await reps.fill("12x");
+	await reps.blur();
+	await expect(reps).toHaveValue("5");
+
+	// A readable entry saves, so anything the typos sent would be listed first.
+	const saved = page.waitForResponse((response) =>
+		response.url().endsWith(`/api/sets/${setId}`),
+	);
+	await weight.fill("62,5");
+	await weight.blur();
+	expect((await saved).ok()).toBe(true);
+	await expect(weight).toHaveValue("62.5");
+	expect(sent).toEqual([{ weight: 62.5 }]);
 });
 
 test("counts an exercise added to a finished workout on the dashboard", async ({

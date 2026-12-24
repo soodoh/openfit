@@ -18,6 +18,7 @@ import {
 } from "@/hooks";
 import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
 import { formatRestSeconds } from "@/lib/rest-timer-storage";
+import { parseSetInput, type SetInputField } from "@/lib/set-input";
 import { toast } from "@/lib/toast";
 import type { LastPerformanceSetDto, Units, WorkoutSet } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
@@ -43,14 +44,6 @@ const RPE_OPTIONS = [
 	{ rpe: 9.5, rir: "0.5 RIR" },
 	{ rpe: 10, rir: "0 RIR" },
 ] as const;
-
-function parseWeightInput(value: string): number {
-	const parsed = Number.parseFloat(value);
-	if (!Number.isFinite(parsed) || parsed <= 0) {
-		return 0;
-	}
-	return parsed;
-}
 
 function getErrorDescription(error: unknown): string | undefined {
 	return error instanceof Error ? error.message : undefined;
@@ -156,6 +149,15 @@ export const WorkoutSetRow = ({
 				description: getErrorDescription(error),
 			});
 		});
+	};
+	/** Saves what a field holds, or puts its saved value back if that isn't one. */
+	const saveField = (input: HTMLInputElement, field: SetInputField) => {
+		const value = parseSetInput(input.value, field);
+		if (value === undefined) {
+			input.value = input.defaultValue;
+			return;
+		}
+		updateSet({ id: set.id, [field]: value }, restoreOnFailure(input));
 	};
 	const handleDelete = async () => {
 		if (positionsChanging) return;
@@ -558,15 +560,7 @@ export const WorkoutSetRow = ({
 							disabled={isRowDisabled}
 							defaultValue={set.reps}
 							className="h-9 px-1.5 sm:px-3 text-sm text-right font-medium flex-1 min-w-11 tempo-numeric"
-							onBlur={(event) => {
-								updateSet(
-									{
-										id: set.id,
-										reps: Number.parseInt(event.target.value, 10) || 0,
-									},
-									restoreOnFailure(event.target),
-								);
-							}}
+							onBlur={(event) => saveField(event.target, "reps")}
 						/>
 						{repUnitMenu}
 					</div>
@@ -580,15 +574,7 @@ export const WorkoutSetRow = ({
 							disabled={isRowDisabled}
 							defaultValue={set.weight}
 							className="h-9 px-1.5 sm:px-3 text-sm text-right font-medium flex-1 min-w-11 tempo-numeric"
-							onBlur={(event) => {
-								updateSet(
-									{
-										id: set.id,
-										weight: parseWeightInput(event.target.value),
-									},
-									restoreOnFailure(event.target),
-								);
-							}}
+							onBlur={(event) => saveField(event.target, "weight")}
 						/>
 						{weightUnitMenu}
 					</div>

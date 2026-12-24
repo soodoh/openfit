@@ -15,8 +15,8 @@ import {
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { useBulkEditSetGroup } from "@/hooks";
+import { parseSetInput } from "@/lib/set-input";
 import type { Units, WorkoutSetGroup } from "@/lib/types";
-import { parseSetDraft } from "./set-draft";
 
 type Props = {
 	open: boolean;
@@ -60,8 +60,8 @@ function BulkEditForm({
 	const dirty = Boolean(reps || weight || rest || repUnitId || weightUnitId);
 	const save = async () => {
 		if (lock.current || !dirty) return;
-		const nextReps = parseSetDraft(reps, true);
-		const nextWeight = parseSetDraft(weight, false);
+		const nextReps = parseSetInput(reps, "reps");
+		const nextWeight = parseSetInput(weight, "weight");
 		const nextRest = parseDurationToSeconds(rest);
 		if (
 			(reps && nextReps === undefined) ||
