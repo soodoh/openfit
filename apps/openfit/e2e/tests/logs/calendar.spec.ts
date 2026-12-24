@@ -5,7 +5,7 @@ import {
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
 import type { LogsPage } from "@/e2e/pages/logs.page";
-import type { SessionResult } from "@/lib/api-types";
+import type { WorkoutSession } from "@/lib/types";
 
 type Fixture = {
 	/** The fixed "today", which is also the busy day. */
@@ -58,7 +58,7 @@ async function logWorkout(
 		},
 	});
 	await e2eExpect(response).toBeOK();
-	const session: SessionResult = await response.json();
+	const session: WorkoutSession = await response.json();
 	fixture.ids.push(session.id);
 	return session.id;
 }

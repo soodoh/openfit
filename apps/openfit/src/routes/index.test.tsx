@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { getToastsSnapshot, toast } from "@/lib/toast";
+import { createWorkoutSession } from "@/test/fixtures";
 import { getRouteComponent } from "@/test/route";
 import HomeRoute from "./index";
 import "@/styles/globals.css";
@@ -168,7 +169,9 @@ describe("home route", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		toast.clear();
-		mockCreateSession.mockResolvedValue({ id: "new-session-1" });
+		mockCreateSession.mockResolvedValue(
+			createWorkoutSession({ id: "new-session-1" }),
+		);
 		mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: false });
 		mockUseCurrentSession.mockReturnValue(query(undefined));
 		mockUseDashboardAnalytics.mockReturnValue(query(undefined));
@@ -363,7 +366,13 @@ describe("home route", () => {
 
 		it("names the workout in progress, marks its scheduled entry and offers no concurrent start", async () => {
 			mockUseCurrentSession.mockReturnValue(
-				query({ id: "active-1", name: "Push Day", templateId: "day-1" }),
+				query(
+					createWorkoutSession({
+						id: "active-1",
+						name: "Push Day",
+						templateId: "day-1",
+					}),
+				),
 			);
 			mockUseTodayWorkouts.mockReturnValue(query([pushDay, coreDay]));
 
@@ -393,7 +402,13 @@ describe("home route", () => {
 
 		it("offers Resume in the launch area on desktop only; phones use the shell's Resume", async () => {
 			mockUseCurrentSession.mockReturnValue(
-				query({ id: "active-1", name: "Evening lift", templateId: null }),
+				query(
+					createWorkoutSession({
+						id: "active-1",
+						name: "Evening lift",
+						templateId: null,
+					}),
+				),
 			);
 
 			await page.viewport(1280, 800);

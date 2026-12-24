@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { getToastsSnapshot, toast } from "@/lib/toast";
-import type { Exercise, SetGroupWithRelations } from "@/lib/types";
+import type { Exercise, WorkoutSetGroup } from "@/lib/types";
 import { SetGroupType } from "@/lib/types";
 import { createWorkoutSetGroup } from "@/test/fixtures";
 import { AddSupersetExerciseModal } from "./AddSupersetExerciseModal";
@@ -49,7 +49,7 @@ const buildSetGroup = ({
 }: {
 	type?: SetGroupType;
 	exerciseCounts?: Array<{ id: string; name: string; count: number }>;
-} = {}): SetGroupWithRelations =>
+} = {}): WorkoutSetGroup =>
 	createWorkoutSetGroup({
 		id: "group-1",
 		type,

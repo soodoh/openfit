@@ -4,8 +4,9 @@ import {
 	expect as e2eExpect,
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
-import type { RoutineResult, SessionResult } from "@/lib/api-types";
+import type { RoutineResult } from "@/lib/api-types";
 import type { RoutineDay } from "@/lib/contracts/routine-day";
+import type { WorkoutSession } from "@/lib/types";
 
 /** Hold every get-session request until `release` runs. */
 async function holdAuthSession(page: Page): Promise<() => void> {
@@ -24,7 +25,7 @@ async function holdAuthSession(page: Page): Promise<() => void> {
 async function createFinishedWorkout(
 	page: Page,
 	name: string,
-): Promise<SessionResult> {
+): Promise<WorkoutSession> {
 	const start = Date.UTC(9000, 0, 1, 8);
 	const response = await page.request.post("/api/sessions", {
 		data: { name, startTime: start, endTime: start + 45 * 60_000 },
@@ -223,7 +224,7 @@ e2eTest.describe("Dashboard", () => {
 					page.getByRole("heading", { name: first, exact: true }),
 				).toBeVisible();
 				const current = await page.request.get("/api/sessions/current");
-				const active: SessionResult = await current.json();
+				const active: WorkoutSession = await current.json();
 				sessionId = active.id;
 				e2eExpect(active.templateId).toBe(days[0]?.id);
 
@@ -257,7 +258,9 @@ e2eTest.describe("Dashboard", () => {
 					page.getByRole("heading", { name: first, exact: true }),
 				).toBeVisible();
 				const resumed = await page.request.get("/api/sessions/current");
-				e2eExpect(((await resumed.json()) as SessionResult).id).toBe(sessionId);
+				e2eExpect(((await resumed.json()) as WorkoutSession).id).toBe(
+					sessionId,
+				);
 			} finally {
 				if (sessionId) {
 					await e2eExpect(
@@ -456,7 +459,7 @@ e2eTest.describe("Dashboard", () => {
 					startTime: number,
 					weight: number,
 					reps: number,
-				): Promise<SessionResult> => {
+				): Promise<WorkoutSession> => {
 					const sessionRes = await page.request.post("/api/sessions", {
 						data: {
 							name,
@@ -465,7 +468,7 @@ e2eTest.describe("Dashboard", () => {
 						},
 					});
 					await e2eExpect(sessionRes).toBeOK();
-					const session: SessionResult = await sessionRes.json();
+					const session: WorkoutSession = await sessionRes.json();
 					createdSessionIds.push(session.id);
 
 					const groupRes = await page.request.post("/api/set-groups", {
@@ -476,7 +479,7 @@ e2eTest.describe("Dashboard", () => {
 						},
 					});
 					await e2eExpect(groupRes).toBeOK();
-					const workout: SessionResult = await groupRes.json();
+					const workout: WorkoutSession = await groupRes.json();
 					const set = workout.setGroups[0]?.sets[0];
 					if (!set) throw new Error("Missing created set");
 

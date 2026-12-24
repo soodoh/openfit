@@ -5,6 +5,7 @@ import { useCurrentSession } from "@/hooks/queries/use-sessions";
 import { queryKeys } from "@/lib/query-keys";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
 import {
+	createWorkoutSession,
 	createWorkoutSetGroup,
 	type WorkoutSetOverrides,
 } from "@/test/fixtures";
@@ -31,10 +32,8 @@ function getRequest(fetchMock: { mock: { calls: Array<unknown[]> } }) {
 }
 
 /** A session with one group holding `sets`, as a set update returns it. */
-const workoutWith = (...sets: WorkoutSetOverrides[]) => ({
-	id: "session-1",
-	setGroups: [createWorkoutSetGroup({ sets })],
-});
+const workoutWith = (...sets: WorkoutSetOverrides[]) =>
+	createWorkoutSession({ setGroups: [{ id: "set-group-1", sets }] });
 const originalFetch = globalThis.fetch;
 
 describe("use-set-mutations", () => {
@@ -152,7 +151,7 @@ describe("use-set-mutations", () => {
 			sets: [{ id: "set-3" }],
 		});
 		queryClient.setQueryData(queryKeys.sessions.current(), {
-			id: "session-1",
+			...workoutWith(),
 			setGroups: [
 				...workoutWith(set, neighboringSet).setGroups,
 				neighboringGroup,
@@ -314,7 +313,7 @@ describe("use-set-mutations", () => {
 	});
 
 	it("reorders sets and invalidates sessions and routineDays keys", async () => {
-		const response = { id: "session-1", setGroups: [] };
+		const response = createWorkoutSession();
 		const fetchMock = mockJsonSuccess(response);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();

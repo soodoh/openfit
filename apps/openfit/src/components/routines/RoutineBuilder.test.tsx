@@ -4,7 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { getToastsSnapshot, toast } from "@/lib/toast";
-import type { RoutineWithDays } from "@/lib/types";
+import {
+	createParsedRoutineDay,
+	createRoutineDay,
+	createRoutineDayDetail,
+	createRoutineWithDays,
+} from "@/test/fixtures";
 import { RoutineBuilder } from "./RoutineBuilder";
 
 const hooks = vi.hoisted(() => ({
@@ -17,7 +22,7 @@ const hooks = vi.hoisted(() => ({
 
 vi.mock("@/hooks", () => ({
 	useRoutineDay: (id: string) => ({
-		data: { id, setGroups: [] },
+		data: createRoutineDayDetail({ id }),
 	}),
 	useUnits: () => ({ data: { repetitionUnits: [], weightUnits: [] } }),
 	useUpdateRoutine: () => ({ mutateAsync: hooks.updateRoutine }),
@@ -46,9 +51,9 @@ vi.mock("@/components/workoutSet/WorkoutList", () => ({
 }));
 
 const day = (id: string, description: string, weekdays: number[]) =>
-	({ id, description, weekdays, routineId: "strength" }) as never;
+	createParsedRoutineDay({ id, description, weekdays, routineId: "strength" });
 
-const strength = {
+const strength = createRoutineWithDays({
 	id: "strength",
 	name: "Strength foundations",
 	description: "Simple, repeatable strength work.",
@@ -57,7 +62,7 @@ const strength = {
 		day("upper", "Upper body · Push + pull", [1, 4]),
 		day("lower", "Lower body · Squat focus", []),
 	],
-} as unknown as RoutineWithDays;
+});
 
 async function openBuilder(onClose = vi.fn()) {
 	const screen = await render(
@@ -326,7 +331,7 @@ describe("RoutineBuilder", () => {
 	});
 
 	it("adds a day from the day list and opens it once the routine lists it", async () => {
-		hooks.createDay.mockResolvedValue({ id: "conditioning" });
+		hooks.createDay.mockResolvedValue(createRoutineDay({ id: "conditioning" }));
 		const { screen, builder } = await openBuilder();
 
 		await userEvent.click(builder.getByRole("button", { name: "Add day" }));

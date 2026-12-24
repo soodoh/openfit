@@ -33,7 +33,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { useFinishSession } from "@/hooks";
 import { clearRestTimerState } from "@/lib/rest-timer-storage";
 import { toast } from "@/lib/toast";
-import type { WorkoutSessionWithData } from "@/lib/types";
+import type { WorkoutSession } from "@/lib/types";
 
 export function formatElapsedDuration(
 	startTime: string,
@@ -49,7 +49,7 @@ export function formatElapsedDuration(
 	return `${totalMinutes} min`;
 }
 
-export function formatSessionVolume(session: WorkoutSessionWithData): string {
+export function formatSessionVolume(session: WorkoutSession): string {
 	const totalsByUnit = new Map<string, number>();
 
 	for (const group of session.setGroups) {
@@ -83,7 +83,7 @@ export const FinishSessionModal = ({
 	onOpenChange,
 	returnFocusRef,
 }: {
-	session: WorkoutSessionWithData;
+	session: WorkoutSession;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	returnFocusRef?: RefObject<HTMLButtonElement | null>;

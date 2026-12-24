@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { getToastsSnapshot, toast } from "@/lib/toast";
-import type { SetWithRelations } from "@/lib/types";
 import { SetType } from "@/lib/types";
+import { createWorkoutSet } from "@/test/fixtures";
 import { SetTypeMenu } from "./SetTypeMenu";
 
 const mockUpdateSet = vi.fn();
@@ -12,10 +12,7 @@ vi.mock("@/hooks", () => ({
 	useUpdateSet: () => ({ mutateAsync: mockUpdateSet }),
 }));
 
-const set = {
-	id: "set-1",
-	type: SetType.NORMAL,
-} as SetWithRelations;
+const set = createWorkoutSet({ type: SetType.NORMAL });
 
 async function chooseDropset() {
 	const screen = await render(<SetTypeMenu set={set} setNum={1} />);

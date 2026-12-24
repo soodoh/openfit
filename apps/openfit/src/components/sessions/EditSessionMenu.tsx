@@ -7,7 +7,7 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@/components/ui/DropdownMenu";
-import type { WorkoutSessionWithData } from "@/lib/types";
+import type { WorkoutSession } from "@/lib/types";
 import { DeleteSessionModal } from "./DeleteSessionModal";
 import { EditSessionModal } from "./EditSessionModal";
 
@@ -18,7 +18,7 @@ enum Modal {
 export const EditSessionMenu = ({
 	session,
 }: {
-	session: WorkoutSessionWithData;
+	session: WorkoutSession;
 }): ReactNode => {
 	const [modal, setModal] = useState<Modal | undefined>(undefined);
 	const [menuOpen, setMenuOpen] = useState(false);

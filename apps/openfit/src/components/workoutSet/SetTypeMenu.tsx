@@ -12,7 +12,7 @@ import {
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { useUpdateSet } from "@/hooks";
 import { toast } from "@/lib/toast";
-import type { SetWithRelations } from "@/lib/types";
+import type { WorkoutSet } from "@/lib/types";
 import { SetType } from "@/lib/types";
 
 // Keep labels centralized for future localization.
@@ -60,7 +60,7 @@ export const SetTypeMenu = ({
 	set,
 	setNum,
 }: {
-	set: SetWithRelations;
+	set: WorkoutSet;
 	setNum: number;
 }): ReactNode => {
 	const [open, setOpen] = useState(false);

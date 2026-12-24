@@ -4,7 +4,10 @@ import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
 import { getToastsSnapshot, toast } from "@/lib/toast";
-import type { SetGroupWithRelations, Units } from "@/lib/types";
+import type {
+	Units,
+	WorkoutSetGroup as WorkoutSetGroupData,
+} from "@/lib/types";
 import { ListView, SetGroupType, SetType } from "@/lib/types";
 import {
 	createWorkoutSetGroup,
@@ -210,7 +213,7 @@ const buildSetGroup = ({
 	type?: SetGroupType;
 	comment?: string;
 	setIds?: string[];
-}): SetGroupWithRelations =>
+}): WorkoutSetGroupData =>
 	createWorkoutSetGroup({
 		id: "group-1",
 		type: type ?? SetGroupType.NORMAL,
@@ -221,7 +224,7 @@ const buildSetGroup = ({
 // The API returns `exercise: null` for a set of another user's custom exercise.
 const buildGroupWithHiddenSets = (
 	...exercises: ({ id: string; name: string; imageUrl: null } | string)[]
-): SetGroupWithRelations =>
+): WorkoutSetGroupData =>
 	createWorkoutSetGroup({
 		id: "group-1",
 		sets: exercises.map((exercise, index) => ({

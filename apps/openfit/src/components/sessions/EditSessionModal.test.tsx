@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { RoutineDayWithRoutine } from "@/lib/types";
+import type { RoutineDay } from "@/lib/types";
 import { createRoutineDay, createWorkoutSession } from "@/test/fixtures";
 import { EditSessionModal } from "./EditSessionModal";
 
@@ -82,7 +82,7 @@ vi.mock("./SelectTemplate", () => ({
 	SelectTemplate: ({
 		onChange,
 	}: {
-		onChange: (value: RoutineDayWithRoutine | undefined) => void;
+		onChange: (value: RoutineDay | undefined) => void;
 	}) => (
 		<button type="button" onClick={() => onChange(mockTemplate)}>
 			Choose template
@@ -253,10 +253,10 @@ describe("EditSessionModal", () => {
 
 	it("blocks creating a duplicate active session but allows logging a completed past session", async () => {
 		mockUseCurrentSession.mockReturnValue({
-			data: {
+			data: createWorkoutSession({
 				id: "active-session-1",
 				name: "Current Workout",
-			},
+			}),
 		});
 		const onClose = vi.fn();
 

@@ -53,7 +53,7 @@ vi.mock("@/components/ui/Input", () => ({
 describe("EditDayModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mockCreateRoutineDay.mockResolvedValue({ id: "day-2" });
+		mockCreateRoutineDay.mockResolvedValue(createRoutineDay({ id: "day-2" }));
 		mockUpdateRoutineDay.mockResolvedValue({});
 	});
 
