@@ -204,14 +204,11 @@ function isWorkout(data: unknown): data is WorkoutResult {
 	);
 }
 
-type Saved = { updatedAt?: Date | string };
+type Saved = Pick<WorkoutSet, "updatedAt">;
 
 /** Saved times are in whole seconds, so on a tie the later response wins. */
 function isCurrent(saved: Saved, shown: Saved): boolean {
-	return (
-		new Date(saved.updatedAt ?? 0).getTime() >=
-		new Date(shown.updatedAt ?? 0).getTime()
-	);
+	return Date.parse(saved.updatedAt) >= Date.parse(shown.updatedAt);
 }
 
 /**

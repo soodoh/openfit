@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { SetGroupWithRelations, SetWithRelations } from "@/lib/types";
+import type { SetWithRelations } from "@/lib/types";
 import { SetType } from "@/lib/types";
+import { createWorkoutSet, createWorkoutSetGroup } from "@/test/fixtures";
 import { EditSetCommentModal } from "./EditSetCommentModal";
 import { SetTypeMenu } from "./SetTypeMenu";
 import { WorkoutTimer } from "./WorkoutTimer";
@@ -52,34 +53,11 @@ vi.mock("@/components/ui/DropdownMenu", () => ({
 	),
 }));
 
-const set: SetWithRelations = {
-	id: "set-1",
-	userId: "user-1",
-	setGroupId: "group-1",
-	exerciseId: "exercise-1",
-	type: SetType.NORMAL,
-	order: 0,
-	reps: 8,
-	repetitionUnitId: "rep",
-	weight: 135,
-	weightUnitId: "lb",
-	restTime: 75,
-	completed: false,
-	exercise: { id: "exercise-1", name: "Bench", imageUrl: null },
-	repetitionUnit: { id: "rep", name: "Reps" },
-	weightUnit: { id: "lb", name: "lbs" },
-} as SetWithRelations;
-
-const setGroup: SetGroupWithRelations = {
+const set = createWorkoutSet({ type: SetType.NORMAL });
+const commentedGroup = createWorkoutSetGroup({
 	id: "group-1",
-	userId: "user-1",
-	routineDayId: null,
-	sessionId: "session-1",
-	type: "NORMAL",
-	order: 0,
-	comment: null,
-	sets: [set],
-} satisfies SetGroupWithRelations;
+	comment: "Tempo work",
+});
 
 describe("workout controls", () => {
 	beforeEach(() => {
@@ -96,11 +74,7 @@ describe("workout controls", () => {
 		const onClose = vi.fn();
 
 		const screen = await render(
-			<EditSetCommentModal
-				open
-				onClose={onClose}
-				setGroup={{ ...setGroup, comment: "Tempo work" }}
-			/>,
+			<EditSetCommentModal open onClose={onClose} setGroup={commentedGroup} />,
 		);
 
 		await screen.getByLabelText("Comment").fill("");

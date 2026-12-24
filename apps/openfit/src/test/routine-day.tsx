@@ -2,8 +2,9 @@ import { useState } from "react";
 import type { Mock } from "vitest";
 import { WorkoutList } from "@/components/workoutSet/WorkoutList";
 import type { SetGroupWithRelations, Units } from "@/lib/types";
-import { ListView, SetType } from "@/lib/types";
+import { ListView } from "@/lib/types";
 import { REPETITION_UNIT, WEIGHT_UNIT } from "@/lib/units";
+import { createWorkoutSetGroup } from "@/test/fixtures";
 
 /** Mutations a routine day test mocks at the `@/hooks` boundary. */
 export type RoutineDayMutations = {
@@ -22,33 +23,17 @@ const group = (
 	name: string,
 	weights: number[],
 ): SetGroupWithRelations =>
-	({
+	createWorkoutSetGroup({
 		id,
-		userId: "user",
 		routineDayId: "lower",
-		sessionId: null,
-		type: "NORMAL",
-		order: 0,
-		comment: null,
 		sets: weights.map((weight, order) => ({
 			id: `${id}-${order + 1}`,
-			userId: "user",
-			setGroupId: id,
-			exerciseId: `${id}-exercise`,
-			type: SetType.NORMAL,
-			order,
 			reps: 5,
-			repetitionUnitId: "reps",
 			weight,
-			weightUnitId: WEIGHT_UNIT.lb,
 			restTime: 0,
-			rpe: null,
-			completed: false,
-			exercise: { id: `${id}-exercise`, name, imageUrl: null },
-			repetitionUnit: units.repetitionUnits[0],
-			weightUnit: units.weightUnits[0],
+			exercise: { id: `${id}-exercise`, name },
 		})),
-	}) as SetGroupWithRelations;
+	});
 
 /** Applies each reorder or deletion the way a refreshed routine day would. */
 export function RoutineDayHarness({ hooks }: { hooks: RoutineDayMutations }) {

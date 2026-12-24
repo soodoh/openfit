@@ -1,11 +1,117 @@
-import { describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { schema } from "@/db/schema";
+import {
+	addPlan,
+	addRoutineDay,
+	addSession,
+	seedReferenceData,
+} from "@/test/workout-seed";
+
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
+}));
+
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase();
+	return { db: fixture.database.db };
+});
+
+import { getSetGroupsWithSets } from "@/lib/data-loaders";
 import {
 	bulkEditSetGroupSchema,
 	createSetGroupSchema,
 	reorderSetGroupsSchema,
 	replaceExerciseSchema,
+	serializeSetGroup,
 	updateSetGroupSchema,
 } from "./set-group";
+
+describe("serializeSetGroup", () => {
+	const CREATED = new Date("2026-04-12T10:00:00.000Z");
+	const UPDATED = new Date("2026-04-12T11:00:00.000Z");
+
+	function database() {
+		if (!fixture.database) {
+			throw new Error("test database was not created");
+		}
+		return fixture.database;
+	}
+
+	beforeAll(async () => {
+		const { db } = database();
+		await seedReferenceData(db);
+		await addSession(db, {
+			id: "session",
+			userId: "user_1",
+			startTime: CREATED,
+			groups: [],
+		});
+		await addRoutineDay(db, { id: "day", userId: "user_1" });
+		// Saved out of order.
+		await addPlan(db, { userId: "user_1", sessionId: "session" }, [
+			{ order: 1, sets: [{ exerciseId: "ex_1", order: 0 }] },
+			{
+				order: 0,
+				type: "SUPERSET",
+				comment: "No rest",
+				sets: [
+					{ exerciseId: "ex_2", order: 1 },
+					{ exerciseId: "ex_1", order: 0 },
+				],
+			},
+		]);
+		await addPlan(db, { userId: "user_1", routineDayId: "day" }, [
+			{ order: 0, sets: [{ exerciseId: "ex_1", order: 0 }] },
+		]);
+		await db
+			.update(schema.workoutSetGroups)
+			.set({ createdAt: CREATED, updatedAt: UPDATED });
+	});
+	afterAll(() => database().close());
+
+	it("lists a session's set groups and their sets in order, with ISO timestamps", async () => {
+		const groups = await getSetGroupsWithSets(
+			eq(schema.workoutSetGroups.sessionId, "session"),
+		);
+
+		expect(groups.map(serializeSetGroup)).toStrictEqual([
+			{
+				id: "session_group_0",
+				userId: "user_1",
+				routineDayId: null,
+				sessionId: "session",
+				type: "SUPERSET",
+				order: 0,
+				comment: "No rest",
+				createdAt: "2026-04-12T10:00:00.000Z",
+				updatedAt: "2026-04-12T11:00:00.000Z",
+				sets: [
+					expect.objectContaining({
+						id: "session_group_0_set_0",
+						exercise: expect.objectContaining({ id: "ex_1" }),
+					}),
+					expect.objectContaining({
+						id: "session_group_0_set_1",
+						exercise: expect.objectContaining({ id: "ex_2" }),
+					}),
+				],
+			},
+			expect.objectContaining({ id: "session_group_1", order: 1 }),
+		]);
+	});
+
+	it("keeps a routine day's missing session and comment null", async () => {
+		const groups = await getSetGroupsWithSets(
+			eq(schema.workoutSetGroups.routineDayId, "day"),
+		);
+
+		expect(groups.map(serializeSetGroup)).toMatchObject([
+			{ routineDayId: "day", sessionId: null, comment: null, type: "NORMAL" },
+		]);
+	});
+});
 
 describe("createSetGroupSchema", () => {
 	it("requires either sessionId or routineDayId", () => {

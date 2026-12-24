@@ -1,6 +1,12 @@
 import { type input as Input, number, object, string } from "zod";
 import { SetGroupTypeEnum } from "@/db/schema/workout-types";
-import { bulkSetValuesShape } from "@/lib/contracts/set";
+import type { WorkoutSetGroup as WorkoutSetGroupRow } from "@/db/schema/workouts";
+import { serializeTimestamp } from "@/lib/api-serializers";
+import {
+	bulkSetValuesShape,
+	type LoadedSet,
+	serializeSet,
+} from "@/lib/contracts/set";
 import {
 	nonEmptyString,
 	requireAtLeastOneField,
@@ -48,3 +54,23 @@ export const reorderSetGroupsSchema = object({
 	setGroupIds: nonEmptyString.array().min(1),
 });
 export type ReorderSetGroupsInput = Input<typeof reorderSetGroupsSchema>;
+
+/** A set group as the data loaders return it, with its sets in order. */
+export type LoadedSetGroup = WorkoutSetGroupRow & { sets: LoadedSet[] };
+
+/** A set group with its sets, as every workout response returns it. */
+export function serializeSetGroup(setGroup: LoadedSetGroup) {
+	return {
+		id: setGroup.id,
+		userId: setGroup.userId,
+		routineDayId: setGroup.routineDayId,
+		sessionId: setGroup.sessionId,
+		type: setGroup.type,
+		order: setGroup.order,
+		comment: setGroup.comment,
+		createdAt: serializeTimestamp(setGroup.createdAt),
+		updatedAt: serializeTimestamp(setGroup.updatedAt),
+		sets: setGroup.sets.map(serializeSet),
+	};
+}
+export type WorkoutSetGroup = ReturnType<typeof serializeSetGroup>;

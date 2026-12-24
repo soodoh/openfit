@@ -3,8 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { getToastsSnapshot, toast } from "@/lib/toast";
-import type { SetGroupWithRelations, Units } from "@/lib/types";
-import { ListView, SetType } from "@/lib/types";
+import type { Units } from "@/lib/types";
+import { ListView } from "@/lib/types";
+import {
+	createWorkoutSetGroup,
+	type WorkoutSetOverrides,
+} from "@/test/fixtures";
 import { WorkoutList } from "./WorkoutList";
 
 const mockReorderSetGroups = vi.fn();
@@ -120,35 +124,8 @@ const mockUnits: Units = {
 	weightUnits: [],
 };
 
-const buildSetGroup = (id: string): SetGroupWithRelations =>
-	({
-		id,
-		userId: "user-1",
-		routineDayId: null,
-		sessionId: "session-1",
-		type: "NORMAL",
-		order: 0,
-		comment: null,
-		sets: [
-			{
-				id: `${id}-set-1`,
-				userId: "user-1",
-				setGroupId: id,
-				exerciseId: "exercise-1",
-				type: SetType.NORMAL,
-				order: 0,
-				reps: 8,
-				repetitionUnitId: "rep",
-				weight: 135,
-				weightUnitId: "weight",
-				restTime: 75,
-				completed: false,
-				exercise: { id: "exercise-1", name: "Bench", imageUrl: null },
-				repetitionUnit: { id: "rep", name: "Reps" },
-				weightUnit: { id: "weight", name: "lb" },
-			},
-		],
-	}) as SetGroupWithRelations;
+const buildSetGroup = (id: string, ...sets: WorkoutSetOverrides[]) =>
+	createWorkoutSetGroup({ id, sets: sets.length > 0 ? sets : [{}] });
 
 describe("WorkoutList", () => {
 	beforeEach(() => {
@@ -310,12 +287,9 @@ describe("WorkoutList", () => {
 			},
 		});
 
-		const secondGroup = buildSetGroup("group-2");
-		secondGroup.sets[0] = {
-			...secondGroup.sets[0],
-			exerciseId: "exercise-2",
-			exercise: { id: "exercise-2", name: "Fly", imageUrl: null },
-		};
+		const secondGroup = buildSetGroup("group-2", {
+			exercise: { id: "exercise-2", name: "Fly" },
+		});
 
 		const screen = await render(
 			<WorkoutList
@@ -365,14 +339,10 @@ describe("WorkoutList", () => {
 			},
 		});
 
-		const supersetGroup = buildSetGroup("group-super");
-		supersetGroup.type = "SUPERSET";
-		supersetGroup.sets.push({
-			...supersetGroup.sets[0],
-			id: "group-super-set-2",
-			order: 1,
-			exerciseId: "exercise-2",
-			exercise: { id: "exercise-2", name: "Dumbbell Row", imageUrl: null },
+		const supersetGroup = createWorkoutSetGroup({
+			id: "group-super",
+			type: "SUPERSET",
+			sets: [{}, { exercise: { id: "exercise-2", name: "Dumbbell Row" } }],
 		});
 
 		const screen = await render(
@@ -396,11 +366,9 @@ describe("WorkoutList", () => {
 	});
 
 	it("mounts the barbell plate calculator and defaults its unit from sets or units", async () => {
-		const kgGroup = buildSetGroup("group-kg");
-		kgGroup.sets[0] = {
-			...kgGroup.sets[0],
+		const kgGroup = buildSetGroup("group-kg", {
 			weightUnit: { id: "kg", name: "kg" },
-		};
+		});
 
 		const screen = await render(
 			<WorkoutList

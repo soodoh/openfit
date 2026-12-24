@@ -102,14 +102,10 @@ export const WorkoutList = memo(function WorkoutList({
 		return Array.from(ids);
 	}, [optimisticSetGroups, view]);
 	const defaultPlateUnit = useMemo(() => {
-		for (const setGroup of optimisticSetGroups) {
-			for (const set of setGroup.sets) {
-				if (set.weightUnit?.name) {
-					return resolvePlateUnit(set.weightUnit.name);
-				}
-			}
-		}
-		return resolvePlateUnit(units.weightUnits[0]?.name);
+		const [firstSet] = optimisticSetGroups.flatMap(({ sets }) => sets);
+		return resolvePlateUnit(
+			(firstSet?.weightUnit ?? units.weightUnits[0])?.name,
+		);
 	}, [optimisticSetGroups, units.weightUnits]);
 	const lastPerformanceQuery = useLastPerformance(exerciseIds, sessionOrDayId, {
 		enabled: view === ListView.CurrentSession && exerciseIds.length > 0,
