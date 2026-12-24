@@ -1,5 +1,13 @@
 # openfit
 
+## 0.11.17
+
+### Patch Changes
+
+- 8ee0c00: At 640px and wider, the rest timer button now keeps space between its label and its borders.
+- 0c9bb5a: The container image now installs its runtime dependencies from the lockfile, so it ships the versions OpenFit was tested with, and no longer includes development tools.
+- 57d4105: Hide Add Set on a set group with no exercise you can see, where pressing it did nothing.
+
 ## 0.11.16
 
 ### Patch Changes
