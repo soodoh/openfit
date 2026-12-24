@@ -227,11 +227,12 @@ describe("use-set-group-mutations", () => {
 		const { result } = await renderHook(() => useReorderSetGroups(), {
 			wrapper,
 		});
-		fetchSpy.mockResolvedValueOnce(Response.json({ success: true }));
+		const workout = { id: "session-1", setGroups: [] };
+		fetchSpy.mockResolvedValueOnce(Response.json(workout));
 
 		await expect(
 			result.current.mutateAsync({ setGroupIds: ["a", "b", "c"] }),
-		).resolves.toEqual({ success: true });
+		).resolves.toEqual(workout);
 
 		expect(fetchSpy).toHaveBeenCalledWith(
 			"/api/set-groups/reorder",

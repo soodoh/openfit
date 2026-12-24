@@ -1,6 +1,6 @@
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { MutationSuccessResult, WorkoutResult } from "@/lib/api-types";
+import type { WorkoutResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 import {
@@ -66,19 +66,16 @@ async function deleteSetGroup(id: string): Promise<WorkoutResult> {
 	});
 	return fetchJson<WorkoutResult>(response, "Failed to delete set group");
 }
-// Reorder set groups
+// Reorder set groups, returning the full updated workout
 async function reorderSetGroups(
 	input: ReorderSetGroupsInput,
-): Promise<MutationSuccessResult> {
+): Promise<WorkoutResult> {
 	const response = await fetch("/api/set-groups/reorder", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(input),
 	});
-	return fetchJson<MutationSuccessResult>(
-		response,
-		"Failed to reorder set groups",
-	);
+	return fetchJson<WorkoutResult>(response, "Failed to reorder set groups");
 }
 // Replace exercise in set group, returning the full updated workout
 async function replaceExercise({
@@ -152,7 +149,7 @@ export function useDeleteSetGroup(): UseMutationResult<
 	});
 }
 export function useReorderSetGroups(): UseMutationResult<
-	MutationSuccessResult,
+	WorkoutResult,
 	Error,
 	ReorderSetGroupsInput
 > {
