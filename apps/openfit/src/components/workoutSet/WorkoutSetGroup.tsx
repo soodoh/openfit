@@ -1,15 +1,5 @@
-import type { DragEndEvent } from "@dnd-kit/core";
+import { DndContext, DragOverlay } from "@dnd-kit/core";
 import {
-	DndContext,
-	DragOverlay,
-	KeyboardSensor,
-	MouseSensor,
-	TouchSensor,
-	useSensor,
-	useSensors,
-} from "@dnd-kit/core";
-import {
-	arrayMove,
 	SortableContext,
 	useSortable,
 	verticalListSortingStrategy,
@@ -30,14 +20,7 @@ import {
 	RefreshCw,
 	Trash2,
 } from "lucide-react";
-import {
-	type ReactNode,
-	useMemo,
-	useOptimistic,
-	useRef,
-	useState,
-	useTransition,
-} from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { ExerciseDetailModal } from "@/components/exercises/ExerciseDetailModal";
 import { ReplaceExerciseModal } from "@/components/exercises/ReplaceExerciseModal";
 import { DeleteSetGroupModal } from "@/components/routines/DeleteSetGroupModal";
@@ -63,24 +46,23 @@ import { toast } from "@/lib/toast";
 import type {
 	LastPerformanceResponse,
 	Units,
-	WorkoutSet,
 	WorkoutSetGroup as WorkoutSetGroupData,
 } from "@/lib/types";
 import { ListView } from "@/lib/types";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
-import { inOrderOf } from "@/lib/utils";
 import type { WorkoutOwner } from "@/lib/workout-plan";
 import { AddSupersetExerciseModal } from "./AddSupersetExerciseModal";
 import { BulkEditSetModal } from "./BulkEditSetModal";
 import { EditSetCommentModal } from "./EditSetCommentModal";
 import { PlateCalculatorDialog } from "./PlateCalculator";
-import { REORDER_ACTIVATION, ReorderGrip } from "./ReorderGrip";
+import { ReorderGrip } from "./ReorderGrip";
 import {
 	describeSetGroup,
 	formatSetSummary,
 	type GroupExercise,
 } from "./set-group-model";
 import { useReorderFocus } from "./use-reorder-focus";
+import { useReorderableList } from "./use-reorderable-list";
 import { WorkoutSetRow } from "./WorkoutSetRow";
 
 export const WorkoutSetGroup = ({
@@ -145,14 +127,27 @@ export const WorkoutSetGroup = ({
 		transition: activeWorkout || reducedMotion ? null : undefined,
 	});
 	const keepMoveFocus = useReorderFocus(index);
-	const [, startTransition] = useTransition();
-	// Only the order is optimistic: other changes still show while it saves.
-	const [sets, optimisticReorderSets] = useOptimistic<WorkoutSet[], string[]>(
-		setGroup.sets,
-		inOrderOf,
-	);
+	const reorderSetsMutation = useReorderSets();
+	const {
+		items: sets,
+		ids: setIds,
+		move: moveSet,
+		draggingId: draggingSetId,
+		positionMessage,
+		dragProps,
+	} = useReorderableList({
+		items: setGroup.sets,
+		save: (ids) =>
+			reorderSetsMutation.mutateAsync({
+				setGroupId: setGroup.id,
+				setIds: ids,
+			}),
+		describePosition: (_set, position, total) =>
+			`Set moved to position ${position} of ${total} in ${describeSetGroup(setGroup).title}.`,
+		failureTitle: "Failed to reorder sets",
+		dragByGrip: template,
+	});
 	const [expanded, setExpanded] = useState(activeWorkout);
-	const [positionMessage, setPositionMessage] = useState<string>();
 	const [selectedExercise, setSelectedExercise] = useState<
 		GroupExercise | undefined
 	>(undefined);
@@ -169,8 +164,6 @@ export const WorkoutSetGroup = ({
 	const [showAddSupersetExercise, setShowAddSupersetExercise] = useState(false);
 	const [isAddingSet, setIsAddingSet] = useState(false);
 	const createSetMutation = useCreateSet();
-	const reorderSetsMutation = useReorderSets();
-	const [draggingSetId, setDraggingSetId] = useState<string>();
 	const {
 		title: groupTitle,
 		isSuperset,
@@ -187,22 +180,6 @@ export const WorkoutSetGroup = ({
 		[activeWorkout, lastPerformanceByExercise, setGroup.type, sets],
 	);
 	const primaryExercise = exercises[0];
-	const setIds = useMemo(() => sets.map((s) => s.id), [sets]);
-	const mouseSensor = useSensor(MouseSensor);
-	const touchSensor = useSensor(TouchSensor);
-	const keyboardSensor = useSensor(KeyboardSensor);
-	// A routine grip's tap or keypress opens the position picker instead of dragging.
-	const gripMouseSensor = useSensor(MouseSensor, {
-		activationConstraint: REORDER_ACTIVATION,
-	});
-	const gripTouchSensor = useSensor(TouchSensor, {
-		activationConstraint: REORDER_ACTIVATION,
-	});
-	const sensors = useSensors(
-		...(template
-			? [gripMouseSensor, gripTouchSensor]
-			: [mouseSensor, touchSensor, keyboardSensor]),
-	);
 	const handleAddForExercise = async (exerciseId: string) => {
 		setIsAddingSet(true);
 		try {
@@ -240,40 +217,6 @@ export const WorkoutSetGroup = ({
 		} finally {
 			setIsAddingSet(false);
 		}
-	};
-	const moveSet = (id: string, newIndex: number) => {
-		if (reorderSetsMutation.isPending) return;
-		const oldIndex = setIds.indexOf(id);
-		if (
-			oldIndex < 0 ||
-			newIndex < 0 ||
-			newIndex >= sets.length ||
-			oldIndex === newIndex
-		)
-			return;
-		const newIds = arrayMove(setIds, oldIndex, newIndex);
-		startTransition(async () => {
-			optimisticReorderSets(newIds);
-			try {
-				await reorderSetsMutation.mutateAsync({
-					setGroupId: setGroup.id,
-					setIds: newIds,
-				});
-				if (activeWorkout || template)
-					setPositionMessage(
-						`Set moved to position ${newIndex + 1} of ${sets.length} in ${groupTitle}.`,
-					);
-			} catch (error) {
-				toast.error({
-					title: "Failed to reorder sets",
-					description: error instanceof Error ? error.message : undefined,
-				});
-			}
-		});
-	};
-	const handleSort = ({ active, over }: DragEndEvent) => {
-		setDraggingSetId(undefined);
-		if (over) moveSet(String(active.id), setIds.indexOf(String(over.id)));
 	};
 	const setPositions = rows.map(({ set, exerciseName }) => ({
 		id: set.id,
@@ -650,15 +593,7 @@ export const WorkoutSetGroup = ({
 						)}
 
 						<div className="divide-y divide-border/50">
-							<DndContext
-								id={`sets-${setGroup.id}`}
-								onDragStart={({ active }) =>
-									setDraggingSetId(String(active.id))
-								}
-								onDragCancel={() => setDraggingSetId(undefined)}
-								onDragEnd={handleSort}
-								sensors={sensors}
-							>
+							<DndContext id={`sets-${setGroup.id}`} {...dragProps}>
 								<SortableContext
 									items={setIds}
 									strategy={verticalListSortingStrategy}
@@ -838,11 +773,9 @@ export const WorkoutSetGroup = ({
 						</div>
 					</div>
 				</CollapsibleContent>
-				{(activeWorkout || template) && (
-					<div className="sr-only">
-						<InlineFeedback message={positionMessage} />
-					</div>
-				)}
+				<div className="sr-only">
+					<InlineFeedback message={positionMessage} />
+				</div>
 			</Collapsible>
 		</>
 	);

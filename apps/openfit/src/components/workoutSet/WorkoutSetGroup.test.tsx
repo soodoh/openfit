@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -17,19 +16,15 @@ import {
 import { WorkoutSetGroup } from "./WorkoutSetGroup";
 
 const mockCreateSet = vi.fn();
-const mockReorderSets = vi.fn();
 const mockBulkEditSetGroup = vi.fn();
 const mockUpdateSetGroup = vi.fn();
 const mockDeleteSetGroup = vi.fn();
-const mockSetNodeRef = vi.fn();
 
 vi.mock("@/hooks", () => ({
 	useCreateSet: () => ({
 		mutateAsync: mockCreateSet,
 	}),
-	useReorderSets: () => ({
-		mutateAsync: mockReorderSets,
-	}),
+	useReorderSets: () => ({ mutateAsync: vi.fn() }),
 	useBulkEditSetGroup: () => ({
 		mutateAsync: mockBulkEditSetGroup,
 	}),
@@ -39,76 +34,6 @@ vi.mock("@/hooks", () => ({
 	useDeleteSetGroup: () => ({
 		mutateAsync: mockDeleteSetGroup,
 	}),
-}));
-
-vi.mock("@dnd-kit/core", () => ({
-	DndContext: ({
-		children,
-		onDragEnd,
-	}: {
-		children: ReactNode;
-		onDragEnd?: (event: {
-			active: { id: string };
-			over: { id: string } | null;
-		}) => void;
-	}) => (
-		<div>
-			{children}
-			<button
-				type="button"
-				onClick={() =>
-					onDragEnd?.({ active: { id: "set-1" }, over: { id: "set-2" } })
-				}
-			>
-				Trigger drag end
-			</button>
-			<button
-				type="button"
-				onClick={() =>
-					onDragEnd?.({ active: { id: "set-1" }, over: { id: "set-1" } })
-				}
-			>
-				Trigger noop drag end
-			</button>
-		</div>
-	),
-	DragOverlay: () => null,
-	KeyboardSensor: class KeyboardSensor {},
-	MouseSensor: class MouseSensor {},
-	TouchSensor: class TouchSensor {},
-	useSensor: () => ({}),
-	useSensors: (...sensors: unknown[]) => sensors,
-}));
-
-vi.mock("@dnd-kit/sortable", () => ({
-	arrayMove: <T,>(items: T[], oldIndex: number, newIndex: number) => {
-		const next = [...items];
-		const [moved] = next.splice(oldIndex, 1);
-		next.splice(newIndex, 0, moved);
-		return next;
-	},
-	SortableContext: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	useSortable: () => ({
-		attributes: {},
-		listeners: {},
-		setNodeRef: mockSetNodeRef,
-		transform: null,
-		transition: undefined,
-	}),
-	verticalListSortingStrategy: {},
-}));
-
-vi.mock("@dnd-kit/utilities", () => ({
-	CSS: {
-		Transform: {
-			toString: () => "",
-		},
-		Translate: {
-			toString: () => "",
-		},
-	},
 }));
 
 vi.mock("@/components/exercises/ExerciseDetailModal", () => ({
@@ -242,7 +167,6 @@ describe("WorkoutSetGroup", () => {
 		vi.clearAllMocks();
 		toast.clear();
 		mockCreateSet.mockResolvedValue(createWorkoutSession());
-		mockReorderSets.mockResolvedValue(createWorkoutSession());
 		mockBulkEditSetGroup.mockResolvedValue(createWorkoutSession());
 		mockUpdateSetGroup.mockResolvedValue(createWorkoutSession());
 		mockDeleteSetGroup.mockResolvedValue(createWorkoutSession());
@@ -394,37 +318,6 @@ describe("WorkoutSetGroup", () => {
 			.toBeVisible();
 	});
 
-	it("wires drag-end sorting to reorder-set mutation with new set order", async () => {
-		const setGroup = buildSetGroup({
-			exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
-			completed: false,
-			setIds: ["set-1", "set-2"],
-		});
-
-		const screen = await render(
-			<WorkoutSetGroup
-				view={ListView.CurrentSession}
-				setGroup={setGroup}
-				isReorderActive={false}
-				units={mockUnits}
-				owner={{ type: "session", id: "session-1" }}
-				position={2}
-				startRestTimer={vi.fn()}
-			/>,
-		);
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Trigger drag end" }),
-		);
-
-		await vi.waitFor(() => {
-			expect(mockReorderSets).toHaveBeenCalledWith({
-				setGroupId: "group-1",
-				setIds: ["set-2", "set-1"],
-			});
-		});
-	});
-
 	it("hides exercise actions while reorder mode is active", async () => {
 		const setGroup = buildSetGroup({
 			exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
@@ -545,7 +438,7 @@ describe("WorkoutSetGroup", () => {
 			.not.toBeInTheDocument();
 	});
 
-	it("ignores drag end events that do not change order and shows the singular set label", async () => {
+	it("counts the sets logged in the active workout", async () => {
 		const setGroup = buildSetGroup({
 			exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
 			completed: false,
@@ -565,13 +458,6 @@ describe("WorkoutSetGroup", () => {
 		);
 
 		await expect.element(screen.getByText("0/1 logged")).toBeInTheDocument();
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Trigger noop drag end" }),
-		);
-		await vi.waitFor(() => {
-			expect(mockReorderSets).not.toHaveBeenCalled();
-		});
 	});
 
 	it("surfaces an error toast when adding a set to a single-exercise group fails", async () => {
@@ -628,41 +514,6 @@ describe("WorkoutSetGroup", () => {
 
 		pending.resolve(createWorkoutSession());
 		await expect.element(addSet).toBeEnabled();
-	});
-
-	it("surfaces an error toast when reordering sets fails", async () => {
-		mockReorderSets.mockRejectedValueOnce(new Error("Set reorder failed"));
-		const setGroup = buildSetGroup({
-			exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
-			completed: false,
-			setIds: ["set-1", "set-2"],
-		});
-
-		const screen = await render(
-			<WorkoutSetGroup
-				view={ListView.CurrentSession}
-				setGroup={setGroup}
-				isReorderActive={false}
-				units={mockUnits}
-				owner={{ type: "session", id: "session-1" }}
-				position={2}
-				startRestTimer={vi.fn()}
-			/>,
-		);
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Trigger drag end" }),
-		);
-
-		await vi.waitFor(() => {
-			expect(getToastsSnapshot()).toEqual([
-				expect.objectContaining({
-					title: "Failed to reorder sets",
-					description: "Set reorder failed",
-					variant: "destructive",
-				}),
-			]);
-		});
 	});
 
 	it("shows the last performance banner and Previous sets in CurrentSession", async () => {

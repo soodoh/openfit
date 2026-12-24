@@ -1,29 +1,10 @@
-import type { DragEndEvent } from "@dnd-kit/core";
+import { DndContext, DragOverlay } from "@dnd-kit/core";
 import {
-	DndContext,
-	DragOverlay,
-	KeyboardSensor,
-	MouseSensor,
-	TouchSensor,
-	useSensor,
-	useSensors,
-} from "@dnd-kit/core";
-import {
-	arrayMove,
 	SortableContext,
 	verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { ArrowUpDown, Dumbbell } from "lucide-react";
-import {
-	memo,
-	type ReactNode,
-	useId,
-	useMemo,
-	useOptimistic,
-	useRef,
-	useState,
-	useTransition,
-} from "react";
+import { memo, type ReactNode, useId, useMemo, useRef, useState } from "react";
 import { AddExerciseRow } from "@/components/routines/AddExerciseRow";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Label } from "@/components/ui/Label";
@@ -31,7 +12,6 @@ import { Switch } from "@/components/ui/Switch";
 import { useLastPerformance, useReorderSetGroups } from "@/hooks";
 import { resolvePlateUnit } from "@/lib/plate-calculator";
 import { getSessionProgress } from "@/lib/session-progress";
-import { toast } from "@/lib/toast";
 import type {
 	RoutineDayId,
 	Units,
@@ -39,13 +19,12 @@ import type {
 } from "@/lib/types";
 import { ListView } from "@/lib/types";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
-import { inOrderOf } from "@/lib/utils";
 import {
 	PlateCalculatorDialog,
 	PlateCalculatorPopover,
 } from "./PlateCalculator";
-import { REORDER_ACTIVATION } from "./ReorderGrip";
 import { describeSetGroup } from "./set-group-model";
+import { useReorderableList } from "./use-reorderable-list";
 import { WorkoutSetGroup } from "./WorkoutSetGroup";
 
 const noRest = () => {};
@@ -72,34 +51,37 @@ export const WorkoutList = memo(function WorkoutList({
 	sessionOrDayId,
 	startRestTimer = noRest,
 }: WorkoutListProps): ReactNode {
-	const [, startTransition] = useTransition();
-	// Only the order is optimistic: other changes still show while it saves.
-	const [optimisticSetGroups, optimisticReorderSetGroups] = useOptimistic<
-		WorkoutSetGroupData[],
-		string[]
-	>(setGroups, inOrderOf);
 	const [isReorderActive, setReorderActive] = useState(false);
 	const activeWorkout = view === ListView.CurrentSession;
 	const template = view === ListView.EditTemplate;
 	const reducedMotion = useReducedMotion();
 	const dragHelpId = useId();
-	const [draggingGroupId, setDraggingGroupId] = useState<string>();
 	const container = useRef<HTMLDivElement>(null);
 	const PlateCalculator = activeWorkout
 		? PlateCalculatorDialog
 		: PlateCalculatorPopover;
-	const [positionMessage, setPositionMessage] = useState<string>();
 	const reorderSetGroupsMutation = useReorderSetGroups();
-	const setGroupIds = useMemo(
-		() => optimisticSetGroups.map((sg) => sg.id),
-		[optimisticSetGroups],
-	);
+	const {
+		items: orderedSetGroups,
+		ids: setGroupIds,
+		move: moveGroup,
+		draggingId: draggingGroupId,
+		positionMessage,
+		dragProps,
+	} = useReorderableList({
+		items: setGroups,
+		save: (ids) => reorderSetGroupsMutation.mutateAsync({ setGroupIds: ids }),
+		describePosition: (group, position, total) =>
+			`${describeSetGroup(group).title} moved to position ${position} of ${total}.`,
+		failureTitle: "Failed to reorder exercises",
+		dragByGrip: template,
+	});
 	const exerciseIds = useMemo(() => {
 		if (view !== ListView.CurrentSession) {
 			return [];
 		}
 		const ids = new Set<string>();
-		for (const setGroup of optimisticSetGroups) {
+		for (const setGroup of orderedSetGroups) {
 			for (const set of setGroup.sets) {
 				if (set.exerciseId) {
 					ids.add(set.exerciseId);
@@ -107,75 +89,27 @@ export const WorkoutList = memo(function WorkoutList({
 			}
 		}
 		return Array.from(ids);
-	}, [optimisticSetGroups, view]);
+	}, [orderedSetGroups, view]);
 	const defaultPlateUnit = useMemo(() => {
-		const [firstSet] = optimisticSetGroups.flatMap(({ sets }) => sets);
+		const [firstSet] = orderedSetGroups.flatMap(({ sets }) => sets);
 		return resolvePlateUnit(
 			(firstSet?.weightUnit ?? units.weightUnits[0])?.name,
 		);
-	}, [optimisticSetGroups, units.weightUnits]);
+	}, [orderedSetGroups, units.weightUnits]);
 	const lastPerformanceQuery = useLastPerformance(exerciseIds, sessionOrDayId, {
 		enabled: view === ListView.CurrentSession && exerciseIds.length > 0,
 	});
 	const lastPerformanceByExercise = lastPerformanceQuery?.data;
-	const mouseSensor = useSensor(MouseSensor);
-	const touchSensor = useSensor(TouchSensor);
-	const keyboardSensor = useSensor(KeyboardSensor);
-	// A routine grip's tap or keypress opens the position picker instead of dragging.
-	const gripMouseSensor = useSensor(MouseSensor, {
-		activationConstraint: REORDER_ACTIVATION,
-	});
-	const gripTouchSensor = useSensor(TouchSensor, {
-		activationConstraint: REORDER_ACTIVATION,
-	});
-	const sensors = useSensors(
-		...(template
-			? [gripMouseSensor, gripTouchSensor]
-			: [mouseSensor, touchSensor, keyboardSensor]),
-	);
 	const groupPositions = useMemo(
 		() =>
-			optimisticSetGroups.map((group) => ({
+			orderedSetGroups.map((group) => ({
 				id: group.id,
 				label: describeSetGroup(group).title,
 			})),
-		[optimisticSetGroups],
+		[orderedSetGroups],
 	);
-	const moveGroup = (id: string, newIndex: number) => {
-		if (reorderSetGroupsMutation.isPending) return;
-		const oldIndex = optimisticSetGroups.findIndex((group) => group.id === id);
-		if (
-			oldIndex < 0 ||
-			newIndex < 0 ||
-			newIndex >= optimisticSetGroups.length ||
-			oldIndex === newIndex
-		)
-			return;
-		const newSetGroups = arrayMove(optimisticSetGroups, oldIndex, newIndex);
-		const newIds = newSetGroups.map((group) => group.id);
-		startTransition(async () => {
-			optimisticReorderSetGroups(newIds);
-			try {
-				await reorderSetGroupsMutation.mutateAsync({ setGroupIds: newIds });
-				if (activeWorkout || template)
-					setPositionMessage(
-						`${describeSetGroup(newSetGroups[newIndex]).title} moved to position ${newIndex + 1} of ${newSetGroups.length}.`,
-					);
-			} catch (error) {
-				toast.error({
-					title: "Failed to reorder exercises",
-					description: error instanceof Error ? error.message : undefined,
-				});
-			}
-		});
-	};
-	const handleSort = ({ active, over }: DragEndEvent) => {
-		setDraggingGroupId(undefined);
-		if (over)
-			moveGroup(String(active.id), setGroupIds.indexOf(String(over.id)));
-	};
 	const nextId = activeWorkout
-		? getSessionProgress(optimisticSetGroups).nextSetId
+		? getSessionProgress(orderedSetGroups).nextSetId
 		: undefined;
 	const exerciseForm = (
 		<div className="py-4" data-add-exercise="">
@@ -201,10 +135,10 @@ export const WorkoutList = memo(function WorkoutList({
 	const draggingIndex = draggingGroupId
 		? setGroupIds.indexOf(draggingGroupId)
 		: -1;
-	const draggingGroup = optimisticSetGroups[draggingIndex];
+	const draggingGroup = orderedSetGroups[draggingIndex];
 	return (
 		<div ref={container} className="pb-4">
-			{(!activeWorkout || optimisticSetGroups.length === 0) && exerciseForm}
+			{(!activeWorkout || orderedSetGroups.length === 0) && exerciseForm}
 			{/* Controls Section */}
 			<div className="py-2">
 				<div className="flex flex-wrap items-center justify-between gap-2">
@@ -237,13 +171,11 @@ export const WorkoutList = memo(function WorkoutList({
 				</div>
 			</div>
 
-			{(activeWorkout || template) && (
-				<div className="sr-only">
-					<InlineFeedback message={positionMessage} />
-				</div>
-			)}
+			<div className="sr-only">
+				<InlineFeedback message={positionMessage} />
+			</div>
 			{/* Exercise List */}
-			{optimisticSetGroups.length > 0 ? (
+			{orderedSetGroups.length > 0 ? (
 				<div className="py-4">
 					<section
 						aria-label={activeWorkout ? "Workout exercises" : undefined}
@@ -266,20 +198,12 @@ export const WorkoutList = memo(function WorkoutList({
 								<span />
 							</div>
 						)}
-						<DndContext
-							id="set-groups"
-							onDragStart={({ active }) =>
-								setDraggingGroupId(String(active.id))
-							}
-							onDragCancel={() => setDraggingGroupId(undefined)}
-							onDragEnd={handleSort}
-							sensors={sensors}
-						>
+						<DndContext id="set-groups" {...dragProps}>
 							<SortableContext
 								items={setGroupIds}
 								strategy={verticalListSortingStrategy}
 							>
-								{optimisticSetGroups.map((setGroup, index) => {
+								{orderedSetGroups.map((setGroup, index) => {
 									return (
 										<WorkoutSetGroup
 											view={view}
@@ -298,7 +222,7 @@ export const WorkoutList = memo(function WorkoutList({
 												moveGroup(setGroup.id, index + delta)
 											}
 											moveGroupUp={index > 0}
-											moveGroupDown={index + 1 < optimisticSetGroups.length}
+											moveGroupDown={index + 1 < orderedSetGroups.length}
 											placement={
 												template
 													? {
@@ -359,7 +283,7 @@ export const WorkoutList = memo(function WorkoutList({
 					</div>
 				</div>
 			)}
-			{activeWorkout && optimisticSetGroups.length > 0 && exerciseForm}
+			{activeWorkout && orderedSetGroups.length > 0 && exerciseForm}
 		</div>
 	);
 });

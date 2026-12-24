@@ -1,24 +1,18 @@
-import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { Units } from "@/lib/types";
 import { ListView } from "@/lib/types";
 import {
-	createWorkoutSession,
 	createWorkoutSetGroup,
 	type WorkoutSetOverrides,
 } from "@/test/fixtures";
 import { WorkoutList } from "./WorkoutList";
 
-const mockReorderSetGroups = vi.fn();
 const mockUseLastPerformance = vi.fn();
 vi.mock("@/hooks", () => ({
 	useLastPerformance: (...args: unknown[]) => mockUseLastPerformance(...args),
-	useReorderSetGroups: () => ({
-		mutateAsync: mockReorderSetGroups,
-	}),
+	useReorderSetGroups: () => ({ mutateAsync: vi.fn() }),
 }));
 
 vi.mock("@/components/routines/AddExerciseRow", () => ({
@@ -58,58 +52,6 @@ vi.mock("./WorkoutSetGroup", () => ({
 	),
 }));
 
-vi.mock("@dnd-kit/core", () => ({
-	DndContext: ({
-		children,
-		onDragEnd,
-	}: {
-		children: ReactNode;
-		onDragEnd?: (event: {
-			active: { id: string };
-			over: { id: string } | null;
-		}) => void;
-	}) => (
-		<div>
-			{children}
-			<button
-				type="button"
-				onClick={() =>
-					onDragEnd?.({ active: { id: "group-1" }, over: { id: "group-2" } })
-				}
-			>
-				Trigger reorder
-			</button>
-			<button
-				type="button"
-				onClick={() =>
-					onDragEnd?.({ active: { id: "group-1" }, over: { id: "group-1" } })
-				}
-			>
-				Trigger noop reorder
-			</button>
-		</div>
-	),
-	DragOverlay: () => null,
-	KeyboardSensor: class KeyboardSensor {},
-	MouseSensor: class MouseSensor {},
-	TouchSensor: class TouchSensor {},
-	useSensor: () => ({}),
-	useSensors: (...sensors: unknown[]) => sensors,
-}));
-
-vi.mock("@dnd-kit/sortable", () => ({
-	arrayMove: <T,>(items: T[], oldIndex: number, newIndex: number) => {
-		const next = [...items];
-		const [moved] = next.splice(oldIndex, 1);
-		next.splice(newIndex, 0, moved);
-		return next;
-	},
-	SortableContext: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	verticalListSortingStrategy: {},
-}));
-
 const mockUnits: Units = {
 	repetitionUnits: [],
 	weightUnits: [],
@@ -121,8 +63,6 @@ const buildSetGroup = (id: string, ...sets: WorkoutSetOverrides[]) =>
 describe("WorkoutList", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		toast.clear();
-		mockReorderSetGroups.mockResolvedValue(createWorkoutSession());
 		mockUseLastPerformance.mockReturnValue({ data: undefined });
 	});
 
@@ -168,7 +108,7 @@ describe("WorkoutList", () => {
 			.not.toBeInTheDocument();
 	});
 
-	it("toggles reorder mode and reorders groups", async () => {
+	it("toggles reorder mode for every group", async () => {
 		const screen = await render(
 			<WorkoutList
 				view={ListView.CurrentSession}
@@ -199,62 +139,6 @@ describe("WorkoutList", () => {
 		await expect
 			.element(screen.getByText("group-group-2-true"))
 			.toBeInTheDocument();
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Trigger reorder" }),
-		);
-
-		await vi.waitFor(() => {
-			expect(mockReorderSetGroups).toHaveBeenCalledWith({
-				setGroupIds: ["group-2", "group-1"],
-			});
-		});
-	});
-
-	it("ignores drag events that do not move a set group", async () => {
-		const screen = await render(
-			<WorkoutList
-				view={ListView.EditTemplate}
-				setGroups={[buildSetGroup("group-1"), buildSetGroup("group-2")]}
-				units={mockUnits}
-				sessionOrDayId="day-1"
-			/>,
-		);
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Trigger noop reorder" }),
-		);
-
-		await vi.waitFor(() => {
-			expect(mockReorderSetGroups).not.toHaveBeenCalled();
-		});
-	});
-
-	it("surfaces an error toast when reordering exercise groups fails", async () => {
-		mockReorderSetGroups.mockRejectedValueOnce(new Error("Reorder failed"));
-
-		const screen = await render(
-			<WorkoutList
-				view={ListView.EditTemplate}
-				setGroups={[buildSetGroup("group-1"), buildSetGroup("group-2")]}
-				units={mockUnits}
-				sessionOrDayId="day-1"
-			/>,
-		);
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Trigger reorder" }),
-		);
-
-		await vi.waitFor(() => {
-			expect(getToastsSnapshot()).toEqual([
-				expect.objectContaining({
-					title: "Failed to reorder exercises",
-					description: "Reorder failed",
-					variant: "destructive",
-				}),
-			]);
-		});
 	});
 
 	it("fetches last performance once for each exercise in CurrentSession", async () => {

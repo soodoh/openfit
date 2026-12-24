@@ -4,7 +4,7 @@ import {
 	QueryClientProvider,
 } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { page } from "vitest/browser";
+import { type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { Toaster } from "@/components/ui/Toaster";
 import { useSession } from "@/hooks/queries/use-sessions";
@@ -95,20 +95,26 @@ function stubServer() {
 	return server;
 }
 
-function Session() {
+function Session({ finished }: { finished: boolean }) {
 	const { data } = useSession("session-1");
-	return data ? (
+	if (!data) return null;
+	const workout = {
+		sessionOrDayId: data.id,
+		setGroups: data.setGroups,
+		units,
+	};
+	return finished ? (
+		<WorkoutList view={ListView.ViewSession} {...workout} />
+	) : (
 		<WorkoutList
 			view={ListView.CurrentSession}
-			sessionOrDayId={data.id}
-			setGroups={data.setGroups}
-			units={units}
 			startRestTimer={vi.fn()}
+			{...workout}
 		/>
-	) : null;
+	);
 }
 
-async function renderSession() {
+async function renderWorkout({ finished }: { finished: boolean }) {
 	const queryClient = createTestQueryClient({
 		defaultOptions: {
 			queries: {
@@ -122,12 +128,21 @@ async function renderSession() {
 	cache(saved);
 	await render(
 		<QueryClientProvider client={queryClient}>
-			<Session />
+			<Session finished={finished} />
 			<Toaster />
 		</QueryClientProvider>,
 	);
-	await page.getByRole("switch", { name: "Reorder exercises" }).click();
 	return { cache };
+}
+
+const startReordering = () =>
+	page.getByRole("switch", { name: "Reorder exercises" }).click();
+
+/** An active workout that is ready to reorder. */
+async function renderSession() {
+	const workout = await renderWorkout({ finished: false });
+	await startReordering();
+	return workout;
 }
 
 const exercises = () =>
@@ -296,3 +311,58 @@ describe.each(reorders)(
 		});
 	},
 );
+
+const benchGroup = () => page.getByRole("button", { name: /^Bench Press/ });
+
+/** Picks an item up, moves it down onto the next one and drops it, all by keyboard. */
+async function dragDownByKeyboard(handle: Locator, next: string) {
+	handle.element().focus();
+	await userEvent.keyboard("{Enter}");
+	await expect.element(handle).toHaveAttribute("aria-pressed", "true");
+	await vi.waitFor(async () => {
+		await userEvent.keyboard("{ArrowDown}");
+		expect(document.body.textContent).toContain(`over droppable area ${next}`);
+	});
+	await userEvent.keyboard("{Enter}");
+}
+
+describe("reordering a finished session", () => {
+	beforeEach(() => {
+		toast.clear();
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it.each([
+		{
+			what: "a set",
+			prepare: () => benchGroup().click(),
+			next: "set-2",
+			moved: "Set moved to position 2 of 2 in Bench Press.",
+		},
+		{
+			what: "an exercise",
+			prepare: startReordering,
+			next: "squat",
+			moved: "Bench Press moved to position 2 of 2.",
+		},
+	])("announces where $what went", async ({ prepare, next, moved }) => {
+		stubServer();
+		await renderWorkout({ finished: true });
+		await prepare();
+
+		// The handles have no name of their own in this view.
+		await dragDownByKeyboard(
+			page.elementLocator(
+				document.querySelector('[aria-roledescription="sortable"]') as Element,
+			),
+			next,
+		);
+
+		await expect
+			.element(page.getByRole("status").filter({ hasText: "moved" }))
+			.toHaveTextContent(moved);
+	});
+});
