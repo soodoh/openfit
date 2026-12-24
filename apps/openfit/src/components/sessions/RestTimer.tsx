@@ -45,7 +45,7 @@ export function RestTimer({ rest }: { rest: WorkoutRest }) {
 					variant="outline"
 					aria-label={rest.status === "done" ? status : `Rest: ${status}`}
 					aria-describedby={countdownId}
-					className="min-h-11 w-40 justify-start gap-1.5 px-2 sm:w-44 sm:px-3"
+					className="min-h-11 w-46 justify-start gap-1.5 px-2 sm:w-44 sm:px-3"
 				>
 					{rest.status === "done" ? (
 						<Check aria-hidden="true" />

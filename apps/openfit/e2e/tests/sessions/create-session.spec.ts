@@ -40,6 +40,26 @@ async function createAndVerifySession(
 }
 
 /**
+ * Fails when a button's icon and text come closer than 8px to its side borders.
+ * A nowrap button doesn't grow with its content, so only the layout shows this.
+ */
+async function expectSidePadding(button: Locator): Promise<void> {
+	await e2eExpect
+		.poll(() =>
+			button.evaluate((element) => {
+				const range = document.createRange();
+				range.selectNodeContents(element);
+				const content = range.getBoundingClientRect();
+				const box = element.getBoundingClientRect();
+				return Math.min(content.left - box.left, box.right - content.right);
+			}),
+		)
+		.toBeGreaterThanOrEqual(8);
+	const box = await button.boundingBox();
+	e2eExpect(box?.height).toBeGreaterThanOrEqual(44);
+}
+
+/**
  * Create Session E2E tests
  */
 e2eTest.describe("Create Session", () => {
@@ -167,6 +187,122 @@ e2eTest.describe("Create Session", () => {
 				await e2eExpect(
 					details.getByRole("button", { name: "D", exact: true }),
 				).toBeVisible();
+			} finally {
+				await e2eExpect(
+					await page.request.delete(`/api/sessions/${session.id}`),
+				).toBeOK();
+			}
+		},
+	);
+	e2eTest(
+		"keeps the set and rest timer button labels inside their borders on a phone",
+		{ tag: "@webkit" },
+		async ({ page }) => {
+			const exercises = await page.request.get("/api/exercises?limit=1");
+			await e2eExpect(exercises).toBeOK();
+			const {
+				page: [exercise],
+			} = await exercises.json();
+			const unitsResponse = await page.request.get("/api/lookups/units");
+			await e2eExpect(unitsResponse).toBeOK();
+			const { repetitionUnits } = await unitsResponse.json();
+			const seconds = repetitionUnits.find(
+				(unit: { name: string }) => unit.name === "Seconds",
+			);
+			const creation = await page.request.post("/api/sessions", {
+				data: { name: `Phone button labels ${randomUUID()}` },
+			});
+			await e2eExpect(creation).toBeOK();
+			const session: WorkoutSession = await creation.json();
+			try {
+				const added = await page.request.post("/api/set-groups", {
+					data: { sessionId: session.id, exerciseId: exercise.id, numSets: 2 },
+				});
+				await e2eExpect(added).toBeOK();
+				const workout: WorkoutSession = await added.json();
+				const [first, second] = workout.setGroups[0].sets;
+				// Ten minutes gives the timer its widest time.
+				await e2eExpect(
+					await page.request.patch(`/api/sets/${first.id}`, {
+						data: { restTime: 600 },
+					}),
+				).toBeOK();
+				await e2eExpect(
+					await page.request.patch(`/api/sets/${second.id}`, {
+						data: { repetitionUnitId: seconds.id },
+					}),
+				).toBeOK();
+				await page.clock.install();
+				await page.setViewportSize({ width: 390, height: 844 });
+				await page.goto("/workout");
+
+				const bar = page.getByRole("region", { name: "Active workout bar" });
+				const rest = bar.getByRole("button", { name: /^Rest/ });
+				const finish = bar.getByRole("button", { name: "Finish", exact: true });
+				const expectBarToFit = async (name: string, width = 390) => {
+					await e2eExpect(rest).toHaveAccessibleName(name);
+					await expectSidePadding(rest);
+					const bounds = await finish.boundingBox();
+					if (!bounds) throw new Error("Finish has no layout box");
+					e2eExpect(bounds.x + bounds.width).toBeLessThanOrEqual(width - 12);
+				};
+				const firstRow = page.getByRole("group", {
+					name: `set 1 for ${exercise.name}`,
+					exact: true,
+				});
+				const complete = page.getByRole("button", { name: /^Complete set 2/ });
+				await expectBarToFit("Rest: Ready");
+				await expectSidePadding(complete);
+				const log = firstRow.getByRole("button", { name: /^Log set 1/ });
+				await expectSidePadding(log);
+
+				// The wider completion column must not cut off a weight on a small phone.
+				await page.setViewportSize({ width: 320, height: 844 });
+				const weight = firstRow.getByRole("textbox", { name: /^Weight/ });
+				await weight.fill("102.5");
+				e2eExpect(
+					await weight.evaluate(
+						(input) => input.scrollWidth - input.clientWidth,
+					),
+				).toBeLessThanOrEqual(0);
+				await expectSidePadding(complete);
+				await expectBarToFit("Rest: Ready", 320);
+				await page.setViewportSize({ width: 390, height: 844 });
+
+				const release = Promise.withResolvers<void>();
+				await page.route(`**/api/sets/${first.id}`, async (route) => {
+					await release.promise;
+					await route.continue();
+				});
+				try {
+					await log.click();
+					await expectSidePadding(
+						firstRow.getByRole("button", { name: /^Saving… set 1/ }),
+					);
+				} finally {
+					release.resolve();
+				}
+				await expectSidePadding(
+					firstRow.getByRole("button", { name: /^Logged: unmark set 1/ }),
+				);
+				await expectBarToFit("Rest: Running");
+
+				const timer = page.getByRole("dialog", { name: "Rest timer" });
+				await rest.click();
+				await timer.getByRole("button", { name: "Pause rest" }).click();
+				await page.keyboard.press("Escape");
+				await expectBarToFit("Rest: Paused");
+
+				await rest.click();
+				await timer.getByRole("button", { name: "Skip rest" }).click();
+				await expectBarToFit("Rest: Skipped");
+
+				await rest.click();
+				await timer.getByRole("button", { name: "Start rest" }).click();
+				await page.keyboard.press("Escape");
+				await e2eExpect(timer).toBeHidden();
+				await page.clock.fastForward("10:00");
+				await expectBarToFit("Rest done");
 			} finally {
 				await e2eExpect(
 					await page.request.delete(`/api/sessions/${session.id}`),
