@@ -195,6 +195,62 @@ e2eTest.describe("Create Session", () => {
 		},
 	);
 	e2eTest(
+		"keeps a logged set's type and units read-only until it is unlogged",
+		{ tag: "@webkit" },
+		async ({ page }) => {
+			const exercises = await page.request.get("/api/exercises?limit=1");
+			await e2eExpect(exercises).toBeOK();
+			const {
+				page: [exercise],
+			} = await exercises.json();
+			const creation = await page.request.post("/api/sessions", {
+				data: { name: `Logged set ${randomUUID()}` },
+			});
+			await e2eExpect(creation).toBeOK();
+			const session: WorkoutSession = await creation.json();
+			try {
+				const added = await page.request.post("/api/set-groups", {
+					data: { sessionId: session.id, exerciseId: exercise.id, numSets: 1 },
+				});
+				await e2eExpect(added).toBeOK();
+				const workout: WorkoutSession = await added.json();
+				const [set] = workout.setGroups[0].sets;
+				await page.goto("/workout");
+				const details = page.getByRole("dialog", { name: "Set details" });
+				const menus = ["1", set.repetitionUnit.name, set.weightUnit.name].map(
+					(name) => details.getByRole("button", { name, exact: true }),
+				);
+				const openDetails = () =>
+					page.getByRole("button", { name: /^Details for set 1/ }).click();
+
+				await page.getByRole("button", { name: /^Log set 1/ }).click();
+				const logged = page.getByRole("button", {
+					name: /^Logged: unmark set 1/,
+				});
+				await e2eExpect(logged).toBeVisible();
+				await openDetails();
+				for (const menu of menus) await e2eExpect(menu).toBeDisabled();
+				await details.getByRole("button", { name: "Close" }).click();
+
+				await logged.click();
+				await e2eExpect(
+					page.getByRole("button", { name: /^Log set 1/ }),
+				).toBeVisible();
+				await openDetails();
+				for (const menu of menus) await e2eExpect(menu).toBeEnabled();
+				await menus[0].click();
+				await page.getByRole("menuitem", { name: "Dropset" }).click();
+				await e2eExpect(
+					details.getByRole("button", { name: "D", exact: true }),
+				).toBeVisible();
+			} finally {
+				await e2eExpect(
+					await page.request.delete(`/api/sessions/${session.id}`),
+				).toBeOK();
+			}
+		},
+	);
+	e2eTest(
 		"keeps the set and rest timer button labels inside their borders",
 		{ tag: "@webkit" },
 		async ({ page }) => {

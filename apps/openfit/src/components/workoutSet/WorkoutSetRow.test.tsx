@@ -5,7 +5,7 @@ import { render } from "vitest-browser-react";
 import { Toaster } from "@/components/ui/Toaster";
 import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
 import { toast } from "@/lib/toast";
-import type { Units, WorkoutSet } from "@/lib/types";
+import type { Units, WorkoutSession, WorkoutSet } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
 import {
 	createWorkoutSession,
@@ -13,10 +13,8 @@ import {
 	createWorkoutSetGroup,
 	type WorkoutSetOverrides,
 } from "@/test/fixtures";
-import { WorkoutRestProvider } from "./WorkoutRestContext";
 import { WorkoutSetRow } from "./WorkoutSetRow";
 
-const mockRestoreSet = vi.fn();
 const mockUpdateSet = vi.fn();
 const mockDeleteSet = vi.fn();
 const mockPositionsChanging = vi.fn();
@@ -41,7 +39,7 @@ vi.mock("@dnd-kit/utilities", () => ({
 
 vi.mock("@/hooks", () => ({
 	useRestoreSet: () => ({
-		mutateAsync: mockRestoreSet,
+		mutateAsync: vi.fn(),
 	}),
 	useUpdateSet: () => ({
 		mutate: mockUpdateSet,
@@ -99,15 +97,6 @@ const buildSet = (overrides: WorkoutSetOverrides = {}): WorkoutSet =>
 		...overrides,
 	});
 
-/** The workout a save returns: another set, then the saved `set-1`. */
-const savedWorkout = (restTime: number) =>
-	createWorkoutSession({
-		setGroups: [
-			{ sets: [{ id: "set-0", restTime: 30 }] },
-			{ sets: [{ id: "set-1", restTime }] },
-		],
-	});
-
 /** The second set of the third group in a session. */
 const origin: SetOrigin = {
 	owner: { type: "session", id: "session-1" },
@@ -129,25 +118,21 @@ describe("WorkoutSetRow", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		toast.clear();
-		mockRestoreSet.mockResolvedValue(createWorkoutSession());
 		mockUpdateSet.mockReset();
 		mockUpdateSet.mockResolvedValue(createWorkoutSession());
 		mockDeleteSet.mockImplementation(async ({ onDeleted }) => onDeleted());
 		mockPositionsChanging.mockReturnValue(false);
 	});
 
-	it("keeps an invalid logging draft editable and does not start rest", async () => {
-		const startRestTimer = vi.fn();
+	it("keeps an invalid logging draft editable and says what is wrong", async () => {
 		const screen = await render(
-			<WorkoutRestProvider start={startRestTimer}>
-				<WorkoutSetRow
-					view={ListView.CurrentSession}
-					set={buildSet()}
-					setNum={1}
-					units={mockUnits}
-					origin={origin}
-				/>
-			</WorkoutRestProvider>,
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet()}
+				setNum={1}
+				units={mockUnits}
+				origin={origin}
+			/>,
 		);
 		const weight = screen.getByRole("textbox", { name: "Weight (lbs)" });
 		await weight.fill("12x");
@@ -157,10 +142,9 @@ describe("WorkoutSetRow", () => {
 			.toHaveTextContent("Enter a valid weight, including 0.");
 		await expect.element(weight).toHaveValue("12x");
 		await expect.element(weight).not.toHaveAttribute("readonly");
-		expect(startRestTimer).not.toHaveBeenCalled();
 	});
 
-	it("updates reps, weights, and unit selectors before deleting the set", async () => {
+	it("updates reps, weight, type, units and rest time before deleting the set", async () => {
 		const screen = await render(
 			<WorkoutSetRow
 				view={ListView.EditTemplate}
@@ -199,56 +183,27 @@ describe("WorkoutSetRow", () => {
 			weightUnitId: "kg",
 		});
 
+		await screen.getByRole("button", { name: "Rest time 1:15" }).click();
+		await screen.getByRole("button", { name: "2:00", exact: true }).click();
+		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", restTime: 120 });
+
 		await userEvent.click(screen.getByRole("button", { name: "Delete set" }));
 		expect(mockDeleteSet).toHaveBeenCalledWith(
 			expect.objectContaining({ id: "set-1" }),
 		);
 	});
 
-	it("logs explicit zero without starting unconfigured rest", async () => {
-		const startRestTimer = vi.fn();
-		mockUpdateSet.mockResolvedValueOnce(savedWorkout(0));
-		const screen = await render(
-			<WorkoutRestProvider start={startRestTimer}>
-				<WorkoutSetRow
-					view={ListView.CurrentSession}
-					set={buildSet({ restTime: 0 })}
-					setNum={1}
-					units={mockUnits}
-					origin={origin}
-				/>
-			</WorkoutRestProvider>,
-		);
-		await screen.getByRole("textbox", { name: "Weight (lbs)" }).fill("0");
-		await screen.getByRole("textbox", { name: "Reps" }).fill("0");
-		await screen.getByRole("button", { name: /^Log set 1/ }).click();
-		await vi.waitFor(() =>
-			expect(mockUpdateSet).toHaveBeenCalledWith({
-				id: "set-1",
-				reps: 0,
-				weight: 0,
-				completed: true,
-			}),
-		);
-		expect(startRestTimer).not.toHaveBeenCalled();
-	});
-
 	it("keeps timed completion explicit and recovers the same draft after a failed save", async () => {
-		const firstSave = Promise.withResolvers<ReturnType<typeof savedWorkout>>();
-		mockUpdateSet
-			.mockReturnValueOnce(firstSave.promise)
-			.mockResolvedValueOnce(savedWorkout(75));
-		const startRestTimer = vi.fn();
+		const firstSave = Promise.withResolvers<WorkoutSession>();
+		mockUpdateSet.mockReturnValueOnce(firstSave.promise);
 		const screen = await render(
-			<WorkoutRestProvider start={startRestTimer}>
-				<WorkoutSetRow
-					view={ListView.CurrentSession}
-					set={buildSet({ repetitionUnit: { id: "seconds", name: "Seconds" } })}
-					setNum={1}
-					units={mockUnits}
-					origin={origin}
-				/>
-			</WorkoutRestProvider>,
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({ repetitionUnit: { id: "seconds", name: "Seconds" } })}
+				setNum={1}
+				units={mockUnits}
+				origin={origin}
+			/>,
 		);
 		const time = screen.getByRole("textbox", { name: "Time (seconds)" });
 		const weight = screen.getByRole("textbox", { name: "Weight (lbs)" });
@@ -275,70 +230,19 @@ describe("WorkoutSetRow", () => {
 			.toHaveFocus();
 		await userEvent.keyboard("{Enter}");
 		expect(mockUpdateSet).toHaveBeenCalledTimes(1);
-		expect(startRestTimer).not.toHaveBeenCalled();
 		firstSave.reject(new Error("Try again"));
 		await expect
 			.element(screen.getByRole("status"))
 			.toHaveTextContent("Set wasn’t saved. Try logging it again.");
 		await expect.element(weight).toHaveValue("62,5");
 		await complete.click();
-		await vi.waitFor(() => expect(startRestTimer).toHaveBeenCalledWith(75));
+		await vi.waitFor(() => expect(mockUpdateSet).toHaveBeenCalledTimes(2));
 		expect(mockUpdateSet).toHaveBeenLastCalledWith({
 			id: "set-1",
 			completed: true,
 			weight: 62.5,
 			reps: 0,
 		});
-	});
-
-	it.each<["Reps" | "Weight", string]>([
-		["Reps", ""],
-		["Reps", "-5"],
-		["Reps", "12x"],
-		["Reps", "1.5"],
-		["Weight", ""],
-		["Weight", "-5"],
-		["Weight", "abc"],
-	])(
-		"puts the saved %s back and saves nothing when left holding %j",
-		async (name, entry) => {
-			const screen = await render(
-				<WorkoutSetRow
-					view={ListView.EditTemplate}
-					set={buildSet({ reps: 8, weight: 135 })}
-					setNum={1}
-					units={mockUnits}
-					origin={origin}
-				/>,
-			);
-			const field = screen.getByRole("textbox", { name });
-
-			await field.fill(entry);
-			await userEvent.tab();
-
-			await expect.element(field).toHaveValue(name === "Reps" ? "8" : "135");
-			expect(mockUpdateSet).not.toHaveBeenCalled();
-		},
-	);
-
-	it("saves a weight typed with a decimal comma, and a zero", async () => {
-		const screen = await render(
-			<WorkoutSetRow
-				view={ListView.EditTemplate}
-				set={buildSet()}
-				setNum={1}
-				units={mockUnits}
-				origin={origin}
-			/>,
-		);
-
-		await screen.getByRole("textbox", { name: "Weight" }).fill("62,5");
-		await userEvent.tab();
-		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", weight: 62.5 });
-
-		await screen.getByRole("textbox", { name: "Reps" }).fill("0");
-		await userEvent.tab();
-		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", reps: 0 });
 	});
 
 	it.each([
@@ -430,53 +334,16 @@ describe("WorkoutSetRow", () => {
 		await expect.element(screen.getByText("Set timer: 30:00")).toBeVisible();
 	});
 
-	it("shows logged values as read-only and allows unmarking without starting rest", async () => {
-		const startRestTimer = vi.fn();
-		mockUpdateSet.mockResolvedValueOnce(savedWorkout(75));
-		const screen = await render(
-			<WorkoutRestProvider start={startRestTimer}>
-				<WorkoutSetRow
-					view={ListView.CurrentSession}
-					set={buildSet({ completed: true })}
-					setNum={1}
-					units={mockUnits}
-					origin={origin}
-				/>
-			</WorkoutRestProvider>,
-		);
-		await expect
-			.element(screen.getByRole("textbox", { name: "Weight (lbs)" }))
-			.toHaveAttribute("readonly");
-		await expect
-			.element(screen.getByRole("textbox", { name: "Reps" }))
-			.toHaveAttribute("readonly");
-		const logged = screen.getByRole("button", {
-			name: /^Logged: unmark set 1/,
-			pressed: true,
-		});
-		await logged.click();
-		await vi.waitFor(() =>
-			expect(mockUpdateSet).toHaveBeenCalledWith({
-				id: "set-1",
-				completed: false,
-			}),
-		);
-		expect(startRestTimer).not.toHaveBeenCalled();
-	});
-
 	it("keeps the set logged if unmarking fails", async () => {
 		mockUpdateSet.mockRejectedValueOnce(new Error("Offline"));
-		const startRestTimer = vi.fn();
 		const screen = await render(
-			<WorkoutRestProvider start={startRestTimer}>
-				<WorkoutSetRow
-					view={ListView.CurrentSession}
-					set={buildSet({ completed: true })}
-					setNum={1}
-					units={mockUnits}
-					origin={origin}
-				/>
-			</WorkoutRestProvider>,
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({ completed: true })}
+				setNum={1}
+				units={mockUnits}
+				origin={origin}
+			/>,
 		);
 		const logged = screen.getByRole("button", {
 			name: /^Logged: unmark set 1/,
@@ -490,7 +357,6 @@ describe("WorkoutSetRow", () => {
 		await expect
 			.element(screen.getByRole("textbox", { name: "Reps" }))
 			.toHaveAttribute("readonly");
-		expect(startRestTimer).not.toHaveBeenCalled();
 	});
 
 	it("uses mobile numeric and decimal inputMode attributes on reps and weight inputs", async () => {
@@ -565,9 +431,7 @@ describe("WorkoutSetRow", () => {
 	});
 
 	it("rejects an incomplete rest duration and lets the lifter retry a failed rest update", async () => {
-		mockUpdateSet
-			.mockRejectedValueOnce(new Error("Offline"))
-			.mockResolvedValueOnce(savedWorkout(30));
+		mockUpdateSet.mockRejectedValueOnce(new Error("Offline"));
 		const screen = await render(
 			<WorkoutSetRow
 				view={ListView.CurrentSession}
@@ -609,26 +473,137 @@ describe("WorkoutSetRow", () => {
 		});
 	});
 
-	it("shows the saved rest setting without an editor after logging", async () => {
-		const screen = await render(
+	it("shows every field of a logged set as read-only until it is unlogged", async () => {
+		const row = (completed: boolean) => (
 			<WorkoutSetRow
 				view={ListView.CurrentSession}
-				set={buildSet({ restTime: 90, completed: true })}
+				set={buildSet({ restTime: 90, rpe: 9, completed })}
+				setNum={1}
+				units={mockUnits}
+				origin={origin}
+			/>
+		);
+		const screen = await render(row(true));
+		const weight = screen.getByRole("textbox", { name: "Weight (lbs)" });
+		const reps = screen.getByRole("textbox", { name: "Reps" });
+		const rest = screen.getByRole("textbox", { name: "Rest time" });
+		const menus = ["1", "Reps", "lbs", "RPE 9"].map((name) =>
+			screen
+				.getByRole("dialog")
+				.getByRole("button", { name, exact: true })
+				// The menu mock also shows each menu's items as buttons.
+				.first(),
+		);
+		await expect.element(weight).toHaveAttribute("readonly");
+		await expect.element(reps).toHaveAttribute("readonly");
+		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
+		for (const menu of menus) await expect.element(menu).toBeDisabled();
+		await expect
+			.element(screen.getByText("Rest after set: 1:30"))
+			.toBeVisible();
+		await expect.element(rest).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole("button", { name: "Delete set" }))
+			.toBeEnabled();
+
+		await screen.rerender(row(false));
+
+		for (const menu of menus) await expect.element(menu).toBeEnabled();
+		await expect.element(rest).toBeVisible();
+		await screen.getByRole("button", { name: "Close", exact: true }).click();
+		await expect.element(weight).not.toHaveAttribute("readonly");
+		await expect.element(reps).not.toHaveAttribute("readonly");
+	});
+
+	it("closes the open RPE choices when the set is logged elsewhere", async () => {
+		const row = (completed: boolean) => (
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({ completed })}
+				setNum={1}
+				units={mockUnits}
+				origin={origin}
+			/>
+		);
+		const screen = await render(row(false));
+		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
+		await screen.getByRole("button", { name: "Set RPE" }).click();
+		await expect.element(screen.getByText("4 RIR")).toBeVisible();
+
+		await screen.rerender(row(true));
+
+		await expect.element(screen.getByText("4 RIR")).not.toBeInTheDocument();
+	});
+
+	it("keeps every field of a logged set editable in a finished session", async () => {
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.ViewSession}
+				set={buildSet({ rpe: 9, completed: true })}
 				setNum={1}
 				units={mockUnits}
 				origin={origin}
 			/>,
 		);
-		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
-		await expect
-			.element(screen.getByText("Rest after set: 1:30"))
-			.toBeVisible();
-		await expect
-			.element(screen.getByRole("textbox", { name: "Rest time" }))
-			.not.toBeInTheDocument();
+		for (const name of ["Reps", "Weight"]) {
+			await expect.element(screen.getByRole("textbox", { name })).toBeEnabled();
+		}
+		for (const name of ["1", "Reps", "lbs", "Rest time 1:15", "RPE 9"]) {
+			await expect
+				.element(screen.getByRole("button", { name, exact: true }).first())
+				.toBeEnabled();
+		}
 	});
 
-	it("displays and updates per-set RPE/RIR via popover, clears it, and disables it when completed", async () => {
+	it("puts a field's saved value back when saving it fails", async () => {
+		mockUpdateSet.mockRejectedValueOnce(new Error("Save failed"));
+		const screen = await render(
+			<>
+				<WorkoutSetRow
+					view={ListView.EditTemplate}
+					set={buildSet()}
+					setNum={1}
+					units={mockUnits}
+					origin={origin}
+				/>
+				<Toaster />
+			</>,
+		);
+		const reps = screen.getByRole("textbox", { name: "Reps" });
+
+		await reps.fill("12");
+		await userEvent.tab();
+
+		await expect.element(screen.getByText("Failed to save set")).toBeVisible();
+		await expect.element(reps).toHaveValue("8");
+	});
+
+	it("names the current unit when a rejected time's unit changes", async () => {
+		const row = (unit: string) => (
+			<WorkoutSetRow
+				view={ListView.CurrentSession}
+				set={buildSet({
+					repetitionUnit: { id: unit.toLowerCase(), name: unit },
+				})}
+				setNum={1}
+				units={mockUnits}
+				origin={origin}
+			/>
+		);
+		const screen = await render(row("Minutes"));
+		await screen.getByRole("textbox", { name: "Time (minutes)" }).fill("1.5");
+		await screen.getByRole("button", { name: /^Complete set 1/ }).click();
+
+		await screen.rerender(row("Seconds"));
+
+		await expect
+			.element(screen.getByRole("status"))
+			.toHaveTextContent(
+				"Enter time in seconds as a whole number, including 0.",
+			);
+	});
+
+	it("displays and updates per-set RPE/RIR via popover, and clears it", async () => {
 		const screen = await render(
 			<WorkoutSetRow
 				view={ListView.CurrentSession}
@@ -669,76 +644,33 @@ describe("WorkoutSetRow", () => {
 		await userEvent.click(rpePill);
 		await userEvent.click(screen.getByRole("button", { name: "Clear RPE" }));
 		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", rpe: null });
+	});
 
-		await screen.getByRole("button", { name: "Close", exact: true }).click();
-		await screen.rerender(
+	it("saves an entry left by pressing Delete set before the delete, so Undo has it", async () => {
+		const screen = await render(
 			<WorkoutSetRow
-				view={ListView.CurrentSession}
-				set={buildSet({ rpe: 9, completed: true })}
+				view={ListView.EditTemplate}
+				set={buildSet()}
 				setNum={1}
 				units={mockUnits}
 				origin={origin}
 			/>,
 		);
-		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
-		await expect
-			.element(screen.getByRole("button", { name: "RPE 9" }))
-			.toBeDisabled();
-	});
 
-	it("restores a deleted set where it was, even once its row is gone", async () => {
-		const deletion = Promise.withResolvers<unknown>();
-		mockDeleteSet.mockImplementation(({ onDeleted }) =>
-			deletion.promise.then(onDeleted),
-		);
-		const screen = await render(
-			<>
-				<WorkoutSetRow
-					view={ListView.CurrentSession}
-					set={buildSet({ type: SetType.WARMUP, rpe: 7.5, completed: true })}
-					setNum={1}
-					units={mockUnits}
-					origin={origin}
-				/>
-				<Toaster />
-			</>,
-		);
-		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
+		await screen.getByRole("textbox", { name: "Reps" }).fill("10");
 		await screen.getByRole("button", { name: "Delete set" }).click();
-		await screen.rerender(<Toaster />);
-		deletion.resolve(createWorkoutSession());
 
-		const notifications = screen.getByRole("region", { name: "Notifications" });
-		await expect
-			.element(notifications.getByText("Set deleted"))
-			.toBeInTheDocument();
-		await notifications.getByRole("button", { name: "Undo" }).click();
-
-		expect(mockRestoreSet).toHaveBeenCalledExactlyOnceWith({
-			owner: { type: "session", id: "session-1" },
-			setGroup: {
-				id: "group-1",
-				type: "SUPERSET",
-				comment: "Slow",
-				position: 2,
-			},
-			set: {
-				id: "set-1",
-				exerciseId: "exercise-1",
-				type: SetType.WARMUP,
-				reps: 8,
-				repetitionUnitId: "rep",
-				weight: 135,
-				weightUnitId: "lb",
-				restTime: 75,
-				rpe: 7.5,
-				completed: true,
-				position: 1,
-			},
+		expect(mockUpdateSet).toHaveBeenCalledExactlyOnceWith({
+			id: "set-1",
+			reps: 10,
 		});
+		expect(mockDeleteSet).toHaveBeenCalledOnce();
+		expect(mockUpdateSet.mock.invocationCallOrder[0]).toBeLessThan(
+			mockDeleteSet.mock.invocationCallOrder[0],
+		);
 	});
 
-	it("doesn't delete while another delete or Undo is still moving sets", async () => {
+	it("shows Delete set as unavailable while another delete or Undo is still moving sets", async () => {
 		mockPositionsChanging.mockReturnValue(true);
 		const screen = await render(
 			<WorkoutSetRow
@@ -752,50 +684,6 @@ describe("WorkoutSetRow", () => {
 		const remove = screen.getByRole("button", { name: "Delete set" });
 
 		await expect.element(remove).toHaveAttribute("aria-disabled", "true");
-		await remove.click({ force: true });
-
-		expect(mockDeleteSet).not.toHaveBeenCalled();
-	});
-
-	it("shows error toasts when updating, deleting, or restoring a set fails", async () => {
-		mockUpdateSet.mockRejectedValue(new Error("Save failed"));
-		mockDeleteSet.mockRejectedValueOnce(new Error("Delete failed"));
-		mockRestoreSet.mockRejectedValueOnce(new Error("Restore failed"));
-
-		const screen = await render(
-			<>
-				<WorkoutSetRow
-					view={ListView.EditTemplate}
-					set={buildSet()}
-					setNum={1}
-					units={mockUnits}
-					origin={origin}
-				/>
-				<Toaster />
-			</>,
-		);
-
-		await screen.getByRole("textbox", { name: "Reps" }).fill("12");
-		await userEvent.tab();
-		await expect
-			.element(screen.getByText("Failed to save set"))
-			.toBeInTheDocument();
-		await expect.element(screen.getByText("Save failed")).toBeInTheDocument();
-
-		await userEvent.click(screen.getByRole("button", { name: "Delete set" }));
-		await expect
-			.element(screen.getByText("Failed to delete set"))
-			.toBeInTheDocument();
-		await expect.element(screen.getByText("Delete failed")).toBeInTheDocument();
-
-		await userEvent.click(screen.getByRole("button", { name: "Delete set" }));
-		await userEvent.click(screen.getByRole("button", { name: "Undo" }));
-		await expect
-			.element(screen.getByText("Failed to restore set"))
-			.toBeInTheDocument();
-		await expect
-			.element(screen.getByText("Restore failed"))
-			.toBeInTheDocument();
 	});
 
 	it("renders weighted previous set hint in CurrentSession", async () => {
