@@ -122,8 +122,14 @@ function measure(
 	};
 }
 
+/** The fields of a set that decide its lifted weight and volume. */
+type LiftedSet = Pick<
+	PerformanceSetRow,
+	"reps" | "weight" | "weightUnitName" | "repetitionUnitName"
+>;
+
 /** The set's weight unit when it moves a positive lb or kg load for positive repetitions. */
-function liftedUnit(row: PerformanceSetRow): WeightUnitName | null {
+function liftedUnit(row: LiftedSet): WeightUnitName | null {
 	if (
 		row.repetitionUnitName !== REPETITION_UNIT.repetitions ||
 		!Number.isFinite(row.reps) ||
@@ -143,10 +149,7 @@ function liftedUnit(row: PerformanceSetRow): WeightUnitName | null {
 }
 
 /** Exact volume of one set in `unit` (warmups included), or 0 when not a weighted repetition set. */
-export function setVolumeInUnit(
-	row: PerformanceSetRow,
-	unit: WeightUnitName,
-): number {
+export function setVolumeInUnit(row: LiftedSet, unit: WeightUnitName): number {
 	const rowUnit = liftedUnit(row);
 	if (rowUnit === null) {
 		return 0;

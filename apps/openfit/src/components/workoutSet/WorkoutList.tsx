@@ -30,6 +30,7 @@ import { Label } from "@/components/ui/Label";
 import { Switch } from "@/components/ui/Switch";
 import { useLastPerformance, useReorderSetGroups } from "@/hooks";
 import { resolvePlateUnit } from "@/lib/plate-calculator";
+import { getSessionProgress } from "@/lib/session-progress";
 import { toast } from "@/lib/toast";
 import type {
 	RoutineDayId,
@@ -174,9 +175,7 @@ export const WorkoutList = memo(function WorkoutList({
 			moveGroup(String(active.id), setGroupIds.indexOf(String(over.id)));
 	};
 	const nextId = activeWorkout
-		? optimisticSetGroups
-				.find((group) => group.sets.some((set) => !set.completed))
-				?.sets.find((set) => !set.completed)?.id
+		? getSessionProgress(optimisticSetGroups).nextSetId
 		: undefined;
 	const exerciseForm = (
 		<div className="py-4" data-add-exercise="">

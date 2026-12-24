@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Play, Timer } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
+import { getSessionProgress } from "@/lib/session-progress";
 import type { WorkoutSession } from "@/lib/types";
 import type { WorkoutOrigin } from "@/lib/workout-origin";
 export const ResumeSessionButton = ({
@@ -11,14 +12,7 @@ export const ResumeSessionButton = ({
 	session: WorkoutSession;
 	workoutOrigin?: WorkoutOrigin;
 }): ReactNode => {
-	const completedSets = session.setGroups.reduce(
-		(acc, group) => acc + group.sets.filter((set) => set.completed).length,
-		0,
-	);
-	const totalSets = session.setGroups.reduce(
-		(acc, group) => acc + group.sets.length,
-		0,
-	);
+	const { completedSets, totalSets } = getSessionProgress(session.setGroups);
 	return (
 		<Link
 			to="/workout"

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { WorkoutList } from "@/components/workoutSet/WorkoutList";
 import { setUpdateMutationKey } from "@/hooks/mutations/use-set-mutations";
 import { useWorkoutRest } from "@/hooks/use-workout-rest";
+import { getSessionProgress } from "@/lib/session-progress";
 import type { Units, WorkoutSession } from "@/lib/types";
 import { ListView } from "@/lib/types";
 import { getWorkoutBackLink } from "@/lib/workout-origin";
@@ -34,15 +35,7 @@ export function CurrentSessionPage({
 	const rest = useWorkoutRest(session.id);
 	const saving = useIsMutating({ mutationKey: setUpdateMutationKey }) > 0;
 	const back = getWorkoutBackLink(origin);
-	const completedSets = session.setGroups.reduce(
-		(count, group) => count + group.sets.filter((set) => set.completed).length,
-		0,
-	);
-	const totalSets = session.setGroups.reduce(
-		(count, group) => count + group.sets.length,
-		0,
-	);
-
+	const { completedSets, totalSets } = getSessionProgress(session.setGroups);
 	return (
 		<main
 			aria-label="Active workout"
