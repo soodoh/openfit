@@ -141,7 +141,7 @@ export function ActiveWorkoutSet({
 					readOnly={set.completed || pending}
 					aria-invalid={invalid === "weight" || undefined}
 					aria-describedby={invalid === "weight" ? id : undefined}
-					className="tempo-numeric text-right read-only:bg-muted/40"
+					className="tempo-numeric px-2 text-right read-only:bg-muted/40 @3xl:px-3"
 					onChange={(event) => {
 						setWeightDraft(event.target.value);
 						clearError();
@@ -161,7 +161,7 @@ export function ActiveWorkoutSet({
 					readOnly={set.completed || pending}
 					aria-invalid={invalid === "reps" || undefined}
 					aria-describedby={invalid === "reps" ? id : undefined}
-					className="tempo-numeric text-right read-only:bg-muted/40"
+					className="tempo-numeric px-2 text-right read-only:bg-muted/40 @3xl:px-3"
 					onChange={(event) => {
 						setRepsDraft(event.target.value);
 						clearError();
