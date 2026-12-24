@@ -5,11 +5,11 @@ import { schema } from "@/db/schema";
 import { workoutErrorResponse } from "@/lib/api-resource-helpers";
 import { serializeRoutineDay } from "@/lib/api-serializers";
 import { checkSignedIn, getOptionalSession } from "@/lib/auth-middleware";
-import { parseJsonBody, parseSearchParams } from "@/lib/request-helpers";
 import {
 	createRoutineDaySchema,
 	routineDaysListQuerySchema,
-} from "@/lib/request-schemas";
+} from "@/lib/contracts/routine-day";
+import { parseJsonBody, parseSearchParams } from "@/lib/request-helpers";
 import { createRoutineDay } from "@/lib/routines";
 
 export const Route = createFileRoute("/api/routine-days")({

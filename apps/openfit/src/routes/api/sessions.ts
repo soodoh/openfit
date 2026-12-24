@@ -4,12 +4,12 @@ import { db } from "@/db";
 import { schema } from "@/db/schema";
 import { workoutErrorResponse } from "@/lib/api-resource-helpers";
 import { checkSignedIn } from "@/lib/auth-middleware";
-import { withSessionsData } from "@/lib/data-loaders";
-import { parseJsonBody, parseSearchParams } from "@/lib/request-helpers";
 import {
 	createSessionSchema,
 	sessionListQuerySchema,
-} from "@/lib/request-schemas";
+} from "@/lib/contracts/session";
+import { withSessionsData } from "@/lib/data-loaders";
+import { parseJsonBody, parseSearchParams } from "@/lib/request-helpers";
 import { createSession } from "@/lib/workout-plan";
 export const Route = createFileRoute("/api/sessions")({
 	server: {

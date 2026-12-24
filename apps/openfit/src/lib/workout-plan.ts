@@ -1,26 +1,27 @@
 import { and, asc, desc, eq, inArray, ne, type SQL, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { schema } from "@/db/schema";
+import type { SetGroupType } from "@/db/schema/workout-types";
 import type {
 	NewWorkoutSet,
-	SetGroupType,
 	WorkoutSession,
 	WorkoutSet,
 	WorkoutSetGroup,
 } from "@/db/schema/workouts";
 import { runTransaction, type Transaction } from "@/db/transaction";
+import type {
+	CreateSessionInput,
+	FinishSessionInput,
+	UpdateSessionInput,
+} from "@/lib/contracts/session";
+import type { RestoreSetInput, UpdateSetInput } from "@/lib/contracts/set";
+import type {
+	BulkEditSetGroupInput,
+	UpdateSetGroupInput,
+} from "@/lib/contracts/set-group";
 import { getRoutineDayWithData, getSessionWithData } from "@/lib/data-loaders";
 import { isExerciseVisible } from "@/lib/exercise-catalog";
 import { ExpectedFailure, requireOwned } from "@/lib/expected-failure";
-import type {
-	BulkEditSetGroupInput,
-	CreateSessionInput,
-	FinishSessionInput,
-	RestoreSetInput,
-	UpdateSessionInput,
-	UpdateSetGroupInput,
-	UpdateSetInput,
-} from "@/lib/request-schemas";
 import {
 	insertRoutine,
 	insertRoutineDay,

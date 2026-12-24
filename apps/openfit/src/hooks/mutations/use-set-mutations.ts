@@ -5,6 +5,12 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import type { WorkoutResult } from "@/lib/api-types";
+import type {
+	CreateSetInput,
+	ReorderSetsInput,
+	RestoreSetInput,
+	UpdateSetInput,
+} from "@/lib/contracts/set";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 import type {
@@ -14,32 +20,7 @@ import type {
 } from "@/lib/types";
 import type { WorkoutOwner } from "@/lib/workout-plan";
 
-type CreateSetInput = {
-	setGroupId: string;
-} & (
-	| { exerciseIds: string[] }
-	| {
-			exerciseId: string;
-			type?: "NORMAL" | "WARMUP" | "DROPSET" | "FAILURE";
-			reps?: number;
-			repetitionUnitId?: string;
-			weight?: number;
-			weightUnitId?: string;
-			restTime?: number;
-			rpe?: number | null;
-	  }
-);
-type UpdateSetInput = {
-	id: string;
-	type?: "NORMAL" | "WARMUP" | "DROPSET" | "FAILURE";
-	reps?: number;
-	repetitionUnitId?: string;
-	weight?: number;
-	weightUnitId?: string;
-	restTime?: number;
-	rpe?: number | null;
-	completed?: boolean;
-};
+type UpdateSetVariables = { id: string } & UpdateSetInput;
 /** Where a set is in its workout, by position rather than saved order. */
 export type SetOrigin = {
 	owner: WorkoutOwner;
@@ -48,29 +29,6 @@ export type SetOrigin = {
 	groupPosition: number;
 	/** The set's position in its set group. */
 	position: number;
-};
-type RestoreSetInput = {
-	owner: WorkoutOwner;
-	setGroup: Pick<WorkoutSetGroup, "id" | "type"> & {
-		comment: string | null;
-		position: number;
-	};
-	set: Pick<
-		WorkoutSet,
-		| "id"
-		| "exerciseId"
-		| "type"
-		| "reps"
-		| "repetitionUnitId"
-		| "weight"
-		| "weightUnitId"
-		| "restTime"
-		| "completed"
-	> & { rpe: number | null; position: number };
-};
-type ReorderSetsInput = {
-	setGroupId: string;
-	setIds: string[];
 };
 // Create sets, returning the full updated workout
 async function createSet(input: CreateSetInput): Promise<WorkoutResult> {
@@ -99,7 +57,7 @@ export function findWorkoutSet(workout: WorkoutResult, setId: string) {
 async function updateSet({
 	id,
 	...input
-}: UpdateSetInput): Promise<WorkoutResult> {
+}: UpdateSetVariables): Promise<WorkoutResult> {
 	const response = await fetch(`/api/sets/${id}`, {
 		method: "PATCH",
 		headers: { "Content-Type": "application/json" },
@@ -159,7 +117,7 @@ export function useCreateSet(): UseMutationResult<
 export function useUpdateSet(): UseMutationResult<
 	WorkoutResult,
 	Error,
-	UpdateSetInput
+	UpdateSetVariables
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
@@ -280,7 +238,7 @@ export function useLatestSaved() {
 			mutationKey: setUpdateMutationKey,
 			status: "pending",
 		})) {
-			const edit = state.variables as UpdateSetInput;
+			const edit = state.variables as UpdateSetVariables;
 			if (edit.id === set.id) set = { ...set, ...edit };
 		}
 		return { set, setGroup };

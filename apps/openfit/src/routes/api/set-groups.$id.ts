@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { workoutErrorResponse } from "@/lib/api-resource-helpers";
 import { checkSignedIn } from "@/lib/auth-middleware";
+import { updateSetGroupSchema } from "@/lib/contracts/set-group";
 import { parseJsonBody } from "@/lib/request-helpers";
-import { updateSetGroupSchema } from "@/lib/request-schemas";
 import {
 	assertCanEditSetGroup,
 	deleteSetGroup,

@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { workoutErrorResponse } from "@/lib/api-resource-helpers";
 import { checkSignedIn } from "@/lib/auth-middleware";
+import { createSetGroupSchema } from "@/lib/contracts/set-group";
 import { parseJsonBody } from "@/lib/request-helpers";
-import { createSetGroupSchema } from "@/lib/request-schemas";
 import { addSets, workoutOwner } from "@/lib/workout-plan";
 export const Route = createFileRoute("/api/set-groups")({
 	server: {

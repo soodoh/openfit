@@ -1,6 +1,13 @@
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { WorkoutResult } from "@/lib/api-types";
+import type {
+	BulkEditSetGroupInput,
+	CreateSetGroupInput,
+	ReorderSetGroupsInput,
+	ReplaceExerciseInput,
+	UpdateSetGroupInput,
+} from "@/lib/contracts/set-group";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 import {
@@ -8,34 +15,9 @@ import {
 	setPositionMutationKey,
 } from "./use-set-mutations";
 
-type CreateSetGroupInput = {
-	sessionId?: string;
-	routineDayId?: string;
-	type?: "NORMAL" | "SUPERSET";
-	exerciseId: string;
-	numSets?: number;
-};
-type UpdateSetGroupInput = {
-	id: string;
-	type?: "NORMAL" | "SUPERSET";
-	comment?: string;
-};
-type ReorderSetGroupsInput = {
-	setGroupIds: string[];
-};
-type ReplaceExerciseInput = {
-	id: string;
-	exerciseId: string;
-};
-type BulkEditInput = {
-	id: string;
-	reps?: number;
-	weight?: number;
-	repetitionUnitId?: string;
-	weightUnitId?: string;
-	restTime?: number;
-	rpe?: number | null;
-};
+type UpdateSetGroupVariables = { id: string } & UpdateSetGroupInput;
+type ReplaceExerciseVariables = { id: string } & ReplaceExerciseInput;
+type BulkEditSetGroupVariables = { id: string } & BulkEditSetGroupInput;
 // Create set group, returning the full updated workout
 async function createSetGroup(
 	input: CreateSetGroupInput,
@@ -51,7 +33,7 @@ async function createSetGroup(
 async function updateSetGroup({
 	id,
 	...input
-}: UpdateSetGroupInput): Promise<WorkoutResult> {
+}: UpdateSetGroupVariables): Promise<WorkoutResult> {
 	const response = await fetch(`/api/set-groups/${id}`, {
 		method: "PATCH",
 		headers: { "Content-Type": "application/json" },
@@ -80,12 +62,12 @@ async function reorderSetGroups(
 // Replace exercise in set group, returning the full updated workout
 async function replaceExercise({
 	id,
-	exerciseId,
-}: ReplaceExerciseInput): Promise<WorkoutResult> {
+	...input
+}: ReplaceExerciseVariables): Promise<WorkoutResult> {
 	const response = await fetch(`/api/set-groups/${id}/replace-exercise`, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ exerciseId }),
+		body: JSON.stringify(input),
 	});
 	return fetchJson<WorkoutResult>(response, "Failed to replace exercise");
 }
@@ -93,7 +75,7 @@ async function replaceExercise({
 async function bulkEditSetGroup({
 	id,
 	...input
-}: BulkEditInput): Promise<WorkoutResult> {
+}: BulkEditSetGroupVariables): Promise<WorkoutResult> {
 	const response = await fetch(`/api/set-groups/${id}/bulk-edit`, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
@@ -123,7 +105,7 @@ export function useCreateSetGroup(): UseMutationResult<
 export function useUpdateSetGroup(): UseMutationResult<
 	WorkoutResult,
 	Error,
-	UpdateSetGroupInput
+	UpdateSetGroupVariables
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
@@ -167,7 +149,7 @@ export function useReorderSetGroups(): UseMutationResult<
 export function useReplaceExercise(): UseMutationResult<
 	WorkoutResult,
 	Error,
-	ReplaceExerciseInput
+	ReplaceExerciseVariables
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
@@ -190,7 +172,7 @@ export function useReplaceExercise(): UseMutationResult<
 export function useBulkEditSetGroup(): UseMutationResult<
 	WorkoutResult,
 	Error,
-	BulkEditInput
+	BulkEditSetGroupVariables
 > {
 	const queryClient = useQueryClient();
 	return useMutation({

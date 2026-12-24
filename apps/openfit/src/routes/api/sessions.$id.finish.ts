@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { workoutErrorResponse } from "@/lib/api-resource-helpers";
 import { checkSignedIn } from "@/lib/auth-middleware";
+import { finishSessionSchema } from "@/lib/contracts/session";
 import { parseJsonBody } from "@/lib/request-helpers";
-import { finishSessionSchema } from "@/lib/request-schemas";
 import { finishSession } from "@/lib/workout-plan";
 
 export const Route = createFileRoute("/api/sessions/$id/finish")({

@@ -27,7 +27,7 @@ import type {
 	SetWithRelations,
 	Units,
 } from "@/lib/types";
-import { ListView, SetType } from "@/lib/types";
+import { ListView, type SetGroupType, SetType } from "@/lib/types";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { ActiveWorkoutSet } from "./ActiveWorkoutSet";
 import { ReorderGrip } from "./ReorderGrip";
@@ -168,18 +168,19 @@ export const WorkoutSetRow = ({
 		// Captured now: the row, and its group, may be gone once Undo is pressed.
 		const { owner, groupPosition, position } = origin;
 		const { set: saved, setGroup } = latestSaved(set, origin.setGroup);
+		// The response types still widen both types to `string`.
 		const deleted = {
 			owner,
 			setGroup: {
 				id: setGroup.id,
-				type: setGroup.type,
+				type: setGroup.type as SetGroupType,
 				comment: setGroup.comment ?? null,
 				position: groupPosition,
 			},
 			set: {
 				id: saved.id,
 				exerciseId: saved.exerciseId,
-				type: saved.type,
+				type: saved.type as SetType,
 				reps: saved.reps,
 				repetitionUnitId: saved.repetitionUnitId,
 				weight: saved.weight,

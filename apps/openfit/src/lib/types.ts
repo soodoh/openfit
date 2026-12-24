@@ -13,6 +13,12 @@ import type {
 	Role,
 	Theme,
 } from "@/db/schema/user-data";
+import {
+	type SetGroupType as DbSetGroupType,
+	type SetType as DbSetType,
+	SetGroupTypeEnum,
+	SetTypeEnum,
+} from "@/db/schema/workout-types";
 import type { WorkoutSession as DbWorkoutSession } from "@/db/schema/workouts";
 
 export type {
@@ -40,20 +46,10 @@ export type {
 	Routine,
 };
 // Re-export enum values with expected names
-export const SetType = {
-	NORMAL: "NORMAL",
-	WARMUP: "WARMUP",
-	DROPSET: "DROPSET",
-	FAILURE: "FAILURE",
-} as const;
-type _SetType = (typeof SetType)[keyof typeof SetType];
-export type SetType = _SetType;
-export const SetGroupType = {
-	NORMAL: "NORMAL",
-	SUPERSET: "SUPERSET",
-} as const;
-type _SetGroupType = (typeof SetGroupType)[keyof typeof SetGroupType];
-export type SetGroupType = _SetGroupType;
+export const SetType = SetTypeEnum;
+export type SetType = DbSetType;
+export const SetGroupType = SetGroupTypeEnum;
+export type SetGroupType = DbSetGroupType;
 /** The most sets one request can add. */
 export const MAX_SETS_PER_ADD = 20;
 // Reference types — optional createdAt since API responses may omit it

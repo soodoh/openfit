@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { workoutErrorResponse } from "@/lib/api-resource-helpers";
 import { checkSignedIn } from "@/lib/auth-middleware";
+import { bulkEditSetGroupSchema } from "@/lib/contracts/set-group";
 import { parseJsonBody } from "@/lib/request-helpers";
-import { bulkEditSetGroupSchema } from "@/lib/request-schemas";
 import { assertCanEditSetGroup, bulkEditSets } from "@/lib/workout-plan";
 export const Route = createFileRoute("/api/set-groups/$id/bulk-edit")({
 	server: {

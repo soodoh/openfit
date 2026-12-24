@@ -10,15 +10,17 @@ import type {
 	RoutineDayDto,
 	RoutineDto,
 } from "@/lib/api-types";
+import type {
+	CreateRoutineDayInput,
+	UpdateRoutineDayInput,
+} from "@/lib/contracts/routine-day";
 import {
 	getRoutineDaysWithWeekdays,
 	getRoutineDayWithData,
 } from "@/lib/data-loaders";
 import { requireOwned } from "@/lib/expected-failure";
 import type {
-	CreateRoutineDayInput,
 	CreateRoutineInput,
-	UpdateRoutineDayInput,
 	UpdateRoutineInput,
 } from "@/lib/request-schemas";
 

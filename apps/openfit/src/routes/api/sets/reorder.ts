@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { workoutErrorResponse } from "@/lib/api-resource-helpers";
 import { checkSignedIn } from "@/lib/auth-middleware";
+import { reorderSetsSchema } from "@/lib/contracts/set";
 import { parseJsonBody } from "@/lib/request-helpers";
-import { reorderSetsSchema } from "@/lib/request-schemas";
 import { reorderSets } from "@/lib/workout-plan";
 export const Route = createFileRoute("/api/sets/reorder")({
 	server: {
