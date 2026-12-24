@@ -17,18 +17,21 @@ const setGroup = {
 	sets: [{}, {}, {}],
 } as unknown as WorkoutSetGroup;
 
-function renderModal(onClose = vi.fn(), onDeleted = vi.fn()) {
+const nextGroup = document.createElement("button");
+
+function renderModal(onClose = vi.fn()) {
+	const returnFocusRef = { current: null as HTMLElement | null };
 	return {
 		onClose,
-		onDeleted,
+		returnFocusRef,
 		rendered: render(
 			<DeleteSetGroupModal
 				open
 				onClose={onClose}
 				setGroup={setGroup}
 				groupTitle="Barbell Row"
-				onDeleted={onDeleted}
-				returnFocusRef={{ current: null }}
+				chooseReturnFocus={() => nextGroup}
+				returnFocusRef={returnFocusRef}
 			/>,
 		),
 	};
@@ -40,8 +43,9 @@ describe("DeleteSetGroupModal", () => {
 	});
 
 	it("names the exercise and its sets, then deletes it on confirmation", async () => {
-		mockDeleteSetGroup.mockResolvedValue({});
-		const { onClose, onDeleted, rendered } = renderModal();
+		const deletion = Promise.withResolvers<unknown>();
+		mockDeleteSetGroup.mockReturnValue(deletion.promise);
+		const { onClose, returnFocusRef, rendered } = renderModal();
 		await rendered;
 		const confirm = page.getByRole("alertdialog", {
 			name: "Delete Barbell Row?",
@@ -56,9 +60,12 @@ describe("DeleteSetGroupModal", () => {
 
 		await vi.waitFor(() => {
 			expect(mockDeleteSetGroup).toHaveBeenCalledWith("set-group-1");
-			expect(onDeleted).toHaveBeenCalledTimes(1);
-			expect(onClose).toHaveBeenCalledTimes(1);
 		});
+		// Set before the delete settles, since the group can unmount this first.
+		expect(returnFocusRef.current).toBe(nextGroup);
+		expect(onClose).not.toHaveBeenCalled();
+		deletion.resolve({});
+		await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
 	});
 
 	it("closes without deleting on Cancel", async () => {
@@ -73,7 +80,7 @@ describe("DeleteSetGroupModal", () => {
 
 	it("keeps the confirmation open with the error when deletion fails", async () => {
 		mockDeleteSetGroup.mockRejectedValue(new Error("Server unavailable"));
-		const { onClose, onDeleted, rendered } = renderModal();
+		const { onClose, returnFocusRef, rendered } = renderModal();
 		await rendered;
 		const confirm = page.getByRole("alertdialog", {
 			name: "Delete Barbell Row?",
@@ -87,7 +94,7 @@ describe("DeleteSetGroupModal", () => {
 			.element(confirm.getByRole("status"))
 			.toHaveTextContent("Server unavailable");
 		expect(onClose).not.toHaveBeenCalled();
-		expect(onDeleted).not.toHaveBeenCalled();
+		expect(returnFocusRef.current).toBeNull();
 	});
 
 	it("offers a retry message for an unexplained failure and dismisses on Escape", async () => {

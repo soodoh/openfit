@@ -68,6 +68,7 @@ import type {
 } from "@/lib/types";
 import { ListView, SetGroupType, SetType } from "@/lib/types";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import type { WorkoutOwner } from "@/lib/workout-plan";
 import { AddSupersetExerciseModal } from "./AddSupersetExerciseModal";
 import { BulkEditSetModal } from "./BulkEditSetModal";
 import { EditSetCommentModal } from "./EditSetCommentModal";
@@ -87,6 +88,8 @@ export const WorkoutSetGroup = ({
 	setGroup,
 	isReorderActive,
 	units,
+	owner,
+	position,
 	startRestTimer,
 	lastPerformance,
 	lastPerformanceByExercise,
@@ -96,12 +99,16 @@ export const WorkoutSetGroup = ({
 	moveGroupDown,
 	placement,
 	dragHelpId,
-	onDeleted,
+	chooseReturnFocus,
 }: {
 	view: ListView;
 	setGroup: SetGroupWithRelations;
 	isReorderActive: boolean;
 	units: Units;
+	/** The session or routine day this group is in. */
+	owner: WorkoutOwner;
+	/** This group's position in its workout, from 0. */
+	position: number;
 	startRestTimer: (seconds: number) => void;
 	lastPerformance?: ExerciseLastPerformance;
 	lastPerformanceByExercise?: Record<string, ExerciseLastPerformance>;
@@ -116,8 +123,8 @@ export const WorkoutSetGroup = ({
 		moveTo: (index: number) => void;
 	};
 	dragHelpId?: string;
-	/** Runs once a confirmed deletion succeeds; it may choose where focus returns. */
-	onDeleted?: (returnFocus: { current: HTMLElement | null }) => void;
+	/** Picks where focus goes once this group is deleted. */
+	chooseReturnFocus?: () => HTMLElement | null;
 }): ReactNode => {
 	const activeWorkout = view === ListView.CurrentSession;
 	const template = view === ListView.EditTemplate;
@@ -166,7 +173,8 @@ export const WorkoutSetGroup = ({
 	const distinctExercises = useMemo(() => distinctGroupExercises(sets), [sets]);
 	const [draggingSetId, setDraggingSetId] = useState<string>();
 	const primaryExercise = distinctExercises[0];
-	const isMultiExercise = distinctExercises.length > 1;
+	// Counted by id: a hidden exercise has no record, but its sets are still in the group.
+	const isMultiExercise = new Set(sets.map((set) => set.exerciseId)).size > 1;
 	const isSuperset = setGroup.type === SetGroupType.SUPERSET || isMultiExercise;
 	const groupTitle = formatGroupTitle(distinctExercises);
 	const setIds = useMemo(() => sets.map((s) => s.id), [sets]);
@@ -207,7 +215,8 @@ export const WorkoutSetGroup = ({
 		if (byExercise) {
 			return byExercise;
 		}
-		if (exerciseId === primaryExercise?.id) {
+		// `lastPerformance` is the first set's, which a hidden exercise can own.
+		if (exerciseId === setGroup.sets[0]?.exerciseId) {
 			return lastPerformance;
 		}
 		return undefined;
@@ -318,12 +327,12 @@ export const WorkoutSetGroup = ({
 		setDraggingSetId(undefined);
 		if (over) moveSet(String(active.id), setIds.indexOf(String(over.id)));
 	};
+	// Names a set's exercise where the group title alone does not.
+	const getSetExerciseName = (set: SetWithRelations): string | undefined =>
+		isMultiExercise ? (set.exercise?.name ?? "Unknown exercise") : undefined;
 	const setPositions = sets.map((set) => ({
 		id: set.id,
-		label: formatSetSummary(
-			set,
-			isMultiExercise ? set.exercise?.name : undefined,
-		),
+		label: formatSetSummary(set, getSetExerciseName(set)),
 	}));
 	const draggingSet = setPositions.find(({ id }) => id === draggingSetId);
 	const handle = (
@@ -372,7 +381,7 @@ export const WorkoutSetGroup = ({
 				onClose={() => setShowDelete(false)}
 				setGroup={setGroup}
 				groupTitle={groupTitle}
-				onDeleted={onDeleted}
+				chooseReturnFocus={chooseReturnFocus}
 				returnFocusRef={deleteReturnFocus}
 			/>
 			<AddSupersetExerciseModal
@@ -735,9 +744,15 @@ export const WorkoutSetGroup = ({
 													set={set}
 													setNum={setNum}
 													units={units}
+													origin={{
+														owner,
+														setGroup,
+														groupPosition: position,
+														position: rowIndex,
+													}}
 													startRestTimer={startRestTimer}
 													previousSet={previousSet}
-													exerciseName={rowExercise?.name}
+													exerciseName={getSetExerciseName(set)}
 													next={set.id === nextId}
 													round={
 														activeWorkout && isSuperset
@@ -782,7 +797,7 @@ export const WorkoutSetGroup = ({
 						</div>
 
 						<div className="flex items-center justify-between p-3 border-t border-border/50">
-							{isMultiExercise ? (
+							{isMultiExercise && primaryExercise ? (
 								<DropdownMenu>
 									<DropdownMenuTrigger asChild>
 										<Button

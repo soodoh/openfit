@@ -293,6 +293,7 @@ export const createRoutineSchema = object({
 	name: nonEmptyString,
 	description: string().max(1_000).optional(),
 });
+export type CreateRoutineInput = Infer<typeof createRoutineSchema>;
 
 export const updateRoutineSchema = object({
 	name: nonEmptyString.optional(),
@@ -300,12 +301,14 @@ export const updateRoutineSchema = object({
 }).refine(requireAtLeastOneField, {
 	message: "At least one field must be provided",
 });
+export type UpdateRoutineInput = Infer<typeof updateRoutineSchema>;
 
 export const createRoutineDaySchema = object({
 	routineId: nonEmptyString,
 	description: nonEmptyString,
 	weekdays: weekdayArraySchema.optional(),
 });
+export type CreateRoutineDayInput = Infer<typeof createRoutineDaySchema>;
 
 export const updateRoutineDaySchema = object({
 	description: nonEmptyString.optional(),
@@ -313,6 +316,7 @@ export const updateRoutineDaySchema = object({
 }).refine(requireAtLeastOneField, {
 	message: "At least one field must be provided",
 });
+export type UpdateRoutineDayInput = Infer<typeof updateRoutineDaySchema>;
 
 const baseExerciseMutationShape = {
 	name: nonEmptyString,
@@ -553,6 +557,34 @@ export const updateSetSchema = object({
 	message: "At least one field must be provided",
 });
 export type UpdateSetInput = Infer<typeof updateSetSchema>;
+
+/**
+ * A deleted set to put back, as the client held it before the delete. Positions
+ * count from 0. The set group's type and comment are used only if it is gone.
+ */
+export const restoreSetSchema = object({
+	owner: object({
+		type: union([literal("session"), literal("routineDay")]),
+		id: nonEmptyString,
+	}),
+	setGroup: object({
+		id: nonEmptyString,
+		type: union([
+			literal(SetGroupTypeEnum.NORMAL),
+			literal(SetGroupTypeEnum.SUPERSET),
+		]),
+		// No length limit: an import can save a longer comment than an edit can.
+		comment: string().nullable(),
+		position: nonNegativeInteger,
+	}),
+	set: object(setValuesShape).required().extend({
+		id: nonEmptyString,
+		exerciseId: nonEmptyString,
+		completed: boolean(),
+		position: nonNegativeInteger,
+	}),
+});
+export type RestoreSetInput = Infer<typeof restoreSetSchema>;
 
 export const reorderSetGroupsSchema = object({
 	setGroupIds: nonEmptyString.array().min(1),

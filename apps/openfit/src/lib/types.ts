@@ -81,7 +81,7 @@ export type AdminPaginationParams = {
 	pageSize: number;
 	search?: string;
 };
-// Workout set group/set — defined to match API response shape (no createdAt/updatedAt)
+// Workout set group/set — defined to match API response shape (no createdAt)
 export type WorkoutSetGroup = {
 	id: string;
 	userId: string;
@@ -90,6 +90,7 @@ export type WorkoutSetGroup = {
 	type: string;
 	order: number;
 	comment: string | null | undefined;
+	updatedAt?: Date | string;
 };
 export type WorkoutSet = {
 	id: string;
@@ -105,6 +106,7 @@ export type WorkoutSet = {
 	restTime: number;
 	rpe?: number | null;
 	completed: boolean;
+	updatedAt?: Date | string;
 };
 // Extended types for API response shapes (computed fields from junction tables)
 export type Exercise = {

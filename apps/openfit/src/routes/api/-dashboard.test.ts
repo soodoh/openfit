@@ -140,6 +140,7 @@ describe("GET /api/dashboard/recent-sessions", () => {
 								exercise: {
 									id: "exercise_1",
 									name: "Bench Press",
+									createdByUserId: null,
 								},
 							},
 						],

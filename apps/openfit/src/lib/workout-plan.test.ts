@@ -25,16 +25,20 @@ vi.mock("@/db", async () => {
 });
 
 import { schema } from "@/db/schema";
+import type { RestoreSetInput } from "@/lib/request-schemas";
 import {
 	addSets,
 	bulkEditSets,
 	copyPlan,
 	createSession,
 	deleteSession,
+	deleteSet,
+	deleteSetGroup,
 	finishSession,
 	reorderSetGroups,
 	reorderSets,
 	replaceExercise,
+	restoreSet,
 	updateSession,
 	updateSet,
 	updateSetGroup,
@@ -1411,6 +1415,10 @@ describe.each([
 		operation: "replaceExercise",
 		edit: (userId: string, id: string) => replaceExercise(userId, id, "ex_1"),
 	},
+	{
+		operation: "deleteSetGroup",
+		edit: (userId: string, id: string) => deleteSetGroup(userId, id),
+	},
 ])("$operation on a set group it may not change", ({ edit }) => {
 	beforeEach(addEditableWorkouts);
 
@@ -1462,6 +1470,452 @@ describe.each([
 		} finally {
 			database().sqlite.exec("drop trigger fail_edit");
 		}
+
+		expect(storedWorkouts()).toEqual(before);
+	});
+});
+
+/** What a stored plan looks like to a lifter: groups and sets by id, with their order. */
+function outline(owner: WorkoutOwner) {
+	return storedPlan(owner).map(({ id, order, sets }) => ({
+		id,
+		order,
+		sets: sets.map((set) => [set.id, set.order]),
+	}));
+}
+
+/** Runs `write` with an SQLite trigger that fails one statement partway through it. */
+async function failingOn(when: string, write: () => Promise<unknown>) {
+	database().sqlite.exec(
+		`create temp trigger fail_write before ${when} begin select raise(abort, 'boom'); end`,
+	);
+	try {
+		await expect(write()).rejects.toThrow("boom");
+	} finally {
+		database().sqlite.exec("drop trigger fail_write");
+	}
+}
+
+describe("deleteSet", () => {
+	beforeEach(addEditableWorkouts);
+
+	it.each(EDITABLE)(
+		"renumbers the sets left in the group and returns the full $type",
+		async (owner) => {
+			const superset = `${owner.id}_group_2`;
+
+			const workout = await deleteSet("user_1", `${superset}_set_4`);
+
+			expect(workout).toMatchObject({
+				id: owner.id,
+				setGroups: [
+					{ id: superset, sets: [{ id: `${superset}_set_9`, order: 0 }] },
+					{ id: `${owner.id}_group_7`, sets: [{ reps: 45 }] },
+				],
+			});
+			expect(outline(owner)[0]?.sets).toEqual([[`${superset}_set_9`, 0]]);
+		},
+	);
+
+	it.each(EDITABLE)(
+		"removes a group with its last set and renumbers the groups left in the $type",
+		async (owner) => {
+			const superset = `${owner.id}_group_2`;
+			await deleteSet("user_1", `${superset}_set_4`);
+
+			const workout = await deleteSet("user_1", `${superset}_set_9`);
+
+			expect(workout).toMatchObject({
+				id: owner.id,
+				setGroups: [{ id: `${owner.id}_group_7`, order: 0 }],
+			});
+			expect(outline(owner)).toMatchObject([
+				{ id: `${owner.id}_group_7`, order: 0 },
+			]);
+		},
+	);
+
+	it.each([
+		{
+			when: "the sets left can't be renumbered",
+			id: "logged_group_2_set_4",
+			trigger: "update on workout_sets",
+		},
+		{
+			when: "its empty group can't be removed",
+			id: "logged_group_7_set_3",
+			trigger: "delete on workout_set_groups",
+		},
+	])("deletes nothing when $when", async ({ id, trigger }) => {
+		const before = storedWorkouts();
+
+		await failingOn(trigger, () => deleteSet("user_1", id));
+
+		expect(storedWorkouts()).toEqual(before);
+	});
+
+	it.each([
+		{ userId: "user_1", id: "missing", reason: "notFound" },
+		{ userId: "user_2", id: "logged_group_2_set_9", reason: "notOwner" },
+		{ userId: "user_2", id: "day_1_group_2_set_9", reason: "notOwner" },
+	])("rejects $id for $userId as $reason", async ({ userId, id, reason }) => {
+		const before = storedWorkouts();
+
+		await expect(deleteSet(userId, id)).rejects.toMatchObject({ reason });
+
+		expect(storedWorkouts()).toEqual(before);
+	});
+});
+
+describe("deleteSetGroup", () => {
+	beforeEach(addEditableWorkouts);
+
+	it.each(EDITABLE)(
+		"removes the group with its sets, renumbers the rest and returns the full $type",
+		async (owner) => {
+			const workout = await deleteSetGroup("user_1", `${owner.id}_group_2`);
+
+			expect(workout).toMatchObject({
+				id: owner.id,
+				setGroups: [{ id: `${owner.id}_group_7`, order: 0 }],
+			});
+			expect(outline(owner)).toMatchObject([
+				{ id: `${owner.id}_group_7`, order: 0 },
+			]);
+			expect(
+				storedWorkouts().sets.filter(
+					({ setGroupId }) => setGroupId === `${owner.id}_group_2`,
+				),
+			).toEqual([]);
+		},
+	);
+
+	it("deletes nothing when the groups left can't be renumbered", async () => {
+		const before = storedWorkouts();
+
+		await failingOn("update on workout_set_groups", () =>
+			deleteSetGroup("user_1", "logged_group_2"),
+		);
+
+		expect(storedWorkouts()).toEqual(before);
+	});
+});
+
+describe("restoreSet", () => {
+	/** Three groups, the middle one holding a single set. */
+	const PLAN: SeedPlanGroup[] = [
+		{
+			order: 0,
+			sets: [
+				{
+					exerciseId: "ex_1",
+					order: 0,
+					type: "WARMUP",
+					reps: 12,
+					weight: 45,
+					weightUnit: "lb",
+					restTime: 60,
+					rpe: 6.5,
+					completed: true,
+				},
+				{
+					exerciseId: "ex_1",
+					order: 1,
+					reps: 30,
+					repetitionUnit: "Seconds",
+					weight: 0,
+					restTime: 0,
+					rpe: null,
+					completed: false,
+				},
+				{ exerciseId: "ex_1", order: 2, reps: 3, rpe: 10, completed: true },
+			],
+		},
+		{
+			order: 1,
+			type: "SUPERSET",
+			comment: "Slow",
+			sets: [{ exerciseId: "ex_2", order: 0, reps: 8, completed: false }],
+		},
+		{ order: 2, sets: [{ exerciseId: "ex_2", order: 0, reps: 20 }] },
+	];
+
+	beforeEach(async () => {
+		const { db } = database();
+		for (const [id, userId, endTime] of [
+			["logged", "user_1", null],
+			["finished", "user_1", START],
+			["theirs", "user_2", null],
+		] as const) {
+			await addSession(db, {
+				id,
+				userId,
+				startTime: START,
+				endTime,
+				groups: [],
+			});
+			await addPlan(db, { userId, sessionId: id }, PLAN);
+		}
+		await addRoutineDay(db, { id: DAY.id, userId: "user_1" });
+		await addPlan(db, { userId: "user_1", routineDayId: DAY.id }, PLAN);
+	});
+
+	/** A workout's plan without the times its rows were saved. */
+	function plan(owner: WorkoutOwner) {
+		return storedPlan(owner).map(
+			({ createdAt: _created, updatedAt: _updated, sets, ...group }) => ({
+				...group,
+				sets: sets.map(
+					({ createdAt: _setCreated, updatedAt: _setUpdated, ...set }) => set,
+				),
+			}),
+		);
+	}
+
+	/** What a client captures before it deletes a set, from where the set is now. */
+	function capture(owner: WorkoutOwner, setId: string): RestoreSetInput {
+		for (const [groupPosition, { sets, ...group }] of plan(owner).entries()) {
+			const position = sets.findIndex(({ id }) => id === setId);
+			const found = sets[position];
+			if (found) {
+				const {
+					userId: _user,
+					setGroupId: _group,
+					order: _order,
+					...set
+				} = found;
+				return {
+					owner,
+					setGroup: {
+						id: group.id,
+						type: group.type,
+						comment: group.comment,
+						position: groupPosition,
+					},
+					set: { ...set, position },
+				};
+			}
+		}
+		throw new Error(`no set ${setId}`);
+	}
+
+	const inGroup = (owner: WorkoutOwner, group: number, set: number) =>
+		`${owner.id}_group_${group}_set_${set}`;
+	const FINISHED: WorkoutOwner = { type: "session", id: "finished" };
+
+	describe.each([LOGGED, FINISHED, DAY])("in the $type $id", (owner) => {
+		it.each([
+			{ name: "first set", group: 0, set: 0 },
+			{ name: "middle set", group: 0, set: 1 },
+			{ name: "last set", group: 0, set: 2 },
+			{ name: "group's only set, with its group", group: 1, set: 0 },
+		])(
+			"puts the $name back with every value and returns the full workout",
+			async ({ group, set }) => {
+				const before = plan(owner);
+				const id = inGroup(owner, group, set);
+				const input = capture(owner, id);
+				await deleteSet("user_1", id);
+				expect(plan(owner)).not.toEqual(before);
+
+				const workout = await restoreSet("user_1", input);
+
+				expect(plan(owner)).toEqual(before);
+				expect(workout).toMatchObject({ id: owner.id, setGroups: before });
+			},
+		);
+
+		it("changes nothing when the set is already back", async () => {
+			const id = inGroup(owner, 0, 1);
+			const input = capture(owner, id);
+			await deleteSet("user_1", id);
+			await restoreSet("user_1", input);
+			await updateSet("user_1", id, { reps: 31 });
+			const before = storedWorkouts();
+
+			const workout = await restoreSet("user_1", input);
+
+			expect(storedWorkouts()).toEqual(before);
+			expect(workout).toMatchObject({ id: owner.id, setGroups: plan(owner) });
+		});
+	});
+
+	it.each([
+		{ name: "last deleted first", undo: [1, 0], ids: [0, 1, 2] },
+		{ name: "first deleted first", undo: [0, 1], ids: [1, 0, 2] },
+	])(
+		"numbers two restored sets without gaps, undoing the $name",
+		async ({ undo, ids }) => {
+			const inputs: RestoreSetInput[] = [];
+			for (const set of [0, 1]) {
+				inputs.push(capture(LOGGED, inGroup(LOGGED, 0, set)));
+				await deleteSet("user_1", inGroup(LOGGED, 0, set));
+			}
+
+			for (const index of undo) {
+				await restoreSet("user_1", inputs[index] as RestoreSetInput);
+			}
+
+			expect(outline(LOGGED)[0]?.sets).toEqual(
+				ids.map((set, order) => [inGroup(LOGGED, 0, set), order]),
+			);
+		},
+	);
+
+	it("puts both sets back in one group when the first restore recreated it", async () => {
+		const ids = [0, 1, 2].map((set) => inGroup(LOGGED, 0, set));
+		const before = plan(LOGGED);
+		const inputs: RestoreSetInput[] = [];
+		for (const id of ids) {
+			inputs.push(capture(LOGGED, id));
+			await deleteSet("user_1", id);
+		}
+		expect(outline(LOGGED)).toHaveLength(2);
+
+		for (const input of inputs.reverse()) {
+			await restoreSet("user_1", input);
+		}
+
+		expect(plan(LOGGED)).toEqual(before);
+	});
+
+	it("puts the set and its group at the end when their positions are past it", async () => {
+		const id = inGroup(LOGGED, 0, 2);
+		const input = capture(LOGGED, id);
+		await deleteSetGroup("user_1", "logged_group_0");
+		await deleteSetGroup("user_1", "logged_group_1");
+
+		await restoreSet("user_1", {
+			...input,
+			setGroup: { ...input.setGroup, position: 5 },
+		});
+
+		expect(outline(LOGGED)).toEqual([
+			{
+				id: "logged_group_2",
+				order: 0,
+				sets: [["logged_group_2_set_0", 0]],
+			},
+			{ id: "logged_group_0", order: 1, sets: [[id, 0]] },
+		]);
+	});
+
+	it("leaves a group that still exists as it is now", async () => {
+		const input = capture(LOGGED, inGroup(LOGGED, 0, 0));
+		await deleteSet("user_1", inGroup(LOGGED, 0, 0));
+		await updateSetGroup("user_1", "logged_group_0", { comment: "Changed" });
+
+		await restoreSet("user_1", input);
+
+		expect(storedPlan(LOGGED)[0]).toMatchObject({
+			order: 0,
+			comment: "Changed",
+		});
+	});
+
+	const theirs: WorkoutOwner = { type: "session", id: "theirs" };
+	it.each([
+		{
+			name: "another user's workout",
+			change: { owner: theirs },
+			reason: "notOwner",
+		},
+		{
+			name: "a missing workout",
+			change: { owner: { type: "session", id: "missing" } },
+			reason: "notFound",
+		},
+		{
+			name: "a session's id given as a routine day's",
+			change: { owner: { type: "routineDay", id: "logged" } },
+			reason: "notFound",
+		},
+		{
+			name: "a set id in another user's workout",
+			change: { set: { id: inGroup(theirs, 0, 0) } },
+			reason: "notOwner",
+		},
+		{
+			name: "a set id in another workout",
+			change: { set: { id: inGroup(DAY, 0, 0) } },
+			reason: "invalid",
+		},
+		{
+			name: "a group id in another user's workout",
+			change: { setGroup: { id: "theirs_group_0" } },
+			reason: "notOwner",
+		},
+		{
+			name: "a group id in another workout",
+			change: { setGroup: { id: "finished_group_0" } },
+			reason: "invalid",
+		},
+	] as const)("rejects $name as $reason", async ({ change, reason }) => {
+		const id = inGroup(LOGGED, 0, 0);
+		const input = capture(LOGGED, id);
+		await deleteSet("user_1", id);
+		const before = storedWorkouts();
+
+		await expect(
+			restoreSet("user_1", {
+				...input,
+				...("owner" in change ? { owner: change.owner } : {}),
+				set: { ...input.set, ...("set" in change ? change.set : {}) },
+				setGroup: {
+					...input.setGroup,
+					...("setGroup" in change ? change.setGroup : {}),
+				},
+			}),
+		).rejects.toMatchObject({ reason });
+
+		expect(storedWorkouts()).toEqual(before);
+	});
+
+	it("rejects another user's custom exercise, but not an archived one", async () => {
+		const { db } = database();
+		await addExercise(db, {
+			id: "their_exercise",
+			name: "Theirs",
+			createdByUserId: "user_2",
+		});
+		await addExercise(db, {
+			id: "archived",
+			name: "Archived",
+			archivedAt: START,
+		});
+		const id = inGroup(LOGGED, 0, 0);
+		const input = capture(LOGGED, id);
+		await deleteSet("user_1", id);
+		const before = storedWorkouts();
+
+		await expect(
+			restoreSet("user_1", {
+				...input,
+				set: { ...input.set, exerciseId: "their_exercise" },
+			}),
+		).rejects.toMatchObject({ reason: "notFound" });
+		expect(storedWorkouts()).toEqual(before);
+
+		await restoreSet("user_1", {
+			...input,
+			set: { ...input.set, exerciseId: "archived" },
+		});
+		expect(storedPlan(LOGGED)[0]?.sets[0]).toMatchObject({
+			id,
+			exerciseId: "archived",
+		});
+	});
+
+	it.each([
+		{ step: "the set", trigger: "insert on workout_sets" },
+		{ step: "the later groups", trigger: "update on workout_set_groups" },
+	])("restores nothing when $step can't be saved", async ({ trigger }) => {
+		const id = inGroup(LOGGED, 1, 0);
+		const input = capture(LOGGED, id);
+		await deleteSet("user_1", id);
+		const before = storedWorkouts();
+
+		await failingOn(trigger, () => restoreSet("user_1", input));
 
 		expect(storedWorkouts()).toEqual(before);
 	});
@@ -1683,9 +2137,9 @@ describe("reorderSets", () => {
 
 		await failingPartway("workout_sets", () =>
 			reorderSets("user_1", "logged_group_1", [
-				"logged_group_1_set_9",
-				"logged_group_1_set_5",
 				"logged_group_1_set_2",
+				"logged_group_1_set_5",
+				"logged_group_1_set_9",
 			]),
 		);
 

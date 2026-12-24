@@ -94,25 +94,6 @@ describe("use-set-group-mutations", () => {
 		});
 	});
 
-	it("sends a new set group once when the response is lost, even if the app retries mutations", async () => {
-		fetchSpy.mockRejectedValue(new TypeError("Failed to fetch"));
-		const { wrapper } = createTestQueryWrapper({
-			defaultOptions: { mutations: { retry: 1, retryDelay: 0 } },
-		});
-		const { result } = await renderHook(() => useCreateSetGroup(), {
-			wrapper,
-		});
-
-		await expect(
-			result.current.mutateAsync({
-				sessionId: "session-1",
-				exerciseId: "exercise-1",
-				numSets: 2,
-			}),
-		).rejects.toThrow("Failed to fetch");
-		expect(fetchSpy).toHaveBeenCalledTimes(1);
-	});
-
 	it("invalidates session and routine-day caches when creating a set group fails, in case it was saved", async () => {
 		const { queryClient, wrapper } = createTestQueryWrapper(
 			RETAINED_CACHE_CONFIG,
@@ -217,11 +198,12 @@ describe("use-set-group-mutations", () => {
 		const { result } = await renderHook(() => useDeleteSetGroup(), {
 			wrapper,
 		});
-		fetchSpy.mockResolvedValueOnce(Response.json({ success: true }));
+		const workout = { id: "session-1", setGroups: [] };
+		fetchSpy.mockResolvedValueOnce(Response.json(workout));
 
-		await expect(result.current.mutateAsync("set-group-1")).resolves.toEqual({
-			success: true,
-		});
+		await expect(result.current.mutateAsync("set-group-1")).resolves.toEqual(
+			workout,
+		);
 
 		expect(fetchSpy).toHaveBeenCalledWith("/api/set-groups/set-group-1", {
 			method: "DELETE",

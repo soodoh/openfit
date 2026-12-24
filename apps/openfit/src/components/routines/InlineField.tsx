@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
+import { useOverlappingSaves } from "@/hooks/use-overlapping-saves";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
@@ -35,43 +36,40 @@ export function InlineField({
 	className?: string;
 }): ReactNode {
 	const id = useId();
-	// The last applied text: the source value, or a commit that hasn't refreshed it yet.
-	const [saved, setSaved] = useState(value);
+	const { latest, isSaving, submit } = useOverlappingSaves({
+		source: value,
+		save: onCommit,
+		onSaved: () => announce(`${label} updated.`),
+		onError: (error) =>
+			toast.error({
+				title: `Couldn't update ${label.toLowerCase()}`,
+				description: error instanceof Error ? error.message : undefined,
+			}),
+	});
 	const [draft, setDraft] = useState(value);
-	const [source, setSource] = useState(value);
-	if (value !== source) {
-		setSource(value);
-		setSaved(value);
-		if (draft === saved) setDraft(value);
+	const [shownValue, setShownValue] = useState(value);
+	if (value !== shownValue) {
+		setShownValue(value);
+		// In this pass `latest` still belongs to the old value, so a match means no edit. Text
+		// still being saved is the user's latest, even when it matches the old saved text.
+		if (!isSaving && draft === latest) setDraft(value);
 	}
 	const commit = () => {
 		const proposed = draft.trim();
 		if (required && !proposed) {
-			setDraft(saved);
+			setDraft(latest);
 			announce(`${label} unchanged. Enter a name to rename it.`);
 			return;
 		}
 		setDraft(proposed);
-		if (proposed === saved) return;
-		const previous = saved;
-		setSaved(proposed);
-		onCommit(proposed).then(
-			() => announce(`${label} updated.`),
-			(error: unknown) => {
-				setSaved(previous);
-				toast.error({
-					title: `Couldn't update ${label.toLowerCase()}`,
-					description: error instanceof Error ? error.message : undefined,
-				});
-			},
-		);
+		if (proposed !== latest) submit(proposed);
 	};
 	const onKeyDown = (
 		event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
 	) => {
 		if (event.nativeEvent.isComposing) return;
 		if (event.key === "Escape") {
-			if (draft !== saved) setDraft(saved);
+			if (draft !== latest) setDraft(latest);
 			return;
 		}
 		if (
@@ -88,7 +86,7 @@ export function InlineField({
 		placeholder,
 		onKeyDown,
 		onBlur: commit,
-		[UNCOMMITTED_ATTRIBUTE]: draft === saved ? undefined : "",
+		[UNCOMMITTED_ATTRIBUTE]: draft === latest ? undefined : "",
 	};
 	return (
 		<div className={cn("grid min-w-0 gap-1", className)}>

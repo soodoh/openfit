@@ -11,14 +11,21 @@ import type {
 import { runTransaction, type Transaction } from "@/db/transaction";
 import { getRoutineDayWithData, getSessionWithData } from "@/lib/data-loaders";
 import { isExerciseVisible } from "@/lib/exercise-catalog";
+import { ExpectedFailure, requireOwned } from "@/lib/expected-failure";
 import type {
 	BulkEditSetGroupInput,
 	CreateSessionInput,
 	FinishSessionInput,
+	RestoreSetInput,
 	UpdateSessionInput,
 	UpdateSetGroupInput,
 	UpdateSetInput,
 } from "@/lib/request-schemas";
+import {
+	insertRoutine,
+	insertRoutineDay,
+	requireOwnedRoutineDay,
+} from "@/lib/routines";
 
 /**
  * The rules for a workout's set groups and sets, for sessions and routine days.
@@ -28,44 +35,12 @@ import type {
  *   have checked who owns the workout.
  * - **Operations** check ownership, and that the user may use any exercise they
  *   are given, then commit or change nothing. Those that leave a workout behind
- *   return it in full, loaded after commit. They throw `WorkoutPlanError` for
+ *   return it in full, loaded after commit. They throw `ExpectedFailure` for
  *   expected failures.
  */
 
 /** What a workout's set groups belong to. */
 export type WorkoutOwner = { type: "session" | "routineDay"; id: string };
-
-export type WorkoutPlanFailure =
-	| "notFound"
-	| "notOwner"
-	| "invalid"
-	/** The database has no repetition or weight units to give a new set. */
-	| "noUnits";
-
-/** An expected failure. Thrown inside a transaction, it also rolls back. */
-export class WorkoutPlanError extends Error {
-	readonly reason: WorkoutPlanFailure;
-
-	constructor(reason: WorkoutPlanFailure, message: string) {
-		super(message);
-		this.name = "WorkoutPlanError";
-		this.reason = reason;
-	}
-}
-
-function requireOwned<T extends { userId: string }>(
-	row: T | undefined,
-	userId: string,
-	notFoundMessage: string,
-): T {
-	if (!row) {
-		throw new WorkoutPlanError("notFound", notFoundMessage);
-	}
-	if (row.userId !== userId) {
-		throw new WorkoutPlanError("notOwner", "Unauthorized");
-	}
-	return row;
-}
 
 function requireOwnedSession(tx: Transaction, userId: string, id: string) {
 	return requireOwned(
@@ -74,21 +49,6 @@ function requireOwnedSession(tx: Transaction, userId: string, id: string) {
 			.sync(),
 		userId,
 		"Session not found",
-	);
-}
-
-function requireOwnedRoutineDay(
-	tx: Transaction,
-	userId: string,
-	id: string,
-	notFoundMessage = "Routine day not found",
-) {
-	return requireOwned(
-		tx.query.routineDays
-			.findFirst({ where: eq(schema.routineDays.id, id) })
-			.sync(),
-		userId,
-		notFoundMessage,
 	);
 }
 
@@ -116,7 +76,7 @@ const OWNER_COLUMN = {
  */
 function requireVisibleExercise(tx: Transaction, userId: string, id: string) {
 	if (!isExerciseVisible(tx, { userId }, id)) {
-		throw new WorkoutPlanError("notFound", "Exercise not found");
+		throw new ExpectedFailure("notFound", "Exercise not found");
 	}
 }
 
@@ -134,7 +94,7 @@ export function workoutOwner({
 	if (routineDayId) {
 		return { type: "routineDay", id: routineDayId };
 	}
-	throw new WorkoutPlanError(
+	throw new ExpectedFailure(
 		"invalid",
 		"Either sessionId or routineDayId is required",
 	);
@@ -192,7 +152,8 @@ export function writePlan(
 /**
  * Step: copies every set group and set of `from` to `to`, which must have none
  * yet. Copies belong to `userId`, start as not completed, and are numbered from
- * 0 without gaps in the source's order.
+ * 0 without gaps in the source's order. Sets whose exercise `userId` may not use
+ * are not copied, nor is a group that leaves empty.
  */
 export function copyPlan(
 	tx: Transaction,
@@ -213,9 +174,8 @@ export function copyPlan(
 		.where(eq(workoutSetGroups[OWNER_COLUMN[from.type]], from.id))
 		.orderBy(asc(workoutSetGroups.order))
 		.all()
-		.map(({ id, ...group }) => ({
-			...group,
-			sets: tx
+		.flatMap(({ id, ...group }) => {
+			const sets = tx
 				.select({
 					exerciseId: workoutSets.exerciseId,
 					type: workoutSets.type,
@@ -229,9 +189,20 @@ export function copyPlan(
 				.from(workoutSets)
 				.where(eq(workoutSets.setGroupId, id))
 				.orderBy(asc(workoutSets.order))
-				.all()
-				.map((set) => ({ ...set, completed: false })),
-		}));
+				.all();
+			const usable = sets.filter((set) =>
+				isExerciseVisible(tx, { userId }, set.exerciseId),
+			);
+			if (sets.length > 0 && usable.length === 0) {
+				return [];
+			}
+			return [
+				{
+					...group,
+					sets: usable.map((set) => ({ ...set, completed: false })),
+				},
+			];
+		});
 	writePlan(tx, { userId, to, groups });
 }
 
@@ -272,7 +243,7 @@ export function defaultUnitIds(tx: Transaction, userId: string) {
 	const weightUnitId =
 		profile?.defaultWeightUnitId ?? firstAdded(schema.weightUnits);
 	if (!repetitionUnitId || !weightUnitId) {
-		throw new WorkoutPlanError(
+		throw new ExpectedFailure(
 			"noUnits",
 			"Units not found - please seed the database first",
 		);
@@ -408,7 +379,10 @@ function requireOwnedSetGroup(tx: Transaction, userId: string, id: string) {
 	return { workout, finished };
 }
 
-/** Checks that `userId` owns a set, its set group and its workout. */
+/**
+ * Checks that `userId` owns a set, its set group and its workout. Also returns
+ * the set group's id.
+ */
 function requireOwnedSet(tx: Transaction, userId: string, id: string) {
 	const { setGroupId } = requireOwned(
 		tx.query.workoutSets
@@ -417,7 +391,7 @@ function requireOwnedSet(tx: Transaction, userId: string, id: string) {
 		userId,
 		"Set not found",
 	);
-	return requireOwnedSetGroup(tx, userId, setGroupId);
+	return { ...requireOwnedSetGroup(tx, userId, setGroupId), setGroupId };
 }
 
 /**
@@ -491,16 +465,16 @@ export async function addSets(
 
 /**
  * Runs `edit` once `open` has checked that the user may change the workout, and
- * returns that workout in full.
+ * returns that workout in full. `edit` receives what `open` found.
  */
-async function editWorkout(
-	open: (tx: Transaction) => { workout: WorkoutOwner },
-	edit: (tx: Transaction) => void,
+async function editWorkout<Opened extends { workout: WorkoutOwner }>(
+	open: (tx: Transaction) => Opened,
+	edit: (tx: Transaction, opened: Opened) => void,
 ) {
 	const owner = runTransaction((tx) => {
-		const { workout } = open(tx);
-		edit(tx);
-		return workout;
+		const opened = open(tx);
+		edit(tx, opened);
+		return opened.workout;
 	});
 	return loadWorkout(owner);
 }
@@ -612,6 +586,156 @@ export async function replaceExercise(
 	);
 }
 
+/** The ids of a workout's set groups, in order. */
+function setGroupIds(tx: Transaction, { type, id }: WorkoutOwner): string[] {
+	const { workoutSetGroups } = schema;
+	return tx
+		.select({ id: workoutSetGroups.id })
+		.from(workoutSetGroups)
+		.where(eq(workoutSetGroups[OWNER_COLUMN[type]], id))
+		.orderBy(asc(workoutSetGroups.order))
+		.all()
+		.map((group) => group.id);
+}
+
+/** The ids of a set group's sets, in order. */
+function setIds(tx: Transaction, setGroupId: string): string[] {
+	const { workoutSets } = schema;
+	return tx
+		.select({ id: workoutSets.id })
+		.from(workoutSets)
+		.where(eq(workoutSets.setGroupId, setGroupId))
+		.orderBy(asc(workoutSets.order))
+		.all()
+		.map((set) => set.id);
+}
+
+/** Step: numbers set groups or sets from 0 in the order of `ids`. */
+function renumber(
+	tx: Transaction,
+	table: typeof schema.workoutSetGroups | typeof schema.workoutSets,
+	ids: string[],
+): void {
+	for (const [order, id] of ids.entries()) {
+		tx.update(table)
+			.set({ order, updatedAt: new Date() })
+			.where(and(eq(table.id, id), ne(table.order, order)))
+			.run();
+	}
+}
+
+/** Step: deletes a set group of `owner` with its sets, and closes the gap it leaves. */
+function removeSetGroup(
+	tx: Transaction,
+	owner: WorkoutOwner,
+	id: string,
+): void {
+	tx.delete(schema.workoutSetGroups)
+		.where(eq(schema.workoutSetGroups.id, id))
+		.run();
+	renumber(tx, schema.workoutSetGroups, setGroupIds(tx, owner));
+}
+
+/** Operation: deletes a set, and its set group when no sets are left in it. */
+export async function deleteSet(userId: string, id: string) {
+	return editWorkout(
+		(tx) => requireOwnedSet(tx, userId, id),
+		(tx, { workout, setGroupId }) => {
+			tx.delete(schema.workoutSets).where(eq(schema.workoutSets.id, id)).run();
+			const remaining = setIds(tx, setGroupId);
+			if (remaining.length === 0) {
+				removeSetGroup(tx, workout, setGroupId);
+			} else {
+				renumber(tx, schema.workoutSets, remaining);
+			}
+		},
+	);
+}
+
+/** Operation: deletes a set group with its sets. */
+export async function deleteSetGroup(userId: string, id: string) {
+	return editWorkout(
+		(tx) => requireOwnedSetGroup(tx, userId, id),
+		(tx, { workout }) => removeSetGroup(tx, workout, id),
+	);
+}
+
+/** Throws unless the set group or set was found in the workout `owner`. */
+function requireSameWorkout(
+	{ workout }: { workout: WorkoutOwner },
+	owner: WorkoutOwner,
+): void {
+	if (workout.type !== owner.type || workout.id !== owner.id) {
+		throw new ExpectedFailure("invalid", "Belongs to another workout");
+	}
+}
+
+/**
+ * Operation: puts a deleted set back with the values it had, at its position in
+ * its set group. If the group is gone too, recreates it with the same id at its
+ * position in the workout. A position past the end means the end.
+ *
+ * Safe to retry: a set that is already in the workout stays as it is.
+ */
+export async function restoreSet(
+	userId: string,
+	{
+		owner,
+		setGroup: { position: groupPosition, ...group },
+		set: { position, ...set },
+	}: RestoreSetInput,
+) {
+	const { workoutSetGroups, workoutSets } = schema;
+	return editWorkout(
+		(tx) => ({ ...requireOwnedWorkout(tx, userId, owner), workout: owner }),
+		(tx) => {
+			const existingGroup = tx.query.workoutSetGroups
+				.findFirst({ where: eq(workoutSetGroups.id, group.id) })
+				.sync();
+			if (existingGroup) {
+				requireSameWorkout(requireOwnedSetGroup(tx, userId, group.id), owner);
+			}
+			const existingSet = tx.query.workoutSets
+				.findFirst({ where: eq(workoutSets.id, set.id) })
+				.sync();
+			if (existingSet) {
+				requireSameWorkout(requireOwnedSet(tx, userId, set.id), owner);
+				return;
+			}
+
+			requireVisibleExercise(tx, userId, set.exerciseId);
+			if (!existingGroup) {
+				const ids = setGroupIds(tx, owner);
+				tx.insert(workoutSetGroups)
+					.values({
+						...group,
+						userId,
+						[OWNER_COLUMN[owner.type]]: owner.id,
+						order: ids.length,
+					})
+					.run();
+				renumber(
+					tx,
+					workoutSetGroups,
+					ids.toSpliced(groupPosition, 0, group.id),
+				);
+			}
+			const ids = setIds(tx, group.id);
+			const values: PlanSet = set;
+			tx.insert(workoutSets)
+				.values({
+					...values,
+					id: set.id,
+					userId,
+					setGroupId: group.id,
+					order: ids.length,
+				})
+				.run();
+			renumber(tx, workoutSets, ids.toSpliced(position, 0, set.id));
+		},
+	);
+}
+
 /**
  * Operation: starts a session, copying the plan of the routine day
  * `input.templateId` when there is one. The session's name falls back to that
@@ -630,7 +754,7 @@ export async function createSession(userId: string, input: CreateSessionInput) {
 			: null;
 		const name = (input.name ?? template?.description ?? "").trim();
 		if (!name) {
-			throw new WorkoutPlanError(
+			throw new ExpectedFailure(
 				"invalid",
 				"Name is required when no template is provided",
 			);
@@ -715,23 +839,13 @@ function createRoutineFromSession(
 ): void {
 	const { id, userId } = session;
 	const sessionName = session.name.trim();
-	const routineId = nanoid();
-	const routineDayId = nanoid();
-	tx.insert(schema.routines)
-		.values({
-			id: routineId,
-			userId,
-			name: name?.trim() || sessionName || "Custom Routine",
-		})
-		.run();
-	tx.insert(schema.routineDays)
-		.values({
-			id: routineDayId,
-			routineId,
-			userId,
-			description: sessionName || "Day 1",
-		})
-		.run();
+	const routineId = insertRoutine(tx, userId, {
+		name: name?.trim() || sessionName || "Custom Routine",
+	});
+	const routineDayId = insertRoutineDay(tx, userId, {
+		routineId,
+		description: sessionName || "Day 1",
+	});
 	copyPlan(tx, {
 		userId,
 		from: { type: "session", id },
@@ -768,7 +882,7 @@ export async function finishSession(
 		}
 		if (routine.action === "update") {
 			if (!session.templateId) {
-				throw new WorkoutPlanError(
+				throw new ExpectedFailure(
 					"invalid",
 					"Session is not linked to a routine template",
 				);
@@ -795,113 +909,96 @@ export function deleteSession(userId: string, id: string): void {
 /** Rejects a request that lists an id twice. */
 function requireDistinct(ids: string[]): void {
 	if (new Set(ids).size !== ids.length) {
-		throw new WorkoutPlanError("invalid", "Ids must not repeat");
+		throw new ExpectedFailure("invalid", "Ids must not repeat");
 	}
 }
 
 /**
- * Step: numbers `current` from 0, the rows named in `ids` first and in that
- * order, then the rest in their current order. Ids that `current` doesn't have
- * are skipped.
+ * The ids in `current` that `listed` names, in its order, then the rest of
+ * `current` in theirs. Ids that `current` doesn't have are skipped.
  */
-function renumber(
-	tx: Transaction,
-	table: typeof schema.workoutSetGroups | typeof schema.workoutSets,
-	current: Array<{ id: string }>,
-	ids: string[],
-): void {
-	const unlisted = new Set(current.map(({ id }) => id));
-	const listed = ids.filter((id) => unlisted.delete(id));
-	for (const [order, id] of [...listed, ...unlisted].entries()) {
-		tx.update(table)
-			.set({ order, updatedAt: new Date() })
-			.where(eq(table.id, id))
-			.run();
-	}
+function arrange(current: string[], listed: string[]): string[] {
+	const unlisted = new Set(current);
+	const first = listed.filter((id) => unlisted.delete(id));
+	return [...first, ...unlisted];
 }
 
 /**
- * Operation: puts a workout's set groups in the order of `setGroupIds`, followed
+ * Operation: puts a workout's set groups in the order of `listedIds`, followed
  * by any it leaves out, and numbers them from 0. The listed groups name the
  * workout, so at least one of them must exist, and all must share it.
  */
-export async function reorderSetGroups(userId: string, setGroupIds: string[]) {
-	requireDistinct(setGroupIds);
-	const owner = runTransaction((tx) => {
-		const { workoutSetGroups } = schema;
-		const listed = tx
-			.select()
-			.from(workoutSetGroups)
-			.where(inArray(workoutSetGroups.id, setGroupIds))
-			.all()
-			.map((group) => requireOwned(group, userId, "Set group not found"));
-		const [first, ...others] = listed.map(workoutOwner);
-		if (!first) {
-			throw new WorkoutPlanError("notFound", "Set groups not found");
-		}
-		if (others.some((o) => o.type !== first.type || o.id !== first.id)) {
-			throw new WorkoutPlanError(
-				"invalid",
-				"Set groups must share the same parent",
-			);
-		}
-		requireOwnedWorkout(tx, userId, first);
-
-		const current = tx
-			.select({ id: workoutSetGroups.id })
-			.from(workoutSetGroups)
-			.where(eq(workoutSetGroups[OWNER_COLUMN[first.type]], first.id))
-			.orderBy(asc(workoutSetGroups.order))
-			.all();
-		renumber(tx, workoutSetGroups, current, setGroupIds);
-		return first;
-	});
-	return loadWorkout(owner);
+export async function reorderSetGroups(userId: string, listedIds: string[]) {
+	requireDistinct(listedIds);
+	return editWorkout(
+		(tx) => {
+			const { workoutSetGroups } = schema;
+			const [workout, ...others] = tx
+				.select()
+				.from(workoutSetGroups)
+				.where(inArray(workoutSetGroups.id, listedIds))
+				.all()
+				.map((group) => requireOwned(group, userId, "Set group not found"))
+				.map(workoutOwner);
+			if (!workout) {
+				throw new ExpectedFailure("notFound", "Set groups not found");
+			}
+			if (others.some((o) => o.type !== workout.type || o.id !== workout.id)) {
+				throw new ExpectedFailure(
+					"invalid",
+					"Set groups must share the same parent",
+				);
+			}
+			requireOwnedWorkout(tx, userId, workout);
+			return { workout };
+		},
+		(tx, { workout }) => {
+			const ids = arrange(setGroupIds(tx, workout), listedIds);
+			renumber(tx, schema.workoutSetGroups, ids);
+		},
+	);
 }
 
 /**
- * Operation: puts a set group's sets in the order of `setIds`, followed by any
- * it leaves out, and numbers them from 0.
+ * Operation: puts a set group's sets in the order of `listedIds`, followed by
+ * any it leaves out, and numbers them from 0.
  */
 export async function reorderSets(
 	userId: string,
 	setGroupId: string,
-	setIds: string[],
+	listedIds: string[],
 ) {
-	requireDistinct(setIds);
-	const owner = runTransaction((tx) => {
-		const { workoutSetGroups, workoutSets } = schema;
-		const group = tx.query.workoutSetGroups
-			.findFirst({ where: eq(workoutSetGroups.id, setGroupId) })
-			.sync();
-		// A missing group is refused like another user's, not reported as missing.
-		if (!group || group.userId !== userId) {
-			throw new WorkoutPlanError("notOwner", "Unauthorized");
-		}
-		const workout = workoutOwner(group);
-		requireOwnedWorkout(tx, userId, workout);
+	requireDistinct(listedIds);
+	return editWorkout(
+		(tx) => {
+			const { workoutSetGroups, workoutSets } = schema;
+			const group = tx.query.workoutSetGroups
+				.findFirst({ where: eq(workoutSetGroups.id, setGroupId) })
+				.sync();
+			// A missing group is refused like another user's, not reported as missing.
+			if (!group || group.userId !== userId) {
+				throw new ExpectedFailure("notOwner", "Unauthorized");
+			}
+			const workout = workoutOwner(group);
+			requireOwnedWorkout(tx, userId, workout);
 
-		const listed = tx
-			.select()
-			.from(workoutSets)
-			.where(inArray(workoutSets.id, setIds))
-			.all();
-		if (
-			listed.some(
-				(set) => set.userId !== userId || set.setGroupId !== setGroupId,
-			)
-		) {
-			throw new WorkoutPlanError("notOwner", "Unauthorized");
-		}
-
-		const current = tx
-			.select({ id: workoutSets.id })
-			.from(workoutSets)
-			.where(eq(workoutSets.setGroupId, setGroupId))
-			.orderBy(asc(workoutSets.order))
-			.all();
-		renumber(tx, workoutSets, current, setIds);
-		return workout;
-	});
-	return loadWorkout(owner);
+			const listed = tx
+				.select()
+				.from(workoutSets)
+				.where(inArray(workoutSets.id, listedIds))
+				.all();
+			if (
+				listed.some(
+					(set) => set.userId !== userId || set.setGroupId !== setGroupId,
+				)
+			) {
+				throw new ExpectedFailure("notOwner", "Unauthorized");
+			}
+			return { workout };
+		},
+		(tx) => {
+			const ids = arrange(setIds(tx, setGroupId), listedIds);
+			renumber(tx, schema.workoutSets, ids);
+		},
+	);
 }

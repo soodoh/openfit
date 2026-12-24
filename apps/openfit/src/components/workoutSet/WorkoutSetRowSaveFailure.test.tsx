@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { Toaster } from "@/components/ui/Toaster";
+import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
 import { toast } from "@/lib/toast";
 import type { SetWithRelations, Units } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
@@ -41,6 +42,21 @@ const set = {
 } as SetWithRelations;
 
 /** Holds every PATCH open so a test decides when, and how, each save ends. */
+const origin: SetOrigin = {
+	owner: { type: "routineDay", id: "day-1" },
+	setGroup: {
+		id: "group-1",
+		userId: "user-1",
+		sessionId: null,
+		routineDayId: "day-1",
+		type: "NORMAL",
+		order: 0,
+		comment: null,
+	},
+	groupPosition: 0,
+	position: 0,
+};
+
 function holdSaves() {
 	const saves: PromiseWithResolvers<Response>[] = [];
 	vi.stubGlobal("fetch", () => {
@@ -74,6 +90,7 @@ async function renderRow() {
 					set={set}
 					setNum={1}
 					units={units}
+					origin={origin}
 					startRestTimer={vi.fn()}
 				/>
 			)}

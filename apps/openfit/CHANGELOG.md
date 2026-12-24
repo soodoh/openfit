@@ -1,5 +1,37 @@
 # openfit
 
+## 0.11.0
+
+### Minor Changes
+
+- 30e6dee: Undo after deleting a set now puts it back exactly where it was, with every value and whether it was logged. It also works for an exercise's only set: Undo brings back the exercise in its original place, with its type and comment.
+
+## 0.10.28
+
+### Patch Changes
+
+- 547c1f1: When two quick edits to a routine name, routine description or day name both fail, the field now reverts to the saved text instead of treating the first edit as saved.
+- 3448bf2: When a theme picked in the Account menu can't be saved, OpenFit now says so, and the theme you picked stays on screen instead of switching straight back to the saved one.
+
+## 0.10.27
+
+### Patch Changes
+
+- c506416: A failed save of a routine day's schedule now keeps the previous schedule, and a failed routine day creation no longer leaves a day behind.
+
+## 0.10.26
+
+### Patch Changes
+
+- fd66441: Sets that already use another user's custom exercise no longer return its details, and are no longer copied into new sessions or routines or included in data exports.
+
+## 0.10.25
+
+### Patch Changes
+
+- efa8d48: Fix clearing a set group comment: deleting all the text and pressing Update now removes the comment.
+- c6459e4: OpenFit no longer repeats a failed save on its own, so a lost response can't save something twice, and a change can't be held while the app is in the background and sent much later. A brief connection problem now shows up as a failed save.
+
 ## 0.10.24
 
 ### Patch Changes

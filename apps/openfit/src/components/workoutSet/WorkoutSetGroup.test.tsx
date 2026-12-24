@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { SetGroupWithRelations, Units } from "@/lib/types";
 import { ListView, SetGroupType, SetType } from "@/lib/types";
@@ -165,14 +166,16 @@ vi.mock("./WorkoutSetRow", () => ({
 		previousSet,
 		exerciseName,
 		onExerciseInfoClick,
+		origin,
 	}: {
 		setNum: number;
 		set: { id: string };
 		previousSet?: { weight: number; reps: number };
 		exerciseName?: string;
 		onExerciseInfoClick?: () => void;
+		origin: SetOrigin;
 	}) => (
-		<div>
+		<div data-testid={`origin-${set.id}`} data-origin={JSON.stringify(origin)}>
 			<span>
 				{`set-row-${set.id}-${setNum}`}
 				{exerciseName ? `-${exerciseName}` : ""}
@@ -233,6 +236,26 @@ const buildSetGroup = ({
 	})),
 });
 
+// The API returns `exercise: null` for a set of another user's custom exercise.
+const buildGroupWithHiddenSets = (
+	...exercises: ({ id: string; name: string; imageUrl: null } | string)[]
+): SetGroupWithRelations => {
+	const group = buildSetGroup({
+		exercise: null,
+		completed: false,
+		setIds: exercises.map((_, index) => `set-${index + 1}`),
+	});
+	return {
+		...group,
+		sets: group.sets.map((set, index) => {
+			const exercise = exercises[index];
+			return typeof exercise === "string"
+				? { ...set, exerciseId: exercise }
+				: { ...set, exerciseId: exercise.id, exercise };
+		}),
+	};
+};
+
 describe("WorkoutSetGroup", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -253,6 +276,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -283,6 +308,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -316,6 +343,36 @@ describe("WorkoutSetGroup", () => {
 			.toBeInTheDocument();
 	});
 
+	it("tells each set where Undo should put it back", async () => {
+		const setGroup = buildSetGroup({
+			exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
+			completed: false,
+			comment: "Slow",
+			setIds: ["set-1", "set-2"],
+		});
+		const screen = await render(
+			<WorkoutSetGroup
+				view={ListView.CurrentSession}
+				setGroup={setGroup}
+				isReorderActive={false}
+				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+
+		await expect.element(screen.getByTestId("origin-set-2")).toHaveAttribute(
+			"data-origin",
+			JSON.stringify({
+				owner: { type: "session", id: "session-1" },
+				setGroup,
+				groupPosition: 2,
+				position: 1,
+			}),
+		);
+	});
+
 	it("stays open when all sets become completed in current-session view", async () => {
 		const screen = await render(
 			<WorkoutSetGroup
@@ -326,6 +383,8 @@ describe("WorkoutSetGroup", () => {
 				})}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -343,6 +402,8 @@ describe("WorkoutSetGroup", () => {
 				})}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -365,6 +426,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -393,6 +456,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -421,6 +486,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -464,6 +531,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -508,6 +577,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -533,6 +604,8 @@ describe("WorkoutSetGroup", () => {
 				})}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -562,6 +635,8 @@ describe("WorkoutSetGroup", () => {
 				})}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -588,6 +663,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -620,6 +697,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 				lastPerformance={{
 					sessionId: "prev-session",
@@ -686,6 +765,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 				lastPerformance={lastPerformance}
 			/>,
@@ -723,6 +804,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 				lastPerformance={lastPerformance}
 			/>,
@@ -751,6 +834,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -884,6 +969,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 				lastPerformanceByExercise={{
 					bench: {
@@ -1024,6 +1111,8 @@ describe("WorkoutSetGroup", () => {
 				setGroup={setGroup}
 				isReorderActive={false}
 				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
 				startRestTimer={vi.fn()}
 			/>,
 		);
@@ -1111,5 +1200,118 @@ describe("WorkoutSetGroup", () => {
 			}),
 		]);
 		expect(mockCreateSet).toHaveBeenCalledTimes(1);
+	});
+
+	it("keeps a group with a hidden exercise multi-exercise", async () => {
+		const bench = { id: "bench", name: "Bench Press", imageUrl: null };
+
+		const screen = await render(
+			<WorkoutSetGroup
+				view={ListView.ViewSession}
+				setGroup={buildGroupWithHiddenSets(bench, "hidden")}
+				isReorderActive={false}
+				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+		await userEvent.click(screen.getByText("Bench Press", { exact: true }));
+
+		await expect
+			.element(screen.getByText("set-row-set-1-1-Bench Press"))
+			.toBeInTheDocument();
+		await expect
+			.element(screen.getByText("set-row-set-2-1-Unknown exercise"))
+			.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole("button", { name: "row-info-set-2" }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(
+				screen.getByRole("button", { name: "Replace with similar exercise" }),
+			)
+			.not.toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole("button", { name: "Add Set" }));
+		expect(screen.getByRole("menuitem").elements()).toHaveLength(2);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: "Add round (1 set each)" }),
+		);
+		await vi.waitFor(() => {
+			expect(mockCreateSet).toHaveBeenCalledWith({
+				setGroupId: "group-1",
+				exerciseIds: ["bench"],
+			});
+		});
+	});
+
+	it("does not offer to replace a group with a hidden exercise in the active workout", async () => {
+		const bench = { id: "bench", name: "Bench Press", imageUrl: null };
+		const hiddenPerformance = {
+			sessionId: "prev-1",
+			sessionName: "Push",
+			date: "2025-01-01T12:00:00.000Z",
+			sets: [
+				{
+					order: 0,
+					type: SetType.NORMAL,
+					reps: 5,
+					weight: 99,
+					weightUnit: "lb",
+					repetitionUnit: "Reps",
+				},
+			],
+		};
+
+		const screen = await render(
+			<WorkoutSetGroup
+				view={ListView.CurrentSession}
+				setGroup={buildGroupWithHiddenSets("hidden", bench)}
+				isReorderActive={false}
+				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
+				startRestTimer={vi.fn()}
+				lastPerformance={hiddenPerformance}
+				lastPerformanceByExercise={{ hidden: hiddenPerformance }}
+			/>,
+		);
+
+		// The hidden exercise's last performance is not the visible one's.
+		await expect
+			.element(screen.getByText("set-row-set-2-1-Bench Press", { exact: true }))
+			.toBeInTheDocument();
+		await screen.getByRole("button", { name: "Tools for Bench Press" }).click();
+		await expect
+			.element(
+				screen.getByRole("menuitem", { name: "View Bench Press details" }),
+			)
+			.toBeInTheDocument();
+		await expect
+			.element(
+				screen.getByRole("menuitem", {
+					name: "Replace with similar exercise",
+				}),
+			)
+			.not.toBeInTheDocument();
+	});
+
+	it("does not add a set to a group of several hidden exercises", async () => {
+		const screen = await render(
+			<WorkoutSetGroup
+				view={ListView.CurrentSession}
+				setGroup={buildGroupWithHiddenSets("hidden-1", "hidden-2")}
+				isReorderActive={false}
+				units={mockUnits}
+				owner={{ type: "session", id: "session-1" }}
+				position={2}
+				startRestTimer={vi.fn()}
+			/>,
+		);
+
+		await userEvent.click(screen.getByRole("button", { name: "Add Set" }));
+		await expect.element(screen.getByRole("menuitem")).not.toBeInTheDocument();
+		expect(mockCreateSet).not.toHaveBeenCalled();
 	});
 });

@@ -1,837 +1,375 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { schema } from "@/db/schema";
+import {
+	addRoutine,
+	addRoutineDay,
+	seedReferenceData,
+} from "@/test/workout-seed";
 
-const mocks = vi.hoisted(() => ({
-	requireAuth: vi.fn(),
-	requireOwnedRoutine: vi.fn(),
-	loadRoutineById: vi.fn(),
-	getRoutineDaysWithWeekdays: vi.fn(),
-	findManyRoutines: vi.fn(),
-	findFirstRoutine: vi.fn(),
-	insert: vi.fn(),
-	insertValues: vi.fn(),
-	update: vi.fn(),
-	updateSet: vi.fn(),
-	updateWhere: vi.fn(),
-	delete: vi.fn(),
-	deleteWhere: vi.fn(),
-	nanoid: vi.fn(),
-	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
-	and: vi.fn((...conditions) => ({ type: "and", conditions })),
-	desc: vi.fn((value) => ({ type: "desc", value })),
-	like: vi.fn((left, right) => ({ type: "like", left, right })),
-	schema: {
-		routines: {
-			id: "routines.id",
-			userId: "routines.user_id",
-			name: "routines.name",
-			updatedAt: "routines.updated_at",
-		},
-	},
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
+	getSession: vi.fn(),
 }));
 
-vi.mock("drizzle-orm", () => ({
-	and: mocks.and,
-	desc: mocks.desc,
-	eq: mocks.eq,
-	like: mocks.like,
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase();
+	return { db: fixture.database.db };
+});
+
+vi.mock("@/lib/auth", () => ({
+	auth: { api: { getSession: fixture.getSession } },
 }));
 
-vi.mock("nanoid", () => ({
-	nanoid: mocks.nanoid,
-}));
+import RoutinesRoute from "@/routes/api/routines";
+import RoutineRoute from "@/routes/api/routines.$id";
 
-vi.mock("@/db", () => ({
-	db: {
-		query: {
-			routines: {
-				findMany: mocks.findManyRoutines,
-				findFirst: mocks.findFirstRoutine,
-			},
-		},
-		insert: mocks.insert,
-		update: mocks.update,
-		delete: mocks.delete,
-	},
-}));
+type Handler = (args: {
+	request: Request;
+	params: Record<string, string>;
+}) => Promise<Response>;
 
-vi.mock("@/db/schema", () => ({
-	schema: mocks.schema,
-}));
-
-vi.mock("@/lib/auth-middleware", () => ({
-	requireAuth: mocks.requireAuth,
-}));
-
-vi.mock("@/lib/api-resource-helpers", () => ({
-	loadRoutineById: mocks.loadRoutineById,
-	requireOwnedRoutine: mocks.requireOwnedRoutine,
-}));
-
-vi.mock("@/lib/data-loaders", () => ({
-	getRoutineDaysWithWeekdays: mocks.getRoutineDaysWithWeekdays,
-}));
-
-import RoutineRoute from "@/routes/api/routines";
-import RoutineDetailRoute from "@/routes/api/routines.$id";
-
-const listHandlers = RoutineRoute.options.server?.handlers as {
-	GET: (args: { request: Request }) => Promise<Response>;
-	POST: (args: { request: Request }) => Promise<Response>;
+const listHandlers = RoutinesRoute.options.server?.handlers as unknown as {
+	GET: Handler;
+	POST: Handler;
+};
+const detailHandlers = RoutineRoute.options.server?.handlers as unknown as {
+	GET: Handler;
+	PATCH: Handler;
+	DELETE: Handler;
 };
 
-const detailHandlers = RoutineDetailRoute.options.server?.handlers as {
-	GET: (args: {
-		request: Request;
-		params: Record<string, string>;
-	}) => Promise<Response>;
-	PATCH: (args: {
-		request: Request;
-		params: Record<string, string>;
-	}) => Promise<Response>;
-	DELETE: (args: {
-		request: Request;
-		params: Record<string, string>;
-	}) => Promise<Response>;
+function database() {
+	if (!fixture.database) {
+		throw new Error("test database was not created");
+	}
+	return fixture.database;
+}
+
+async function call(
+	handler: Handler,
+	{
+		method,
+		path = "",
+		id,
+		body,
+	}: { method: string; path?: string; id?: string; body?: unknown },
+) {
+	const response = await handler({
+		request: new Request(`http://localhost/api/routines${path}`, {
+			method,
+			body: body === undefined ? undefined : JSON.stringify(body),
+		}),
+		params: id ? { id } : {},
+	});
+	return { status: response.status, body: await response.json() };
+}
+
+const list = (query = "") =>
+	call(listHandlers.GET, { method: "GET", path: query });
+const create = (body: unknown) =>
+	call(listHandlers.POST, { method: "POST", body });
+const read = (id: string) =>
+	call(detailHandlers.GET, { method: "GET", path: `/${id}`, id });
+const update = (id: string, body: unknown) =>
+	call(detailHandlers.PATCH, { method: "PATCH", path: `/${id}`, id, body });
+const remove = (id: string) =>
+	call(detailHandlers.DELETE, { method: "DELETE", path: `/${id}`, id });
+
+/** Makes every `operation` on routines fail while `check` runs. */
+async function whileRoutinesFail(
+	operation: "insert" | "update" | "delete",
+	check: () => Promise<void>,
+) {
+	const { sqlite } = database();
+	sqlite.exec(
+		`create temp trigger fail_routine before ${operation} on routines begin select raise(abort, 'boom'); end`,
+	);
+	try {
+		await check();
+	} finally {
+		sqlite.exec("drop trigger fail_routine");
+	}
+}
+
+async function whileRoutinesAreUnreadable(check: () => Promise<void>) {
+	const { sqlite } = database();
+	sqlite.exec("alter table routines rename to routines_away");
+	try {
+		await check();
+	} finally {
+		sqlite.exec("alter table routines_away rename to routines");
+	}
+}
+
+const CREATED = new Date("2026-04-01T00:00:00.000Z");
+const TIMESTAMPS = {
+	createdAt: CREATED.toISOString(),
+	updatedAt: "2026-04-03T00:00:00.000Z",
 };
+
+/** What the seeded `legs` routine reads as. */
+const LEGS = {
+	id: "legs",
+	userId: "user_1",
+	name: "Leg Day",
+	description: "Heavy",
+	...TIMESTAMPS,
+	routineDays: [
+		{
+			id: "squats",
+			userId: "user_1",
+			routineId: "legs",
+			description: "Squats",
+			...TIMESTAMPS,
+			weekdays: [1, 3],
+		},
+	],
+};
+
+beforeEach(async () => {
+	const { db, reset } = database();
+	reset();
+	await seedReferenceData(db);
+	await addRoutine(db, {
+		id: "legs",
+		userId: "user_1",
+		name: "Leg Day",
+		description: "Heavy",
+	});
+	await addRoutineDay(db, {
+		id: "squats",
+		userId: "user_1",
+		routineId: "legs",
+		description: "Squats",
+		weekdays: [1, 3],
+	});
+	await addRoutine(db, { id: "push", userId: "user_1", name: "Push Day" });
+	await addRoutine(db, { id: "legacy", userId: "user_1", name: "Old Legs" });
+	await addRoutine(db, { id: "theirs", userId: "user_2", name: "Their Legs" });
+	// Most recently updated first: theirs, legs, push, legacy.
+	for (const [id, updatedAt] of [
+		["theirs", "2026-04-04T00:00:00.000Z"],
+		["legs", TIMESTAMPS.updatedAt],
+		["push", "2026-04-02T00:00:00.000Z"],
+		["legacy", "2026-04-01T00:00:00.000Z"],
+	] as const) {
+		await db
+			.update(schema.routines)
+			.set({ createdAt: CREATED, updatedAt: new Date(updatedAt) })
+			.where(eq(schema.routines.id, id));
+	}
+	await db
+		.update(schema.routineDays)
+		.set({ createdAt: CREATED, updatedAt: new Date(TIMESTAMPS.updatedAt) });
+	fixture.getSession.mockReset();
+	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
+});
+
+afterAll(() => database().close());
+
+describe("when signed out", () => {
+	it.each([
+		{ name: "GET /api/routines", send: () => list() },
+		{ name: "POST /api/routines", send: () => create({ name: "Pull" }) },
+		{ name: "GET /api/routines/:id", send: () => read("legs") },
+		{
+			name: "PATCH /api/routines/:id",
+			send: () => update("legs", { name: "Pull" }),
+		},
+		{ name: "DELETE /api/routines/:id", send: () => remove("legs") },
+	])("$name returns 401", async ({ send }) => {
+		fixture.getSession.mockResolvedValue(null);
+
+		await expect(send()).resolves.toEqual({
+			status: 401,
+			body: { error: "Unauthorized" },
+		});
+	});
+});
 
 describe("GET /api/routines", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAuth.mockResolvedValue({ user: { id: "user_123" } });
-		mocks.findManyRoutines.mockResolvedValue([]);
-		mocks.getRoutineDaysWithWeekdays.mockResolvedValue([]);
-	});
+	it("returns the user's own routines, last updated first", async () => {
+		const { status, body } = await list();
 
-	it("returns the auth response when authentication throws a Response", async () => {
-		const authResponse = Response.json({ error: "Forbidden" }, { status: 403 });
-		mocks.requireAuth.mockRejectedValueOnce(authResponse);
-
-		const response = await listHandlers.GET({
-			request: new Request("http://localhost/api/routines"),
-		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
-		expect(mocks.findManyRoutines).not.toHaveBeenCalled();
-	});
-
-	it("falls back to a generic 401 when authentication throws unexpectedly", async () => {
-		mocks.requireAuth.mockRejectedValueOnce(new Error("boom"));
-
-		const response = await listHandlers.GET({
-			request: new Request("http://localhost/api/routines"),
-		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.findManyRoutines).not.toHaveBeenCalled();
-	});
-
-	it("returns a paginated routine page for the authenticated user", async () => {
-		const createdAt = new Date("2025-01-01T00:00:00.000Z");
-		const updatedAt = new Date("2025-01-02T00:00:00.000Z");
-		mocks.findManyRoutines.mockResolvedValue([
-			{
-				id: "routine_1",
-				userId: "user_123",
-				name: "Leg Day",
-				description: "Heavy",
-				createdAt,
-				updatedAt,
-			},
-			{
-				id: "routine_2",
-				userId: "user_123",
-				name: "Push Day",
-				description: null,
-				createdAt,
-				updatedAt,
-			},
-		]);
-		mocks.getRoutineDaysWithWeekdays.mockResolvedValue([
-			{
-				id: "routine_day_1",
-				userId: "user_123",
-				routineId: "routine_1",
-				description: "Day 1",
-				createdAt,
-				updatedAt,
-				weekdays: [{ weekday: 1 }],
-			},
-		]);
-
-		const response = await listHandlers.GET({
-			request: new Request("http://localhost/api/routines?limit=1&search=Leg"),
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
+		expect(status).toBe(200);
+		expect(body).toEqual({
 			page: [
-				{
-					id: "routine_1",
-					userId: "user_123",
-					name: "Leg Day",
-					description: "Heavy",
-					createdAt: createdAt.toISOString(),
-					updatedAt: updatedAt.toISOString(),
-					routineDays: [
-						{
-							id: "routine_day_1",
-							userId: "user_123",
-							routineId: "routine_1",
-							description: "Day 1",
-							createdAt: createdAt.toISOString(),
-							updatedAt: updatedAt.toISOString(),
-							weekdays: [1],
-						},
-					],
-				},
-			],
-			isDone: false,
-			continueCursor: "1",
-		});
-		expect(mocks.findManyRoutines).toHaveBeenCalledWith({
-			where: expect.objectContaining({
-				type: "and",
-				conditions: expect.arrayContaining([
-					expect.objectContaining({
-						type: "eq",
-						left: mocks.schema.routines.userId,
-						right: "user_123",
-					}),
-					expect.objectContaining({
-						type: "like",
-						left: mocks.schema.routines.name,
-						right: "%Leg%",
-					}),
-				]),
-			}),
-			orderBy: {
-				type: "desc",
-				value: mocks.schema.routines.updatedAt,
-			},
-			limit: 2,
-			offset: 0,
-		});
-	});
-
-	it("returns 400 for an invalid query string", async () => {
-		const response = await listHandlers.GET({
-			request: new Request("http://localhost/api/routines?limit=not-a-number"),
-		});
-
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toEqual(
-			expect.objectContaining({
-				error: "Invalid query parameters",
-			}),
-		);
-		expect(mocks.findManyRoutines).not.toHaveBeenCalled();
-	});
-
-	it("returns 500 when loading routines throws an unexpected error", async () => {
-		mocks.findManyRoutines.mockRejectedValueOnce(new Error("boom"));
-
-		const response = await listHandlers.GET({
-			request: new Request("http://localhost/api/routines"),
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to fetch routines",
-		});
-	});
-
-	it("uses the default page size and omits the continuation cursor when there are no extra rows", async () => {
-		const createdAt = new Date("2025-01-01T00:00:00.000Z");
-		const updatedAt = new Date("2025-01-02T00:00:00.000Z");
-		mocks.findManyRoutines.mockResolvedValue([
-			{
-				id: "routine_3",
-				userId: "user_123",
-				name: "Recovery",
-				description: null,
-				createdAt,
-				updatedAt,
-			},
-		]);
-
-		const response = await listHandlers.GET({
-			request: new Request("http://localhost/api/routines"),
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
-			page: [
-				{
-					id: "routine_3",
-					userId: "user_123",
-					name: "Recovery",
+				LEGS,
+				expect.objectContaining({
+					id: "push",
 					description: null,
-					createdAt: createdAt.toISOString(),
-					updatedAt: updatedAt.toISOString(),
 					routineDays: [],
-				},
+				}),
+				expect.objectContaining({ id: "legacy" }),
 			],
 			isDone: true,
 			continueCursor: null,
 		});
-		expect(mocks.findManyRoutines).toHaveBeenCalledWith({
-			where: {
-				type: "and",
-				conditions: [
-					{
-						type: "eq",
-						left: mocks.schema.routines.userId,
-						right: "user_123",
-					},
-				],
+	});
+
+	it("returns one page at a time", async () => {
+		await expect(list("?limit=2")).resolves.toMatchObject({
+			body: {
+				page: [{ id: "legs" }, { id: "push" }],
+				isDone: false,
+				continueCursor: "2",
 			},
-			orderBy: {
-				type: "desc",
-				value: mocks.schema.routines.updatedAt,
-			},
-			limit: 21,
-			offset: 0,
+		});
+		await expect(list("?limit=2&cursor=2")).resolves.toMatchObject({
+			body: { page: [{ id: "legacy" }], isDone: true, continueCursor: null },
+		});
+	});
+
+	it("searches by name", async () => {
+		await expect(list("?search=leg")).resolves.toMatchObject({
+			body: { page: [{ id: "legs" }, { id: "legacy" }] },
+		});
+	});
+
+	it("returns 400 for an invalid query string", async () => {
+		await expect(list("?limit=not-a-number")).resolves.toMatchObject({
+			status: 400,
+			body: { error: "Invalid query parameters" },
+		});
+	});
+
+	it("returns 500 when loading fails", async () => {
+		await whileRoutinesAreUnreadable(async () => {
+			await expect(list()).resolves.toEqual({
+				status: 500,
+				body: { error: "Failed to fetch routines" },
+			});
 		});
 	});
 });
 
 describe("POST /api/routines", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAuth.mockResolvedValue({ user: { id: "user_123" } });
-		mocks.nanoid.mockReturnValue("routine_new");
-		mocks.insert.mockReturnValue({
-			values: mocks.insertValues,
-		});
-		mocks.insertValues.mockResolvedValue(undefined);
-		mocks.findFirstRoutine.mockResolvedValue({
-			id: "routine_new",
-			userId: "user_123",
-			name: "Created Routine",
-			description: null,
-			createdAt: new Date("2025-01-01T00:00:00.000Z"),
-			updatedAt: new Date("2025-01-02T00:00:00.000Z"),
-		});
-	});
-
-	it("returns the auth response when authentication throws a Response", async () => {
-		mocks.requireAuth.mockRejectedValueOnce(
-			Response.json({ error: "Forbidden" }, { status: 403 }),
-		);
-
-		const response = await listHandlers.POST({
-			request: new Request("http://localhost/api/routines", {
-				method: "POST",
-				body: JSON.stringify({ name: "Pull Day" }),
-				headers: { "Content-Type": "application/json" },
-			}),
+	it("creates a routine and returns it", async () => {
+		const { status, body } = await create({
+			name: "  Pull Day  ",
+			description: "  Strength  ",
 		});
 
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
-		expect(mocks.insert).not.toHaveBeenCalled();
-	});
-
-	it("falls back to a generic 401 when authentication throws unexpectedly", async () => {
-		mocks.requireAuth.mockRejectedValueOnce(new Error("boom"));
-
-		const response = await listHandlers.POST({
-			request: new Request("http://localhost/api/routines", {
-				method: "POST",
-				body: JSON.stringify({ name: "Pull Day" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.insert).not.toHaveBeenCalled();
-	});
-
-	it("returns 400 for an invalid create payload", async () => {
-		const response = await listHandlers.POST({
-			request: new Request("http://localhost/api/routines", {
-				method: "POST",
-				body: JSON.stringify({ description: "missing name" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toEqual(
-			expect.objectContaining({
-				error: "Invalid request body",
-			}),
-		);
-		expect(mocks.insert).not.toHaveBeenCalled();
-	});
-
-	it("creates a routine and returns the serialized routine", async () => {
-		const response = await listHandlers.POST({
-			request: new Request("http://localhost/api/routines", {
-				method: "POST",
-				body: JSON.stringify({
-					name: "  Pull Day  ",
-					description: "  Strength  ",
-				}),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(201);
-		await expect(response.json()).resolves.toEqual({
-			id: "routine_new",
-			userId: "user_123",
-			name: "Created Routine",
-			description: null,
-			createdAt: "2025-01-01T00:00:00.000Z",
-			updatedAt: "2025-01-02T00:00:00.000Z",
+		expect(status).toBe(201);
+		expect(body).toEqual({
+			id: expect.any(String),
+			userId: "user_1",
+			name: "Pull Day",
+			description: "Strength",
+			createdAt: expect.any(String),
+			updatedAt: expect.any(String),
 			routineDays: [],
 		});
-		expect(mocks.insert).toHaveBeenCalledWith(mocks.schema.routines);
+		await expect(read(body.id)).resolves.toEqual({ status: 200, body });
 	});
 
-	it("returns 500 when the created routine cannot be reloaded", async () => {
-		mocks.findFirstRoutine.mockResolvedValueOnce(null);
-
-		const response = await listHandlers.POST({
-			request: new Request("http://localhost/api/routines", {
-				method: "POST",
-				body: JSON.stringify({ name: "Pull Day" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to create routine",
+	it("returns 400 for an invalid body", async () => {
+		await expect(
+			create({ description: "missing name" }),
+		).resolves.toMatchObject({
+			status: 400,
+			body: { error: "Invalid request body" },
 		});
 	});
 
-	it("returns 500 when creating a routine throws an unexpected error", async () => {
-		mocks.insertValues.mockRejectedValueOnce(new Error("boom"));
-
-		const response = await listHandlers.POST({
-			request: new Request("http://localhost/api/routines", {
-				method: "POST",
-				body: JSON.stringify({ name: "Pull Day" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to create routine",
+	it("returns 500 when saving fails", async () => {
+		await whileRoutinesFail("insert", async () => {
+			await expect(create({ name: "Pull Day" })).resolves.toEqual({
+				status: 500,
+				body: { error: "Failed to create routine" },
+			});
 		});
 	});
 });
 
+describe("a routine the user doesn't own", () => {
+	it.each([
+		{ method: "GET", send: read },
+		{
+			method: "PATCH",
+			send: (id: string) => update(id, { name: "Changed" }),
+		},
+		{ method: "DELETE", send: remove },
+	])(
+		"$method returns 404 when missing and 403 when another user's",
+		async ({ send }) => {
+			await expect(send("missing")).resolves.toEqual({
+				status: 404,
+				body: { error: "Routine not found" },
+			});
+			await expect(send("theirs")).resolves.toEqual({
+				status: 403,
+				body: { error: "Unauthorized" },
+			});
+		},
+	);
+});
+
 describe("GET /api/routines/:id", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAuth.mockResolvedValue({ user: { id: "user_123" } });
-		mocks.requireOwnedRoutine.mockResolvedValue({
-			status: 200,
-			routine: {
-				id: "routine_123",
-				userId: "user_123",
-				name: "Leg Day",
-				description: "Heavy",
-				createdAt: new Date("2025-01-01T00:00:00.000Z"),
-				updatedAt: new Date("2025-01-02T00:00:00.000Z"),
-			},
-		});
-		mocks.getRoutineDaysWithWeekdays.mockResolvedValue([]);
+	it("returns the routine with its days", async () => {
+		await expect(read("legs")).resolves.toEqual({ status: 200, body: LEGS });
 	});
 
-	it("returns the auth response when authentication throws a Response", async () => {
-		const authResponse = Response.json({ error: "Forbidden" }, { status: 403 });
-		mocks.requireAuth.mockRejectedValueOnce(authResponse);
-
-		const response = await detailHandlers.GET({
-			request: new Request("http://localhost/api/routines/routine_123"),
-			params: { id: "routine_123" },
+	it("returns 500 when loading fails", async () => {
+		await whileRoutinesAreUnreadable(async () => {
+			await expect(read("legs")).resolves.toEqual({
+				status: 500,
+				body: { error: "Failed to fetch routine" },
+			});
 		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
-		expect(mocks.requireOwnedRoutine).not.toHaveBeenCalled();
-	});
-
-	it("falls back to a generic 401 when authentication throws unexpectedly", async () => {
-		mocks.requireAuth.mockRejectedValueOnce(new Error("boom"));
-
-		const response = await detailHandlers.GET({
-			request: new Request("http://localhost/api/routines/routine_123"),
-			params: { id: "routine_123" },
-		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.requireOwnedRoutine).not.toHaveBeenCalled();
-	});
-
-	it("returns 404 when the routine does not exist", async () => {
-		mocks.requireOwnedRoutine.mockResolvedValue({
-			status: 404,
-			error: "Routine not found",
-		});
-
-		const response = await detailHandlers.GET({
-			request: new Request("http://localhost/api/routines/routine_missing"),
-			params: { id: "routine_missing" },
-		});
-
-		expect(response.status).toBe(404);
-		await expect(response.json()).resolves.toEqual({
-			error: "Routine not found",
-		});
-		expect(mocks.getRoutineDaysWithWeekdays).not.toHaveBeenCalled();
-	});
-
-	it("returns the serialized routine when ownership succeeds", async () => {
-		mocks.getRoutineDaysWithWeekdays.mockResolvedValue([
-			{
-				id: "routine_day_1",
-				userId: "user_123",
-				routineId: "routine_123",
-				description: "Day 1",
-				createdAt: new Date("2025-01-01T00:00:00.000Z"),
-				updatedAt: new Date("2025-01-02T00:00:00.000Z"),
-				weekdays: [{ weekday: 1 }],
-			},
-		]);
-
-		const response = await detailHandlers.GET({
-			request: new Request("http://localhost/api/routines/routine_123"),
-			params: { id: "routine_123" },
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
-			id: "routine_123",
-			userId: "user_123",
-			name: "Leg Day",
-			description: "Heavy",
-			createdAt: "2025-01-01T00:00:00.000Z",
-			updatedAt: "2025-01-02T00:00:00.000Z",
-			routineDays: [
-				{
-					id: "routine_day_1",
-					userId: "user_123",
-					routineId: "routine_123",
-					description: "Day 1",
-					createdAt: "2025-01-01T00:00:00.000Z",
-					updatedAt: "2025-01-02T00:00:00.000Z",
-					weekdays: [1],
-				},
-			],
-		});
-	});
-
-	it("returns 500 when loading a routine throws an unexpected error", async () => {
-		mocks.requireOwnedRoutine.mockRejectedValueOnce(new Error("boom"));
-
-		const response = await detailHandlers.GET({
-			request: new Request("http://localhost/api/routines/routine_123"),
-			params: { id: "routine_123" },
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to fetch routine",
-		});
-	});
-
-	it("returns a response thrown while loading a routine", async () => {
-		mocks.requireOwnedRoutine.mockRejectedValueOnce(
-			Response.json({ error: "Conflict" }, { status: 409 }),
-		);
-
-		const response = await detailHandlers.GET({
-			request: new Request("http://localhost/api/routines/routine_123"),
-			params: { id: "routine_123" },
-		});
-
-		expect(response.status).toBe(409);
-		await expect(response.json()).resolves.toEqual({ error: "Conflict" });
 	});
 });
 
 describe("PATCH /api/routines/:id", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAuth.mockResolvedValue({ user: { id: "user_123" } });
-		mocks.requireOwnedRoutine.mockResolvedValue({
-			status: 200,
-			routine: {
-				id: "routine_123",
-				userId: "user_123",
-			},
+	it("saves the change and returns the routine with its days", async () => {
+		const { status, body } = await update("legs", { name: "  Lower  " });
+
+		expect(status).toBe(200);
+		expect(body).toEqual({
+			...LEGS,
+			name: "Lower",
+			updatedAt: expect.any(String),
 		});
-		mocks.update.mockReturnValue({
-			set: mocks.updateSet,
-		});
-		mocks.updateSet.mockReturnValue({
-			where: mocks.updateWhere,
-		});
-		mocks.updateWhere.mockResolvedValue(undefined);
-		mocks.getRoutineDaysWithWeekdays.mockResolvedValue([]);
+		await expect(read("legs")).resolves.toEqual({ status: 200, body });
 	});
 
-	it("returns 400 for an invalid update payload", async () => {
-		const response = await detailHandlers.PATCH({
-			request: new Request("http://localhost/api/routines/routine_123", {
-				method: "PATCH",
-				body: JSON.stringify({}),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "routine_123" },
-		});
+	it.each(["legs", "missing", "theirs"])(
+		"returns 400 for an invalid body sent to %s",
+		async (id) => {
+			await expect(update(id, {})).resolves.toMatchObject({
+				status: 400,
+				body: { error: "Invalid request body" },
+			});
+		},
+	);
 
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toEqual(
-			expect.objectContaining({
-				error: "Invalid request body",
-			}),
-		);
-		expect(mocks.update).not.toHaveBeenCalled();
-	});
-
-	it("returns the auth response when patch authentication throws a Response", async () => {
-		mocks.requireAuth.mockRejectedValueOnce(
-			Response.json({ error: "Forbidden" }, { status: 403 }),
-		);
-
-		const response = await detailHandlers.PATCH({
-			request: new Request("http://localhost/api/routines/routine_123", {
-				method: "PATCH",
-				body: JSON.stringify({ name: "Updated" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "routine_123" },
-		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
-		expect(mocks.requireOwnedRoutine).not.toHaveBeenCalled();
-	});
-
-	it("falls back to a generic 401 when patch authentication throws unexpectedly", async () => {
-		mocks.requireAuth.mockRejectedValueOnce(new Error("boom"));
-
-		const response = await detailHandlers.PATCH({
-			request: new Request("http://localhost/api/routines/routine_123", {
-				method: "PATCH",
-				body: JSON.stringify({ name: "Updated" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "routine_123" },
-		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.requireOwnedRoutine).not.toHaveBeenCalled();
-	});
-
-	it("returns 403 when updating another user's routine", async () => {
-		mocks.requireOwnedRoutine.mockResolvedValue({
-			status: 403,
-			error: "Unauthorized",
-		});
-
-		const response = await detailHandlers.PATCH({
-			request: new Request("http://localhost/api/routines/routine_456", {
-				method: "PATCH",
-				body: JSON.stringify({ name: "Updated" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "routine_456" },
-		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.update).not.toHaveBeenCalled();
-	});
-
-	it("updates an owned routine and returns the serialized routine", async () => {
-		mocks.loadRoutineById.mockResolvedValue({
-			id: "routine_123",
-			userId: "user_123",
-			name: "Updated Routine",
-			description: "Updated",
-			createdAt: new Date("2025-01-01T00:00:00.000Z"),
-			updatedAt: new Date("2025-01-02T00:00:00.000Z"),
-		});
-
-		const response = await detailHandlers.PATCH({
-			request: new Request("http://localhost/api/routines/routine_123", {
-				method: "PATCH",
-				body: JSON.stringify({
-					name: "Updated Routine",
-					description: "  Updated  ",
-				}),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "routine_123" },
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
-			id: "routine_123",
-			userId: "user_123",
-			name: "Updated Routine",
-			description: "Updated",
-			createdAt: "2025-01-01T00:00:00.000Z",
-			updatedAt: "2025-01-02T00:00:00.000Z",
-			routineDays: [],
-		});
-		expect(mocks.update).toHaveBeenCalledWith(mocks.schema.routines);
-	});
-
-	it("returns 404 when the routine disappears after update", async () => {
-		mocks.loadRoutineById.mockResolvedValue(null);
-
-		const response = await detailHandlers.PATCH({
-			request: new Request("http://localhost/api/routines/routine_123", {
-				method: "PATCH",
-				body: JSON.stringify({ description: "  Updated  " }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "routine_123" },
-		});
-
-		expect(response.status).toBe(404);
-		await expect(response.json()).resolves.toEqual({
-			error: "Routine not found",
-		});
-		expect(mocks.updateSet).toHaveBeenCalledWith(
-			expect.objectContaining({
-				description: "Updated",
-				updatedAt: expect.any(Date),
-			}),
-		);
-	});
-
-	it("returns 500 when updating a routine throws an unexpected error", async () => {
-		mocks.updateWhere.mockRejectedValueOnce(new Error("boom"));
-
-		const response = await detailHandlers.PATCH({
-			request: new Request("http://localhost/api/routines/routine_123", {
-				method: "PATCH",
-				body: JSON.stringify({ name: "Updated" }),
-				headers: { "Content-Type": "application/json" },
-			}),
-			params: { id: "routine_123" },
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to update routine",
+	it("returns 500 when saving fails", async () => {
+		await whileRoutinesFail("update", async () => {
+			await expect(update("legs", { name: "Lower" })).resolves.toEqual({
+				status: 500,
+				body: { error: "Failed to update routine" },
+			});
 		});
 	});
 });
 
 describe("DELETE /api/routines/:id", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAuth.mockResolvedValue({ user: { id: "user_123" } });
-		mocks.requireOwnedRoutine.mockResolvedValue({
+	it("deletes the routine", async () => {
+		await expect(remove("legs")).resolves.toEqual({
 			status: 200,
-			routine: {
-				id: "routine_123",
-				userId: "user_123",
-			},
+			body: { success: true },
 		});
-		mocks.delete.mockReturnValue({
-			where: mocks.deleteWhere,
-		});
-		mocks.deleteWhere.mockResolvedValue(undefined);
+		await expect(read("legs")).resolves.toMatchObject({ status: 404 });
 	});
 
-	it("returns 403 when deleting another user's routine", async () => {
-		mocks.requireOwnedRoutine.mockResolvedValue({
-			status: 403,
-			error: "Unauthorized",
-		});
-
-		const response = await detailHandlers.DELETE({
-			request: new Request("http://localhost/api/routines/routine_456", {
-				method: "DELETE",
-			}),
-			params: { id: "routine_456" },
-		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.delete).not.toHaveBeenCalled();
-	});
-
-	it("returns the auth response when delete authentication throws a Response", async () => {
-		mocks.requireAuth.mockRejectedValueOnce(
-			Response.json({ error: "Forbidden" }, { status: 403 }),
-		);
-
-		const response = await detailHandlers.DELETE({
-			request: new Request("http://localhost/api/routines/routine_123", {
-				method: "DELETE",
-			}),
-			params: { id: "routine_123" },
-		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
-		expect(mocks.requireOwnedRoutine).not.toHaveBeenCalled();
-	});
-
-	it("falls back to a generic 401 when delete authentication throws unexpectedly", async () => {
-		mocks.requireAuth.mockRejectedValueOnce(new Error("boom"));
-
-		const response = await detailHandlers.DELETE({
-			request: new Request("http://localhost/api/routines/routine_123", {
-				method: "DELETE",
-			}),
-			params: { id: "routine_123" },
-		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.requireOwnedRoutine).not.toHaveBeenCalled();
-	});
-
-	it("deletes an owned routine", async () => {
-		const response = await detailHandlers.DELETE({
-			request: new Request("http://localhost/api/routines/routine_123", {
-				method: "DELETE",
-			}),
-			params: { id: "routine_123" },
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({ success: true });
-		expect(mocks.delete).toHaveBeenCalledWith(mocks.schema.routines);
-		expect(mocks.deleteWhere).toHaveBeenCalledWith({
-			type: "eq",
-			left: mocks.schema.routines.id,
-			right: "routine_123",
-		});
-	});
-
-	it("returns 500 when deleting a routine throws an unexpected error", async () => {
-		mocks.deleteWhere.mockRejectedValueOnce(new Error("boom"));
-
-		const response = await detailHandlers.DELETE({
-			request: new Request("http://localhost/api/routines/routine_123", {
-				method: "DELETE",
-			}),
-			params: { id: "routine_123" },
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to delete routine",
+	it("returns 500 when deleting fails", async () => {
+		await whileRoutinesFail("delete", async () => {
+			await expect(remove("legs")).resolves.toEqual({
+				status: 500,
+				body: { error: "Failed to delete routine" },
+			});
 		});
 	});
 });

@@ -7,7 +7,6 @@ import type {
 	MutationIdResult,
 	MutationSuccessResult,
 	SessionResult,
-	SetDeleteResult,
 	UserProfileBaseResult,
 	UserProfileResult,
 	WorkoutResult,
@@ -46,6 +45,7 @@ import type {
 	useCreateSet,
 	useDeleteSet,
 	useReorderSets,
+	useRestoreSet,
 	useUpdateSet,
 } from "./use-set-mutations";
 import type {
@@ -84,10 +84,6 @@ describe("mutation contracts", () => {
 		expectTypeOf<
 			UserProfileResult["defaultRepetitionUnit"]
 		>().toEqualTypeOf<LookupResult | null>();
-		expectTypeOf<SetDeleteResult>().toMatchTypeOf<{
-			success: true;
-			setGroupDeleted: boolean;
-		}>();
 
 		expectTypeOf<ReturnType<typeof useUpdateUserRole>["data"]>().toEqualTypeOf<
 			UserProfileBaseResult | undefined
@@ -138,7 +134,7 @@ describe("mutation contracts", () => {
 			WorkoutResult | undefined
 		>();
 		expectTypeOf<ReturnType<typeof useDeleteSetGroup>["data"]>().toEqualTypeOf<
-			MutationSuccessResult | undefined
+			WorkoutResult | undefined
 		>();
 		expectTypeOf<
 			ReturnType<typeof useReorderSetGroups>["data"]
@@ -156,7 +152,10 @@ describe("mutation contracts", () => {
 			WorkoutResult | undefined
 		>();
 		expectTypeOf<ReturnType<typeof useDeleteSet>["data"]>().toEqualTypeOf<
-			SetDeleteResult | undefined
+			WorkoutResult | undefined
+		>();
+		expectTypeOf<ReturnType<typeof useRestoreSet>["data"]>().toEqualTypeOf<
+			WorkoutResult | undefined
 		>();
 		expectTypeOf<ReturnType<typeof useReorderSets>["data"]>().toEqualTypeOf<
 			WorkoutResult | undefined

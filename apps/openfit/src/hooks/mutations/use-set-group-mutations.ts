@@ -1,8 +1,12 @@
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { MutationSuccessResult, WorkoutResult } from "@/lib/api-types";
+import type { WorkoutResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
+import {
+	refreshSetPositions,
+	setPositionMutationKey,
+} from "./use-set-mutations";
 
 type CreateSetGroupInput = {
 	sessionId?: string;
@@ -55,15 +59,12 @@ async function updateSetGroup({
 	});
 	return fetchJson<WorkoutResult>(response, "Failed to update set group");
 }
-// Delete set group
-async function deleteSetGroup(id: string): Promise<MutationSuccessResult> {
+// Delete set group, returning the full updated workout
+async function deleteSetGroup(id: string): Promise<WorkoutResult> {
 	const response = await fetch(`/api/set-groups/${id}`, {
 		method: "DELETE",
 	});
-	return fetchJson<MutationSuccessResult>(
-		response,
-		"Failed to delete set group",
-	);
+	return fetchJson<WorkoutResult>(response, "Failed to delete set group");
 }
 // Reorder set groups, returning the full updated workout
 async function reorderSetGroups(
@@ -108,8 +109,6 @@ export function useCreateSetGroup(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: createSetGroup,
-		// Retrying after a lost response would add the set group twice.
-		retry: false,
 		// Offline, fail now rather than hold the request with nothing on screen.
 		networkMode: "always",
 		// A failed request may still have saved the group, so refresh either way.
@@ -138,26 +137,15 @@ export function useUpdateSetGroup(): UseMutationResult<
 	});
 }
 export function useDeleteSetGroup(): UseMutationResult<
-	MutationSuccessResult,
+	WorkoutResult,
 	Error,
 	string
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: deleteSetGroup,
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routineDays.all,
-			});
-			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.historyAll(),
-			});
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.lastPerformanceAll(),
-			});
-		},
+		mutationKey: setPositionMutationKey,
+		onSuccess: () => refreshSetPositions(queryClient),
 	});
 }
 export function useReorderSetGroups(): UseMutationResult<
@@ -207,7 +195,6 @@ export function useBulkEditSetGroup(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: bulkEditSetGroup,
-		retry: false,
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({

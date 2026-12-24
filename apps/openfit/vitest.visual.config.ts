@@ -14,7 +14,10 @@ export default defineConfig({
 		// Several agent worktrees run suites on one host at once.
 		maxWorkers: Math.max(1, Math.min(availableParallelism() - 1, 6)),
 		include: ["visual/components/**/*.visual.tsx"],
-		setupFiles: ["visual/components/setup.ts"],
+		setupFiles: [
+			"visual/components/setup.ts",
+			"src/test/hide-vite-error-overlay.ts",
+		],
 		update: "none",
 		attachmentsDir: outputDir,
 		reporters: ["default", ["html", { outputDir, singleFile: true }]],
@@ -30,6 +33,9 @@ export default defineConfig({
 				},
 			}),
 			instances: [{ browser: "chromium" }],
+			// With `setupFiles`, keeps Vite's error overlay from blocking other
+			// files' tests; see the `unit-browser` project in vitest.config.ts.
+			orchestratorScripts: [{ src: "./src/test/hide-vite-error-overlay.ts" }],
 			viewport: { width: 1280, height: 800 },
 			expect: {
 				toMatchScreenshot: {

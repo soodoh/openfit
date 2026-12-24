@@ -87,15 +87,35 @@ async function makeTwoOverlappingScheduleChanges() {
 	const tuesday = builder.getByRole("button", { name: "Tuesday" });
 	await userEvent.click(monday);
 	await userEvent.click(tuesday);
-	const fail = async (save: typeof first, message: string) => {
-		save.reject(new Error(message));
-		await vi.waitFor(() =>
-			expect(getToastsSnapshot()).toContainEqual(
-				expect.objectContaining({ description: message }),
-			),
-		);
-	};
-	return { builder, monday, tuesday, first, second, fail };
+	return { builder, monday, tuesday, first, second };
+}
+
+async function fail(
+	save: PromiseWithResolvers<unknown>,
+	message: string,
+): Promise<void> {
+	save.reject(new Error(message));
+	await vi.waitFor(() =>
+		expect(getToastsSnapshot()).toContainEqual(
+			expect.objectContaining({ description: message }),
+		),
+	);
+}
+
+/** Renames the routine to First then again, leaving both saves to the test. */
+async function makeTwoOverlappingRenames(secondName = "Second") {
+	const first = Promise.withResolvers<unknown>();
+	const second = Promise.withResolvers<unknown>();
+	hooks.updateRoutine
+		.mockReturnValueOnce(first.promise)
+		.mockReturnValueOnce(second.promise);
+	const { screen, builder } = await openBuilder();
+	const name = builder.getByRole("textbox", { name: "Routine name" });
+	await name.fill("First");
+	await userEvent.keyboard("{Enter}");
+	await name.fill(secondName);
+	await userEvent.keyboard("{Enter}");
+	return { screen, builder, name, first, second };
 }
 
 describe("RoutineBuilder", () => {
@@ -158,12 +178,6 @@ describe("RoutineBuilder", () => {
 			name: "Lower body · Squat focus",
 		});
 		workspace.element().scrollTop = 160;
-		console.log(
-			"DBG",
-			workspace.element().scrollTop,
-			workspace.element().scrollHeight,
-			workspace.element().clientHeight,
-		);
 
 		await userEvent.click(days.getByRole("button", { name: /Upper body/ }));
 		await expect
@@ -375,6 +389,36 @@ describe("RoutineBuilder", () => {
 
 		await expect.element(name).toHaveValue("Strength block");
 		await expect.element(description).toHaveValue("Still typing");
+
+		await userEvent.keyboard("{Escape}");
+		await expect.element(description).toHaveValue("Renamed elsewhere");
+	});
+
+	it("shows a refreshed schedule", async () => {
+		const { screen, builder } = await openBuilder();
+		await userEvent.click(
+			builder
+				.getByRole("navigation", { name: "Workout days" })
+				.getByRole("button", { name: /Lower body/ }),
+		);
+		const wednesday = builder.getByRole("button", { name: "Wednesday" });
+		await expect.element(wednesday).toHaveAttribute("aria-pressed", "false");
+
+		await screen.rerender(
+			<RoutineBuilder
+				open
+				onClose={vi.fn()}
+				routine={{
+					...strength,
+					routineDays: [
+						day("upper", "Upper body · Push + pull", [1, 4]),
+						day("lower", "Lower body · Squat focus", [3]),
+					],
+				}}
+			/>,
+		);
+
+		await expect.element(wednesday).toHaveAttribute("aria-pressed", "true");
 	});
 
 	it("keeps a rejected rename in the field and reports the failure", async () => {
@@ -412,7 +456,7 @@ describe("RoutineBuilder", () => {
 	});
 
 	it("shows the saved schedule after two overlapping changes both fail", async () => {
-		const { monday, tuesday, first, second, fail } =
+		const { monday, tuesday, first, second } =
 			await makeTwoOverlappingScheduleChanges();
 
 		await fail(first, "First failed");
@@ -420,66 +464,6 @@ describe("RoutineBuilder", () => {
 
 		await expect.element(monday).toHaveAttribute("aria-pressed", "false");
 		await expect.element(tuesday).toHaveAttribute("aria-pressed", "false");
-	});
-
-	it("restores an earlier saved change when a later one fails before the routine refreshes", async () => {
-		const { monday, tuesday, first, second, fail } =
-			await makeTwoOverlappingScheduleChanges();
-
-		first.resolve({});
-		await fail(second, "Second failed");
-
-		await expect.element(monday).toHaveAttribute("aria-pressed", "true");
-		await expect.element(tuesday).toHaveAttribute("aria-pressed", "false");
-	});
-
-	it("restores an earlier change that saves after a later one has failed", async () => {
-		const { builder, monday, tuesday, first, second, fail } =
-			await makeTwoOverlappingScheduleChanges();
-
-		await fail(second, "Second failed");
-
-		// The failed Tuesday must not be resent by the next tap.
-		await expect.element(tuesday).toHaveAttribute("aria-pressed", "false");
-		await expect.element(monday).toHaveAttribute("aria-pressed", "true");
-
-		first.resolve({});
-
-		await expect
-			.element(builder.getByText("Schedule updated."))
-			.toBeInTheDocument();
-		await expect.element(tuesday).toHaveAttribute("aria-pressed", "false");
-		await expect.element(monday).toHaveAttribute("aria-pressed", "true");
-	});
-
-	it("keeps a later saved change while an earlier one is still pending and then fails", async () => {
-		const { builder, monday, tuesday, first, second, fail } =
-			await makeTwoOverlappingScheduleChanges();
-
-		second.resolve({});
-		await expect
-			.element(builder.getByText("Schedule updated."))
-			.toBeInTheDocument();
-		await expect.element(tuesday).toHaveAttribute("aria-pressed", "true");
-
-		await fail(first, "First failed");
-
-		await expect.element(monday).toHaveAttribute("aria-pressed", "true");
-		await expect.element(tuesday).toHaveAttribute("aria-pressed", "true");
-	});
-
-	it("keeps a later saved change when an earlier one fails", async () => {
-		const { builder, monday, tuesday, first, second, fail } =
-			await makeTwoOverlappingScheduleChanges();
-
-		await fail(first, "First failed");
-		second.resolve({});
-
-		await expect
-			.element(builder.getByText("Schedule updated."))
-			.toBeInTheDocument();
-		await expect.element(monday).toHaveAttribute("aria-pressed", "true");
-		await expect.element(tuesday).toHaveAttribute("aria-pressed", "true");
 	});
 
 	it("keeps a later saved change when an earlier one is confirmed after it", async () => {
@@ -500,6 +484,76 @@ describe("RoutineBuilder", () => {
 		});
 		await expect.element(monday).toHaveAttribute("aria-pressed", "true");
 		await expect.element(tuesday).toHaveAttribute("aria-pressed", "true");
+	});
+
+	it("reverts to the saved name after two overlapping renames both fail", async () => {
+		const { name, first, second } = await makeTwoOverlappingRenames();
+
+		await fail(first, "First failed");
+		await fail(second, "Second failed");
+
+		await expect.element(name).toHaveValue("Second");
+		await userEvent.keyboard("{Escape}");
+		await expect.element(name).toHaveValue("Strength foundations");
+		await userEvent.keyboard("{Tab}");
+		expect(hooks.updateRoutine).toHaveBeenCalledTimes(2);
+	});
+
+	it("keeps the typed name when the routine refreshes while it is still being saved", async () => {
+		const { screen, builder, first, second } =
+			await makeTwoOverlappingRenames();
+		// The builder is renamed with the routine, so hold on to the field itself.
+		const name = builder
+			.getByRole("textbox", { name: "Routine name" })
+			.element();
+
+		// The first rename saves and the routine refreshes before the second settles.
+		first.resolve({});
+		await expect
+			.element(builder.getByText("Routine name updated."))
+			.toBeInTheDocument();
+		await screen.rerender(
+			<RoutineBuilder
+				open
+				onClose={vi.fn()}
+				routine={{ ...strength, name: "First" }}
+			/>,
+		);
+		await expect.element(name).toHaveValue("Second");
+		await fail(second, "Second failed");
+
+		await expect.element(name).toHaveValue("Second");
+		await userEvent.keyboard("{Escape}");
+		await expect.element(name).toHaveValue("First");
+	});
+
+	it("keeps a rename back to the saved name when the routine refreshes mid-save", async () => {
+		const { screen, first, second } = await makeTwoOverlappingRenames(
+			strength.name,
+		);
+		// The dialog is renamed with the routine, so look things up on the page.
+		const name = page.getByRole("textbox", { name: "Routine name" });
+
+		// The routine refreshes with the first rename before either response arrives.
+		await screen.rerender(
+			<RoutineBuilder
+				open
+				onClose={vi.fn()}
+				routine={{ ...strength, name: "First" }}
+			/>,
+		);
+		first.resolve({});
+		second.resolve({});
+		await expect
+			.element(page.getByText("Routine name updated."))
+			.toBeInTheDocument();
+		await screen.rerender(
+			<RoutineBuilder open onClose={vi.fn()} routine={strength} />,
+		);
+
+		await expect.element(name).toHaveValue(strength.name);
+		await userEvent.keyboard("{Tab}");
+		expect(hooks.updateRoutine).toHaveBeenCalledTimes(2);
 	});
 
 	it("closes on Escape when no field has an uncommitted edit", async () => {

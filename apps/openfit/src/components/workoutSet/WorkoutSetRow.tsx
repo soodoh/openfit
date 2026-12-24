@@ -9,8 +9,17 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/Popover";
-import { useCreateSet, useDeleteSet, useUpdateSet } from "@/hooks";
-import { findWorkoutSet } from "@/hooks/mutations/use-set-mutations";
+import {
+	useDeleteSet,
+	useLatestSaved,
+	useRestoreSet,
+	useSetPositionsChanging,
+	useUpdateSet,
+} from "@/hooks";
+import {
+	findWorkoutSet,
+	type SetOrigin,
+} from "@/hooks/mutations/use-set-mutations";
 import { formatRestSeconds } from "@/lib/rest-timer-storage";
 import { toast } from "@/lib/toast";
 import type {
@@ -49,12 +58,6 @@ function parseWeightInput(value: string): number {
 	return parsed;
 }
 
-const VALID_SET_TYPES = new Set<string>(Object.values(SetType));
-
-function toSetType(value: string): SetType | undefined {
-	return VALID_SET_TYPES.has(value) ? (value as SetType) : undefined;
-}
-
 function getErrorDescription(error: unknown): string | undefined {
 	return error instanceof Error ? error.message : undefined;
 }
@@ -77,6 +80,7 @@ export const WorkoutSetRow = ({
 	set,
 	setNum,
 	units,
+	origin,
 	startRestTimer,
 	previousSet,
 	exerciseName,
@@ -93,6 +97,8 @@ export const WorkoutSetRow = ({
 	set: SetWithRelations;
 	setNum: number;
 	units: Units;
+	/** Where Undo puts the set back after a delete. */
+	origin: SetOrigin;
 	startRestTimer: (seconds: number) => void;
 	previousSet?: LastPerformanceSetDto;
 	exerciseName?: string;
@@ -132,9 +138,11 @@ export const WorkoutSetRow = ({
 	});
 	const keepMoveFocus = useReorderFocus(index);
 	const isRowDisabled = set.completed && view === ListView.CurrentSession;
-	const createSetMutation = useCreateSet();
-	const updateSetMutation = useUpdateSet(active ? { retry: false } : undefined);
+	const restoreSetMutation = useRestoreSet();
+	const updateSetMutation = useUpdateSet();
 	const deleteSetMutation = useDeleteSet();
+	const positionsChanging = useSetPositionsChanging();
+	const latestSaved = useLatestSaved();
 	const [detailsOpen, setDetailsOpen] = useState(false);
 	const [restPopoverOpen, setRestPopoverOpen] = useState(false);
 	const [rpePopoverOpen, setRpePopoverOpen] = useState(false);
@@ -155,50 +163,57 @@ export const WorkoutSetRow = ({
 			});
 		});
 	};
-	const handleDelete = () => {
-		const restorePayload = {
-			setGroupId: set.setGroupId,
-			exerciseId: set.exerciseId,
-			type: toSetType(set.type),
-			reps: set.reps,
-			repetitionUnitId: set.repetitionUnitId,
-			weight: set.weight,
-			weightUnitId: set.weightUnitId,
-			restTime: set.restTime,
-			rpe: set.rpe ?? null,
-		};
-		deleteSetMutation.mutate(set.id, {
-			onSuccess: (result) => {
-				setDetailsOpen(false);
-				if (result?.setGroupDeleted) {
-					toast.info({
-						title: "Set deleted",
-					});
-					return;
-				}
-				toast.info({
-					title: "Set deleted",
-					action: {
-						label: "Undo",
-						onClick: () => {
-							void createSetMutation
-								.mutateAsync(restorePayload)
-								.catch((error: unknown) => {
-									toast.error({
-										title: "Failed to restore set",
-										description: getErrorDescription(error),
-									});
-								});
-						},
-					},
-				});
+	const handleDelete = async () => {
+		if (positionsChanging) return;
+		// Captured now: the row, and its group, may be gone once Undo is pressed.
+		const { owner, groupPosition, position } = origin;
+		const { set: saved, setGroup } = latestSaved(set, origin.setGroup);
+		const deleted = {
+			owner,
+			setGroup: {
+				id: setGroup.id,
+				type: setGroup.type,
+				comment: setGroup.comment ?? null,
+				position: groupPosition,
 			},
-			onError: (error) => {
+			set: {
+				id: saved.id,
+				exerciseId: saved.exerciseId,
+				type: saved.type,
+				reps: saved.reps,
+				repetitionUnitId: saved.repetitionUnitId,
+				weight: saved.weight,
+				weightUnitId: saved.weightUnitId,
+				restTime: saved.restTime,
+				rpe: saved.rpe ?? null,
+				completed: saved.completed,
+				position,
+			},
+		};
+		const undo = async () => {
+			try {
+				await restoreSetMutation.mutateAsync(deleted);
+			} catch (error) {
 				toast.error({
-					title: "Failed to delete set",
+					title: "Failed to restore set",
 					description: getErrorDescription(error),
 				});
-			},
+			}
+		};
+		try {
+			// Unlike `mutate` callbacks, this still settles after the row unmounts.
+			await deleteSetMutation.mutateAsync(set.id);
+		} catch (error) {
+			toast.error({
+				title: "Failed to delete set",
+				description: getErrorDescription(error),
+			});
+			return;
+		}
+		setDetailsOpen(false);
+		toast.info({
+			title: "Set deleted",
+			action: { label: "Undo", onClick: undo },
 		});
 	};
 	const handleRestPopoverOpenChange = (nextOpen: boolean) => {
@@ -362,7 +377,8 @@ export const WorkoutSetRow = ({
 			variant="ghost"
 			size="icon"
 			className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0"
-			onClick={handleDelete}
+			aria-disabled={positionsChanging}
+			onClick={() => void handleDelete()}
 			aria-label="Delete set"
 		>
 			<Trash2 className="h-4 w-4" />
