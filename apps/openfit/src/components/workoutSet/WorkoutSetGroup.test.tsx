@@ -10,6 +10,7 @@ import type {
 } from "@/lib/types";
 import { ListView, SetGroupType, SetType } from "@/lib/types";
 import {
+	createWorkoutSession,
 	createWorkoutSetGroup,
 	type WorkoutSetOverrides,
 } from "@/test/fixtures";
@@ -239,11 +240,11 @@ describe("WorkoutSetGroup", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		toast.clear();
-		mockCreateSet.mockResolvedValue({});
-		mockReorderSets.mockResolvedValue({});
-		mockBulkEditSetGroup.mockResolvedValue({});
-		mockUpdateSetGroup.mockResolvedValue({});
-		mockDeleteSetGroup.mockResolvedValue({});
+		mockCreateSet.mockResolvedValue(createWorkoutSession());
+		mockReorderSets.mockResolvedValue(createWorkoutSession());
+		mockBulkEditSetGroup.mockResolvedValue(createWorkoutSession());
+		mockUpdateSetGroup.mockResolvedValue(createWorkoutSession());
+		mockDeleteSetGroup.mockResolvedValue(createWorkoutSession());
 	});
 
 	it("shows unknown exercise branch and does not add a set without an exercise", async () => {
@@ -624,7 +625,7 @@ describe("WorkoutSetGroup", () => {
 		await userEvent.click(addSet);
 		await expect.element(addSet).toBeDisabled();
 
-		pending.resolve({});
+		pending.resolve(createWorkoutSession());
 		await expect.element(addSet).toBeEnabled();
 	});
 

@@ -128,7 +128,7 @@ describe("RoutineBuilder", () => {
 		vi.clearAllMocks();
 		toast.clear();
 		hooks.updateRoutine.mockResolvedValue({});
-		hooks.updateDay.mockResolvedValue({});
+		hooks.updateDay.mockResolvedValue(createRoutineDay());
 		hooks.deleteDay.mockResolvedValue({ success: true });
 		hooks.deleteRoutine.mockResolvedValue({ success: true });
 		await page.viewport(1280, 800);
@@ -475,11 +475,11 @@ describe("RoutineBuilder", () => {
 		const { builder, monday, tuesday, first, second } =
 			await makeTwoOverlappingScheduleChanges();
 
-		second.resolve({});
+		second.resolve(createRoutineDay());
 		await expect
 			.element(builder.getByText("Schedule updated."))
 			.toBeInTheDocument();
-		first.resolve({});
+		first.resolve(createRoutineDay());
 		// The next change builds on what is shown, so it must not drop Tuesday.
 		await userEvent.click(builder.getByRole("button", { name: "Wednesday" }));
 
@@ -513,7 +513,7 @@ describe("RoutineBuilder", () => {
 			.element();
 
 		// The first rename saves and the routine refreshes before the second settles.
-		first.resolve({});
+		first.resolve(createRoutineDay());
 		await expect
 			.element(builder.getByText("Routine name updated."))
 			.toBeInTheDocument();
@@ -547,8 +547,8 @@ describe("RoutineBuilder", () => {
 				routine={{ ...strength, name: "First" }}
 			/>,
 		);
-		first.resolve({});
-		second.resolve({});
+		first.resolve(createRoutineDay());
+		second.resolve(createRoutineDay());
 		await expect
 			.element(page.getByText("Routine name updated."))
 			.toBeInTheDocument();

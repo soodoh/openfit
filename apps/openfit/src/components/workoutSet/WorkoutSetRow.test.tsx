@@ -122,10 +122,10 @@ describe("WorkoutSetRow", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		toast.clear();
-		mockRestoreSet.mockResolvedValue({});
+		mockRestoreSet.mockResolvedValue(createWorkoutSession());
 		mockUpdateSet.mockReset();
-		mockUpdateSet.mockResolvedValue({});
-		mockDeleteSet.mockResolvedValue({});
+		mockUpdateSet.mockResolvedValue(createWorkoutSession());
+		mockDeleteSet.mockResolvedValue(createWorkoutSession());
 		mockPositionsChanging.mockReturnValue(false);
 	});
 
@@ -362,7 +362,7 @@ describe("WorkoutSetRow", () => {
 	});
 
 	it("keeps a custom rest draft on Escape and saves only on explicit action", async () => {
-		mockUpdateSet.mockResolvedValue({});
+		mockUpdateSet.mockResolvedValue(createWorkoutSession());
 		const screen = await render(
 			<WorkoutSetRow
 				view={ListView.CurrentSession}
@@ -560,7 +560,7 @@ describe("WorkoutSetRow", () => {
 		await screen.getByRole("button", { name: /^Details for set 1/ }).click();
 		await screen.getByRole("button", { name: "Delete set" }).click();
 		await screen.rerender(<Toaster />);
-		deletion.resolve({});
+		deletion.resolve(createWorkoutSession());
 
 		const notifications = screen.getByRole("region", { name: "Notifications" });
 		await expect

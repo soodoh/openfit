@@ -3,7 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import { SetType } from "@/lib/types";
-import { createWorkoutSet } from "@/test/fixtures";
+import { createWorkoutSession, createWorkoutSet } from "@/test/fixtures";
 import { SetTypeMenu } from "./SetTypeMenu";
 
 const mockUpdateSet = vi.fn();
@@ -24,7 +24,7 @@ describe("SetTypeMenu", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		toast.clear();
-		mockUpdateSet.mockResolvedValue({});
+		mockUpdateSet.mockResolvedValue(createWorkoutSession());
 	});
 
 	it("changes the set type and closes the menu", async () => {
@@ -67,7 +67,7 @@ describe("SetTypeMenu", () => {
 
 		await userEvent.click(page.getByRole("menuitem", { name: "Failure" }));
 		expect(mockUpdateSet).toHaveBeenCalledTimes(1);
-		request.resolve({});
+		request.resolve(createWorkoutSession());
 
 		await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
 	});

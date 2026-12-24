@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { createWorkoutSetGroup } from "@/test/fixtures";
+import { createWorkoutSession, createWorkoutSetGroup } from "@/test/fixtures";
 import { EditSetCommentModal } from "./EditSetCommentModal";
 
 const mockUpdateSetGroup = vi.fn();
@@ -22,7 +22,7 @@ describe("EditSetCommentModal", () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mockUpdateSetGroup.mockResolvedValue({});
+		mockUpdateSetGroup.mockResolvedValue(createWorkoutSession());
 	});
 
 	it("saves the comment that was typed", async () => {

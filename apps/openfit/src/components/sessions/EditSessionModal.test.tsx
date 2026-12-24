@@ -94,8 +94,8 @@ describe("EditSessionModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mockUseCurrentSession.mockReturnValue({ data: undefined });
-		mockCreateSession.mockResolvedValue({});
-		mockUpdateSession.mockResolvedValue({});
+		mockCreateSession.mockResolvedValue(createWorkoutSession());
+		mockUpdateSession.mockResolvedValue(createWorkoutSession());
 	});
 
 	it("prefills name from template and submits create flow", async () => {

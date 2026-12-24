@@ -4,7 +4,7 @@ import { render } from "vitest-browser-react";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { Exercise, WorkoutSetGroup } from "@/lib/types";
 import { SetGroupType } from "@/lib/types";
-import { createWorkoutSetGroup } from "@/test/fixtures";
+import { createWorkoutSession, createWorkoutSetGroup } from "@/test/fixtures";
 import { AddSupersetExerciseModal } from "./AddSupersetExerciseModal";
 
 const mockCreateSet = vi.fn();
@@ -62,7 +62,7 @@ describe("AddSupersetExerciseModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		toast.clear();
-		mockCreateSet.mockResolvedValue({});
+		mockCreateSet.mockResolvedValue(createWorkoutSession());
 	});
 
 	it("defaults sets to the first exercise count and adds them all in one request", async () => {

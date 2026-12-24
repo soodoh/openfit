@@ -109,7 +109,7 @@ const busyMonth = [
 ];
 
 /** The full session behind a summary. */
-const full = ({
+const sessionFromSummary = ({
 	id,
 	name,
 	notes,
@@ -364,7 +364,7 @@ describe("Logs", () => {
 
 	it("matches search text against notes in List", async () => {
 		hooks.useSessions.mockReturnValue({
-			data: busyMonth.map(full),
+			data: busyMonth.map(sessionFromSummary),
 			isLoading: false,
 		});
 		const screen = await render(<LogsPage />);
@@ -394,7 +394,7 @@ describe("Logs", () => {
 		await expect.element(screen.getByText("No workout logs yet")).toBeVisible();
 
 		hooks.useSessions.mockReturnValue({
-			data: busyMonth.map(full),
+			data: busyMonth.map(sessionFromSummary),
 			isLoading: false,
 		});
 		await screen.rerender(<LogsPage />);
@@ -412,7 +412,7 @@ describe("Logs", () => {
 
 	describe("workout detail", () => {
 		const annotated = (workout: WorkoutSessionSummary) =>
-			full({ ...workout, notes: "Calves felt tight" });
+			sessionFromSummary({ ...workout, notes: "Calves felt tight" });
 		beforeEach(() => {
 			hooks.useSession.mockImplementation((id: string | undefined) => ({
 				data: busyMonth
@@ -424,7 +424,7 @@ describe("Logs", () => {
 				data: busyMonth.map(annotated),
 				isLoading: false,
 			});
-			hooks.updateSession.mockResolvedValue({});
+			hooks.updateSession.mockResolvedValue(createWorkoutSession());
 		});
 
 		it("opens the same detail from the day panel and from List", async () => {
@@ -526,7 +526,7 @@ describe("Logs", () => {
 					),
 					isLoading: false,
 				});
-				return {};
+				return createWorkoutSession();
 			});
 			await form.getByRole("button", { name: "Save workout" }).click();
 			await screen.getByRole("button", { name: "Close" }).click();
