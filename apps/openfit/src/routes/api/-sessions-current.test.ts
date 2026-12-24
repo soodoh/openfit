@@ -75,7 +75,7 @@ describe("GET /api/sessions/current", () => {
 		await expect(readCurrent()).resolves.toEqual(NONE);
 	});
 
-	it("returns null when the user has only finished sessions", async () => {
+	it("returns null when only another user has an unfinished session", async () => {
 		const { db } = database();
 		await addSession(db, {
 			id: "finished",

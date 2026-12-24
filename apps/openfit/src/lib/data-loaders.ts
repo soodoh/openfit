@@ -129,7 +129,7 @@ export async function getSetGroupsWithSets(
 	}));
 }
 
-/** The given sessions in full, as every session response returns them. */
+/** The given sessions in full, serialized for a response. */
 export async function withSessionsData(
 	sessions: WorkoutSessionRow[],
 ): Promise<WorkoutSession[]> {
