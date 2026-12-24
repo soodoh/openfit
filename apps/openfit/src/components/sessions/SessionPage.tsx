@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { WorkoutList } from "@/components/workoutSet/WorkoutList";
 import type { Units, WorkoutSession } from "@/lib/types";
 import { ListView } from "@/lib/types";
+import { formatWorkoutDuration } from "@/lib/workout-logs";
 import { EditSessionMenu } from "./EditSessionMenu";
 export const SessionPage = ({
 	session,
@@ -21,20 +22,6 @@ export const SessionPage = ({
 	session: WorkoutSession;
 	units: Units;
 }): ReactNode => {
-	const durationDate = session.endTime
-		? dayjs.duration(dayjs(session.endTime).diff(dayjs(session.startTime)))
-		: null;
-	const formatDuration = () => {
-		if (!durationDate) {
-			return "—";
-		}
-		const hours = durationDate.hours();
-		const mins = durationDate.minutes();
-		if (hours > 0) {
-			return `${hours}h ${mins}m`;
-		}
-		return `${mins} min`;
-	};
 	const totalSets = session.setGroups.reduce(
 		(acc, group) => acc + group.sets.length,
 		0,
@@ -81,7 +68,10 @@ export const SessionPage = ({
 						</div>
 						<div>
 							<p className="text-xs text-muted-foreground">Duration</p>
-							<p className="text-sm font-semibold">{formatDuration()}</p>
+							<p className="text-sm font-semibold">
+								{formatWorkoutDuration(session.startTime, session.endTime) ??
+									"—"}
+							</p>
 						</div>
 					</div>
 

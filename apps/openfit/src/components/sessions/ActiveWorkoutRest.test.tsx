@@ -1,6 +1,4 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import dayjs from "dayjs";
-import duration from "dayjs/plugin/duration";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
@@ -12,8 +10,6 @@ import { createWorkoutSession } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
 import { CurrentSessionPage } from "./CurrentSessionPage";
 import { WorkoutDetailDialog } from "./WorkoutDetailDialog";
-
-dayjs.extend(duration);
 
 // The real list, rows, rest timer and save run here, over a stand-in for the
 // server. The hooks are only spied on, to count renders.

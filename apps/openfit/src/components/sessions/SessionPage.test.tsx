@@ -1,5 +1,3 @@
-import dayjs from "dayjs";
-import duration from "dayjs/plugin/duration";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
@@ -7,8 +5,6 @@ import { render } from "vitest-browser-react";
 import type { Units } from "@/lib/types";
 import { createWorkoutSession } from "@/test/fixtures";
 import { SessionPage } from "./SessionPage";
-
-dayjs.extend(duration);
 
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({
@@ -146,5 +142,19 @@ describe("SessionPage", () => {
 		);
 
 		await expect.element(screen.getByText("15 min")).toBeInTheDocument();
+	});
+
+	it("counts total hours past a day", async () => {
+		const screen = await render(
+			<SessionPage
+				session={{
+					...session,
+					endTime: "2026-04-09T11:05:00.000Z",
+				}}
+				units={units}
+			/>,
+		);
+
+		await expect.element(screen.getByText("26h 5m")).toBeInTheDocument();
 	});
 });
