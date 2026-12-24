@@ -6,11 +6,17 @@ import { queryKeys } from "@/lib/query-keys";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
 import {
 	createWorkoutSession,
-	createWorkoutSetGroup,
 	type WorkoutSetOverrides,
 } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
-import { useDeleteSetGroup } from "./use-set-group-mutations";
+import {
+	useBulkEditSetGroup,
+	useCreateSetGroup,
+	useDeleteSetGroup,
+	useReorderSetGroups,
+	useReplaceExercise,
+	useUpdateSetGroup,
+} from "./use-set-group-mutations";
 import {
 	useCreateSet,
 	useDeleteSet,
@@ -90,73 +96,15 @@ describe("use-set-mutations", () => {
 		);
 	});
 
-	it("updates a set and invalidates sessions and routineDays keys", async () => {
-		const fetchMock = mockJsonSuccess(workoutWith({ id: "set-1" }));
+	it("updates a set and shows the returned workout, with no other request", async () => {
+		const saved = workoutWith({ id: "set-1", completed: true, reps: 6 });
+		const fetchMock = mockJsonSuccess(saved);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
-		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
-		const input = {
-			id: "set-1",
-			type: "DROPSET" as const,
-			reps: 8,
-			weight: 115,
-			completed: true,
-		};
-
-		const { result } = await renderHook(() => useUpdateSet(), { wrapper });
-
-		await act(async () => {
-			await result.current.mutateAsync(input);
-		});
-
-		await vi.waitFor(() => {
-			expect(result.current.isSuccess).toBe(true);
-		});
-
-		const request = getRequest(fetchMock);
-		expect(request.url.pathname).toBe("/api/sets/set-1");
-		expect(request.init).toEqual(
-			expect.objectContaining({
-				method: "PATCH",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					type: "DROPSET",
-					reps: 8,
-					weight: 115,
-					completed: true,
-				}),
-			}),
+		queryClient.setQueryData(
+			queryKeys.sessions.current(),
+			workoutWith({ id: "set-1" }),
 		);
-		expect(invalidateQueriesSpy.mock.calls.map(([filters]) => filters)).toEqual(
-			[
-				{ queryKey: queryKeys.sessions.all },
-				{ queryKey: queryKeys.routineDays.all },
-				{ queryKey: queryKeys.dashboard.all },
-				{ queryKey: queryKeys.exercises.historyAll() },
-				{ queryKey: queryKeys.exercises.lastPerformanceAll() },
-			],
-		);
-	});
-
-	it("patches only the logged set into the current session at once", async () => {
-		const set = { id: "set-1", weight: 135, reps: 10 };
-		const logged = { id: "set-1", completed: true, weight: 0, reps: 6 };
-		const neighboringSet = { id: "set-2", weight: 135, reps: 10 };
-		// The returned workout can be older than an edit that already landed.
-		const staleNeighbor = { id: "set-2", weight: 99, reps: 99 };
-		vi.stubGlobal("fetch", mockJsonSuccess(workoutWith(logged, staleNeighbor)));
-		const { queryClient, wrapper } = createTestQueryWrapper();
-		const neighboringGroup = createWorkoutSetGroup({
-			id: "set-group-2",
-			sets: [{ id: "set-3" }],
-		});
-		queryClient.setQueryData(queryKeys.sessions.current(), {
-			...workoutWith(),
-			setGroups: [
-				...workoutWith(set, neighboringSet).setGroups,
-				neighboringGroup,
-			],
-		});
 		const { result } = await renderHook(
 			() => ({
 				workout: useCurrentSession({ enabled: false }).data,
@@ -164,21 +112,93 @@ describe("use-set-mutations", () => {
 			}),
 			{ wrapper },
 		);
+
 		await act(async () => {
-			await result.current.update({
-				id: "set-1",
-				completed: true,
-				weight: 0,
-				reps: 6,
-			});
+			await expect(
+				result.current.update({ id: "set-1", completed: true, reps: 6 }),
+			).resolves.toEqual(saved);
 		});
-		await vi.waitFor(() =>
-			expect(result.current.workout?.setGroups).toEqual([
-				...workoutWith(logged, neighboringSet).setGroups,
-				neighboringGroup,
-			]),
-		);
+
+		await vi.waitFor(() => expect(result.current.workout).toEqual(saved));
+		expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/sets/set-1", {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ completed: true, reps: 6 }),
+		});
 	});
+
+	const id = "set-group-1";
+	it.each([
+		{
+			change: "adding a set",
+			useChange: useCreateSet,
+			input: { setGroupId: id, exerciseId: "exercise-1" },
+		},
+		{ change: "deleting a set", useChange: useDeleteSet, input: "set-2" },
+		{ change: "restoring a set", useChange: useRestoreSet, input: {} },
+		{ change: "reordering sets", useChange: useReorderSets, input: {} },
+		{ change: "adding an exercise", useChange: useCreateSetGroup, input: {} },
+		{
+			change: "editing a set group",
+			useChange: useUpdateSetGroup,
+			input: { id },
+		},
+		{
+			change: "deleting a set group",
+			useChange: useDeleteSetGroup,
+			input: id,
+		},
+		{
+			change: "reordering exercises",
+			useChange: useReorderSetGroups,
+			input: {},
+		},
+		{
+			change: "replacing an exercise",
+			useChange: useReplaceExercise,
+			input: { id },
+		},
+		{ change: "a bulk edit", useChange: useBulkEditSetGroup, input: { id } },
+	])(
+		"doesn't trust the rest of an edit's response after $change overlapped it",
+		async ({ useChange, input }) => {
+			const edited = { id: "set-1", reps: 6 };
+			vi.stubGlobal(
+				"fetch",
+				vi.fn((_url: string, init?: RequestInit) =>
+					init?.method === "PATCH" && init.body === JSON.stringify({ reps: 6 })
+						? Promise.resolve(
+								Response.json(workoutWith(edited, { id: "set-2", reps: 99 })),
+							)
+						: new Promise<Response>(() => {}),
+				),
+			);
+			const { queryClient, wrapper } = createTestQueryWrapper();
+			queryClient.setQueryData(
+				queryKeys.sessions.current(),
+				workoutWith({ id: "set-1" }, { id: "set-2", reps: 7 }),
+			);
+			const { result } = await renderHook(
+				() => ({
+					workout: useCurrentSession({ enabled: false }).data,
+					update: useUpdateSet().mutateAsync,
+					change: useChange().mutate as (input: unknown) => void,
+				}),
+				{ wrapper },
+			);
+
+			await act(async () => {
+				result.current.change(input);
+				await result.current.update(edited);
+			});
+
+			await vi.waitFor(() =>
+				expect(result.current.workout).toEqual(
+					workoutWith(edited, { id: "set-2", reps: 7 }),
+				),
+			);
+		},
+	);
 
 	it("deletes a set and invalidates sessions and routineDays keys", async () => {
 		const fetchMock = mockJsonSuccess(workoutWith());

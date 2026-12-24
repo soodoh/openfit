@@ -13,7 +13,12 @@ import type {
 } from "@/lib/contracts/set";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
-import type { WorkoutSession, WorkoutSet, WorkoutSetGroup } from "@/lib/types";
+import type { WorkoutSet, WorkoutSetGroup } from "@/lib/types";
+import {
+	findWorkoutSet,
+	saveSetEdit,
+	trackWorkoutChange,
+} from "@/lib/workout-cache";
 import type { WorkoutOwner } from "@/lib/workout-plan";
 
 type UpdateSetVariables = { id: string } & UpdateSetInput;
@@ -38,16 +43,6 @@ async function createSet(input: CreateSetInput): Promise<WorkoutResult> {
 export const setUpdateMutationKey = ["update-set"] as const;
 /** For changes that move sets or set groups; see `useSetPositionsChanging`. */
 export const setPositionMutationKey = ["set-position"] as const;
-
-/** The set with `setId` in a returned workout, unless it has been deleted since. */
-export function findWorkoutSet(workout: WorkoutResult, setId: string) {
-	for (const group of workout.setGroups) {
-		for (const set of group.sets) {
-			if (set.id === setId) return set;
-		}
-	}
-	return undefined;
-}
 
 // Update set, returning the full updated workout
 async function updateSet({
@@ -94,7 +89,8 @@ export function useCreateSet(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: createSet,
+		mutationFn: (input: CreateSetInput) =>
+			trackWorkoutChange(queryClient, () => createSet(input)),
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
 			void queryClient.invalidateQueries({
@@ -117,57 +113,9 @@ export function useUpdateSet(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: updateSet,
+		mutationFn: (edit: UpdateSetVariables) =>
+			saveSetEdit(queryClient, edit, () => updateSet(edit)),
 		mutationKey: setUpdateMutationKey,
-		onSuccess: async (workout, update) => {
-			// Patch only the edited set: the rest of a response that arrives late
-			// is older than what a quicker one has already put in the cache.
-			const saved = findWorkoutSet(workout, update.id);
-			if (update.completed !== undefined && saved) {
-				const currentKey = queryKeys.sessions.current();
-				await queryClient.cancelQueries({ queryKey: currentKey });
-				queryClient.setQueryData<WorkoutSession | null>(
-					currentKey,
-					(session) => {
-						if (
-							!session?.setGroups.some((group) => group.id === saved.setGroupId)
-						)
-							return session;
-						return {
-							...session,
-							setGroups: session.setGroups.map((group) =>
-								group.id !== saved.setGroupId
-									? group
-									: {
-											...group,
-											sets: group.sets.map((set) =>
-												set.id !== saved.id
-													? set
-													: {
-															...set,
-															completed: saved.completed,
-															weight: saved.weight,
-															reps: saved.reps,
-														},
-											),
-										},
-							),
-						};
-					},
-				);
-			}
-			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routineDays.all,
-			});
-			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.historyAll(),
-			});
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.lastPerformanceAll(),
-			});
-		},
 	});
 }
 /**
@@ -251,7 +199,8 @@ export function useDeleteSet(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: deleteSet,
+		mutationFn: (id: string) =>
+			trackWorkoutChange(queryClient, () => deleteSet(id)),
 		mutationKey: setPositionMutationKey,
 		onSuccess: () => refreshSetPositions(queryClient),
 	});
@@ -263,7 +212,8 @@ export function useRestoreSet(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: restoreSet,
+		mutationFn: (input: RestoreSetInput) =>
+			trackWorkoutChange(queryClient, () => restoreSet(input)),
 		mutationKey: setPositionMutationKey,
 		onSuccess: () => refreshSetPositions(queryClient),
 	});
@@ -275,7 +225,8 @@ export function useReorderSets(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: reorderSets,
+		mutationFn: (input: ReorderSetsInput) =>
+			trackWorkoutChange(queryClient, () => reorderSets(input)),
 		onSuccess: async () => {
 			const refreshedOrder = Promise.all([
 				queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all }),

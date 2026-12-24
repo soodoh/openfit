@@ -5,7 +5,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 
 // Fetch routine day with full data
-async function fetchRoutineDay(id: string): Promise<RoutineDayDetail> {
+export async function fetchRoutineDay(id: string): Promise<RoutineDayDetail> {
 	const response = await fetch(`/api/routine-days/${id}`);
 	if (response.status === 404) {
 		throw new Error("Routine day not found");
