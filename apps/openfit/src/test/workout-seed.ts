@@ -4,6 +4,7 @@ import type {
 	ExerciseLevel,
 	ExerciseMechanic,
 } from "@/db/schema/exercises";
+import type { Role } from "@/db/schema/user-data";
 import {
 	REPETITION_UNIT,
 	REPETITION_UNITS,
@@ -22,6 +23,8 @@ export type SeedWeightUnit = SeededWeightUnitName;
 export type SeedRepetitionUnit = SeededRepetitionUnitName;
 
 export type SeedSet = {
+	/** Derived from the group's id and `order` by default. */
+	id?: string;
 	exerciseId: string;
 	order: number;
 	type?: SetType;
@@ -37,6 +40,8 @@ export type SeedSet = {
 };
 
 export type SeedPlanGroup = {
+	/** Derived from the owner's id and `order` by default. */
+	id?: string;
 	order: number;
 	type?: SetGroupType;
 	comment?: string | null;
@@ -105,6 +110,23 @@ export async function seedReferenceData(db: Db): Promise<void> {
 			categoryId: "strength",
 		})),
 	);
+}
+
+/** A user, with a profile when `role` is given. */
+export async function addUser(
+	db: Db,
+	{
+		id,
+		email = `${id}@example.com`,
+		role,
+	}: { id: string; email?: string; role?: Role },
+): Promise<void> {
+	await db.insert(schema.users).values({ id, name: id, email });
+	if (role) {
+		await db
+			.insert(schema.userProfiles)
+			.values({ id: `${id}_profile`, userId: id, role });
+	}
 }
 
 /** An exercise in the seeded `Strength` category. */
@@ -226,13 +248,13 @@ export async function addPlan(
 ): Promise<void> {
 	const ownerId = "sessionId" in owner ? owner.sessionId : owner.routineDayId;
 	for (const { sets, ...group } of groups) {
-		const groupId = `${ownerId}_group_${group.order}`;
+		const groupId = group.id ?? `${ownerId}_group_${group.order}`;
 		await db
 			.insert(schema.workoutSetGroups)
 			.values({ ...group, ...owner, id: groupId, userId });
 		await db.insert(schema.workoutSets).values(
 			sets.map((set) => ({
-				id: `${groupId}_set_${set.order}`,
+				id: set.id ?? `${groupId}_set_${set.order}`,
 				userId,
 				setGroupId: groupId,
 				exerciseId: set.exerciseId,

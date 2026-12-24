@@ -5,7 +5,10 @@
 		"clientKind": "git",
 		"useIgnoreFile": true
 	},
-	"plugins": ["./scripts/biome/no-unsafe-transaction.grit"],
+	"plugins": [
+		"./scripts/biome/no-unsafe-transaction.grit",
+		"./scripts/biome/no-drizzle-mock.grit"
+	],
 	"files": {
 		"includes": [
 			"**",

@@ -1,53 +1,36 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
+import {
+	afterAll,
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
+import { schema } from "@/db/schema";
+import { whileTableIsMissing } from "@/test/test-db";
+import {
+	addExercise,
+	addPlan,
+	addRoutine,
+	addRoutineDay,
+	seedReferenceData,
+} from "@/test/workout-seed";
 
-const mocks = vi.hoisted(() => ({
-	requireAuth: vi.fn(),
-	select: vi.fn(),
-	from: vi.fn(),
-	innerJoin: vi.fn(),
-	where: vi.fn(),
-	findManyRoutineDays: vi.fn(),
-	and: vi.fn((...conditions) => ({ type: "and", conditions })),
-	asc: vi.fn((value) => ({ type: "asc", value })),
-	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
-	inArray: vi.fn((left, right) => ({ type: "inArray", left, right })),
-	schema: {
-		routineDayWeekdays: {
-			routineDayId: "routine_day_weekdays.routine_day_id",
-			weekday: "routine_day_weekdays.weekday",
-		},
-		routineDays: {
-			id: "routine_days.id",
-			userId: "routine_days.user_id",
-			createdAt: "routine_days.created_at",
-		},
-	},
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
+	getSession: vi.fn(),
 }));
 
-vi.mock("drizzle-orm", () => ({
-	and: mocks.and,
-	asc: mocks.asc,
-	eq: mocks.eq,
-	inArray: mocks.inArray,
-}));
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase();
+	return { db: fixture.database.db };
+});
 
-vi.mock("@/db", () => ({
-	db: {
-		select: mocks.select,
-		query: {
-			routineDays: {
-				findMany: mocks.findManyRoutineDays,
-			},
-		},
-	},
-}));
-
-vi.mock("@/db/schema", () => ({
-	schema: mocks.schema,
-}));
-
-vi.mock("@/lib/auth-middleware", () => ({
-	requireAuth: mocks.requireAuth,
+vi.mock("@/lib/auth", () => ({
+	auth: { api: { getSession: fixture.getSession } },
 }));
 
 import TodayWorkoutsRoute from "@/routes/api/dashboard/today-workouts";
@@ -56,168 +39,200 @@ const handlers = TodayWorkoutsRoute.options.server?.handlers as {
 	GET: (args: { request: Request }) => Promise<Response>;
 };
 
+function database() {
+	if (!fixture.database) {
+		throw new Error("test database was not created");
+	}
+	return fixture.database;
+}
+
+async function todayWorkouts(query = "") {
+	const response = await handlers.GET({
+		request: new Request(
+			`http://localhost/api/dashboard/today-workouts${query}`,
+		),
+	});
+	return { status: response.status, body: await response.json() };
+}
+
+const ids = (days: { id: string }[]) => days.map((day) => day.id);
+
 describe("GET /api/dashboard/today-workouts", () => {
-	beforeEach(() => {
+	beforeEach(async () => {
 		vi.clearAllMocks();
-		mocks.requireAuth.mockResolvedValue({ user: { id: "user_123" } });
-		mocks.select.mockReturnValue({ from: mocks.from });
-		mocks.from.mockReturnValue({ innerJoin: mocks.innerJoin });
-		mocks.innerJoin.mockReturnValue({ where: mocks.where });
-		mocks.where.mockResolvedValue([]);
-		mocks.findManyRoutineDays.mockResolvedValue([]);
+		database().reset();
+		await seedReferenceData(database().db);
+		fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 	});
 
-	it("returns the auth response when authentication throws a Response", async () => {
-		mocks.requireAuth.mockRejectedValueOnce(
-			Response.json({ error: "Unauthorized" }, { status: 401 }),
-		);
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.unstubAllEnvs();
+	});
 
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/dashboard/today-workouts"),
+	afterAll(() => database().close());
+
+	it("returns the auth response when nobody is signed in", async () => {
+		fixture.getSession.mockResolvedValueOnce(null);
+
+		await expect(todayWorkouts()).resolves.toEqual({
+			status: 401,
+			body: { error: "Unauthorized" },
 		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.select).not.toHaveBeenCalled();
 	});
 
 	it("falls back to a generic 401 when authentication throws unexpectedly", async () => {
-		mocks.requireAuth.mockRejectedValueOnce(new Error("boom"));
+		fixture.getSession.mockRejectedValueOnce(new Error("boom"));
 
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/dashboard/today-workouts"),
+		await expect(todayWorkouts()).resolves.toEqual({
+			status: 401,
+			body: { error: "Unauthorized" },
 		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.select).not.toHaveBeenCalled();
 	});
 
 	it("returns 400 when weekday query param is out of range", async () => {
-		const response = await handlers.GET({
-			request: new Request(
-				"http://localhost/api/dashboard/today-workouts?weekday=7",
-			),
+		await expect(todayWorkouts("?weekday=7")).resolves.toMatchObject({
+			status: 400,
+			body: { error: "Invalid query parameters" },
 		});
-
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toMatchObject({
-			error: "Invalid query parameters",
-		});
-		expect(mocks.select).not.toHaveBeenCalled();
 	});
 
 	it("returns an empty array when no routine days match the weekday", async () => {
-		const response = await handlers.GET({
-			request: new Request(
-				"http://localhost/api/dashboard/today-workouts?weekday=2",
-			),
+		await addRoutineDay(database().db, {
+			id: "monday",
+			userId: "user_1",
+			weekdays: [1],
+		});
+		await addRoutineDay(database().db, {
+			id: "someone_elses",
+			userId: "user_2",
+			weekdays: [2],
 		});
 
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual([]);
-		expect(mocks.findManyRoutineDays).not.toHaveBeenCalled();
+		await expect(todayWorkouts("?weekday=2")).resolves.toEqual({
+			status: 200,
+			body: [],
+		});
 	});
 
-	it("returns scheduled routine days with deduplicated ids, exercise counts, and set counts", async () => {
-		mocks.where.mockResolvedValueOnce([
-			{ routineDayId: "day_1" },
-			{ routineDayId: "day_1" },
-			{ routineDayId: "day_2" },
-		]);
-		mocks.findManyRoutineDays.mockResolvedValueOnce([
+	it("lists a day once when its weekday is saved twice", async () => {
+		const { db } = database();
+		await addRoutineDay(db, { id: "day_1", userId: "user_1", weekdays: [1] });
+		await db
+			.insert(schema.routineDayWeekdays)
+			.values({ id: "day_1_again", routineDayId: "day_1", weekday: 1 });
+
+		const { body } = await todayWorkouts("?weekday=1");
+
+		expect(ids(body)).toEqual(["day_1"]);
+	});
+
+	it("returns scheduled routine days, oldest first, with exercise and set counts", async () => {
+		const { db, sqlite } = database();
+		await addExercise(db, { id: "ex_3", name: "ex_3" });
+		await addRoutine(db, {
+			id: "routine_1",
+			userId: "user_1",
+			name: "PPL Split",
+		});
+		await addRoutineDay(db, {
+			id: "day_2",
+			userId: "user_1",
+			description: "Mobility",
+			weekdays: [1],
+		});
+		await addRoutineDay(db, {
+			id: "day_1",
+			userId: "user_1",
+			routineId: "routine_1",
+			description: "Push Day",
+			weekdays: [5, 1],
+		});
+		// day_2 is the older one, against the order of the ids.
+		for (const [id, day] of [
+			["day_1", 2],
+			["day_2", 1],
+		] as const) {
+			await db
+				.update(schema.routineDays)
+				.set({ createdAt: new Date(Date.UTC(2026, 0, day)) })
+				.where(eq(schema.routineDays.id, id));
+		}
+		await addPlan(db, { userId: "user_1", routineDayId: "day_1" }, [
 			{
-				id: "day_1",
-				routineId: "routine_1",
-				description: "Push Day",
-				routine: { id: "routine_1", name: "PPL Split" },
-				weekdays: [{ weekday: 5 }, { weekday: 1 }],
-				setGroups: [
-					{
-						id: "sg_1",
-						sets: [
-							{ id: "s_1", exerciseId: "ex_1" },
-							{ id: "s_2", exerciseId: "ex_1" },
-						],
-					},
-					{
-						id: "sg_2",
-						sets: [
-							{ id: "s_3", exerciseId: "ex_2" },
-							{ id: "s_4", exerciseId: "ex_3" },
-						],
-					},
+				order: 0,
+				sets: [
+					{ exerciseId: "ex_1", order: 0 },
+					{ exerciseId: "ex_1", order: 1 },
 				],
 			},
 			{
-				id: "day_2",
-				routineId: "routine_2",
-				description: "Mobility",
-				routine: null,
-				weekdays: [{ weekday: 1 }],
-				setGroups: [],
+				order: 1,
+				sets: [
+					{ exerciseId: "ex_2", order: 0 },
+					{ exerciseId: "ex_3", order: 1 },
+				],
 			},
 		]);
+		// Leaves day_2 without its routine, which the foreign key normally prevents.
+		sqlite.exec(
+			"pragma foreign_keys=off; delete from routines where id = 'day_2_routine'; pragma foreign_keys=on;",
+		);
 
-		const response = await handlers.GET({
-			request: new Request(
-				"http://localhost/api/dashboard/today-workouts?weekday=1",
-			),
+		await expect(todayWorkouts("?weekday=1")).resolves.toEqual({
+			status: 200,
+			body: [
+				{
+					id: "day_2",
+					routineId: "day_2_routine",
+					routineName: "",
+					description: "Mobility",
+					weekdays: [1],
+					exerciseCount: 0,
+					setCount: 0,
+				},
+				{
+					id: "day_1",
+					routineId: "routine_1",
+					routineName: "PPL Split",
+					description: "Push Day",
+					weekdays: [1, 5],
+					exerciseCount: 3,
+					setCount: 4,
+				},
+			],
 		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual([
-			{
-				id: "day_1",
-				routineId: "routine_1",
-				routineName: "PPL Split",
-				description: "Push Day",
-				weekdays: [1, 5],
-				exerciseCount: 3,
-				setCount: 4,
-			},
-			{
-				id: "day_2",
-				routineId: "routine_2",
-				routineName: "",
-				description: "Mobility",
-				weekdays: [1],
-				exerciseCount: 0,
-				setCount: 0,
-			},
-		]);
-		expect(mocks.inArray).toHaveBeenCalledWith(mocks.schema.routineDays.id, [
-			"day_1",
-			"day_2",
-		]);
 	});
 
 	it("defaults to server local weekday when weekday param is omitted", async () => {
-		const expectedDay = new Date().getDay();
+		// Late on a local Wednesday, which is already Thursday in UTC.
+		vi.stubEnv("TZ", "America/Los_Angeles");
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date(2026, 3, 8, 23));
+		for (const weekday of [2, 3, 4]) {
+			await addRoutineDay(database().db, {
+				id: `weekday_${weekday}`,
+				userId: "user_1",
+				weekdays: [weekday],
+			});
+		}
 
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/dashboard/today-workouts"),
-		});
+		const { status, body } = await todayWorkouts();
 
-		expect(response.status).toBe(200);
-		expect(mocks.eq).toHaveBeenCalledWith(
-			mocks.schema.routineDayWeekdays.weekday,
-			expectedDay,
-		);
+		expect(status).toBe(200);
+		expect(ids(body)).toEqual(["weekday_3"]);
 	});
 
 	it("returns 500 when querying the database fails", async () => {
-		mocks.where.mockRejectedValueOnce(new Error("db failure"));
-
-		const response = await handlers.GET({
-			request: new Request(
-				"http://localhost/api/dashboard/today-workouts?weekday=4",
-			),
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to fetch today's scheduled workouts",
-		});
+		await whileTableIsMissing(
+			database().sqlite,
+			"routine_day_weekdays",
+			async () => {
+				await expect(todayWorkouts("?weekday=4")).resolves.toEqual({
+					status: 500,
+					body: { error: "Failed to fetch today's scheduled workouts" },
+				});
+			},
+		);
 	});
 });
