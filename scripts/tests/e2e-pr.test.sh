@@ -2,8 +2,9 @@
 set -euo pipefail
 
 # e2e-pr.sh runs the browsers from the Playwright container when the host can't
-# launch WebKit. Every case runs a copy of the script in a throwaway repository,
-# with stubs for docker, bun, node and curl that record what reached them.
+# launch WebKit, and prints the end of the app's log only when that explains a
+# failure. Every case runs a copy of the script in a throwaway repository, with
+# stubs for docker, bun, node and curl.
 source_app="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/apps/openfit"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -19,8 +20,18 @@ case $1 in
   create)
     if [[ $* == *run-server* ]]; then echo browser-container; else echo app-container; fi ;;
   port) printf '0.0.0.0:49321\n[::]:49321\n' ;;
-  logs) if [[ ${FAKE_RUNNING:-true} == true ]]; then echo 'Listening on ws://0.0.0.0:3000/'; fi ;;
-  inspect) echo "${FAKE_RUNNING:-true}" ;;
+  logs)
+    if [[ $2 == app-container ]]; then
+      printf 'app log line %s\n' {1..50}
+    elif [[ ${FAKE_RUNNING:-true} == true ]]; then
+      echo 'Listening on ws://0.0.0.0:3000/'
+    fi ;;
+  inspect)
+    if [[ $* == *OOMKilled* ]]; then
+      echo "${FAKE_STOP_STATE:-false 0}"
+    else
+      echo "${FAKE_RUNNING:-true}"
+    fi ;;
   rm) [[ ${!#} != "${FAKE_STUCK:-}" ]] ;;
 esac
 STUB
@@ -39,6 +50,7 @@ cat > "$tmp/bin/bun" <<'STUB'
 if [[ $1 == run ]]; then
   echo "playwright $* endpoint=${PW_TEST_CONNECT_WS_ENDPOINT:-} expose=${PW_TEST_CONNECT_EXPOSE_NETWORK:-}" >> "$CALLS"
   if [[ -n ${FAKE_SIGNAL:-} ]]; then kill -s "$FAKE_SIGNAL" "$PPID"; fi
+  echo 'playwright report'
   exit "${FAKE_TEST_STATUS:-0}"
 fi
 # remote-daemon.ts: the daemon host, or with a port, a forwarder.
@@ -50,8 +62,11 @@ else
 fi
 STUB
 
-printf '#!/usr/bin/env bash\nexit 0\n' > "$tmp/bin/curl"
+# shellcheck disable=SC2016 # The stub expands it when it runs.
+printf '#!/usr/bin/env bash\nexit "${FAKE_PROBE_STATUS:-0}"\n' > "$tmp/bin/curl"
 chmod +x "$tmp/bin/"*
+
+script_args=(--image openfit:test)
 
 # run_case <name> <expected status> [VAR=value ...]
 # Leaves the recorded calls in $calls and the script's output in $output.
@@ -66,7 +81,7 @@ run_case() {
   output=$(cd "$tmp/repo" && env -u GITHUB_ACTIONS -u PW_TEST_CONNECT_WS_ENDPOINT \
     -u PW_TEST_CONNECT_EXPOSE_NETWORK PATH="$tmp/bin:$PATH" CALLS="$tmp/calls" "$@" \
     perl -e '$SIG{INT} = "DEFAULT"; exec @ARGV or die' \
-    bash "$app/scripts/e2e-pr.sh" --image openfit:test 2>&1) || status=$?
+    bash "$app/scripts/e2e-pr.sh" "${script_args[@]}" 2>&1) || status=$?
   calls=$(cat "$tmp/calls")
   [[ $status == "$want_status" ]] || fail "expected status $want_status, got $status"
 }
@@ -77,6 +92,22 @@ fail() {
 }
 expect_call() { grep -Eq -- "$1" <<< "$calls" || fail "no call matching: $1"; }
 refuse_call() { if grep -Eq -- "$1" <<< "$calls"; then fail "unexpected call matching: $1"; fi; }
+
+# The log file is saved in full, and the output says where.
+expect_log_saved() {
+  grep -Fqx "Docker logs: $app/test-results/docker-openfit.log" <<< "$output" ||
+    fail 'no "Docker logs:" path in the output'
+  [[ $(cat "$app/test-results/docker-openfit.log") == "$(printf 'app log line %s\n' {1..50})" ]] ||
+    fail 'docker-openfit.log does not hold the container log'
+}
+expect_log_tail() {
+  [[ $(grep '^app log line ' <<< "$output") == "$(printf 'app log line %s\n' {11..50})" ]] ||
+    fail 'expected the last 40 container log lines'
+  expect_log_saved
+}
+refuse_log_lines() {
+  if grep -q '^app log line ' <<< "$output"; then fail 'unexpected container log lines'; fi
+}
 
 expect_both_removed() {
   expect_call '^docker rm --force --volumes browser-container$'
@@ -97,6 +128,9 @@ expect_both_removed
 
 run_case 'tests fail' 1 FAKE_WEBKIT_STATUS=1 FAKE_TEST_STATUS=1
 expect_both_removed
+# The test report stays at the end of the output.
+expect_log_saved
+refuse_log_lines
 run_case 'interrupted' 130 FAKE_WEBKIT_STATUS=1 FAKE_SIGNAL=INT
 expect_both_removed
 run_case 'terminated' 143 FAKE_WEBKIT_STATUS=1 FAKE_SIGNAL=TERM
@@ -127,4 +161,16 @@ run_case 'caller supplies a browser server' 0 FAKE_WEBKIT_STATUS=1 \
 refuse_call 'webkit probe|run-server'
 expect_call ' endpoint=ws://elsewhere\.test/ '
 
-echo 'e2e-pr.sh browser container tests passed'
+# Without a test report, the container log says what went wrong.
+run_case 'app exits before it is ready' 1 FAKE_PROBE_STATUS=22 FAKE_RUNNING=false
+expect_log_tail
+refuse_call '^playwright run'
+
+script_args+=(--verify-shutdown)
+run_case 'shutdown checks pass' 0
+refuse_log_lines
+run_case 'shutdown check fails' 1 FAKE_STOP_STATE='false 137'
+expect_call '^playwright run'
+expect_log_tail
+
+echo 'e2e-pr.sh tests passed'
