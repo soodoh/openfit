@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 import {
 	addRoutine,
 	addRoutineDay,
@@ -8,15 +9,10 @@ import {
 } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -39,13 +35,6 @@ const detailHandlers = RoutineRoute.options.server?.handlers as unknown as {
 	PATCH: Handler;
 	DELETE: Handler;
 };
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 async function call(
 	handler: Handler,
@@ -82,7 +71,7 @@ async function whileRoutinesFail(
 	operation: "insert" | "update" | "delete",
 	check: () => Promise<void>,
 ) {
-	const { sqlite } = database();
+	const { sqlite } = database;
 	sqlite.exec(
 		`create temp trigger fail_routine before ${operation} on routines begin select raise(abort, 'boom'); end`,
 	);
@@ -94,7 +83,7 @@ async function whileRoutinesFail(
 }
 
 async function whileRoutinesAreUnreadable(check: () => Promise<void>) {
-	const { sqlite } = database();
+	const { sqlite } = database;
 	sqlite.exec("alter table routines rename to routines_away");
 	try {
 		await check();
@@ -129,7 +118,7 @@ const LEGS = {
 };
 
 beforeEach(async () => {
-	const { db, reset } = database();
+	const { db, reset } = database;
 	reset();
 	await seedReferenceData(db);
 	await addRoutine(db, {
@@ -167,7 +156,7 @@ beforeEach(async () => {
 	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 });
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 describe("when signed out", () => {
 	it.each([

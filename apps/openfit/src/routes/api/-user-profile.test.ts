@@ -1,18 +1,14 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 import { addGym, addProfile, seedReferenceData } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -24,13 +20,6 @@ const handlers = UserProfileRoute.options.server?.handlers as {
 	GET: (args: { request: Request }) => Promise<Response>;
 	PATCH: (args: { request: Request }) => Promise<Response>;
 };
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 async function read() {
 	const response = await handlers.GET({
@@ -51,7 +40,7 @@ async function update(body: unknown) {
 }
 
 const saved = (userId = "user_1") =>
-	database().db.query.userProfiles.findFirst({
+	database.db.query.userProfiles.findFirst({
 		where: eq(schema.userProfiles.userId, userId),
 	});
 
@@ -72,7 +61,7 @@ const SEEDED = {
 
 beforeEach(async () => {
 	vi.clearAllMocks();
-	const { db, reset } = database();
+	const { db, reset } = database;
 	reset();
 	await seedReferenceData(db);
 	await addGym(db, { id: "gym_1", userId: "user_1", name: "Home Gym" });
@@ -91,7 +80,7 @@ beforeEach(async () => {
 	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 });
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 describe("GET /api/user-profile", () => {
 	it("returns null when there is no session", async () => {

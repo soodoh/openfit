@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 import {
 	addPlan,
 	addRoutineDay,
@@ -8,15 +9,7 @@ import {
 	seedReferenceData,
 } from "@/test/workout-seed";
 
-const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
-}));
-
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 import { getSetGroupsWithSets } from "@/lib/data-loaders";
 import {
@@ -32,15 +25,8 @@ describe("serializeSetGroup", () => {
 	const CREATED = new Date("2026-04-12T10:00:00.000Z");
 	const UPDATED = new Date("2026-04-12T11:00:00.000Z");
 
-	function database() {
-		if (!fixture.database) {
-			throw new Error("test database was not created");
-		}
-		return fixture.database;
-	}
-
 	beforeAll(async () => {
-		const { db } = database();
+		const { db } = database;
 		await seedReferenceData(db);
 		await addSession(db, {
 			id: "session",
@@ -69,7 +55,7 @@ describe("serializeSetGroup", () => {
 			.update(schema.workoutSetGroups)
 			.set({ createdAt: CREATED, updatedAt: UPDATED });
 	});
-	afterAll(() => database().close());
+	afterAll(() => database.close());
 
 	it("lists a session's set groups and their sets in order, with ISO timestamps", async () => {
 		const groups = await getSetGroupsWithSets(

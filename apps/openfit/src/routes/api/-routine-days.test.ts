@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 import {
 	addRoutine,
 	addRoutineDay,
@@ -7,15 +8,10 @@ import {
 } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -27,13 +23,6 @@ const handlers = RoutineDaysRoute.options.server?.handlers as unknown as Record<
 	"GET" | "POST",
 	(args: { request: Request }) => Promise<Response>
 >;
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 async function search(query = "") {
 	const response = await handlers.GET({
@@ -66,7 +55,7 @@ const SPLIT = {
 };
 
 beforeEach(async () => {
-	const { db, reset } = database();
+	const { db, reset } = database;
 	reset();
 	await seedReferenceData(db);
 	await addRoutine(db, { id: "split", userId: "user_1", name: "Push Pull" });
@@ -95,7 +84,7 @@ beforeEach(async () => {
 	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 });
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 describe("GET /api/routine-days", () => {
 	it("returns an empty list when signed out", async () => {
@@ -137,7 +126,7 @@ describe("GET /api/routine-days", () => {
 	});
 
 	it("returns 500 when loading fails", async () => {
-		const { sqlite } = database();
+		const { sqlite } = database;
 		sqlite.exec("alter table routine_days rename to routine_days_away");
 		try {
 			await expect(search()).resolves.toEqual({
@@ -205,7 +194,7 @@ describe("POST /api/routine-days", () => {
 	);
 
 	it("returns 500 when saving fails", async () => {
-		const { sqlite } = database();
+		const { sqlite } = database;
 		sqlite.exec(
 			"create temp trigger fail_weekday before insert on routine_day_weekdays begin select raise(abort, 'boom'); end",
 		);

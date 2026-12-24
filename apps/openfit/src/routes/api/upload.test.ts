@@ -9,21 +9,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 
 const dataDir = mkdtempSync(join(tmpdir(), "openfit-upload-route-"));
 const uploadsDir = join(dataDir, "uploads");
 vi.stubEnv("OPENFIT_DATA_DIR", dataDir);
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -35,13 +31,6 @@ const handlers = UploadRoute.options.server?.handlers as {
 	DELETE: ({ request }: { request: Request }) => Promise<Response>;
 	POST: ({ request }: { request: Request }) => Promise<Response>;
 };
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 function createUploadRequest(file: File | null): Request {
 	const formData = new FormData();
@@ -60,7 +49,7 @@ function createDeleteRequest(search = "") {
 }
 
 async function seedAdminFixture() {
-	const { db } = database();
+	const { db } = database;
 	await db.insert(schema.users).values([
 		{ id: "admin_1", name: "Admin", email: "admin@example.com" },
 		{ id: "user_1", name: "Member", email: "member@example.com" },
@@ -72,7 +61,7 @@ async function seedAdminFixture() {
 }
 
 beforeEach(async () => {
-	database().reset();
+	database.reset();
 	rmSync(dataDir, { recursive: true, force: true });
 	mkdirSync(uploadsDir, { recursive: true });
 	await seedAdminFixture();
@@ -81,7 +70,7 @@ beforeEach(async () => {
 });
 
 afterAll(() => {
-	database().close();
+	database.close();
 	rmSync(dataDir, { recursive: true, force: true });
 	vi.unstubAllEnvs();
 });

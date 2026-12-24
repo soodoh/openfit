@@ -8,6 +8,7 @@ import {
 	vi,
 } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 import {
 	addExercise,
 	addPlan,
@@ -17,15 +18,10 @@ import {
 } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -52,13 +48,6 @@ const idHandlers = SessionRoute.options.server?.handlers as unknown as {
 const finishHandlers = FinishRoute.options.server?.handlers as unknown as {
 	POST: Handler;
 };
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 async function call(
 	handler: Handler,
@@ -98,8 +87,8 @@ const NOT_OWNER = { status: 403, body: { error: "Unauthorized" } };
 const NOT_FOUND = { status: 404, body: { error: "Session not found" } };
 
 function sessionIds(): string[] {
-	return database()
-		.db.select({ id: schema.workoutSessions.id })
+	return database.db
+		.select({ id: schema.workoutSessions.id })
 		.from(schema.workoutSessions)
 		.all()
 		.map(({ id }) => id);
@@ -110,7 +99,7 @@ async function whileSessionWritesFail<T>(
 	kind: "insert" | "update" | "delete",
 	action: () => Promise<T>,
 ): Promise<T> {
-	const { sqlite } = database();
+	const { sqlite } = database;
 	sqlite.exec(
 		`create temp trigger fail_session before ${kind} on workout_sessions begin select raise(abort, 'boom'); end`,
 	);
@@ -122,7 +111,7 @@ async function whileSessionWritesFail<T>(
 }
 
 beforeEach(async () => {
-	const { db, reset } = database();
+	const { db, reset } = database;
 	reset();
 	await seedReferenceData(db);
 	await addSession(db, {
@@ -142,7 +131,7 @@ beforeEach(async () => {
 	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 });
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 describe("sign-in", () => {
 	it.each([
@@ -169,7 +158,7 @@ describe("sign-in", () => {
 
 describe("GET /api/sessions", () => {
 	it("returns the user's full sessions, newest first", async () => {
-		await addSession(database().db, {
+		await addSession(database.db, {
 			id: "newer",
 			userId: "user_1",
 			startTime: END,
@@ -195,7 +184,7 @@ describe("GET /api/sessions", () => {
 	});
 
 	it("returns summaries of sessions that start within a date range, newest first and end excluded", async () => {
-		const { db } = database();
+		const { db } = database;
 		for (const session of [
 			{ id: "before", startTime: new Date(START.getTime() - 1000) },
 			{
@@ -249,10 +238,10 @@ describe("GET /api/sessions", () => {
 
 describe("when sessions can't be loaded", () => {
 	beforeEach(() => {
-		database().sqlite.exec("alter table workout_sessions rename to hidden");
+		database.sqlite.exec("alter table workout_sessions rename to hidden");
 	});
 	afterEach(() => {
-		database().sqlite.exec("alter table hidden rename to workout_sessions");
+		database.sqlite.exec("alter table hidden rename to workout_sessions");
 	});
 
 	it("returns 500 from the list and from a single session", async () => {
@@ -269,7 +258,7 @@ describe("when sessions can't be loaded", () => {
 
 describe("POST /api/sessions", () => {
 	it("starts a session from a routine day and returns it in full", async () => {
-		const { db } = database();
+		const { db } = database;
 		await addRoutineDay(db, {
 			id: "day",
 			userId: "user_1",
@@ -293,7 +282,7 @@ describe("POST /api/sessions", () => {
 	});
 
 	it("maps a missing routine day to 404 and another user's to 403", async () => {
-		await addRoutineDay(database().db, { id: "their_day", userId: "user_2" });
+		await addRoutineDay(database.db, { id: "their_day", userId: "user_2" });
 
 		await expect(create({ templateId: "missing" })).resolves.toEqual({
 			status: 404,
@@ -340,7 +329,7 @@ describe("GET /api/sessions/:id", () => {
 	});
 
 	it("returns every field of a session, its set groups and sets, hiding another user's exercise", async () => {
-		const { db } = database();
+		const { db } = database;
 		await addRoutineDay(db, { id: "day", userId: "user_1" });
 		await addSession(db, {
 			id: "full",
@@ -542,7 +531,7 @@ describe("PATCH /api/sessions/:id", () => {
 
 describe("POST /api/sessions/:id/finish", () => {
 	beforeEach(() =>
-		addSession(database().db, {
+		addSession(database.db, {
 			id: "active",
 			userId: "user_1",
 			name: "Pull",
@@ -569,7 +558,7 @@ describe("POST /api/sessions/:id/finish", () => {
 			setGroups: [{ sets: [{ exercise: { id: "ex_1" } }] }],
 		});
 		await expect(read("active")).resolves.toEqual({ status: 200, body });
-		expect(database().db.select().from(schema.routines).all()).toMatchObject([
+		expect(database.db.select().from(schema.routines).all()).toMatchObject([
 			{ userId: "user_1", name: "Pull day" },
 		]);
 	});

@@ -14,45 +14,28 @@ import {
 } from "vitest";
 import { schema } from "@/db/schema";
 import AdminLookupRoute from "@/routes/api/admin/lookups.$id";
-import type { TestDatabase } from "@/test/test-db";
+import { database } from "@/test/db-mock";
 import { seedReferenceData } from "@/test/workout-seed";
 
-const fixture = vi.hoisted(() => ({
-	database: undefined as TestDatabase | undefined,
-}));
-
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth-middleware", () => ({ requireAdmin: vi.fn() }));
-
-import "@/db";
 
 const tempDir = mkdtempSync(join(tmpdir(), "openfit-seed-test-"));
 const secretPath = join(tempDir, "better_auth_secret");
 writeFileSync(secretPath, `${randomBytes(48).toString("base64url")}\n`);
 chmodSync(secretPath, 0o400);
 
-function database(): TestDatabase {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
-
 function findExercisesByName(name: string) {
-	return database()
-		.db.select()
+	return database.db
+		.select()
 		.from(schema.exercises)
 		.where(eq(schema.exercises.name, name));
 }
 
 async function countSharedExercises(): Promise<number> {
-	const rows = await database()
-		.db.select({ id: schema.exercises.id })
+	const rows = await database.db
+		.select({ id: schema.exercises.id })
 		.from(schema.exercises)
 		.where(isNull(schema.exercises.createdByUserId));
 	return rows.length;
@@ -61,7 +44,7 @@ async function countSharedExercises(): Promise<number> {
 type LookupType = (typeof schema.seededLookups.$inferSelect)["type"];
 
 async function findLookups(type: LookupType) {
-	return database().db.select().from(schema[type]);
+	return database.db.select().from(schema[type]);
 }
 
 async function lookupNames(type: LookupType): Promise<string[]> {
@@ -117,7 +100,7 @@ async function renameLookup(type: LookupType, from: string, to: string) {
 
 /** Deletes a lookup, first removing the exercises that keep it in use. */
 async function deleteLookup(type: LookupType, name: string) {
-	const { db } = database();
+	const { db } = database;
 	const id = await findLookupId(type, name);
 	if (type === "equipment") {
 		await db
@@ -138,8 +121,8 @@ async function findMuscleGroupIds(
 		| typeof schema.exerciseSecondaryMuscles,
 	exerciseId: string,
 ): Promise<string[]> {
-	const rows = await database()
-		.db.select()
+	const rows = await database.db
+		.select()
 		.from(table)
 		.where(eq(table.exerciseId, exerciseId));
 	return rows.map((row) => row.muscleGroupId);
@@ -169,19 +152,19 @@ describe("seedDatabase", () => {
 	});
 
 	beforeEach(() => {
-		database().reset();
+		database.reset();
 		vi.spyOn(console, "log").mockImplementation(() => {});
 	});
 
 	afterAll(() => {
 		vi.restoreAllMocks();
 		vi.unstubAllEnvs();
-		database().close();
+		database.close();
 		rmSync(tempDir, { recursive: true, force: true });
 	});
 
 	it("seeds a built-in exercise even when a user already has a custom exercise with the same name", async () => {
-		const { db } = database();
+		const { db } = database;
 		await db.insert(schema.users).values({
 			id: "user_1",
 			name: "Alice",
@@ -225,7 +208,7 @@ describe("seedDatabase", () => {
 	});
 
 	it("skips already-present shared exercises across repeated seed runs", async () => {
-		const { db } = database();
+		const { db } = database;
 		await db.insert(schema.categories).values({
 			id: "cat_strength",
 			name: "Strength",
@@ -306,7 +289,7 @@ describe("seedDatabase", () => {
 	});
 
 	it("keeps a built-in exercise deleted on an install that was seeded before this record existed", async () => {
-		const { db } = database();
+		const { db } = database;
 		await db.insert(schema.categories).values({
 			id: "cat_strength",
 			name: "Strength",
@@ -325,7 +308,7 @@ describe("seedDatabase", () => {
 	});
 
 	it("seeds an exercise added by a later release, even after a custom exercise of that name was renamed", async () => {
-		const { db } = database();
+		const { db } = database;
 		const { exercises: catalogEntries } = await import(
 			"@/db/seedData/exercises"
 		);
@@ -412,7 +395,7 @@ describe("seedDatabase", () => {
 	);
 
 	it("does not duplicate the lookups of an install seeded before they were recorded, and keeps later renames", async () => {
-		const { db } = database();
+		const { db } = database;
 		await db
 			.insert(schema.equipment)
 			.values({ id: "old_body_only", name: "Body Only" });
@@ -530,7 +513,7 @@ describe("seedDatabase", () => {
 	});
 
 	it("skips an exercise from a later release whose category was deleted, until the category is added again", async () => {
-		const { db } = database();
+		const { db } = database;
 		await seedDatabase();
 		await deleteLookup("categories", "Cardio");
 
@@ -545,7 +528,7 @@ describe("seedDatabase", () => {
 	});
 
 	it("seeds the same weight and repetition units in default order as the shared test seed", async () => {
-		const { db } = database();
+		const { db } = database;
 
 		await seedDatabase();
 		const seededWeightUnits = (await db.select().from(schema.weightUnits)).map(
@@ -555,7 +538,7 @@ describe("seedDatabase", () => {
 			await db.select().from(schema.repetitionUnits)
 		).map((unit) => unit.name);
 
-		database().reset();
+		database.reset();
 		await seedReferenceData(db);
 		const testWeightUnits = (await db.select().from(schema.weightUnits)).map(
 			(unit) => unit.name,

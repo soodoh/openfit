@@ -11,18 +11,9 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
 import { runTransaction } from "@/db/transaction";
+import { database } from "@/test/db-mock";
 
-const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
-}));
-
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase({
-		emulateAsyncTransactions: false,
-	});
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 import {
 	browseExercises,
@@ -35,13 +26,6 @@ import {
 	searchExercises,
 	updateExercise,
 } from "@/lib/exercise-catalog";
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 const uploadsRoot = mkdtempSync(
 	path.join(tmpdir(), "openfit-exercise-catalog-"),
@@ -56,7 +40,7 @@ function writeUpload(relativePath: string, contents = "image-bytes") {
 }
 
 async function seedReferenceData() {
-	const { db } = database();
+	const { db } = database;
 	await db.insert(schema.users).values([
 		{ id: "user_1", name: "User One", email: "one@example.com" },
 		{ id: "user_2", name: "User Two", email: "two@example.com" },
@@ -95,7 +79,7 @@ type SeedExerciseOptions = {
 };
 
 async function seedExercise(options: SeedExerciseOptions) {
-	const { db } = database();
+	const { db } = database;
 	await db.insert(schema.exercises).values({
 		id: options.id,
 		name: options.name,
@@ -148,14 +132,14 @@ async function seedExercise(options: SeedExerciseOptions) {
 }
 
 beforeEach(async () => {
-	database().reset();
+	database.reset();
 	rmSync(uploadsDir, { recursive: true, force: true });
 	mkdirSync(uploadsDir, { recursive: true });
 	await seedReferenceData();
 });
 
 afterAll(() => {
-	database().close();
+	database.close();
 	rmSync(uploadsRoot, { recursive: true, force: true });
 });
 
@@ -244,8 +228,8 @@ describe("exercise catalog visibility and reads", () => {
 			name: "Landmine Press",
 			createdByUserId: "user_1",
 		});
-		await database()
-			.db.update(schema.exercises)
+		await database.db
+			.update(schema.exercises)
 			.set({ archivedAt: new Date("2026-04-01T10:00:00.000Z") });
 		await seedExercise({ id: "shared", name: "Bench Press" });
 		await seedExercise({
@@ -750,7 +734,7 @@ describe("exercise catalog transactional writes and upload cleanup", () => {
 	});
 
 	it("saves no part of an exercise whose create fails partway", async () => {
-		const { db } = database();
+		const { db } = database;
 
 		await expect(
 			createExercise(
@@ -799,7 +783,7 @@ describe("exercise catalog transactional writes and upload cleanup", () => {
 	});
 
 	it("keeps the exercise, its relations and uploads when a delete fails partway", async () => {
-		const { sqlite } = database();
+		const { sqlite } = database;
 		writeUpload("safe-on-delete-fail.png");
 		await seedExercise({
 			id: "ex_tx",
@@ -834,7 +818,7 @@ describe("exercise catalog transactional writes and upload cleanup", () => {
 	});
 
 	it("prunes newly orphaned uploads on both admin and custom exercise deletes while keeping shared files", async () => {
-		const { db } = database();
+		const { db } = database;
 		writeUpload("shared-file.png");
 		writeUpload("admin-orphan.png");
 		writeUpload("custom-orphan.png");

@@ -1,16 +1,12 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { database } from "@/test/db-mock";
 import { addUser } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -24,13 +20,6 @@ const handlers = AdminUsersDetailRoute.options.server?.handlers as {
 		params: Record<string, string>;
 	}) => Promise<Response>;
 };
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 function signIn(userId: string) {
 	fixture.getSession.mockResolvedValue({ user: { id: userId } });
@@ -50,7 +39,7 @@ async function setRole(id: string, role: string) {
 
 /** Each user's saved role. */
 async function savedRoles() {
-	const profiles = await database().db.query.userProfiles.findMany();
+	const profiles = await database.db.query.userProfiles.findMany();
 	return Object.fromEntries(
 		profiles.map((profile) => [profile.userId, profile.role]),
 	);
@@ -61,7 +50,7 @@ const SEEDED_ROLES = { admin_123: "ADMIN", user_1: "USER", user_2: "USER" };
 describe("PATCH /api/admin/users/:id", () => {
 	beforeEach(async () => {
 		vi.clearAllMocks();
-		const { db, reset } = database();
+		const { db, reset } = database;
 		reset();
 		await addUser(db, { id: "admin_123", role: "ADMIN" });
 		await addUser(db, { id: "user_1", role: "USER" });
@@ -69,7 +58,7 @@ describe("PATCH /api/admin/users/:id", () => {
 		signIn("admin_123");
 	});
 
-	afterAll(() => database().close());
+	afterAll(() => database.close());
 
 	it("returns the auth response when admin access is denied", async () => {
 		signIn("user_1");
@@ -113,7 +102,7 @@ describe("PATCH /api/admin/users/:id", () => {
 	});
 
 	it("returns 500 when an unexpected update error occurs", async () => {
-		database().sqlite.exec(
+		database.sqlite.exec(
 			"create temp trigger fail_profile before update on user_profiles begin select raise(abort, 'boom'); end",
 		);
 		try {
@@ -122,7 +111,7 @@ describe("PATCH /api/admin/users/:id", () => {
 				body: { error: "Failed to update user" },
 			});
 		} finally {
-			database().sqlite.exec("drop trigger fail_profile");
+			database.sqlite.exec("drop trigger fail_profile");
 		}
 	});
 });

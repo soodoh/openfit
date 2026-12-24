@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 import {
 	addExercise,
 	addPlan,
@@ -9,15 +10,7 @@ import {
 	seedReferenceData,
 } from "@/test/workout-seed";
 
-const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
-}));
-
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 import { getSetGroupsWithSets } from "@/lib/data-loaders";
 import {
@@ -32,15 +25,8 @@ describe("serializeSet", () => {
 	const CREATED = new Date("2026-04-12T10:00:00.000Z");
 	const UPDATED = new Date("2026-04-12T11:00:00.000Z");
 
-	function database() {
-		if (!fixture.database) {
-			throw new Error("test database was not created");
-		}
-		return fixture.database;
-	}
-
 	beforeAll(async () => {
-		const { db } = database();
+		const { db } = database;
 		await seedReferenceData(db);
 		await addExercise(db, {
 			id: "archived",
@@ -67,11 +53,11 @@ describe("serializeSet", () => {
 		await db.update(schema.repetitionUnits).set({ createdAt: CREATED });
 		await db.update(schema.weightUnits).set({ createdAt: CREATED });
 	});
-	afterAll(() => database().close());
+	afterAll(() => database.close());
 
 	/** A set of `user_1` saved to, and loaded back from, the database. */
 	async function serialized(sessionId: string, set: Omit<SeedSet, "order">) {
-		const { db } = database();
+		const { db } = database;
 		await addSession(db, {
 			id: sessionId,
 			userId: "user_1",

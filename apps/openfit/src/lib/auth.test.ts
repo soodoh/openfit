@@ -1,8 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { createTestDatabase } from "@/test/test-db";
+import { database } from "@/test/db-mock";
 import { addUser } from "@/test/workout-seed";
-
-const database = await createTestDatabase();
 
 const betterAuthMock = vi.fn();
 const drizzleAdapterMock = vi.fn();
@@ -91,6 +89,7 @@ async function loadAuthModule(options?: {
 	vi.doMock("better-auth/plugins", () => ({
 		genericOAuth: genericOAuthMock,
 	}));
+	// Not `import("@/test/db-mock")`: after `vi.resetModules` that builds another database.
 	vi.doMock("@/db", () => ({ db: database.db }));
 	vi.doMock("@/lib/auth-policy", () => ({
 		authConfig: getAuthConfigMock(),

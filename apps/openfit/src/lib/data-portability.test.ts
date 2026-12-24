@@ -9,6 +9,7 @@ import {
 	vi,
 } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 import {
 	addExercise,
 	addPlan,
@@ -19,30 +20,13 @@ import {
 	seedReferenceData,
 } from "@/test/workout-seed";
 
-const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
-}));
-
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase({
-		emulateAsyncTransactions: false,
-	});
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 import {
 	DataImportError,
 	exportUserData,
 	importUserData,
 } from "@/lib/data-portability";
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 const NOW = new Date("2026-05-01T12:00:00.000Z");
 const START = new Date("2026-04-01T10:00:00.000Z");
@@ -59,8 +43,8 @@ const importJson = (userId: string, data: object) =>
 
 /** A user's saved sessions with their set groups and sets. Seeded units have their name as id. */
 function savedSessions(userId: string) {
-	return database()
-		.db.query.workoutSessions.findMany({
+	return database.db.query.workoutSessions
+		.findMany({
 			where: eq(schema.workoutSessions.userId, userId),
 			with: {
 				setGroups: {
@@ -83,8 +67,8 @@ const savedSets = (userId: string) =>
 	);
 
 const customExercises = (userId: string) =>
-	database()
-		.db.query.exercises.findMany({
+	database.db.query.exercises
+		.findMany({
 			where: eq(schema.exercises.createdByUserId, userId),
 			with: { primaryMuscles: true, secondaryMuscles: true },
 		})
@@ -92,7 +76,7 @@ const customExercises = (userId: string) =>
 
 /** Every row an import can write. */
 function savedRows() {
-	const { db } = database();
+	const { db } = database;
 	return [
 		schema.exercises,
 		schema.exercisePrimaryMuscles,
@@ -109,15 +93,15 @@ function savedRows() {
 
 beforeEach(async () => {
 	vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
-	database().reset();
-	await seedReferenceData(database().db);
+	database.reset();
+	await seedReferenceData(database.db);
 });
 
 afterEach(() => {
 	vi.useRealTimers();
 });
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 /** What `seedFullUser` saves, as its JSON export must read. */
 const FULL_EXPORT = {
@@ -242,7 +226,7 @@ const FULL_EXPORT = {
 
 /** Rows are added out of order where the export has to sort them. */
 async function seedFullUser(userId: string) {
-	const { db } = database();
+	const { db } = database;
 	await addProfile(db, userId, "kg");
 	await addExercise(db, {
 		id: "custom",
@@ -418,7 +402,7 @@ describe("JSON", () => {
 
 	it("exports only the user's own data", async () => {
 		await seedFullUser("user_1");
-		await addSession(database().db, {
+		await addSession(database.db, {
 			id: "other",
 			userId: "user_2",
 			name: "Other user's session",
@@ -498,7 +482,7 @@ describe("JSON", () => {
 
 describe("CSV", () => {
 	it("exports one line per set, newest session first", async () => {
-		const { db } = database();
+		const { db } = database;
 		await addExercise(db, { id: "formula", name: "=SUM(A1:A5)" });
 		await addSession(db, {
 			id: "oldest",
@@ -558,7 +542,7 @@ describe("CSV", () => {
 	});
 
 	it("reads back its own export unchanged", async () => {
-		const { db } = database();
+		const { db } = database;
 		await addSession(db, {
 			id: "first",
 			userId: "user_1",
@@ -607,7 +591,7 @@ describe("CSV", () => {
 	});
 
 	it("reads back text that starts like a formula or with apostrophes unchanged", async () => {
-		const { db } = database();
+		const { db } = database;
 		await addExercise(db, { id: "minus", name: "-Assisted Dip" });
 		await addExercise(db, { id: "equals", name: "=Press" });
 		for (const [index, text] of [
@@ -648,7 +632,7 @@ describe("CSV", () => {
 	});
 
 	it("reads back units that start like a formula", async () => {
-		const { db } = database();
+		const { db } = database;
 		await addProfile(db, "user_1", "kg", "Repetitions");
 		await db.insert(schema.weightUnits).values({ id: "minus_kg", name: "-kg" });
 		await db
@@ -806,7 +790,7 @@ describe("CSV", () => {
 
 describe("name matching", () => {
 	it("ignores case and spaces, and adds one Custom exercise per unknown name", async () => {
-		const { db } = database();
+		const { db } = database;
 		await db.insert(schema.categories).values({ id: "cardio", name: "Cardio" });
 
 		const result = importJson("user_1", {
@@ -852,7 +836,7 @@ describe("name matching", () => {
 	});
 
 	it("matches a Custom exercise's category, equipment and muscles, skipping unknown ones", async () => {
-		const { db } = database();
+		const { db } = database;
 		await db.insert(schema.categories).values({ id: "cardio", name: "Cardio" });
 		await addExercise(db, {
 			id: "ex_3",
@@ -888,7 +872,7 @@ describe("name matching", () => {
 	});
 
 	it("never matches another user's Custom exercise", async () => {
-		await addExercise(database().db, {
+		await addExercise(database.db, {
 			id: "theirs",
 			name: "Landmine Press",
 			createdByUserId: "user_2",
@@ -930,8 +914,8 @@ describe("name matching", () => {
 	});
 
 	it("matches the last by name of units that differ only in case", async () => {
-		await database()
-			.db.insert(schema.weightUnits)
+		await database.db
+			.insert(schema.weightUnits)
 			.values({ id: "upper_kg", name: "KG" });
 
 		importCsv("user_1", "Exercise,Weight Unit", "ex_1,Kg");
@@ -940,7 +924,7 @@ describe("name matching", () => {
 	});
 
 	it("gives sets with an unknown or missing unit the profile's default units", async () => {
-		await addProfile(database().db, "user_1", "kg", "Minutes");
+		await addProfile(database.db, "user_1", "kg", "Minutes");
 
 		importCsv(
 			"user_1",
@@ -954,7 +938,7 @@ describe("name matching", () => {
 	});
 
 	it("falls back to lb and Repetitions without profile defaults", async () => {
-		await addProfile(database().db, "user_2", null);
+		await addProfile(database.db, "user_2", null);
 
 		// `user_1` has no profile at all.
 		for (const userId of ["user_1", "user_2"]) {
@@ -1009,7 +993,7 @@ describe("a file that can't be imported", () => {
 		},
 	] as const)("reports $problem", ({ format, content, message }) => {
 		// Without reference data too, because a file is read before it is saved.
-		database().reset();
+		database.reset();
 
 		expect(() => importUserData("user_1", { format, content })).toThrow(
 			new DataImportError(message),
@@ -1022,7 +1006,7 @@ describe("a file that can't be imported", () => {
 		{ missing: "repetition units", tables: ["repetition_units"] },
 	])("reports missing $missing", ({ tables }) => {
 		for (const table of tables) {
-			database().sqlite.exec(`delete from ${table}`);
+			database.sqlite.exec(`delete from ${table}`);
 		}
 
 		expect(() => importCsv("user_1", "Exercise", "ex_1")).toThrow(
@@ -1040,7 +1024,7 @@ describe("a file that can't be imported", () => {
 			const content = exportUserData("user_1", format);
 			const before = savedRows();
 			// Sets are the last rows written, after the exercises, routines and sessions.
-			database().sqlite.exec(
+			database.sqlite.exec(
 				"create temp trigger fail_session_set before insert on workout_sets when (select session_id from workout_set_groups where id = new.set_group_id) is not null begin select raise(abort, 'insert blocked'); end",
 			);
 
@@ -1049,7 +1033,7 @@ describe("a file that can't be imported", () => {
 				expect(attempt).toThrow("insert blocked");
 				expect(attempt).not.toThrow(DataImportError);
 			} finally {
-				database().sqlite.exec("drop trigger fail_session_set");
+				database.sqlite.exec("drop trigger fail_session_set");
 			}
 
 			expect(savedRows()).toEqual(before);

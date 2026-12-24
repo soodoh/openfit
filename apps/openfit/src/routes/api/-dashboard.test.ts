@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { database } from "@/test/db-mock";
 import {
 	addExercise,
 	addPlan,
@@ -7,15 +8,10 @@ import {
 } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -33,13 +29,6 @@ const recentHandlers = DashboardRecentSessionsRoute.options.server
 	GET: (args: { request: Request }) => Promise<Response>;
 };
 
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
-
 async function recentSessions() {
 	const response = await recentHandlers.GET({
 		request: new Request("http://localhost/api/dashboard/recent-sessions"),
@@ -52,12 +41,12 @@ const anHourLater = (date: Date) => new Date(date.getTime() + 3_600_000);
 
 beforeEach(async () => {
 	vi.clearAllMocks();
-	database().reset();
-	await seedReferenceData(database().db);
+	database.reset();
+	await seedReferenceData(database.db);
 	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 });
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 describe("GET /api/dashboard/stats", () => {
 	it("returns 401 when authentication throws a non-response error", async () => {
@@ -93,7 +82,7 @@ describe("GET /api/dashboard/recent-sessions", () => {
 
 	it("returns the recent session response shape with compatibility ids", async () => {
 		const startTime = startOfDay(1);
-		await addSession(database().db, {
+		await addSession(database.db, {
 			id: "session_1",
 			userId: "user_1",
 			name: "Upper Day",
@@ -102,7 +91,7 @@ describe("GET /api/dashboard/recent-sessions", () => {
 			groups: [],
 		});
 		// Inserted out of order. No id, exercise or group type follows `order`.
-		await addPlan(database().db, { userId: "user_1", sessionId: "session_1" }, [
+		await addPlan(database.db, { userId: "user_1", sessionId: "session_1" }, [
 			{
 				id: "group_a",
 				order: 1,
@@ -162,7 +151,7 @@ describe("GET /api/dashboard/recent-sessions", () => {
 	});
 
 	it("returns the user's six latest finished sessions, newest first", async () => {
-		const { db } = database();
+		const { db } = database;
 		// Neither the ids nor the end times follow the start times.
 		for (const [id, day] of [
 			["c", 3],
@@ -208,12 +197,12 @@ describe("GET /api/dashboard/recent-sessions", () => {
 	});
 
 	it("sends a null exercise for one the user may not see", async () => {
-		await addExercise(database().db, {
+		await addExercise(database.db, {
 			id: "private",
 			name: "Private",
 			createdByUserId: "user_2",
 		});
-		await addSession(database().db, {
+		await addSession(database.db, {
 			id: "session_2",
 			userId: "user_1",
 			startTime: startOfDay(1),
@@ -242,7 +231,7 @@ describe("GET /api/dashboard/recent-sessions", () => {
 	});
 
 	it("sends a null exercise for one that no longer exists", async () => {
-		const { db, sqlite } = database();
+		const { db, sqlite } = database;
 		await addSession(db, {
 			id: "session_3",
 			userId: "user_1",

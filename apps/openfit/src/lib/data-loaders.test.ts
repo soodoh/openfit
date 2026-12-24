@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 import {
 	addExercise,
 	addSession,
@@ -7,15 +8,7 @@ import {
 	seedReferenceData,
 } from "@/test/workout-seed";
 
-const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
-}));
-
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 import {
 	getFirstExerciseImageUrls,
@@ -25,16 +18,9 @@ import {
 	withSessionsData,
 } from "./data-loaders";
 
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
-
 /** The result of `load`, and how many queries it ran. */
 async function countQueries<T>(load: () => Promise<T>) {
-	const prepare = vi.spyOn(database().sqlite, "prepare");
+	const prepare = vi.spyOn(database.sqlite, "prepare");
 	try {
 		const result = await load();
 		return { result, queries: prepare.mock.calls.length };
@@ -44,7 +30,7 @@ async function countQueries<T>(load: () => Promise<T>) {
 }
 
 const saveSession = (id: string, ...groups: SeedSet[][]) =>
-	addSession(database().db, {
+	addSession(database.db, {
 		id,
 		userId: "user_1",
 		startTime: new Date("2026-04-12T10:00:00.000Z"),
@@ -52,7 +38,7 @@ const saveSession = (id: string, ...groups: SeedSet[][]) =>
 	});
 
 beforeEach(async () => {
-	const { db, reset } = database();
+	const { db, reset } = database;
 	reset();
 	await seedReferenceData(db);
 	await addExercise(db, { id: "no_image", name: "Plank" });
@@ -63,7 +49,7 @@ beforeEach(async () => {
 	]);
 });
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 describe("getFirstExerciseImageUrls", () => {
 	it("finds the first image of many exercises with one query", async () => {
@@ -107,7 +93,7 @@ describe("getSessionWithData", () => {
 	});
 
 	it("finds each exercise's first image and hides another user's exercise", async () => {
-		await addExercise(database().db, {
+		await addExercise(database.db, {
 			id: "theirs",
 			name: "Their fly",
 			createdByUserId: "user_2",
@@ -143,7 +129,7 @@ describe("withSessionsData", () => {
 
 	it("gives a session without set groups an empty list, without looking for sets", async () => {
 		await saveSession("empty");
-		const rows = await database().db.query.workoutSessions.findMany();
+		const rows = await database.db.query.workoutSessions.findMany();
 
 		await expect(
 			countQueries(() => withSessionsData(rows)),

@@ -1,36 +1,22 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
 import { runTransaction, type Transaction } from "@/db/transaction";
+import { database } from "@/test/db-mock";
 
-const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
-}));
-
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("The test database is not ready");
-	}
-	return fixture.database;
-}
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 function savedNames() {
-	return database()
-		.db.select({ name: schema.equipment.name })
+	return database.db
+		.select({ name: schema.equipment.name })
 		.from(schema.equipment)
 		.all()
 		.map(({ name }) => name);
 }
 
-describe("runTransaction", () => {
-	beforeEach(() => database().reset());
-	afterAll(() => database().close());
+beforeEach(() => database.reset());
+afterAll(() => database.close());
 
+describe("runTransaction", () => {
 	it("leaves no rows behind when the callback fails partway through", () => {
 		expect(() =>
 			runTransaction((tx) => {
@@ -93,8 +79,8 @@ describe("runTransaction", () => {
 
 	it("doesn't run a query on the shared connection that the callback returned", async () => {
 		const callback = () =>
-			database()
-				.db.insert(schema.equipment)
+			database.db
+				.insert(schema.equipment)
 				.values({ id: "eq_1", name: "Barbell" });
 
 		// @ts-expect-error -- a query that hasn't run is a promise too
@@ -128,6 +114,20 @@ describe("runTransaction", () => {
 			tx.insert(schema.equipment).values({ id: "eq_1", name: "Barbell" }).run(),
 		);
 
+		expect(savedNames()).toEqual(["Barbell"]);
+	});
+});
+
+describe("the test database", () => {
+	it("commits as soon as a callback returns, as production does", async () => {
+		// Async on purpose: the test database must not wait for it, as production does not.
+		const result = database.db.transaction(async (tx) => {
+			await Promise.resolve();
+			tx.insert(schema.equipment).values({ id: "eq_1", name: "Barbell" }).run();
+			throw new Error("too late to roll back");
+		});
+
+		await expect(result).rejects.toThrow("too late to roll back");
 		expect(savedNames()).toEqual(["Barbell"]);
 	});
 });

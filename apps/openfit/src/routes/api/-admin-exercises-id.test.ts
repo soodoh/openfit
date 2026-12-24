@@ -9,21 +9,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 
 const dataDir = mkdtempSync(join(tmpdir(), "openfit-admin-exercises-id-"));
 const uploadsDir = join(dataDir, "uploads");
 vi.stubEnv("OPENFIT_DATA_DIR", dataDir);
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -47,13 +43,6 @@ const handlers = AdminExerciseDetailRoute.options.server?.handlers as {
 		params: Record<string, string>;
 	}) => Promise<Response>;
 };
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 function writeUploadFile(relativePath: string, contents = "image-bytes") {
 	const target = join(uploadsDir, relativePath);
@@ -105,7 +94,7 @@ function deleteExercise(id: string) {
 }
 
 async function seedAdminFixture() {
-	const { db } = database();
+	const { db } = database;
 	await db.insert(schema.users).values([
 		{ id: "admin_1", name: "Admin", email: "admin@example.com" },
 		{ id: "user_1", name: "Member", email: "member@example.com" },
@@ -129,7 +118,7 @@ async function seedAdminFixture() {
 }
 
 beforeEach(async () => {
-	database().reset();
+	database.reset();
 	rmSync(dataDir, { recursive: true, force: true });
 	mkdirSync(uploadsDir, { recursive: true });
 	await seedAdminFixture();
@@ -138,7 +127,7 @@ beforeEach(async () => {
 });
 
 afterAll(() => {
-	database().close();
+	database.close();
 	rmSync(dataDir, { recursive: true, force: true });
 	vi.unstubAllEnvs();
 });
@@ -155,7 +144,7 @@ describe("PATCH /api/admin/exercises/:id", () => {
 	});
 
 	it("returns 400 for an invalid payload and 404 for missing or private custom exercises", async () => {
-		const { db } = database();
+		const { db } = database;
 		await db.insert(schema.exercises).values({
 			id: "custom_user_ex",
 			name: "Private Custom",
@@ -206,7 +195,7 @@ describe("PATCH /api/admin/exercises/:id", () => {
 			name: "Bench Press",
 			imageUrls: ["/api/uploads/keep-on-error.png"],
 		});
-		const { sqlite } = database();
+		const { sqlite } = database;
 		sqlite.exec(
 			"create temp trigger fail_exercise_update before update on exercises begin select raise(abort, 'boom'); end",
 		);
@@ -230,7 +219,7 @@ describe("PATCH /api/admin/exercises/:id", () => {
 
 describe("DELETE /api/admin/exercises/:id", () => {
 	it("returns 401 when unauthenticated, 403 for non-admin, and 404 for missing or private custom exercises", async () => {
-		const { db } = database();
+		const { db } = database;
 		const id = await createExercise({ name: "Bench Press" });
 		await db.insert(schema.exercises).values({
 			id: "custom_user_ex",
@@ -275,7 +264,7 @@ describe("DELETE /api/admin/exercises/:id", () => {
 			name: "Bench Press",
 			imageUrls: ["/api/uploads/keep-on-delete-error.png"],
 		});
-		const { sqlite } = database();
+		const { sqlite } = database;
 		sqlite.exec(
 			"create temp trigger fail_exercise_delete before delete on exercises begin select raise(abort, 'boom'); end",
 		);

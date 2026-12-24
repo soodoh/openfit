@@ -8,6 +8,7 @@ import {
 	vi,
 } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 import {
 	addPlan,
 	addRoutineDay,
@@ -16,15 +17,10 @@ import {
 } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -44,13 +40,6 @@ function handler(route: unknown, method: "GET" | "POST"): Handler {
 		options: { server: { handlers: Record<string, Handler> } };
 	};
 	return options.server.handlers[method];
-}
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
 }
 
 async function create(body: unknown) {
@@ -75,16 +64,16 @@ async function read(route: unknown, id: string) {
 	return response.json();
 }
 
-const setCount = () => database().db.$count(schema.workoutSets);
+const setCount = () => database.db.$count(schema.workoutSets);
 
 /** Makes the database refuse new sets that match `condition`, for one test. */
 const failSetInserts = (condition: string) =>
-	database().sqlite.exec(
+	database.sqlite.exec(
 		`create temp trigger fail_set_insert before insert on workout_sets when ${condition} begin select raise(abort, 'boom'); end`,
 	);
 
 beforeEach(async () => {
-	const { db, reset } = database();
+	const { db, reset } = database;
 	reset();
 	await seedReferenceData(db);
 	const groups = [
@@ -116,11 +105,9 @@ beforeEach(async () => {
 	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 });
 
-afterEach(() =>
-	database().sqlite.exec("drop trigger if exists fail_set_insert"),
-);
+afterEach(() => database.sqlite.exec("drop trigger if exists fail_set_insert"));
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 describe("POST /api/sets", () => {
 	it.each([

@@ -1,36 +1,22 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { database } from "@/test/db-mock";
 
-const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
-}));
-
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 import { loadPerformanceSetRows } from "@/lib/performance-set-rows";
 import { addSession, seedReferenceData } from "@/test/workout-seed";
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 const day = (date: string) => new Date(`2026-04-${date}T10:00:00.000Z`);
 
 describe("loadPerformanceSetRows", () => {
 	beforeEach(async () => {
-		database().reset();
-		await seedReferenceData(database().db);
+		database.reset();
+		await seedReferenceData(database.db);
 	});
-	afterAll(() => database().close());
+	afterAll(() => database.close());
 
 	it("orders rows by start time, then session id, then position in the session", async () => {
-		const { db } = database();
+		const { db } = database;
 		await addSession(db, {
 			id: "sess_old",
 			userId: "user_1",
@@ -70,7 +56,7 @@ describe("loadPerformanceSetRows", () => {
 	});
 
 	it("filters by exercises and excludes one session", async () => {
-		const { db } = database();
+		const { db } = database;
 		for (const id of ["sess_1", "sess_2"]) {
 			await addSession(db, {
 				id,
@@ -100,7 +86,7 @@ describe("loadPerformanceSetRows", () => {
 	});
 
 	it("returns only the user's completed sets from finished sessions", async () => {
-		const { db } = database();
+		const { db } = database;
 		await addSession(db, {
 			id: "sess_mine",
 			userId: "user_1",

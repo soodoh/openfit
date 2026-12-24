@@ -1,17 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 import { addGym, seedReferenceData } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -34,13 +30,6 @@ const detailHandlers = GymRoute.options.server?.handlers as unknown as {
 	PATCH: Handler;
 	DELETE: Handler;
 };
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
 
 async function call(
 	handler: Handler,
@@ -70,7 +59,7 @@ async function whileGymsFail(
 	operation: "insert" | "update" | "delete",
 	check: () => Promise<void>,
 ) {
-	const { sqlite } = database();
+	const { sqlite } = database;
 	sqlite.exec(
 		`create temp trigger fail_gym before ${operation} on gyms begin select raise(abort, 'boom'); end`,
 	);
@@ -82,7 +71,7 @@ async function whileGymsFail(
 }
 
 async function whileGymsAreUnreadable(check: () => Promise<void>) {
-	const { sqlite } = database();
+	const { sqlite } = database;
 	sqlite.exec("alter table gyms rename to gyms_away");
 	try {
 		await check();
@@ -114,7 +103,7 @@ const GARAGE = {
 };
 
 beforeEach(async () => {
-	const { db, reset } = database();
+	const { db, reset } = database;
 	reset();
 	await seedReferenceData(db);
 	await addGym(db, {
@@ -138,7 +127,7 @@ beforeEach(async () => {
 	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 });
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 describe("when signed out", () => {
 	it.each([

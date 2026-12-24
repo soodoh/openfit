@@ -1,16 +1,12 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -23,15 +19,8 @@ const handlers = AdminExercisesRoute.options.server?.handlers as {
 	POST: (args: { request: Request }) => Promise<Response>;
 };
 
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
-
 async function seedAdminFixture() {
-	const { db } = database();
+	const { db } = database;
 	await db.insert(schema.users).values([
 		{ id: "admin_1", name: "Admin", email: "admin@example.com" },
 		{ id: "user_1", name: "Member", email: "member@example.com" },
@@ -55,14 +44,14 @@ async function seedAdminFixture() {
 }
 
 beforeEach(async () => {
-	database().reset();
+	database.reset();
 	await seedAdminFixture();
 	fixture.getSession.mockReset();
 	fixture.getSession.mockResolvedValue({ user: { id: "admin_1" } });
 });
 
 afterAll(() => {
-	database().close();
+	database.close();
 });
 
 describe("GET /api/admin/exercises", () => {
@@ -93,7 +82,7 @@ describe("GET /api/admin/exercises", () => {
 	});
 
 	it("paginates and formats only shared exercises while excluding custom exercises", async () => {
-		const { db } = database();
+		const { db } = database;
 		await db.insert(schema.exercises).values([
 			{
 				id: "ex_1",
@@ -169,7 +158,7 @@ describe("GET /api/admin/exercises", () => {
 	});
 
 	it("returns 500 when fetching exercises throws unexpectedly", async () => {
-		const { sqlite } = database();
+		const { sqlite } = database;
 		sqlite.exec("alter table exercises rename to exercises_away");
 		let response: Response;
 		try {

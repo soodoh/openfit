@@ -1,17 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { database } from "@/test/db-mock";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
 // Only the SQLite adapter and Better Auth's session lookup are replaced; the
 // route, sign-in check and read adapter run against the migrated schema.
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -32,23 +28,16 @@ function get(query: string) {
 	});
 }
 
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
-
 const day = (date: string) => new Date(`2026-04-${date}T10:00:00.000Z`);
 
 describe("GET /api/exercises/last-performance", () => {
 	beforeEach(async () => {
-		database().reset();
-		await seedReferenceData(database().db);
+		database.reset();
+		await seedReferenceData(database.db);
 		fixture.getSession.mockReset();
 		fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 	});
-	afterAll(() => database().close());
+	afterAll(() => database.close());
 
 	it("returns the 401 from the sign-in check", async () => {
 		fixture.getSession.mockResolvedValue(null);
@@ -69,7 +58,7 @@ describe("GET /api/exercises/last-performance", () => {
 	});
 
 	it("returns an empty object when exerciseIds is omitted or blank", async () => {
-		await addSession(database().db, {
+		await addSession(database.db, {
 			id: "sess_1",
 			userId: "user_1",
 			startTime: day("12"),
@@ -97,7 +86,7 @@ describe("GET /api/exercises/last-performance", () => {
 	});
 
 	it("returns the most recent finished session per exercise in the response shape", async () => {
-		const { db } = database();
+		const { db } = database;
 		await addSession(db, {
 			id: "sess_older",
 			name: "Older Push Day",
@@ -178,7 +167,7 @@ describe("GET /api/exercises/last-performance", () => {
 	});
 
 	it("skips the excluded session and falls back to the one before it", async () => {
-		const { db } = database();
+		const { db } = database;
 		await addSession(db, {
 			id: "sess_previous",
 			userId: "user_1",
@@ -202,7 +191,7 @@ describe("GET /api/exercises/last-performance", () => {
 	});
 
 	it("never returns another user's sessions", async () => {
-		const { db } = database();
+		const { db } = database;
 		await addSession(db, {
 			id: "sess_mine",
 			userId: "user_1",
@@ -227,7 +216,7 @@ describe("GET /api/exercises/last-performance", () => {
 	});
 
 	it("ignores unfinished sessions and sets that were not completed", async () => {
-		const { db } = database();
+		const { db } = database;
 		await addSession(db, {
 			id: "sess_done",
 			userId: "user_1",
@@ -256,7 +245,7 @@ describe("GET /api/exercises/last-performance", () => {
 	});
 
 	it("picks the same session every time when two sessions share a start time", async () => {
-		const { db } = database();
+		const { db } = database;
 		// Inserted out of id order so insertion order cannot decide the result.
 		for (const id of ["sess_b", "sess_c", "sess_a"]) {
 			await addSession(db, {
@@ -277,7 +266,7 @@ describe("GET /api/exercises/last-performance", () => {
 	});
 
 	it("returns 500 on unexpected errors", async () => {
-		const { sqlite } = database();
+		const { sqlite } = database;
 		sqlite.exec("alter table workout_sets rename to workout_sets_away");
 		let response: Response;
 		try {

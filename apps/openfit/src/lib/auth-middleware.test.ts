@@ -1,16 +1,12 @@
 import { afterAll, assert, beforeEach, describe, expect, it, vi } from "vitest";
+import { database } from "@/test/db-mock";
 import { addUser } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -24,13 +20,6 @@ import {
 	requireAuth,
 } from "./auth-middleware";
 
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
-
 const sessionFor = (userId: string) => ({
 	user: { id: userId },
 	session: { id: "session_123" },
@@ -39,10 +28,10 @@ const sessionFor = (userId: string) => ({
 describe("auth-middleware", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		database().reset();
+		database.reset();
 	});
 
-	afterAll(() => database().close());
+	afterAll(() => database.close());
 
 	it("loads the session from request headers", async () => {
 		const request = new Request("http://localhost/api/example", {
@@ -105,8 +94,8 @@ describe("auth-middleware", () => {
 	});
 
 	it("returns the session for admin users", async () => {
-		await addUser(database().db, { id: "user_123", role: "USER" });
-		await addUser(database().db, { id: "admin_123", role: "ADMIN" });
+		await addUser(database.db, { id: "user_123", role: "USER" });
+		await addUser(database.db, { id: "admin_123", role: "ADMIN" });
 		const session = sessionFor("admin_123");
 		fixture.getSession.mockResolvedValue(session);
 
@@ -119,8 +108,8 @@ describe("auth-middleware", () => {
 		{ profile: "missing", role: undefined },
 		{ profile: "not an admin's", role: "USER" as const },
 	])("throws a 403 response when the profile is $profile", async ({ role }) => {
-		await addUser(database().db, { id: "admin_123", role: "ADMIN" });
-		await addUser(database().db, { id: "user_123", role });
+		await addUser(database.db, { id: "admin_123", role: "ADMIN" });
+		await addUser(database.db, { id: "user_123", role });
 		fixture.getSession.mockResolvedValue(sessionFor("user_123"));
 
 		const thrown = await requireAdmin(

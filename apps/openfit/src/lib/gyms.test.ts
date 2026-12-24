@@ -1,32 +1,15 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { database } from "@/test/db-mock";
 import { addGym, addProfile, seedReferenceData } from "@/test/workout-seed";
 
-const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
-}));
-
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	// Commit when a callback returns, as production does, so that rollback tests are real.
-	fixture.database = await createTestDatabase({
-		emulateAsyncTransactions: false,
-	});
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 import { schema } from "@/db/schema";
 import { createGym, deleteGym, getGym, listGyms, updateGym } from "./gyms";
 
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
-
 /** Every row a gym operation can change. */
 function savedRows() {
-	const { db } = database();
+	const { db } = database;
 	return {
 		gyms: db.select().from(schema.gyms).all(),
 		equipment: db.select().from(schema.gymEquipment).all(),
@@ -36,7 +19,7 @@ function savedRows() {
 
 /** Runs `check` while adding the cable machine to a gym fails. */
 async function whileCableFails(check: () => Promise<void>) {
-	const { sqlite } = database();
+	const { sqlite } = database;
 	sqlite.exec(
 		"create temp trigger fail_cable before insert on gym_equipment when new.equipment_id = 'cable' begin select raise(abort, 'boom'); end",
 	);
@@ -60,7 +43,7 @@ const HOME = {
 };
 
 beforeEach(async () => {
-	const { db, reset } = database();
+	const { db, reset } = database;
 	reset();
 	await seedReferenceData(db);
 	await addGym(db, {
@@ -79,7 +62,7 @@ beforeEach(async () => {
 	await db.update(schema.gyms).set({ createdAt: SEEDED, updatedAt: SEEDED });
 });
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 describe("listing gyms", () => {
 	it("returns only the user's own, by name, with their equipment", async () => {
@@ -205,7 +188,7 @@ describe("a save that fails partway changes nothing", () => {
 
 describe("deleting a gym", () => {
 	it("removes its equipment and clears it as a profile's default gym", async () => {
-		const { db } = database();
+		const { db } = database;
 		await addProfile(db, "user_1", null);
 		await db.update(schema.userProfiles).set({ defaultGymId: "home" });
 

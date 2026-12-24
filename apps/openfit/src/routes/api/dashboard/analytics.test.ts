@@ -7,20 +7,16 @@ import {
 	it,
 	vi,
 } from "vitest";
+import { database } from "@/test/db-mock";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
 // Only the SQLite adapter and Better Auth's session lookup are replaced; the
 // route, sign-in check, read adapter, ledger and analytics run against the
 // migrated schema.
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -52,13 +48,6 @@ async function getAnalytics() {
 	return (await response.json()) as DashboardAnalytics;
 }
 
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
-
 const day = (date: string) => new Date(`2026-04-${date}T10:00:00.000Z`);
 
 /** A finished `user_1` session of `ex_1` sets, logged in lb unless a set says otherwise. */
@@ -73,7 +62,7 @@ function addLbSession(
 	} = {},
 ) {
 	const exerciseId = overrides.exerciseId ?? "ex_1";
-	return addSession(database().db, {
+	return addSession(database.db, {
 		id,
 		userId: overrides.userId ?? "user_1",
 		startTime,
@@ -93,8 +82,8 @@ describe("GET /api/dashboard/analytics", () => {
 	beforeEach(async () => {
 		vi.useFakeTimers();
 		vi.setSystemTime(new Date("2026-04-08T12:00:00.000Z"));
-		database().reset();
-		await seedReferenceData(database().db);
+		database.reset();
+		await seedReferenceData(database.db);
 		fixture.getSession.mockReset();
 		fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 	});
@@ -103,7 +92,7 @@ describe("GET /api/dashboard/analytics", () => {
 		vi.useRealTimers();
 	});
 
-	afterAll(() => database().close());
+	afterAll(() => database.close());
 
 	it("returns 401 from the shared sign-in check when signed out", async () => {
 		fixture.getSession.mockResolvedValue(null);
@@ -142,7 +131,7 @@ describe("GET /api/dashboard/analytics", () => {
 	});
 
 	it("returns separate per-metric record holders, baseline-free PR counts, volume and muscle balance (150 × 4, then 160 × 1)", async () => {
-		const { db } = database();
+		const { db } = database;
 		await db
 			.insert(schema.muscleGroups)
 			.values({ id: "mg_chest", name: "chest" });
@@ -213,7 +202,7 @@ describe("GET /api/dashboard/analytics", () => {
 
 	describe("display unit", () => {
 		it("converts records, weekly volume, and 30-day volume to the profile's default weight unit to one decimal place", async () => {
-			await addProfile(database().db, "user_1", "kg");
+			await addProfile(database.db, "user_1", "kg");
 			await addLbSession("sess_lb", day("01"), [
 				{ reps: 3, weight: 225 },
 				{ type: "WARMUP", reps: 10, weight: 45 },
@@ -263,7 +252,7 @@ describe("GET /api/dashboard/analytics", () => {
 			"falls back to lb with %s even when sets are logged in kg",
 			async (_label, defaultWeightUnit) => {
 				if (defaultWeightUnit !== undefined) {
-					await addProfile(database().db, "user_1", defaultWeightUnit);
+					await addProfile(database.db, "user_1", defaultWeightUnit);
 				}
 				await addLbSession("sess_kg", day("07"), [
 					{ reps: 1, weight: 100, weightUnit: "kg" },
@@ -336,7 +325,7 @@ describe("GET /api/dashboard/analytics", () => {
 	});
 
 	it("returns 500 when loading fails", async () => {
-		database().sqlite.exec("drop table workout_sets");
+		database.sqlite.exec("drop table workout_sets");
 
 		const response = await get();
 

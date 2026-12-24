@@ -1,16 +1,12 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase();
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -22,15 +18,8 @@ const handlers = SimilarExercisesRoute.options.server?.handlers as {
 	GET: (args: { request: Request }) => Promise<Response>;
 };
 
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
-}
-
 async function seedFixture() {
-	const { db } = database();
+	const { db } = database;
 	await db
 		.insert(schema.users)
 		.values([{ id: "user_1", name: "User One", email: "u1@example.com" }]);
@@ -49,14 +38,14 @@ async function seedFixture() {
 }
 
 beforeEach(async () => {
-	database().reset();
+	database.reset();
 	await seedFixture();
 	fixture.getSession.mockReset();
 	fixture.getSession.mockResolvedValue(null);
 });
 
 afterAll(() => {
-	database().close();
+	database.close();
 });
 
 describe("GET /api/exercises/similar", () => {
@@ -72,7 +61,7 @@ describe("GET /api/exercises/similar", () => {
 	});
 
 	it("returns an empty array when primaryMuscleIds is omitted", async () => {
-		const { db } = database();
+		const { db } = database;
 		await db.insert(schema.exercises).values({
 			id: "ex_1",
 			name: "Bench Press",
@@ -88,7 +77,7 @@ describe("GET /api/exercises/similar", () => {
 	});
 
 	it("returns similar exercises filtered by muscles, equipment, exclude, and visibility", async () => {
-		const { db } = database();
+		const { db } = database;
 		await db.insert(schema.exercises).values([
 			{
 				id: "ex_excluded",
@@ -152,7 +141,7 @@ describe("GET /api/exercises/similar", () => {
 	});
 
 	it("returns 500 when loading similar exercises fails unexpectedly", async () => {
-		const { sqlite } = database();
+		const { sqlite } = database;
 		sqlite.exec("alter table exercises rename to exercises_away");
 		let response: Response;
 		try {

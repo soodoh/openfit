@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { database } from "@/test/db-mock";
 import {
 	addPlan,
 	addRoutineDay,
@@ -7,17 +8,10 @@ import {
 } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
-	database: undefined as import("@/test/test-db").TestDatabase | undefined,
 	getSession: vi.fn(),
 }));
 
-vi.mock("@/db", async () => {
-	const { createTestDatabase } = await import("@/test/test-db");
-	fixture.database = await createTestDatabase({
-		emulateAsyncTransactions: false,
-	});
-	return { db: fixture.database.db };
-});
+vi.mock("@/db", () => import("@/test/db-mock"));
 
 vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
@@ -37,13 +31,6 @@ function handler(route: unknown, method: "GET" | "POST"): Handler {
 		options: { server: { handlers: Record<string, Handler> } };
 	};
 	return options.server.handlers[method];
-}
-
-function database() {
-	if (!fixture.database) {
-		throw new Error("test database was not created");
-	}
-	return fixture.database;
 }
 
 async function reorder(body: unknown) {
@@ -69,7 +56,7 @@ async function read(route: unknown, id: string) {
 }
 
 beforeEach(async () => {
-	const { db, reset } = database();
+	const { db, reset } = database;
 	reset();
 	await seedReferenceData(db);
 	const groups = [0, 1].map(() => [{ exerciseId: "ex_1", order: 0 }]);
@@ -89,7 +76,7 @@ beforeEach(async () => {
 	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 });
 
-afterAll(() => database().close());
+afterAll(() => database.close());
 
 describe("POST /api/set-groups/reorder", () => {
 	it.each([
@@ -166,7 +153,7 @@ describe("POST /api/set-groups/reorder", () => {
 
 	it("returns 500 and keeps the order when it can't be saved", async () => {
 		const before = await read(SessionRoute, "mine");
-		database().sqlite.exec(
+		database.sqlite.exec(
 			"create temp trigger fail_reorder before update on workout_set_groups when new.\"order\" = 1 begin select raise(abort, 'boom'); end",
 		);
 
@@ -178,7 +165,7 @@ describe("POST /api/set-groups/reorder", () => {
 				body: { error: "Failed to reorder set groups" },
 			});
 		} finally {
-			database().sqlite.exec("drop trigger fail_reorder");
+			database.sqlite.exec("drop trigger fail_reorder");
 		}
 
 		await expect(read(SessionRoute, "mine")).resolves.toEqual(before);
