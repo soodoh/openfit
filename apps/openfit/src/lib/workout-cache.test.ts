@@ -1526,9 +1526,17 @@ describe("workout cache", () => {
 		cacheSession(finishedSession({ id: "set-1" }), active);
 	}
 
-	/** The response to a create or update: the day without its set groups. */
-	const dayFields = (overrides: Parameters<typeof createRoutineDay>[0] = {}) =>
-		createRoutineDay(overrides);
+	/** Starts a refetch of the day, as an add whose response was lost does. */
+	async function startDayRefetch() {
+		const lost = () => Promise.reject(new TypeError("Failed to fetch"));
+		const owner = { type: "routineDay", id: "routine-day-1" } as const;
+		const { answers } = holdFetches();
+		await expect(saveAddedExercise(queryClient, owner, lost)).rejects.toThrow(
+			"Failed to fetch",
+		);
+		await vi.waitFor(() => expect(answers).toHaveLength(1));
+		return answers;
+	}
 
 	describe("creating or editing a routine day", () => {
 		const changed = { description: "Pull", weekdays: [2, 4] };
@@ -1540,8 +1548,8 @@ describe("workout cache", () => {
 			cacheAroundDay();
 
 			await expect(
-				saveRoutineDay(queryClient, async () => dayFields(changed)),
-			).resolves.toEqual(dayFields(changed));
+				saveRoutineDay(queryClient, async () => createRoutineDay(changed)),
+			).resolves.toEqual(createRoutineDay(changed));
 
 			expect(cached(DAY)).toEqual({ ...before, ...changed });
 			expect(staleKeys()).toEqual(DAY_LIST_KEYS);
@@ -1552,7 +1560,7 @@ describe("workout cache", () => {
 			const fetchMock = serve(routineDay());
 			cacheAroundDay();
 
-			await saveRoutineDay(queryClient, async () => dayFields(changed));
+			await saveRoutineDay(queryClient, async () => createRoutineDay(changed));
 
 			expect(queryClient.getQueryState(DAY)).toBeUndefined();
 			expect(staleKeys()).toEqual(DAY_LIST_KEYS);
@@ -1570,7 +1578,7 @@ describe("workout cache", () => {
 					.mockReturnValueOnce(old.promise),
 			);
 
-			await saveRoutineDay(queryClient, async () => dayFields(changed));
+			await saveRoutineDay(queryClient, async () => createRoutineDay(changed));
 			old.resolve(routineDay({ id: "set-1" }));
 
 			await vi.waitFor(() => expect(cached(DAY)).toEqual(after));
@@ -1606,7 +1614,7 @@ describe("workout cache", () => {
 					const response = Promise.withResolvers<void>();
 					const saved = saveRoutineDay(queryClient, async () => {
 						await response.promise;
-						return dayFields({ weekdays });
+						return createRoutineDay({ weekdays });
 					});
 					return async () => {
 						response.resolve();
@@ -1629,8 +1637,8 @@ describe("workout cache", () => {
 				() => new Promise<string>((resolve) => answers.push(resolve)),
 			);
 
-			await saveRoutineDay(queryClient, async () => dayFields());
-			await saveRoutineDay(queryClient, async () => dayFields());
+			await saveRoutineDay(queryClient, async () => createRoutineDay());
+			await saveRoutineDay(queryClient, async () => createRoutineDay());
 			await vi.waitFor(() => expect(answers).toHaveLength(2));
 			answers[1]?.("latest schedule");
 			answers[0]?.("earlier schedule");
@@ -1650,7 +1658,7 @@ describe("workout cache", () => {
 				() => response.promise,
 			);
 
-			await saveRoutineDay(queryClient, async () => dayFields(changed));
+			await saveRoutineDay(queryClient, async () => createRoutineDay(changed));
 			response.resolve(routineDay({ id: "set-1", reps: 6 }));
 			await edited;
 
@@ -1661,7 +1669,7 @@ describe("workout cache", () => {
 			const fetchMock = serve(routineDay());
 			void saveWorkoutChange(queryClient, () => new Promise(() => {}));
 
-			await saveRoutineDay(queryClient, async () => dayFields(changed));
+			await saveRoutineDay(queryClient, async () => createRoutineDay(changed));
 
 			expect(queryClient.getQueryState(DAY)).toBeUndefined();
 			expect(fetchMock).not.toHaveBeenCalled();
@@ -1670,19 +1678,10 @@ describe("workout cache", () => {
 		it("replaces a refetch of the day that may have read it before the change", async () => {
 			const before = routineDay({ id: "set-1" });
 			const after = { ...before, ...changed };
-			const { answers } = holdFetches();
 			queryClient.setQueryData(DAY, before);
-			const lost = () => Promise.reject(new TypeError("Failed to fetch"));
-			await expect(
-				saveAddedExercise(
-					queryClient,
-					{ type: "routineDay", id: "routine-day-1" },
-					lost,
-				),
-			).rejects.toThrow("Failed to fetch");
-			await vi.waitFor(() => expect(answers).toHaveLength(1));
+			const answers = await startDayRefetch();
 
-			await saveRoutineDay(queryClient, async () => dayFields(changed));
+			await saveRoutineDay(queryClient, async () => createRoutineDay(changed));
 			await vi.waitFor(() => expect(answers).toHaveLength(2));
 			answers[1]?.(after);
 			await vi.waitFor(() => expect(fetch).toHaveResolvedTimes(1));
@@ -1762,7 +1761,7 @@ describe("workout cache", () => {
 			{
 				late: "a rename",
 				send: (_: unknown) =>
-					saveRoutineDay(queryClient, async () => dayFields()),
+					saveRoutineDay(queryClient, async () => createRoutineDay()),
 			},
 		])(
 			"sends no request for it after $late answered late",
@@ -1785,17 +1784,8 @@ describe("workout cache", () => {
 
 		it("isn't brought back by a refetch that started before", async () => {
 			const before = routineDay({ id: "set-1" });
-			const { answers } = holdFetches();
 			queryClient.setQueryData(DAY, before);
-			const lost = () => Promise.reject(new TypeError("Failed to fetch"));
-			await expect(
-				saveAddedExercise(
-					queryClient,
-					{ type: "routineDay", id: "routine-day-1" },
-					lost,
-				),
-			).rejects.toThrow("Failed to fetch");
-			await vi.waitFor(() => expect(answers).toHaveLength(1));
+			const answers = await startDayRefetch();
 
 			await remove();
 			answers[0]?.(before);
