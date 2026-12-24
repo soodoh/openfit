@@ -27,29 +27,18 @@ import { describeSetGroup } from "./set-group-model";
 import { useReorderableList } from "./use-reorderable-list";
 import { WorkoutSetGroup } from "./WorkoutSetGroup";
 
-const noRest = () => {};
-
 type WorkoutListProps = {
+	view: ListView;
 	setGroups: WorkoutSetGroupData[];
 	units: Units;
 	sessionOrDayId: RoutineDayId;
-} & (
-	| {
-			view: typeof ListView.CurrentSession;
-			startRestTimer: (seconds: number) => void;
-	  }
-	| {
-			view: Exclude<ListView, typeof ListView.CurrentSession>;
-			startRestTimer?: never;
-	  }
-);
+};
 
 export const WorkoutList = memo(function WorkoutList({
 	view,
 	setGroups,
 	units,
 	sessionOrDayId,
-	startRestTimer = noRest,
 }: WorkoutListProps): ReactNode {
 	const [isReorderActive, setReorderActive] = useState(false);
 	const activeWorkout = view === ListView.CurrentSession;
@@ -216,7 +205,6 @@ export const WorkoutList = memo(function WorkoutList({
 												id: sessionOrDayId,
 											}}
 											position={index}
-											startRestTimer={startRestTimer}
 											nextId={nextId}
 											onMoveGroup={(delta) =>
 												moveGroup(setGroup.id, index + delta)
