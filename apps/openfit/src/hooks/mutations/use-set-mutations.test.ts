@@ -2,9 +2,12 @@ import { act } from "react";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { useCurrentSession } from "@/hooks/queries/use-sessions";
-import type { WorkoutSetMutationResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
+import {
+	createWorkoutSetGroup,
+	type WorkoutSetOverrides,
+} from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import { useDeleteSetGroup } from "./use-set-group-mutations";
 import {
@@ -27,47 +30,10 @@ function getRequest(fetchMock: { mock: { calls: Array<unknown[]> } }) {
 	};
 }
 
-const setResponse = {
-	id: "set-1",
-	userId: "user-1",
-	setGroupId: "set-group-1",
-	exerciseId: "exercise-1",
-	type: "NORMAL",
-	order: 0,
-	reps: 10,
-	repetitionUnitId: "reps",
-	weight: 135,
-	weightUnitId: "lb",
-	restTime: 90,
-	completed: false,
-	createdAt: "2026-02-01T10:00:00.000Z",
-	updatedAt: "2026-02-01T10:00:00.000Z",
-	exercise: {
-		id: "exercise-1",
-		name: "Bench Press",
-		equipmentId: null,
-		force: null,
-		level: "beginner",
-		mechanic: null,
-		categoryId: "category-1",
-		createdAt: "2026-02-01T10:00:00.000Z",
-		updatedAt: "2026-02-01T10:00:00.000Z",
-	},
-	repetitionUnit: {
-		id: "reps",
-		name: "Repetitions",
-		createdAt: "2026-02-01T10:00:00.000Z",
-	},
-	weightUnit: {
-		id: "lb",
-		name: "Pounds",
-		createdAt: "2026-02-01T10:00:00.000Z",
-	},
-} satisfies WorkoutSetMutationResult;
 /** A session with one group holding `sets`, as a set update returns it. */
-const workoutWith = (...sets: WorkoutSetMutationResult[]) => ({
+const workoutWith = (...sets: WorkoutSetOverrides[]) => ({
 	id: "session-1",
-	setGroups: [{ id: "set-group-1", sets }],
+	setGroups: [createWorkoutSetGroup({ sets })],
 });
 const originalFetch = globalThis.fetch;
 
@@ -79,10 +45,7 @@ describe("use-set-mutations", () => {
 	});
 
 	it("creates a set and invalidates sessions and routineDays keys", async () => {
-		const workout = {
-			id: "session-1",
-			setGroups: [{ id: "set-group-1", sets: [setResponse] }],
-		};
+		const workout = workoutWith({ id: "set-1" });
 		const fetchMock = mockJsonSuccess(workout);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
@@ -129,7 +92,7 @@ describe("use-set-mutations", () => {
 	});
 
 	it("updates a set and invalidates sessions and routineDays keys", async () => {
-		const fetchMock = mockJsonSuccess(workoutWith(setResponse));
+		const fetchMock = mockJsonSuccess(workoutWith({ id: "set-1" }));
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
 		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
@@ -177,20 +140,21 @@ describe("use-set-mutations", () => {
 	});
 
 	it("patches only the logged set into the current session at once", async () => {
-		const logged = { ...setResponse, completed: true, weight: 0, reps: 6 };
-		const neighboringSet = { ...setResponse, id: "set-2", order: 1 };
+		const set = { id: "set-1", weight: 135, reps: 10 };
+		const logged = { id: "set-1", completed: true, weight: 0, reps: 6 };
+		const neighboringSet = { id: "set-2", weight: 135, reps: 10 };
 		// The returned workout can be older than an edit that already landed.
-		const staleNeighbor = { ...neighboringSet, reps: 99, weight: 99 };
-		vi.stubGlobal("fetch", mockJsonSuccess(workoutWith(staleNeighbor, logged)));
+		const staleNeighbor = { id: "set-2", weight: 99, reps: 99 };
+		vi.stubGlobal("fetch", mockJsonSuccess(workoutWith(logged, staleNeighbor)));
 		const { queryClient, wrapper } = createTestQueryWrapper();
-		const neighboringGroup = {
+		const neighboringGroup = createWorkoutSetGroup({
 			id: "set-group-2",
-			sets: [{ ...setResponse, id: "set-3", setGroupId: "set-group-2" }],
-		};
+			sets: [{ id: "set-3" }],
+		});
 		queryClient.setQueryData(queryKeys.sessions.current(), {
 			id: "session-1",
 			setGroups: [
-				{ id: "set-group-1", sets: [setResponse, neighboringSet] },
+				...workoutWith(set, neighboringSet).setGroups,
 				neighboringGroup,
 			],
 		});
@@ -203,7 +167,7 @@ describe("use-set-mutations", () => {
 		);
 		await act(async () => {
 			await result.current.update({
-				id: logged.id,
+				id: "set-1",
 				completed: true,
 				weight: 0,
 				reps: 6,
@@ -211,7 +175,7 @@ describe("use-set-mutations", () => {
 		});
 		await vi.waitFor(() =>
 			expect(result.current.workout?.setGroups).toEqual([
-				{ id: "set-group-1", sets: [logged, neighboringSet] },
+				...workoutWith(logged, neighboringSet).setGroups,
 				neighboringGroup,
 			]),
 		);
@@ -269,7 +233,7 @@ describe("use-set-mutations", () => {
 			const { queryClient, wrapper } = createTestQueryWrapper();
 			queryClient.setQueryData(
 				queryKeys.sessions.current(),
-				workoutWith(setResponse),
+				workoutWith({ id: "set-1" }),
 			);
 			const { result } = await renderHook(
 				() => ({
@@ -297,7 +261,7 @@ describe("use-set-mutations", () => {
 	);
 
 	it("restores a set and refreshes the same data as deleting one", async () => {
-		const workout = workoutWith(setResponse);
+		const workout = workoutWith({ id: "set-1" });
 		const fetchMock = mockJsonSuccess(workout);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();

@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
-import type { SetGroupWithRelations, Units } from "@/lib/types";
-import { SetType } from "@/lib/types";
+import type { Units } from "@/lib/types";
+import { createWorkoutSetGroup } from "@/test/fixtures";
 import { BulkEditSetModal } from "./BulkEditSetModal";
 
 const units: Units = {
@@ -16,34 +16,10 @@ const units: Units = {
 	],
 };
 
-const setGroup: SetGroupWithRelations = {
+const setGroup = createWorkoutSetGroup({
 	id: "group-1",
-	userId: "user-1",
-	routineDayId: null,
-	sessionId: "session-1",
-	type: SetType.NORMAL,
-	order: 0,
-	comment: null,
-	sets: [
-		{
-			id: "set-1",
-			userId: "user-1",
-			setGroupId: "group-1",
-			exerciseId: "exercise-1",
-			type: SetType.NORMAL,
-			order: 0,
-			reps: 8,
-			repetitionUnitId: "reps",
-			weight: 135,
-			weightUnitId: "lb",
-			restTime: 90,
-			completed: false,
-			exercise: { id: "exercise-1", name: "Bench", imageUrl: null },
-			repetitionUnit: { id: "reps", name: "Reps" },
-			weightUnit: { id: "lb", name: "lb" },
-		},
-	],
-};
+	sets: [{ exercise: { name: "Bench" } }],
+});
 
 async function openBulkEdit(fetch: typeof globalThis.fetch) {
 	vi.stubGlobal("fetch", fetch);

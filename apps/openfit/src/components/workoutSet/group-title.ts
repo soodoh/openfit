@@ -44,6 +44,6 @@ export function formatSetSummary(
 	set: SetWithRelations,
 	exerciseName?: string,
 ): string {
-	const load = `${set.weight} ${set.weightUnit?.name ?? "lbs"} × ${set.reps}`;
+	const load = `${set.weight} ${set.weightUnit.name} × ${set.reps}`;
 	return exerciseName ? `${exerciseName} · ${load}` : load;
 }

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { WorkoutSessionWithData } from "@/lib/types";
+import { createWorkoutSetGroup } from "@/test/fixtures";
 import { CreateSessionButton } from "./CreateSession";
 import { DeleteSessionModal } from "./DeleteSessionModal";
 import { ResumeSessionButton } from "./ResumeSessionButton";
@@ -77,36 +78,7 @@ const session = {
 	templateId: null,
 	createdAt: new Date("2026-04-08T09:00:00.000Z"),
 	updatedAt: new Date("2026-04-08T09:00:00.000Z"),
-	setGroups: [
-		{
-			id: "group-1",
-			userId: "user-1",
-			routineDayId: null,
-			sessionId: "session-1",
-			type: "NORMAL",
-			order: 0,
-			comment: null,
-			sets: [
-				{
-					id: "set-1",
-					userId: "user-1",
-					setGroupId: "group-1",
-					exerciseId: "exercise-1",
-					type: "NORMAL",
-					order: 0,
-					reps: 8,
-					repetitionUnitId: "rep",
-					weight: 135,
-					weightUnitId: "weight",
-					restTime: 90,
-					completed: true,
-					exercise: { id: "exercise-1", name: "Bench", imageUrl: null },
-					repetitionUnit: { id: "rep", name: "Reps" },
-					weightUnit: { id: "weight", name: "lb" },
-				},
-			],
-		},
-	],
+	setGroups: [createWorkoutSetGroup({ sets: [{ completed: true }] })],
 } satisfies WorkoutSessionWithData;
 
 describe("session controls", () => {

@@ -1,10 +1,163 @@
-import { describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { schema } from "@/db/schema";
+import {
+	addExercise,
+	addPlan,
+	addSession,
+	type SeedSet,
+	seedReferenceData,
+} from "@/test/workout-seed";
+
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
+}));
+
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase();
+	return { db: fixture.database.db };
+});
+
+import { getSetGroupsWithSets } from "@/lib/data-loaders";
 import {
 	createSetSchema,
 	reorderSetsSchema,
 	restoreSetSchema,
+	serializeSet,
 	updateSetSchema,
 } from "./set";
+
+describe("serializeSet", () => {
+	const CREATED = new Date("2026-04-12T10:00:00.000Z");
+	const UPDATED = new Date("2026-04-12T11:00:00.000Z");
+
+	function database() {
+		if (!fixture.database) {
+			throw new Error("test database was not created");
+		}
+		return fixture.database;
+	}
+
+	beforeAll(async () => {
+		const { db } = database();
+		await seedReferenceData(db);
+		await addExercise(db, {
+			id: "archived",
+			name: "Cable fly",
+			createdByUserId: "user_1",
+			force: "push",
+			level: "expert",
+			mechanic: "isolation",
+			equipment: "Cable",
+			archivedAt: UPDATED,
+		});
+		await addExercise(db, {
+			id: "theirs",
+			name: "Their fly",
+			createdByUserId: "user_2",
+		});
+		await db.insert(schema.exerciseImages).values([
+			{ id: "2", exerciseId: "archived", path: "second.webp", order: 1 },
+			{ id: "1", exerciseId: "archived", path: "first.webp", order: 0 },
+		]);
+		await db
+			.update(schema.exercises)
+			.set({ createdAt: CREATED, updatedAt: UPDATED });
+		await db.update(schema.repetitionUnits).set({ createdAt: CREATED });
+		await db.update(schema.weightUnits).set({ createdAt: CREATED });
+	});
+	afterAll(() => database().close());
+
+	/** A set of `user_1` saved to, and loaded back from, the database. */
+	async function serialized(sessionId: string, set: Omit<SeedSet, "order">) {
+		const { db } = database();
+		await addSession(db, {
+			id: sessionId,
+			userId: "user_1",
+			startTime: CREATED,
+			groups: [],
+		});
+		await addPlan(db, { userId: "user_1", sessionId }, [
+			{ order: 0, sets: [{ ...set, order: 0 }] },
+		]);
+		await db
+			.update(schema.workoutSets)
+			.set({ createdAt: CREATED, updatedAt: UPDATED });
+		const [group] = await getSetGroupsWithSets(
+			eq(schema.workoutSetGroups.sessionId, sessionId),
+		);
+		return group.sets.map(serializeSet)[0];
+	}
+
+	it("lists a set's fields with its exercise and units, and ISO timestamps", async () => {
+		await expect(
+			serialized("full", {
+				exerciseId: "archived",
+				type: "DROPSET",
+				reps: 12,
+				weight: 22.5,
+				restTime: 90,
+				rpe: 8.5,
+			}),
+		).resolves.toStrictEqual({
+			id: "full_group_0_set_0",
+			userId: "user_1",
+			setGroupId: "full_group_0",
+			exerciseId: "archived",
+			type: "DROPSET",
+			order: 0,
+			reps: 12,
+			repetitionUnitId: "Repetitions",
+			weight: 22.5,
+			weightUnitId: "kg",
+			restTime: 90,
+			rpe: 8.5,
+			completed: true,
+			createdAt: "2026-04-12T10:00:00.000Z",
+			updatedAt: "2026-04-12T11:00:00.000Z",
+			exercise: {
+				id: "archived",
+				name: "Cable fly",
+				equipmentId: "Cable",
+				force: "push",
+				level: "expert",
+				mechanic: "isolation",
+				categoryId: "strength",
+				createdByUserId: "user_1",
+				archivedAt: "2026-04-12T11:00:00.000Z",
+				createdAt: "2026-04-12T10:00:00.000Z",
+				updatedAt: "2026-04-12T11:00:00.000Z",
+				imageUrl: "first.webp",
+			},
+			repetitionUnit: {
+				id: "Repetitions",
+				name: "Repetitions",
+				createdAt: "2026-04-12T10:00:00.000Z",
+			},
+			weightUnit: {
+				id: "kg",
+				name: "kg",
+				createdAt: "2026-04-12T10:00:00.000Z",
+			},
+		});
+	});
+
+	it("keeps a missing RPE, image and archive time null", async () => {
+		await expect(
+			serialized("plain", { exerciseId: "ex_1" }),
+		).resolves.toMatchObject({
+			rpe: null,
+			exercise: { id: "ex_1", archivedAt: null, imageUrl: null },
+		});
+	});
+
+	it("keeps a hidden exercise null", async () => {
+		await expect(
+			serialized("hidden", { exerciseId: "theirs" }),
+		).resolves.toMatchObject({ exerciseId: "theirs", exercise: null });
+	});
+});
 
 describe("createSetSchema", () => {
 	it("accepts valid set payloads", () => {

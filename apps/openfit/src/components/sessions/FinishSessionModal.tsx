@@ -57,7 +57,7 @@ export function formatSessionVolume(session: WorkoutSessionWithData): string {
 			if (!set.completed || set.weight <= 0 || set.reps <= 0) {
 				continue;
 			}
-			const unitName = set.weightUnit?.name?.trim() ?? "";
+			const unitName = set.weightUnit.name;
 			const current = totalsByUnit.get(unitName) ?? 0;
 			totalsByUnit.set(unitName, current + set.reps * set.weight);
 		}
@@ -72,7 +72,7 @@ export function formatSessionVolume(session: WorkoutSessionWithData): string {
 			const formatted = total.toLocaleString("en-US", {
 				maximumFractionDigits: 1,
 			});
-			return unitName ? `${formatted} ${unitName}` : formatted;
+			return `${formatted} ${unitName}`;
 		})
 		.join(" · ");
 }

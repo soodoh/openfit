@@ -8,6 +8,7 @@ import {
 	saveRestTimerState,
 } from "@/lib/rest-timer-storage";
 import type { Units, WorkoutSessionWithData } from "@/lib/types";
+import { createWorkoutSetGroup } from "@/test/fixtures";
 import { CurrentSessionPage } from "./CurrentSessionPage";
 
 const mockNavigate = vi.fn();
@@ -113,68 +114,7 @@ describe("CurrentSessionPage end session confirmation", () => {
 			name: "",
 			notes: "Keep elbows tucked",
 			setGroups: [
-				{
-					id: "group-1",
-					userId: "user-1",
-					routineDayId: null,
-					sessionId: "session-1",
-					type: "NORMAL",
-					order: 0,
-					comment: null,
-					sets: [
-						{
-							id: "set-1",
-							userId: "user-1",
-							setGroupId: "group-1",
-							exerciseId: "exercise-1",
-							type: "NORMAL",
-							order: 0,
-							reps: 8,
-							repetitionUnitId: "rep",
-							weight: 135,
-							weightUnitId: "weight",
-							restTime: 90,
-							completed: true,
-							exercise: { id: "exercise-1", name: "Bench", imageUrl: null },
-							repetitionUnit: { id: "rep", name: "Reps" },
-							weightUnit: { id: "weight", name: "lb" },
-						},
-						{
-							id: "set-2",
-							userId: "user-1",
-							setGroupId: "group-1",
-							exerciseId: "exercise-1",
-							type: "NORMAL",
-							order: 1,
-							reps: 8,
-							repetitionUnitId: "rep",
-							weight: 135,
-							weightUnitId: "weight",
-							restTime: 90,
-							completed: false,
-							exercise: { id: "exercise-1", name: "Bench", imageUrl: null },
-							repetitionUnit: { id: "rep", name: "Reps" },
-							weightUnit: { id: "weight", name: "lb" },
-						},
-						{
-							id: "set-3",
-							userId: "user-1",
-							setGroupId: "group-1",
-							exerciseId: "exercise-1",
-							type: "NORMAL",
-							order: 2,
-							reps: 8,
-							repetitionUnitId: "rep",
-							weight: 135,
-							weightUnitId: "weight",
-							restTime: 90,
-							completed: false,
-							exercise: { id: "exercise-1", name: "Bench", imageUrl: null },
-							repetitionUnit: { id: "rep", name: "Reps" },
-							weightUnit: { id: "weight", name: "lb" },
-						},
-					],
-				},
+				createWorkoutSetGroup({ sets: [{ completed: true }, {}, {}] }),
 			],
 		} satisfies WorkoutSessionWithData;
 

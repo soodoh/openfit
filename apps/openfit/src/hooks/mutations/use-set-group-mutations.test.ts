@@ -10,6 +10,7 @@ import {
 } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
+import { createWorkoutSetGroup } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import {
 	useBulkEditSetGroup,
@@ -57,16 +58,7 @@ describe("use-set-group-mutations", () => {
 		};
 		const response = {
 			id: "session-1",
-			setGroups: [
-				{
-					id: "set-group-1",
-					sessionId: "session-1",
-					routineDayId: null,
-					type: "SUPERSET",
-					order: 0,
-					sets: [],
-				},
-			],
+			setGroups: [createWorkoutSetGroup({ type: "SUPERSET", sets: [{}, {}] })],
 		};
 		fetchSpy.mockResolvedValueOnce(Response.json(response));
 
@@ -156,7 +148,7 @@ describe("use-set-group-mutations", () => {
 		};
 		const response = {
 			id: "session-1",
-			setGroups: [{ id: "set-group-1", type: "NORMAL", comment: "Drop set" }],
+			setGroups: [createWorkoutSetGroup({ comment: "Drop set", sets: [{}] })],
 		};
 		fetchSpy.mockResolvedValueOnce(Response.json(response));
 
@@ -263,7 +255,12 @@ describe("use-set-group-mutations", () => {
 		const { result } = await renderHook(() => useReplaceExercise(), {
 			wrapper,
 		});
-		const workout = { id: "session-1", setGroups: [{ id: "set-group-1" }] };
+		const workout = {
+			id: "session-1",
+			setGroups: [
+				createWorkoutSetGroup({ sets: [{ exerciseId: "exercise-2" }] }),
+			],
+		};
 		fetchSpy.mockResolvedValueOnce(Response.json(workout));
 
 		await expect(
@@ -310,7 +307,14 @@ describe("use-set-group-mutations", () => {
 			weightUnitId: "weight-1",
 			restTime: 90,
 		};
-		const workout = { id: "session-1", setGroups: [{ id: "set-group-1" }] };
+		const workout = {
+			id: "session-1",
+			setGroups: [
+				createWorkoutSetGroup({
+					sets: [{ reps: 12, weight: 135, restTime: 90 }],
+				}),
+			],
+		};
 		fetchSpy.mockResolvedValueOnce(Response.json(workout));
 
 		await expect(result.current.mutateAsync(payload)).resolves.toEqual(workout);

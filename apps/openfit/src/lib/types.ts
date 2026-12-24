@@ -20,6 +20,7 @@ import {
 	SetTypeEnum,
 } from "@/db/schema/workout-types";
 import type { WorkoutSession as DbWorkoutSession } from "@/db/schema/workouts";
+import type { WorkoutSetGroup } from "@/lib/contracts/set-group";
 
 export type {
 	AdminPage as PaginatedResponse,
@@ -77,33 +78,6 @@ export type AdminPaginationParams = {
 	pageSize: number;
 	search?: string;
 };
-// Workout set group/set — defined to match API response shape (no createdAt)
-export type WorkoutSetGroup = {
-	id: string;
-	userId: string;
-	routineDayId: string | null | undefined;
-	sessionId: string | null | undefined;
-	type: string;
-	order: number;
-	comment: string | null | undefined;
-	updatedAt?: Date | string;
-};
-export type WorkoutSet = {
-	id: string;
-	userId: string;
-	setGroupId: string;
-	exerciseId: string;
-	type: string;
-	order: number;
-	reps: number;
-	repetitionUnitId: string;
-	weight: number;
-	weightUnitId: string;
-	restTime: number;
-	rpe?: number | null;
-	completed: boolean;
-	updatedAt?: Date | string;
-};
 // Extended types for API response shapes (computed fields from junction tables)
 export type Exercise = {
 	createdByUserId?: string | null | undefined;
@@ -156,33 +130,14 @@ export type RoutineDayWithRoutine = {
 		| null
 		| undefined;
 } & RoutineDay;
-export type WorkoutSetWithRelations = {
-	exercise:
-		| {
-				id: string;
-				name: string;
-				imageUrl: string | null | undefined;
-		  }
-		| null
-		| undefined;
-	repetitionUnit:
-		| {
-				id: string;
-				name: string;
-		  }
-		| null
-		| undefined;
-	weightUnit:
-		| {
-				id: string;
-				name: string;
-		  }
-		| null
-		| undefined;
-} & WorkoutSet;
-export type WorkoutSetGroupWithSets = {
-	sets: WorkoutSetWithRelations[];
-} & WorkoutSetGroup;
+export type {
+	WorkoutSet,
+	WorkoutSet as SetWithRelations,
+} from "@/lib/contracts/set";
+export type {
+	WorkoutSetGroup,
+	WorkoutSetGroup as SetGroupWithRelations,
+} from "@/lib/contracts/set-group";
 export type RoutineDayWithData = {
 	routine:
 		| {
@@ -191,10 +146,10 @@ export type RoutineDayWithData = {
 		  }
 		| null
 		| undefined;
-	setGroups: WorkoutSetGroupWithSets[];
+	setGroups: WorkoutSetGroup[];
 } & RoutineDay;
 export type WorkoutSessionWithData = {
-	setGroups: WorkoutSetGroupWithSets[];
+	setGroups: WorkoutSetGroup[];
 	startTime: Date | string;
 	endTime: Date | string | null | undefined;
 	impression: number | null | undefined;
@@ -293,5 +248,3 @@ export type AdminExerciseWithRelations = {
 // Backwards-compat aliases
 export type GymWithEquipment = Gym;
 export type RoutineDayWithWeekdays = RoutineDay;
-export type SetWithRelations = WorkoutSetWithRelations;
-export type SetGroupWithRelations = WorkoutSetGroupWithSets;

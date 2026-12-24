@@ -27,7 +27,7 @@ import type {
 	SetWithRelations,
 	Units,
 } from "@/lib/types";
-import { ListView, type SetGroupType, SetType } from "@/lib/types";
+import { ListView, SetType } from "@/lib/types";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { ActiveWorkoutSet } from "./ActiveWorkoutSet";
 import { ReorderGrip } from "./ReorderGrip";
@@ -168,25 +168,24 @@ export const WorkoutSetRow = ({
 		// Captured now: the row, and its group, may be gone once Undo is pressed.
 		const { owner, groupPosition, position } = origin;
 		const { set: saved, setGroup } = latestSaved(set, origin.setGroup);
-		// The response types still widen both types to `string`.
 		const deleted = {
 			owner,
 			setGroup: {
 				id: setGroup.id,
-				type: setGroup.type as SetGroupType,
-				comment: setGroup.comment ?? null,
+				type: setGroup.type,
+				comment: setGroup.comment,
 				position: groupPosition,
 			},
 			set: {
 				id: saved.id,
 				exerciseId: saved.exerciseId,
-				type: saved.type as SetType,
+				type: saved.type,
 				reps: saved.reps,
 				repetitionUnitId: saved.repetitionUnitId,
 				weight: saved.weight,
 				weightUnitId: saved.weightUnitId,
 				restTime: saved.restTime,
-				rpe: saved.rpe ?? null,
+				rpe: saved.rpe,
 				completed: saved.completed,
 				position,
 			},
@@ -252,7 +251,7 @@ export const WorkoutSetRow = ({
 	const repUnitMenu = (
 		<RepUnitMenu
 			id={set.id}
-			label={set.repetitionUnit?.name ?? "reps"}
+			label={set.repetitionUnit.name}
 			units={units}
 			onChange={(repUnit) => {
 				updateSet({
@@ -265,7 +264,7 @@ export const WorkoutSetRow = ({
 	const weightUnitMenu = (
 		<WeightUnitMenu
 			id={set.id}
-			label={set.weightUnit?.name ?? "lbs"}
+			label={set.weightUnit.name}
 			units={units}
 			onChange={(weightUnit) => {
 				updateSet({

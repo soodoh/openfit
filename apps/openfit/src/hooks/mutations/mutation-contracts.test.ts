@@ -1,6 +1,5 @@
 import { describe, expectTypeOf, it } from "vitest";
 import type {
-	ExerciseResult,
 	GymDto,
 	GymResult,
 	LookupResult,
@@ -10,8 +9,6 @@ import type {
 	UserProfileBaseResult,
 	UserProfileResult,
 	WorkoutResult,
-	WorkoutSetGroupMutationResult,
-	WorkoutSetMutationResult,
 } from "@/lib/api-types";
 import type { SetGroupType, SetType } from "@/lib/types";
 import type {
@@ -58,27 +55,6 @@ describe("mutation contracts", () => {
 	it("uses honest shared result types for raw mutation payloads", () => {
 		expectTypeOf<GymDto["equipmentIds"]>().toEqualTypeOf<string[]>();
 		expectTypeOf<SessionResult["createdAt"]>().toEqualTypeOf<string>();
-		expectTypeOf<
-			SessionResult["setGroups"][number]["sets"][number]["exercise"]
-		>().toEqualTypeOf<(ExerciseResult & { imageUrl: string | null }) | null>();
-		expectTypeOf<
-			SessionResult["setGroups"][number]["sets"][number]["repetitionUnit"]
-		>().toEqualTypeOf<LookupResult | null>();
-		expectTypeOf<
-			WorkoutSetGroupMutationResult["createdAt"]
-		>().toEqualTypeOf<string>();
-		expectTypeOf<WorkoutSetGroupMutationResult["comment"]>().toEqualTypeOf<
-			string | null
-		>();
-		expectTypeOf<
-			WorkoutSetMutationResult["createdAt"]
-		>().toEqualTypeOf<string>();
-		expectTypeOf<
-			WorkoutSetMutationResult["exercise"]
-		>().toEqualTypeOf<ExerciseResult | null>();
-		expectTypeOf<
-			WorkoutSetMutationResult["weightUnit"]
-		>().toEqualTypeOf<LookupResult | null>();
 		expectTypeOf<
 			UserProfileResult["defaultGym"]
 		>().toEqualTypeOf<GymResult | null>();
@@ -167,6 +143,13 @@ describe("mutation contracts", () => {
 		expectTypeOf<ReturnType<typeof useSetDefaultGym>["data"]>().toEqualTypeOf<
 			UserProfileResult | undefined
 		>();
+	});
+
+	it("returns only known set types and set group types", () => {
+		type SetGroup = WorkoutResult["setGroups"][number];
+
+		expectTypeOf<SetGroup["type"]>().toEqualTypeOf<SetGroupType>();
+		expectTypeOf<SetGroup["sets"][number]["type"]>().toEqualTypeOf<SetType>();
 	});
 
 	it("only accepts known set types and set group types", () => {

@@ -40,22 +40,6 @@ function parseRoutineDayDetail(
 					updatedAt: new Date(routineDay.routine.updatedAt),
 				}
 			: routineDay.routine,
-		setGroups: routineDay.setGroups.map((setGroup) => ({
-			...setGroup,
-			createdAt: new Date(setGroup.createdAt),
-			updatedAt: new Date(setGroup.updatedAt),
-			sets: setGroup.sets.map((set) => ({
-				...set,
-				createdAt: new Date(set.createdAt),
-				updatedAt: new Date(set.updatedAt),
-				exercise: set.exercise
-					? {
-							...set.exercise,
-							imageUrl: set.exercise.imageUrl ?? null,
-						}
-					: set.exercise,
-			})),
-		})),
 	};
 }
 

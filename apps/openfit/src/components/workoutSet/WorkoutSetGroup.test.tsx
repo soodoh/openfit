@@ -6,6 +6,10 @@ import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { SetGroupWithRelations, Units } from "@/lib/types";
 import { ListView, SetGroupType, SetType } from "@/lib/types";
+import {
+	createWorkoutSetGroup,
+	type WorkoutSetOverrides,
+} from "@/test/fixtures";
 import { WorkoutSetGroup } from "./WorkoutSetGroup";
 
 const mockCreateSet = vi.fn();
@@ -196,65 +200,37 @@ const mockUnits: Units = {
 };
 
 const buildSetGroup = ({
-	exercise,
-	completed,
-	comment,
 	setIds = ["set-1"],
+	type,
+	comment,
+	...set
 }: {
-	exercise: {
-		id: string;
-		name: string;
-		imageUrl: string | null | undefined;
-	} | null;
+	exercise: WorkoutSetOverrides["exercise"];
 	completed: boolean;
+	type?: SetGroupType;
 	comment?: string;
 	setIds?: string[];
-}): SetGroupWithRelations => ({
-	id: "group-1",
-	userId: "user-1",
-	routineDayId: null,
-	sessionId: "session-1",
-	type: "NORMAL",
-	order: 0,
-	comment: comment ?? null,
-	sets: setIds.map((setId, index) => ({
-		id: setId,
-		userId: "user-1",
-		setGroupId: "group-1",
-		exerciseId: exercise?.id ?? "unknown-exercise-id",
-		type: SetType.NORMAL,
-		order: index,
-		reps: 8,
-		repetitionUnitId: "rep",
-		weight: 135,
-		weightUnitId: "weight",
-		restTime: 90,
-		completed,
-		exercise,
-		repetitionUnit: { id: "rep", name: "Reps" },
-		weightUnit: { id: "weight", name: "lb" },
-	})),
-});
+}): SetGroupWithRelations =>
+	createWorkoutSetGroup({
+		id: "group-1",
+		type: type ?? SetGroupType.NORMAL,
+		comment: comment ?? null,
+		sets: setIds.map((id) => ({ id, ...set })),
+	});
 
 // The API returns `exercise: null` for a set of another user's custom exercise.
 const buildGroupWithHiddenSets = (
 	...exercises: ({ id: string; name: string; imageUrl: null } | string)[]
-): SetGroupWithRelations => {
-	const group = buildSetGroup({
-		exercise: null,
-		completed: false,
-		setIds: exercises.map((_, index) => `set-${index + 1}`),
+): SetGroupWithRelations =>
+	createWorkoutSetGroup({
+		id: "group-1",
+		sets: exercises.map((exercise, index) => ({
+			id: `set-${index + 1}`,
+			...(typeof exercise === "string"
+				? { exerciseId: exercise, exercise: null }
+				: { exercise }),
+		})),
 	});
-	return {
-		...group,
-		sets: group.sets.map((set, index) => {
-			const exercise = exercises[index];
-			return typeof exercise === "string"
-				? { ...set, exerciseId: exercise }
-				: { ...set, exerciseId: exercise.id, exercise };
-		}),
-	};
-};
 
 describe("WorkoutSetGroup", () => {
 	beforeEach(() => {
@@ -820,13 +796,11 @@ describe("WorkoutSetGroup", () => {
 	});
 
 	it("opens AddSupersetExerciseModal from exercise tools and shows Superset badge on SUPERSET type", async () => {
-		const setGroup: SetGroupWithRelations = {
-			...buildSetGroup({
-				exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
-				completed: false,
-			}),
+		const setGroup = buildSetGroup({
+			exercise: { id: "exercise-1", name: "Barbell Row", imageUrl: null },
+			completed: false,
 			type: SetGroupType.SUPERSET,
-		};
+		});
 
 		const screen = await render(
 			<WorkoutSetGroup
@@ -866,102 +840,17 @@ describe("WorkoutSetGroup", () => {
 	it("renders multi-exercise superset header, per-exercise set numbering, per-exercise previousSet, and exercise info actions", async () => {
 		const bench = { id: "bench", name: "Bench Press", imageUrl: null };
 		const row = { id: "row", name: "Dumbbell Row", imageUrl: null };
-		const setGroup: SetGroupWithRelations = {
+		const setGroup = createWorkoutSetGroup({
 			id: "group-superset",
-			userId: "user-1",
-			routineDayId: null,
-			sessionId: "session-1",
 			type: SetGroupType.SUPERSET,
-			order: 0,
-			comment: null,
 			sets: [
-				{
-					id: "s1",
-					userId: "user-1",
-					setGroupId: "group-superset",
-					exerciseId: "bench",
-					type: SetType.WARMUP,
-					order: 0,
-					reps: 10,
-					repetitionUnitId: "rep",
-					weight: 135,
-					weightUnitId: "weight",
-					restTime: 60,
-					completed: false,
-					exercise: bench,
-					repetitionUnit: { id: "rep", name: "Reps" },
-					weightUnit: { id: "weight", name: "lb" },
-				},
-				{
-					id: "s2",
-					userId: "user-1",
-					setGroupId: "group-superset",
-					exerciseId: "bench",
-					type: SetType.NORMAL,
-					order: 1,
-					reps: 8,
-					repetitionUnitId: "rep",
-					weight: 185,
-					weightUnitId: "weight",
-					restTime: 90,
-					completed: false,
-					exercise: bench,
-					repetitionUnit: { id: "rep", name: "Reps" },
-					weightUnit: { id: "weight", name: "lb" },
-				},
-				{
-					id: "s3",
-					userId: "user-1",
-					setGroupId: "group-superset",
-					exerciseId: "row",
-					type: SetType.NORMAL,
-					order: 2,
-					reps: 10,
-					repetitionUnitId: "rep",
-					weight: 70,
-					weightUnitId: "weight",
-					restTime: 90,
-					completed: false,
-					exercise: row,
-					repetitionUnit: { id: "rep", name: "Reps" },
-					weightUnit: { id: "weight", name: "lb" },
-				},
-				{
-					id: "s4",
-					userId: "user-1",
-					setGroupId: "group-superset",
-					exerciseId: "bench",
-					type: SetType.NORMAL,
-					order: 3,
-					reps: 8,
-					repetitionUnitId: "rep",
-					weight: 185,
-					weightUnitId: "weight",
-					restTime: 90,
-					completed: false,
-					exercise: bench,
-					repetitionUnit: { id: "rep", name: "Reps" },
-					weightUnit: { id: "weight", name: "lb" },
-				},
-				{
-					id: "s5",
-					userId: "user-1",
-					setGroupId: "group-superset",
-					exerciseId: "row",
-					type: SetType.NORMAL,
-					order: 4,
-					reps: 10,
-					repetitionUnitId: "rep",
-					weight: 70,
-					weightUnitId: "weight",
-					restTime: 90,
-					completed: false,
-					exercise: row,
-					repetitionUnit: { id: "rep", name: "Reps" },
-					weightUnit: { id: "weight", name: "lb" },
-				},
+				{ id: "s1", exercise: bench, type: SetType.WARMUP },
+				{ id: "s2", exercise: bench },
+				{ id: "s3", exercise: row },
+				{ id: "s4", exercise: bench },
+				{ id: "s5", exercise: row },
 			],
-		};
+		});
 
 		const screen = await render(
 			<WorkoutSetGroup
@@ -1078,32 +967,10 @@ describe("WorkoutSetGroup", () => {
 		const bench = { id: "bench", name: "Bench Press", imageUrl: null };
 		const row = { id: "row", name: "Dumbbell Row", imageUrl: null };
 		const curl = { id: "curl", name: "Bicep Curl", imageUrl: null };
-		const setGroup: SetGroupWithRelations = {
+		const setGroup = createWorkoutSetGroup({
 			id: "group-triset",
-			userId: "user-1",
-			routineDayId: null,
-			sessionId: "session-1",
-			type: SetGroupType.NORMAL,
-			order: 0,
-			comment: null,
-			sets: [bench, row, curl].map((ex, index) => ({
-				id: `s-${index}`,
-				userId: "user-1",
-				setGroupId: "group-triset",
-				exerciseId: ex.id,
-				type: SetType.NORMAL,
-				order: index,
-				reps: 10,
-				repetitionUnitId: "rep",
-				weight: 50,
-				weightUnitId: "weight",
-				restTime: 60,
-				completed: false,
-				exercise: ex,
-				repetitionUnit: { id: "rep", name: "Reps" },
-				weightUnit: { id: "weight", name: "lb" },
-			})),
-		};
+			sets: [bench, row, curl].map((exercise) => ({ exercise })),
+		});
 
 		const screen = await render(
 			<WorkoutSetGroup

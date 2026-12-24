@@ -1,9 +1,5 @@
-import type {
-	ExerciseForce,
-	ExerciseLevel,
-	ExerciseMechanic,
-} from "@/db/schema/exercises";
 import type { Role, Theme } from "@/db/schema/user-data";
+import type { WorkoutSetGroup } from "@/lib/contracts/set-group";
 
 export type MutationSuccessResult = { success: true };
 export type MutationIdResult = { id: string };
@@ -76,160 +72,6 @@ export type RoutineRelationResult = Omit<
 	updatedAt: Date;
 };
 
-export type WorkoutSetDto = {
-	id: string;
-	userId: string;
-	setGroupId: string;
-	exerciseId: string;
-	type: string;
-	order: number;
-	reps: number;
-	repetitionUnitId: string;
-	weight: number;
-	weightUnitId: string;
-	restTime: number;
-	rpe?: number | null;
-	completed: boolean;
-	createdAt: string;
-	updatedAt: string;
-	exercise: {
-		id: string;
-		name: string;
-		imageUrl?: string | null;
-	} | null;
-	repetitionUnit: LookupItemDto | null;
-	weightUnit: LookupItemDto | null;
-};
-
-export type WorkoutSetResult = {
-	id: string;
-	userId: string;
-	setGroupId: string;
-	exerciseId: string;
-	type: string;
-	order: number;
-	reps: number;
-	repetitionUnitId: string;
-	weight: number;
-	weightUnitId: string;
-	restTime: number;
-	rpe?: number | null;
-	completed: boolean;
-	createdAt: Date;
-	updatedAt: Date;
-	exercise:
-		| {
-				id: string;
-				name: string;
-				imageUrl: string | null | undefined;
-		  }
-		| null
-		| undefined;
-	repetitionUnit: LookupItemDto | null;
-	weightUnit: LookupItemDto | null;
-};
-
-export type WorkoutSetMutationResult = {
-	id: string;
-	userId: string;
-	setGroupId: string;
-	exerciseId: string;
-	type: string;
-	order: number;
-	reps: number;
-	repetitionUnitId: string;
-	weight: number;
-	weightUnitId: string;
-	restTime: number;
-	rpe?: number | null;
-	completed: boolean;
-	createdAt: string;
-	updatedAt: string;
-	exercise: ExerciseResult | null;
-	repetitionUnit: LookupResult | null;
-	weightUnit: LookupResult | null;
-};
-
-export type SessionWorkoutSetResult = Omit<
-	WorkoutSetMutationResult,
-	"exercise"
-> & {
-	exercise: (ExerciseResult & { imageUrl: string | null }) | null;
-};
-
-export type WorkoutSetGroupDto = {
-	id: string;
-	userId: string;
-	routineDayId: string | null;
-	sessionId: string | null;
-	type: string;
-	order: number;
-	comment: string | null;
-	createdAt: string;
-	updatedAt: string;
-};
-
-export type WorkoutSetGroupWithSetsDto = WorkoutSetGroupDto & {
-	sets: WorkoutSetDto[];
-};
-
-export type WorkoutSetGroupResult = Omit<
-	WorkoutSetGroupDto,
-	"createdAt" | "updatedAt"
-> & {
-	createdAt: Date;
-	updatedAt: Date;
-};
-
-export type WorkoutSetGroupMutationResult = {
-	id: string;
-	userId: string;
-	routineDayId: string | null;
-	sessionId: string | null;
-	type: string;
-	order: number;
-	comment: string | null;
-	createdAt: string;
-	updatedAt: string;
-};
-
-export type WorkoutSetGroupWithSetsResult = WorkoutSetGroupResult & {
-	sets: WorkoutSetResult[];
-};
-
-export type SessionWorkoutSetGroupResult = WorkoutSetGroupMutationResult & {
-	sets: SessionWorkoutSetResult[];
-};
-
-export type RoutineDaySetGroupDto = WorkoutSetGroupWithSetsDto;
-
-export type RoutineDaySetGroupResult = Omit<
-	RoutineDaySetGroupDto,
-	"createdAt" | "updatedAt" | "sets"
-> & {
-	createdAt: Date;
-	updatedAt: Date;
-	sets: WorkoutSetResult[];
-};
-
-export type RoutineDayDetailSetGroupDto = Omit<
-	RoutineDaySetGroupDto,
-	"sets"
-> & {
-	sets: Array<
-		Omit<RoutineDaySetGroupDto["sets"][number], "exercise"> & {
-			exercise:
-				| {
-						id: string;
-						name: string;
-						imageUrl: string | null | undefined;
-				  }
-				| null
-				| undefined;
-		}
-	>;
-};
-
 export type RoutineDayDto = {
 	id: string;
 	routineId: string;
@@ -239,17 +81,16 @@ export type RoutineDayDto = {
 	updatedAt: string;
 	weekdays: number[];
 	routine?: RoutineRelationDto | null;
-	setGroups?: RoutineDaySetGroupDto[];
+	setGroups?: WorkoutSetGroup[];
 };
 
 export type RoutineDayResult = Omit<
 	RoutineDayDto,
-	"createdAt" | "updatedAt" | "routine" | "setGroups"
+	"createdAt" | "updatedAt" | "routine"
 > & {
 	createdAt: Date;
 	updatedAt: Date;
 	routine?: RoutineRelationResult | null;
-	setGroups?: RoutineDaySetGroupResult[];
 };
 
 export type RoutineDaySearchDto = Omit<
@@ -271,17 +112,16 @@ export type RoutineDaySearchResult = Omit<
 };
 
 export type RoutineDayDetailDto = Omit<RoutineDaySearchDto, "setGroups"> & {
-	setGroups: RoutineDayDetailSetGroupDto[];
+	setGroups: WorkoutSetGroup[];
 };
 
 export type RoutineDayDetailResult = Omit<
 	RoutineDayDetailDto,
-	"createdAt" | "updatedAt" | "routine" | "setGroups"
+	"createdAt" | "updatedAt" | "routine"
 > & {
 	createdAt: Date;
 	updatedAt: Date;
 	routine: RoutineRelationResult | null | undefined;
-	setGroups: RoutineDaySetGroupResult[];
 };
 
 export type RoutineResult = Omit<
@@ -314,20 +154,6 @@ export type GymResult = {
 	updatedAt: string;
 };
 
-export type ExerciseResult = {
-	id: string;
-	name: string;
-	equipmentId: string | null;
-	force: ExerciseForce | null;
-	level: ExerciseLevel;
-	mechanic: ExerciseMechanic | null;
-	categoryId: string;
-	createdByUserId?: string | null;
-	archivedAt?: string | null;
-	createdAt: string;
-	updatedAt: string;
-};
-
 export type SessionResult = {
 	id: string;
 	userId: string;
@@ -339,7 +165,7 @@ export type SessionResult = {
 	impression: number | null;
 	notes: string;
 	templateId: string | null;
-	setGroups: SessionWorkoutSetGroupResult[];
+	setGroups: WorkoutSetGroup[];
 };
 
 /**

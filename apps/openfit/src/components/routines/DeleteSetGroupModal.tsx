@@ -13,7 +13,7 @@ export const DeleteSetGroupModal = ({
 }: {
 	open: boolean;
 	onClose: () => void;
-	setGroup: WorkoutSetGroup & { sets?: unknown[] };
+	setGroup: WorkoutSetGroup;
 	/** The exercise or superset being deleted, named in the confirmation. */
 	groupTitle: string;
 	/** Picks where focus returns once the group is gone. */
@@ -21,7 +21,7 @@ export const DeleteSetGroupModal = ({
 	returnFocusRef?: RefObject<HTMLElement | null>;
 }): ReactNode => {
 	const deleteSetGroupMutation = useDeleteSetGroup();
-	const setCount = setGroup.sets?.length ?? 0;
+	const setCount = setGroup.sets.length;
 	return (
 		<ConfirmDeletion
 			open={open}

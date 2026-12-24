@@ -2,6 +2,10 @@ import { and, asc, eq, inArray, min, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
 import type { RoutineDayDetailResult } from "@/lib/api-types";
+import {
+	type LoadedSetGroup,
+	serializeSetGroup,
+} from "@/lib/contracts/set-group";
 import { isLoadedExerciseVisible } from "@/lib/exercise-catalog";
 
 export async function getFirstExerciseImageUrls(
@@ -75,7 +79,9 @@ export async function getRoutineDaysWithWeekdays(routineId: string) {
  * The matching set groups in order, each with its ordered sets and their exercise
  * images. A set whose exercise its user may not see has none.
  */
-async function getSetGroupsWithSets(where: SQL) {
+export async function getSetGroupsWithSets(
+	where: SQL,
+): Promise<LoadedSetGroup[]> {
 	const setGroups = await db.query.workoutSetGroups.findMany({
 		where,
 		orderBy: asc(schema.workoutSetGroups.order),
@@ -143,7 +149,9 @@ export async function withSessionsData<
 
 	return sessions.map((session) => ({
 		...session,
-		setGroups: setGroupsBySessionId.get(session.id) ?? [],
+		setGroups: (setGroupsBySessionId.get(session.id) ?? []).map(
+			serializeSetGroup,
+		),
 	}));
 }
 
@@ -186,11 +194,12 @@ export async function getRoutineDayWithData(routineDayId: string) {
 		return null;
 	}
 
+	const setGroups = await getSetGroupsWithSets(
+		eq(schema.workoutSetGroups.routineDayId, routineDayId),
+	);
 	return {
 		...routineDay,
 		weekdays: routineDay.weekdays.map(({ weekday }) => weekday),
-		setGroups: await getSetGroupsWithSets(
-			eq(schema.workoutSetGroups.routineDayId, routineDayId),
-		),
+		setGroups: setGroups.map(serializeSetGroup),
 	} satisfies RoutineDayDetailResult;
 }

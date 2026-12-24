@@ -1,16 +1,12 @@
 import { describe, expectTypeOf, it } from "vitest";
 import type {
 	CursorPage,
-	LookupItemDto,
 	MutationIdResult,
 	MutationSuccessResult,
-	RoutineDayDetailDto,
-	RoutineDayDetailResult,
 	RoutineDayDto,
 	RoutineDayResult,
 	RoutineDaySearchDto,
 	RoutineDaySearchResult,
-	RoutineDaySetGroupDto,
 	RoutineDto,
 	RoutineQueryDto,
 	RoutineQueryResult,
@@ -56,53 +52,11 @@ describe("api-types", () => {
 		expectTypeOf<RoutineDayDto["routine"]>().toEqualTypeOf<
 			RoutineRelationDto | null | undefined
 		>();
-		expectTypeOf<RoutineDayDto["setGroups"]>().toEqualTypeOf<
-			RoutineDaySetGroupDto[] | undefined
-		>();
-		expectTypeOf<RoutineDaySetGroupDto["routineDayId"]>().toEqualTypeOf<
-			string | null
-		>();
-		expectTypeOf<RoutineDaySetGroupDto["sessionId"]>().toEqualTypeOf<
-			string | null
-		>();
-		expectTypeOf<RoutineDaySetGroupDto["comment"]>().toEqualTypeOf<
-			string | null
-		>();
-		expectTypeOf<
-			RoutineDaySetGroupDto["sets"][number]["exercise"]
-		>().toEqualTypeOf<{
-			id: string;
-			name: string;
-			imageUrl?: string | null;
-		} | null>();
-		expectTypeOf<
-			RoutineDaySetGroupDto["sets"][number]["repetitionUnit"]
-		>().toEqualTypeOf<LookupItemDto | null>();
-		expectTypeOf<
-			RoutineDaySetGroupDto["sets"][number]["weightUnit"]
-		>().toEqualTypeOf<LookupItemDto | null>();
 		expectTypeOf<RoutineDaySearchDto["createdAt"]>().toEqualTypeOf<string>();
 		expectTypeOf<RoutineDaySearchDto["routine"]>().toEqualTypeOf<
 			RoutineRelationDto | null | undefined
 		>();
 		expectTypeOf<RoutineDaySearchResult["createdAt"]>().toEqualTypeOf<Date>();
 		expectTypeOf<RoutineDayResult["updatedAt"]>().toEqualTypeOf<Date>();
-		expectTypeOf<RoutineDayDetailDto["setGroups"]>().toEqualTypeOf<
-			RoutineDayDetailDto["setGroups"]
-		>();
-		expectTypeOf<
-			RoutineDayDetailResult["setGroups"][number]["createdAt"]
-		>().toEqualTypeOf<Date>();
-		expectTypeOf<
-			RoutineDayDetailDto["setGroups"][number]["sets"][number]["exercise"]
-		>().toEqualTypeOf<
-			| {
-					id: string;
-					name: string;
-					imageUrl: string | null | undefined;
-			  }
-			| null
-			| undefined
-		>();
 	});
 });

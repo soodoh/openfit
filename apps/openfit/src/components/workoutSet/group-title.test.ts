@@ -1,44 +1,40 @@
 import { describe, expect, it } from "vitest";
-import type { SetGroupWithRelations, SetWithRelations } from "@/lib/types";
+import {
+	createWorkoutSet,
+	createWorkoutSetGroup,
+	type WorkoutSetOverrides,
+} from "@/test/fixtures";
 import { formatSetSummary, getGroupTitle } from "./group-title";
 
 const set = (
-	exercise: string | null,
+	exercise: string,
 	weight = 135,
 	reps = 8,
-	unit: string | null = "lb",
-) =>
-	({
-		weight,
-		reps,
-		weightUnit: unit ? { id: unit, name: unit } : null,
-		exercise: exercise
-			? { id: exercise, name: exercise, imageUrl: null }
-			: null,
-	}) as SetWithRelations;
+): WorkoutSetOverrides => ({
+	exercise: { id: exercise, name: exercise },
+	weight,
+	reps,
+});
 
-const group = (...sets: SetWithRelations[]) =>
-	({ sets }) as SetGroupWithRelations;
+const titleOf = (...sets: WorkoutSetOverrides[]) =>
+	getGroupTitle(createWorkoutSetGroup({ sets }));
+const summaryOf = (overrides: WorkoutSetOverrides, exerciseName?: string) =>
+	formatSetSummary(createWorkoutSet(overrides), exerciseName);
 
 describe("group titles", () => {
 	it("names a group by its exercises in the order its sets use them", () => {
-		expect(getGroupTitle(group())).toBe("Unknown exercise");
-		expect(getGroupTitle(group(set("Squat"), set("Squat")))).toBe("Squat");
+		expect(titleOf()).toBe("Unknown exercise");
+		expect(titleOf(set("Squat"), set("Squat"))).toBe("Squat");
+		expect(titleOf(set("Lunge"), set("Calf raise"), set("Lunge"))).toBe(
+			"Lunge + Calf raise",
+		);
 		expect(
-			getGroupTitle(group(set("Lunge"), set("Calf raise"), set("Lunge"))),
-		).toBe("Lunge + Calf raise");
-		expect(
-			getGroupTitle(
-				group(set("Lunge"), set("Calf raise"), set("Leg curl"), set("Plank")),
-			),
+			titleOf(set("Lunge"), set("Calf raise"), set("Leg curl"), set("Plank")),
 		).toBe("Lunge + Calf raise + 2 more");
 	});
 
 	it("summarizes a set's load for position choices", () => {
-		expect(formatSetSummary(set("Squat", 185, 5))).toBe("185 lb × 5");
-		expect(formatSetSummary(set("Lunge", 40, 10), "Lunge")).toBe(
-			"Lunge · 40 lb × 10",
-		);
-		expect(formatSetSummary(set("Plank", 0, 30, null))).toBe("0 lbs × 30");
+		expect(summaryOf(set("Squat", 185, 5))).toBe("185 lb × 5");
+		expect(summaryOf(set("Lunge", 40, 10), "Lunge")).toBe("Lunge · 40 lb × 10");
 	});
 });
