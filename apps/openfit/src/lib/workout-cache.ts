@@ -5,11 +5,11 @@ import {
 } from "@tanstack/react-query";
 import { fetchRoutineDay } from "@/hooks/queries/use-routine-days";
 import { fetchSession } from "@/hooks/queries/use-sessions";
-import type { WorkoutResult } from "@/lib/api-types";
+import type { MutationSuccessResult, WorkoutResult } from "@/lib/api-types";
 import type { UpdateSetInput } from "@/lib/contracts/set";
 import { queryKeys } from "@/lib/query-keys";
 import { RequestError } from "@/lib/request-helpers";
-import type { WorkoutSet, WorkoutSetGroup } from "@/lib/types";
+import type { WorkoutSession, WorkoutSet, WorkoutSetGroup } from "@/lib/types";
 import type { WorkoutOwner } from "@/lib/workout-plan";
 
 /**
@@ -30,6 +30,8 @@ type WorkoutChanges = {
 	 * with a newer one, or can't be loaded any more.
 	 */
 	waits: Map<string, PromiseWithResolvers<void>>;
+	/** Sessions deleted here. Ids are never reused, so these are never fetched. */
+	deleted: Set<string>;
 };
 
 /** How long to wait before refetching a workout again after a failure. */
@@ -40,7 +42,12 @@ const changesByClient = new WeakMap<QueryClient, WorkoutChanges>();
 function changesOf(queryClient: QueryClient): WorkoutChanges {
 	let changes = changesByClient.get(queryClient);
 	if (!changes) {
-		changes = { inFlight: new Set(), refetches: new Map(), waits: new Map() };
+		changes = {
+			inFlight: new Set(),
+			refetches: new Map(),
+			waits: new Map(),
+			deleted: new Set(),
+		};
 		changesByClient.set(queryClient, changes);
 	}
 	return changes;
@@ -53,26 +60,41 @@ function endWait(queryClient: QueryClient, workoutId: string): void {
 }
 
 /**
- * Sends a change, and tells whether another one was in flight at any time during
- * its request. If so, the returned workout may be older than what is cached.
+ * Counts a change as in flight during its request, and tells whether another one
+ * was at any time meanwhile.
  */
-async function sendChange(
+async function trackChange<Result>(
 	queryClient: QueryClient,
-	request: () => Promise<WorkoutResult>,
-): Promise<{ workout: WorkoutResult; overlapped: boolean }> {
-	const { inFlight, refetches } = changesOf(queryClient);
+	request: () => Promise<Result>,
+): Promise<{ result: Result; overlapped: boolean }> {
+	const { inFlight } = changesOf(queryClient);
 	const change = { overlapped: inFlight.size > 0 };
 	for (const other of inFlight) other.overlapped = true;
 	inFlight.add(change);
 	try {
-		const workout = await request();
-		// A refetch still running may have missed this change, which is written or
-		// refetched next.
-		refetches.delete(workout.id);
-		return { workout, overlapped: change.overlapped };
+		const result = await request();
+		return { result, overlapped: change.overlapped };
 	} finally {
 		inFlight.delete(change);
 	}
+}
+
+/**
+ * Sends a change to a workout. If it overlapped another one, the returned workout
+ * may be older than what is cached.
+ */
+async function sendChange<Workout extends WorkoutResult>(
+	queryClient: QueryClient,
+	request: () => Promise<Workout>,
+): Promise<{ workout: Workout; overlapped: boolean }> {
+	const { result, overlapped } = await trackChange(queryClient, async () => {
+		const workout = await request();
+		// A refetch still running may have missed this change, which is written or
+		// refetched next.
+		changesOf(queryClient).refetches.delete(workout.id);
+		return workout;
+	});
+	return { workout: result, overlapped };
 }
 
 /**
@@ -191,6 +213,113 @@ export async function savePositionChange(
 	return workout;
 }
 
+/**
+ * Sends the request for a new session, and opens it if it is unfinished. A failed
+ * request changes nothing.
+ */
+export async function saveNewSession(
+	queryClient: QueryClient,
+	request: () => Promise<WorkoutSession>,
+): Promise<WorkoutSession> {
+	const { result: session } = await trackChange(queryClient, request);
+	const owner = ownerOf(session);
+	// A fetch may have brought the session in already, maybe with later changes.
+	const newest = cachedCopies(queryClient, owner)[0] ?? session;
+	replaceEntry(queryClient, detailKey(owner), newest);
+	if (session.endTime === null) {
+		const currentKey = queryKeys.sessions.current();
+		const current = queryClient.getQueryData<WorkoutSession | null>(currentKey);
+		if (current && current.id !== session.id) {
+			void refresh(queryClient, [currentKey]);
+		} else {
+			replaceEntry(queryClient, currentKey, newest);
+		}
+	}
+	void refreshLogs(queryClient);
+	// Its total counts every session.
+	void refresh(queryClient, [queryKeys.dashboard.all]);
+	return session;
+}
+
+/**
+ * Sends an edit of a session's details, and resolves once Logs shows it. A failed
+ * edit changes nothing.
+ */
+export async function saveSessionEdit(
+	queryClient: QueryClient,
+	request: () => Promise<WorkoutSession>,
+): Promise<WorkoutSession> {
+	const { workout: session, overlapped } = await sendChange(
+		queryClient,
+		request,
+	);
+	const owner = ownerOf(session);
+	const { endTime } = session;
+	markDependentsStale(queryClient, owner, [session]);
+	let refetched: Promise<void> | undefined;
+	if (overlapped) {
+		if (endTime !== null) {
+			// Certain before the refetch: the app never reopens a session.
+			updateCopies(queryClient, owner, (copy) => ({ ...copy, endTime }));
+		}
+		refetched = refetchWorkout(queryClient, owner);
+	} else {
+		writeWorkout(queryClient, session);
+	}
+	if (endTime !== null) endCurrentSession(queryClient, session.id);
+	await Promise.all([refetched, refreshLogs(queryClient)]);
+	return session;
+}
+
+/** Like `saveSessionEdit`, for finishing a workout, which can also change routines. */
+export function saveFinishedSession(
+	queryClient: QueryClient,
+	request: () => Promise<WorkoutSession>,
+): Promise<WorkoutSession> {
+	return saveSessionEdit(queryClient, async () => {
+		const session = await request();
+		// Even if this request had no routine step: an earlier attempt whose response
+		// was lost may have had one.
+		void refresh(queryClient, [
+			queryKeys.routines.all,
+			queryKeys.routineDays.all,
+		]);
+		return session;
+	});
+}
+
+/**
+ * Sends the deletion of the session with `id`, and resolves once Logs shows it is
+ * gone. A failed deletion changes nothing.
+ */
+export async function saveSessionDeletion(
+	queryClient: QueryClient,
+	id: string,
+	request: () => Promise<MutationSuccessResult>,
+): Promise<MutationSuccessResult> {
+	const { result } = await trackChange(queryClient, async () => {
+		const success = await request();
+		const { deleted, refetches } = changesOf(queryClient);
+		deleted.add(id);
+		refetches.delete(id);
+		endWait(queryClient, id);
+		return success;
+	});
+	// Not removed: a dialog that still shows the session would fetch it again.
+	replaceEntry(queryClient, queryKeys.sessions.detail(id), null);
+	for (const queryKey of logsKeys()) {
+		void queryClient.cancelQueries({ queryKey }, { silent: true });
+		queryClient.setQueriesData<{ id: string }[]>({ queryKey }, (sessions) =>
+			sessions?.filter((session) => session.id !== id),
+		);
+	}
+	endCurrentSession(queryClient, id);
+	// It may have been finished.
+	markDependentsStale(queryClient, { type: "session", id }, []);
+	await refreshLogs(queryClient);
+	return result;
+}
+
 /** A set and its set group as last saved, if a copy of the workout is cached. */
 export function findSavedSet(
 	queryClient: QueryClient,
@@ -301,20 +430,38 @@ function cachedCopies(
 		.filter((copy) => copy.id === owner.id);
 }
 
+/** Fills an entry that holds only one workout. */
+function replaceEntry(
+	queryClient: QueryClient,
+	queryKey: QueryKey,
+	workout: WorkoutResult | null,
+): void {
+	// A running fetch isn't needed any more. Cancelling takes effect at once.
+	void queryClient.cancelQueries({ queryKey, exact: true });
+	queryClient.setQueryData(queryKey, workout);
+}
+
+/**
+ * Takes a session that was finished or deleted off the screen as the current one.
+ * Another one may be unfinished, so the server is asked which is current now.
+ */
+function endCurrentSession(queryClient: QueryClient, id: string): void {
+	const queryKey = queryKeys.sessions.current();
+	const current = queryClient.getQueryData<WorkoutSession | null>(queryKey);
+	if (current?.id === id) replaceEntry(queryClient, queryKey, null);
+	void refresh(queryClient, [queryKey]);
+}
+
 /** Puts the whole workout in its detail entry and in every other cached copy. */
 function writeWorkout(queryClient: QueryClient, workout: WorkoutResult): void {
 	const owner = ownerOf(workout);
-	const replace = (queryKey: QueryKey) => {
-		// These entries hold only this workout, so a running fetch isn't needed
-		// any more. Cancelling takes effect at once.
-		void queryClient.cancelQueries({ queryKey, exact: true });
-		queryClient.setQueryData(queryKey, workout);
-	};
-	replace(detailKey(owner));
+	replaceEntry(queryClient, detailKey(owner), workout);
 	if (owner.type === "session") {
 		const currentKey = queryKeys.sessions.current();
 		const current = queryClient.getQueryData<WorkoutResult | null>(currentKey);
-		if (current?.id === owner.id) replace(currentKey);
+		if (current?.id === owner.id) {
+			replaceEntry(queryClient, currentKey, workout);
+		}
 	}
 	updateCopies(queryClient, owner, () => workout);
 	endWait(queryClient, owner.id);
@@ -366,7 +513,11 @@ function refetchWorkout(
 	queryClient: QueryClient,
 	owner: WorkoutOwner,
 ): Promise<void> {
-	const { refetches } = changesOf(queryClient);
+	const { refetches, deleted } = changesOf(queryClient);
+	if (deleted.has(owner.id)) {
+		endWait(queryClient, owner.id);
+		return Promise.resolve();
+	}
 	const refetch = { done: Promise.resolve() };
 	refetches.set(owner.id, refetch);
 	const isLatest = () => refetches.get(owner.id) === refetch;
@@ -448,10 +599,34 @@ function markDependentsStale(
 			queryKeys.exercises.lastPerformanceAll(),
 		);
 	}
-	for (const queryKey of dependents) {
-		// A fetch already running may bring back older results, and would clear the
-		// stale mark. Cancelled first, because cancelling restores the earlier state.
-		void queryClient.cancelQueries({ queryKey });
-		void queryClient.invalidateQueries({ queryKey });
-	}
+	void refresh(queryClient, dependents);
+}
+
+/** The Logs list and calendar. */
+function logsKeys(): QueryKey[] {
+	return [queryKeys.sessions.lists(), queryKeys.sessions.dateRanges()];
+}
+
+/**
+ * Refreshes the Logs list and calendar. Logs restores focus once they show the
+ * change, so a change made from there waits for this.
+ */
+function refreshLogs(queryClient: QueryClient): Promise<void> {
+	return refresh(queryClient, logsKeys());
+}
+
+/** Marks queries stale, and resolves once those on screen have been refetched. */
+async function refresh(
+	queryClient: QueryClient,
+	keys: QueryKey[],
+): Promise<void> {
+	await Promise.all(
+		keys.map((queryKey) => {
+			// A fetch already running may bring back older results, and would clear the
+			// stale mark. Cancelled first, because cancelling restores the earlier
+			// state. Silent, so that whoever waits for the old fetch gets the new one.
+			void queryClient.cancelQueries({ queryKey }, { silent: true });
+			return queryClient.invalidateQueries({ queryKey });
+		}),
+	);
 }
