@@ -1,5 +1,11 @@
 # openfit
 
+## 0.11.5
+
+### Patch Changes
+
+- 52f74c5: Adding sets and exercises, bulk editing, replacing an exercise and saving a set comment update the workout from the saved result instead of reloading every session. Adding an exercise to a finished workout, or changing its set comment, now also refreshes the dashboard, exercise history and "Previous".
+
 ## 0.11.4
 
 ### Patch Changes
