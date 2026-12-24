@@ -22,11 +22,7 @@ import {
 } from "@/hooks/mutations/use-set-mutations";
 import { formatRestSeconds } from "@/lib/rest-timer-storage";
 import { toast } from "@/lib/toast";
-import type {
-	LastPerformanceSetDto,
-	SetWithRelations,
-	Units,
-} from "@/lib/types";
+import type { LastPerformanceSetDto, Units, WorkoutSet } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { ActiveWorkoutSet } from "./ActiveWorkoutSet";
@@ -94,7 +90,7 @@ export const WorkoutSetRow = ({
 	placement,
 }: {
 	view: ListView;
-	set: SetWithRelations;
+	set: WorkoutSet;
 	setNum: number;
 	units: Units;
 	/** Where Undo puts the set back after a delete. */

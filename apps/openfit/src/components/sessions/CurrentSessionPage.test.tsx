@@ -42,7 +42,7 @@ const mockUnits: Units = {
 describe("CurrentSessionPage end session confirmation", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mockMutateAsync.mockResolvedValue({});
+		mockMutateAsync.mockResolvedValue(createWorkoutSession());
 		clearRestTimerState(mockSession.id);
 	});
 

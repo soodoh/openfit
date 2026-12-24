@@ -82,7 +82,7 @@ Default five-role triage vocabulary (`needs-triage`, `needs-info`, `ready-for-ag
 
 ### Domain docs
 
-Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `docs/agents/domain.md`.
+Single-context layout: `GLOSSARY.md` at the repo root, plus `docs/adr/` once the first ADR is written. See `docs/agents/domain.md`.
 
 ### Automation
 

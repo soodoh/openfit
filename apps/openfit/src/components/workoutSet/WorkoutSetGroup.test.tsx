@@ -4,9 +4,13 @@ import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
 import { getToastsSnapshot, toast } from "@/lib/toast";
-import type { SetGroupWithRelations, Units } from "@/lib/types";
+import type {
+	Units,
+	WorkoutSetGroup as WorkoutSetGroupData,
+} from "@/lib/types";
 import { ListView, SetGroupType, SetType } from "@/lib/types";
 import {
+	createWorkoutSession,
 	createWorkoutSetGroup,
 	type WorkoutSetOverrides,
 } from "@/test/fixtures";
@@ -210,7 +214,7 @@ const buildSetGroup = ({
 	type?: SetGroupType;
 	comment?: string;
 	setIds?: string[];
-}): SetGroupWithRelations =>
+}): WorkoutSetGroupData =>
 	createWorkoutSetGroup({
 		id: "group-1",
 		type: type ?? SetGroupType.NORMAL,
@@ -221,7 +225,7 @@ const buildSetGroup = ({
 // The API returns `exercise: null` for a set of another user's custom exercise.
 const buildGroupWithHiddenSets = (
 	...exercises: ({ id: string; name: string; imageUrl: null } | string)[]
-): SetGroupWithRelations =>
+): WorkoutSetGroupData =>
 	createWorkoutSetGroup({
 		id: "group-1",
 		sets: exercises.map((exercise, index) => ({
@@ -236,11 +240,11 @@ describe("WorkoutSetGroup", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		toast.clear();
-		mockCreateSet.mockResolvedValue({});
-		mockReorderSets.mockResolvedValue({});
-		mockBulkEditSetGroup.mockResolvedValue({});
-		mockUpdateSetGroup.mockResolvedValue({});
-		mockDeleteSetGroup.mockResolvedValue({});
+		mockCreateSet.mockResolvedValue(createWorkoutSession());
+		mockReorderSets.mockResolvedValue(createWorkoutSession());
+		mockBulkEditSetGroup.mockResolvedValue(createWorkoutSession());
+		mockUpdateSetGroup.mockResolvedValue(createWorkoutSession());
+		mockDeleteSetGroup.mockResolvedValue(createWorkoutSession());
 	});
 
 	it("shows unknown exercise branch and does not add a set without an exercise", async () => {
@@ -621,7 +625,7 @@ describe("WorkoutSetGroup", () => {
 		await userEvent.click(addSet);
 		await expect.element(addSet).toBeDisabled();
 
-		pending.resolve({});
+		pending.resolve(createWorkoutSession());
 		await expect.element(addSet).toBeEnabled();
 	});
 

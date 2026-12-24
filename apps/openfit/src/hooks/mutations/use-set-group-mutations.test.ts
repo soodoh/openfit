@@ -10,7 +10,7 @@ import {
 } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
-import { createWorkoutSetGroup } from "@/test/fixtures";
+import { createWorkoutSession } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import {
 	useBulkEditSetGroup,
@@ -56,10 +56,9 @@ describe("use-set-group-mutations", () => {
 			type: "SUPERSET" as const,
 			numSets: 2,
 		};
-		const response = {
-			id: "session-1",
-			setGroups: [createWorkoutSetGroup({ type: "SUPERSET", sets: [{}, {}] })],
-		};
+		const response = createWorkoutSession({
+			setGroups: [{ type: "SUPERSET", sets: [{}, {}] }],
+		});
 		fetchSpy.mockResolvedValueOnce(Response.json(response));
 
 		await expect(result.current.mutateAsync(payload)).resolves.toEqual(
@@ -134,10 +133,8 @@ describe("use-set-group-mutations", () => {
 		const { queryClient, wrapper } = createTestQueryWrapper(
 			RETAINED_CACHE_CONFIG,
 		);
-		queryClient.setQueryData(queryKeys.sessions.all, [{ id: "set-group-1" }]);
-		queryClient.setQueryData(queryKeys.routineDays.all, [
-			{ id: "set-group-1" },
-		]);
+		queryClient.setQueryData(queryKeys.sessions.all, []);
+		queryClient.setQueryData(queryKeys.routineDays.all, []);
 		const { result } = await renderHook(() => useUpdateSetGroup(), {
 			wrapper,
 		});
@@ -146,10 +143,9 @@ describe("use-set-group-mutations", () => {
 			type: "NORMAL" as const,
 			comment: "Drop set",
 		};
-		const response = {
-			id: "session-1",
-			setGroups: [createWorkoutSetGroup({ comment: "Drop set", sets: [{}] })],
-		};
+		const response = createWorkoutSession({
+			setGroups: [{ id: "set-group-1", comment: "Drop set", sets: [{}] }],
+		});
 		fetchSpy.mockResolvedValueOnce(Response.json(response));
 
 		await expect(result.current.mutateAsync(payload)).resolves.toEqual(
@@ -183,14 +179,12 @@ describe("use-set-group-mutations", () => {
 		const { queryClient, wrapper } = createTestQueryWrapper(
 			RETAINED_CACHE_CONFIG,
 		);
-		queryClient.setQueryData(queryKeys.sessions.all, [{ id: "set-group-1" }]);
-		queryClient.setQueryData(queryKeys.routineDays.all, [
-			{ id: "set-group-1" },
-		]);
+		queryClient.setQueryData(queryKeys.sessions.all, []);
+		queryClient.setQueryData(queryKeys.routineDays.all, []);
 		const { result } = await renderHook(() => useDeleteSetGroup(), {
 			wrapper,
 		});
-		const workout = { id: "session-1", setGroups: [] };
+		const workout = createWorkoutSession();
 		fetchSpy.mockResolvedValueOnce(Response.json(workout));
 
 		await expect(result.current.mutateAsync("set-group-1")).resolves.toEqual(
@@ -219,7 +213,7 @@ describe("use-set-group-mutations", () => {
 		const { result } = await renderHook(() => useReorderSetGroups(), {
 			wrapper,
 		});
-		const workout = { id: "session-1", setGroups: [] };
+		const workout = createWorkoutSession();
 		fetchSpy.mockResolvedValueOnce(Response.json(workout));
 
 		await expect(
@@ -255,12 +249,9 @@ describe("use-set-group-mutations", () => {
 		const { result } = await renderHook(() => useReplaceExercise(), {
 			wrapper,
 		});
-		const workout = {
-			id: "session-1",
-			setGroups: [
-				createWorkoutSetGroup({ sets: [{ exerciseId: "exercise-2" }] }),
-			],
-		};
+		const workout = createWorkoutSession({
+			setGroups: [{ sets: [{ exerciseId: "exercise-2" }] }],
+		});
 		fetchSpy.mockResolvedValueOnce(Response.json(workout));
 
 		await expect(
@@ -307,14 +298,9 @@ describe("use-set-group-mutations", () => {
 			weightUnitId: "weight-1",
 			restTime: 90,
 		};
-		const workout = {
-			id: "session-1",
-			setGroups: [
-				createWorkoutSetGroup({
-					sets: [{ reps: 12, weight: 135, restTime: 90 }],
-				}),
-			],
-		};
+		const workout = createWorkoutSession({
+			setGroups: [{ sets: [{ reps: 12, weight: 135, restTime: 90 }] }],
+		});
 		fetchSpy.mockResolvedValueOnce(Response.json(workout));
 
 		await expect(result.current.mutateAsync(payload)).resolves.toEqual(workout);

@@ -3,6 +3,7 @@ import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { RoutineWithDays } from "@/lib/types";
+import { createRoutineWithDays, createWorkoutSession } from "@/test/fixtures";
 import { getRouteComponent } from "@/test/route";
 import RoutinesRoute from "./routines";
 
@@ -52,31 +53,27 @@ vi.mock("@/hooks", () => ({
 	useCreateSession: () => ({ mutateAsync: hooks.createSession }),
 }));
 
-const day = (
-	id: string,
-	description: string,
-	weekdays: number[],
-): RoutineWithDays["routineDays"][number] =>
-	({ id, description, weekdays, routineId: "strength" }) as never;
-
-const strength = {
+const strength = createRoutineWithDays({
 	id: "strength",
 	name: "Strength foundations",
 	description: "A four-day rotation for simple, repeatable strength work.",
 	updatedAt: new Date("2026-04-08T12:00:00Z"),
 	routineDays: [
-		day("upper", "Upper body · Push + pull", [1, 4]),
-		day("lower", "Lower body · Squat focus", []),
+		{
+			id: "upper",
+			description: "Upper body · Push + pull",
+			weekdays: [1, 4],
+		},
+		{ id: "lower", description: "Lower body · Squat focus" },
 	],
-} as unknown as RoutineWithDays;
+});
 
-const draft = {
+const draft = createRoutineWithDays({
 	id: "draft",
 	name: "Next block draft",
 	description: null,
 	updatedAt: new Date("2026-04-08T12:00:00Z"),
-	routineDays: [],
-} as unknown as RoutineWithDays;
+});
 
 function listRoutines(page: RoutineWithDays[]) {
 	hooks.useRoutines.mockReturnValue({
@@ -94,7 +91,7 @@ describe("routines route", () => {
 		toast.clear();
 		hooks.useCurrentSession.mockReturnValue({ data: undefined });
 		hooks.useInView.mockReturnValue({ ref: vi.fn(), inView: false });
-		hooks.createSession.mockResolvedValue({ id: "session-1" });
+		hooks.createSession.mockResolvedValue(createWorkoutSession());
 		listRoutines([]);
 	});
 
@@ -209,7 +206,7 @@ describe("routines route", () => {
 
 	it("explains why Start is disabled during a workout and leaves Resume to the shell", async () => {
 		hooks.useCurrentSession.mockReturnValue({
-			data: { id: "active", name: "Push day", setGroups: [] },
+			data: createWorkoutSession({ id: "active", name: "Push day" }),
 		});
 		listRoutines([strength]);
 		const screen = await render(<RoutinesPage />);

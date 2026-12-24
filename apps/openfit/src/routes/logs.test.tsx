@@ -108,6 +108,24 @@ const busyMonth = [
 	summary("april", "Push day", "2026-04-29T17:20", "2026-04-29T18:07", 5),
 ];
 
+/** The full session behind a summary. */
+const sessionFromSummary = ({
+	id,
+	name,
+	notes,
+	impression,
+	startTime,
+	endTime,
+}: WorkoutSessionSummary) =>
+	createWorkoutSession({
+		id,
+		name,
+		notes,
+		impression,
+		startTime: new Date(startTime),
+		endTime: endTime ? new Date(endTime) : null,
+	});
+
 describe("Logs", () => {
 	beforeEach(() => {
 		vi.useFakeTimers({
@@ -346,7 +364,7 @@ describe("Logs", () => {
 
 	it("matches search text against notes in List", async () => {
 		hooks.useSessions.mockReturnValue({
-			data: busyMonth.map((workout) => ({ ...workout, setGroups: [] })),
+			data: busyMonth.map(sessionFromSummary),
 			isLoading: false,
 		});
 		const screen = await render(<LogsPage />);
@@ -376,7 +394,7 @@ describe("Logs", () => {
 		await expect.element(screen.getByText("No workout logs yet")).toBeVisible();
 
 		hooks.useSessions.mockReturnValue({
-			data: busyMonth.map((workout) => ({ ...workout, setGroups: [] })),
+			data: busyMonth.map(sessionFromSummary),
 			isLoading: false,
 		});
 		await screen.rerender(<LogsPage />);
@@ -393,33 +411,20 @@ describe("Logs", () => {
 	});
 
 	describe("workout detail", () => {
-		const full = ({
-			id,
-			name,
-			startTime,
-			endTime,
-			impression,
-		}: WorkoutSessionSummary) =>
-			createWorkoutSession({
-				id,
-				name,
-				notes: "Calves felt tight",
-				impression,
-				startTime: new Date(startTime),
-				endTime: endTime ? new Date(endTime) : null,
-			});
+		const annotated = (workout: WorkoutSessionSummary) =>
+			sessionFromSummary({ ...workout, notes: "Calves felt tight" });
 		beforeEach(() => {
 			hooks.useSession.mockImplementation((id: string | undefined) => ({
 				data: busyMonth
 					.filter((workout) => workout.id === id)
-					.map(full)
+					.map(annotated)
 					.at(0),
 			}));
 			hooks.useSessions.mockReturnValue({
-				data: busyMonth.map(full),
+				data: busyMonth.map(annotated),
 				isLoading: false,
 			});
-			hooks.updateSession.mockResolvedValue({});
+			hooks.updateSession.mockResolvedValue(createWorkoutSession());
 		});
 
 		it("opens the same detail from the day panel and from List", async () => {
@@ -521,7 +526,7 @@ describe("Logs", () => {
 					),
 					isLoading: false,
 				});
-				return {};
+				return createWorkoutSession();
 			});
 			await form.getByRole("button", { name: "Save workout" }).click();
 			await screen.getByRole("button", { name: "Close" }).click();

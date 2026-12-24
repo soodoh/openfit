@@ -10,7 +10,7 @@ import {
 	Trophy,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import type { WorkoutSessionWithData } from "@/lib/types";
+import type { WorkoutSession } from "@/lib/types";
 import { formatWorkoutDuration } from "@/lib/workout-logs";
 import { EditSessionMenu } from "./EditSessionMenu";
 
@@ -21,7 +21,7 @@ export const SessionSummaryCard = ({
 	showEditMenu = true,
 	prCount,
 }: {
-	session: WorkoutSessionWithData;
+	session: WorkoutSession;
 	isActive?: boolean;
 	onClick?: () => void;
 	showEditMenu?: boolean;

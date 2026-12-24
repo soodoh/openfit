@@ -2,13 +2,13 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Play, Timer } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
-import type { WorkoutSessionWithData } from "@/lib/types";
+import type { WorkoutSession } from "@/lib/types";
 import type { WorkoutOrigin } from "@/lib/workout-origin";
 export const ResumeSessionButton = ({
 	session,
 	workoutOrigin,
 }: {
-	session: WorkoutSessionWithData;
+	session: WorkoutSession;
 	workoutOrigin?: WorkoutOrigin;
 }): ReactNode => {
 	const completedSets = session.setGroups.reduce(

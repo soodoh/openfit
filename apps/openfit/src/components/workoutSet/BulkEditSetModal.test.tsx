@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import type { Units } from "@/lib/types";
-import { createWorkoutSetGroup } from "@/test/fixtures";
+import { createWorkoutSession, createWorkoutSetGroup } from "@/test/fixtures";
 import { BulkEditSetModal } from "./BulkEditSetModal";
 
 const units: Units = {
@@ -48,7 +48,7 @@ describe("BulkEditSetModal", () => {
 	it("updates only the entered field, accepting deliberate zero", async () => {
 		const fetch = vi
 			.fn<typeof globalThis.fetch>()
-			.mockResolvedValue(Response.json({ success: true }));
+			.mockResolvedValue(Response.json(createWorkoutSession()));
 		const { dialog, onClose } = await openBulkEdit(fetch);
 		await expect
 			.element(
@@ -72,7 +72,7 @@ describe("BulkEditSetModal", () => {
 	it("updates a timed target and rest while leaving the weight and unit unchanged", async () => {
 		const fetch = vi
 			.fn<typeof globalThis.fetch>()
-			.mockResolvedValue(Response.json({ success: true }));
+			.mockResolvedValue(Response.json(createWorkoutSession()));
 		const { dialog, onClose } = await openBulkEdit(fetch);
 		const duration = dialog.getByRole("textbox", { name: "Reps / time" });
 		await dialog
@@ -112,7 +112,7 @@ describe("BulkEditSetModal", () => {
 			.mockResolvedValueOnce(
 				Response.json({ error: "Try later" }, { status: 503 }),
 			)
-			.mockResolvedValueOnce(Response.json({ success: true }));
+			.mockResolvedValueOnce(Response.json(createWorkoutSession()));
 		const { dialog, onClose } = await openBulkEdit(fetch);
 		const weight = dialog.getByRole("textbox", { name: "Weight" });
 		const update = dialog.getByRole("button", { name: "Update" });

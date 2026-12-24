@@ -5,13 +5,13 @@ import { render } from "vitest-browser-react";
 import { Toaster } from "@/components/ui/Toaster";
 import { useBulkEditSetGroup, useUpdateSetGroup } from "@/hooks";
 import { toast } from "@/lib/toast";
-import type { SetWithRelations, Units } from "@/lib/types";
+import type { Units, WorkoutSet } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
 import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
 } from "@/test/fetch";
-import { createWorkoutSetGroup } from "@/test/fixtures";
+import { createWorkoutSession, createWorkoutSetGroup } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
 import { WorkoutSetRow } from "./WorkoutSetRow";
 
@@ -62,7 +62,7 @@ function stubServer() {
 			Object.assign(target, body, { updatedAt: SAVED_AT });
 		}
 		return createJsonSuccessResponse(
-			structuredClone({ id: "session-1", setGroups: [stored] }),
+			structuredClone({ ...createWorkoutSession(), setGroups: [stored] }),
 		);
 	});
 	return server;
@@ -89,11 +89,11 @@ function GroupTools() {
 	);
 }
 
-async function renderRow(view: ListView, shown: SetWithRelations = set) {
+async function renderRow(view: ListView, shown: WorkoutSet = set) {
 	const queryClient = createTestQueryClient({
 		defaultOptions: { mutations: { gcTime: Number.POSITIVE_INFINITY } },
 	});
-	const tree = (current: SetWithRelations) => (
+	const tree = (current: WorkoutSet) => (
 		<QueryClientProvider client={queryClient}>
 			<WorkoutSetRow
 				view={view}
@@ -113,7 +113,7 @@ async function renderRow(view: ListView, shown: SetWithRelations = set) {
 		</QueryClientProvider>
 	);
 	const screen = await render(tree(shown));
-	return { refresh: (next: SetWithRelations) => screen.rerender(tree(next)) };
+	return { refresh: (next: WorkoutSet) => screen.rerender(tree(next)) };
 }
 
 const button = (name: string | RegExp) =>

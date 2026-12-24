@@ -6,6 +6,7 @@ import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { Units } from "@/lib/types";
 import { ListView } from "@/lib/types";
 import {
+	createWorkoutSession,
 	createWorkoutSetGroup,
 	type WorkoutSetOverrides,
 } from "@/test/fixtures";
@@ -131,7 +132,7 @@ describe("WorkoutList", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		toast.clear();
-		mockReorderSetGroups.mockResolvedValue({});
+		mockReorderSetGroups.mockResolvedValue(createWorkoutSession());
 		mockUseLastPerformance.mockReturnValue({ data: undefined });
 	});
 

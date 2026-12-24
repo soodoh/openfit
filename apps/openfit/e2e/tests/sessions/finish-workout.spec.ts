@@ -4,10 +4,10 @@ import { registerFreshUser } from "@/e2e/utils/auth.helper";
 import type {
 	RoutineQueryDto,
 	RoutineResult,
-	SessionResult,
 	WorkoutResult,
 } from "@/lib/api-types";
 import type { RoutineDay, RoutineDayDetail } from "@/lib/contracts/routine-day";
+import type { WorkoutSession } from "@/lib/types";
 
 type Exercise = { id: string; name: string };
 
@@ -113,7 +113,7 @@ test.describe("Finish a workout with its routine", { tag: "@webkit" }, () => {
 			reps: 3,
 			weight: 60,
 		});
-		const session = await send<SessionResult>(page, "post", "/api/sessions", {
+		const session = await send<WorkoutSession>(page, "post", "/api/sessions", {
 			templateId: day.id,
 		});
 		await send(page, "patch", `/api/sets/${session.setGroups[0].sets[0].id}`, {
@@ -159,7 +159,7 @@ test.describe("Finish a workout with its routine", { tag: "@webkit" }, () => {
 		routinesPage,
 		workoutPage,
 	}) => {
-		const session = await send<SessionResult>(page, "post", "/api/sessions", {
+		const session = await send<WorkoutSession>(page, "post", "/api/sessions", {
 			name: "Garage push",
 		});
 		await addExercise(page, { sessionId: session.id }, exercises[0], {

@@ -73,9 +73,9 @@ const session = createWorkoutSession({
 describe("session controls", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mockCreateSession.mockResolvedValue({});
+		mockCreateSession.mockResolvedValue(createWorkoutSession());
 		mockDeleteSession.mockResolvedValue({});
-		mockUpdateSession.mockResolvedValue({});
+		mockUpdateSession.mockResolvedValue(createWorkoutSession());
 	});
 
 	it("opens the create session modal", async () => {

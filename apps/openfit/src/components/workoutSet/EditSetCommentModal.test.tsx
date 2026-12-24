@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { WorkoutSetGroup } from "@/lib/types";
+import { createWorkoutSession, createWorkoutSetGroup } from "@/test/fixtures";
 import { EditSetCommentModal } from "./EditSetCommentModal";
 
 const mockUpdateSetGroup = vi.fn();
@@ -10,7 +10,7 @@ vi.mock("@/hooks", () => ({
 	useUpdateSetGroup: () => ({ mutateAsync: mockUpdateSetGroup }),
 }));
 
-const setGroup = { id: "group-1", comment: null } as WorkoutSetGroup;
+const setGroup = createWorkoutSetGroup({ id: "group-1" });
 const comment = page.getByRole("textbox", { name: "Comment" });
 const update = page.getByRole("button", { name: "Update" });
 
@@ -22,7 +22,7 @@ describe("EditSetCommentModal", () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mockUpdateSetGroup.mockResolvedValue({});
+		mockUpdateSetGroup.mockResolvedValue(createWorkoutSession());
 	});
 
 	it("saves the comment that was typed", async () => {

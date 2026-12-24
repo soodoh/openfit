@@ -4,12 +4,9 @@ import {
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
-import type {
-	RoutineResult,
-	SessionResult,
-	WorkoutResult,
-} from "@/lib/api-types";
+import type { RoutineResult, WorkoutResult } from "@/lib/api-types";
 import type { RoutineDay } from "@/lib/contracts/routine-day";
+import type { WorkoutSession } from "@/lib/types";
 
 const ROUTINE = "Undo routine";
 
@@ -82,7 +79,7 @@ e2eTest(
 	"puts a deleted set back where it was in a session @webkit",
 	async ({ page, baseURL, workoutPage }) => {
 		await registerFreshUser(page, baseURL, "undo-session");
-		const session = await send<SessionResult>(page, "post", "/api/sessions", {
+		const session = await send<WorkoutSession>(page, "post", "/api/sessions", {
 			name: "Undo day",
 		});
 		const names = await addPlan(page, { sessionId: session.id });
