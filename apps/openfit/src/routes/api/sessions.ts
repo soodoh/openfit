@@ -6,6 +6,7 @@ import { workoutErrorResponse } from "@/lib/api-resource-helpers";
 import { checkSignedIn } from "@/lib/auth-middleware";
 import {
 	createSessionSchema,
+	serializeSessionSummary,
 	sessionListQuerySchema,
 } from "@/lib/contracts/session";
 import { withSessionsData } from "@/lib/data-loaders";
@@ -42,19 +43,9 @@ export const Route = createFileRoute("/api/sessions")({
 						where: and(...conditions),
 						orderBy: desc(schema.workoutSessions.startTime),
 					});
-					// If date range specified, return minimal data for calendar
+					// A date range is the Logs calendar, which only needs summaries
 					if (startDate !== undefined && endDate !== undefined) {
-						return Response.json(
-							sessions.map((s) => ({
-								id: s.id,
-								createdAt: s.createdAt,
-								name: s.name,
-								startTime: s.startTime,
-								endTime: s.endTime,
-								impression: s.impression,
-								notes: s.notes,
-							})),
-						);
+						return Response.json(sessions.map(serializeSessionSummary));
 					}
 					// Otherwise return full data
 					const sessionsWithData = await withSessionsData(sessions);

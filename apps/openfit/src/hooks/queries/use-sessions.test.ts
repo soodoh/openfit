@@ -1,12 +1,9 @@
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
-import type {
-	WorkoutSessionSummary,
-	WorkoutSessionWithData,
-} from "@/lib/types";
+import type { WorkoutSessionWithData } from "@/lib/types";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
-import type { Jsonified } from "@/test/fixtures";
+import { createWorkoutSessionSummary, type Jsonified } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import {
 	useCurrentSession,
@@ -54,16 +51,8 @@ describe("use-sessions queries", () => {
 
 	it("requests sessions in a date range with the expected search params", async () => {
 		const summaries = [
-			{
-				id: "session-1",
-				createdAt: "2026-02-01T10:00:00.000Z",
-				name: "Upper Body",
-				startTime: "2026-02-01T10:00:00.000Z",
-				endTime: null,
-				impression: 4,
-				notes: "",
-			},
-		] satisfies WorkoutSessionSummary[];
+			createWorkoutSessionSummary({ name: "Upper Body", impression: 4 }),
+		];
 		const fetchMock = mockJsonSuccess(summaries);
 		vi.stubGlobal("fetch", fetchMock);
 		const { wrapper } = createTestQueryWrapper();

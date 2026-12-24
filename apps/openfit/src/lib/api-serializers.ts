@@ -1,6 +1,6 @@
 import type { RoutineDayDto, RoutineDto } from "@/lib/api-types";
 
-function serializeTimestamp(value: Date | string): string {
+export function serializeTimestamp(value: Date | string): string {
 	return typeof value === "string" ? value : value.toISOString();
 }
 

@@ -1,5 +1,6 @@
 import dayjs from "dayjs";
 import { describe, expect, it } from "vitest";
+import { createWorkoutSessionSummary } from "@/test/fixtures";
 import {
 	calendarDays,
 	filterWorkouts,
@@ -13,13 +14,13 @@ const workout = (
 	id: string,
 	startTime: string,
 	overrides: { name?: string; notes?: string; impression?: number | null } = {},
-) => ({
-	id,
-	name: overrides.name ?? `Workout ${id}`,
-	notes: overrides.notes,
-	impression: overrides.impression ?? null,
-	startTime,
-});
+) =>
+	createWorkoutSessionSummary({
+		id,
+		name: `Workout ${id}`,
+		startTime: new Date(startTime),
+		...overrides,
+	});
 
 describe("filterWorkouts", () => {
 	const workouts = [

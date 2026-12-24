@@ -6,6 +6,7 @@ import type {
 	WorkoutSessionSummary,
 	WorkoutSessionWithData,
 } from "@/lib/types";
+import { createWorkoutSessionSummary } from "@/test/fixtures";
 import { getRouteComponent } from "@/test/route";
 import LogsRoute from "./logs";
 
@@ -80,15 +81,16 @@ const summary = (
 	end: string | null,
 	impression: number | null = null,
 	notes = "",
-): WorkoutSessionSummary => ({
-	id,
-	name,
-	createdAt: start,
-	startTime: new Date(start).toISOString(),
-	endTime: end ? new Date(end).toISOString() : null,
-	impression,
-	notes,
-});
+): WorkoutSessionSummary =>
+	createWorkoutSessionSummary({
+		id,
+		name,
+		createdAt: new Date(start),
+		startTime: new Date(start),
+		endTime: end ? new Date(end) : null,
+		impression,
+		notes,
+	});
 
 const busyMonth = [
 	summary("walk", "Recovery walk", "2026-05-19T19:30", "2026-05-19T19:45", 3),
@@ -388,8 +390,6 @@ describe("Logs", () => {
 			templateId: null,
 			createdAt: new Date(workout.startTime),
 			updatedAt: new Date(workout.startTime),
-			impression: workout.impression ?? null,
-			endTime: workout.endTime ?? null,
 			setGroups: [],
 		});
 		beforeEach(() => {

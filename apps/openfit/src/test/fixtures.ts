@@ -1,7 +1,10 @@
+import type { WorkoutSession } from "@/db/schema/workouts";
+import { serializeSessionSummary } from "@/lib/contracts/session";
 import type {
 	AdminExerciseWithRelations,
 	ExerciseWithImageUrl,
 	Gym,
+	WorkoutSessionSummary,
 	WorkoutSessionWithData,
 } from "@/lib/types";
 
@@ -86,4 +89,23 @@ export function createWorkoutSession(
 		updatedAt: FIXTURE_DATE,
 		...overrides,
 	};
+}
+
+/** A session summary as the server sends it; overrides are database row fields. */
+export function createWorkoutSessionSummary(
+	overrides: Partial<WorkoutSession> = {},
+): WorkoutSessionSummary {
+	return serializeSessionSummary({
+		id: "session-1",
+		userId: "user-1",
+		name: "Workout",
+		notes: "",
+		impression: null,
+		startTime: FIXTURE_DATE,
+		endTime: null,
+		templateId: null,
+		createdAt: FIXTURE_DATE,
+		updatedAt: FIXTURE_DATE,
+		...overrides,
+	});
 }
