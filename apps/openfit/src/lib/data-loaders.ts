@@ -2,12 +2,9 @@ import { and, asc, eq, inArray, min, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
 import type { WorkoutSession as WorkoutSessionRow } from "@/db/schema/workouts";
-import type { RoutineDayDetailResult } from "@/lib/api-types";
+import { serializeRoutineDayDetail } from "@/lib/contracts/routine-day";
 import { serializeSession, type WorkoutSession } from "@/lib/contracts/session";
-import {
-	type LoadedSetGroup,
-	serializeSetGroup,
-} from "@/lib/contracts/set-group";
+import type { LoadedSetGroup } from "@/lib/contracts/set-group";
 import { isLoadedExerciseVisible } from "@/lib/exercise-catalog";
 
 export async function getFirstExerciseImageUrls(
@@ -64,17 +61,12 @@ export async function withFirstExerciseImageUrls<
 }
 
 export async function getRoutineDaysWithWeekdays(routineId: string) {
-	const days = await db.query.routineDays.findMany({
+	return db.query.routineDays.findMany({
 		where: eq(schema.routineDays.routineId, routineId),
 		with: {
 			weekdays: true,
 		},
 	});
-	return days.map((day) =>
-		Object.assign(day, {
-			weekdays: day.weekdays.map((w) => w.weekday),
-		}),
-	);
 }
 
 /**
@@ -185,7 +177,7 @@ export async function getSessionWithData(sessionId: string) {
 	return sessionWithData ?? null;
 }
 
-/** A routine day with its routine, weekdays and full plan, as its GET returns it. */
+/** A routine day with its routine, weekdays and full plan, serialized for a response. */
 export async function getRoutineDayWithData(routineDayId: string) {
 	const routineDay = await db.query.routineDays.findFirst({
 		where: eq(schema.routineDays.id, routineDayId),
@@ -198,9 +190,5 @@ export async function getRoutineDayWithData(routineDayId: string) {
 	const setGroups = await getSetGroupsWithSets(
 		eq(schema.workoutSetGroups.routineDayId, routineDayId),
 	);
-	return {
-		...routineDay,
-		weekdays: routineDay.weekdays.map(({ weekday }) => weekday),
-		setGroups: setGroups.map(serializeSetGroup),
-	} satisfies RoutineDayDetailResult;
+	return serializeRoutineDayDetail({ ...routineDay, setGroups });
 }

@@ -1,6 +1,6 @@
 import type { Role, Theme } from "@/db/schema/user-data";
+import type { RoutineDay, RoutineDayDetail } from "@/lib/contracts/routine-day";
 import type { WorkoutSession } from "@/lib/contracts/session";
-import type { WorkoutSetGroup } from "@/lib/contracts/set-group";
 
 export type MutationSuccessResult = { success: true };
 export type MutationIdResult = { id: string };
@@ -32,6 +32,18 @@ export type AdminPage<T> = {
 	pageSize: number;
 };
 
+/** A routine day as the routines response nests it, without its routine. */
+type NestedRoutineDay = Omit<RoutineDay, "routine">;
+
+/** A nested routine day once the routines hooks have parsed its timestamps. */
+type NestedRoutineDayResult = Omit<
+	NestedRoutineDay,
+	"createdAt" | "updatedAt"
+> & {
+	createdAt: Date;
+	updatedAt: Date;
+};
+
 export type RoutineDto = {
 	id: string;
 	userId: string;
@@ -39,91 +51,10 @@ export type RoutineDto = {
 	description: string | null;
 	createdAt: string;
 	updatedAt: string;
-	routineDays: RoutineDayDto[];
+	routineDays: NestedRoutineDay[];
 };
 
-export type RoutineQueryDto = Omit<
-	RoutineDto,
-	"createdAt" | "updatedAt" | "routineDays"
-> & {
-	createdAt: string;
-	updatedAt: string;
-	routineDays: Array<
-		Omit<RoutineDayDto, "createdAt" | "updatedAt"> & {
-			createdAt: string;
-			updatedAt: string;
-		}
-	>;
-};
-
-export type RoutineRelationDto = {
-	id: string;
-	userId: string;
-	name: string;
-	description: string | null;
-	createdAt: string;
-	updatedAt: string;
-};
-
-export type RoutineRelationResult = Omit<
-	RoutineRelationDto,
-	"createdAt" | "updatedAt"
-> & {
-	createdAt: Date;
-	updatedAt: Date;
-};
-
-export type RoutineDayDto = {
-	id: string;
-	routineId: string;
-	userId: string;
-	description: string;
-	createdAt: string;
-	updatedAt: string;
-	weekdays: number[];
-	routine?: RoutineRelationDto | null;
-	setGroups?: WorkoutSetGroup[];
-};
-
-export type RoutineDayResult = Omit<
-	RoutineDayDto,
-	"createdAt" | "updatedAt" | "routine"
-> & {
-	createdAt: Date;
-	updatedAt: Date;
-	routine?: RoutineRelationResult | null;
-};
-
-export type RoutineDaySearchDto = Omit<
-	RoutineDayDto,
-	"createdAt" | "updatedAt" | "routine"
-> & {
-	createdAt: string;
-	updatedAt: string;
-	routine: RoutineRelationDto | null | undefined;
-};
-
-export type RoutineDaySearchResult = Omit<
-	RoutineDaySearchDto,
-	"createdAt" | "updatedAt" | "routine"
-> & {
-	createdAt: Date;
-	updatedAt: Date;
-	routine: RoutineRelationResult | null | undefined;
-};
-
-export type RoutineDayDetailDto = Omit<RoutineDaySearchDto, "setGroups"> & {
-	setGroups: WorkoutSetGroup[];
-};
-
-export type RoutineDayDetailResult = Omit<
-	RoutineDayDetailDto,
-	"createdAt" | "updatedAt" | "routine"
-> & {
-	createdAt: Date;
-	updatedAt: Date;
-	routine: RoutineRelationResult | null | undefined;
-};
+export type RoutineQueryDto = RoutineDto;
 
 export type RoutineResult = Omit<
 	RoutineDto,
@@ -131,7 +62,7 @@ export type RoutineResult = Omit<
 > & {
 	createdAt: Date;
 	updatedAt: Date;
-	routineDays: RoutineDayResult[];
+	routineDays: NestedRoutineDayResult[];
 };
 
 export type RoutineQueryResult = Omit<
@@ -140,7 +71,7 @@ export type RoutineQueryResult = Omit<
 > & {
 	createdAt: Date;
 	updatedAt: Date;
-	routineDays: RoutineDayResult[];
+	routineDays: NestedRoutineDayResult[];
 };
 
 export type LookupResult = LookupItemDto & {
@@ -161,7 +92,7 @@ export type { WorkoutSession as SessionResult };
  * What a change to a workout's sets or set groups returns: the full session or
  * routine day, as its own GET returns it.
  */
-export type WorkoutResult = WorkoutSession | RoutineDayDetailDto;
+export type WorkoutResult = WorkoutSession | RoutineDayDetail;
 
 export type UserProfileBaseResult = {
 	id: string;

@@ -25,7 +25,7 @@ export const EditDayModal = ({
 	open: boolean;
 	onClose: () => void;
 	routineId: string;
-	routineDay?: RoutineDay;
+	routineDay?: Pick<RoutineDay, "id" | "description" | "weekdays">;
 	onSuccess?: (dayId: string) => void;
 }): ReactNode => {
 	const [selectedWeekdays, setWeekdays] = useState<number[]>(

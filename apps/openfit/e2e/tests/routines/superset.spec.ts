@@ -6,11 +6,8 @@ import {
 } from "@/e2e/fixtures/base.fixture";
 import type { RoutinesPage } from "@/e2e/pages/routines.page";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
-import type {
-	RoutineDayResult,
-	RoutineResult,
-	WorkoutResult,
-} from "@/lib/api-types";
+import type { RoutineResult, WorkoutResult } from "@/lib/api-types";
+import type { RoutineDay } from "@/lib/contracts/routine-day";
 
 async function post<T>(
 	page: Page,
@@ -28,7 +25,7 @@ async function createEmptyDay(page: Page) {
 	const routine = await post<RoutineResult>(page, "/api/routines", {
 		name: routineName,
 	});
-	const day = await post<RoutineDayResult>(page, "/api/routine-days", {
+	const day = await post<RoutineDay>(page, "/api/routine-days", {
 		routineId: routine.id,
 		description: "Paired day",
 	});

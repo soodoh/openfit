@@ -3,11 +3,11 @@ import { and, eq, like } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
 import { workoutErrorResponse } from "@/lib/api-resource-helpers";
-import { serializeRoutineDay } from "@/lib/api-serializers";
 import { checkSignedIn, getOptionalSession } from "@/lib/auth-middleware";
 import {
 	createRoutineDaySchema,
 	routineDaysListQuerySchema,
+	serializeRoutineDay,
 } from "@/lib/contracts/routine-day";
 import { parseJsonBody, parseSearchParams } from "@/lib/request-helpers";
 import { createRoutineDay } from "@/lib/routines";

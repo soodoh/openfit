@@ -12,13 +12,13 @@ import type { Exercise } from "@/db/schema/exercises";
 import type { RepetitionUnit, WeightUnit } from "@/db/schema/reference";
 import { SetGroupTypeEnum, SetTypeEnum } from "@/db/schema/workout-types";
 import type { WorkoutSet as WorkoutSetRow } from "@/db/schema/workouts";
-import { serializeTimestamp } from "@/lib/api-serializers";
 import {
 	nonEmptyString,
 	nonNegativeInteger,
 	requireAtLeastOneField,
 	trimmedEnum,
 } from "@/lib/request-primitives";
+import { serializeTimestamp } from "@/lib/serialize-timestamp";
 import { MAX_SETS_PER_ADD } from "@/lib/types";
 
 /** The set values that a bulk edit can also give to every set in a set group. */

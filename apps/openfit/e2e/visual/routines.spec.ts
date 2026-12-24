@@ -6,7 +6,7 @@ import {
 	type Theme,
 	withVisualUser,
 } from "@/e2e/visual/visual-fixture";
-import type { RoutineDayDetailDto } from "@/lib/api-types";
+import type { RoutineDayDetail } from "@/lib/contracts/routine-day";
 
 const now = new Date("2026-04-08T12:00:00Z");
 
@@ -61,15 +61,12 @@ async function withRoutineBuilder(
 				loads: [number, number][],
 				type = "NORMAL",
 			) => {
-				const { setGroups } = await post<RoutineDayDetailDto>(
-					"/api/set-groups",
-					{
-						routineDayId: lower.id,
-						exerciseId,
-						type,
-						numSets: loads.length,
-					},
-				);
+				const { setGroups } = await post<RoutineDayDetail>("/api/set-groups", {
+					routineDayId: lower.id,
+					exerciseId,
+					type,
+					numSets: loads.length,
+				});
 				const created = setGroups[setGroups.length - 1];
 				for (const [index, set] of created.sets.entries()) {
 					await expect(

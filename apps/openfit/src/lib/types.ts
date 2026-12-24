@@ -6,7 +6,7 @@ import type {
 	ExerciseLevel,
 	ExerciseMechanic,
 } from "@/db/schema/exercises";
-import type { RoutineDay as DbRoutineDay, Routine } from "@/db/schema/routines";
+import type { Routine } from "@/db/schema/routines";
 import type {
 	Gym as DbGym,
 	UserProfile as DbUserProfile,
@@ -19,7 +19,7 @@ import {
 	SetGroupTypeEnum,
 	SetTypeEnum,
 } from "@/db/schema/workout-types";
-import type { WorkoutSetGroup } from "@/lib/contracts/set-group";
+import type { RoutineQueryResult } from "./api-types";
 
 export type {
 	AdminPage as PaginatedResponse,
@@ -82,9 +82,6 @@ export type Exercise = {
 	instructions?: string[];
 	imageUrls?: Array<string | null | undefined>;
 } & Omit<DbExercise, "createdByUserId">;
-export type RoutineDay = {
-	weekdays: number[];
-} & DbRoutineDay;
 export type Gym = {
 	equipmentIds: string[];
 } & DbGym;
@@ -114,17 +111,16 @@ export type ExerciseWithImageUrl = {
 } & Exercise;
 // Complex types with relations
 export type RoutineWithDays = {
-	routineDays: RoutineDay[];
+	routineDays: RoutineQueryResult["routineDays"];
 } & Routine;
-export type RoutineDayWithRoutine = {
-	routine:
-		| {
-				id: string;
-				name: string;
-		  }
-		| null
-		| undefined;
-} & RoutineDay;
+export type {
+	RoutineDay,
+	RoutineDay as RoutineDayWithRoutine,
+} from "@/lib/contracts/routine-day";
+export type {
+	WorkoutSession as WorkoutSessionWithData,
+	WorkoutSessionSummary,
+} from "@/lib/contracts/session";
 export type {
 	WorkoutSet,
 	WorkoutSet as SetWithRelations,
@@ -133,20 +129,6 @@ export type {
 	WorkoutSetGroup,
 	WorkoutSetGroup as SetGroupWithRelations,
 } from "@/lib/contracts/set-group";
-export type RoutineDayWithData = {
-	routine:
-		| {
-				id: string;
-				name: string;
-		  }
-		| null
-		| undefined;
-	setGroups: WorkoutSetGroup[];
-} & RoutineDay;
-export type {
-	WorkoutSession as WorkoutSessionWithData,
-	WorkoutSessionSummary,
-} from "@/lib/contracts/session";
 export type Units = {
 	repetitionUnits: RepetitionUnit[];
 	weightUnits: WeightUnit[];
@@ -234,4 +216,3 @@ export type AdminExerciseWithRelations = {
 };
 // Backwards-compat aliases
 export type GymWithEquipment = Gym;
-export type RoutineDayWithWeekdays = RoutineDay;

@@ -2,13 +2,12 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@/e2e/fixtures/base.fixture";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
 import type {
-	RoutineDayDetailDto,
-	RoutineDayResult,
 	RoutineQueryDto,
 	RoutineResult,
 	SessionResult,
 	WorkoutResult,
 } from "@/lib/api-types";
+import type { RoutineDay, RoutineDayDetail } from "@/lib/contracts/routine-day";
 
 type Exercise = { id: string; name: string };
 
@@ -46,7 +45,7 @@ async function addExercise(
 
 /** A routine day's exercises and set values, in order. */
 async function dayPlan(page: Page, dayId: string) {
-	const day = await send<RoutineDayDetailDto>(
+	const day = await send<RoutineDayDetail>(
 		page,
 		"get",
 		`/api/routine-days/${dayId}`,
@@ -106,12 +105,10 @@ test.describe("Finish a workout with its routine", { tag: "@webkit" }, () => {
 		const routine = await send<RoutineResult>(page, "post", "/api/routines", {
 			name: "Push block",
 		});
-		const day = await send<RoutineDayResult>(
-			page,
-			"post",
-			"/api/routine-days",
-			{ routineId: routine.id, description: "Push day" },
-		);
+		const day = await send<RoutineDay>(page, "post", "/api/routine-days", {
+			routineId: routine.id,
+			description: "Push day",
+		});
 		await addExercise(page, { routineDayId: day.id }, exercises[0], {
 			reps: 3,
 			weight: 60,

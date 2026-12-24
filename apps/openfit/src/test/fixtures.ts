@@ -1,4 +1,13 @@
+import type {
+	RoutineDay as RoutineDayRow,
+	Routine as RoutineRow,
+} from "@/db/schema/routines";
 import type { WorkoutSession as WorkoutSessionRow } from "@/db/schema/workouts";
+import {
+	serializeNestedRoutineDay,
+	serializeRoutineDay,
+	serializeRoutineDayDetail,
+} from "@/lib/contracts/routine-day";
 import {
 	serializeSession,
 	serializeSessionSummary,
@@ -12,6 +21,7 @@ import type {
 	AdminExerciseWithRelations,
 	ExerciseWithImageUrl,
 	Gym,
+	RoutineDay,
 	WorkoutSessionSummary,
 	WorkoutSessionWithData,
 	WorkoutSet,
@@ -261,4 +271,77 @@ export function createWorkoutSetGroup(
 	overrides: WorkoutSetGroupOverrides = {},
 ): WorkoutSetGroup {
 	return serializeSetGroup(createLoadedSetGroup(overrides));
+}
+
+/** Database row fields of a routine day and its routine, and its weekdays. */
+type RoutineDayOverrides = Partial<RoutineDayRow> & {
+	weekdays?: number[];
+	routine?: Partial<RoutineRow>;
+};
+
+function createLoadedRoutineDay({
+	weekdays = [],
+	routine,
+	...day
+}: RoutineDayOverrides) {
+	const userId = day.userId ?? "user-1";
+	const routineId = day.routineId ?? routine?.id ?? "routine-1";
+	return {
+		id: "routine-day-1",
+		description: "Push Day",
+		createdAt: FIXTURE_DATE,
+		updatedAt: FIXTURE_DATE,
+		...day,
+		userId,
+		routineId,
+		weekdays: weekdays.map((weekday) => ({ weekday })),
+		routine: {
+			name: "Strength",
+			description: null,
+			createdAt: FIXTURE_DATE,
+			updatedAt: FIXTURE_DATE,
+			...routine,
+			id: routineId,
+			userId,
+		},
+	};
+}
+
+/** A routine day with its routine, as the server sends it without its plan. */
+export function createRoutineDay(
+	overrides: RoutineDayOverrides = {},
+): RoutineDay {
+	return serializeRoutineDay(createLoadedRoutineDay(overrides));
+}
+
+/** A routine day as the server nests it in its routine. */
+export function createNestedRoutineDay(
+	overrides: Omit<RoutineDayOverrides, "routine"> = {},
+) {
+	return serializeNestedRoutineDay(createLoadedRoutineDay(overrides));
+}
+
+/**
+ * A routine day with its full plan, as the server sends it. Its set groups
+ * belong to the day and are numbered in the given order.
+ */
+export function createRoutineDayDetail({
+	setGroups = [],
+	...overrides
+}: RoutineDayOverrides & {
+	setGroups?: WorkoutSetGroupOverrides[];
+} = {}) {
+	const day = createLoadedRoutineDay(overrides);
+	return serializeRoutineDayDetail({
+		...day,
+		setGroups: setGroups.map((setGroup, order) =>
+			createLoadedSetGroup({
+				id: `${day.id}-set-group-${order + 1}`,
+				userId: day.userId,
+				routineDayId: day.id,
+				order,
+				...setGroup,
+			}),
+		),
+	});
 }

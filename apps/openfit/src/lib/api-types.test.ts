@@ -1,17 +1,12 @@
 import { describe, expectTypeOf, it } from "vitest";
+import type { RoutineDay } from "@/lib/contracts/routine-day";
 import type {
 	CursorPage,
 	MutationIdResult,
 	MutationSuccessResult,
-	RoutineDayDto,
-	RoutineDayResult,
-	RoutineDaySearchDto,
-	RoutineDaySearchResult,
 	RoutineDto,
 	RoutineQueryDto,
 	RoutineQueryResult,
-	RoutineRelationDto,
-	RoutineRelationResult,
 } from "./api-types";
 
 describe("api-types", () => {
@@ -31,7 +26,9 @@ describe("api-types", () => {
 	it("models routines as API DTOs instead of DB records", () => {
 		expectTypeOf<RoutineDto["createdAt"]>().toEqualTypeOf<string>();
 		expectTypeOf<RoutineDto["description"]>().toEqualTypeOf<string | null>();
-		expectTypeOf<RoutineDto["routineDays"]>().toEqualTypeOf<RoutineDayDto[]>();
+		expectTypeOf<RoutineDto["routineDays"]>().toEqualTypeOf<
+			Omit<RoutineDay, "routine">[]
+		>();
 		expectTypeOf<RoutineQueryDto["createdAt"]>().toEqualTypeOf<string>();
 		expectTypeOf<
 			RoutineQueryDto["routineDays"][number]["updatedAt"]
@@ -40,23 +37,5 @@ describe("api-types", () => {
 		expectTypeOf<
 			RoutineQueryResult["routineDays"][number]["updatedAt"]
 		>().toEqualTypeOf<Date>();
-		expectTypeOf<RoutineRelationDto["description"]>().toEqualTypeOf<
-			string | null
-		>();
-		expectTypeOf<RoutineRelationResult["createdAt"]>().toEqualTypeOf<Date>();
-	});
-
-	it("models routine days as explicit transport DTOs", () => {
-		expectTypeOf<RoutineDayDto["description"]>().toEqualTypeOf<string>();
-		expectTypeOf<RoutineDayDto["createdAt"]>().toEqualTypeOf<string>();
-		expectTypeOf<RoutineDayDto["routine"]>().toEqualTypeOf<
-			RoutineRelationDto | null | undefined
-		>();
-		expectTypeOf<RoutineDaySearchDto["createdAt"]>().toEqualTypeOf<string>();
-		expectTypeOf<RoutineDaySearchDto["routine"]>().toEqualTypeOf<
-			RoutineRelationDto | null | undefined
-		>();
-		expectTypeOf<RoutineDaySearchResult["createdAt"]>().toEqualTypeOf<Date>();
-		expectTypeOf<RoutineDayResult["updatedAt"]>().toEqualTypeOf<Date>();
 	});
 });

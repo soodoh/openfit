@@ -2,17 +2,16 @@ import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
-import type { RoutineDay } from "@/db/schema/routines";
+import type { RoutineDay as RoutineDayRow } from "@/db/schema/routines";
 import { runTransaction, type Transaction } from "@/db/transaction";
-import { serializeRoutine, serializeRoutineDay } from "@/lib/api-serializers";
-import type {
-	RoutineDayDetailResult,
-	RoutineDayDto,
-	RoutineDto,
-} from "@/lib/api-types";
-import type {
-	CreateRoutineDayInput,
-	UpdateRoutineDayInput,
+import { serializeRoutine } from "@/lib/api-serializers";
+import type { RoutineDto } from "@/lib/api-types";
+import {
+	type CreateRoutineDayInput,
+	type RoutineDay,
+	type RoutineDayDetail,
+	serializeRoutineDay,
+	type UpdateRoutineDayInput,
 } from "@/lib/contracts/routine-day";
 import {
 	getRoutineDaysWithWeekdays,
@@ -57,7 +56,7 @@ export function requireOwnedRoutineDay(
 	userId: string,
 	id: string,
 	notFoundMessage = ROUTINE_DAY_NOT_FOUND,
-): RoutineDay {
+): RoutineDayRow {
 	return requireOwned(
 		tx.query.routineDays
 			.findFirst({ where: eq(schema.routineDays.id, id) })
@@ -191,7 +190,7 @@ export function deleteRoutine(userId: string, id: string): void {
 export async function getRoutineDay(
 	userId: string,
 	id: string,
-): Promise<RoutineDayDetailResult> {
+): Promise<RoutineDayDetail> {
 	return requireOwned(
 		await getRoutineDayWithData(id),
 		userId,
@@ -200,10 +199,7 @@ export async function getRoutineDay(
 }
 
 /** A saved routine day with its routine and schedule, without its plan. */
-async function loadRoutineDay(
-	userId: string,
-	id: string,
-): Promise<RoutineDayDto> {
+async function loadRoutineDay(userId: string, id: string): Promise<RoutineDay> {
 	const day = await db.query.routineDays.findFirst({
 		where: eq(schema.routineDays.id, id),
 		with: { routine: true, weekdays: true },
@@ -215,7 +211,7 @@ async function loadRoutineDay(
 export async function createRoutineDay(
 	userId: string,
 	input: CreateRoutineDayInput,
-): Promise<RoutineDayDto> {
+): Promise<RoutineDay> {
 	const id = runTransaction((tx) => {
 		requireRoutineOwner(tx, userId, input.routineId);
 		return insertRoutineDay(tx, userId, input);
@@ -232,7 +228,7 @@ export async function updateRoutineDay(
 	userId: string,
 	id: string,
 	{ description, weekdays }: UpdateRoutineDayInput,
-): Promise<RoutineDayDto> {
+): Promise<RoutineDay> {
 	runTransaction((tx) => {
 		requireOwnedRoutineDay(tx, userId, id);
 		// Drizzle leaves out fields that are undefined.

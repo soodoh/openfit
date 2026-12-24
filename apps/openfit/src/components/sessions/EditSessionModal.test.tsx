@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { RoutineDayWithRoutine } from "@/lib/types";
-import { createWorkoutSession } from "@/test/fixtures";
+import { createRoutineDay, createWorkoutSession } from "@/test/fixtures";
 import { EditSessionModal } from "./EditSessionModal";
 
 const mockCreateSession = vi.fn();
@@ -14,19 +14,11 @@ vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => mockNavigate,
 }));
 
-const mockTemplate: RoutineDayWithRoutine = {
+const mockTemplate = createRoutineDay({
 	id: "template-day-1",
-	routineId: "routine-1",
-	userId: "user-1",
 	description: "Template Legs Day",
-	weekdays: [],
-	createdAt: new Date("2026-03-01T00:00:00.000Z"),
-	updatedAt: new Date("2026-03-01T00:00:00.000Z"),
-	routine: {
-		id: "routine-1",
-		name: "Strength Routine",
-	},
-};
+	routine: { id: "routine-1", name: "Strength Routine" },
+});
 
 vi.mock("@/hooks", () => ({
 	useCreateSession: () => ({

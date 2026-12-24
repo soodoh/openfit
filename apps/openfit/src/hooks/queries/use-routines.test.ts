@@ -4,7 +4,7 @@ import { renderHook } from "vitest-browser-react";
 import type { CursorPage, RoutineQueryDto } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
-import { createWorkoutSetGroup } from "@/test/fixtures";
+import { createNestedRoutineDay } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import { useRoutine, useRoutineSearch, useRoutines } from "./use-routines";
 
@@ -36,39 +36,16 @@ function createRoutineDto(id: string, searchLabel: string): RoutineQueryDto {
 		createdAt: "2026-02-01T00:00:00.000Z",
 		updatedAt: "2026-02-02T00:00:00.000Z",
 		routineDays: [
-			{
+			createNestedRoutineDay({
 				id: `${id}-day-1`,
 				routineId: id,
-				userId: "user-1",
-				description: "Primary day",
-				createdAt: "2026-02-01T00:00:00.000Z",
-				updatedAt: "2026-02-02T00:00:00.000Z",
 				weekdays: [1, 3],
-				routine: {
-					id,
-					userId: "user-1",
-					name: `${searchLabel} Routine`,
-					description: null,
-					createdAt: "2026-02-01T00:00:00.000Z",
-					updatedAt: "2026-02-02T00:00:00.000Z",
-				},
-				setGroups: [
-					createWorkoutSetGroup({
-						routineDayId: `${id}-day-1`,
-						sets: [{}, { exercise: null }],
-					}),
-				],
-			},
-			{
+			}),
+			createNestedRoutineDay({
 				id: `${id}-day-2`,
 				routineId: id,
-				userId: "user-1",
-				description: "Secondary day",
-				createdAt: "2026-02-03T00:00:00.000Z",
-				updatedAt: "2026-02-04T00:00:00.000Z",
 				weekdays: [2, 4],
-				routine: null,
-			},
+			}),
 		],
 	};
 }
@@ -114,14 +91,7 @@ describe("use-routines queries", () => {
 		expect(result.current.data?.createdAt).toBeInstanceOf(Date);
 		expect(result.current.data?.updatedAt).toBeInstanceOf(Date);
 		expect(result.current.data?.routineDays[0]?.createdAt).toBeInstanceOf(Date);
-		expect(
-			result.current.data?.routineDays[0]?.routine?.createdAt,
-		).toBeInstanceOf(Date);
-		expect(result.current.data?.routineDays[0]?.setGroups).toEqual(
-			routine.routineDays[0]?.setGroups,
-		);
-		expect(result.current.data?.routineDays[1]?.routine).toBeNull();
-		expect(result.current.data?.routineDays[1]?.setGroups).toBeUndefined();
+		expect(result.current.data?.routineDays[1]?.updatedAt).toBeInstanceOf(Date);
 		expect(getFetchRequest(fetchMock).url.pathname).toBe(
 			"/api/routines/routine-1",
 		);

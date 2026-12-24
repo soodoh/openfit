@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { RoutineDay } from "@/lib/types";
+import { createRoutineDay } from "@/test/fixtures";
 import { EditDayModal } from "./EditDayModal";
 
 const mockCreateRoutineDay = vi.fn();
@@ -123,15 +123,7 @@ describe("EditDayModal", () => {
 
 	it("updates an existing day and shows the save label", async () => {
 		const onClose = vi.fn();
-		const routineDay = {
-			id: "day-1",
-			routineId: "routine-1",
-			userId: "user-1",
-			description: "Push Day",
-			createdAt: new Date("2026-03-01T00:00:00.000Z"),
-			updatedAt: new Date("2026-03-01T00:00:00.000Z"),
-			weekdays: [2, 4],
-		} as RoutineDay;
+		const routineDay = createRoutineDay({ id: "day-1", weekdays: [2, 4] });
 
 		const screen = await render(
 			<EditDayModal
@@ -157,15 +149,7 @@ describe("EditDayModal", () => {
 	});
 
 	it("resets the form when reopened for the same day", async () => {
-		const routineDay = {
-			id: "day-1",
-			routineId: "routine-1",
-			userId: "user-1",
-			description: "Push Day",
-			createdAt: new Date("2026-03-01T00:00:00.000Z"),
-			updatedAt: new Date("2026-03-01T00:00:00.000Z"),
-			weekdays: [2, 4],
-		} as RoutineDay;
+		const routineDay = createRoutineDay({ id: "day-1", weekdays: [2, 4] });
 
 		const screen = await render(
 			<EditDayModal

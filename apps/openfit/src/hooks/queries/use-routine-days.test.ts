@@ -1,9 +1,8 @@
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
-import type { RoutineDayDetailDto, RoutineDaySearchDto } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
-import { createWorkoutSetGroup } from "@/test/fixtures";
+import { createRoutineDay, createRoutineDayDetail } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import { useRoutineDay, useRoutineDaySearch } from "./use-routine-days";
 
@@ -51,30 +50,12 @@ describe("use-routine-days queries", () => {
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
-	it("fetches and parses a routine day detail payload", async () => {
-		const detail = {
+	it("returns a routine day detail as the server sent it", async () => {
+		const detail = createRoutineDayDetail({
 			id: "day-1",
-			routineId: "routine-1",
-			userId: "user-1",
-			description: "Push day",
-			createdAt: "2026-01-10T00:00:00.000Z",
-			updatedAt: "2026-01-11T00:00:00.000Z",
 			weekdays: [1, 3],
-			routine: {
-				id: "routine-1",
-				userId: "user-1",
-				name: "Push/Pull",
-				description: null,
-				createdAt: "2026-01-01T00:00:00.000Z",
-				updatedAt: "2026-01-02T00:00:00.000Z",
-			},
-			setGroups: [
-				createWorkoutSetGroup({
-					routineDayId: "day-1",
-					sets: [{}, { exercise: null }],
-				}),
-			],
-		} satisfies RoutineDayDetailDto;
+			setGroups: [{ sets: [{}, { exercise: null }] }],
+		});
 		const fetchMock = mockJsonSuccess(detail);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
@@ -87,44 +68,12 @@ describe("use-routine-days queries", () => {
 			expect(result.current.isSuccess).toBe(true);
 		});
 
-		expect(result.current.data?.createdAt).toBeInstanceOf(Date);
-		expect(result.current.data?.updatedAt).toBeInstanceOf(Date);
-		expect(result.current.data?.routine?.createdAt).toBeInstanceOf(Date);
-		// Set groups and sets stay as the server sent them, timestamps included.
-		expect(result.current.data?.setGroups).toEqual(detail.setGroups);
+		// Timestamps stay as the ISO strings of the response.
+		expect(result.current.data).toStrictEqual(detail);
 		expect(getFetchRequest(fetchMock).pathname).toBe("/api/routine-days/day-1");
 		expect(
 			queryClient.getQueryData(queryKeys.routineDays.detail("day-1")),
 		).toBe(result.current.data);
-	});
-
-	it("preserves a null routine in routine day detail responses", async () => {
-		const detail = {
-			id: "day-2",
-			routineId: "routine-2",
-			userId: "user-1",
-			description: "Lower Day",
-			createdAt: "2026-01-12T00:00:00.000Z",
-			updatedAt: "2026-01-13T00:00:00.000Z",
-			weekdays: [2, 4],
-			routine: null,
-			setGroups: [],
-		} satisfies RoutineDayDetailDto;
-		const fetchMock = mockJsonSuccess(detail);
-		vi.stubGlobal("fetch", fetchMock);
-		const { wrapper } = createTestQueryWrapper();
-
-		const { result } = await renderHook(() => useRoutineDay("day-2"), {
-			wrapper,
-		});
-
-		await vi.waitFor(() => {
-			expect(result.current.isSuccess).toBe(true);
-		});
-
-		expect(result.current.data?.routine).toBeNull();
-		expect(result.current.data?.createdAt).toBeInstanceOf(Date);
-		expect(getFetchRequest(fetchMock).pathname).toBe("/api/routine-days/day-2");
 	});
 
 	it("surfaces a coherent not-found error for missing routine day details", async () => {
@@ -172,36 +121,11 @@ describe("use-routine-days queries", () => {
 		expect(getFetchRequest(fetchMock).pathname).toBe("/api/routine-days/day-1");
 	});
 
-	it("searches routine days with semantic query params and parses timestamps", async () => {
+	it("searches routine days with semantic query params", async () => {
 		const searchResults = [
-			{
-				id: "day-1",
-				routineId: "routine-1",
-				userId: "user-1",
-				description: "Push day",
-				createdAt: "2026-01-10T00:00:00.000Z",
-				updatedAt: "2026-01-11T00:00:00.000Z",
-				weekdays: [1, 3],
-				routine: {
-					id: "routine-1",
-					userId: "user-1",
-					name: "Push/Pull",
-					description: null,
-					createdAt: "2026-01-01T00:00:00.000Z",
-					updatedAt: "2026-01-02T00:00:00.000Z",
-				},
-			},
-			{
-				id: "day-2",
-				routineId: "routine-2",
-				userId: "user-1",
-				description: "Leg day",
-				createdAt: "2026-01-12T00:00:00.000Z",
-				updatedAt: "2026-01-13T00:00:00.000Z",
-				weekdays: [2, 4],
-				routine: null,
-			},
-		] satisfies RoutineDaySearchDto[];
+			createRoutineDay({ id: "day-1", weekdays: [1, 3] }),
+			createRoutineDay({ id: "day-2", description: "Leg day" }),
+		];
 		const fetchMock = mockJsonSuccess(searchResults);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
@@ -218,9 +142,7 @@ describe("use-routine-days queries", () => {
 		expect(requestUrl.pathname).toBe("/api/routine-days");
 		expect(requestUrl.searchParams.get("search")).toBe("push");
 		expect(requestUrl.searchParams.get("limit")).toBe("5");
-		expect(result.current.data?.[0]?.createdAt).toBeInstanceOf(Date);
-		expect(result.current.data?.[0]?.routine?.createdAt).toBeInstanceOf(Date);
-		expect(result.current.data?.[1]?.routine).toBeNull();
+		expect(result.current.data).toStrictEqual(searchResults);
 		expect(queryClient.getQueryData(routineDaySearchKey("push", 5))).toEqual(
 			result.current.data,
 		);
@@ -249,30 +171,12 @@ describe("use-routine-days queries", () => {
 
 	it("uses distinct cache keys for the same term when limits differ", async () => {
 		const limitedResults = [
-			{
-				id: "day-1",
-				routineId: "routine-1",
-				userId: "user-1",
-				description: "Limited push day",
-				createdAt: "2026-01-10T00:00:00.000Z",
-				updatedAt: "2026-01-11T00:00:00.000Z",
-				weekdays: [1, 3],
-				routine: null,
-			},
-		] satisfies RoutineDaySearchDto[];
+			createRoutineDay({ id: "day-1", description: "Limited push day" }),
+		];
 		const expandedResults = [
 			...limitedResults,
-			{
-				id: "day-2",
-				routineId: "routine-1",
-				userId: "user-1",
-				description: "Expanded push day",
-				createdAt: "2026-01-12T00:00:00.000Z",
-				updatedAt: "2026-01-13T00:00:00.000Z",
-				weekdays: [2, 4],
-				routine: null,
-			},
-		] satisfies RoutineDaySearchDto[];
+			createRoutineDay({ id: "day-2", description: "Expanded push day" }),
+		];
 		const fetchMock = vi
 			.fn()
 			.mockResolvedValueOnce(Response.json(limitedResults))

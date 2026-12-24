@@ -1,8 +1,9 @@
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { MutationSuccessResult, RoutineDayDto } from "@/lib/api-types";
+import type { MutationSuccessResult } from "@/lib/api-types";
 import type {
 	CreateRoutineDayInput,
+	RoutineDay,
 	UpdateRoutineDayInput,
 } from "@/lib/contracts/routine-day";
 import { queryKeys } from "@/lib/query-keys";
@@ -12,25 +13,25 @@ type UpdateRoutineDayVariables = { id: string } & UpdateRoutineDayInput;
 // Create routine day
 async function createRoutineDay(
 	input: CreateRoutineDayInput,
-): Promise<RoutineDayDto> {
+): Promise<RoutineDay> {
 	const response = await fetch("/api/routine-days", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(input),
 	});
-	return fetchJson<RoutineDayDto>(response, "Failed to create routine day");
+	return fetchJson<RoutineDay>(response, "Failed to create routine day");
 }
 // Update routine day
 async function updateRoutineDay({
 	id,
 	...input
-}: UpdateRoutineDayVariables): Promise<RoutineDayDto> {
+}: UpdateRoutineDayVariables): Promise<RoutineDay> {
 	const response = await fetch(`/api/routine-days/${id}`, {
 		method: "PATCH",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(input),
 	});
-	return fetchJson<RoutineDayDto>(response, "Failed to update routine day");
+	return fetchJson<RoutineDay>(response, "Failed to update routine day");
 }
 // Delete routine day
 async function deleteRoutineDay(id: string): Promise<MutationSuccessResult> {
@@ -43,7 +44,7 @@ async function deleteRoutineDay(id: string): Promise<MutationSuccessResult> {
 	);
 }
 export function useCreateRoutineDay(): UseMutationResult<
-	RoutineDayDto,
+	RoutineDay,
 	Error,
 	CreateRoutineDayInput
 > {
@@ -68,7 +69,7 @@ export function useCreateRoutineDay(): UseMutationResult<
 	});
 }
 export function useUpdateRoutineDay(): UseMutationResult<
-	RoutineDayDto,
+	RoutineDay,
 	Error,
 	UpdateRoutineDayVariables
 > {

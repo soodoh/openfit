@@ -7,7 +7,6 @@ import {
 	string,
 } from "zod";
 import type { WorkoutSession as WorkoutSessionRow } from "@/db/schema/workouts";
-import { serializeTimestamp } from "@/lib/api-serializers";
 import {
 	type LoadedSetGroup,
 	serializeSetGroup,
@@ -17,6 +16,7 @@ import {
 	optionalIntegerQueryParam,
 	requireAtLeastOneField,
 } from "@/lib/request-primitives";
+import { serializeTimestamp } from "@/lib/serialize-timestamp";
 
 const sessionTimestampSchema = number().finite().or(nonEmptyString);
 const sessionImpressionSchema = number().int().min(1).max(5);

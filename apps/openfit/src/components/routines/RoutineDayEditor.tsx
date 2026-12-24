@@ -23,7 +23,7 @@ export function RoutineDayEditor({
 	announce,
 	onDeleted,
 }: {
-	day: RoutineDay;
+	day: Pick<RoutineDay, "id" | "description" | "weekdays">;
 	announce: (message: string) => void;
 	/** Runs before the confirmation closes, so it can choose where focus returns. */
 	onDeleted: (returnFocus: { current: HTMLElement | null }) => void;

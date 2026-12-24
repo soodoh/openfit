@@ -1,76 +1,29 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
-import type {
-	RoutineDayDetailDto,
-	RoutineDayDetailResult,
-	RoutineDaySearchDto,
-	RoutineDaySearchResult,
-} from "@/lib/api-types";
+import type { RoutineDay, RoutineDayDetail } from "@/lib/contracts/routine-day";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 
-function parseRoutineDaySearch(
-	routineDay: RoutineDaySearchDto,
-): RoutineDaySearchResult {
-	return {
-		...routineDay,
-		createdAt: new Date(routineDay.createdAt),
-		updatedAt: new Date(routineDay.updatedAt),
-		routine: routineDay.routine
-			? {
-					...routineDay.routine,
-					createdAt: new Date(routineDay.routine.createdAt),
-					updatedAt: new Date(routineDay.routine.updatedAt),
-				}
-			: routineDay.routine,
-	};
-}
-
-function parseRoutineDayDetail(
-	routineDay: RoutineDayDetailDto,
-): RoutineDayDetailResult {
-	return {
-		...routineDay,
-		createdAt: new Date(routineDay.createdAt),
-		updatedAt: new Date(routineDay.updatedAt),
-		routine: routineDay.routine
-			? {
-					...routineDay.routine,
-					createdAt: new Date(routineDay.routine.createdAt),
-					updatedAt: new Date(routineDay.routine.updatedAt),
-				}
-			: routineDay.routine,
-	};
-}
-
 // Fetch routine day with full data
-async function fetchRoutineDay(id: string): Promise<RoutineDayDetailResult> {
+async function fetchRoutineDay(id: string): Promise<RoutineDayDetail> {
 	const response = await fetch(`/api/routine-days/${id}`);
 	if (response.status === 404) {
 		throw new Error("Routine day not found");
 	}
-	const payload = await fetchJson<RoutineDayDetailDto>(
-		response,
-		"Failed to fetch routine day",
-	);
-	return parseRoutineDayDetail(payload);
+	return fetchJson<RoutineDayDetail>(response, "Failed to fetch routine day");
 }
 // Search routine days
 async function searchRoutineDays(
 	term: string,
 	limit = 10,
-): Promise<RoutineDaySearchResult[]> {
+): Promise<RoutineDay[]> {
 	const params = new URLSearchParams();
 	if (term) {
 		params.set("search", term);
 	}
 	params.set("limit", String(limit));
 	const response = await fetch(`/api/routine-days?${params}`);
-	const payload = await fetchJson<RoutineDaySearchDto[]>(
-		response,
-		"Failed to search routine days",
-	);
-	return payload.map(parseRoutineDaySearch);
+	return fetchJson<RoutineDay[]>(response, "Failed to search routine days");
 }
 
 function routineDaySearchQueryKey(term: string, limit: number) {
@@ -79,7 +32,7 @@ function routineDaySearchQueryKey(term: string, limit: number) {
 // Hook for single routine day with full data
 export function useRoutineDay(
 	id: string | undefined,
-): UseQueryResult<RoutineDayDetailResult> {
+): UseQueryResult<RoutineDayDetail> {
 	return useQuery({
 		queryKey: queryKeys.routineDays.detail(id ?? ""),
 		queryFn: async () => {
@@ -95,7 +48,7 @@ export function useRoutineDay(
 export function useRoutineDaySearch(
 	term: string,
 	limit = 10,
-): UseQueryResult<RoutineDaySearchResult[]> {
+): UseQueryResult<RoutineDay[]> {
 	return useQuery({
 		queryKey: routineDaySearchQueryKey(term, limit),
 		queryFn: async () => searchRoutineDays(term, limit),

@@ -4,11 +4,8 @@ import {
 	expect as e2eExpect,
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
-import type {
-	RoutineDayResult,
-	RoutineResult,
-	SessionResult,
-} from "@/lib/api-types";
+import type { RoutineResult, SessionResult } from "@/lib/api-types";
+import type { RoutineDay } from "@/lib/contracts/routine-day";
 
 /** Hold every get-session request until `release` runs. */
 async function holdAuthSession(page: Page): Promise<() => void> {
@@ -197,7 +194,7 @@ e2eTest.describe("Dashboard", () => {
 			try {
 				await page.goto("/");
 				const weekday = await page.evaluate(() => new Date().getDay());
-				const days: RoutineDayResult[] = [];
+				const days: RoutineDay[] = [];
 				for (const description of [first, second]) {
 					const response = await page.request.post("/api/routine-days", {
 						data: { routineId: routine.id, description, weekdays: [weekday] },
