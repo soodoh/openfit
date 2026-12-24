@@ -12,11 +12,13 @@ export const RepUnitMenu = ({
 	label,
 	onChange,
 	units,
+	disabled,
 }: {
 	id: string;
 	label: string;
 	onChange: (repUnit: RepetitionUnit) => void;
 	units: Units;
+	disabled: boolean;
 }): ReactNode => {
 	const [open, setOpen] = useState(false);
 	return (
@@ -26,6 +28,7 @@ export const RepUnitMenu = ({
 					type="button"
 					variant="ghost"
 					size="sm"
+					disabled={disabled}
 					className="px-2 text-xs text-muted-foreground hover:text-foreground shrink-0 underline decoration-dashed decoration-muted-foreground/50 underline-offset-2 hover:decoration-foreground/50 transition-colors"
 				>
 					{label}
