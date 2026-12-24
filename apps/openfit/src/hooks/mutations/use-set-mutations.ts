@@ -17,6 +17,7 @@ import type { WorkoutSet, WorkoutSetGroup } from "@/lib/types";
 import {
 	findWorkoutSet,
 	saveSetEdit,
+	saveWorkoutChange,
 	trackWorkoutChange,
 } from "@/lib/workout-cache";
 import type { WorkoutOwner } from "@/lib/workout-plan";
@@ -90,20 +91,7 @@ export function useCreateSet(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: (input: CreateSetInput) =>
-			trackWorkoutChange(queryClient, () => createSet(input)),
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routineDays.all,
-			});
-			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.historyAll(),
-			});
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.lastPerformanceAll(),
-			});
-		},
+			saveWorkoutChange(queryClient, () => createSet(input)),
 	});
 }
 export function useUpdateSet(): UseMutationResult<

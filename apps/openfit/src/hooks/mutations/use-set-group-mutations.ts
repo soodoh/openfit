@@ -10,7 +10,12 @@ import type {
 } from "@/lib/contracts/set-group";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
-import { trackWorkoutChange } from "@/lib/workout-cache";
+import {
+	saveAddedExercise,
+	saveWorkoutChange,
+	trackWorkoutChange,
+} from "@/lib/workout-cache";
+import type { WorkoutOwner } from "@/lib/workout-plan";
 import {
 	refreshSetPositions,
 	setPositionMutationKey,
@@ -29,6 +34,15 @@ async function createSetGroup(
 		body: JSON.stringify(input),
 	});
 	return fetchJson<WorkoutResult>(response, "Failed to create set group");
+}
+/** The workout a new set group goes in; the request names exactly one. */
+function ownerNamedBy({
+	sessionId,
+	routineDayId,
+}: CreateSetGroupInput): WorkoutOwner {
+	return sessionId
+		? { type: "session", id: sessionId }
+		: { type: "routineDay", id: routineDayId ?? "" };
 }
 // Update set group, returning the full updated workout
 async function updateSetGroup({
@@ -92,16 +106,11 @@ export function useCreateSetGroup(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: (input: CreateSetGroupInput) =>
-			trackWorkoutChange(queryClient, () => createSetGroup(input)),
+			saveAddedExercise(queryClient, ownerNamedBy(input), () =>
+				createSetGroup(input),
+			),
 		// Offline, fail now rather than hold the request with nothing on screen.
 		networkMode: "always",
-		// A failed request may still have saved the group, so refresh either way.
-		onSettled: () => {
-			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routineDays.all,
-			});
-		},
 	});
 }
 export function useUpdateSetGroup(): UseMutationResult<
@@ -112,13 +121,7 @@ export function useUpdateSetGroup(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: (input: UpdateSetGroupVariables) =>
-			trackWorkoutChange(queryClient, () => updateSetGroup(input)),
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routineDays.all,
-			});
-		},
+			saveWorkoutChange(queryClient, () => updateSetGroup(input)),
 	});
 }
 export function useDeleteSetGroup(): UseMutationResult<
@@ -159,20 +162,7 @@ export function useReplaceExercise(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: (input: ReplaceExerciseVariables) =>
-			trackWorkoutChange(queryClient, () => replaceExercise(input)),
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routineDays.all,
-			});
-			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.historyAll(),
-			});
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.lastPerformanceAll(),
-			});
-		},
+			saveWorkoutChange(queryClient, () => replaceExercise(input)),
 	});
 }
 export function useBulkEditSetGroup(): UseMutationResult<
@@ -183,19 +173,6 @@ export function useBulkEditSetGroup(): UseMutationResult<
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: (input: BulkEditSetGroupVariables) =>
-			trackWorkoutChange(queryClient, () => bulkEditSetGroup(input)),
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routineDays.all,
-			});
-			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.historyAll(),
-			});
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.exercises.lastPerformanceAll(),
-			});
-		},
+			saveWorkoutChange(queryClient, () => bulkEditSetGroup(input)),
 	});
 }
