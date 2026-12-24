@@ -2,7 +2,10 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { WorkoutSessionWithData } from "@/lib/types";
+import {
+	createWorkoutSession,
+	type WorkoutSessionOverrides,
+} from "@/test/fixtures";
 import { WorkoutDetailDialog } from "./WorkoutDetailDialog";
 
 const hooks = vi.hoisted(() => ({
@@ -45,27 +48,16 @@ vi.mock("./RestTimer", () => ({
 	RestTimer: () => <p>Rest timer</p>,
 }));
 
-const workout = (
-	overrides: Partial<WorkoutSessionWithData> = {},
-): WorkoutSessionWithData => ({
-	id: "push",
-	userId: "user-1",
-	name: "Push day",
-	notes: "",
-	impression: 4,
-	startTime: new Date("2026-05-19T07:00").toISOString(),
-	endTime: new Date("2026-05-19T07:46").toISOString(),
-	templateId: null,
-	createdAt: new Date("2026-05-19T07:00"),
-	updatedAt: new Date("2026-05-19T07:46"),
-	setGroups: [
-		{
-			id: "group-1",
-			sets: [{ id: "set-1" }, { id: "set-2" }],
-		},
-	] as unknown as WorkoutSessionWithData["setGroups"],
-	...overrides,
-});
+const workout = (overrides: WorkoutSessionOverrides = {}) =>
+	createWorkoutSession({
+		id: "push",
+		name: "Push day",
+		impression: 4,
+		startTime: new Date("2026-05-19T07:00"),
+		endTime: new Date("2026-05-19T07:46"),
+		setGroups: [{ sets: [{}, {}] }],
+		...overrides,
+	});
 
 const units = { repetitionUnits: [], weightUnits: [] };
 

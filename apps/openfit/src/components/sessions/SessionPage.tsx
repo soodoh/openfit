@@ -21,10 +21,9 @@ export const SessionPage = ({
 	session: WorkoutSessionWithData;
 	units: Units;
 }): ReactNode => {
-	const durationDate =
-		session.startTime && session.endTime
-			? dayjs.duration(dayjs(session.endTime).diff(dayjs(session.startTime)))
-			: null;
+	const durationDate = session.endTime
+		? dayjs.duration(dayjs(session.endTime).diff(dayjs(session.startTime)))
+		: null;
 	const formatDuration = () => {
 		if (!durationDate) {
 			return "—";

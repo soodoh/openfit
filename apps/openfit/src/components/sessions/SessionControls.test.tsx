@@ -2,8 +2,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { WorkoutSessionWithData } from "@/lib/types";
-import { createWorkoutSetGroup } from "@/test/fixtures";
+import { createWorkoutSession } from "@/test/fixtures";
 import { CreateSessionButton } from "./CreateSession";
 import { DeleteSessionModal } from "./DeleteSessionModal";
 import { ResumeSessionButton } from "./ResumeSessionButton";
@@ -67,19 +66,9 @@ vi.mock("@/components/ui/Popover", () => ({
 	PopoverTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
-const session = {
-	id: "session-1",
-	userId: "user-1",
-	name: "Leg Day",
-	notes: "Keep going",
-	impression: 4,
-	startTime: new Date("2026-04-08T09:00:00.000Z"),
-	endTime: new Date("2026-04-08T10:15:00.000Z"),
-	templateId: null,
-	createdAt: new Date("2026-04-08T09:00:00.000Z"),
-	updatedAt: new Date("2026-04-08T09:00:00.000Z"),
-	setGroups: [createWorkoutSetGroup({ sets: [{ completed: true }] })],
-} satisfies WorkoutSessionWithData;
+const session = createWorkoutSession({
+	setGroups: [{ sets: [{ completed: true }] }],
+});
 
 describe("session controls", () => {
 	beforeEach(() => {
@@ -134,12 +123,7 @@ describe("session controls", () => {
 			.toBeInTheDocument();
 
 		await screen.rerender(
-			<ResumeSessionButton
-				session={{
-					...session,
-					setGroups: [],
-				}}
-			/>,
+			<ResumeSessionButton session={createWorkoutSession()} />,
 		);
 
 		await expect

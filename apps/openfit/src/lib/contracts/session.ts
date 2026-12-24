@@ -6,8 +6,12 @@ import {
 	object,
 	string,
 } from "zod";
-import type { WorkoutSession } from "@/db/schema/workouts";
+import type { WorkoutSession as WorkoutSessionRow } from "@/db/schema/workouts";
 import { serializeTimestamp } from "@/lib/api-serializers";
+import {
+	type LoadedSetGroup,
+	serializeSetGroup,
+} from "@/lib/contracts/set-group";
 import {
 	nonEmptyString,
 	optionalIntegerQueryParam,
@@ -73,8 +77,29 @@ export const sessionListQuerySchema = object({
 	},
 );
 
+/** A session as the data loaders return it, with its set groups in order. */
+export type LoadedSession = WorkoutSessionRow & { setGroups: LoadedSetGroup[] };
+
+/** A full session, as every session response but the date-range list returns it. */
+export function serializeSession(session: LoadedSession) {
+	return {
+		id: session.id,
+		userId: session.userId,
+		name: session.name,
+		notes: session.notes,
+		impression: session.impression,
+		startTime: serializeTimestamp(session.startTime),
+		endTime: session.endTime ? serializeTimestamp(session.endTime) : null,
+		templateId: session.templateId,
+		createdAt: serializeTimestamp(session.createdAt),
+		updatedAt: serializeTimestamp(session.updatedAt),
+		setGroups: session.setGroups.map(serializeSetGroup),
+	};
+}
+export type WorkoutSession = ReturnType<typeof serializeSession>;
+
 /** A session as the date-range list returns it, for the Logs calendar. */
-export function serializeSessionSummary(session: WorkoutSession) {
+export function serializeSessionSummary(session: WorkoutSessionRow) {
 	return {
 		id: session.id,
 		createdAt: serializeTimestamp(session.createdAt),

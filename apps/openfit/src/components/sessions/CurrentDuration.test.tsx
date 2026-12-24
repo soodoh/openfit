@@ -18,7 +18,7 @@ describe("CurrentDuration", () => {
 	});
 
 	it("renders the elapsed time and updates on interval", async () => {
-		const startTime = new Date("2026-04-08T10:57:57.000Z");
+		const startTime = "2026-04-08T10:57:57.000Z";
 		const screen = await render(<CurrentDuration startTime={startTime} />);
 
 		await expect.element(screen.getByText("Duration")).toBeInTheDocument();
@@ -35,7 +35,7 @@ describe("CurrentDuration", () => {
 	});
 
 	it("renders a compact inline elapsed timer for the sticky bar", async () => {
-		const startTime = new Date("2026-04-08T11:15:30.000Z");
+		const startTime = "2026-04-08T11:15:30.000Z";
 		const screen = await render(
 			<CurrentDuration startTime={startTime} compact />,
 		);

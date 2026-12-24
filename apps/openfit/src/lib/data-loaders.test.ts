@@ -143,11 +143,12 @@ describe("withSessionsData", () => {
 
 	it("gives a session without set groups an empty list, without looking for sets", async () => {
 		await saveSession("empty");
+		const rows = await database().db.query.workoutSessions.findMany();
 
 		await expect(
-			countQueries(() => withSessionsData([{ id: "empty", name: "Empty" }])),
-		).resolves.toEqual({
-			result: [{ id: "empty", name: "Empty", setGroups: [] }],
+			countQueries(() => withSessionsData(rows)),
+		).resolves.toMatchObject({
+			result: [{ id: "empty", setGroups: [] }],
 			queries: 1,
 		});
 	});

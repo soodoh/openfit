@@ -7,8 +7,7 @@ import {
 	saveRestTimerState,
 } from "@/lib/rest-timer-storage";
 import { getToastsSnapshot, toast } from "@/lib/toast";
-import type { WorkoutSessionWithData } from "@/lib/types";
-import { createWorkoutSetGroup } from "@/test/fixtures";
+import { createWorkoutSession } from "@/test/fixtures";
 import {
 	FinishSessionModal,
 	formatElapsedDuration,
@@ -27,52 +26,38 @@ vi.mock("@/hooks", () => ({
 }));
 
 const LBS = { id: "lb-1", name: "lbs" };
-const baseSession: WorkoutSessionWithData = {
-	id: "session-1",
-	userId: "user-1",
+const baseSession = createWorkoutSession({
 	name: "Upper Push",
 	notes: "Felt strong",
 	impression: 4,
 	startTime: new Date("2026-04-10T10:00:00.000Z"),
-	endTime: null,
-	templateId: null,
-	createdAt: new Date("2026-04-10T10:00:00.000Z"),
-	updatedAt: new Date("2026-04-10T10:00:00.000Z"),
 	setGroups: [
-		createWorkoutSetGroup({
+		{
 			sets: [
 				{ reps: 10, weight: 135, weightUnit: LBS, completed: true },
 				{ reps: 8, weight: 155, weightUnit: LBS, completed: false },
 			],
-		}),
+		},
 	],
-};
+});
 
 describe("finish-session-modal helpers", () => {
 	it("formats elapsed durations cleanly for minutes, hours, and negative diffs", () => {
-		const start = new Date("2026-04-10T10:00:00.000Z");
-		expect(formatElapsedDuration(start, start.getTime() + 45 * 60_000)).toBe(
-			"45 min",
-		);
-		expect(formatElapsedDuration(start, start.getTime() + 95 * 60_000)).toBe(
-			"1h 35m",
-		);
-		expect(formatElapsedDuration(start, start.getTime() - 5_000)).toBe("0 min");
+		const start = "2026-04-10T10:00:00.000Z";
+		const startMs = Date.parse(start);
+		expect(formatElapsedDuration(start, startMs + 45 * 60_000)).toBe("45 min");
+		expect(formatElapsedDuration(start, startMs + 95 * 60_000)).toBe("1h 35m");
+		expect(formatElapsedDuration(start, startMs - 5_000)).toBe("0 min");
 	});
 
 	it("formats total lifted volume grouped by weight unit and skips incomplete or unweighted sets", () => {
 		expect(formatSessionVolume(baseSession)).toBe("1,350 lbs");
 
-		const emptySession: WorkoutSessionWithData = {
-			...baseSession,
-			setGroups: [],
-		};
-		expect(formatSessionVolume(emptySession)).toBe("—");
+		expect(formatSessionVolume(createWorkoutSession())).toBe("—");
 
-		const mixedUnitSession: WorkoutSessionWithData = {
-			...baseSession,
+		const mixedUnitSession = createWorkoutSession({
 			setGroups: [
-				createWorkoutSetGroup({
+				{
 					sets: [
 						{ reps: 10, weight: 135, weightUnit: LBS, completed: true },
 						{
@@ -83,9 +68,9 @@ describe("finish-session-modal helpers", () => {
 						},
 						{ reps: 12, weight: 0, weightUnit: LBS, completed: true },
 					],
-				}),
+				},
 			],
-		};
+		});
 		expect(formatSessionVolume(mixedUnitSession)).toBe("1,350 lbs · 300 kg");
 	});
 });
@@ -131,7 +116,7 @@ describe("FinishSessionModal", () => {
 			muted: false,
 		});
 
-		const sessionWithTemplate: WorkoutSessionWithData = {
+		const sessionWithTemplate = {
 			...baseSession,
 			templateId: "day-1",
 			impression: null,
