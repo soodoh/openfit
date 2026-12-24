@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
-import { seedReferenceData } from "@/test/workout-seed";
+import { addGym, seedReferenceData } from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
 	database: undefined as import("@/test/test-db").TestDatabase | undefined,
@@ -117,27 +117,23 @@ beforeEach(async () => {
 	const { db, reset } = database();
 	reset();
 	await seedReferenceData(db);
-	await db
-		.insert(schema.equipment)
-		.values(["barbell", "dumbbell", "cable"].map((id) => ({ id, name: id })));
-	await db.insert(schema.gyms).values(
-		[
-			{ id: "home", userId: "user_1", name: "Home Gym" },
-			{ id: "garage", userId: "user_1", name: "Garage" },
-			{ id: "theirs", userId: "user_2", name: "Their Gym" },
-		].map((gym) => ({
-			...gym,
-			createdAt: new Date(TIMESTAMPS.createdAt),
-			updatedAt: new Date(TIMESTAMPS.updatedAt),
-		})),
-	);
-	await db.insert(schema.gymEquipment).values(
-		["dumbbell", "barbell"].map((equipmentId) => ({
-			id: `home_${equipmentId}`,
-			gymId: "home",
-			equipmentId,
-		})),
-	);
+	await addGym(db, {
+		id: "home",
+		userId: "user_1",
+		name: "Home Gym",
+		equipmentIds: ["dumbbell", "barbell"],
+	});
+	await addGym(db, { id: "garage", userId: "user_1", name: "Garage" });
+	await addGym(db, {
+		id: "theirs",
+		userId: "user_2",
+		name: "Their Gym",
+		equipmentIds: ["cable"],
+	});
+	await db.update(schema.gyms).set({
+		createdAt: new Date(TIMESTAMPS.createdAt),
+		updatedAt: new Date(TIMESTAMPS.updatedAt),
+	});
 	fixture.getSession.mockReset();
 	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 });
