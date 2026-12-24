@@ -23,13 +23,9 @@ import {
 	type PlateCount,
 	type PlateUnit,
 } from "@/lib/plate-calculator";
-import { parseSetDraft } from "./set-draft";
+import { parseSetInput } from "@/lib/set-input";
 
 const MAX_VISUAL_PLATES = 12;
-
-function parseTargetWeight(value: string): number | null {
-	return parseSetDraft(value, false) ?? null;
-}
 
 function getPlateVisualStyle(
 	weight: number,
@@ -97,13 +93,13 @@ function PlateCalculator({
 				: "135",
 	);
 
-	const parsedTargetWeight = parseTargetWeight(targetWeightInput);
+	const targetWeight = parseSetInput(targetWeightInput, "weight");
 
 	const calculation =
-		parsedTargetWeight === null
+		targetWeight === undefined
 			? null
 			: calculateBarbellPlates({
-					targetWeight: parsedTargetWeight,
+					targetWeight,
 					barWeight,
 					unit,
 				});
