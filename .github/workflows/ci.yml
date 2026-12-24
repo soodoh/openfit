@@ -15,6 +15,7 @@ on:
       - "bun.lock"
       - "turbo.json"
       - "biome.json"
+      - "bunfig.toml"
       - ".dockerignore"
       - ".changeset/**"
       - ".github/workflows/ci.yml"
