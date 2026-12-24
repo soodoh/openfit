@@ -4,8 +4,12 @@ import { db } from "@/db";
 import { schema } from "@/db/schema";
 import type { RoutineDay as RoutineDayRow } from "@/db/schema/routines";
 import { runTransaction, type Transaction } from "@/db/transaction";
-import { serializeRoutine } from "@/lib/api-serializers";
-import type { RoutineDto } from "@/lib/api-types";
+import {
+	type CreateRoutineInput,
+	type Routine,
+	serializeRoutine,
+	type UpdateRoutineInput,
+} from "@/lib/contracts/routine";
 import {
 	type CreateRoutineDayInput,
 	type RoutineDay,
@@ -18,10 +22,6 @@ import {
 	getRoutineDayWithData,
 } from "@/lib/data-loaders";
 import { requireOwned } from "@/lib/expected-failure";
-import type {
-	CreateRoutineInput,
-	UpdateRoutineInput,
-} from "@/lib/request-schemas";
 
 /**
  * The rules for a routine, its days and their weekday schedule. The set groups
@@ -124,10 +124,7 @@ export function insertRoutineDay(
 }
 
 /** Operation: a routine with its days and their schedules. */
-export async function getRoutine(
-	userId: string,
-	id: string,
-): Promise<RoutineDto> {
+export async function getRoutine(userId: string, id: string): Promise<Routine> {
 	const routine = requireOwned(
 		await db.query.routines.findFirst({ where: eq(schema.routines.id, id) }),
 		userId,
@@ -143,7 +140,7 @@ export async function getRoutine(
 export async function createRoutine(
 	userId: string,
 	{ name, description }: CreateRoutineInput,
-): Promise<RoutineDto> {
+): Promise<Routine> {
 	const id = runTransaction((tx) =>
 		insertRoutine(tx, userId, {
 			name,
@@ -158,7 +155,7 @@ export async function updateRoutine(
 	userId: string,
 	id: string,
 	{ name, description }: UpdateRoutineInput,
-): Promise<RoutineDto> {
+): Promise<Routine> {
 	runTransaction((tx) => {
 		requireRoutineOwner(tx, userId, id);
 		// Drizzle leaves out fields that are undefined.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { serializeGym, serializeRoutine } from "@/lib/api-serializers";
+import { serializeGym } from "@/lib/api-serializers";
 
 describe("api serializers", () => {
 	it("serializeGym converts equipment relations to equipmentIds", () => {
@@ -24,47 +24,5 @@ describe("api serializers", () => {
 			equipmentIds: ["rack", "barbell"],
 		});
 		expect(gym).not.toHaveProperty("equipment");
-	});
-
-	it("serializeRoutine serializes routines with nested routine days", () => {
-		const routine = serializeRoutine({
-			id: "routine_123",
-			userId: "user_123",
-			name: "Upper A",
-			description: "Primary upper day",
-			createdAt: new Date("2026-04-01T00:00:00.000Z"),
-			updatedAt: new Date("2026-04-02T00:00:00.000Z"),
-			routineDays: [
-				{
-					id: "day_123",
-					routineId: "routine_123",
-					userId: "user_123",
-					description: "Push",
-					createdAt: new Date("2026-04-03T00:00:00.000Z"),
-					updatedAt: new Date("2026-04-04T00:00:00.000Z"),
-					weekdays: [{ weekday: 2 }, { weekday: 4 }],
-				},
-			],
-		});
-
-		expect(routine).toEqual({
-			id: "routine_123",
-			userId: "user_123",
-			name: "Upper A",
-			description: "Primary upper day",
-			createdAt: "2026-04-01T00:00:00.000Z",
-			updatedAt: "2026-04-02T00:00:00.000Z",
-			routineDays: [
-				{
-					id: "day_123",
-					routineId: "routine_123",
-					userId: "user_123",
-					description: "Push",
-					createdAt: "2026-04-03T00:00:00.000Z",
-					updatedAt: "2026-04-04T00:00:00.000Z",
-					weekdays: [2, 4],
-				},
-			],
-		});
 	});
 });

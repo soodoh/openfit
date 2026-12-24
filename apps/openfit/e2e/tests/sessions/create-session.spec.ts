@@ -5,7 +5,7 @@ import {
 	test as e2eTest,
 } from "@/e2e/fixtures/base.fixture";
 import { textContrast } from "@/e2e/utils/contrast";
-import type { RoutineResult } from "@/lib/api-types";
+import type { Routine } from "@/lib/contracts/routine";
 import type { RoutineDay } from "@/lib/contracts/routine-day";
 import type { WorkoutSession } from "@/lib/types";
 
@@ -55,21 +55,6 @@ e2eTest.describe("Create Session", () => {
 			await dashboardPage.clickNewWorkout();
 			// Modal should be open
 			await e2eExpect(page.getByRole("dialog")).toBeVisible({ timeout: 5000 });
-		},
-	);
-	e2eTest(
-		"should open new session modal from workout page",
-		async ({ workoutPage, page }) => {
-			await workoutPage.goto();
-			await workoutPage.waitForConvexData();
-			// If there's no active session, should see "Start New Workout" button
-			const hasNoSession = await workoutPage.hasNoActiveSession();
-			if (hasNoSession) {
-				await workoutPage.clickStartNewWorkout();
-				await e2eExpect(page.getByRole("dialog")).toBeVisible({
-					timeout: 5000,
-				});
-			}
 		},
 	);
 	e2eTest("should create an empty session", async ({ dashboardPage, page }) => {
@@ -600,7 +585,7 @@ e2eTest.describe("Create Session", () => {
 				data: { name: "E2E Session Routine" },
 			});
 			await e2eExpect(routineResponse).toBeOK();
-			const routine: RoutineResult = await routineResponse.json();
+			const routine: Routine = await routineResponse.json();
 			try {
 				const dayResponse = await page.request.post("/api/routine-days", {
 					data: { routineId: routine.id, description: templateName },

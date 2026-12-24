@@ -101,12 +101,6 @@ export class RoutinesPage extends BasePage {
 		await this.waitForLoadingComplete();
 	}
 	/**
-	 * Get the current search query
-	 */
-	async getSearchQuery(): Promise<string> {
-		return (await this.searchInput.inputValue()) || "";
-	}
-	/**
 	 * Click the create routine button
 	 */
 	async clickCreateRoutine(): Promise<void> {
@@ -132,30 +126,6 @@ export class RoutinesPage extends BasePage {
 	 */
 	async hasEmptyState(): Promise<boolean> {
 		return this.isVisible(this.emptyState);
-	}
-	/**
-	 * Check if no results state is displayed
-	 */
-	async hasNoResults(): Promise<boolean> {
-		return this.isVisible(this.noResultsState);
-	}
-	/**
-	 * Get the results count text
-	 */
-	async getResultsCountText(): Promise<string | null> {
-		if (await this.isVisible(this.resultsCount, 2000)) {
-			return this.resultsCount.textContent();
-		}
-		return null;
-	}
-	/**
-	 * Open the builder of the routine at an index
-	 */
-	async clickRoutineByIndex(index: number): Promise<void> {
-		await this.routinePanels
-			.nth(index)
-			.getByRole("button", { name: /^(Build|Set up) routine: / })
-			.click();
 	}
 	/**
 	 * Check if search input is visible
@@ -192,14 +162,6 @@ export class RoutinesPage extends BasePage {
 			.getByRole("dialog", { name: /^(Create|Edit) Routine$/ })
 			.getByRole("button", { name: "Cancel", exact: true })
 			.click();
-	}
-	/**
-	 * Get routine names visible on the page
-	 */
-	async getVisibleRoutineNames(): Promise<string[]> {
-		return this.routinePanels
-			.getByRole("heading", { level: 2 })
-			.allTextContents();
 	}
 	/**
 	 * Check if a routine with the given name exists
