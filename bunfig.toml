@@ -1,0 +1,10 @@
+[install]
+# Seconds. Keep equal to minimumReleaseAge in renovate.json (3 days): Renovate's
+# setting limits only the ranges it writes, this one limits what Bun locks.
+minimumReleaseAge = 259200
+
+# For an urgent security update younger than that, add the exact version, e.g.
+#   minimumReleaseAgeExcludes = ["name@1.2.3"]
+# Its dependencies that are also too young need their own exact-version entries.
+# Bun leaves a too-young optional dependency, such as a platform binary, out of
+# bun.lock without an error, so check the lockfile and list those too.

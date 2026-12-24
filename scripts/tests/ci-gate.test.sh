@@ -77,8 +77,8 @@ printf 'more mobile\n' >> apps/mobile-app/existing.ts
 git commit -qam 'change mobile'
 expect_scope mobile $'openfit=false\ndocs=false\nmobile_app=true\nvisual=true'
 
-# The deployment, image and lint inputs run the openfit group.
-for input in deploy/compose.yaml .dockerignore biome.json; do
+# The deployment, image, lint and install inputs run the openfit group.
+for input in deploy/compose.yaml .dockerignore biome.json bunfig.toml; do
   branch=openfit-${input//[^a-z]/-}
   git switch -qc "$branch" main
   mkdir -p "$(dirname "$input")"

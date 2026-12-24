@@ -24,7 +24,7 @@ case ${1:-} in
     # Keep the openfit list in sync with CI's push trigger so releases are unchanged.
     openfit=$(changed "$2" "$3" \
       .nvmrc apps/openfit/ deploy/ scripts/ package.json bun.lock turbo.json \
-      biome.json .dockerignore .changeset/ \
+      biome.json bunfig.toml .dockerignore .changeset/ \
       .github/workflows/ci.yml .github/workflows/release.yml)
     docs=$(changed "$2" "$3" \
       apps/docs/ package.json bun.lock turbo.json .github/workflows/ci.yml)
