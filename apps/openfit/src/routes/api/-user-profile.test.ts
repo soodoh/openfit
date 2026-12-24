@@ -1,53 +1,21 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { schema } from "@/db/schema";
+import { addGym, addProfile, seedReferenceData } from "@/test/workout-seed";
 
-const mocks = vi.hoisted(() => ({
-	requireAuth: vi.fn(),
-	getOptionalSession: vi.fn(),
-	findFirstUserProfile: vi.fn(),
-	findFirstGym: vi.fn(),
-	updateUserProfiles: vi.fn(),
-	updateUserProfilesSet: vi.fn(),
-	updateUserProfilesWhere: vi.fn(),
-	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
-	and: vi.fn((...conditions) => ({ type: "and", conditions })),
-	schema: {
-		userProfiles: {
-			id: "user_profiles.id",
-			userId: "user_profiles.user_id",
-		},
-		gyms: {
-			id: "gyms.id",
-			userId: "gyms.user_id",
-		},
-	},
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
+	getSession: vi.fn(),
 }));
 
-vi.mock("drizzle-orm", () => ({
-	and: mocks.and,
-	eq: mocks.eq,
-}));
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase();
+	return { db: fixture.database.db };
+});
 
-vi.mock("@/db", () => ({
-	db: {
-		query: {
-			userProfiles: {
-				findFirst: mocks.findFirstUserProfile,
-			},
-			gyms: {
-				findFirst: mocks.findFirstGym,
-			},
-		},
-		update: mocks.updateUserProfiles,
-	},
-}));
-
-vi.mock("@/db/schema", () => ({
-	schema: mocks.schema,
-}));
-
-vi.mock("@/lib/auth-middleware", () => ({
-	getOptionalSession: mocks.getOptionalSession,
-	requireAuth: mocks.requireAuth,
+vi.mock("@/lib/auth", () => ({
+	auth: { api: { getSession: fixture.getSession } },
 }));
 
 import UserProfileRoute from "@/routes/api/user-profile";
@@ -57,319 +25,205 @@ const handlers = UserProfileRoute.options.server?.handlers as {
 	PATCH: (args: { request: Request }) => Promise<Response>;
 };
 
-describe("GET /api/user-profile", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.getOptionalSession.mockResolvedValue(null);
-		mocks.findFirstUserProfile.mockResolvedValue(null);
+function database() {
+	if (!fixture.database) {
+		throw new Error("test database was not created");
+	}
+	return fixture.database;
+}
+
+async function read() {
+	const response = await handlers.GET({
+		request: new Request("http://localhost/api/user-profile"),
+	});
+	return { status: response.status, body: await response.json() };
+}
+
+async function update(body: unknown) {
+	const response = await handlers.PATCH({
+		request: new Request("http://localhost/api/user-profile", {
+			method: "PATCH",
+			body: JSON.stringify(body),
+			headers: { "Content-Type": "application/json" },
+		}),
+	});
+	return { status: response.status, body: await response.json() };
+}
+
+const saved = (userId = "user_1") =>
+	database().db.query.userProfiles.findFirst({
+		where: eq(schema.userProfiles.userId, userId),
 	});
 
-	it("returns null when there is no session", async () => {
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/user-profile"),
-		});
+const SEEDED_AT = new Date("2026-01-01T00:00:00.000Z");
 
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toBeNull();
-		expect(mocks.findFirstUserProfile).not.toHaveBeenCalled();
+/** The seeded profile of `user_1`, as saved. */
+const SEEDED = {
+	id: "user_1_profile",
+	userId: "user_1",
+	role: "USER" as const,
+	theme: "system" as const,
+	defaultRepetitionUnitId: "Repetitions",
+	defaultWeightUnitId: "kg",
+	defaultGymId: "gym_1",
+	createdAt: SEEDED_AT,
+	updatedAt: SEEDED_AT,
+};
+
+beforeEach(async () => {
+	vi.clearAllMocks();
+	const { db, reset } = database();
+	reset();
+	await seedReferenceData(db);
+	await addGym(db, { id: "gym_1", userId: "user_1", name: "Home Gym" });
+	await addGym(db, { id: "gym_2", userId: "user_1", name: "Garage" });
+	await addGym(db, { id: "their_gym", userId: "user_2", name: "Elsewhere" });
+	await addProfile(db, "user_1", "kg", "Repetitions");
+	await db
+		.update(schema.userProfiles)
+		.set({
+			defaultGymId: "gym_1",
+			createdAt: SEEDED_AT,
+			updatedAt: SEEDED_AT,
+		})
+		.where(eq(schema.userProfiles.userId, "user_1"));
+	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
+});
+
+afterAll(() => database().close());
+
+describe("GET /api/user-profile", () => {
+	it("returns null when there is no session", async () => {
+		fixture.getSession.mockResolvedValue(null);
+
+		await expect(read()).resolves.toEqual({ status: 200, body: null });
 	});
 
 	it("returns null when the user profile is missing", async () => {
-		mocks.getOptionalSession.mockResolvedValue({ user: { id: "user_123" } });
-		mocks.findFirstUserProfile.mockResolvedValue(null);
+		fixture.getSession.mockResolvedValue({ user: { id: "user_2" } });
 
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/user-profile"),
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toBeNull();
-		expect(mocks.findFirstUserProfile).toHaveBeenCalledWith({
-			where: {
-				type: "eq",
-				left: mocks.schema.userProfiles.userId,
-				right: "user_123",
-			},
-			with: {
-				defaultRepetitionUnit: true,
-				defaultWeightUnit: true,
-				defaultGym: true,
-			},
-		});
+		await expect(read()).resolves.toEqual({ status: 200, body: null });
 	});
 
 	it("returns the populated profile when it exists", async () => {
-		mocks.getOptionalSession.mockResolvedValue({ user: { id: "user_123" } });
-		mocks.findFirstUserProfile.mockResolvedValue({
-			id: "profile_123",
-			userId: "user_123",
-			theme: "dark",
-			defaultRepetitionUnit: { id: "repetition_kg" },
-			defaultWeightUnit: { id: "weight_kg" },
-			defaultGym: { id: "gym_123" },
-		});
-
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/user-profile"),
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
-			id: "profile_123",
-			userId: "user_123",
-			theme: "dark",
-			defaultRepetitionUnit: { id: "repetition_kg" },
-			defaultWeightUnit: { id: "weight_kg" },
-			defaultGym: { id: "gym_123" },
+		await expect(read()).resolves.toEqual({
+			status: 200,
+			body: {
+				...SEEDED,
+				createdAt: SEEDED_AT.toISOString(),
+				updatedAt: SEEDED_AT.toISOString(),
+				defaultRepetitionUnit: expect.objectContaining({
+					name: "Repetitions",
+				}),
+				defaultWeightUnit: expect.objectContaining({ name: "kg" }),
+				defaultGym: expect.objectContaining({
+					id: "gym_1",
+					name: "Home Gym",
+				}),
+			},
 		});
 	});
 });
 
 describe("PATCH /api/user-profile", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAuth.mockResolvedValue({ user: { id: "user_123" } });
-		mocks.findFirstUserProfile.mockReset();
-		mocks.findFirstGym.mockReset();
-		mocks.findFirstUserProfile.mockImplementation(({ with: relations }) =>
-			relations
-				? {
-						id: "profile_123",
-						userId: "user_123",
-						theme: "dark",
-						defaultRepetitionUnit: { id: "repetition_kg" },
-						defaultWeightUnit: { id: "weight_kg" },
-						defaultGym: { id: "gym_123" },
-					}
-				: {
-						id: "profile_123",
-						userId: "user_123",
-						defaultGymId: "gym_123",
-					},
-		);
-		mocks.updateUserProfiles.mockReturnValue({
-			set: mocks.updateUserProfilesSet,
-		});
-		mocks.updateUserProfilesSet.mockReturnValue({
-			where: mocks.updateUserProfilesWhere,
-		});
-		mocks.updateUserProfilesWhere.mockResolvedValue(undefined);
-		mocks.findFirstUserProfile
-			.mockResolvedValueOnce({
-				id: "profile_123",
-				userId: "user_123",
-			})
-			.mockResolvedValueOnce({
-				id: "profile_123",
-				userId: "user_123",
-				theme: "dark",
-				defaultRepetitionUnit: { id: "repetition_kg" },
-				defaultWeightUnit: { id: "weight_kg" },
-				defaultGym: { id: "gym_123" },
-			});
-		mocks.findFirstGym.mockResolvedValue({
-			id: "gym_123",
-			userId: "user_123",
-		});
-	});
+	it("returns the auth response when nobody is signed in", async () => {
+		fixture.getSession.mockResolvedValue(null);
 
-	it("returns the auth response when authentication throws a Response", async () => {
-		const authResponse = Response.json({ error: "Denied" }, { status: 403 });
-		mocks.requireAuth.mockRejectedValue(authResponse);
-
-		const response = await handlers.PATCH({
-			request: new Request("http://localhost/api/user-profile", {
-				method: "PATCH",
-				body: JSON.stringify({ theme: "dark" }),
-				headers: { "Content-Type": "application/json" },
-			}),
+		await expect(update({ theme: "dark" })).resolves.toEqual({
+			status: 401,
+			body: { error: "Unauthorized" },
 		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Denied" });
-		expect(mocks.updateUserProfiles).not.toHaveBeenCalled();
+		await expect(saved()).resolves.toEqual(SEEDED);
 	});
 
 	it("returns 401 when authentication fails unexpectedly", async () => {
-		mocks.requireAuth.mockRejectedValue(new Error("boom"));
+		fixture.getSession.mockRejectedValue(new Error("boom"));
 
-		const response = await handlers.PATCH({
-			request: new Request("http://localhost/api/user-profile", {
-				method: "PATCH",
-				body: JSON.stringify({ theme: "dark" }),
-				headers: { "Content-Type": "application/json" },
-			}),
+		await expect(update({ theme: "dark" })).resolves.toEqual({
+			status: 401,
+			body: { error: "Unauthorized" },
 		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.updateUserProfiles).not.toHaveBeenCalled();
+		await expect(saved()).resolves.toEqual(SEEDED);
 	});
 
 	it("returns 404 when the profile is missing", async () => {
-		mocks.findFirstUserProfile.mockReset();
-		mocks.findFirstUserProfile.mockImplementation(() => null);
+		fixture.getSession.mockResolvedValue({ user: { id: "user_2" } });
 
-		const response = await handlers.PATCH({
-			request: new Request("http://localhost/api/user-profile", {
-				method: "PATCH",
-				body: JSON.stringify({ theme: "dark" }),
-				headers: { "Content-Type": "application/json" },
-			}),
+		await expect(update({ theme: "dark" })).resolves.toEqual({
+			status: 404,
+			body: { error: "Profile not found" },
 		});
-
-		expect(response.status).toBe(404);
-		await expect(response.json()).resolves.toEqual({
-			error: "Profile not found",
-		});
-		expect(mocks.findFirstGym).not.toHaveBeenCalled();
-		expect(mocks.updateUserProfiles).not.toHaveBeenCalled();
+		await expect(saved("user_2")).resolves.toBeUndefined();
+		await expect(saved()).resolves.toEqual(SEEDED);
 	});
 
-	it("returns 400 when the default gym does not exist", async () => {
-		mocks.findFirstGym.mockResolvedValue(null);
-
-		const response = await handlers.PATCH({
-			request: new Request("http://localhost/api/user-profile", {
-				method: "PATCH",
-				body: JSON.stringify({ defaultGymId: "gym_missing" }),
-				headers: { "Content-Type": "application/json" },
-			}),
+	it.each([
+		{ gym: "does not exist", defaultGymId: "gym_missing" },
+		{ gym: "is another user's", defaultGymId: "their_gym" },
+	])("returns 400 when the default gym $gym", async ({ defaultGymId }) => {
+		await expect(update({ defaultGymId })).resolves.toEqual({
+			status: 400,
+			body: { error: "Default gym not found" },
 		});
-
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toEqual({
-			error: "Default gym not found",
-		});
-		expect(mocks.findFirstGym).toHaveBeenCalledWith({
-			where: expect.objectContaining({
-				type: "and",
-				conditions: expect.arrayContaining([
-					expect.objectContaining({
-						type: "eq",
-						left: mocks.schema.gyms.id,
-						right: "gym_missing",
-					}),
-					expect.objectContaining({
-						type: "eq",
-						left: mocks.schema.gyms.userId,
-						right: "user_123",
-					}),
-				]),
-			}),
-		});
-		expect(mocks.updateUserProfiles).not.toHaveBeenCalled();
+		await expect(saved()).resolves.toEqual(SEEDED);
 	});
 
 	it("updates only the fields that were provided", async () => {
-		const response = await handlers.PATCH({
-			request: new Request("http://localhost/api/user-profile", {
-				method: "PATCH",
-				body: JSON.stringify({
-					theme: "dark",
-					defaultRepetitionUnitId: "repetition_kg",
-					defaultWeightUnitId: "weight_kg",
-				}),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
-			id: "profile_123",
-			userId: "user_123",
+		const changes = {
 			theme: "dark",
-			defaultRepetitionUnit: { id: "repetition_kg" },
-			defaultWeightUnit: { id: "weight_kg" },
-			defaultGym: { id: "gym_123" },
+			defaultRepetitionUnitId: "Seconds",
+			defaultWeightUnitId: "lb",
+		};
+
+		const { status, body } = await update(changes);
+
+		expect(status).toBe(200);
+		expect(body).toMatchObject({
+			...changes,
+			defaultGymId: "gym_1",
+			defaultRepetitionUnit: { name: "Seconds" },
+			defaultWeightUnit: { name: "lb" },
+			defaultGym: { id: "gym_1" },
 		});
-		expect(mocks.updateUserProfilesSet).toHaveBeenCalledWith(
-			expect.objectContaining({
-				theme: "dark",
-				defaultRepetitionUnitId: "repetition_kg",
-				defaultWeightUnitId: "weight_kg",
-				updatedAt: expect.any(Date),
-			}),
-		);
-		expect(
-			Object.hasOwn(
-				mocks.updateUserProfilesSet.mock.calls[0][0],
-				"defaultGymId",
-			),
-		).toBe(false);
+		const profile = await saved();
+		expect(profile).toEqual({
+			...SEEDED,
+			...changes,
+			updatedAt: expect.any(Date),
+		});
+		expect(profile?.updatedAt.getTime()).toBeGreaterThan(SEEDED_AT.getTime());
+	});
+
+	it("saves another of the user's gyms as the default", async () => {
+		await expect(update({ defaultGymId: "gym_2" })).resolves.toMatchObject({
+			status: 200,
+			body: { defaultGym: { id: "gym_2" } },
+		});
+		await expect(saved()).resolves.toMatchObject({ defaultGymId: "gym_2" });
 	});
 
 	it("allows clearing the default gym with null", async () => {
-		mocks.findFirstUserProfile.mockReset();
-		mocks.findFirstUserProfile.mockImplementation(({ with: relations }) =>
-			relations
-				? {
-						id: "profile_123",
-						userId: "user_123",
-						defaultGymId: null,
-						defaultGym: null,
-					}
-				: {
-						id: "profile_123",
-						userId: "user_123",
-						defaultGymId: "gym_123",
-					},
-		);
-
-		const response = await handlers.PATCH({
-			request: new Request("http://localhost/api/user-profile", {
-				method: "PATCH",
-				body: JSON.stringify({ defaultGymId: null }),
-				headers: { "Content-Type": "application/json" },
-			}),
+		await expect(update({ defaultGymId: null })).resolves.toMatchObject({
+			status: 200,
+			body: { defaultGymId: null, defaultGym: null },
 		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
-			id: "profile_123",
-			userId: "user_123",
-			defaultGymId: null,
-			defaultGym: null,
-		});
-		expect(mocks.findFirstGym).not.toHaveBeenCalled();
-		expect(mocks.updateUserProfilesSet).toHaveBeenCalledWith(
-			expect.objectContaining({
-				defaultGymId: null,
-				updatedAt: expect.any(Date),
-			}),
-		);
+		await expect(saved()).resolves.toMatchObject({ defaultGymId: null });
 	});
 
 	it("returns 500 when updating the profile throws an unexpected error", async () => {
-		mocks.updateUserProfilesWhere.mockRejectedValue(new Error("boom"));
-
-		const response = await handlers.PATCH({
-			request: new Request("http://localhost/api/user-profile", {
-				method: "PATCH",
-				body: JSON.stringify({ theme: "dark" }),
-				headers: { "Content-Type": "application/json" },
-			}),
+		// No such unit, so the foreign key rejects the update.
+		await expect(update({ defaultWeightUnitId: "stone" })).resolves.toEqual({
+			status: 500,
+			body: { error: "Failed to update profile" },
 		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to update profile",
-		});
+		await expect(saved()).resolves.toEqual(SEEDED);
 	});
 
-	it("returns the error response when updating throws a Response", async () => {
-		const updateResponse = Response.json({ error: "Denied" }, { status: 418 });
-		mocks.updateUserProfilesWhere.mockRejectedValue(updateResponse);
-
-		const response = await handlers.PATCH({
-			request: new Request("http://localhost/api/user-profile", {
-				method: "PATCH",
-				body: JSON.stringify({ theme: "dark" }),
-				headers: { "Content-Type": "application/json" },
-			}),
+	it("returns the error response thrown for an invalid body", async () => {
+		await expect(update({})).resolves.toMatchObject({
+			status: 400,
+			body: { error: "Invalid request body" },
 		});
-
-		expect(response.status).toBe(418);
-		await expect(response.json()).resolves.toEqual({ error: "Denied" });
+		await expect(saved()).resolves.toEqual(SEEDED);
 	});
 });

@@ -1,89 +1,21 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { schema } from "@/db/schema";
+import { whileTableIsMissing } from "@/test/test-db";
+import { addUser } from "@/test/workout-seed";
 
-const mocks = vi.hoisted(() => ({
-	requireAdmin: vi.fn(),
-	select: vi.fn(),
-	insert: vi.fn(),
-	insertValues: vi.fn(),
-	count: vi.fn(() => ({ type: "count" })),
-	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
-	like: vi.fn((left, right) => ({ type: "like", left, right })),
-	asc: vi.fn((value) => ({ type: "asc", value })),
-	createId: vi.fn(),
-	schema: {
-		equipment: {
-			id: "equipment.id",
-			name: "equipment.name",
-		},
-		categories: {
-			id: "categories.id",
-			name: "categories.name",
-		},
-		muscleGroups: {
-			id: "muscle_groups.id",
-			name: "muscle_groups.name",
-		},
-		repetitionUnits: {
-			id: "repetition_units.id",
-			name: "repetition_units.name",
-		},
-		weightUnits: {
-			id: "weight_units.id",
-			name: "weight_units.name",
-		},
-	},
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
+	getSession: vi.fn(),
 }));
 
-function createCountQuery(result: Array<{ count: number }>) {
-	const builder = {
-		from: vi.fn(),
-		where: vi.fn(),
-	};
-	builder.from.mockReturnValue(builder);
-	builder.where.mockResolvedValue(result);
-	return builder;
-}
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase();
+	return { db: fixture.database.db };
+});
 
-function createItemsQuery<T>(result: T[]) {
-	const builder = {
-		from: vi.fn(),
-		where: vi.fn(),
-		orderBy: vi.fn(),
-		limit: vi.fn(),
-		offset: vi.fn(),
-	};
-	builder.from.mockReturnValue(builder);
-	builder.where.mockReturnValue(builder);
-	builder.orderBy.mockReturnValue(builder);
-	builder.limit.mockReturnValue(builder);
-	builder.offset.mockResolvedValue(result);
-	return builder;
-}
-
-vi.mock("@paralleldrive/cuid2", () => ({
-	createId: mocks.createId,
-}));
-
-vi.mock("drizzle-orm", () => ({
-	asc: mocks.asc,
-	count: mocks.count,
-	eq: mocks.eq,
-	like: mocks.like,
-}));
-
-vi.mock("@/db", () => ({
-	db: {
-		select: mocks.select,
-		insert: mocks.insert,
-	},
-}));
-
-vi.mock("@/db/schema", () => ({
-	schema: mocks.schema,
-}));
-
-vi.mock("@/lib/auth-middleware", () => ({
-	requireAdmin: mocks.requireAdmin,
+vi.mock("@/lib/auth", () => ({
+	auth: { api: { getSession: fixture.getSession } },
 }));
 
 import AdminLookupsRoute from "@/routes/api/admin/lookups";
@@ -93,240 +25,180 @@ const handlers = AdminLookupsRoute.options.server?.handlers as {
 	POST: (args: { request: Request }) => Promise<Response>;
 };
 
-describe("GET /api/admin/lookups", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAdmin.mockResolvedValue({ user: { id: "admin_123" } });
+function database() {
+	if (!fixture.database) {
+		throw new Error("test database was not created");
+	}
+	return fixture.database;
+}
+
+function signIn(userId: string) {
+	fixture.getSession.mockResolvedValue({ user: { id: userId } });
+}
+
+const CREATED_AT = new Date("2026-01-01T00:00:00.000Z");
+
+/** A lookup row, with its name as its id. */
+const row = (name: string) => ({ id: name, name, createdAt: CREATED_AT });
+/** That row as the route sends it. */
+const sent = (name: string) => ({
+	id: name,
+	name,
+	createdAt: CREATED_AT.toISOString(),
+});
+
+async function list(query: string) {
+	const response = await handlers.GET({
+		request: new Request(`http://localhost/api/admin/lookups${query}`),
 	});
+	return { status: response.status, body: await response.json() };
+}
 
+async function create(body: unknown) {
+	const response = await handlers.POST({
+		request: new Request("http://localhost/api/admin/lookups", {
+			method: "POST",
+			body: JSON.stringify(body),
+			headers: { "Content-Type": "application/json" },
+		}),
+	});
+	return { status: response.status, body: await response.json() };
+}
+
+const savedEquipment = () => database().db.select().from(schema.equipment);
+
+beforeEach(async () => {
+	vi.clearAllMocks();
+	database().reset();
+	await addUser(database().db, { id: "admin_123", role: "ADMIN" });
+	await addUser(database().db, { id: "user_123", role: "USER" });
+	signIn("admin_123");
+});
+
+afterAll(() => database().close());
+
+describe("GET /api/admin/lookups", () => {
 	it("returns the auth response when admin access fails", async () => {
-		mocks.requireAdmin.mockRejectedValue(
-			Response.json({ error: "Forbidden" }, { status: 403 }),
-		);
+		signIn("user_123");
 
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/admin/lookups?type=equipment"),
+		await expect(list("?type=equipment")).resolves.toEqual({
+			status: 403,
+			body: { error: "Forbidden" },
 		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
-		expect(mocks.select).not.toHaveBeenCalled();
 	});
 
 	it("returns 400 for an invalid query string", async () => {
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/admin/lookups?page=2"),
+		await expect(list("?page=2")).resolves.toEqual({
+			status: 400,
+			body: expect.objectContaining({ error: "Invalid query parameters" }),
 		});
-
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toEqual(
-			expect.objectContaining({
-				error: "Invalid query parameters",
-			}),
-		);
-		expect(mocks.select).not.toHaveBeenCalled();
 	});
 
 	it("returns a paginated filtered lookup list", async () => {
-		const totalQuery = createCountQuery([{ count: 7 }]);
-		const itemsQuery = createItemsQuery([
-			{
-				id: "equipment_1",
-				name: "Cable Machine",
+		// Inserted out of name order, among names the search doesn't match.
+		await database()
+			.db.insert(schema.equipment)
+			.values(
+				[
+					"Cable 5",
+					"Bench",
+					"Cable 1",
+					"Cable 7",
+					"Cable 3",
+					"Anvil",
+					"Cable 6",
+					"Cable 2",
+					"Cable 4",
+				].map(row),
+			);
+
+		await expect(
+			list("?type=equipment&page=2&pageSize=3&search=cable"),
+		).resolves.toEqual({
+			status: 200,
+			body: {
+				items: ["Cable 4", "Cable 5", "Cable 6"].map(sent),
+				total: 7,
+				page: 2,
+				pageSize: 3,
 			},
-		]);
-		mocks.select
-			.mockReturnValueOnce(totalQuery)
-			.mockReturnValueOnce(itemsQuery);
-
-		const response = await handlers.GET({
-			request: new Request(
-				"http://localhost/api/admin/lookups?type=equipment&page=2&pageSize=3&search=cable",
-			),
 		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
-			items: [
-				{
-					id: "equipment_1",
-					name: "Cable Machine",
-				},
-			],
-			total: 7,
-			page: 2,
-			pageSize: 3,
-		});
-		expect(mocks.like).toHaveBeenCalledWith(
-			mocks.schema.equipment.name,
-			"%cable%",
-		);
-		expect(totalQuery.where).toHaveBeenCalledWith({
-			type: "like",
-			left: mocks.schema.equipment.name,
-			right: "%cable%",
-		});
-		expect(itemsQuery.where).toHaveBeenCalledWith({
-			type: "like",
-			left: mocks.schema.equipment.name,
-			right: "%cable%",
-		});
-		expect(itemsQuery.orderBy).toHaveBeenCalledWith({
-			type: "asc",
-			value: mocks.schema.equipment.name,
-		});
-		expect(itemsQuery.limit).toHaveBeenCalledWith(3);
-		expect(itemsQuery.offset).toHaveBeenCalledWith(3);
 	});
 
 	it("returns 500 when fetching lookups throws an unexpected error", async () => {
-		const totalQuery = createCountQuery([{ count: 7 }]);
-		const itemsQuery = createItemsQuery([]);
-		itemsQuery.offset.mockRejectedValueOnce(new Error("boom"));
-		mocks.select
-			.mockReturnValueOnce(totalQuery)
-			.mockReturnValueOnce(itemsQuery);
-
-		const response = await handlers.GET({
-			request: new Request(
-				"http://localhost/api/admin/lookups?type=equipment&page=2&pageSize=3&search=cable",
-			),
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to fetch lookups",
+		await whileTableIsMissing(database().sqlite, "equipment", async () => {
+			await expect(list("?type=equipment")).resolves.toEqual({
+				status: 500,
+				body: { error: "Failed to fetch lookups" },
+			});
 		});
 	});
 
 	it("uses default pagination without search filtering", async () => {
-		const totalQuery = createCountQuery([{ count: 1 }]);
-		const itemsQuery = createItemsQuery([
-			{
-				id: "category_1",
-				name: "Strength",
+		const names = Array.from(
+			{ length: 11 },
+			(_, index) => `Category ${String(index + 1).padStart(2, "0")}`,
+		);
+		await database().db.insert(schema.categories).values(names.map(row));
+
+		await expect(list("?type=categories")).resolves.toEqual({
+			status: 200,
+			body: {
+				items: names.slice(0, 10).map(sent),
+				total: 11,
+				page: 1,
+				pageSize: 10,
 			},
-		]);
-		mocks.select
-			.mockReturnValueOnce(totalQuery)
-			.mockReturnValueOnce(itemsQuery);
-
-		const response = await handlers.GET({
-			request: new Request(
-				"http://localhost/api/admin/lookups?type=categories",
-			),
 		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
-			items: [
-				{
-					id: "category_1",
-					name: "Strength",
-				},
-			],
-			total: 1,
-			page: 1,
-			pageSize: 10,
-		});
-		expect(mocks.like).not.toHaveBeenCalled();
-		expect(totalQuery.where).toHaveBeenCalledWith(undefined);
-		expect(itemsQuery.where).toHaveBeenCalledWith(undefined);
-		expect(itemsQuery.limit).toHaveBeenCalledWith(10);
-		expect(itemsQuery.offset).toHaveBeenCalledWith(0);
 	});
 });
 
 describe("POST /api/admin/lookups", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAdmin.mockResolvedValue({ user: { id: "admin_123" } });
-		mocks.insert.mockReturnValue({
-			values: mocks.insertValues,
-		});
-		mocks.insertValues.mockResolvedValue(undefined);
-		mocks.createId.mockReturnValue("lookup_1");
-	});
-
 	it("returns the auth response when admin access fails", async () => {
-		mocks.requireAdmin.mockRejectedValue(
-			Response.json({ error: "Forbidden" }, { status: 403 }),
-		);
+		signIn("user_123");
 
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/admin/lookups", {
-				method: "POST",
-				body: JSON.stringify({
-					type: "equipment",
-					name: "Cable Machine",
-				}),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
-		expect(mocks.insert).not.toHaveBeenCalled();
+		await expect(
+			create({ type: "equipment", name: "Cable Machine" }),
+		).resolves.toEqual({ status: 403, body: { error: "Forbidden" } });
+		await expect(savedEquipment()).resolves.toEqual([]);
 	});
 
 	it("returns 400 for an invalid create payload", async () => {
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/admin/lookups", {
-				method: "POST",
-				body: JSON.stringify({ type: "equipment" }),
-				headers: { "Content-Type": "application/json" },
-			}),
+		await expect(create({ type: "equipment" })).resolves.toEqual({
+			status: 400,
+			body: expect.objectContaining({ error: "Invalid request body" }),
 		});
-
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toEqual(
-			expect.objectContaining({
-				error: "Invalid request body",
-			}),
-		);
-		expect(mocks.insert).not.toHaveBeenCalled();
+		await expect(savedEquipment()).resolves.toEqual([]);
 	});
 
 	it("creates a lookup and returns the generated id", async () => {
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/admin/lookups", {
-				method: "POST",
-				body: JSON.stringify({
-					type: "equipment",
-					name: "Cable Machine",
-				}),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({ id: "lookup_1" });
-		expect(mocks.insert).toHaveBeenCalledWith(mocks.schema.equipment);
-		expect(mocks.insertValues).toHaveBeenCalledWith({
-			id: "lookup_1",
+		const response = await create({
+			type: "equipment",
 			name: "Cable Machine",
 		});
+
+		expect(response).toEqual({
+			status: 200,
+			body: { id: expect.any(String) },
+		});
+		await expect(savedEquipment()).resolves.toEqual([
+			{
+				id: response.body.id,
+				name: "Cable Machine",
+				createdAt: expect.any(Date),
+			},
+		]);
 	});
 
 	it("returns 500 when creating a lookup throws an unexpected error", async () => {
-		mocks.insert.mockImplementationOnce(() => {
-			throw new Error("boom");
-		});
+		await database().db.insert(schema.equipment).values(row("Cable Machine"));
 
-		const response = await handlers.POST({
-			request: new Request("http://localhost/api/admin/lookups", {
-				method: "POST",
-				body: JSON.stringify({
-					type: "equipment",
-					name: "Cable Machine",
-				}),
-				headers: { "Content-Type": "application/json" },
-			}),
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to create lookup",
+		// Lookup names are unique.
+		await expect(
+			create({ type: "equipment", name: "Cable Machine" }),
+		).resolves.toEqual({
+			status: 500,
+			body: { error: "Failed to create lookup" },
 		});
 	});
 });

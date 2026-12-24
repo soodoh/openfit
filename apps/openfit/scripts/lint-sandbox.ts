@@ -17,11 +17,11 @@ const biome = createRequire(import.meta.url).resolve(
 /**
  * Sets up a copy of the lint configuration for the calling test file. The
  * returned function lints `lines` as `file` and gives the first line of each
- * statement or call that a plugin reports.
+ * statement or call that a plugin reports, with the plugin's message.
  */
-export function createLintSandbox(
+export function createPluginSandbox(
 	file: string,
-): (...lines: string[]) => string[] {
+): (...lines: string[]) => { line: string; message: string }[] {
 	let sandbox: string;
 
 	beforeAll(() => {
@@ -44,11 +44,23 @@ export function createLintSandbox(
 		const { diagnostics } = JSON.parse(stdout) as {
 			diagnostics: {
 				category: string;
+				message: string;
 				location: { start: { line: number } };
 			}[];
 		};
 		return diagnostics
 			.filter(({ category }) => category === "plugin")
-			.map(({ location }) => lines[location.start.line - 1].trim());
+			.map(({ location, message }) => ({
+				line: lines[location.start.line - 1].trim(),
+				message,
+			}));
 	};
+}
+
+/** `createPluginSandbox`, for tests that only care which lines are reported. */
+export function createLintSandbox(
+	file: string,
+): (...lines: string[]) => string[] {
+	const diagnose = createPluginSandbox(file);
+	return (...lines) => diagnose(...lines).map(({ line }) => line);
 }

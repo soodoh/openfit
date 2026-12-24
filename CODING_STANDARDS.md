@@ -8,7 +8,7 @@ When a change alters a default in a shared UI primitive (`apps/openfit/src/compo
 
 ## API route tests
 
-API route tests run against migrated in-memory SQLite; don't mock Drizzle. Use `createTestDatabase()` from `src/test/test-db.ts` behind `vi.mock("@/db", ...)`, and mock only what is outside the database (for example the session lookup).
+API route tests run against migrated in-memory SQLite. Use `createTestDatabase()` from `src/test/test-db.ts` behind `vi.mock("@/db", ...)`, and mock only what is outside the database (for example the session lookup).
 
 ## Database transactions
 

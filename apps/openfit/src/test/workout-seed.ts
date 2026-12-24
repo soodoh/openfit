@@ -4,6 +4,7 @@ import type {
 	ExerciseLevel,
 	ExerciseMechanic,
 } from "@/db/schema/exercises";
+import type { Role } from "@/db/schema/user-data";
 import {
 	REPETITION_UNIT,
 	REPETITION_UNITS,
@@ -105,6 +106,23 @@ export async function seedReferenceData(db: Db): Promise<void> {
 			categoryId: "strength",
 		})),
 	);
+}
+
+/** A user, with a profile when `role` is given. */
+export async function addUser(
+	db: Db,
+	{
+		id,
+		email = `${id}@example.com`,
+		role,
+	}: { id: string; email?: string; role?: Role },
+): Promise<void> {
+	await db.insert(schema.users).values({ id, name: id, email });
+	if (role) {
+		await db
+			.insert(schema.userProfiles)
+			.values({ id: `${id}_profile`, userId: id, role });
+	}
 }
 
 /** An exercise in the seeded `Strength` category. */

@@ -1,60 +1,24 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	addExercise,
+	addPlan,
+	addSession,
+	seedReferenceData,
+} from "@/test/workout-seed";
 
-const mocks = vi.hoisted(() => ({
-	requireAuth: vi.fn(),
-	findManyWorkoutSessions: vi.fn(),
-	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
-	and: vi.fn((...conditions) => ({ type: "and", conditions })),
-	desc: vi.fn((value) => ({ type: "desc", value })),
-	isNotNull: vi.fn((value) => ({ type: "isNotNull", value })),
-	count: vi.fn(() => ({ type: "count" })),
-	gte: vi.fn((left, right) => ({ type: "gte", left, right })),
-	sql: vi.fn((strings) => ({
-		type: "sql",
-		value: strings.join(""),
-		as: vi.fn((alias) => ({ type: "sql", alias })),
-	})),
-	schema: {
-		workoutSessions: {
-			userId: "workout_sessions.user_id",
-			endTime: "workout_sessions.end_time",
-			startTime: "workout_sessions.start_time",
-		},
-		workoutSetGroups: {
-			order: "workout_set_groups.order",
-		},
-		workoutSets: {
-			order: "workout_sets.order",
-		},
-	},
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
+	getSession: vi.fn(),
 }));
 
-vi.mock("drizzle-orm", () => ({
-	and: mocks.and,
-	count: mocks.count,
-	desc: mocks.desc,
-	eq: mocks.eq,
-	gte: mocks.gte,
-	isNotNull: mocks.isNotNull,
-	sql: mocks.sql,
-}));
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase();
+	return { db: fixture.database.db };
+});
 
-vi.mock("@/db", () => ({
-	db: {
-		query: {
-			workoutSessions: {
-				findMany: mocks.findManyWorkoutSessions,
-			},
-		},
-	},
-}));
-
-vi.mock("@/db/schema", () => ({
-	schema: mocks.schema,
-}));
-
-vi.mock("@/lib/auth-middleware", () => ({
-	requireAuth: mocks.requireAuth,
+vi.mock("@/lib/auth", () => ({
+	auth: { api: { getSession: fixture.getSession } },
 }));
 
 import DashboardRecentSessionsRoute from "@/routes/api/dashboard/recent-sessions";
@@ -69,13 +33,35 @@ const recentHandlers = DashboardRecentSessionsRoute.options.server
 	GET: (args: { request: Request }) => Promise<Response>;
 };
 
-describe("GET /api/dashboard/stats", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-	});
+function database() {
+	if (!fixture.database) {
+		throw new Error("test database was not created");
+	}
+	return fixture.database;
+}
 
+async function recentSessions() {
+	const response = await recentHandlers.GET({
+		request: new Request("http://localhost/api/dashboard/recent-sessions"),
+	});
+	return { status: response.status, body: await response.json() };
+}
+
+const startOfDay = (day: number) => new Date(Date.UTC(2025, 0, day));
+const anHourLater = (date: Date) => new Date(date.getTime() + 3_600_000);
+
+beforeEach(async () => {
+	vi.clearAllMocks();
+	database().reset();
+	await seedReferenceData(database().db);
+	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
+});
+
+afterAll(() => database().close());
+
+describe("GET /api/dashboard/stats", () => {
 	it("returns 401 when authentication throws a non-response error", async () => {
-		mocks.requireAuth.mockRejectedValue(new Error("boom"));
+		fixture.getSession.mockRejectedValue(new Error("boom"));
 
 		const response = await statsHandlers.GET({
 			request: new Request("http://localhost/api/dashboard/stats"),
@@ -87,181 +73,156 @@ describe("GET /api/dashboard/stats", () => {
 });
 
 describe("GET /api/dashboard/recent-sessions", () => {
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mocks.requireAuth.mockResolvedValue({ user: { id: "user_123" } });
-	});
+	it("returns the auth response when nobody is signed in", async () => {
+		fixture.getSession.mockResolvedValue(null);
 
-	it("returns the auth response when authentication throws a Response", async () => {
-		mocks.requireAuth.mockRejectedValue(
-			Response.json({ error: "Unauthorized" }, { status: 401 }),
-		);
-
-		const response = await recentHandlers.GET({
-			request: new Request("http://localhost/api/dashboard/recent-sessions"),
+		await expect(recentSessions()).resolves.toEqual({
+			status: 401,
+			body: { error: "Unauthorized" },
 		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.findManyWorkoutSessions).not.toHaveBeenCalled();
 	});
 
 	it("falls back to a generic 401 when authentication throws unexpectedly", async () => {
-		mocks.requireAuth.mockRejectedValueOnce(new Error("boom"));
+		fixture.getSession.mockRejectedValueOnce(new Error("boom"));
 
-		const response = await recentHandlers.GET({
-			request: new Request("http://localhost/api/dashboard/recent-sessions"),
+		await expect(recentSessions()).resolves.toEqual({
+			status: 401,
+			body: { error: "Unauthorized" },
 		});
-
-		expect(response.status).toBe(401);
-		await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
-		expect(mocks.findManyWorkoutSessions).not.toHaveBeenCalled();
 	});
 
 	it("returns the recent session response shape with compatibility ids", async () => {
-		const startTime = new Date("2025-01-01T00:00:00.000Z");
-		const endTime = new Date("2025-01-01T01:00:00.000Z");
-		mocks.findManyWorkoutSessions.mockResolvedValue([
-			{
-				id: "session_1",
-				name: "Upper Day",
-				startTime,
-				endTime,
-				impression: 5,
-				setGroups: [
-					{
-						id: "group_1",
-						type: "NORMAL",
-						order: 0,
-						sets: [
-							{
-								id: "set_1",
-								exerciseId: "exercise_1",
-								exercise: {
-									id: "exercise_1",
-									name: "Bench Press",
-									createdByUserId: null,
-								},
-							},
-						],
-					},
-				],
-			},
-		]);
-
-		const response = await recentHandlers.GET({
-			request: new Request("http://localhost/api/dashboard/recent-sessions"),
+		const startTime = startOfDay(1);
+		await addSession(database().db, {
+			id: "session_1",
+			userId: "user_1",
+			name: "Upper Day",
+			startTime,
+			impression: 5,
+			groups: [],
 		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual([
+		// Inserted out of order.
+		await addPlan(database().db, { userId: "user_1", sessionId: "session_1" }, [
 			{
-				id: "session_1",
-				_id: "session_1",
-				name: "Upper Day",
-				startTime: startTime.toISOString(),
-				endTime: endTime.toISOString(),
-				impression: 5,
-				setGroups: [
-					{
-						id: "group_1",
-						_id: "group_1",
-						type: "NORMAL",
-						order: 0,
-						sets: [
-							{
-								id: "set_1",
-								_id: "set_1",
-								exerciseId: "exercise_1",
-								exercise: {
-									id: "exercise_1",
-									_id: "exercise_1",
-									name: "Bench Press",
-									imageUrl: null,
-								},
-							},
-						],
-					},
+				order: 1,
+				type: "SUPERSET",
+				sets: [{ exerciseId: "ex_2", order: 0 }],
+			},
+			{
+				order: 0,
+				sets: [
+					{ exerciseId: "ex_2", order: 1 },
+					{ exerciseId: "ex_1", order: 0 },
 				],
 			},
 		]);
-		expect(mocks.findManyWorkoutSessions).toHaveBeenCalledWith({
-			where: {
-				type: "and",
-				conditions: [
-					{
-						type: "eq",
-						left: mocks.schema.workoutSessions.userId,
-						right: "user_123",
-					},
-					{
-						type: "isNotNull",
-						value: mocks.schema.workoutSessions.endTime,
-					},
-				],
-			},
-			orderBy: [
+
+		const set = (group: number, order: number, exerciseId: string) => {
+			const id = `session_1_group_${group}_set_${order}`;
+			return {
+				id,
+				_id: id,
+				exerciseId,
+				exercise: {
+					id: exerciseId,
+					_id: exerciseId,
+					name: exerciseId,
+					imageUrl: null,
+				},
+			};
+		};
+		await expect(recentSessions()).resolves.toEqual({
+			status: 200,
+			body: [
 				{
-					type: "desc",
-					value: mocks.schema.workoutSessions.startTime,
+					id: "session_1",
+					_id: "session_1",
+					name: "Upper Day",
+					startTime: startTime.toISOString(),
+					endTime: anHourLater(startTime).toISOString(),
+					impression: 5,
+					setGroups: [
+						{
+							id: "session_1_group_0",
+							_id: "session_1_group_0",
+							type: "NORMAL",
+							order: 0,
+							sets: [set(0, 0, "ex_1"), set(0, 1, "ex_2")],
+						},
+						{
+							id: "session_1_group_1",
+							_id: "session_1_group_1",
+							type: "SUPERSET",
+							order: 1,
+							sets: [set(1, 0, "ex_2")],
+						},
+					],
 				},
 			],
-			limit: 6,
-			with: {
-				setGroups: {
-					orderBy: [mocks.schema.workoutSetGroups.order],
-					with: {
-						sets: {
-							orderBy: [mocks.schema.workoutSets.order],
-							with: {
-								exercise: true,
-							},
-						},
-					},
-				},
-			},
 		});
 	});
 
-	it("keeps null exercises null in the compatibility payload", async () => {
-		const startTime = new Date("2025-01-01T00:00:00.000Z");
-		const endTime = new Date("2025-01-01T01:00:00.000Z");
-		mocks.findManyWorkoutSessions.mockResolvedValue([
-			{
-				id: "session_2",
-				name: "Accessory Day",
-				startTime,
-				endTime,
-				impression: null,
-				setGroups: [
-					{
-						id: "group_2",
-						type: "DROP_SET",
-						order: 1,
-						sets: [
-							{
-								id: "set_2",
-								exerciseId: "exercise_missing",
-								exercise: null,
-							},
-						],
-					},
-				],
-			},
-		]);
-
-		const response = await recentHandlers.GET({
-			request: new Request("http://localhost/api/dashboard/recent-sessions"),
+	it("returns the user's six latest finished sessions, newest first", async () => {
+		const { db } = database();
+		for (const day of [3, 7, 1, 5, 2, 6, 4]) {
+			await addSession(db, {
+				id: `day_${day}`,
+				userId: "user_1",
+				startTime: startOfDay(day),
+				groups: [],
+			});
+		}
+		await addSession(db, {
+			id: "in_progress",
+			userId: "user_1",
+			startTime: startOfDay(8),
+			endTime: null,
+			groups: [],
+		});
+		await addSession(db, {
+			id: "someone_elses",
+			userId: "user_2",
+			startTime: startOfDay(9),
+			groups: [],
 		});
 
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual([
+		const { body } = await recentSessions();
+
+		expect(body.map((session: { id: string }) => session.id)).toEqual([
+			"day_7",
+			"day_6",
+			"day_5",
+			"day_4",
+			"day_3",
+			"day_2",
+		]);
+	});
+
+	it("sends a null exercise for one the user may not see", async () => {
+		await addExercise(database().db, {
+			id: "private",
+			name: "Private",
+			createdByUserId: "user_2",
+		});
+		await addSession(database().db, {
+			id: "session_2",
+			userId: "user_1",
+			startTime: startOfDay(1),
+			groups: [[{ exerciseId: "private", order: 0 }]],
+		});
+
+		const { status, body } = await recentSessions();
+
+		expect(status).toBe(200);
+		expect(body).toEqual([
 			expect.objectContaining({
 				id: "session_2",
+				impression: null,
 				setGroups: [
 					expect.objectContaining({
 						sets: [
 							expect.objectContaining({
+								exerciseId: "private",
 								exercise: null,
 							}),
 						],

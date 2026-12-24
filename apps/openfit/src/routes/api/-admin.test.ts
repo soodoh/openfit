@@ -1,70 +1,20 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { whileTableIsMissing } from "@/test/test-db";
+import { addUser } from "@/test/workout-seed";
 
-const mocks = vi.hoisted(() => ({
-	requireAdmin: vi.fn(),
-	select: vi.fn(),
-	count: vi.fn(() => ({ type: "count" })),
-	eq: vi.fn((left, right) => ({ type: "eq", left, right })),
-	like: vi.fn((left, right) => ({ type: "like", left, right })),
-	schema: {
-		userProfiles: {
-			id: "user_profiles.id",
-			userId: "user_profiles.user_id",
-			role: "user_profiles.role",
-		},
-		users: {
-			id: "users.id",
-			email: "users.email",
-		},
-	},
+const fixture = vi.hoisted(() => ({
+	database: undefined as import("@/test/test-db").TestDatabase | undefined,
+	getSession: vi.fn(),
 }));
 
-function createTotalQuery(result: Array<{ count: number }>) {
-	const builder = {
-		from: vi.fn(),
-		innerJoin: vi.fn(),
-		where: vi.fn(),
-	};
-	builder.from.mockReturnValue(builder);
-	builder.innerJoin.mockReturnValue(builder);
-	builder.where.mockResolvedValue(result);
-	return builder;
-}
+vi.mock("@/db", async () => {
+	const { createTestDatabase } = await import("@/test/test-db");
+	fixture.database = await createTestDatabase();
+	return { db: fixture.database.db };
+});
 
-function createItemsQuery<T>(result: T[]) {
-	const builder = {
-		from: vi.fn(),
-		innerJoin: vi.fn(),
-		where: vi.fn(),
-		limit: vi.fn(),
-		offset: vi.fn(),
-	};
-	builder.from.mockReturnValue(builder);
-	builder.innerJoin.mockReturnValue(builder);
-	builder.where.mockReturnValue(builder);
-	builder.limit.mockReturnValue(builder);
-	builder.offset.mockResolvedValue(result);
-	return builder;
-}
-
-vi.mock("drizzle-orm", () => ({
-	count: mocks.count,
-	eq: mocks.eq,
-	like: mocks.like,
-}));
-
-vi.mock("@/db", () => ({
-	db: {
-		select: mocks.select,
-	},
-}));
-
-vi.mock("@/db/schema", () => ({
-	schema: mocks.schema,
-}));
-
-vi.mock("@/lib/auth-middleware", () => ({
-	requireAdmin: mocks.requireAdmin,
+vi.mock("@/lib/auth", () => ({
+	auth: { api: { getSession: fixture.getSession } },
 }));
 
 import AdminUsersRoute from "@/routes/api/admin/users";
@@ -73,173 +23,128 @@ const handlers = AdminUsersRoute.options.server?.handlers as {
 	GET: (args: { request: Request }) => Promise<Response>;
 };
 
+function database() {
+	if (!fixture.database) {
+		throw new Error("test database was not created");
+	}
+	return fixture.database;
+}
+
+function signIn(userId: string) {
+	fixture.getSession.mockResolvedValue({ user: { id: userId } });
+}
+
+async function list(query = "") {
+	const response = await handlers.GET({
+		request: new Request(`http://localhost/api/admin/users${query}`),
+	});
+	return { status: response.status, body: await response.json() };
+}
+
+/** A user's profile as the list sends it. */
+const item = (userId: string, email: string, role = "USER") => ({
+	id: `${userId}_profile`,
+	userId,
+	email,
+	role,
+});
+
+const ATHLETES = Array.from({ length: 9 }, (_, index) =>
+	item(`user_${index + 1}`, `athlete${index + 1}@example.com`),
+);
+const ADMIN = item("admin_123", "admin_123@example.com", "ADMIN");
+const COACH = item("coach", "coach@example.com");
+/** Every user with a profile. */
+const EVERYONE = [ADMIN, COACH, ...ATHLETES];
+
+/** The items in a stable order, since the route doesn't order them. */
+const sorted = (items: { id: string }[]) =>
+	items.toSorted((a, b) => a.id.localeCompare(b.id));
+
 describe("GET /api/admin/users", () => {
-	beforeEach(() => {
+	beforeEach(async () => {
 		vi.clearAllMocks();
-		mocks.requireAdmin.mockResolvedValue({ user: { id: "admin_123" } });
+		const { db, reset } = database();
+		reset();
+		for (const { userId, email, role } of EVERYONE) {
+			await addUser(db, {
+				id: userId,
+				email,
+				role: role === "ADMIN" ? "ADMIN" : "USER",
+			});
+		}
+		await addUser(db, {
+			id: "no_profile",
+			email: "athlete.no.profile@example.com",
+		});
+		signIn("admin_123");
 	});
 
+	afterAll(() => database().close());
+
 	it("returns the auth response when admin access fails", async () => {
-		mocks.requireAdmin.mockRejectedValue(
-			Response.json({ error: "Forbidden" }, { status: 403 }),
-		);
+		signIn("coach");
 
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/admin/users"),
+		await expect(list()).resolves.toEqual({
+			status: 403,
+			body: { error: "Forbidden" },
 		});
-
-		expect(response.status).toBe(403);
-		await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
-		expect(mocks.select).not.toHaveBeenCalled();
 	});
 
 	it("returns 500 when admin access throws unexpectedly", async () => {
-		mocks.requireAdmin.mockRejectedValueOnce(new Error("boom"));
+		fixture.getSession.mockRejectedValueOnce(new Error("boom"));
 
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/admin/users"),
+		await expect(list()).resolves.toEqual({
+			status: 500,
+			body: { error: "Failed to fetch users" },
 		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to fetch users",
-		});
-		expect(mocks.select).not.toHaveBeenCalled();
 	});
 
 	it("returns a paginated user list", async () => {
-		const totalQuery = createTotalQuery([{ count: 9 }]);
-		const itemsQuery = createItemsQuery([
-			{
-				id: "profile_1",
-				userId: "user_1",
-				email: "athlete@example.com",
-				role: "USER",
-			},
-		]);
-		mocks.select
-			.mockReturnValueOnce(totalQuery)
-			.mockReturnValueOnce(itemsQuery);
-
-		const response = await handlers.GET({
-			request: new Request(
-				"http://localhost/api/admin/users?page=2&pageSize=3&search=athlete",
-			),
-		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
-			items: [
-				{
-					id: "profile_1",
-					userId: "user_1",
-					email: "athlete@example.com",
-					role: "USER",
-				},
-			],
-			total: 9,
-			page: 2,
-			pageSize: 3,
-		});
-		expect(mocks.like).toHaveBeenCalledWith(
-			mocks.schema.users.email,
-			"%athlete%",
+		const pages = await Promise.all(
+			[1, 2, 3].map((page) => list(`?page=${page}&pageSize=3&search=athlete`)),
 		);
-		expect(totalQuery.innerJoin).toHaveBeenCalledWith(mocks.schema.users, {
-			type: "eq",
-			left: mocks.schema.userProfiles.userId,
-			right: mocks.schema.users.id,
+
+		expect(pages[1]).toEqual({
+			status: 200,
+			body: {
+				items: expect.any(Array),
+				total: 9,
+				page: 2,
+				pageSize: 3,
+			},
 		});
-		expect(mocks.select).toHaveBeenNthCalledWith(2, {
-			id: mocks.schema.userProfiles.id,
-			userId: mocks.schema.userProfiles.userId,
-			email: mocks.schema.users.email,
-			role: mocks.schema.userProfiles.role,
-		});
-		expect(totalQuery.where).toHaveBeenCalledWith({
-			type: "like",
-			left: mocks.schema.users.email,
-			right: "%athlete%",
-		});
-		expect(itemsQuery.innerJoin).toHaveBeenCalledWith(mocks.schema.users, {
-			type: "eq",
-			left: mocks.schema.userProfiles.userId,
-			right: mocks.schema.users.id,
-		});
-		expect(itemsQuery.where).toHaveBeenCalledWith({
-			type: "like",
-			left: mocks.schema.users.email,
-			right: "%athlete%",
-		});
-		expect(itemsQuery.limit).toHaveBeenCalledWith(3);
-		expect(itemsQuery.offset).toHaveBeenCalledWith(3);
+		expect(pages.map((page) => page.body.items.length)).toEqual([3, 3, 3]);
+		expect(sorted(pages.flatMap((page) => page.body.items))).toEqual(ATHLETES);
 	});
 
 	it("returns 400 for invalid pagination query parameters", async () => {
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/admin/users?page=0"),
+		await expect(list("?page=0")).resolves.toEqual({
+			status: 400,
+			body: expect.objectContaining({ error: "Invalid query parameters" }),
 		});
-
-		expect(response.status).toBe(400);
-		await expect(response.json()).resolves.toEqual(
-			expect.objectContaining({
-				error: "Invalid query parameters",
-			}),
-		);
-		expect(mocks.select).not.toHaveBeenCalled();
 	});
 
 	it("returns 500 when fetching users throws an unexpected error", async () => {
-		mocks.select.mockImplementationOnce(() => {
-			throw new Error("boom");
-		});
-
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/admin/users"),
-		});
-
-		expect(response.status).toBe(500);
-		await expect(response.json()).resolves.toEqual({
-			error: "Failed to fetch users",
+		await whileTableIsMissing(database().sqlite, "users", async () => {
+			await expect(list()).resolves.toEqual({
+				status: 500,
+				body: { error: "Failed to fetch users" },
+			});
 		});
 	});
 
 	it("uses default pagination and leaves the query unfiltered when search is blank", async () => {
-		const totalQuery = createTotalQuery([{ count: 1 }]);
-		const itemsQuery = createItemsQuery([
-			{
-				id: "profile_2",
-				userId: "user_2",
-				email: "default@example.com",
-				role: "USER",
-			},
-		]);
-		mocks.select
-			.mockReturnValueOnce(totalQuery)
-			.mockReturnValueOnce(itemsQuery);
+		const first = await list("?search=");
+		const second = await list("?page=2");
 
-		const response = await handlers.GET({
-			request: new Request("http://localhost/api/admin/users"),
+		expect(first).toEqual({
+			status: 200,
+			body: { items: expect.any(Array), total: 11, page: 1, pageSize: 10 },
 		});
-
-		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
-			items: [
-				{
-					id: "profile_2",
-					userId: "user_2",
-					email: "default@example.com",
-					role: "USER",
-				},
-			],
-			total: 1,
-			page: 1,
-			pageSize: 10,
-		});
-		expect(mocks.like).not.toHaveBeenCalled();
-		expect(totalQuery.where).toHaveBeenCalledWith(undefined);
-		expect(itemsQuery.where).toHaveBeenCalledWith(undefined);
-		expect(itemsQuery.limit).toHaveBeenCalledWith(10);
-		expect(itemsQuery.offset).toHaveBeenCalledWith(0);
+		expect(first.body.items).toHaveLength(10);
+		expect(sorted([...first.body.items, ...second.body.items])).toEqual(
+			sorted(EVERYONE),
+		);
 	});
 });

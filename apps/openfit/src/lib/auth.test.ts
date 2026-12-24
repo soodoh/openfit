@@ -1,30 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createTestDatabase } from "@/test/test-db";
+import { addUser } from "@/test/workout-seed";
+
+const database = await createTestDatabase();
 
 const betterAuthMock = vi.fn();
 const drizzleAdapterMock = vi.fn();
 const genericOAuthMock = vi.fn();
 const getAuthConfigMock = vi.fn();
 const checkUserCreationMock = vi.fn();
-const nanoidMock = vi.fn();
-const selectMock = vi.fn();
-const fromMock = vi.fn();
-const limitMock = vi.fn();
-const allMock = vi.fn();
-const insertMock = vi.fn();
-const insertValuesMock = vi.fn();
-const insertRunMock = vi.fn();
-const findFirstMock = vi.fn();
-const neMock = vi.fn();
-
-const schemaMock = {
-	users: { id: "users.id", email: "users.email" },
-	sessions: "sessions",
-	accounts: "accounts",
-	verifications: "verifications",
-	repetitionUnits: { table: "repetition_units" },
-	weightUnits: { table: "weight_units" },
-	userProfiles: "user_profiles",
-};
 
 type CapturedAuthConfig = {
 	baseURL?: string;
@@ -54,19 +38,12 @@ type CapturedAuthConfig = {
 };
 
 let capturedConfig: CapturedAuthConfig;
-let repetitionUnitsResult: Array<{ id: string }>;
-let weightUnitsResult: Array<{ id: string }>;
 
 async function loadAuthModule(options?: {
 	origin?: string;
 	authConfig?: Record<string, unknown>;
-	repetitionUnits?: Array<{ id: string }>;
-	weightUnits?: Array<{ id: string }>;
 }) {
 	vi.resetModules();
-
-	repetitionUnitsResult = options?.repetitionUnits ?? [{ id: "rep_unit" }];
-	weightUnitsResult = options?.weightUnits ?? [{ id: "weight_unit" }];
 
 	betterAuthMock.mockImplementation((config) => {
 		capturedConfig = config as CapturedAuthConfig;
@@ -100,27 +77,6 @@ async function loadAuthModule(options?: {
 			oidcProviders: [],
 		},
 	);
-	nanoidMock.mockReturnValue("profile_123");
-	neMock.mockReturnValue("not-created-user-condition");
-
-	selectMock.mockReturnValue({ from: fromMock });
-	fromMock.mockImplementation((table) => {
-		const result =
-			table === schemaMock.repetitionUnits
-				? repetitionUnitsResult
-				: weightUnitsResult;
-		return {
-			limit: limitMock.mockImplementation(() => ({
-				all: allMock.mockImplementation(() => result),
-			})),
-		};
-	});
-	insertMock.mockReturnValue({
-		values: insertValuesMock.mockReturnValue({
-			run: insertRunMock,
-		}),
-	});
-
 	vi.doMock("better-auth", () => ({
 		APIError: class APIError extends Error {
 			static fromStatus(_status: string, body?: { message?: string }) {
@@ -135,26 +91,7 @@ async function loadAuthModule(options?: {
 	vi.doMock("better-auth/plugins", () => ({
 		genericOAuth: genericOAuthMock,
 	}));
-	vi.doMock("drizzle-orm", () => ({
-		ne: neMock,
-	}));
-	vi.doMock("nanoid", () => ({
-		nanoid: nanoidMock,
-	}));
-	vi.doMock("@/db", () => ({
-		db: {
-			query: {
-				users: {
-					findFirst: findFirstMock,
-				},
-			},
-			select: selectMock,
-			insert: insertMock,
-		},
-	}));
-	vi.doMock("@/db/schema", () => ({
-		schema: schemaMock,
-	}));
+	vi.doMock("@/db", () => ({ db: database.db }));
 	vi.doMock("@/lib/auth-policy", () => ({
 		authConfig: getAuthConfigMock(),
 		registrationPolicy: { checkUserCreation: checkUserCreationMock },
@@ -176,7 +113,10 @@ async function loadAuthModule(options?: {
 describe("auth", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		database.reset();
 	});
+
+	afterAll(() => database.close());
 
 	it("passes the configured origin and secret explicitly and injects the user id into session callbacks", async () => {
 		await loadAuthModule({ origin: "https://auth.example.com" });
@@ -194,10 +134,7 @@ describe("auth", () => {
 		});
 		expect(capturedConfig.plugins).toEqual([]);
 		expect(drizzleAdapterMock).toHaveBeenCalledWith(
-			expect.objectContaining({
-				select: selectMock,
-				insert: insertMock,
-			}),
+			database.db,
 			expect.objectContaining({
 				provider: "sqlite",
 			}),
@@ -293,41 +230,31 @@ describe("auth", () => {
 	});
 
 	it("creates the first user profile as admin and later profiles as users", async () => {
-		findFirstMock.mockResolvedValueOnce(undefined);
-		await loadAuthModule({
-			authConfig: {
-				registration: {
-					disableAll: false,
-					disableEmailPassword: false,
-				},
-				emailPassword: {
-					enabled: true,
-				},
-				socialProviders: {},
-				oidcProviders: [],
-			},
-		});
+		database.sqlite.exec(`
+			insert into repetition_units (id, name, created_at) values ('rep_unit', 'Repetitions', 0);
+			insert into weight_units (id, name, created_at) values ('weight_unit', 'kg', 0);
+		`);
+		await loadAuthModule();
+		const signUp = async (id: string) => {
+			await addUser(database.db, { id });
+			await capturedConfig.databaseHooks.user.create.after({ id });
+		};
 
-		await capturedConfig.databaseHooks.user.create.after({ id: "first_user" });
+		await signUp("first_user");
+		await signUp("second_user");
 
-		expect(neMock).toHaveBeenCalledWith(schemaMock.users.id, "first_user");
-		expect(insertValuesMock).toHaveBeenLastCalledWith(
+		const profile = (userId: string, role: string) =>
 			expect.objectContaining({
-				userId: "first_user",
-				role: "ADMIN",
-			}),
-		);
-
-		findFirstMock.mockResolvedValueOnce({ id: "first_user" });
-		await capturedConfig.databaseHooks.user.create.after({ id: "second_user" });
-
-		expect(insertValuesMock).toHaveBeenLastCalledWith(
-			expect.objectContaining({
-				userId: "second_user",
-				role: "USER",
-			}),
-		);
-		expect(insertRunMock).toHaveBeenCalledTimes(2);
+				userId,
+				role,
+				defaultRepetitionUnitId: "rep_unit",
+				defaultWeightUnitId: "weight_unit",
+				theme: "system",
+			});
+		await expect(database.db.query.userProfiles.findMany()).resolves.toEqual([
+			profile("first_user", "ADMIN"),
+			profile("second_user", "USER"),
+		]);
 	});
 
 	it("passes creation context to the policy and translates a denial", async () => {
