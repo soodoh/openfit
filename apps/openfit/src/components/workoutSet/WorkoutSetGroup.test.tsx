@@ -194,6 +194,9 @@ describe("WorkoutSetGroup", () => {
 				screen.getByRole("button", { name: "Replace with similar exercise" }),
 			)
 			.not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole("button", { name: "Add Set" }))
+			.not.toBeInTheDocument();
 	});
 
 	it("adds sets and opens bulk edit/comment/delete controls", async () => {
@@ -1060,11 +1063,16 @@ describe("WorkoutSetGroup", () => {
 			.not.toBeInTheDocument();
 	});
 
-	describe.each([SetGroupType.NORMAL, SetGroupType.SUPERSET])(
-		"a %s group whose only exercises are hidden",
-		(type) => {
+	describe.each([
+		// One exercise in a NORMAL group is the only shape with the plain button.
+		{ type: SetGroupType.NORMAL, exerciseIds: ["hidden", "hidden"] },
+		{ type: SetGroupType.SUPERSET, exerciseIds: ["hidden", "hidden"] },
+		{ type: SetGroupType.SUPERSET, exerciseIds: ["hidden-1", "hidden-2"] },
+	])(
+		"a $type group with only hidden exercises $exerciseIds",
+		({ type, exerciseIds }) => {
 			const setGroup = {
-				...buildGroupWithHiddenSets("hidden-1", "hidden-2"),
+				...buildGroupWithHiddenSets(...exerciseIds),
 				type,
 			};
 
