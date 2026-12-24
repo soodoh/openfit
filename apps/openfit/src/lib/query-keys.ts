@@ -43,8 +43,9 @@ export const queryKeys = {
 			[...queryKeys.routineDays.lists(), filters] as const,
 		details: () => [...queryKeys.routineDays.all, "detail"] as const,
 		detail: (id: string) => [...queryKeys.routineDays.details(), id] as const,
+		searches: () => [...queryKeys.routineDays.all, "search"] as const,
 		search: (term: string) =>
-			[...queryKeys.routineDays.all, "search", term] as const,
+			[...queryKeys.routineDays.searches(), term] as const,
 	},
 	// Workout Sessions
 	sessions: {

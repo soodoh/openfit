@@ -6,6 +6,7 @@ import {
 import { fetchRoutineDay } from "@/hooks/queries/use-routine-days";
 import { fetchSession } from "@/hooks/queries/use-sessions";
 import type { MutationSuccessResult, WorkoutResult } from "@/lib/api-types";
+import type { RoutineDay } from "@/lib/contracts/routine-day";
 import type { UpdateSetInput } from "@/lib/contracts/set";
 import { queryKeys } from "@/lib/query-keys";
 import { RequestError } from "@/lib/request-helpers";
@@ -30,7 +31,7 @@ type WorkoutChanges = {
 	 * with a newer one, or can't be loaded any more.
 	 */
 	waits: Map<string, PromiseWithResolvers<void>>;
-	/** Sessions deleted here, which nothing in this module may fetch or write again. */
+	/** Workouts deleted here, which nothing in this module may fetch or write again. */
 	deleted: Set<string>;
 };
 
@@ -57,6 +58,14 @@ function endWait(queryClient: QueryClient, workoutId: string): void {
 	const { waits } = changesOf(queryClient);
 	waits.get(workoutId)?.resolve();
 	waits.delete(workoutId);
+}
+
+/** Stops this module from fetching or writing a deleted workout again. */
+function forgetWorkout(queryClient: QueryClient, workoutId: string): void {
+	const { deleted, refetches } = changesOf(queryClient);
+	deleted.add(workoutId);
+	refetches.delete(workoutId);
+	endWait(queryClient, workoutId);
 }
 
 /**
@@ -304,10 +313,7 @@ export async function saveSessionDeletion(
 ): Promise<MutationSuccessResult> {
 	const { result } = await trackChange(queryClient, async () => {
 		const success = await request();
-		const { deleted, refetches } = changesOf(queryClient);
-		deleted.add(id);
-		refetches.delete(id);
-		endWait(queryClient, id);
+		forgetWorkout(queryClient, id);
 		return success;
 	});
 	// Not removed: a dialog that still shows the session would fetch it again.
@@ -323,6 +329,59 @@ export async function saveSessionDeletion(
 	// Whether or not it was finished: the dashboard's total counts every session.
 	markDependentsStale(queryClient, { type: "session", id }, []);
 	await refreshLogs(queryClient);
+	return result;
+}
+
+/**
+ * Sends the creation of a routine day, or an edit of its name or schedule. The
+ * response has no set groups, so its fields are merged into the cached day, if
+ * there is one. A failed change changes nothing.
+ */
+export async function saveRoutineDay(
+	queryClient: QueryClient,
+	request: () => Promise<RoutineDay>,
+): Promise<RoutineDay> {
+	const { result, overlapped } = await trackChange(queryClient, async () => {
+		const day = await request();
+		// A refetch still running may have read the day before this change.
+		const dropped = changesOf(queryClient).refetches.delete(day.id);
+		return { day, dropped };
+	});
+	const { day, dropped } = result;
+	const owner: WorkoutOwner = { type: "routineDay", id: day.id };
+	if (!overlapped) {
+		updateCopies(queryClient, owner, (copy) => ({ ...copy, ...day }));
+	}
+	// A set change may be waiting for the refetch that was dropped. After an
+	// overlap the response may be older than the cached day.
+	if (dropped || (overlapped && queryClient.getQueryState(detailKey(owner)))) {
+		void refetchWorkout(queryClient, owner);
+	}
+	refreshRoutineDayDependents(queryClient, [
+		queryKeys.routines.detail(day.routineId),
+		queryKeys.routines.lists(),
+	]);
+	return day;
+}
+
+/**
+ * Sends the deletion of the routine day with `id`. A failed deletion changes
+ * nothing.
+ */
+export async function saveRoutineDayDeletion(
+	queryClient: QueryClient,
+	id: string,
+	request: () => Promise<MutationSuccessResult>,
+): Promise<MutationSuccessResult> {
+	const { result } = await trackChange(queryClient, async () => {
+		const success = await request();
+		forgetWorkout(queryClient, id);
+		return success;
+	});
+	// Not removed: an editor that still shows the day would fetch it again.
+	replaceEntry(queryClient, queryKeys.routineDays.detail(id), null);
+	// The request doesn't say which routine the day was in.
+	refreshRoutineDayDependents(queryClient, [queryKeys.routines.all]);
 	return result;
 }
 
@@ -619,6 +678,21 @@ function markDependentsStale(
 		);
 	}
 	void refresh(queryClient, dependents);
+}
+
+/**
+ * Refreshes what lists routine days: the given routine queries, the "Start from a
+ * Routine" picker and the dashboard's scheduled workouts.
+ */
+function refreshRoutineDayDependents(
+	queryClient: QueryClient,
+	routineKeys: QueryKey[],
+): void {
+	void refresh(queryClient, [
+		...routineKeys,
+		queryKeys.routineDays.searches(),
+		queryKeys.dashboard.todayWorkouts(),
+	]);
 }
 
 /** The Logs list and calendar. */

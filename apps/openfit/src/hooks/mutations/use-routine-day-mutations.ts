@@ -6,8 +6,8 @@ import type {
 	RoutineDay,
 	UpdateRoutineDayInput,
 } from "@/lib/contracts/routine-day";
-import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
+import { saveRoutineDay, saveRoutineDayDeletion } from "@/lib/workout-cache";
 
 type UpdateRoutineDayVariables = { id: string } & UpdateRoutineDayInput;
 // Create routine day
@@ -50,22 +50,8 @@ export function useCreateRoutineDay(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: createRoutineDay,
-		onSuccess: (data) => {
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routineDays.all,
-			});
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routines.detail(data.routineId),
-			});
-			// The library lists each day's name and schedule.
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routines.lists(),
-			});
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.dashboard.all,
-			});
-		},
+		mutationFn: (input: CreateRoutineDayInput) =>
+			saveRoutineDay(queryClient, () => createRoutineDay(input)),
 	});
 }
 export function useUpdateRoutineDay(): UseMutationResult<
@@ -75,23 +61,8 @@ export function useUpdateRoutineDay(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: updateRoutineDay,
-		onSuccess: (data, variables) => {
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routineDays.detail(variables.id),
-			});
-			if (data.routineId) {
-				void queryClient.invalidateQueries({
-					queryKey: queryKeys.routines.detail(data.routineId),
-				});
-			}
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routines.lists(),
-			});
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.dashboard.all,
-			});
-		},
+		mutationFn: (input: UpdateRoutineDayVariables) =>
+			saveRoutineDay(queryClient, () => updateRoutineDay(input)),
 	});
 }
 export function useDeleteRoutineDay(): UseMutationResult<
@@ -101,15 +72,7 @@ export function useDeleteRoutineDay(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: deleteRoutineDay,
-		onSuccess: () => {
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.routineDays.all,
-			});
-			void queryClient.invalidateQueries({ queryKey: queryKeys.routines.all });
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.dashboard.all,
-			});
-		},
+		mutationFn: (id: string) =>
+			saveRoutineDayDeletion(queryClient, id, () => deleteRoutineDay(id)),
 	});
 }
