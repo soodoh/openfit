@@ -16,6 +16,7 @@ import type { WorkoutResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { RequestError } from "@/lib/request-helpers";
 import type { WorkoutSession } from "@/lib/types";
+import type { WorkoutOwner } from "@/lib/workout-plan";
 import { mockJsonError } from "@/test/fetch";
 import {
 	createRoutineDay,
@@ -566,29 +567,22 @@ describe("workout cache", () => {
 			change: "deleting a set",
 			save: (
 				request: () => Promise<WorkoutResult>,
-				owner: { type: "session" | "routineDay"; id: string } = {
-					type: "session",
-					id: "session-1",
-				},
+				owner: WorkoutOwner = { type: "session", id: "session-1" },
 			) => saveDeletion(queryClient, owner, "set-2", request),
 			before: [{ id: "set-1" }, { id: "set-2" }],
 			after: [{ id: "set-1" }],
 		},
 		{
 			change: "restoring a set",
-			save: (
-				request: () => Promise<WorkoutResult>,
-				_owner?: { type: "session" | "routineDay"; id: string },
-			) => savePositionChange(queryClient, request),
+			save: (request: () => Promise<WorkoutResult>, _owner?: WorkoutOwner) =>
+				savePositionChange(queryClient, request),
 			before: [{ id: "set-1" }],
 			after: [{ id: "set-1" }, { id: "set-2" }],
 		},
 		{
 			change: "reordering sets",
-			save: (
-				request: () => Promise<WorkoutResult>,
-				_owner?: { type: "session" | "routineDay"; id: string },
-			) => savePositionChange(queryClient, request),
+			save: (request: () => Promise<WorkoutResult>, _owner?: WorkoutOwner) =>
+				savePositionChange(queryClient, request),
 			before: [{ id: "set-1" }, { id: "set-2" }],
 			after: [{ id: "set-2" }, { id: "set-1" }],
 		},
@@ -1047,6 +1041,31 @@ describe("workout cache", () => {
 			expect(onDeleted).toHaveBeenCalledOnce();
 			expect(cached(SESSION)).toEqual(newer);
 			expect(cached(CURRENT)).toEqual(newer);
+		});
+
+		it("skips marking copies and dependents stale when a failed reconciliation was superseded", async () => {
+			cacheSession(finishedSession({ id: "set-1" }, { id: "set-2" }));
+			const failedFetch = Promise.withResolvers<Response>();
+			vi.stubGlobal("fetch", () => failedFetch.promise);
+			const onDeleted = vi.fn();
+
+			const deletion = saveDeletion(
+				queryClient,
+				sessionOwner,
+				"set-2",
+				lost,
+				onDeleted,
+			);
+			await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+
+			const newer = session({ id: "set-1" }, { id: "set-2" });
+			await saveWorkoutChange(queryClient, async () => newer);
+			failedFetch.reject(new TypeError("Still offline"));
+
+			await expect(deletion).rejects.toThrow("Failed to fetch");
+			expect(onDeleted).not.toHaveBeenCalled();
+			expect(staleKeys()).toEqual([]);
+			expect(cached(SESSION)).toEqual(newer);
 		});
 	});
 

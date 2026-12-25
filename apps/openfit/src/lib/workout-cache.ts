@@ -222,7 +222,7 @@ export async function saveDeletion(
 	if (attempt.ok) {
 		workout = attempt.workout;
 	} else {
-		({ workout, isLatest } = await checkDeletedItem(
+		({ workout, isLatest } = await reconcileDeletedItem(
 			queryClient,
 			owner,
 			id,
@@ -673,8 +673,27 @@ function mightHaveSaved(error: unknown): boolean {
 	);
 }
 
+function isNotFound(error: unknown): boolean {
+	return error instanceof RequestError && error.status === 404;
+}
+
 function isAuthRefusal(error: unknown): boolean {
 	return error instanceof RequestError && [401, 403].includes(error.status);
+}
+
+function isTerminalFetchError(error: unknown): boolean {
+	return isAuthRefusal(error) || isNotFound(error);
+}
+
+function beginRefetch(queryClient: QueryClient, workoutId: string) {
+	const { refetches } = changesOf(queryClient);
+	const refetch = { done: Promise.resolve() };
+	refetches.set(workoutId, refetch);
+	const isLatest = () => refetches.get(workoutId) === refetch;
+	const finish = () => {
+		if (isLatest()) refetches.delete(workoutId);
+	};
+	return { refetch, isLatest, finish };
 }
 
 function fetchWorkout(owner: WorkoutOwner): Promise<WorkoutResult | null> {
@@ -701,19 +720,17 @@ async function invalidateCopies(
  * leaves the cache untouched if `id` is still there, or marks copies stale when
  * the server cannot be reached, and rethrows `error`.
  */
-async function checkDeletedItem(
+async function reconcileDeletedItem(
 	queryClient: QueryClient,
 	owner: WorkoutOwner,
 	id: string,
 	error: unknown,
 ): Promise<{ workout: WorkoutResult; isLatest: boolean }> {
-	const { deleted, refetches } = changesOf(queryClient);
+	const { deleted } = changesOf(queryClient);
 	if (deleted.has(owner.id) || !mightHaveSaved(error)) {
 		throw error;
 	}
-	const refetch = { done: Promise.resolve() };
-	refetches.set(owner.id, refetch);
-	const isLatest = () => refetches.get(owner.id) === refetch;
+	const { refetch, isLatest, finish } = beginRefetch(queryClient, owner.id);
 	let resolveDone = () => {};
 	refetch.done = new Promise<void>((resolve) => {
 		resolveDone = resolve;
@@ -725,17 +742,12 @@ async function checkDeletedItem(
 		latest = isLatest();
 	} catch (fetchError) {
 		latest = isLatest();
-		if (
-			fetchError instanceof RequestError &&
-			[401, 403, 404].includes(fetchError.status)
-		) {
-			endWait(queryClient, owner.id);
-		}
-		if (!isAuthRefusal(fetchError) && !deleted.has(owner.id)) {
+		if (isTerminalFetchError(fetchError)) endWait(queryClient, owner.id);
+		if (latest && !isAuthRefusal(fetchError) && !deleted.has(owner.id)) {
 			// Not awaited: the failure should show now; queries retry and refetch
 			// once the server can be reached.
-			if (latest) void invalidateCopies(queryClient, owner);
-			if (!(fetchError instanceof RequestError && fetchError.status === 404)) {
+			void invalidateCopies(queryClient, owner);
+			if (!isNotFound(fetchError)) {
 				markDependentsStale(
 					queryClient,
 					owner,
@@ -745,7 +757,7 @@ async function checkDeletedItem(
 		}
 		throw error;
 	} finally {
-		if (isLatest()) refetches.delete(owner.id);
+		finish();
 		resolveDone();
 	}
 	if (deleted.has(owner.id)) throw error;
@@ -774,9 +786,7 @@ function refetchWorkout(
 		endWait(queryClient, owner.id);
 		return Promise.resolve();
 	}
-	const refetch = { done: Promise.resolve() };
-	refetches.set(owner.id, refetch);
-	const isLatest = () => refetches.get(owner.id) === refetch;
+	const { refetch, isLatest, finish } = beginRefetch(queryClient, owner.id);
 	const run = async () => {
 		try {
 			const workout = await fetchWorkout(owner);
@@ -784,18 +794,13 @@ function refetchWorkout(
 			else if (isLatest()) writeWorkout(queryClient, workout);
 		} catch (error) {
 			// The workout is gone or the user signed out: trying again won't help.
-			if (
-				error instanceof RequestError &&
-				[401, 403, 404].includes(error.status)
-			) {
-				endWait(queryClient, owner.id);
-			}
+			if (isTerminalFetchError(error)) endWait(queryClient, owner.id);
 			if (isLatest()) {
 				// Leave it to the queries, which retry and wait for a connection.
 				await invalidateCopies(queryClient, owner);
 			}
 		}
-		if (isLatest()) refetches.delete(owner.id);
+		finish();
 		await refetches.get(owner.id)?.done;
 	};
 	refetch.done = run();
