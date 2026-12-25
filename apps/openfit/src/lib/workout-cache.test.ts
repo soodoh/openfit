@@ -1046,7 +1046,8 @@ describe("workout cache", () => {
 		it("skips marking copies and dependents stale when a failed reconciliation was superseded", async () => {
 			cacheSession(finishedSession({ id: "set-1" }, { id: "set-2" }));
 			const failedFetch = Promise.withResolvers<Response>();
-			vi.stubGlobal("fetch", () => failedFetch.promise);
+			const fetchMock = vi.fn(() => failedFetch.promise);
+			vi.stubGlobal("fetch", fetchMock);
 			const onDeleted = vi.fn();
 
 			const deletion = saveDeletion(
@@ -1056,7 +1057,7 @@ describe("workout cache", () => {
 				lost,
 				onDeleted,
 			);
-			await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+			await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
 
 			const newer = session({ id: "set-1" }, { id: "set-2" });
 			await saveWorkoutChange(queryClient, async () => newer);
