@@ -191,6 +191,42 @@ describe("use-admin-mutations", () => {
 		});
 	});
 
+	it("preserves null for cleared equipmentId, force, and mechanic when updating an exercise", async () => {
+		const { wrapper } = createTestQueryWrapper(RETAINED_CACHE_CONFIG);
+		const { result } = await renderHook(() => useAdminUpdateExercise(), {
+			wrapper,
+		});
+		fetchSpy.mockResolvedValueOnce(Response.json({ success: true }));
+
+		await expect(
+			result.current.mutateAsync({
+				id: "exercise-1",
+				name: "Push Up",
+				level: "beginner",
+				force: null,
+				mechanic: null,
+				equipmentId: null,
+				categoryId: "cat-1",
+				primaryMuscleIds: ["muscle-1"],
+				secondaryMuscleIds: [],
+				instructions: [],
+				imageUrls: [],
+			}),
+		).resolves.toEqual({ success: true });
+
+		const requestBody = JSON.parse(
+			(fetchSpy.mock.calls[0][1]?.body as string) ?? "{}",
+		) as Record<string, unknown>;
+		expect(requestBody).toMatchObject({
+			equipmentId: null,
+			force: null,
+			mechanic: null,
+		});
+		expect(Object.hasOwn(requestBody, "equipmentId")).toBe(true);
+		expect(Object.hasOwn(requestBody, "force")).toBe(true);
+		expect(Object.hasOwn(requestBody, "mechanic")).toBe(true);
+	});
+
 	it("deletes an exercise and invalidates admin and public exercise caches", async () => {
 		const { queryClient, wrapper } = createTestQueryWrapper(
 			RETAINED_CACHE_CONFIG,
