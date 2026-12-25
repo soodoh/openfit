@@ -26,7 +26,7 @@ import { WorkoutRestProvider } from "./WorkoutRestContext";
 // The real mutation hooks and workout cache run here, over a small stand-in for
 // the server.
 
-type Answer = "save" | "fail";
+type Answer = "save" | "fail" | "lose-after-save" | "not-found";
 type Change = { method: string; url: string; body: Record<string, unknown> };
 
 const UNIT_NAMES: Record<string, string> = {
@@ -79,6 +79,12 @@ function stubServer(session: WorkoutSession) {
 		failNext: () => {
 			holds.push(Promise.resolve("fail"));
 		},
+		loseNextAfterSave: () => {
+			holds.push(Promise.resolve("lose-after-save"));
+		},
+		notFoundNext: () => {
+			holds.push(Promise.resolve("not-found"));
+		},
 	};
 	vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
 		if (init) {
@@ -93,7 +99,13 @@ function stubServer(session: WorkoutSession) {
 			const answer = (await hold) ?? "save";
 			server.held--;
 			if (answer === "fail") return createJsonErrorResponse("Server exploded");
+			if (answer === "not-found") {
+				return createJsonErrorResponse("Set not found", { status: 404 });
+			}
 			apply(change);
+			if (answer === "lose-after-save") {
+				throw new TypeError("Failed to fetch");
+			}
 		} else {
 			await server.refetchGate;
 		}
@@ -146,6 +158,7 @@ async function renderLogger(
 			const [first] = setGroup.sets;
 			const set = frozen ? first : (findWorkoutSet(data, "set-1") ?? first);
 			return {
+				session: data,
 				set,
 				logger: useSetLogger({
 					set,
@@ -180,6 +193,7 @@ async function renderLogger(
 		server,
 		startRest,
 		unmount,
+		session: () => result.current.session,
 		set: () => result.current.set,
 		logger: () => result.current.logger,
 		hooks: () => result.current,
@@ -738,6 +752,45 @@ describe("useSetLogger", () => {
 
 			expect(toasts()).toEqual([["Failed to delete set", "Server exploded"]]);
 			expect(server.stored.setGroups).toHaveLength(1);
+		});
+
+		it("removes the set and offers Undo when DELETE committed before its response was lost", async () => {
+			const { server, session, run } = await renderLogger({
+				type: SetType.WARMUP,
+				rpe: 7.5,
+				completed: true,
+			});
+			server.loseNextAfterSave();
+
+			await expect(run(({ deleteSet }) => deleteSet())).resolves.toBe(true);
+
+			expect(session().setGroups).toEqual([]);
+			expect(server.stored.setGroups).toEqual([]);
+			expect(toasts()).toEqual([["Set deleted", undefined]]);
+
+			await run(undo);
+
+			expect(restored(server)).toEqual([expectedLoggedRestore]);
+			expect(server.stored.setGroups).toHaveLength(1);
+		});
+
+		it("removes the set and offers Undo when DELETE returns 404 for an already-deleted set", async () => {
+			const { server, session, run } = await renderLogger({
+				type: SetType.WARMUP,
+				rpe: 7.5,
+				completed: true,
+			});
+			server.stored.setGroups = [];
+			server.notFoundNext();
+
+			await expect(run(({ deleteSet }) => deleteSet())).resolves.toBe(true);
+
+			expect(session().setGroups).toEqual([]);
+			expect(toasts()).toEqual([["Set deleted", undefined]]);
+
+			await run(undo);
+
+			expect(restored(server)).toEqual([expectedLoggedRestore]);
 		});
 
 		it.each(["delete", "restore", "reorder"] as const)(

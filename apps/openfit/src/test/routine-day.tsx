@@ -67,7 +67,7 @@ export function RoutineDayHarness({ hooks }: { hooks: RoutineDayMutations }) {
 			);
 		},
 	);
-	hooks.deleteGroup.mockImplementation(async (id: string) => {
+	hooks.deleteGroup.mockImplementation(async ({ id }: { id: string }) => {
 		setGroups((current) => current.filter((item) => item.id !== id));
 	});
 	return (

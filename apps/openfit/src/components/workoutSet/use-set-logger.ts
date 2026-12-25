@@ -160,6 +160,7 @@ export function useSetLogger({
 			// Unlike `mutate` callbacks, this still settles after the row unmounts.
 			await removeSet.mutateAsync({
 				id: set.id,
+				owner,
 				onDeleted: () =>
 					toast.info({
 						title: "Set deleted",

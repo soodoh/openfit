@@ -136,7 +136,7 @@ describe("use-set-mutations", () => {
 		{
 			change: "deleting a set",
 			useChange: useDeleteSet,
-			input: { id: "set-2" },
+			input: { id: "set-2", owner: { type: "session", id: "session-1" } },
 		},
 		{ change: "restoring a set", useChange: useRestoreSet, input: {} },
 		{ change: "reordering sets", useChange: useReorderSets, input: {} },
@@ -149,7 +149,7 @@ describe("use-set-mutations", () => {
 		{
 			change: "deleting a set group",
 			useChange: useDeleteSetGroup,
-			input: id,
+			input: { id, owner: { type: "session", id: "session-1" } },
 		},
 		{
 			change: "reordering exercises",
@@ -214,7 +214,10 @@ describe("use-set-mutations", () => {
 
 		await act(async () => {
 			await expect(
-				result.current.mutateAsync({ id: "set-1" }),
+				result.current.mutateAsync({
+					id: "set-1",
+					owner: { type: "session", id: "session-1" },
+				}),
 			).resolves.toEqual(workout);
 		});
 
@@ -226,12 +229,51 @@ describe("use-set-mutations", () => {
 		).toEqual(workout);
 	});
 
+	it("reconciles a deleted set and calls onDeleted when the DELETE response is lost", async () => {
+		const before = workoutWith({ id: "set-1" }, { id: "set-2" });
+		const after = workoutWith({ id: "set-1" });
+		const fetchMock = vi
+			.fn<typeof fetch>()
+			.mockRejectedValueOnce(new TypeError("Failed to fetch"))
+			.mockResolvedValueOnce(Response.json(after));
+		vi.stubGlobal("fetch", fetchMock);
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
+		queryClient.setQueryData(queryKeys.sessions.detail(before.id), before);
+		const onDeleted = vi.fn();
+		const { result } = await renderHook(() => useDeleteSet(), { wrapper });
+
+		await act(async () => {
+			await expect(
+				result.current.mutateAsync({
+					id: "set-2",
+					owner: { type: "session", id: before.id },
+					onDeleted,
+				}),
+			).resolves.toEqual(after);
+		});
+
+		expect(onDeleted).toHaveBeenCalledOnce();
+		expect(
+			queryClient.getQueryData(queryKeys.sessions.detail(before.id)),
+		).toEqual(after);
+		expect(fetchMock).toHaveBeenNthCalledWith(1, "/api/sets/set-2", {
+			method: "DELETE",
+		});
+		expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/sessions/session-1");
+	});
+
 	it.each([
-		{ name: "set delete", useMove: useDeleteSet, input: { id: "set-2" } },
+		{
+			name: "set delete",
+			useMove: useDeleteSet,
+			input: { id: "set-2", owner: { type: "session", id: "session-1" } },
+		},
 		{
 			name: "set group delete",
 			useMove: useDeleteSetGroup,
-			input: "set-group-1",
+			input: { id: "set-group-1", owner: { type: "session", id: "session-1" } },
 		},
 		{ name: "restore", useMove: useRestoreSet, input: {} },
 		{ name: "set reorder", useMove: useReorderSets, input: {} },

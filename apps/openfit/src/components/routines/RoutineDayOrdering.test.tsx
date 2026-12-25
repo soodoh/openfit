@@ -199,7 +199,10 @@ describe("Routine day ordering", () => {
 			confirm.getByRole("button", { name: "Delete exercise" }),
 		);
 
-		expect(hooks.deleteGroup).toHaveBeenCalledWith("rdl");
+		expect(hooks.deleteGroup).toHaveBeenCalledWith({
+			id: "rdl",
+			owner: { type: "routineDay", id: "lower" },
+		});
 		await expect
 			.element(screen.getByRole("button", { name: /^Walking lunge/ }))
 			.toHaveFocus();
