@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import type { ExerciseForce, ExerciseMechanic } from "@/db/schema/exercises";
 import { database } from "@/test/db-mock";
 
 const dataDir = mkdtempSync(join(tmpdir(), "openfit-admin-exercises-id-"));
@@ -55,6 +56,8 @@ async function createExercise(body: {
 	name: string;
 	categoryId?: string;
 	equipmentId?: string | null;
+	force?: ExerciseForce | null;
+	mechanic?: ExerciseMechanic | null;
 	primaryMuscleIds?: string[];
 	imageUrls?: string[];
 }): Promise<string> {
@@ -187,6 +190,35 @@ describe("PATCH /api/admin/exercises/:id", () => {
 		await expect(response.json()).resolves.toEqual({ success: true });
 		expect(existsSync(join(uploadsDir, "old.png"))).toBe(false);
 		expect(existsSync(join(uploadsDir, "keep.png"))).toBe(true);
+	});
+
+	it("clears equipmentId, force, and mechanic when patched with null", async () => {
+		const id = await createExercise({
+			name: "Bench Press",
+			equipmentId: "barbell",
+			force: "push",
+			mechanic: "compound",
+		});
+
+		const response = await patchExercise(id, {
+			equipmentId: null,
+			force: null,
+			mechanic: null,
+		});
+
+		expect(response.status).toBe(200);
+		await expect(response.json()).resolves.toEqual({ success: true });
+		const stored = await database.db.query.exercises
+			.findFirst({
+				where: (exercises, { eq }) => eq(exercises.id, id),
+			})
+			.execute();
+		expect(stored).toMatchObject({
+			id,
+			equipmentId: null,
+			force: null,
+			mechanic: null,
+		});
 	});
 
 	it("returns 500 on unexpected errors and preserves uploads", async () => {

@@ -9,6 +9,7 @@ import {
 import { assert, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import type { ExerciseForce, ExerciseMechanic } from "@/db/schema/exercises";
 import { createAdminExercise } from "@/test/fixtures";
 import { ExerciseFormModal } from "./ExerciseFormModal";
 
@@ -24,8 +25,8 @@ let formSeed = {
 	equipmentId: "equipment-1",
 	categoryId: "category-1",
 	level: "intermediate" as const,
-	force: "push" as const,
-	mechanic: "compound" as const,
+	force: "push" as ExerciseForce | "",
+	mechanic: "compound" as ExerciseMechanic | "",
 	primaryMuscleIds: ["muscle-1"],
 	secondaryMuscleIds: ["muscle-2"],
 	instructions: ["Set up", ""],
@@ -836,5 +837,88 @@ describe("ExerciseFormModal", () => {
 			screen.getByRole("button", { name: "Pectorals" }).nth(1),
 		);
 		expect(latestFormState?.primaryMuscleIds).toEqual([]);
+	});
+
+	it("sends null for Equipment, Force, and Mechanic when cleared to None on edit", async () => {
+		imageSeed = [];
+		const onClose = vi.fn();
+
+		const screen = await render(
+			<ExerciseFormModal
+				open
+				onClose={onClose}
+				exercise={createAdminExercise({
+					id: "exercise-1",
+					name: "Bench Press",
+					equipmentId: "equipment-1",
+					categoryId: "category-1",
+					level: "intermediate",
+					force: "push",
+					mechanic: "compound",
+					primaryMuscleIds: ["muscle-1"],
+					secondaryMuscleIds: ["muscle-2"],
+					instructions: ["Set up"],
+					imageUrls: [],
+				})}
+			/>,
+		);
+
+		const noneButtons = screen.getByRole("button", { name: "None" });
+		expect(noneButtons).toHaveLength(3);
+		await userEvent.click(noneButtons.nth(0));
+		await userEvent.click(noneButtons.nth(1));
+		await userEvent.click(noneButtons.nth(2));
+
+		await userEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+
+		await vi.waitFor(() => {
+			expect(mockUpdateExercise).toHaveBeenCalledWith({
+				id: "exercise-1",
+				name: "Bench Press",
+				equipmentId: null,
+				categoryId: "category-1",
+				level: "intermediate",
+				force: null,
+				mechanic: null,
+				primaryMuscleIds: ["muscle-1"],
+				secondaryMuscleIds: ["muscle-2"],
+				instructions: ["Set up"],
+				imageUrls: [],
+			});
+		});
+		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	it("sends null for Equipment, Force, and Mechanic when creating without them", async () => {
+		imageSeed = [];
+		formSeed = {
+			...formSeed,
+			equipmentId: "",
+			force: "",
+			mechanic: "",
+		};
+		const onClose = vi.fn();
+
+		const screen = await render(
+			<ExerciseFormModal open onClose={onClose} exercise={undefined} />,
+		);
+
+		await userEvent.click(screen.getByRole("button", { name: "Create" }));
+
+		await vi.waitFor(() => {
+			expect(mockCreateExercise).toHaveBeenCalledWith({
+				name: "Bench Press",
+				equipmentId: null,
+				categoryId: "category-1",
+				level: "intermediate",
+				force: null,
+				mechanic: null,
+				primaryMuscleIds: ["muscle-1"],
+				secondaryMuscleIds: ["muscle-2"],
+				instructions: ["Set up"],
+				imageUrls: [],
+			});
+		});
+		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 });

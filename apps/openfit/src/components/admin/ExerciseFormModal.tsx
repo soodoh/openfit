@@ -183,11 +183,11 @@ export function ExerciseFormModal({
 			setUploadProgress(undefined);
 			const args = {
 				name: name.trim(),
-				equipmentId: equipmentId || undefined,
+				equipmentId: equipmentId || null,
 				categoryId,
 				level,
-				force: force || undefined,
-				mechanic: mechanic || undefined,
+				force: force || null,
+				mechanic: mechanic || null,
 				primaryMuscleIds,
 				secondaryMuscleIds,
 				instructions: cleanedInstructions,
