@@ -266,6 +266,45 @@ describe("exercise catalog visibility and reads", () => {
 		]);
 	});
 
+	it.each(["shared then custom", "custom then shared"] as const)(
+		"lists an active shared exercise before an active custom one of the same name (%s)",
+		async (order) => {
+			await seedExercise({ id: "shared_archived", name: "Bench Press" });
+			await database.db
+				.update(schema.exercises)
+				.set({ archivedAt: new Date("2026-04-01T10:00:00.000Z") })
+				.where(eq(schema.exercises.id, "shared_archived"));
+			const shared = { id: "shared", name: "Bench Press" };
+			const custom = {
+				id: "own",
+				name: "Bench Press",
+				createdByUserId: "user_1",
+			};
+			const active =
+				order === "shared then custom" ? [shared, custom] : [custom, shared];
+			for (const exercise of active) {
+				await seedExercise(exercise);
+			}
+			// Without ANALYZE, SQLite's multi-index OR happens to read NULL owners first.
+			database.sqlite.exec("analyze exercises");
+
+			let names: Array<{ id: string; name: string }>;
+			try {
+				names = runTransaction((tx) =>
+					listVisibleExerciseNames(tx, { userId: "user_1" }),
+				);
+			} finally {
+				database.sqlite.exec("drop table if exists sqlite_stat1");
+			}
+
+			expect(names.map(({ id }) => id)).toEqual([
+				"shared",
+				"own",
+				"shared_archived",
+			]);
+		},
+	);
+
 	it("pushes search equipment filter into SQL past the old 50-row cutoff and includes bodyweight", async () => {
 		for (let i = 0; i < 60; i += 1) {
 			const suffix = String(i).padStart(2, "0");

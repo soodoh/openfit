@@ -282,7 +282,7 @@ function createResolver(tx: Transaction, userId: string) {
 	const exerciseIds = new Map<string, string>();
 	for (const { id, name } of listVisibleExerciseNames(tx, { userId })) {
 		const key = normalizeName(name);
-		// The first match is an active exercise, if there is one.
+		// The first match is an active exercise (shared before custom), if there is one.
 		if (!exerciseIds.has(key)) {
 			exerciseIds.set(key, id);
 		}

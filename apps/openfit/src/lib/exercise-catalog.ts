@@ -473,8 +473,9 @@ export async function listSharedExercisesPage(
 }
 
 /**
- * Step: every exercise the viewer can use, active before archived. Takes the
- * current transaction, so an import can match names and add exercises in one.
+ * Step: every exercise the viewer can use, active before archived, with active
+ * shared exercises before active custom ones. Takes the current transaction,
+ * so an import can match names and add exercises in one.
  */
 export function listVisibleExerciseNames(
 	tx: Transaction,
@@ -486,7 +487,10 @@ export function listVisibleExerciseNames(
 			.from(schema.exercises)
 			.where(visibleCatalogCondition(viewer))
 			// SQLite sorts NULL first.
-			.orderBy(asc(schema.exercises.archivedAt))
+			.orderBy(
+				asc(schema.exercises.archivedAt),
+				asc(schema.exercises.createdByUserId),
+			)
 			.all()
 	);
 }
