@@ -241,7 +241,7 @@ describe("POST /api/admin/exercises", () => {
 		});
 	});
 
-	it("creates a shared exercise with null equipmentId, force, and mechanic", async () => {
+	it("creates an instance exercise with null equipmentId, force, and mechanic", async () => {
 		const response = await handlers.POST({
 			request: new Request("http://localhost/api/admin/exercises", {
 				method: "POST",

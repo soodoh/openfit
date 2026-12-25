@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import type { ExerciseForce, ExerciseMechanic } from "@/db/schema/exercises";
 import { database } from "@/test/db-mock";
 
 const dataDir = mkdtempSync(join(tmpdir(), "openfit-admin-exercises-id-"));
@@ -55,8 +56,8 @@ async function createExercise(body: {
 	name: string;
 	categoryId?: string;
 	equipmentId?: string | null;
-	force?: "push" | "pull" | "static" | null;
-	mechanic?: "compound" | "isolation" | null;
+	force?: ExerciseForce | null;
+	mechanic?: ExerciseMechanic | null;
 	primaryMuscleIds?: string[];
 	imageUrls?: string[];
 }): Promise<string> {

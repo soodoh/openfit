@@ -9,6 +9,7 @@ import {
 import { assert, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import type { ExerciseForce, ExerciseMechanic } from "@/db/schema/exercises";
 import { createAdminExercise } from "@/test/fixtures";
 import { ExerciseFormModal } from "./ExerciseFormModal";
 
@@ -24,8 +25,8 @@ let formSeed = {
 	equipmentId: "equipment-1",
 	categoryId: "category-1",
 	level: "intermediate" as const,
-	force: "push" as "push" | "pull" | "static" | "",
-	mechanic: "compound" as "compound" | "isolation" | "",
+	force: "push" as ExerciseForce | "",
+	mechanic: "compound" as ExerciseMechanic | "",
 	primaryMuscleIds: ["muscle-1"],
 	secondaryMuscleIds: ["muscle-2"],
 	instructions: ["Set up", ""],
