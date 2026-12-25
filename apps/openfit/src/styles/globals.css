@@ -361,7 +361,9 @@
 }
 
 @layer base {
-	:root {
+	:root,
+	.proto-light {
+		--proto-lifted: #ece7f5;
 		color-scheme: light;
 		--background: #f4f1fa;
 		--card: #ffffff;
@@ -399,6 +401,7 @@
 	}
 
 	.dark {
+		--proto-lifted: #3d3453;
 		color-scheme: dark;
 		--background: #191525;
 		--card: #241e33;

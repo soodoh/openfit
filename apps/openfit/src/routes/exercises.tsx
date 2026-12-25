@@ -25,6 +25,14 @@ import {
 	type ExerciseView,
 	exerciseSummary,
 } from "@/components/exercises/ExerciseRow";
+import { ProtoContactSheet } from "@/components/exercises/prototype/PrototypeArt";
+import { PrototypeSwitcher } from "@/components/exercises/prototype/PrototypeSwitcher";
+import {
+	framesOf,
+	isMove,
+	MOVE_NAMES,
+	useProto,
+} from "@/components/exercises/prototype/prototype-state";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -195,10 +203,23 @@ function ExercisesContent(): JSX.Element {
 		isFetchingNextPage,
 	} = useExercises(filterArgs);
 
-	const exercises = useMemo(
+	// PROTOTYPE #167: with ?variant= set, show only the six sample movements.
+	const proto = useProto();
+	const samples = MOVE_NAMES.map((name) => {
+		// biome-ignore lint/correctness/useHookAtTopLevel: constant-length list
+		const { data } = useExercises({ search: name });
+		return data?.pages
+			.flatMap((page) => page.page)
+			.find((e) => e.name === name);
+	}).filter((e) => e !== undefined);
+	const listed = useMemo(
 		() => exercisesData?.pages.flatMap((page) => page.page) ?? [],
 		[exercisesData],
 	);
+	const dir = proto.variant?.dir;
+	const exercises = dir
+		? samples.filter((e) => isMove(e.name) && framesOf(dir, e.name).length > 0)
+		: listed;
 
 	const { ref: sentinelRef, inView } = useInView();
 
@@ -367,7 +388,7 @@ function ExercisesContent(): JSX.Element {
 							exercises={exercises}
 							search={trimmedSearch}
 							hasFilters={hasFilters}
-							hasNextPage={Boolean(hasNextPage)}
+							hasNextPage={Boolean(hasNextPage) && !proto.variant}
 							isFetchingNextPage={isFetchingNextPage}
 							sentinelRef={sentinelRef}
 							showHistory={isAuthenticated}
@@ -384,6 +405,11 @@ function ExercisesContent(): JSX.Element {
 					</section>
 				</div>
 			</div>
+
+			<div className="mx-auto w-full max-w-(--breakpoint-xl) px-4 sm:px-6 lg:px-8">
+				<ProtoContactSheet names={MOVE_NAMES} />
+			</div>
+			{proto.variant ? <PrototypeSwitcher /> : null}
 
 			<FilterSheet
 				open={showFilterSheet}
