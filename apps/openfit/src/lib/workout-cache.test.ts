@@ -1068,6 +1068,176 @@ describe("workout cache", () => {
 			expect(staleKeys()).toEqual([]);
 			expect(cached(SESSION)).toEqual(newer);
 		});
+
+		it("does not displace an in-flight refetch when a delete genuinely fails", async () => {
+			const before = session({ id: "set-1" }, { id: "set-2" });
+			const added = session({ id: "set-1" }, { id: "set-2" }, { id: "set-3" });
+			cacheSession(before);
+			const { answers } = holdFetches();
+
+			await expect(
+				saveAddedExercise(queryClient, sessionOwner, lost),
+			).rejects.toThrow("Failed to fetch");
+			await vi.waitFor(() => expect(answers).toHaveLength(1));
+
+			const deletion = saveDeletion(queryClient, sessionOwner, "set-2", () =>
+				Promise.reject(new RequestError("Server exploded", 500)),
+			);
+			await vi.waitFor(() => expect(answers).toHaveLength(2));
+
+			// Genuine failure probe returns workout with set-2 still present.
+			answers[1]?.(before);
+			await expect(deletion).rejects.toThrow("Server exploded");
+
+			// Original in-flight refetch must still write the added exercise.
+			answers[0]?.(added);
+			await vi.waitFor(() => expect(cached(SESSION)).toEqual(added));
+			expect(cached(CURRENT)).toEqual(added);
+		});
+
+		it("does not drop a confirmed deletion when a concurrent delete fails genuinely", async () => {
+			const before = session({ id: "set-1" }, { id: "set-2" });
+			const after = session({ id: "set-1" });
+			cacheSession(before);
+			const { answers } = holdFetches();
+			const onDeleted = vi.fn();
+
+			const setDeletion = saveDeletion(
+				queryClient,
+				sessionOwner,
+				"set-2",
+				lost,
+				onDeleted,
+			);
+			await vi.waitFor(() => expect(answers).toHaveLength(1));
+
+			const groupDeletion = saveDeletion(
+				queryClient,
+				sessionOwner,
+				"set-group-1",
+				() => Promise.reject(new RequestError("Server exploded", 500)),
+			);
+			await vi.waitFor(() => expect(answers).toHaveLength(2));
+
+			answers[1]?.(before);
+			await expect(groupDeletion).rejects.toThrow("Server exploded");
+
+			answers[0]?.(after);
+			await expect(setDeletion).resolves.toEqual(after);
+
+			expect(onDeleted).toHaveBeenCalledOnce();
+			expect(cached(SESSION)).toEqual(after);
+			expect(cached(CURRENT)).toEqual(after);
+			expect(staleKeys()).toEqual([]);
+		});
+
+		it("does not leave an in-flight refetch blocked on a 401/403 delete probe", async () => {
+			const before = session({ id: "set-1" }, { id: "set-2" });
+			const added = session({ id: "set-1" }, { id: "set-2" }, { id: "set-3" });
+			cacheSession(before);
+			const fetchMock = vi.fn<typeof fetch>();
+			const refetchAnswer = Promise.withResolvers<Response>();
+			fetchMock
+				.mockReturnValueOnce(refetchAnswer.promise)
+				.mockResolvedValueOnce(
+					Response.json({ error: "Unauthorized" }, { status: 401 }),
+				);
+			vi.stubGlobal("fetch", fetchMock);
+
+			await expect(
+				saveAddedExercise(queryClient, sessionOwner, lost),
+			).rejects.toThrow("Failed to fetch");
+			await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+			await expect(
+				saveDeletion(queryClient, sessionOwner, "set-2", lost),
+			).rejects.toThrow("Failed to fetch");
+
+			refetchAnswer.resolve(Response.json(added));
+			await vi.waitFor(() => expect(cached(SESSION)).toEqual(added));
+			expect(cached(CURRENT)).toEqual(added);
+		});
+
+		it("removes the item and waits for refetch when a partial routine day edit runs during reconciliation", async () => {
+			const before = routineDay({ id: "set-1" }, { id: "set-2" });
+			const renamed = createRoutineDay({
+				id: "routine-day-1",
+				description: "Renamed Day",
+			});
+			const finalDay = {
+				...routineDay({ id: "set-1" }),
+				description: "Renamed Day",
+			};
+			queryClient.setQueryData(DAY, before);
+			const { answers } = holdFetches();
+			const onDeleted = vi.fn();
+
+			let settled = false;
+			const deletion = saveDeletion(
+				queryClient,
+				dayOwner,
+				"set-2",
+				lost,
+				onDeleted,
+			).then(() => {
+				settled = true;
+			});
+			await vi.waitFor(() => expect(answers).toHaveLength(1));
+
+			await saveRoutineDay(queryClient, async () => renamed);
+			expect(cached(DAY)).toEqual({ ...before, ...renamed });
+
+			answers[0]?.(routineDay({ id: "set-1" }));
+			await vi.waitFor(() => expect(onDeleted).toHaveBeenCalledOnce());
+			expect(settled).toBe(false);
+			expect(cached(DAY)).toEqual({
+				...routineDay({ id: "set-1" }),
+				...renamed,
+			});
+
+			await vi.waitFor(() => expect(answers).toHaveLength(2));
+			answers[1]?.(finalDay);
+			await deletion;
+
+			expect(cached(DAY)).toEqual(finalDay);
+		});
+
+		it("removes the item and waits for refetch when a failed add starts a refetch during reconciliation", async () => {
+			const before = session({ id: "set-1" }, { id: "set-2" });
+			const finalSession = session({ id: "set-1" }, { id: "set-3" });
+			cacheSession(before);
+			const { answers } = holdFetches();
+			const onDeleted = vi.fn();
+
+			let settled = false;
+			const deletion = saveDeletion(
+				queryClient,
+				sessionOwner,
+				"set-2",
+				lost,
+				onDeleted,
+			).then(() => {
+				settled = true;
+			});
+			await vi.waitFor(() => expect(answers).toHaveLength(1));
+
+			await expect(
+				saveAddedExercise(queryClient, sessionOwner, lost),
+			).rejects.toThrow("Failed to fetch");
+			await vi.waitFor(() => expect(answers).toHaveLength(2));
+
+			answers[0]?.(session({ id: "set-1" }));
+			await vi.waitFor(() => expect(onDeleted).toHaveBeenCalledOnce());
+			expect(settled).toBe(false);
+			expect(cached(SESSION)).toEqual(session({ id: "set-1" }));
+
+			await vi.waitFor(() => expect(answers).toHaveLength(3));
+			answers[2]?.(finalSession);
+			await deletion;
+
+			expect(cached(SESSION)).toEqual(finalSession);
+			expect(cached(CURRENT)).toEqual(finalSession);
+		});
 	});
 
 	describe("findSavedSet", () => {
