@@ -1,6 +1,10 @@
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { ExerciseForce, ExerciseMechanic } from "@/db/schema/exercises";
+import type {
+	ExerciseForce,
+	ExerciseLevel,
+	ExerciseMechanic,
+} from "@/db/schema/exercises";
 import type {
 	MutationIdResult,
 	MutationSuccessResult,
@@ -15,7 +19,7 @@ type UpdateUserRoleInput = {
 };
 type CreateExerciseInput = {
 	name: string;
-	level: "beginner" | "intermediate" | "expert";
+	level: ExerciseLevel;
 	force?: ExerciseForce | null;
 	mechanic?: ExerciseMechanic | null;
 	equipmentId?: string | null;
