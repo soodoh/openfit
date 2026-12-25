@@ -1,4 +1,3 @@
-import { act } from "react";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
@@ -40,7 +39,7 @@ describe("use-exercise-mutations", () => {
 			primaryMuscleIds: ["shoulders"],
 		};
 
-		const { result } = await renderHook(() => useCreateUserExercise(), {
+		const { result, act } = await renderHook(() => useCreateUserExercise(), {
 			wrapper,
 		});
 
@@ -68,7 +67,7 @@ describe("use-exercise-mutations", () => {
 		const { queryClient, wrapper } = createTestQueryWrapper();
 		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
 
-		const { result } = await renderHook(() => useUpdateUserExercise(), {
+		const { result, act } = await renderHook(() => useUpdateUserExercise(), {
 			wrapper,
 		});
 
@@ -99,7 +98,7 @@ describe("use-exercise-mutations", () => {
 		const { queryClient, wrapper } = createTestQueryWrapper();
 		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
 
-		const { result } = await renderHook(() => useDeleteUserExercise(), {
+		const { result, act } = await renderHook(() => useDeleteUserExercise(), {
 			wrapper,
 		});
 
@@ -125,15 +124,15 @@ describe("use-exercise-mutations", () => {
 		const { queryClient, wrapper } = createTestQueryWrapper();
 		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
 
-		const { result } = await renderHook(() => useDeleteUserExercise(), {
+		const { result, act } = await renderHook(() => useDeleteUserExercise(), {
 			wrapper,
 		});
 
-		await expect(
-			act(async () => {
-				await result.current.mutateAsync("ex-global");
-			}),
-		).rejects.toThrow("Forbidden");
+		await act(async () => {
+			await expect(result.current.mutateAsync("ex-global")).rejects.toThrow(
+				"Forbidden",
+			);
+		});
 
 		expect(invalidateQueriesSpy).not.toHaveBeenCalled();
 	});

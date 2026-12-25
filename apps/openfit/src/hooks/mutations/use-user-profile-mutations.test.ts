@@ -1,4 +1,3 @@
-import { act } from "react";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import type { UserProfileResult } from "@/lib/api-types";
@@ -56,7 +55,7 @@ describe("use-user-profile-mutations", () => {
 			defaultGymId: "gym-1",
 		};
 
-		const { result } = await renderHook(() => useUpdateUserProfile(), {
+		const { result, act } = await renderHook(() => useUpdateUserProfile(), {
 			wrapper,
 		});
 
@@ -93,7 +92,9 @@ describe("use-user-profile-mutations", () => {
 		const { queryClient, wrapper } = createTestQueryWrapper();
 		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
 
-		const { result } = await renderHook(() => useSetDefaultGym(), { wrapper });
+		const { result, act } = await renderHook(() => useSetDefaultGym(), {
+			wrapper,
+		});
 
 		await act(async () => {
 			await result.current.mutateAsync(null);

@@ -104,6 +104,10 @@
 			"plugins": ["./scripts/biome/no-non-retrying-absence.grit"]
 		},
 		{
+			"includes": ["**/*.test.ts", "**/*.test.tsx"],
+			"plugins": ["./scripts/biome/no-react-act.grit"]
+		},
+		{
 			"includes": ["apps/*/src/components/**/*.tsx"],
 			"linter": {
 				"rules": {
