@@ -1,4 +1,3 @@
-import { act } from "react";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import type { CursorPage } from "@/lib/api-types";
@@ -140,7 +139,7 @@ describe("use-routines queries", () => {
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
 
-		const { result } = await renderHook(() => useRoutines(filters), {
+		const { result, act } = await renderHook(() => useRoutines(filters), {
 			wrapper,
 		});
 

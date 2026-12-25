@@ -1,4 +1,3 @@
-import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { useInView } from "./use-in-view";
@@ -76,7 +75,7 @@ describe("use-in-view", () => {
 	});
 
 	it("creates an observer for a node and updates inView from observer entries", async () => {
-		const { result } = await renderHook(() =>
+		const { result, act } = await renderHook(() =>
 			useInView({
 				rootMargin: "16px",
 				threshold: 0.25,
@@ -84,7 +83,7 @@ describe("use-in-view", () => {
 		);
 		const node = document.createElement("div");
 
-		act(() => {
+		await act(() => {
 			result.current.ref(node);
 		});
 
@@ -97,23 +96,23 @@ describe("use-in-view", () => {
 			threshold: 0.25,
 		});
 
-		act(() => {
+		await act(() => {
 			observer.trigger({ target: node, isIntersecting: true });
 		});
 		expect(result.current.inView).toBe(true);
 
-		act(() => {
+		await act(() => {
 			observer.trigger({ target: node, isIntersecting: false });
 		});
 		expect(result.current.inView).toBe(false);
 	});
 
 	it("disconnects on ref changes and resets inView when ref receives null", async () => {
-		const { result } = await renderHook(() => useInView());
+		const { result, act } = await renderHook(() => useInView());
 		const firstNode = document.createElement("div");
 		const secondNode = document.createElement("div");
 
-		act(() => {
+		await act(() => {
 			result.current.ref(firstNode);
 		});
 
@@ -125,12 +124,12 @@ describe("use-in-view", () => {
 			threshold: undefined,
 		});
 
-		act(() => {
+		await act(() => {
 			firstObserver.trigger({ target: firstNode, isIntersecting: true });
 		});
 		expect(result.current.inView).toBe(true);
 
-		act(() => {
+		await act(() => {
 			result.current.ref(secondNode);
 		});
 
@@ -140,12 +139,12 @@ describe("use-in-view", () => {
 		expect(secondObserver.observe).toHaveBeenCalledWith(secondNode);
 		expect(result.current.inView).toBe(true);
 
-		act(() => {
+		await act(() => {
 			firstObserver.trigger({ target: firstNode, isIntersecting: false });
 		});
 		expect(result.current.inView).toBe(true);
 
-		act(() => {
+		await act(() => {
 			result.current.ref(null);
 		});
 
@@ -153,7 +152,7 @@ describe("use-in-view", () => {
 		expect(MockIntersectionObserver.instances).toHaveLength(2);
 		expect(result.current.inView).toBe(false);
 
-		act(() => {
+		await act(() => {
 			secondObserver.trigger({ target: secondNode, isIntersecting: true });
 		});
 		expect(result.current.inView).toBe(false);

@@ -1,4 +1,3 @@
-import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { useCountdownTimer } from "./use-countdown-timer";
@@ -14,7 +13,7 @@ describe("use-countdown-timer", () => {
 		vi.setSystemTime(new Date("2026-02-01T10:00:00.000Z"));
 		const onExpire = vi.fn();
 		const expiryTimestamp = new Date(Date.now() + 5000);
-		const { result } = await renderHook(() =>
+		const { result, act } = await renderHook(() =>
 			useCountdownTimer({
 				expiryTimestamp,
 				autoStart: false,
@@ -26,7 +25,7 @@ describe("use-countdown-timer", () => {
 		expect(result.current.isRunning).toBe(false);
 		expect(result.current.totalSeconds).toBe(5);
 
-		act(() => {
+		await act(() => {
 			result.current.start();
 		});
 		expect(result.current.isRunning).toBe(true);
@@ -36,7 +35,7 @@ describe("use-countdown-timer", () => {
 		});
 		expect(result.current.totalSeconds).toBe(3);
 
-		act(() => {
+		await act(() => {
 			result.current.pause();
 		});
 		expect(result.current.isRunning).toBe(false);
@@ -53,7 +52,7 @@ describe("use-countdown-timer", () => {
 		vi.useFakeTimers();
 		vi.setSystemTime(new Date("2026-02-01T10:00:00.000Z"));
 		const onExpire = vi.fn();
-		const { result } = await renderHook(() =>
+		const { result, act } = await renderHook(() =>
 			useCountdownTimer({
 				expiryTimestamp: new Date(Date.now() + 1000),
 				autoStart: true,
@@ -71,13 +70,13 @@ describe("use-countdown-timer", () => {
 		expect(result.current.isRunning).toBe(false);
 		expect(onExpire).toHaveBeenCalledTimes(1);
 
-		act(() => {
+		await act(() => {
 			result.current.restart(new Date(Date.now() + 4000), false);
 		});
 		expect(result.current.totalSeconds).toBe(4);
 		expect(result.current.isRunning).toBe(false);
 
-		act(() => {
+		await act(() => {
 			result.current.start();
 		});
 		expect(result.current.isRunning).toBe(true);
@@ -89,7 +88,7 @@ describe("use-countdown-timer", () => {
 		expect(result.current.isRunning).toBe(false);
 		expect(onExpire).toHaveBeenCalledTimes(2);
 
-		act(() => {
+		await act(() => {
 			result.current.restart(new Date(Date.now() + 3000));
 		});
 		expect(result.current.totalSeconds).toBe(3);
@@ -108,7 +107,7 @@ describe("use-countdown-timer", () => {
 		vi.setSystemTime(new Date("2026-02-01T10:00:00.000Z"));
 		const setIntervalSpy = vi.spyOn(globalThis, "setInterval");
 		const clearIntervalSpy = vi.spyOn(globalThis, "clearInterval");
-		const { result, unmount } = await renderHook(() =>
+		const { result, unmount, act } = await renderHook(() =>
 			useCountdownTimer({
 				expiryTimestamp: new Date(Date.now() + 5000),
 				autoStart: false,
@@ -116,7 +115,7 @@ describe("use-countdown-timer", () => {
 			}),
 		);
 
-		act(() => {
+		await act(() => {
 			result.current.start();
 		});
 
@@ -142,7 +141,7 @@ describe("use-countdown-timer", () => {
 		vi.setSystemTime(new Date("2026-02-01T10:00:00.000Z"));
 		const onExpire = vi.fn();
 
-		const { result } = await renderHook(() =>
+		const { result, act } = await renderHook(() =>
 			useCountdownTimer({
 				expiryTimestamp: new Date(Date.now() - 1000),
 				autoStart: true,
@@ -153,12 +152,12 @@ describe("use-countdown-timer", () => {
 		expect(result.current.totalSeconds).toBe(0);
 		expect(result.current.isRunning).toBe(false);
 
-		act(() => {
+		await act(() => {
 			result.current.start();
 		});
 		expect(result.current.isRunning).toBe(false);
 
-		act(() => {
+		await act(() => {
 			result.current.restart(new Date(Date.now() - 2000));
 		});
 

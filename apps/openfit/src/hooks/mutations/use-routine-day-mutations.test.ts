@@ -1,4 +1,3 @@
-import { act } from "react";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import type { MutationSuccessResult } from "@/lib/api-types";
@@ -50,7 +49,7 @@ describe("use-routine-day-mutations", () => {
 			description: "Push Day",
 			weekdays: [1, 3, 5],
 		};
-		const { result } = await renderHook(() => useCreateRoutineDay(), {
+		const { result, act } = await renderHook(() => useCreateRoutineDay(), {
 			wrapper,
 		});
 
@@ -80,7 +79,7 @@ describe("use-routine-day-mutations", () => {
 		);
 		const dayKey = queryKeys.routineDays.detail("routine-day-1");
 		queryClient.setQueryData(dayKey, createRoutineDayDetail());
-		const { result } = await renderHook(() => useUpdateRoutineDay(), {
+		const { result, act } = await renderHook(() => useUpdateRoutineDay(), {
 			wrapper,
 		});
 
@@ -114,7 +113,7 @@ describe("use-routine-day-mutations", () => {
 		);
 		const dayKey = queryKeys.routineDays.detail("routine-day-1");
 		queryClient.setQueryData(dayKey, createRoutineDayDetail());
-		const { result } = await renderHook(() => useDeleteRoutineDay(), {
+		const { result, act } = await renderHook(() => useDeleteRoutineDay(), {
 			wrapper,
 		});
 
@@ -162,7 +161,7 @@ describe("use-routine-day-mutations", () => {
 			queryClient.setQueryData(routineKey, {});
 			queryClient.setQueryData(searchKey, []);
 			queryClient.setQueryData(scheduledKey, []);
-			const { result } = await renderHook(() => useDeleteRoutineDay(), {
+			const { result, act } = await renderHook(() => useDeleteRoutineDay(), {
 				wrapper,
 			});
 

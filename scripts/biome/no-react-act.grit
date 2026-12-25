@@ -1,0 +1,19 @@
+language js
+
+// Rejects named value imports of `act` from `react` (including aliased and
+// multiline forms) while allowing type-only imports.
+JsImport(import_clause=$clause) as $import where {
+	$clause <: JsImportNamedClause(source=$source, named_specifiers=JsNamedImportSpecifiers(specifiers=$specifiers)),
+	$source <: r"^[\"']react[\"']$",
+	$clause <: not r"(?s)^(?:\s|//[^\n]*\n|/\*.*?\*/)*type\b.*",
+	$specifiers <: some or {
+		JsShorthandNamedImportSpecifier(local_name=`act`) as $spec where {
+			$spec <: not r"(?s)^(?:\s|//[^\n]*\n|/\*.*?\*/)*type\b.*"
+		},
+		JsNamedImportSpecifier(name=$name) as $spec where {
+			$name <: r"^[\"']?act[\"']?$",
+			$spec <: not r"(?s)^(?:\s|//[^\n]*\n|/\*.*?\*/)*type\b.*"
+		}
+	},
+	register_diagnostic(span=$import, message="Don't import `act` from 'react' in tests: use `act` returned by `await renderHook(...)` or retrying browser assertions (see apps/openfit/docs/vitest-browser-mode.md).", severity="error")
+}

@@ -1,4 +1,3 @@
-import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { useExerciseImageQueue } from "./use-exercise-image-queue";
@@ -28,11 +27,11 @@ describe("useExerciseImageQueue", () => {
 		const secondFile = new File(["second"], "second.png", {
 			type: "image/png",
 		});
-		const { result } = await renderHook(() =>
+		const { result, act } = await renderHook(() =>
 			useExerciseImageQueue({ imageUrls: ["/existing.png"] }),
 		);
 
-		act(() => {
+		await act(() => {
 			result.current.addFiles([firstFile, secondFile]);
 		});
 
@@ -43,7 +42,7 @@ describe("useExerciseImageQueue", () => {
 		]);
 		expect(createObjectURL).toHaveBeenCalledTimes(2);
 
-		act(() => {
+		await act(() => {
 			result.current.resetImages(["/replacement.png"]);
 		});
 
@@ -56,20 +55,22 @@ describe("useExerciseImageQueue", () => {
 
 	it("revokes any remaining blob URLs on unmount", async () => {
 		const file = new File(["preview"], "preview.png", { type: "image/png" });
-		const { result, unmount } = await renderHook(() => useExerciseImageQueue());
+		const { result, unmount, act } = await renderHook(() =>
+			useExerciseImageQueue(),
+		);
 
-		act(() => {
+		await act(() => {
 			result.current.addFiles([file]);
 		});
 
-		unmount();
+		await unmount();
 
 		expect(revokeObjectURL).toHaveBeenCalledWith("blob:one");
 	});
 
 	it("revokes queued blob URLs when the queue is cleared by closing", async () => {
 		const file = new File(["preview"], "preview.png", { type: "image/png" });
-		const { result, rerender } = await renderHook(
+		const { result, rerender, act } = await renderHook(
 			(props?: { open: boolean }) =>
 				useExerciseImageQueue({ open: props?.open ?? true }),
 			{
@@ -77,7 +78,7 @@ describe("useExerciseImageQueue", () => {
 			},
 		);
 
-		act(() => {
+		await act(() => {
 			result.current.addFiles([file]);
 		});
 
@@ -89,21 +90,21 @@ describe("useExerciseImageQueue", () => {
 
 	it("revokes a blob URL only for removed new images", async () => {
 		const file = new File(["preview"], "preview.png", { type: "image/png" });
-		const { result } = await renderHook(() =>
+		const { result, act } = await renderHook(() =>
 			useExerciseImageQueue({ imageUrls: ["/existing.png"] }),
 		);
 
-		act(() => {
+		await act(() => {
 			result.current.addFiles([file]);
 		});
 
-		act(() => {
+		await act(() => {
 			result.current.removeImage(0);
 		});
 
 		expect(revokeObjectURL).not.toHaveBeenCalled();
 
-		act(() => {
+		await act(() => {
 			result.current.removeImage(0);
 		});
 

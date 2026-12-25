@@ -1,4 +1,3 @@
-import { act } from "react";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import {
@@ -229,7 +228,7 @@ describe("use-session-mutations", () => {
 				}),
 			);
 			const { wrapper } = createTestQueryWrapper();
-			const { result } = await renderHook(
+			const { result, act } = await renderHook(
 				() => ({
 					calendar: useSessionsByDateRange(1, 2),
 					list: useSessions(),

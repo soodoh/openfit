@@ -1,4 +1,3 @@
-import { act } from "react";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { useGyms } from "@/hooks/queries/use-gyms";
@@ -46,7 +45,7 @@ describe("use-gym-mutations", () => {
 			equipmentIds: ["equipment-1", "equipment-2"],
 		};
 
-		const { result } = await renderHook(() => useCreateGym(), { wrapper });
+		const { result, act } = await renderHook(() => useCreateGym(), { wrapper });
 
 		await act(async () => {
 			await result.current.mutateAsync(input);
@@ -81,7 +80,7 @@ describe("use-gym-mutations", () => {
 			equipmentIds: ["equipment-3"],
 		};
 
-		const { result } = await renderHook(() => useUpdateGym(), { wrapper });
+		const { result, act } = await renderHook(() => useUpdateGym(), { wrapper });
 
 		await act(async () => {
 			await result.current.mutateAsync(input);
@@ -118,7 +117,7 @@ describe("use-gym-mutations", () => {
 		const { queryClient, wrapper } = createTestQueryWrapper();
 		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
 
-		const { result } = await renderHook(() => useDeleteGym(), { wrapper });
+		const { result, act } = await renderHook(() => useDeleteGym(), { wrapper });
 
 		await act(async () => {
 			await result.current.mutateAsync("gym-1");
@@ -164,7 +163,7 @@ describe("use-gym-mutations", () => {
 				}),
 			);
 			const { wrapper } = createTestQueryWrapper();
-			const { result } = await renderHook(
+			const { result, act } = await renderHook(
 				() => ({
 					list: useGyms(),
 					create: useCreateGym(),
@@ -200,7 +199,7 @@ describe("use-gym-mutations", () => {
 			equipmentIds: ["equipment-1"],
 		};
 
-		const { result } = await renderHook(() => useUpdateGym(), { wrapper });
+		const { result, act } = await renderHook(() => useUpdateGym(), { wrapper });
 
 		await act(async () => {
 			await expect(result.current.mutateAsync(input)).rejects.toThrow(

@@ -1,4 +1,3 @@
-import { act } from "react";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import {
@@ -94,7 +93,9 @@ describe("use-routine-mutations", () => {
 			description: "Rotating strength split",
 		};
 
-		const { result } = await renderHook(() => useCreateRoutine(), { wrapper });
+		const { result, act } = await renderHook(() => useCreateRoutine(), {
+			wrapper,
+		});
 
 		await act(async () => {
 			await result.current.mutateAsync(input);
@@ -132,7 +133,9 @@ describe("use-routine-mutations", () => {
 			description: "Added direct arm work",
 		};
 
-		const { result } = await renderHook(() => useUpdateRoutine(), { wrapper });
+		const { result, act } = await renderHook(() => useUpdateRoutine(), {
+			wrapper,
+		});
 
 		await act(async () => {
 			await result.current.mutateAsync(input);
@@ -171,7 +174,9 @@ describe("use-routine-mutations", () => {
 		const { queryClient, wrapper } = createTestQueryWrapper();
 		const invalidateQueriesSpy = vi.spyOn(queryClient, "invalidateQueries");
 
-		const { result } = await renderHook(() => useDeleteRoutine(), { wrapper });
+		const { result, act } = await renderHook(() => useDeleteRoutine(), {
+			wrapper,
+		});
 
 		await act(async () => {
 			await result.current.mutateAsync("routine-1");
@@ -202,7 +207,9 @@ describe("use-routine-mutations", () => {
 		const { wrapper, reopen } = await setUpClosedDaySearch([
 			createRoutineDay({ routine: { name: "PPL + Arms" } }),
 		]);
-		const { result } = await renderHook(() => useUpdateRoutine(), { wrapper });
+		const { result, act } = await renderHook(() => useUpdateRoutine(), {
+			wrapper,
+		});
 
 		await act(async () => {
 			await result.current.mutateAsync({
@@ -219,7 +226,9 @@ describe("use-routine-mutations", () => {
 
 	it("drops a deleted routine's days the next time routine days are searched", async () => {
 		const { wrapper, reopen } = await setUpClosedDaySearch([]);
-		const { result } = await renderHook(() => useDeleteRoutine(), { wrapper });
+		const { result, act } = await renderHook(() => useDeleteRoutine(), {
+			wrapper,
+		});
 
 		await act(async () => {
 			await result.current.mutateAsync("routine-1");
@@ -242,7 +251,7 @@ describe("use-routine-mutations", () => {
 		);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
-		const { result } = await renderHook(
+		const { result, act } = await renderHook(
 			() => ({
 				editorDay: useRoutineDay("day-1"),
 				deleteRoutine: useDeleteRoutine(),
@@ -284,7 +293,7 @@ describe("use-routine-mutations", () => {
 			}),
 		);
 		const { queryClient, wrapper } = createTestQueryWrapper();
-		const { result } = await renderHook(
+		const { result, act } = await renderHook(
 			() => ({
 				editorDay: useRoutineDay("day-1"),
 				deleteRoutine: useDeleteRoutine(),
@@ -294,7 +303,7 @@ describe("use-routine-mutations", () => {
 		await vi.waitFor(() => {
 			expect(result.current.editorDay.data).toEqual(day);
 		});
-		act(() => {
+		await act(() => {
 			void result.current.editorDay.refetch();
 		});
 
@@ -325,7 +334,9 @@ describe("use-routine-mutations", () => {
 			description: "Rotating strength split",
 		};
 
-		const { result } = await renderHook(() => useUpdateRoutine(), { wrapper });
+		const { result, act } = await renderHook(() => useUpdateRoutine(), {
+			wrapper,
+		});
 
 		await act(async () => {
 			await expect(result.current.mutateAsync(input)).rejects.toThrow(
