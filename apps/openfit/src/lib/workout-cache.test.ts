@@ -2577,10 +2577,11 @@ describe("workout cache", () => {
 			expect(fetchDay).not.toHaveBeenCalled();
 		});
 
-		it("changes nothing when it fails", async () => {
+		it("changes nothing when it fails and the day is still on the server", async () => {
 			const before = routineDay({ id: "set-1" });
 			queryClient.setQueryData(DAY, before);
 			cacheAroundDay();
+			const fetchMock = serve(before);
 
 			await expect(
 				saveRoutineDayDeletion(queryClient, "routine-day-1", async () => {
@@ -2590,7 +2591,183 @@ describe("workout cache", () => {
 
 			expect(cached(DAY)).toEqual(before);
 			expect(staleKeys()).toEqual([]);
+			expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+				"/api/routine-days/routine-day-1",
+			);
 		});
+
+		it.each([
+			{
+				name: "a lost response",
+				request: () => Promise.reject(new TypeError("Failed to fetch")),
+			},
+			{
+				name: "a 404",
+				request: () =>
+					Promise.reject(new RequestError("Routine day not found", 404)),
+			},
+			{
+				name: "a 408",
+				request: () => Promise.reject(new RequestError("Request timeout", 408)),
+			},
+			{
+				name: "a 500",
+				request: () => Promise.reject(new RequestError("Server error", 500)),
+			},
+		])(
+			"empties its entry and refreshes dependents when $name leaves it missing on the server",
+			async ({ request }) => {
+				queryClient.setQueryData(DAY, routineDay({ id: "set-1" }));
+				cacheAroundDay();
+				const fetchMock = mockJsonError("Routine day not found", {
+					status: 404,
+				});
+				vi.stubGlobal("fetch", fetchMock);
+
+				await expect(
+					saveRoutineDayDeletion(queryClient, "routine-day-1", request),
+				).resolves.toEqual({ success: true });
+
+				expect(cached(DAY)).toBeNull();
+				expect(staleKeys()).toEqual([...DAY_LIST_KEYS, OTHER_ROUTINE]);
+				expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+					"/api/routine-days/routine-day-1",
+				);
+			},
+		);
+
+		it("rejects and marks routine day queries stale without awaiting when checking a lost delete also fails", async () => {
+			const before = routineDay({ id: "set-1" });
+			queryClient.setQueryData(DAY, before);
+			cacheAroundDay();
+			show(DAY, () => new Promise(() => {}));
+			show(ROUTINE, () => new Promise(() => {}));
+			vi.stubGlobal("fetch", () =>
+				Promise.reject(new TypeError("Still offline")),
+			);
+
+			await expect(
+				saveRoutineDayDeletion(queryClient, "routine-day-1", () =>
+					Promise.reject(new TypeError("Failed to fetch")),
+				),
+			).rejects.toThrow("Failed to fetch");
+
+			expect(cached(DAY)).toEqual(before);
+			expect(staleKeys()).toEqual([
+				DAY_SEARCH,
+				ROUTINES,
+				SCHEDULED,
+				DAY,
+				ROUTINE,
+				OTHER_ROUTINE,
+			]);
+		});
+
+		it.each([401, 403])(
+			"rejects without marking queries stale when checking a lost delete fails with %i",
+			async (status) => {
+				const before = routineDay({ id: "set-1" });
+				queryClient.setQueryData(DAY, before);
+				cacheAroundDay();
+				vi.stubGlobal("fetch", mockJsonError("Forbidden", { status }));
+
+				await expect(
+					saveRoutineDayDeletion(queryClient, "routine-day-1", () =>
+						Promise.reject(new TypeError("Failed to fetch")),
+					),
+				).rejects.toThrow("Failed to fetch");
+
+				expect(cached(DAY)).toEqual(before);
+				expect(staleKeys()).toEqual([]);
+			},
+		);
+
+		it.each([400, 401, 403])(
+			"rejects a %i routine day delete failure immediately without probing",
+			async (status) => {
+				const before = routineDay({ id: "set-1" });
+				queryClient.setQueryData(DAY, before);
+				cacheAroundDay();
+				const fetchMock = mockJsonError("Routine day not found", {
+					status: 404,
+				});
+				vi.stubGlobal("fetch", fetchMock);
+
+				await expect(
+					saveRoutineDayDeletion(queryClient, "routine-day-1", () =>
+						Promise.reject(new RequestError("Refused", status)),
+					),
+				).rejects.toThrow("Refused");
+
+				expect(fetchMock).not.toHaveBeenCalled();
+				expect(cached(DAY)).toEqual(before);
+				expect(staleKeys()).toEqual([]);
+			},
+		);
+
+		it("rejects without probing when the day was already deleted locally", async () => {
+			await remove();
+			const fetchMock = mockJsonError("Routine day not found", { status: 404 });
+			vi.stubGlobal("fetch", fetchMock);
+
+			await expect(
+				saveRoutineDayDeletion(queryClient, "routine-day-1", () =>
+					Promise.reject(new TypeError("Failed to fetch")),
+				),
+			).rejects.toThrow("Failed to fetch");
+
+			expect(fetchMock).not.toHaveBeenCalled();
+			expect(cached(DAY)).toBeNull();
+		});
+
+		it.each([
+			{
+				name: "a 404",
+				settle: (probe: PromiseWithResolvers<Response>) =>
+					probe.resolve(
+						Response.json({ error: "Routine day not found" }, { status: 404 }),
+					),
+			},
+			{
+				name: "a network failure",
+				settle: (probe: PromiseWithResolvers<Response>) =>
+					probe.reject(new TypeError("Still offline")),
+			},
+			{
+				name: "a 200 response",
+				settle: (probe: PromiseWithResolvers<Response>) =>
+					probe.resolve(Response.json(routineDay({ id: "set-1" }))),
+			},
+		])(
+			"rethrows without touching the cache when a concurrent delete finishes before the probe returns $name",
+			async ({ settle }) => {
+				queryClient.setQueryData(DAY, routineDay({ id: "set-1" }));
+				cacheAroundDay();
+				const probe = Promise.withResolvers<Response>();
+				const fetchMock = vi.fn(() => probe.promise);
+				vi.stubGlobal("fetch", fetchMock);
+
+				const lostAttempt = saveRoutineDayDeletion(
+					queryClient,
+					"routine-day-1",
+					() => Promise.reject(new TypeError("Failed to fetch")),
+				);
+				await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+
+				await remove();
+				// Reset stale marks so any extra invalidation from the late probe stands out.
+				for (const key of [...DAY_LIST_KEYS, OTHER_ROUTINE]) {
+					queryClient.setQueryData(key, []);
+				}
+				expect(staleKeys()).toEqual([]);
+
+				settle(probe);
+				await expect(lostAttempt).rejects.toThrow("Failed to fetch");
+
+				expect(cached(DAY)).toBeNull();
+				expect(staleKeys()).toEqual([]);
+			},
+		);
 
 		it.each([
 			{

@@ -129,4 +129,62 @@ describe("use-routine-day-mutations", () => {
 		expect(request.init).toEqual(expect.objectContaining({ method: "DELETE" }));
 		expect(queryClient.getQueryData(dayKey)).toBeNull();
 	});
+
+	it.each([
+		{
+			name: "the DELETE response is lost",
+			failDelete: (mock: ReturnType<typeof vi.fn<typeof fetch>>) =>
+				mock.mockRejectedValueOnce(new TypeError("Failed to fetch")),
+		},
+		{
+			name: "a DELETE retry returns 404",
+			failDelete: (mock: ReturnType<typeof vi.fn<typeof fetch>>) =>
+				mock.mockResolvedValueOnce(
+					Response.json({ error: "Routine day not found" }, { status: 404 }),
+				),
+		},
+	])(
+		"removes a routine day when $name and GET returns 404",
+		async ({ failDelete }) => {
+			const fetchMock = vi.fn<typeof fetch>();
+			failDelete(fetchMock).mockResolvedValueOnce(
+				Response.json({ error: "Routine day not found" }, { status: 404 }),
+			);
+			vi.stubGlobal("fetch", fetchMock);
+			const { queryClient, wrapper } = createTestQueryWrapper(
+				RETAINED_CACHE_CONFIG,
+			);
+			const dayKey = queryKeys.routineDays.detail("routine-day-1");
+			const routineKey = queryKeys.routines.detail("routine-1");
+			const searchKey = queryKeys.routineDays.search("push");
+			const scheduledKey = queryKeys.dashboard.todayWorkouts(1);
+			queryClient.setQueryData(dayKey, createRoutineDayDetail());
+			queryClient.setQueryData(routineKey, {});
+			queryClient.setQueryData(searchKey, []);
+			queryClient.setQueryData(scheduledKey, []);
+			const { result } = await renderHook(() => useDeleteRoutineDay(), {
+				wrapper,
+			});
+
+			await act(async () => {
+				await expect(
+					result.current.mutateAsync("routine-day-1"),
+				).resolves.toEqual({ success: true });
+			});
+
+			expect(fetchMock).toHaveBeenNthCalledWith(
+				1,
+				"/api/routine-days/routine-day-1",
+				{ method: "DELETE" },
+			);
+			expect(fetchMock).toHaveBeenNthCalledWith(
+				2,
+				"/api/routine-days/routine-day-1",
+			);
+			expect(queryClient.getQueryData(dayKey)).toBeNull();
+			expect(queryClient.getQueryState(routineKey)?.isInvalidated).toBe(true);
+			expect(queryClient.getQueryState(searchKey)?.isInvalidated).toBe(true);
+			expect(queryClient.getQueryState(scheduledKey)?.isInvalidated).toBe(true);
+		},
+	);
 });

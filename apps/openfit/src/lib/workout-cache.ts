@@ -499,19 +499,50 @@ export async function saveRoutineDay(
 }
 
 /**
- * Sends the deletion of the routine day with `id`. A failed deletion changes
- * nothing.
+ * Sends the deletion of the routine day with `id`. If the request fails in a
+ * way that may still have saved (such as a lost response or a 404), checks
+ * whether the day is gone and completes the deletion if so.
  */
 export async function saveRoutineDayDeletion(
 	queryClient: QueryClient,
 	id: string,
 	request: () => Promise<MutationSuccessResult>,
 ): Promise<MutationSuccessResult> {
-	const { result } = await trackChange(queryClient, async () => {
-		const success = await request();
+	let result: MutationSuccessResult;
+	try {
+		({ result } = await trackChange(queryClient, async () => {
+			const success = await request();
+			forgetWorkout(queryClient, id);
+			return success;
+		}));
+	} catch (error) {
+		const owner: WorkoutOwner = { type: "routineDay", id };
+		if (changesOf(queryClient).deleted.has(id) || !mightHaveSaved(error)) {
+			throw error;
+		}
+		let confirmedDeleted = false;
+		try {
+			await fetchRoutineDay(id);
+		} catch (fetchError) {
+			if (changesOf(queryClient).deleted.has(id)) {
+				throw error;
+			}
+			if (isNotFound(fetchError)) {
+				confirmedDeleted = true;
+			} else {
+				if (!isAuthRefusal(fetchError)) {
+					// Not awaited: the failure should show now; queries retry and refetch
+					// once the server can be reached.
+					void invalidateCopies(queryClient, owner);
+					refreshRoutineDayDependents(queryClient, [queryKeys.routines.all]);
+				}
+				throw error;
+			}
+		}
+		if (!confirmedDeleted) throw error;
 		forgetWorkout(queryClient, id);
-		return success;
-	});
+		result = { success: true };
+	}
 	// Not removed: an editor that still shows the day would fetch it again.
 	replaceEntry(queryClient, queryKeys.routineDays.detail(id), null);
 	// The request doesn't say which routine the day was in.
