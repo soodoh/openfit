@@ -26,6 +26,20 @@ type WorkoutChanges = {
 	/** Each workout's latest refetch, until it ends or a newer change is saved. */
 	refetches: Map<string, { done: Promise<void> }>;
 	/**
+	 * Per-workout revision counter bumped on saved changes, deletions, routine day
+	 * updates, full writes, missing-workout detections, and refetch starts so
+	 * read-only reconciliation probes can tell whether a write would be stale
+	 * without touching `refetches`.
+	 */
+	versions: Map<string, number>;
+	/**
+	 * Per-workout full-sync counter bumped only when a full-workout mutation
+	 * succeeds (`trySendChange`) or a `refetchWorkout` starts, so a failed
+	 * reconciliation probe skips invalidation only when a newer full sync covers
+	 * the workout.
+	 */
+	syncVersions: Map<string, number>;
+	/**
 	 * Workouts whose cached copies may not show where a saved change put sets yet.
 	 * Each wait ends once the whole workout is written, which only ever happens
 	 * with a newer one, or can't be loaded any more.
@@ -46,12 +60,32 @@ function changesOf(queryClient: QueryClient): WorkoutChanges {
 		changes = {
 			inFlight: new Set(),
 			refetches: new Map(),
+			versions: new Map(),
+			syncVersions: new Map(),
 			waits: new Map(),
 			deleted: new Set(),
 		};
 		changesByClient.set(queryClient, changes);
 	}
 	return changes;
+}
+
+function versionOf(queryClient: QueryClient, workoutId: string): number {
+	return changesOf(queryClient).versions.get(workoutId) ?? 0;
+}
+
+function bumpVersion(queryClient: QueryClient, workoutId: string): void {
+	const { versions } = changesOf(queryClient);
+	versions.set(workoutId, (versions.get(workoutId) ?? 0) + 1);
+}
+
+function syncVersionOf(queryClient: QueryClient, workoutId: string): number {
+	return changesOf(queryClient).syncVersions.get(workoutId) ?? 0;
+}
+
+function bumpSyncVersion(queryClient: QueryClient, workoutId: string): void {
+	const { syncVersions } = changesOf(queryClient);
+	syncVersions.set(workoutId, (syncVersions.get(workoutId) ?? 0) + 1);
 }
 
 function endWait(queryClient: QueryClient, workoutId: string): void {
@@ -65,6 +99,7 @@ function forgetWorkout(queryClient: QueryClient, workoutId: string): void {
 	const { deleted, refetches } = changesOf(queryClient);
 	deleted.add(workoutId);
 	refetches.delete(workoutId);
+	bumpVersion(queryClient, workoutId);
 	endWait(queryClient, workoutId);
 }
 
@@ -89,6 +124,38 @@ async function trackChange<Result>(
 }
 
 /**
+ * Sends a change to a workout while preserving `overlapped` on rejection. If it
+ * overlapped another change, the returned workout may be older than what is cached.
+ */
+async function trySendChange<Workout extends WorkoutResult>(
+	queryClient: QueryClient,
+	request: () => Promise<Workout>,
+): Promise<{
+	attempt: { ok: true; workout: Workout } | { ok: false; error: unknown };
+	overlapped: boolean;
+}> {
+	const { result: attempt, overlapped } = await trackChange(
+		queryClient,
+		async (): Promise<
+			{ ok: true; workout: Workout } | { ok: false; error: unknown }
+		> => {
+			try {
+				const workout = await request();
+				// A refetch still running may have missed this change, which is written
+				// or refetched next.
+				changesOf(queryClient).refetches.delete(workout.id);
+				bumpVersion(queryClient, workout.id);
+				bumpSyncVersion(queryClient, workout.id);
+				return { ok: true, workout };
+			} catch (error) {
+				return { ok: false, error };
+			}
+		},
+	);
+	return { attempt, overlapped };
+}
+
+/**
  * Sends a change to a workout. If it overlapped another one, the returned workout
  * may be older than what is cached.
  */
@@ -96,14 +163,9 @@ async function sendChange<Workout extends WorkoutResult>(
 	queryClient: QueryClient,
 	request: () => Promise<Workout>,
 ): Promise<{ workout: Workout; overlapped: boolean }> {
-	const { result, overlapped } = await trackChange(queryClient, async () => {
-		const workout = await request();
-		// A refetch still running may have missed this change, which is written or
-		// refetched next.
-		changesOf(queryClient).refetches.delete(workout.id);
-		return workout;
-	});
-	return { workout: result, overlapped };
+	const { attempt, overlapped } = await trySendChange(queryClient, request);
+	if (!attempt.ok) throw attempt.error;
+	return { workout: attempt.workout, overlapped };
 }
 
 /**
@@ -188,20 +250,54 @@ export async function saveSetEdit(
 }
 
 /**
- * Sends the deletion of the set or set group with `id`, and resolves once the
- * cache holds the new positions. A failed deletion changes nothing.
+ * Sends the deletion of the set or set group with `id` in `owner`, and resolves
+ * once the cache holds the new positions. If the request fails in a way that may
+ * still have saved (such as a lost response or a 404), refetches `owner` and
+ * finishes the deletion when `id` is gone. Calls `onDeleted` once the deletion
+ * is confirmed, before an overlapping refetch settles.
  */
-export function saveDeletion(
+export async function saveDeletion(
 	queryClient: QueryClient,
+	owner: WorkoutOwner,
 	id: string,
 	request: () => Promise<WorkoutResult>,
+	onDeleted?: () => void,
 ): Promise<WorkoutResult> {
-	return saveChange(queryClient, request, (owner) => {
+	const { attempt, overlapped } = await trySendChange(queryClient, request);
+	let workout: WorkoutResult;
+	let isLatest = true;
+	if (attempt.ok) {
+		workout = attempt.workout;
+	} else {
+		({ workout, isLatest } = await reconcileDeletedItem(
+			queryClient,
+			owner,
+			id,
+			attempt.error,
+		));
+	}
+	onDeleted?.();
+	markDependentsStale(queryClient, owner, [workout]);
+	const { refetches, waits } = changesOf(queryClient);
+	const mustRefetch =
+		overlapped ||
+		(!isLatest &&
+			(cachedCopies(queryClient, owner).some((copy) =>
+				containsItem(copy, id),
+			) ||
+				refetches.has(owner.id) ||
+				waits.has(owner.id)));
+	if (mustRefetch) {
 		// Removed before the refetch, however long that takes: the confirmation for
 		// a set group can't be closed until this resolves, but goes with its group.
 		updateCopies(queryClient, owner, (copy) => withoutDeleted(copy, id));
-		return refetchUntilCurrent(queryClient, owner);
-	});
+		await refetchUntilCurrent(queryClient, owner);
+	} else if (isLatest) {
+		// Drop any older in-flight refetch so it cannot overwrite this write.
+		refetches.delete(owner.id);
+		writeWorkout(queryClient, workout);
+	}
+	return workout;
 }
 
 /**
@@ -304,18 +400,56 @@ export function saveFinishedSession(
 
 /**
  * Sends the deletion of the session with `id`, and resolves once Logs shows it is
- * gone. A failed deletion changes nothing.
+ * gone. If the request fails in a way that may still have saved (such as a lost
+ * response or a 404), checks whether the session is gone and completes the
+ * deletion if so.
  */
 export async function saveSessionDeletion(
 	queryClient: QueryClient,
 	id: string,
 	request: () => Promise<MutationSuccessResult>,
 ): Promise<MutationSuccessResult> {
-	const { result } = await trackChange(queryClient, async () => {
-		const success = await request();
+	let result: MutationSuccessResult;
+	try {
+		({ result } = await trackChange(queryClient, async () => {
+			const success = await request();
+			forgetWorkout(queryClient, id);
+			return success;
+		}));
+	} catch (error) {
+		const owner: WorkoutOwner = { type: "session", id };
+		if (changesOf(queryClient).deleted.has(id) || !mightHaveSaved(error)) {
+			throw error;
+		}
+		let session: WorkoutSession | null;
+		try {
+			session = await fetchSession(id);
+		} catch (fetchError) {
+			if (
+				!isAuthRefusal(fetchError) &&
+				!changesOf(queryClient).deleted.has(id)
+			) {
+				// Not awaited: the failure should show now; queries retry and refetch
+				// once the server can be reached.
+				void invalidateCopies(queryClient, owner, [
+					queryKeys.sessions.dateRanges(),
+				]);
+				markDependentsStale(queryClient, owner, []);
+			}
+			throw error;
+		}
+		if (session !== null) throw error;
 		forgetWorkout(queryClient, id);
-		return success;
-	});
+		result = { success: true };
+	}
+	await finishSessionDeletion(queryClient, id);
+	return result;
+}
+
+function finishSessionDeletion(
+	queryClient: QueryClient,
+	id: string,
+): Promise<void> {
 	// Not removed: a dialog that still shows the session would fetch it again.
 	replaceEntry(queryClient, queryKeys.sessions.detail(id), null);
 	for (const queryKey of logsKeys()) {
@@ -328,8 +462,7 @@ export async function saveSessionDeletion(
 	endCurrentSession(queryClient, id);
 	// Whether or not it was finished: the dashboard's total counts every session.
 	markDependentsStale(queryClient, { type: "session", id }, []);
-	await refreshLogs(queryClient);
-	return result;
+	return refreshLogs(queryClient);
 }
 
 /**
@@ -345,6 +478,7 @@ export async function saveRoutineDay(
 		const day = await request();
 		// A refetch still running may have read the day before this change.
 		const dropped = changesOf(queryClient).refetches.delete(day.id);
+		bumpVersion(queryClient, day.id);
 		return { day, dropped };
 	});
 	const { day, dropped } = result;
@@ -542,6 +676,7 @@ function writeWorkout(queryClient: QueryClient, workout: WorkoutResult): void {
 		}
 	}
 	updateCopies(queryClient, owner, () => workout);
+	bumpVersion(queryClient, owner.id);
 	endWait(queryClient, owner.id);
 }
 
@@ -582,6 +717,117 @@ function updateCopies(
 	}
 }
 
+function containsItem(workout: WorkoutResult, id: string): boolean {
+	return workout.setGroups.some(
+		(group) => group.id === id || group.sets.some((set) => set.id === id),
+	);
+}
+
+/** Whether a failed delete may still have committed (or hit an already-gone item). */
+function mightHaveSaved(error: unknown): boolean {
+	return (
+		!(error instanceof RequestError) ||
+		error.status === 404 ||
+		error.status === 408 ||
+		error.status >= 500
+	);
+}
+
+function isNotFound(error: unknown): boolean {
+	return error instanceof RequestError && error.status === 404;
+}
+
+function isAuthRefusal(error: unknown): boolean {
+	return error instanceof RequestError && [401, 403].includes(error.status);
+}
+
+function isTerminalFetchError(error: unknown): boolean {
+	return isAuthRefusal(error) || isNotFound(error);
+}
+
+function handleMissingWorkout(
+	queryClient: QueryClient,
+	owner: WorkoutOwner,
+): void {
+	const { deleted, refetches } = changesOf(queryClient);
+	refetches.delete(owner.id);
+	bumpVersion(queryClient, owner.id);
+	endWait(queryClient, owner.id);
+	if (!deleted.has(owner.id)) {
+		void invalidateCopies(queryClient, owner);
+	}
+}
+
+function fetchWorkout(owner: WorkoutOwner): Promise<WorkoutResult | null> {
+	return owner.type === "session"
+		? fetchSession(owner.id)
+		: fetchRoutineDay(owner.id);
+}
+
+async function invalidateCopies(
+	queryClient: QueryClient,
+	owner: WorkoutOwner,
+	extraKeys: QueryKey[] = [],
+): Promise<void> {
+	await Promise.all(
+		[...copyKeys(owner), ...extraKeys].map((queryKey) =>
+			queryClient.invalidateQueries({ queryKey }),
+		),
+	);
+}
+
+/**
+ * After a delete failed in a way that may still have saved, checks `owner` on
+ * the server without displacing any running `refetchWorkout`. Resolves with the
+ * fetched workout and whether no newer revision superseded the probe when `id`
+ * is gone; otherwise leaves the cache untouched if `id` is still there, or
+ * marks copies stale when the server cannot be reached, and rethrows `error`.
+ */
+async function reconcileDeletedItem(
+	queryClient: QueryClient,
+	owner: WorkoutOwner,
+	id: string,
+	error: unknown,
+): Promise<{ workout: WorkoutResult; isLatest: boolean }> {
+	const { deleted } = changesOf(queryClient);
+	if (deleted.has(owner.id) || !mightHaveSaved(error)) {
+		throw error;
+	}
+	const startVersion = versionOf(queryClient, owner.id);
+	const startSyncVersion = syncVersionOf(queryClient, owner.id);
+	let workout: WorkoutResult | null;
+	try {
+		workout = await fetchWorkout(owner);
+	} catch (fetchError) {
+		if (isNotFound(fetchError)) {
+			handleMissingWorkout(queryClient, owner);
+		} else if (isAuthRefusal(fetchError)) {
+			endWait(queryClient, owner.id);
+		} else if (
+			syncVersionOf(queryClient, owner.id) === startSyncVersion &&
+			!deleted.has(owner.id)
+		) {
+			// Not awaited: the failure should show now; queries retry and refetch
+			// once the server can be reached.
+			void invalidateCopies(queryClient, owner);
+			markDependentsStale(queryClient, owner, cachedCopies(queryClient, owner));
+		}
+		throw error;
+	}
+	if (deleted.has(owner.id)) throw error;
+	if (!workout) {
+		handleMissingWorkout(queryClient, owner);
+		throw error;
+	}
+	if (!containsItem(workout, id)) {
+		return {
+			workout,
+			isLatest: versionOf(queryClient, owner.id) === startVersion,
+		};
+	}
+	throw error;
+}
+
 /**
  * Fetches one workout and writes it to every copy, unless a newer change is saved
  * first. Resolves once the cache is up to date, or stale if the workout can't be
@@ -598,30 +844,20 @@ function refetchWorkout(
 	}
 	const refetch = { done: Promise.resolve() };
 	refetches.set(owner.id, refetch);
+	bumpVersion(queryClient, owner.id);
+	bumpSyncVersion(queryClient, owner.id);
 	const isLatest = () => refetches.get(owner.id) === refetch;
 	const run = async () => {
 		try {
-			const workout =
-				owner.type === "session"
-					? await fetchSession(owner.id)
-					: await fetchRoutineDay(owner.id);
+			const workout = await fetchWorkout(owner);
 			if (!workout) endWait(queryClient, owner.id);
 			else if (isLatest()) writeWorkout(queryClient, workout);
 		} catch (error) {
 			// The workout is gone or the user signed out: trying again won't help.
-			if (
-				error instanceof RequestError &&
-				[401, 403, 404].includes(error.status)
-			) {
-				endWait(queryClient, owner.id);
-			}
+			if (isTerminalFetchError(error)) endWait(queryClient, owner.id);
 			if (isLatest()) {
 				// Leave it to the queries, which retry and wait for a connection.
-				await Promise.all(
-					copyKeys(owner).map((queryKey) =>
-						queryClient.invalidateQueries({ queryKey }),
-					),
-				);
+				await invalidateCopies(queryClient, owner);
 			}
 		}
 		if (isLatest()) refetches.delete(owner.id);

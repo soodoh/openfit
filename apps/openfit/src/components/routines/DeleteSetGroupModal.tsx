@@ -2,11 +2,13 @@ import type { ReactNode, RefObject } from "react";
 import { ConfirmDeletion } from "@/components/ui/ConfirmDeletion";
 import { useDeleteSetGroup } from "@/hooks";
 import type { WorkoutSetGroup } from "@/lib/types";
+import type { WorkoutOwner } from "@/lib/workout-plan";
 
 export const DeleteSetGroupModal = ({
 	open,
 	onClose,
 	setGroup,
+	owner,
 	groupTitle,
 	chooseReturnFocus,
 	returnFocusRef,
@@ -14,6 +16,8 @@ export const DeleteSetGroupModal = ({
 	open: boolean;
 	onClose: () => void;
 	setGroup: WorkoutSetGroup;
+	/** The session or routine day this group is in. */
+	owner: WorkoutOwner;
 	/** The exercise or superset being deleted, named in the confirmation. */
 	groupTitle: string;
 	/** Picks where focus returns once the group is gone. */
@@ -37,7 +41,10 @@ export const DeleteSetGroupModal = ({
 					returnFocusRef.current = chooseReturnFocus?.() ?? null;
 				}
 				try {
-					await deleteSetGroupMutation.mutateAsync(setGroup.id);
+					await deleteSetGroupMutation.mutateAsync({
+						id: setGroup.id,
+						owner,
+					});
 				} catch (error) {
 					if (returnFocusRef) returnFocusRef.current = null;
 					throw error;

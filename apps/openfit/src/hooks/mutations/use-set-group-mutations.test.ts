@@ -178,9 +178,12 @@ describe("use-set-group-mutations", () => {
 		const workout = createWorkoutSession();
 		fetchSpy.mockResolvedValueOnce(Response.json(workout));
 
-		await expect(result.current.mutateAsync("set-group-1")).resolves.toEqual(
-			workout,
-		);
+		await expect(
+			result.current.mutateAsync({
+				id: "set-group-1",
+				owner: { type: "session", id: workout.id },
+			}),
+		).resolves.toEqual(workout);
 
 		expect(fetchSpy).toHaveBeenCalledWith("/api/set-groups/set-group-1", {
 			method: "DELETE",
@@ -189,6 +192,41 @@ describe("use-set-group-mutations", () => {
 			queryClient.getQueryData(queryKeys.sessions.detail(workout.id)),
 		).toEqual(workout);
 		expect(fetchSpy).toHaveBeenCalledOnce();
+	});
+
+	it("reconciles a deleted set group when the DELETE response is lost", async () => {
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
+		const { result } = await renderHook(() => useDeleteSetGroup(), {
+			wrapper,
+		});
+		const before = createRoutineDayDetail({
+			setGroups: [{ id: "set-group-1", sets: [{}] }],
+		});
+		const after = createRoutineDayDetail({ setGroups: [] });
+		queryClient.setQueryData(queryKeys.routineDays.detail(before.id), before);
+		fetchSpy
+			.mockRejectedValueOnce(new TypeError("Failed to fetch"))
+			.mockResolvedValueOnce(Response.json(after));
+
+		await expect(
+			result.current.mutateAsync({
+				id: "set-group-1",
+				owner: { type: "routineDay", id: before.id },
+			}),
+		).resolves.toEqual(after);
+
+		expect(
+			queryClient.getQueryData(queryKeys.routineDays.detail(before.id)),
+		).toEqual(after);
+		expect(fetchSpy).toHaveBeenNthCalledWith(1, "/api/set-groups/set-group-1", {
+			method: "DELETE",
+		});
+		expect(fetchSpy).toHaveBeenNthCalledWith(
+			2,
+			`/api/routine-days/${before.id}`,
+		);
 	});
 
 	it("reorders set groups and puts the returned workout in the cache", async () => {

@@ -176,6 +176,34 @@ describe("use-session-mutations", () => {
 		expect(queryClient.getQueryData(queryKeys.sessions.lists())).toEqual([]);
 	});
 
+	it("removes a session when the DELETE response is lost and GET returns 404", async () => {
+		const fetchMock = vi
+			.fn<typeof fetch>()
+			.mockRejectedValueOnce(new TypeError("Failed to fetch"))
+			.mockResolvedValueOnce(
+				Response.json({ error: "Session not found" }, { status: 404 }),
+			);
+		vi.stubGlobal("fetch", fetchMock);
+		const { queryClient, wrapper } = createTestQueryWrapper(
+			RETAINED_CACHE_CONFIG,
+		);
+		queryClient.setQueryData(queryKeys.sessions.lists(), [sessionResponse]);
+		const { result } = await renderHook(() => useDeleteSession(), { wrapper });
+
+		await expect(result.current.mutateAsync("session-1")).resolves.toEqual({
+			success: true,
+		});
+
+		expect(fetchMock).toHaveBeenNthCalledWith(1, "/api/sessions/session-1", {
+			method: "DELETE",
+		});
+		expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/sessions/session-1");
+		expect(queryClient.getQueryData(queryKeys.sessions.lists())).toEqual([]);
+		expect(
+			queryClient.getQueryData(queryKeys.sessions.detail("session-1")),
+		).toBeNull();
+	});
+
 	it.each(["edit", "finish", "remove"] as const)(
 		"refreshes the visible calendar and list before %s resolves",
 		async (change) => {

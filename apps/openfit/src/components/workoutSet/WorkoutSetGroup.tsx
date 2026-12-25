@@ -261,6 +261,7 @@ export const WorkoutSetGroup = ({
 				open={showDelete}
 				onClose={() => setShowDelete(false)}
 				setGroup={setGroup}
+				owner={owner}
 				groupTitle={groupTitle}
 				chooseReturnFocus={chooseReturnFocus}
 				returnFocusRef={deleteReturnFocus}
