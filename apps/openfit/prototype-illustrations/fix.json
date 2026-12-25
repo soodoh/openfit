@@ -1,0 +1,14 @@
+[
+	{
+		"id": "flat-plank-1",
+		"model": "openrouter/google/gemini-3.1-flash-image",
+		"refs": ["raw/full/flat-plank-1.png"],
+		"prompt": "Edit image 1. Remove the grey floor and the shadow completely: everything that is not the figure becomes one uniform pure green (#00FF00), including the whole lower part of the canvas. Do not change the figure at all."
+	},
+	{
+		"id": "flat-squat-2",
+		"model": "openrouter/google/gemini-3.1-flash-image",
+		"refs": ["raw/full/flat-squat-2.png"],
+		"prompt": "Edit image 1. The rounded buttock shape at the right hip, behind the thigh, is currently pale lavender. Recolour that buttock shape to the same solid vivid violet as the front of the thighs. Change nothing else. Keep the uniform pure green (#00FF00) background."
+	}
+]

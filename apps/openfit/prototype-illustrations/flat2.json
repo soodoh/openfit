@@ -1,0 +1,14 @@
+[
+	{
+		"id": "flat-curl-2",
+		"model": "openrouter/google/gemini-3.1-flash-image",
+		"refs": ["raw/full/flat-curl-1.png"],
+		"prompt": "Edit image 1. Keep the same camera, figure scale, position on the canvas, style, palette, equipment and background. Change ONLY the pose: both elbows are fully bent, dumbbells raised to shoulder height, palms facing the shoulders, upper arms still vertical at the sides. MUSCLE HIGHLIGHT: primary muscles (biceps of both arms) are solid vivid violet (#7C5CE6); secondary muscles (forearms) are pale violet (#B9A5F5). Every other body part keeps the neutral body colour. Nothing else is violet. FRAMING: 16:9 canvas. The whole figure, and all equipment, is centred and fits inside the central square of the canvas with a small margin; the left and right sides are empty. BACKGROUND: one perfectly uniform pure green (#00FF00), no floor, no shadow, no text, no logo, no green on the subject."
+	},
+	{
+		"id": "flat-pulldown-2",
+		"model": "openrouter/google/gemini-3.1-flash-image",
+		"refs": ["raw/full/flat-pulldown-1.png"],
+		"prompt": "Edit image 1. Keep the same camera, figure scale, position on the canvas, style, palette, equipment and background. Change ONLY the pose: the bar is pulled down to the upper chest, elbows bent and driven down beside the ribs, torso leaning back slightly. The cable is correspondingly longer and stays attached to the bar and the pulley. MUSCLE HIGHLIGHT: primary muscles (latissimus dorsi, both sides of the back) are solid vivid violet (#7C5CE6); secondary muscles (biceps and the mid-back between the shoulder blades) are pale violet (#B9A5F5). Every other body part keeps the neutral body colour. Nothing else is violet. FRAMING: 16:9 canvas. The whole figure, and all equipment, is centred and fits inside the central square of the canvas with a small margin; the left and right sides are empty. BACKGROUND: one perfectly uniform pure green (#00FF00), no floor, no shadow, no text, no logo, no green on the subject."
+	}
+]

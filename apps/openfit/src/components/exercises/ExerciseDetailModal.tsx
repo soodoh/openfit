@@ -38,6 +38,8 @@ import { DeleteExerciseConfirmation } from "./DeleteExerciseConfirmation";
 import { ExerciseForm } from "./ExerciseForm";
 import { ExerciseHistoryTab } from "./ExerciseHistoryTab";
 import { formatDisplayName } from "./exercise-format";
+import { ProtoStage, ProtoThumb } from "./prototype/PrototypeArt";
+import { framesOf, isMove, useProto } from "./prototype/prototype-state";
 import { useFailedImageUrls } from "./use-failed-image-urls";
 
 type MinimalExercise = {
@@ -61,6 +63,30 @@ function ExerciseGallery({
 	displayName: string;
 	onImageError: (url: string) => void;
 }): ReactNode {
+	const proto = useProto(); // PROTOTYPE #167
+	if (proto.variant && isMove(displayName)) {
+		const name = displayName;
+		const slides =
+			proto.frames === "slides" &&
+			framesOf(proto.variant.dir, name).length === 2;
+		if (!slides) return <ProtoStage name={name} proto={proto} />;
+		return (
+			<Carousel className="w-full">
+				<div className="relative">
+					<CarouselContent className="ml-0">
+						{([1, 2] as const).map((slide) => (
+							<CarouselItem key={slide} className="pl-0">
+								<ProtoStage name={name} proto={proto} slide={slide} />
+							</CarouselItem>
+						))}
+					</CarouselContent>
+					<CarouselPrevious className="left-2 border-0 bg-background/80 shadow-md hover:bg-background" />
+					<CarouselNext className="right-2 border-0 bg-background/80 shadow-md hover:bg-background" />
+				</div>
+				<CarouselDots className="mt-3" />
+			</Carousel>
+		);
+	}
 	if (imageUrls.length === 0) {
 		return null;
 	}
@@ -187,6 +213,7 @@ function ExerciseDialog({
 	returnFocusRef,
 	onDeleted,
 }: DetailProps): ReactNode {
+	const proto = useProto(); // PROTOTYPE #167
 	const { isAuthenticated } = useAuth();
 	const [view, setView] = useState<View>(initialView);
 	const [task, setTask] = useState<Task>();
@@ -394,7 +421,13 @@ function ExerciseDialog({
 			>
 				<DialogHeader className="shrink-0 border-b px-6 pt-5 pb-4">
 					<div className="flex items-center gap-3">
-						{task ? null : (
+						{task ? null : proto.variant && isMove(displayName) ? (
+							<ProtoThumb
+								name={displayName}
+								proto={proto}
+								className="size-12 rounded-inset"
+							/>
+						) : (
 							<div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-inset bg-primary/10 dark:bg-foreground/10">
 								{thumbnail ? (
 									<Image
