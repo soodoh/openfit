@@ -19,6 +19,7 @@ import type { WorkoutOwner } from "@/lib/workout-plan";
 import { setPositionMutationKey } from "./use-set-mutations";
 
 type UpdateSetGroupVariables = { id: string } & UpdateSetGroupInput;
+type DeleteSetGroupVariables = { id: string; owner: WorkoutOwner };
 type ReplaceExerciseVariables = { id: string } & ReplaceExerciseInput;
 type BulkEditSetGroupVariables = { id: string } & BulkEditSetGroupInput;
 // Create set group, returning the full updated workout
@@ -124,12 +125,12 @@ export function useUpdateSetGroup(): UseMutationResult<
 export function useDeleteSetGroup(): UseMutationResult<
 	WorkoutResult,
 	Error,
-	string
+	DeleteSetGroupVariables
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: (id: string) =>
-			saveDeletion(queryClient, id, () => deleteSetGroup(id)),
+		mutationFn: ({ id, owner }: DeleteSetGroupVariables) =>
+			saveDeletion(queryClient, owner, id, () => deleteSetGroup(id)),
 		mutationKey: setPositionMutationKey,
 	});
 }

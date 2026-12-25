@@ -25,9 +25,10 @@ import type { WorkoutOwner } from "@/lib/workout-plan";
 type UpdateSetVariables = { id: string } & UpdateSetInput;
 type DeleteSetVariables = {
 	id: string;
+	owner: WorkoutOwner;
 	/**
-	 * Called as soon as the server has deleted the set. The mutation can stay
-	 * pending after that, until the cache holds the new positions.
+	 * Called as soon as the deletion is confirmed. The mutation can stay pending
+	 * after that, until the cache holds the new positions.
 	 */
 	onDeleted?: () => void;
 };
@@ -149,12 +150,8 @@ export function useDeleteSet(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: ({ id, onDeleted }: DeleteSetVariables) =>
-			saveDeletion(queryClient, id, async () => {
-				const workout = await deleteSet(id);
-				onDeleted?.();
-				return workout;
-			}),
+		mutationFn: ({ id, owner, onDeleted }: DeleteSetVariables) =>
+			saveDeletion(queryClient, owner, id, () => deleteSet(id), onDeleted),
 		mutationKey: setPositionMutationKey,
 	});
 }

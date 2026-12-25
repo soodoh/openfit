@@ -26,6 +26,7 @@ function renderModal(onClose = vi.fn()) {
 				open
 				onClose={onClose}
 				setGroup={setGroup}
+				owner={{ type: "session", id: "session-1" }}
 				groupTitle="Barbell Row"
 				chooseReturnFocus={() => nextGroup}
 				returnFocusRef={returnFocusRef}
@@ -56,7 +57,10 @@ describe("DeleteSetGroupModal", () => {
 		);
 
 		await vi.waitFor(() => {
-			expect(mockDeleteSetGroup).toHaveBeenCalledWith("set-group-1");
+			expect(mockDeleteSetGroup).toHaveBeenCalledWith({
+				id: "set-group-1",
+				owner: { type: "session", id: "session-1" },
+			});
 		});
 		// Set before the delete settles, since the group can unmount this first.
 		expect(returnFocusRef.current).toBe(nextGroup);
