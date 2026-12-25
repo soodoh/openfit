@@ -32,6 +32,10 @@ is_shipped_openfit_path() {
   esac
 }
 
+is_changeset_file() {
+  [[ $1 =~ ^\.changeset/[^/]+\.md$ && $1 != .changeset/README.md ]]
+}
+
 validate_changeset_file() {
   local head=$1 path=$2 content reason
   content=$(git show "$head:$path" 2>/dev/null) \
@@ -73,7 +77,7 @@ validate_changeset_file() {
       }
       next
     }
-    !in_frontmatter && $0 ~ /[^[:space:]]/ {
+    !in_frontmatter && $0 !~ /^[-*_[:space:]]*$/ {
       has_body = 1
     }
     END {
@@ -104,9 +108,10 @@ validate_changeset_file() {
 
 check_changeset() {
   local base=$1 head=$2 pr_title=$3
+  local LC_ALL=C
   local type='' scope=''
   local requires_changeset=false touches_shipped=false has_added_changeset=false
-  local status path
+  local status old_path path
 
   if [[ $pr_title =~ ^([a-z]+)(\(([a-z0-9]+(-[a-z0-9]+)*)\))?!?:[[:space:]]+. ]]; then
     type=${BASH_REMATCH[1]}
@@ -120,21 +125,39 @@ check_changeset() {
   fi
 
   tmp_diff=$(mktemp)
-  git diff --name-status -z --no-ext-diff --no-renames "$base...$head" >"$tmp_diff" \
+  git diff --name-status -z --no-ext-diff -M "$base...$head" >"$tmp_diff" \
     || fail 'could not determine which paths changed'
 
-  while IFS= read -r -d '' status && IFS= read -r -d '' path; do
-    if is_shipped_openfit_path "$path"; then
-      touches_shipped=true
-    fi
-    if [[ $path =~ ^\.changeset/[^/]+\.md$ && $path != .changeset/README.md ]]; then
-      if [[ $status == A ]]; then
-        has_added_changeset=true
-      fi
-      if [[ $status == A || $status == M ]]; then
-        validate_changeset_file "$head" "$path"
-      fi
-    fi
+  while IFS= read -r -d '' status; do
+    case "$status" in
+      R* | C*)
+        IFS= read -r -d '' old_path
+        IFS= read -r -d '' path
+        if is_shipped_openfit_path "$old_path" || is_shipped_openfit_path "$path"; then
+          touches_shipped=true
+        fi
+        if is_changeset_file "$path"; then
+          if ! is_changeset_file "$old_path" && [[ $status == R* ]]; then
+            has_added_changeset=true
+          fi
+          validate_changeset_file "$head" "$path"
+        fi
+        ;;
+      *)
+        IFS= read -r -d '' path
+        if is_shipped_openfit_path "$path"; then
+          touches_shipped=true
+        fi
+        if is_changeset_file "$path"; then
+          if [[ $status == A ]]; then
+            has_added_changeset=true
+          fi
+          if [[ $status == A || $status == M ]]; then
+            validate_changeset_file "$head" "$path"
+          fi
+        fi
+        ;;
+    esac
   done <"$tmp_diff"
 
   if [[ $requires_changeset == true && $touches_shipped == true && $has_added_changeset == false ]]; then

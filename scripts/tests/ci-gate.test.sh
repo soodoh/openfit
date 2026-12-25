@@ -147,6 +147,7 @@ expect_failure 'requires an added .changeset/*.md targeting "openfit"' changeset
 
 # Remaining shipped apps/openfit paths also require a changeset.
 for shipped in \
+  apps/openfit/src/test/fixtures.ts \
   apps/openfit/db/schema/workouts.ts \
   apps/openfit/public/favicon.svg \
   apps/openfit/Dockerfile \
@@ -213,13 +214,20 @@ git add apps/openfit/src/feature.ts .changeset/README.md
 git commit -qm 'fix: shipped change with README only'
 expect_failure 'requires an added .changeset/*.md targeting "openfit"' changeset main fix-readme-only 'fix: shipped change with README only'
 
-# Modifying an existing changeset does not satisfy the requirement to add one.
+# Modifying or renaming an existing changeset does not satisfy the requirement to add one.
 git switch -qc fix-modify-existing-changeset shipped-base
 printf 'export const keep = 2;\n' > apps/openfit/src/keep.ts
 printf -- '---\n"openfit": patch\n---\n\nUpdated existing note.\n' > .changeset/existing.md
 git add apps/openfit/src/keep.ts .changeset/existing.md
 git commit -qm 'fix: modify existing changeset only'
 expect_failure 'requires an added .changeset/*.md targeting "openfit"' changeset shipped-base fix-modify-existing-changeset 'fix: modify existing changeset only'
+
+git switch -qc fix-rename-existing-changeset shipped-base
+printf 'export const keep = 2;\n' > apps/openfit/src/keep.ts
+git mv .changeset/existing.md .changeset/renamed.md
+git add apps/openfit/src/keep.ts
+git commit -qm 'fix: rename existing changeset only'
+expect_failure 'requires an added .changeset/*.md targeting "openfit"' changeset shipped-base fix-rename-existing-changeset 'fix: rename existing changeset only'
 
 # Changes on base after the branch point do not trigger the requirement.
 git switch -qc base-after-branch main
@@ -233,6 +241,16 @@ git add apps/openfit/src/other.ts
 git commit -qm 'fix: unrelated change on base'
 bash "$gate" changeset base-advanced base-after-branch 'fix: docs on branch'
 
+commit_shipped_change() {
+  local branch=$1 changeset_path=$2 body=$3 msg=$4
+  git switch -qc "$branch" main
+  mkdir -p apps/openfit/src "$(dirname "$changeset_path")"
+  printf 'export const value = 1;\n' > apps/openfit/src/feature.ts
+  printf '%s' "$body" > "$changeset_path"
+  git add apps/openfit/src/feature.ts "$changeset_path"
+  git commit -qm "$msg"
+}
+
 # Valid added changesets pass for feat, fix, breaking markers, and patch/minor/major.
 for case in \
   'feat: add feature|patch|"openfit"' \
@@ -241,12 +259,8 @@ for case in \
   'fix(workouts): patch fix|patch|openfit'; do
   IFS='|' read -r title bump pkg <<< "$case"
   branch=valid-${title//[^a-z]/-}-${bump}
-  git switch -qc "$branch" main
-  mkdir -p apps/openfit/src .changeset
-  printf 'export const value = 1;\n' > apps/openfit/src/feature.ts
-  printf -- '---\n%s: %s\n---\n\nDescribe the user-facing change.\n' "$pkg" "$bump" > .changeset/change.md
-  git add apps/openfit/src/feature.ts .changeset/change.md
-  git commit -qm "$title"
+  commit_shipped_change "$branch" .changeset/change.md \
+    "$(printf -- '---\n%s: %s\n---\n\nDescribe the user-facing change.\n' "$pkg" "$bump")" "$title"
   bash "$gate" changeset main "$branch" "$title"
 done
 
@@ -256,12 +270,7 @@ expect_failure 'not a valid Conventional Commit header' changeset main fix-non-s
 # Invalid added changeset files fail regardless of whether a changeset is required.
 expect_bad_changeset() {
   local name=$1 expected_err=$2 body=$3 branch="invalid-cs-$1"
-  git switch -qc "$branch" main
-  mkdir -p apps/openfit/src .changeset
-  printf 'export const value = 1;\n' > apps/openfit/src/feature.ts
-  printf '%s' "$body" > .changeset/change.md
-  git add apps/openfit/src/feature.ts .changeset/change.md
-  git commit -qm "fix: invalid changeset $name"
+  commit_shipped_change "$branch" .changeset/change.md "$body" "fix: invalid changeset $name"
   expect_failure "$expected_err" changeset main "$branch" "fix: invalid changeset $name"
   expect_failure "$expected_err" changeset main "$branch" "chore: invalid changeset $name"
 }
@@ -275,6 +284,7 @@ expect_bad_changeset empty-frontmatter 'frontmatter must target "openfit" with p
 expect_bad_changeset no-open-delim 'must start with YAML frontmatter (---)' $'"openfit": patch\n---\n\nMissing opening delimiter.\n'
 expect_bad_changeset no-close-delim 'frontmatter is missing closing ---' $'---\n"openfit": patch\n\nMissing closing delimiter.\n'
 expect_bad_changeset empty-body 'must include a non-empty summary after frontmatter' $'---\n"openfit": patch\n---\n\n   \n'
+expect_bad_changeset rule-only-body 'must include a non-empty summary after frontmatter' $'---\n"openfit": patch\n---\n\n---\n'
 expect_bad_changeset empty-file 'must start with YAML frontmatter (---)' ''
 
 # Invalid modified changeset fails even on a non-required PR title.
@@ -285,31 +295,19 @@ git commit -qm 'chore: blank existing changeset'
 expect_failure 'must include a non-empty summary after frontmatter' changeset shipped-base invalid-modified-cs 'chore: blank existing changeset'
 
 # A valid changeset alongside an invalid changeset still fails.
-git switch -qc mixed-cs main
-mkdir -p apps/openfit/src .changeset
-printf 'export const value = 1;\n' > apps/openfit/src/feature.ts
-printf -- '---\n"openfit": patch\n---\n\nValid summary.\n' > .changeset/good.md
+commit_shipped_change mixed-cs .changeset/good.md $'---\n"openfit": patch\n---\n\nValid summary.\n' 'fix: mixed valid and invalid changesets'
 printf -- '---\n"open-fit": patch\n---\n\nInvalid summary.\n' > .changeset/bad.md
-git add apps/openfit/src/feature.ts .changeset/good.md .changeset/bad.md
-git commit -qm 'fix: mixed valid and invalid changesets'
+git add .changeset/bad.md
+git commit -q --amend -m 'fix: mixed valid and invalid changesets'
 expect_failure '.changeset/bad.md frontmatter must target "openfit"' changeset main mixed-cs 'fix: mixed valid and invalid changesets'
 
 # CRLF line endings, spaces in filename, and horizontal rule in body pass.
-git switch -qc crlf-and-hr-cs main
-mkdir -p apps/openfit/src .changeset
-printf 'export const value = 1;\n' > apps/openfit/src/feature.ts
-printf -- '---\r\n"openfit": patch\r\n---\r\n\r\nSummary line.\r\n\r\n---\r\n\r\nMore detail.\r\n' > '.changeset/my change.md'
-git add apps/openfit/src/feature.ts '.changeset/my change.md'
-git commit -qm 'fix: crlf changeset'
+commit_shipped_change crlf-and-hr-cs '.changeset/my change.md' \
+  $'---\r\n"openfit": patch\r\n---\r\n\r\nSummary line.\r\n\r\n---\r\n\r\nMore detail.\r\n' 'fix: crlf changeset'
 bash "$gate" changeset main crlf-and-hr-cs 'fix: crlf changeset'
 
 # Nested markdown under .changeset/ is not treated as a changeset.
-git switch -qc nested-changeset-md main
-mkdir -p apps/openfit/src .changeset/nested
-printf 'export const value = 1;\n' > apps/openfit/src/feature.ts
-printf 'not a changeset\n' > .changeset/nested/note.md
-git add apps/openfit/src/feature.ts .changeset/nested/note.md
-git commit -qm 'fix: nested file under .changeset'
+commit_shipped_change nested-changeset-md .changeset/nested/note.md $'not a changeset\n' 'fix: nested file under .changeset'
 expect_failure 'requires an added .changeset/*.md targeting "openfit"' changeset main nested-changeset-md 'fix: nested file under .changeset'
 
 printf 'CI gate tests passed.\n'
