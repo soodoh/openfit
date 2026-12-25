@@ -548,6 +548,32 @@ describe("useSetLogger", () => {
 	describe("delete and Undo", () => {
 		const restored = (server: { changes: Change[] }) =>
 			server.changes.filter(({ url }) => url === "/api/sets/restore");
+		const expectedLoggedRestore = {
+			method: "POST",
+			url: "/api/sets/restore",
+			body: {
+				owner: { type: "session", id: "session-1" },
+				setGroup: {
+					id: "group-1",
+					type: "SUPERSET",
+					comment: "Slow",
+					position: 2,
+				},
+				set: {
+					id: "set-1",
+					exerciseId: "exercise-1",
+					type: SetType.WARMUP,
+					reps: 8,
+					repetitionUnitId: "reps",
+					weight: 135,
+					weightUnitId: "lb",
+					restTime: 75,
+					rpe: 7.5,
+					completed: true,
+					position: 1,
+				},
+			},
+		};
 
 		it("deletes a logged set and restores it where it was", async () => {
 			const { server, run } = await renderLogger({
@@ -564,34 +590,7 @@ describe("useSetLogger", () => {
 			expect(toasts()).toEqual([["Set deleted", undefined]]);
 			await run(undo);
 
-			expect(restored(server)).toEqual([
-				{
-					method: "POST",
-					url: "/api/sets/restore",
-					body: {
-						owner: { type: "session", id: "session-1" },
-						setGroup: {
-							id: "group-1",
-							type: "SUPERSET",
-							comment: "Slow",
-							position: 2,
-						},
-						set: {
-							id: "set-1",
-							exerciseId: "exercise-1",
-							type: SetType.WARMUP,
-							reps: 8,
-							repetitionUnitId: "reps",
-							weight: 135,
-							weightUnitId: "lb",
-							restTime: 75,
-							rpe: 7.5,
-							completed: true,
-							position: 1,
-						},
-					},
-				},
-			]);
+			expect(restored(server)).toEqual([expectedLoggedRestore]);
 		});
 
 		it("offers Undo once the row is gone, and says when restoring fails", async () => {
@@ -629,8 +628,9 @@ describe("useSetLogger", () => {
 				if (!item?.action) {
 					throw new Error(`Expected toast action "${label}"`);
 				}
+				const result = item.action.onClick();
 				toast.dismiss(item.id);
-				return item.action.onClick();
+				return result;
 			};
 
 			const expectRetryToast = () => {
@@ -657,36 +657,10 @@ describe("useSetLogger", () => {
 			await run(() => pressAction("Retry"));
 			expect(getToastsSnapshot()).toEqual([]);
 
-			const expectedRestore = {
-				method: "POST",
-				url: "/api/sets/restore",
-				body: {
-					owner: { type: "session", id: "session-1" },
-					setGroup: {
-						id: "group-1",
-						type: "SUPERSET",
-						comment: "Slow",
-						position: 2,
-					},
-					set: {
-						id: "set-1",
-						exerciseId: "exercise-1",
-						type: SetType.WARMUP,
-						reps: 8,
-						repetitionUnitId: "reps",
-						weight: 135,
-						weightUnitId: "lb",
-						restTime: 75,
-						rpe: 7.5,
-						completed: true,
-						position: 1,
-					},
-				},
-			};
 			expect(restored(server)).toEqual([
-				expectedRestore,
-				expectedRestore,
-				expectedRestore,
+				expectedLoggedRestore,
+				expectedLoggedRestore,
+				expectedLoggedRestore,
 			]);
 			expect(server.stored.setGroups).toHaveLength(1);
 			expect(server.stored.setGroups[0].sets).toHaveLength(1);
