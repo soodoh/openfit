@@ -885,6 +885,40 @@ describe("name matching", () => {
 		expect(savedSets("user_1").map((set) => set.exerciseId)).toEqual([own.id]);
 	});
 
+	it.each(["shared then custom", "custom then shared"] as const)(
+		"matches an active shared exercise before an active Custom exercise of the same name (%s)",
+		async (order) => {
+			await addExercise(database.db, {
+				id: "archived_shared",
+				name: "Landmine Press",
+				archivedAt: START,
+			});
+			const shared = { id: "shared", name: "Landmine Press" };
+			const custom = {
+				id: "own",
+				name: "Landmine Press",
+				createdByUserId: "user_1",
+			};
+			const exercises =
+				order === "shared then custom" ? [shared, custom] : [custom, shared];
+			for (const exercise of exercises) {
+				await addExercise(database.db, exercise);
+			}
+			// Without ANALYZE, SQLite's multi-index OR happens to read NULL owners first.
+			database.sqlite.exec("analyze exercises");
+
+			try {
+				importCsv("user_1", "Exercise", "Landmine Press");
+			} finally {
+				database.sqlite.exec("drop table if exists sqlite_stat1");
+			}
+
+			expect(savedSets("user_1").map((set) => set.exerciseId)).toEqual([
+				"shared",
+			]);
+		},
+	);
+
 	it.each([
 		["LB", "lb"],
 		["lbs", "lb"],
