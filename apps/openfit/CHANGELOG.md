@@ -1,5 +1,11 @@
 # openfit
 
+## 0.11.23
+
+### Patch Changes
+
+- 76da6be: Add a Retry action to the "Failed to restore set" notification so a deleted set can be restored after one or more failed Undo attempts, even after the set's row has unmounted.
+
 ## 0.11.22
 
 ### Patch Changes
