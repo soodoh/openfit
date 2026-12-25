@@ -548,6 +548,32 @@ describe("useSetLogger", () => {
 	describe("delete and Undo", () => {
 		const restored = (server: { changes: Change[] }) =>
 			server.changes.filter(({ url }) => url === "/api/sets/restore");
+		const expectedLoggedRestore = {
+			method: "POST",
+			url: "/api/sets/restore",
+			body: {
+				owner: { type: "session", id: "session-1" },
+				setGroup: {
+					id: "group-1",
+					type: "SUPERSET",
+					comment: "Slow",
+					position: 2,
+				},
+				set: {
+					id: "set-1",
+					exerciseId: "exercise-1",
+					type: SetType.WARMUP,
+					reps: 8,
+					repetitionUnitId: "reps",
+					weight: 135,
+					weightUnitId: "lb",
+					restTime: 75,
+					rpe: 7.5,
+					completed: true,
+					position: 1,
+				},
+			},
+		};
 
 		it("deletes a logged set and restores it where it was", async () => {
 			const { server, run } = await renderLogger({
@@ -564,34 +590,7 @@ describe("useSetLogger", () => {
 			expect(toasts()).toEqual([["Set deleted", undefined]]);
 			await run(undo);
 
-			expect(restored(server)).toEqual([
-				{
-					method: "POST",
-					url: "/api/sets/restore",
-					body: {
-						owner: { type: "session", id: "session-1" },
-						setGroup: {
-							id: "group-1",
-							type: "SUPERSET",
-							comment: "Slow",
-							position: 2,
-						},
-						set: {
-							id: "set-1",
-							exerciseId: "exercise-1",
-							type: SetType.WARMUP,
-							reps: 8,
-							repetitionUnitId: "reps",
-							weight: 135,
-							weightUnitId: "lb",
-							restTime: 75,
-							rpe: 7.5,
-							completed: true,
-							position: 1,
-						},
-					},
-				},
-			]);
+			expect(restored(server)).toEqual([expectedLoggedRestore]);
 		});
 
 		it("offers Undo once the row is gone, and says when restoring fails", async () => {
@@ -608,6 +607,63 @@ describe("useSetLogger", () => {
 				["Set deleted", undefined],
 				["Failed to restore set", "Server exploded"],
 			]);
+		});
+
+		it("lets Retry restore a deleted set with its original values after repeated failures once the row is gone", async () => {
+			const { server, run, start, answer, unmount } = await renderLogger({
+				type: SetType.WARMUP,
+				rpe: 7.5,
+				completed: true,
+			});
+			const respond = server.hold();
+			await start(({ deleteSet }) => deleteSet());
+			await unmount();
+			await answer(respond, "save");
+
+			// Match Toaster's dismiss-on-action contract so each retry must come from a fresh toast.
+			const pressAction = (label: string) => {
+				const item = getToastsSnapshot().find(
+					({ action }) => action?.label === label,
+				);
+				if (!item?.action) {
+					throw new Error(`Expected toast action "${label}"`);
+				}
+				const result = item.action.onClick();
+				toast.dismiss(item.id);
+				return result;
+			};
+
+			const expectRetryToast = () => {
+				const items = getToastsSnapshot();
+				expect(items).toHaveLength(1);
+				expect(items[0]).toMatchObject({
+					variant: "destructive",
+					title: "Failed to restore set",
+					description: "Server exploded",
+					action: { label: "Retry" },
+				});
+				return items[0].id;
+			};
+
+			server.failNext();
+			await run(() => pressAction("Undo"));
+			const firstFailureId = expectRetryToast();
+
+			server.failNext();
+			await run(() => pressAction("Retry"));
+			const secondFailureId = expectRetryToast();
+			expect(secondFailureId).not.toBe(firstFailureId);
+
+			await run(() => pressAction("Retry"));
+			expect(getToastsSnapshot()).toEqual([]);
+
+			expect(restored(server)).toEqual([
+				expectedLoggedRestore,
+				expectedLoggedRestore,
+				expectedLoggedRestore,
+			]);
+			expect(server.stored.setGroups).toHaveLength(1);
+			expect(server.stored.setGroups[0].sets).toHaveLength(1);
 		});
 
 		it("restores the latest saved values, before the row shows them", async () => {
