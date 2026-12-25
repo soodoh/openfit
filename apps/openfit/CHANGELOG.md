@@ -1,5 +1,11 @@
 # openfit
 
+## 0.11.24
+
+### Patch Changes
+
+- 333b947: Allow administrators to clear Equipment, Force, and Mechanic to "None" when editing a shared exercise.
+
 ## 0.11.23
 
 ### Patch Changes
