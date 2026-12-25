@@ -1,4 +1,3 @@
-import { act } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { useOverlappingSaves } from "./use-overlapping-saves";
@@ -15,13 +14,14 @@ async function renderSaves() {
 	const save = vi.fn((next: string) => saves[next as Name].promise);
 	const onSaved = vi.fn();
 	const onError = vi.fn();
-	const { result, rerender } = await renderHook((props?: { source: string }) =>
-		useOverlappingSaves({
-			source: props?.source ?? "original",
-			save,
-			onSaved,
-			onError,
-		}),
+	const { result, rerender, act } = await renderHook(
+		(props?: { source: string }) =>
+			useOverlappingSaves({
+				source: props?.source ?? "original",
+				save,
+				onSaved,
+				onError,
+			}),
 	);
 	return {
 		result,

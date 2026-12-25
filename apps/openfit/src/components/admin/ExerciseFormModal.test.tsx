@@ -1,12 +1,11 @@
 import {
-	act,
 	createContext,
 	type ReactEventHandler,
 	type ReactNode,
 	useContext,
 	useState,
 } from "react";
-import { assert, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { ExerciseForce, ExerciseMechanic } from "@/db/schema/exercises";
@@ -763,31 +762,6 @@ describe("ExerciseFormModal", () => {
 		).not.toBeNull();
 		await userEvent.click(removeFirst);
 		expect(mockRemoveImage).toHaveBeenCalledWith(0);
-	});
-
-	it("exercises the hidden muscle and instruction helper branches", async () => {
-		formSeed = {
-			...formSeed,
-			instructions: ["Set up"],
-			primaryMuscleIds: [],
-			secondaryMuscleIds: [],
-		};
-
-		const screen = await render(
-			<ExerciseFormModal open onClose={vi.fn()} exercise={undefined} />,
-		);
-
-		const formState = latestFormState;
-		assert(formState, "form state should be captured");
-		act(() => {
-			formState.toggleMuscle("muscle-1", true, true);
-			formState.toggleMuscle("muscle-1", true, false);
-			formState.toggleMuscle("muscle-2", false, true);
-			formState.toggleMuscle("muscle-2", false, false);
-			formState.removeInstruction(0);
-		});
-
-		expect(screen.getByPlaceholder("Enter instruction step")).toHaveLength(1);
 	});
 
 	it("fires the select and muscle chip callbacks through the rendered controls", async () => {

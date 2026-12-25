@@ -1,4 +1,3 @@
-import { act } from "react";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { useCurrentSession } from "@/hooks/queries/use-sessions";
@@ -70,7 +69,7 @@ describe("use-set-mutations", () => {
 			restTime: 90,
 		};
 
-		const { result } = await renderHook(() => useCreateSet(), { wrapper });
+		const { result, act } = await renderHook(() => useCreateSet(), { wrapper });
 
 		await act(async () => {
 			await expect(result.current.mutateAsync(input)).resolves.toEqual(workout);
@@ -104,7 +103,7 @@ describe("use-set-mutations", () => {
 			queryKeys.sessions.current(),
 			workoutWith({ id: "set-1" }),
 		);
-		const { result } = await renderHook(
+		const { result, act } = await renderHook(
 			() => ({
 				workout: useCurrentSession({ enabled: false }).data,
 				update: useUpdateSet().mutateAsync,
@@ -181,7 +180,7 @@ describe("use-set-mutations", () => {
 				queryKeys.sessions.current(),
 				workoutWith({ id: "set-1" }, { id: "set-2", reps: 7 }),
 			);
-			const { result } = await renderHook(
+			const { result, act } = await renderHook(
 				() => ({
 					workout: useCurrentSession({ enabled: false }).data,
 					update: useUpdateSet().mutateAsync,
@@ -210,7 +209,7 @@ describe("use-set-mutations", () => {
 		const { queryClient, wrapper } = createTestQueryWrapper(
 			RETAINED_CACHE_CONFIG,
 		);
-		const { result } = await renderHook(() => useDeleteSet(), { wrapper });
+		const { result, act } = await renderHook(() => useDeleteSet(), { wrapper });
 
 		await act(async () => {
 			await expect(
@@ -242,7 +241,7 @@ describe("use-set-mutations", () => {
 		);
 		queryClient.setQueryData(queryKeys.sessions.detail(before.id), before);
 		const onDeleted = vi.fn();
-		const { result } = await renderHook(() => useDeleteSet(), { wrapper });
+		const { result, act } = await renderHook(() => useDeleteSet(), { wrapper });
 
 		await act(async () => {
 			await expect(
@@ -294,7 +293,7 @@ describe("use-set-mutations", () => {
 				queryKeys.sessions.current(),
 				workoutWith({ id: "set-1" }, { id: "set-2" }),
 			);
-			const { result } = await renderHook(
+			const { result, act } = await renderHook(
 				() => ({
 					workout: useCurrentSession({ enabled: false }).data,
 					update: useUpdateSet().mutate,
@@ -355,7 +354,9 @@ describe("use-set-mutations", () => {
 			},
 		};
 
-		const { result } = await renderHook(() => useRestoreSet(), { wrapper });
+		const { result, act } = await renderHook(() => useRestoreSet(), {
+			wrapper,
+		});
 
 		await act(async () => {
 			await expect(result.current.mutateAsync(input)).resolves.toEqual(workout);
@@ -382,7 +383,9 @@ describe("use-set-mutations", () => {
 			RETAINED_CACHE_CONFIG,
 		);
 		const input = { setGroupId: "set-group-1", setIds: ["set-2", "set-1"] };
-		const { result } = await renderHook(() => useReorderSets(), { wrapper });
+		const { result, act } = await renderHook(() => useReorderSets(), {
+			wrapper,
+		});
 
 		await act(async () => {
 			await expect(result.current.mutateAsync(input)).resolves.toEqual(workout);
@@ -410,7 +413,7 @@ describe("use-set-mutations", () => {
 			reps: 12,
 		};
 
-		const { result } = await renderHook(() => useUpdateSet(), { wrapper });
+		const { result, act } = await renderHook(() => useUpdateSet(), { wrapper });
 
 		await act(async () => {
 			await expect(result.current.mutateAsync(input)).rejects.toThrow(
