@@ -9,7 +9,7 @@ import {
 import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
 import type { UpdateSetInput } from "@/lib/contracts/set";
 import { parseSetInput, type SetInputField } from "@/lib/set-input";
-import { toast } from "@/lib/toast";
+import { type ToastAction, toast } from "@/lib/toast";
 import type { SetType, WorkoutSet } from "@/lib/types";
 import { findWorkoutSet } from "@/lib/workout-cache";
 import { useStartRest } from "./WorkoutRestContext";
@@ -26,10 +26,11 @@ export const TYPE_CHANGE_FAILURE = "Couldn't change the set type";
 
 export type SetLogger = ReturnType<typeof useSetLogger>;
 
-function reportFailure(title: string, error: unknown) {
+function reportFailure(title: string, error: unknown, action?: ToastAction) {
 	toast.error({
 		title,
 		description: error instanceof Error ? error.message : undefined,
+		action,
 	});
 }
 
@@ -149,7 +150,10 @@ export function useSetLogger({
 			try {
 				await restoreSet.mutateAsync(deleted);
 			} catch (error) {
-				reportFailure("Failed to restore set", error);
+				reportFailure("Failed to restore set", error, {
+					label: "Retry",
+					onClick: undo,
+				});
 			}
 		};
 		try {
