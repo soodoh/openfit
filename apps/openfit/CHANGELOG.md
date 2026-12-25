@@ -1,5 +1,11 @@
 # openfit
 
+## 0.11.22
+
+### Patch Changes
+
+- 2f17621: Match imports to an active shared exercise before an active custom exercise with the same name, instead of whichever row SQLite returns first.
+
 ## 0.11.21
 
 ### Patch Changes
