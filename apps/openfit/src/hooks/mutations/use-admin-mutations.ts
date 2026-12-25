@@ -15,9 +15,9 @@ type UpdateUserRoleInput = {
 type CreateExerciseInput = {
 	name: string;
 	level: "beginner" | "intermediate" | "expert";
-	force?: "push" | "pull" | "static" | undefined;
-	mechanic?: "compound" | "isolation" | undefined;
-	equipmentId?: string;
+	force?: "push" | "pull" | "static" | null | undefined;
+	mechanic?: "compound" | "isolation" | null | undefined;
+	equipmentId?: string | null;
 	categoryId: string;
 	primaryMuscleIds: string[];
 	secondaryMuscleIds: string[];

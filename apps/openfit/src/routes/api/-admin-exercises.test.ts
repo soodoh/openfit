@@ -241,6 +241,43 @@ describe("POST /api/admin/exercises", () => {
 		});
 	});
 
+	it("creates a shared exercise with null equipmentId, force, and mechanic", async () => {
+		const response = await handlers.POST({
+			request: new Request("http://localhost/api/admin/exercises", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					name: "Bodyweight Plank",
+					categoryId: "strength",
+					equipmentId: null,
+					force: null,
+					mechanic: null,
+					primaryMuscleIds: ["chest"],
+				}),
+			}),
+		});
+
+		expect(response.status).toBe(200);
+		const created = (await response.json()) as { id: string };
+
+		const listed = await handlers.GET({
+			request: new Request("http://localhost/api/admin/exercises"),
+		});
+		await expect(listed.json()).resolves.toMatchObject({
+			total: 1,
+			items: [
+				expect.objectContaining({
+					id: created.id,
+					name: "Bodyweight Plank",
+					equipmentId: null,
+					equipment: null,
+					force: null,
+					mechanic: null,
+				}),
+			],
+		});
+	});
+
 	it("returns 500 when creating an exercise fails unexpectedly", async () => {
 		const response = await handlers.POST({
 			request: new Request("http://localhost/api/admin/exercises", {
