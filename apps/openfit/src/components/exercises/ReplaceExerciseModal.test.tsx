@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactEventHandler, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
@@ -7,7 +7,15 @@ import {
 	useExercise,
 	useSimilarExercises,
 } from "@/hooks/queries/use-exercises";
-import type { WorkoutSet } from "@/lib/contracts/set";
+import {
+	createJsonErrorResponse,
+	createJsonSuccessResponse,
+} from "@/test/fetch";
+import {
+	createExerciseDetail,
+	createExerciseSummary,
+	createWorkoutSet,
+} from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
 import { ReplaceExerciseModal } from "./ReplaceExerciseModal";
 
@@ -443,22 +451,12 @@ describe("ReplaceExerciseModal", () => {
 	});
 });
 
-/** A set's exercise, exactly as a workout response returns it. */
-const benchPress: NonNullable<WorkoutSet["exercise"]> = {
-	id: "bench-press",
-	name: "Bench Press",
-	equipmentId: "barbell",
-	force: "push",
-	level: "beginner",
-	mechanic: "compound",
-	loadType: "external",
-	categoryId: "strength",
-	createdByUserId: null,
-	archivedAt: null,
-	createdAt: "2026-01-01T00:00:00.000Z",
-	updatedAt: "2026-01-01T00:00:00.000Z",
-	imageUrl: null,
-};
+/** A set's exercise, as a workout response returns it: no muscles. */
+const { exercise } = createWorkoutSet({
+	exercise: { id: "bench-press", name: "Bench Press" },
+});
+if (!exercise) throw new Error("The set fixture has no exercise");
+const benchPress = exercise;
 
 describe("ReplaceExerciseModal with a set's exercise", () => {
 	const fetchMock = vi.fn<(input: string) => Promise<Response>>();
@@ -466,13 +464,18 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 	let detailResponses: (() => Promise<Response>)[];
 	let similarResponses: (() => Promise<Response>)[];
 
-	const json =
-		(body: unknown, status = 200) =>
-		async () =>
-			Response.json(body, { status });
-	const detail = json({ ...benchPress, primaryMuscleIds: ["chest"] });
+	const json = (body: unknown) => async () => createJsonSuccessResponse(body);
+	const failure = (status: number) => async () =>
+		createJsonErrorResponse("Failed", { status });
+	const detailWith = (primaryMuscleIds: string[]) =>
+		json(createExerciseDetail({ id: benchPress.id, primaryMuscleIds }));
+	const detail = detailWith(["chest"]);
 	const similar = json([
-		{ id: "exercise-2", name: "Incline Press", primaryMuscleIds: ["chest"] },
+		createExerciseSummary({
+			id: "exercise-2",
+			name: "Incline Press",
+			primaryMuscleIds: ["chest"],
+		}),
 	]);
 	const requests = (path: string) =>
 		fetchMock.mock.calls
@@ -505,6 +508,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 	});
 
 	afterEach(() => {
+		onlineManager.setOnline(true);
 		vi.unstubAllGlobals();
 	});
 
@@ -579,11 +583,28 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		await expect.element(loading).not.toBeInTheDocument();
 	});
 
+	it("shows a loading message while the muscles or the list wait for a connection", async () => {
+		onlineManager.setOnline(false);
+		const { screen } = await renderModal();
+
+		await expect.element(screen.getByText("Loading exercises…")).toBeVisible();
+		onlineManager.setOnline(true);
+		await expect
+			.element(screen.getByRole("button", { name: /Incline Press/ }))
+			.toBeVisible();
+
+		onlineManager.setOnline(false);
+		await screen
+			.getByRole("textbox", { name: "Search exercises" })
+			.fill("incline");
+		await expect.element(screen.getByText("Loading exercises…")).toBeVisible();
+	});
+
 	it.each([
-		["the request fails", json({ error: "Failed" }, 500)],
-		["the exercise is not found", json({ error: "Not found" }, 404)],
-	])("offers a retry when %s while loading the muscles", async (_, failure) => {
-		detailResponses = [failure, detail];
+		["the request fails", 500],
+		["the exercise is not found", 404],
+	])("offers a retry when %s while loading the muscles", async (_, status) => {
+		detailResponses = [failure(status), detail];
 		const { screen } = await renderModal();
 
 		await expect
@@ -602,8 +623,8 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 	});
 
 	it("offers a working retry when the list fails after the muscles were retried", async () => {
-		detailResponses = [json({ error: "Failed" }, 500), detail];
-		similarResponses = [json({ error: "Failed" }, 500), similar];
+		detailResponses = [failure(500), detail];
+		similarResponses = [failure(500), similar];
 		const { screen } = await renderModal();
 		const retry = screen.getByRole("button", {
 			name: "Retry loading exercises",
@@ -624,7 +645,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 	});
 
 	it("says there is nothing to match when the exercise has no primary muscles", async () => {
-		detailResponses = [json({ ...benchPress, primaryMuscleIds: [] })];
+		detailResponses = [detailWith([])];
 		const { screen } = await renderModal();
 
 		await expect

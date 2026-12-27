@@ -109,6 +109,11 @@ export const ReplaceExerciseModal = ({
 		refetch: similar.refetch,
 		focusRef: searchRef,
 	});
+	// Pending also covers a query paused offline. The list's query stays pending
+	// while there are no muscles to search for, so only wait on it when there are
+	const isLoading =
+		detail.isPending ||
+		(Boolean(primaryMuscleIds?.length) && similar.isPending);
 	// The list can only be retried once the muscles it depends on have loaded
 	const recovery =
 		detailFailed || detailRetry.retrying
@@ -226,7 +231,7 @@ export const ReplaceExerciseModal = ({
 					{/* Exercise List */}
 					<InlineFeedback
 						message={
-							recovery.retrying || detail.isLoading || similar.isLoading
+							recovery.retrying || isLoading
 								? "Loading exercises…"
 								: hasFailed
 									? "Could not load similar exercises."
