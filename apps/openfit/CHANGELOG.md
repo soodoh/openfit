@@ -1,5 +1,17 @@
 # openfit
 
+## 0.12.22
+
+### Patch Changes
+
+- cfc6c15: Keep Retry and its error reachable in the workout page, workout details, routine days, profile settings and the admin exercise form: a second failure shows right away instead of staying behind a loading message, and keyboard focus stays on Retry until everything has loaded.
+
+## 0.12.21
+
+### Patch Changes
+
+- cc7076b: Wait for the check for a workout in progress to succeed before a workout can be started from Routines or New Session, so a slow or offline check can no longer lead to a second active workout.
+
 ## 0.12.20
 
 ### Patch Changes

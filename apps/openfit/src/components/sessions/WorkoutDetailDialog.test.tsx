@@ -484,6 +484,76 @@ describe("WorkoutDetailDialog", () => {
 				.toBeVisible();
 		});
 
+		it("shows the error when units fail again while the workout is still loading", async () => {
+			respond["/api/lookups/units"] = failure;
+			respond["/api/sessions/push"] = () => new Promise(() => {});
+			const screen = await renderWithQueries();
+			const retry = screen.getByRole("button", { name: "Try again" });
+			await expect.element(retry).toBeVisible();
+
+			await retry.click();
+
+			await vi.waitFor(() =>
+				expect(
+					requests.filter((path) => path === "/api/lookups/units"),
+				).toHaveLength(2),
+			);
+			await expect
+				.element(screen.getByText("Couldn't load this workout."))
+				.toBeVisible();
+			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+			await expect.element(retry).toHaveFocus();
+		});
+
+		it("keeps the focused retry when units recover by themselves while the workout is still loading", async () => {
+			respond["/api/lookups/units"] = failure;
+			const workoutRequest = Promise.withResolvers<Response>();
+			respond["/api/sessions/push"] = () => workoutRequest.promise;
+			const client = createTestQueryClient();
+			const screen = await renderWithQueries({ client });
+			const retry = screen.getByRole("button", { name: "Try again" });
+			await expect.element(retry).toBeVisible();
+			(retry.element() as HTMLButtonElement).focus();
+
+			delete respond["/api/lookups/units"];
+			await client.refetchQueries({ queryKey: queryKeys.lookups.units() });
+
+			await expect
+				.element(screen.getByRole("status"))
+				.toHaveTextContent("Loading workout…");
+			await expect.element(retry).toHaveFocus();
+
+			workoutRequest.resolve(createJsonSuccessResponse(workout()));
+
+			await expect
+				.element(screen.getByRole("heading", { name: "Push day" }))
+				.toHaveFocus();
+		});
+
+		it("shows another workout's error, not the retry pressed for the last one", async () => {
+			respond["/api/sessions/push"] = failure;
+			respond["/api/sessions/pull"] = failure;
+			const client = createTestQueryClient();
+			const host = (sessionId: string) => (
+				<QueryClientProvider client={client}>
+					<WorkoutDetailDialog sessionId={sessionId} open onClose={() => {}} />
+				</QueryClientProvider>
+			);
+			const screen = await render(host("push"));
+			const retry = screen.getByRole("button", { name: "Try again" });
+			await expect.element(retry).toBeVisible();
+			respond["/api/sessions/push"] = () => new Promise(() => {});
+			await retry.click();
+			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+
+			await screen.rerender(host("pull"));
+
+			await expect
+				.element(screen.getByText("Couldn't load this workout."))
+				.toBeVisible();
+			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+		});
+
 		it("shows the loading state while units are loading for the first time", async () => {
 			respond["/api/lookups/units"] = () => new Promise(() => {});
 			const screen = await renderWithQueries();

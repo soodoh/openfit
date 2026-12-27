@@ -91,6 +91,8 @@ type LogsCalendarProps = {
 	/** Every workout in the visible weeks, used to tell an unlogged day from a filtered one. */
 	loggedWorkouts: WorkoutSessionSummary[];
 	pending: boolean;
+	/** The visible weeks could not be loaded, so nothing is known about them. */
+	unavailable: boolean;
 	hasActiveFilters: boolean;
 	currentWorkoutId?: string;
 	panelHeadingRef: Ref<HTMLHeadingElement>;
@@ -109,6 +111,7 @@ export function LogsCalendar({
 	workouts,
 	loggedWorkouts,
 	pending,
+	unavailable,
 	hasActiveFilters,
 	currentWorkoutId,
 	panelHeadingRef,
@@ -133,15 +136,17 @@ export function LogsCalendar({
 	const tabStop =
 		[focus.key, selectedKey].find((key) => keys.includes(key)) ??
 		month.startOf("month").format(DAY_KEY);
+	// While a failed month is retried, these still hold the month before it
+	const knownWorkouts = unavailable ? [] : workouts;
 	const countByDay = new Map<string, number>();
-	for (const workout of workouts) {
+	for (const workout of knownWorkouts) {
 		const key = dayjs(workout.startTime).format(DAY_KEY);
 		countByDay.set(key, (countByDay.get(key) ?? 0) + 1);
 	}
-	const monthCount = workouts.filter((workout) =>
+	const monthCount = knownWorkouts.filter((workout) =>
 		dayjs(workout.startTime).isSame(month, "month"),
 	).length;
-	const dayWorkouts = workoutsOnDay(workouts, selectedDay);
+	const dayWorkouts = workoutsOnDay(knownWorkouts, selectedDay);
 	const loggedOnDay = workoutsOnDay(loggedWorkouts, selectedDay).length;
 
 	const handleKeyDown = (
@@ -159,7 +164,10 @@ export function LogsCalendar({
 	};
 
 	let dayContent: ReactNode;
-	if (pending) {
+	if (unavailable) {
+		// The page says why, above the calendar
+		dayContent = null;
+	} else if (pending) {
 		dayContent = (
 			<p className="rounded-inset bg-muted px-3 py-3 text-sm text-muted-foreground">
 				Loading workouts…
@@ -216,8 +224,8 @@ export function LogsCalendar({
 							aria-live="polite"
 							className="tempo-numeric text-sm text-muted-foreground"
 						>
-							{workoutCountLabel(monthCount)} this month
-							{hasActiveFilters ? " (filtered)" : ""}
+							{!unavailable &&
+								`${workoutCountLabel(monthCount)} this month${hasActiveFilters ? " (filtered)" : ""}`}
 						</p>
 					</div>
 					<div className="flex items-center gap-1">
@@ -273,7 +281,11 @@ export function LogsCalendar({
 								type="button"
 								data-day={key}
 								tabIndex={key === tabStop ? 0 : -1}
-								aria-label={`${dayLabel(day)}, ${workoutCountLabel(count)}`}
+								aria-label={
+									unavailable
+										? dayLabel(day)
+										: `${dayLabel(day)}, ${workoutCountLabel(count)}`
+								}
 								aria-current={isToday ? "date" : undefined}
 								aria-pressed={isSelected}
 								aria-controls={panelId}
@@ -331,7 +343,8 @@ export function LogsCalendar({
 							aria-live="polite"
 							className="tempo-numeric text-sm text-muted-foreground"
 						>
-							{pending ? "Loading…" : workoutCountLabel(dayWorkouts.length)}
+							{!unavailable &&
+								(pending ? "Loading…" : workoutCountLabel(dayWorkouts.length))}
 						</p>
 					</div>
 					<Button
