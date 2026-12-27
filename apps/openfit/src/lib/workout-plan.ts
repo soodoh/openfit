@@ -579,7 +579,46 @@ export async function bulkEditSets(
 	);
 }
 
-/** Operation: changes the exercise of every set in a set group, and nothing else. */
+/**
+ * Step: sets the weight to 0 on each set in a group whose exercise has another
+ * load type than `exerciseId`, where the number would mean something else. A
+ * session keeps the weight of a completed set; a routine day keeps none. Runs
+ * before the exercise changes, while the sets still name their old ones.
+ */
+function resetWeightsForLoadType(
+	tx: Transaction,
+	{
+		owner,
+		setGroupId,
+		exerciseId,
+	}: { owner: WorkoutOwner; setGroupId: string; exerciseId: string },
+): void {
+	const { exercises, workoutSets } = schema;
+	const newLoadType = tx
+		.select({ loadType: exercises.loadType })
+		.from(exercises)
+		.where(eq(exercises.id, exerciseId));
+	const otherLoadType = tx
+		.select({ id: exercises.id })
+		.from(exercises)
+		.where(ne(exercises.loadType, newLoadType));
+	tx.update(workoutSets)
+		.set({ weight: 0, updatedAt: new Date() })
+		.where(
+			and(
+				eq(workoutSets.setGroupId, setGroupId),
+				inArray(workoutSets.exerciseId, otherLoadType),
+				owner.type === "session" ? eq(workoutSets.completed, false) : undefined,
+			),
+		)
+		.run();
+}
+
+/**
+ * Operation: changes the exercise of every set in a set group. Where the load
+ * type changes with it, weights are reset as `resetWeightsForLoadType` says.
+ * Every other value stays.
+ */
 export async function replaceExercise(
 	userId: string,
 	setGroupId: string,
@@ -587,8 +626,13 @@ export async function replaceExercise(
 ) {
 	return editWorkout(
 		(tx) => requireOwnedSetGroup(tx, userId, setGroupId),
-		(tx) => {
+		(tx, { workout }) => {
 			requireVisibleExercise(tx, userId, exerciseId);
+			resetWeightsForLoadType(tx, {
+				owner: workout,
+				setGroupId,
+				exerciseId,
+			});
 			tx.update(schema.workoutSets)
 				.set({ exerciseId, updatedAt: new Date() })
 				.where(eq(schema.workoutSets.setGroupId, setGroupId))
