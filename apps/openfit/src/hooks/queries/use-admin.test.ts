@@ -2,7 +2,7 @@ import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
 import type {
-	AdminExerciseWithRelations,
+	AdminExercise,
 	AdminUserWithProfile,
 	LookupItem,
 	PaginatedResponse,
@@ -83,7 +83,7 @@ describe("use-admin queries", () => {
 			total: 1,
 			page: 2,
 			pageSize: 25,
-		} satisfies PaginatedResponse<AdminExerciseWithRelations>;
+		} satisfies PaginatedResponse<AdminExercise>;
 		const fetchMock = mockJsonSuccess(response);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
@@ -181,7 +181,7 @@ describe("use-admin queries", () => {
 			total: 1,
 			page: 1,
 			pageSize: 25,
-		} satisfies PaginatedResponse<AdminExerciseWithRelations>;
+		} satisfies PaginatedResponse<AdminExercise>;
 		const fetchMock = mockJsonSuccess(response);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
@@ -210,7 +210,7 @@ describe("use-admin queries", () => {
 			total: 2,
 			page: 1,
 			pageSize: 25,
-		} satisfies PaginatedResponse<AdminExerciseWithRelations>;
+		} satisfies PaginatedResponse<AdminExercise>;
 		const secondPage = createDeferred<Response>();
 		const fetchMock = vi
 			.fn()
@@ -252,7 +252,7 @@ describe("use-admin queries", () => {
 				total: 2,
 				page: 2,
 				pageSize: 25,
-			} satisfies PaginatedResponse<AdminExerciseWithRelations>),
+			} satisfies PaginatedResponse<AdminExercise>),
 		);
 
 		await vi.waitFor(() => {

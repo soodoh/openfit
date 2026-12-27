@@ -6,9 +6,7 @@ import {
 	adminLookupMutationSchema,
 	adminUserListQuerySchema,
 	adminUserRoleUpdateSchema,
-	createAdminExerciseSchema,
 	createGymSchema,
-	createUserExerciseSchema,
 	exerciseSearchQuerySchema,
 	exercisesListQuerySchema,
 	exportQuerySchema,
@@ -17,9 +15,7 @@ import {
 	MAX_IMPORT_CONTENT_BYTES,
 	similarExercisesQuerySchema,
 	todayWorkoutsQuerySchema,
-	updateAdminExerciseSchema,
 	updateGymSchema,
-	updateUserExerciseSchema,
 	updateUserProfileSchema,
 	uploadDeleteQuerySchema,
 } from "./request-schemas";
@@ -299,127 +295,6 @@ describe("gym schemas", () => {
 
 	it("rejects empty gym names on update", () => {
 		expect(updateGymSchema.safeParse({ name: "" }).success).toBe(false);
-	});
-});
-
-describe("exercise schemas", () => {
-	it("accepts valid admin exercise payloads", () => {
-		expect(
-			createAdminExerciseSchema.safeParse({
-				name: "Bench Press",
-				level: "beginner",
-				force: "push",
-				mechanic: "compound",
-				categoryId: "category_123",
-				primaryMuscleIds: ["chest"],
-				secondaryMuscleIds: ["triceps"],
-				instructions: ["Lie on the bench", "Press the barbell upward"],
-				imageUrls: ["/api/uploads/bench.webp"],
-			}).success,
-		).toBe(true);
-	});
-
-	it("accepts alternate exercise enum values", () => {
-		expect(
-			createUserExerciseSchema.parse({
-				name: "Pull Up",
-				categoryId: "category_123",
-				force: "pull",
-				level: "intermediate",
-				mechanic: "isolation",
-				primaryMuscleIds: ["lats"],
-			}),
-		).toEqual({
-			name: "Pull Up",
-			categoryId: "category_123",
-			force: "pull",
-			level: "intermediate",
-			mechanic: "isolation",
-			primaryMuscleIds: ["lats"],
-		});
-	});
-
-	it("accepts the remaining exercise enum values", () => {
-		expect(
-			updateUserExerciseSchema.parse({
-				name: "Static Hold",
-				force: "static",
-				level: "expert",
-			}),
-		).toEqual({
-			name: "Static Hold",
-			force: "static",
-			level: "expert",
-		});
-	});
-
-	it("accepts the known load types when creating and updating, and rejects others", () => {
-		const exercise = {
-			name: "Assisted Dip",
-			categoryId: "category_123",
-			level: "beginner",
-			primaryMuscleIds: ["chest"],
-		};
-		for (const [schema, body] of [
-			[createUserExerciseSchema, exercise],
-			[createAdminExerciseSchema, exercise],
-			[updateUserExerciseSchema, {}],
-			[updateAdminExerciseSchema, {}],
-		] as const) {
-			for (const loadType of ["external", "assisted"]) {
-				expect(schema.parse({ ...body, loadType })).toEqual({
-					...body,
-					loadType,
-				});
-			}
-			for (const loadType of ["bodyweight", "", null]) {
-				expect(schema.safeParse({ ...body, loadType }).success).toBe(false);
-			}
-		}
-	});
-
-	it("rejects invalid admin exercise levels", () => {
-		expect(
-			createAdminExerciseSchema.safeParse({
-				name: "Bench Press",
-				level: "elite",
-				categoryId: "category_123",
-			}).success,
-		).toBe(false);
-	});
-
-	it("accepts valid user exercise updates", () => {
-		expect(
-			updateUserExerciseSchema.safeParse({
-				name: "Incline Bench Press",
-				primaryMuscleIds: ["chest"],
-			}).success,
-		).toBe(true);
-	});
-
-	it("rejects empty exercise updates", () => {
-		expect(updateAdminExerciseSchema.safeParse({}).success).toBe(false);
-		expect(updateUserExerciseSchema.safeParse({}).success).toBe(false);
-	});
-
-	it("accepts valid user exercise creation payloads and requires primary muscles", () => {
-		expect(
-			createUserExerciseSchema.safeParse({
-				name: "Push Up",
-				categoryId: "category_123",
-				level: "beginner",
-				primaryMuscleIds: ["chest"],
-				instructions: ["Get into plank position"],
-			}).success,
-		).toBe(true);
-		expect(
-			createUserExerciseSchema.safeParse({
-				name: "Push Up",
-				categoryId: "category_123",
-				level: "beginner",
-				primaryMuscleIds: [],
-			}).success,
-		).toBe(false);
 	});
 });
 

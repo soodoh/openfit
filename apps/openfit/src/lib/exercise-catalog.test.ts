@@ -8,7 +8,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, assert, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
 import { runTransaction } from "@/db/transaction";
 import { database } from "@/test/db-mock";
@@ -173,7 +173,6 @@ describe("exercise catalog visibility and reads", () => {
 			id: "shared_bench",
 			imageUrl: "/api/uploads/bench-0.png",
 			primaryMuscleIds: ["chest"],
-			secondaryMuscleIds: [],
 		});
 
 		const user1Browse = await browseExercises({ userId: "user_1" });
@@ -767,9 +766,9 @@ describe("exercise catalog transactional writes and upload cleanup", () => {
 			{ userId: null },
 			"shared_1",
 		);
-		expect(afterRelationOnly?.updatedAt.getTime()).toBeGreaterThan(
-			oldDate.getTime(),
-		);
+		assert(afterRelationOnly);
+		// ISO timestamps sort in time order.
+		expect(afterRelationOnly.updatedAt > oldDate.toISOString()).toBe(true);
 		expect(afterRelationOnly).toMatchObject({
 			name: "Bench Press",
 			primaryMuscleIds: ["chest"],

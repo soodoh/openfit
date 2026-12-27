@@ -3,8 +3,9 @@ import { type ReactEventHandler, useRef, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { Exercise } from "@/lib/types";
-import { createExercise } from "@/test/fixtures";
+import type { UpdateCustomExerciseInput } from "@/lib/contracts/exercise";
+import type { ExerciseDetail, ExerciseSummary } from "@/lib/types";
+import { createExerciseDetail } from "@/test/fixtures";
 import { ExerciseDetailModal } from "./ExerciseDetailModal";
 
 const hooks = vi.hoisted(() => ({
@@ -57,7 +58,10 @@ vi.mock("@/hooks", () => ({
 	}),
 }));
 
-const bench = createExercise({
+/** What an opener passes: the exercise as its own row shows it. */
+type OpenedExercise = Pick<ExerciseSummary, "id" | "name" | "imageUrl">;
+
+const bench = createExerciseDetail({
 	id: "bench",
 	name: "Bench Press",
 	categoryId: "strength",
@@ -69,28 +73,38 @@ const bench = createExercise({
 	secondaryMuscleIds: ["shoulders"],
 	instructions: ["Set your shoulders", "Press the bar"],
 	imageUrls: ["/bench-1.jpg", "/bench-2.jpg"],
-	imageUrl: "/bench-cover.jpg",
 });
-const landmine = createExercise({
+const benchRow: OpenedExercise = {
+	id: "bench",
+	name: "Bench Press",
+	imageUrl: "/bench-cover.jpg",
+};
+const landmineFields = {
 	id: "landmine",
 	name: "Landmine Press",
 	categoryId: "strength",
-	level: "beginner",
-	force: "push",
+	level: "beginner" as const,
+	force: "push" as const,
 	primaryMuscleIds: ["shoulders"],
 	secondaryMuscleIds: [],
 	instructions: ["Brace"],
 	createdByUserId: "user-1",
-});
+};
+const landmine = createExerciseDetail(landmineFields);
+const landmineRow: OpenedExercise = {
+	id: "landmine",
+	name: "Landmine Press",
+	imageUrl: null,
+};
 
-let stored: Record<string, Exercise>;
+let stored: Record<string, ExerciseDetail>;
 
 function Harness({
 	exercise,
 	initialView,
 	onDeleted,
 }: {
-	exercise: Exercise;
+	exercise: OpenedExercise;
 	initialView?: "overview" | "history";
 	onDeleted?: () => void;
 }) {
@@ -121,7 +135,7 @@ function Harness({
 }
 
 async function openDetail(
-	exercise: Exercise,
+	exercise: OpenedExercise,
 	{
 		signedIn = true,
 		...props
@@ -154,7 +168,7 @@ describe("ExerciseDetailModal", () => {
 			isError: false,
 		});
 		hooks.update.mockImplementation(
-			async (input: Exercise & { id: string }) => {
+			async (input: { id: string } & UpdateCustomExerciseInput) => {
 				stored = { ...stored, [input.id]: { ...stored[input.id], ...input } };
 				return { success: true };
 			},
@@ -163,7 +177,7 @@ describe("ExerciseDetailModal", () => {
 	});
 
 	it("shows guests the full Overview without tabs, history or custom actions", async () => {
-		const { dialog, opener } = await openDetail(bench, { signedIn: false });
+		const { dialog, opener } = await openDetail(benchRow, { signedIn: false });
 		await expect
 			.element(dialog.getByRole("heading", { name: "Bench Press" }))
 			.toBeVisible();
@@ -199,10 +213,7 @@ describe("ExerciseDetailModal", () => {
 
 	it("falls back to the row's image and name before details load", async () => {
 		stored = {};
-		const { dialog } = await openDetail(
-			{ ...bench, imageUrls: undefined },
-			{ signedIn: false },
-		);
+		const { dialog } = await openDetail(benchRow, { signedIn: false });
 		await expect
 			.element(dialog.getByRole("heading", { name: "Bench Press" }))
 			.toBeVisible();
@@ -214,7 +225,7 @@ describe("ExerciseDetailModal", () => {
 	it("falls back to the dumbbell icon when the header thumbnail fails and recovers when its URL changes", async () => {
 		stored = {};
 		const { dialog, screen } = await openDetail(
-			{ ...bench, imageUrls: undefined, imageUrl: "/broken-cover.jpg" },
+			{ ...benchRow, imageUrl: "/broken-cover.jpg" },
 			{ signedIn: false },
 		);
 		const headerImg = dialog.getByRole("img", { name: "Bench Press" });
@@ -232,8 +243,7 @@ describe("ExerciseDetailModal", () => {
 		await screen.rerender(
 			<Harness
 				exercise={{
-					...bench,
-					imageUrls: undefined,
+					...benchRow,
 					imageUrl: "/valid-cover.jpg",
 				}}
 			/>,
@@ -246,13 +256,14 @@ describe("ExerciseDetailModal", () => {
 	});
 
 	it("omits failed gallery images, hides carousel controls when one remains, and omits the gallery when all fail", async () => {
-		const multiBench = {
+		stored.bench = {
 			...bench,
 			imageUrls: ["/bench-1.jpg", "/bench-2.jpg", "/bench-3.jpg"],
-			imageUrl: "/bench-1.jpg",
 		};
-		stored.bench = multiBench;
-		const { dialog } = await openDetail(multiBench, { signedIn: false });
+		const { dialog } = await openDetail(
+			{ ...benchRow, imageUrl: "/bench-1.jpg" },
+			{ signedIn: false },
+		);
 
 		await expect.element(dialog.getByRole("region")).toBeInTheDocument();
 		await expect
@@ -353,7 +364,7 @@ describe("ExerciseDetailModal", () => {
 			isLoading: true,
 			isError: false,
 		});
-		const { dialog } = await openDetail(bench, { initialView: "history" });
+		const { dialog } = await openDetail(benchRow, { initialView: "history" });
 		const history = dialog.getByRole("tab", { name: "History" });
 		await expect.element(history).toHaveAttribute("aria-selected", "true");
 		await expect
@@ -374,7 +385,7 @@ describe("ExerciseDetailModal", () => {
 			isLoading: false,
 			isError: true,
 		});
-		const { dialog } = await openDetail(bench, { initialView: "history" });
+		const { dialog } = await openDetail(benchRow, { initialView: "history" });
 		await expect
 			.element(dialog.getByText("Failed to load exercise history"))
 			.toBeVisible();
@@ -400,7 +411,7 @@ describe("ExerciseDetailModal", () => {
 	});
 
 	it("offers Edit exercise and Delete only on the user's custom exercise", async () => {
-		const { dialog } = await openDetail(bench);
+		const { dialog } = await openDetail(benchRow);
 		await expect
 			.element(dialog.getByRole("button", { name: "Edit exercise" }))
 			.not.toBeInTheDocument();
@@ -410,7 +421,7 @@ describe("ExerciseDetailModal", () => {
 	});
 
 	it("edits in place with existing values visible and returns to the same exercise", async () => {
-		const { dialog } = await openDetail(landmine);
+		const { dialog } = await openDetail(landmineRow);
 		await expect.element(dialog.getByText("Custom exercise")).toBeVisible();
 		const edit = dialog.getByRole("button", { name: "Edit exercise" });
 		await userEvent.click(edit);
@@ -453,7 +464,7 @@ describe("ExerciseDetailModal", () => {
 	});
 
 	it("returns to the detail on Cancel or Cancel edits without saving", async () => {
-		const { dialog } = await openDetail(landmine);
+		const { dialog } = await openDetail(landmineRow);
 		await userEvent.click(
 			dialog.getByRole("button", { name: "Edit exercise" }),
 		);
@@ -480,9 +491,11 @@ describe("ExerciseDetailModal", () => {
 	});
 
 	it("shows a custom exercise's load type when editing, and saves a change to it", async () => {
-		const assisted = createExercise({ ...landmine, loadType: "assisted" });
-		stored.landmine = assisted;
-		const { dialog } = await openDetail(assisted);
+		stored.landmine = createExerciseDetail({
+			...landmineFields,
+			loadType: "assisted",
+		});
+		const { dialog } = await openDetail(landmineRow);
 		await userEvent.click(
 			dialog.getByRole("button", { name: "Edit exercise" }),
 		);
@@ -499,7 +512,7 @@ describe("ExerciseDetailModal", () => {
 
 	it("requires a named confirmation before deleting and moves focus to a browse control", async () => {
 		const onDeleted = vi.fn();
-		const { dialog } = await openDetail(landmine, { onDeleted });
+		const { dialog } = await openDetail(landmineRow, { onDeleted });
 		await userEvent.click(dialog.getByRole("button", { name: "Delete" }));
 		const confirm = page.getByRole("dialog", {
 			name: "Delete Landmine Press?",
@@ -536,13 +549,11 @@ describe("ExerciseDetailModal", () => {
 	});
 
 	it("labels an archived exercise and offers Edit but not Delete", async () => {
-		const archived = createExercise({
-			...landmine,
-			id: "archived",
+		stored.landmine = createExerciseDetail({
+			...landmineFields,
 			archivedAt: new Date("2026-01-02T00:00:00.000Z"),
 		});
-		stored.archived = archived;
-		const { dialog } = await openDetail(archived);
+		const { dialog } = await openDetail(landmineRow);
 		await expect.element(dialog.getByText("Archived exercise")).toBeVisible();
 		await expect
 			.element(dialog.getByRole("button", { name: "Edit exercise" }))
@@ -554,7 +565,7 @@ describe("ExerciseDetailModal", () => {
 
 	it("keeps the confirmation open and explains a failed delete", async () => {
 		hooks.remove.mockRejectedValue(new Error("Server unavailable"));
-		const { dialog } = await openDetail(landmine);
+		const { dialog } = await openDetail(landmineRow);
 		await userEvent.click(dialog.getByRole("button", { name: "Delete" }));
 		const confirm = page.getByRole("dialog", {
 			name: "Delete Landmine Press?",
@@ -579,7 +590,7 @@ describe("ExerciseDetailModal", () => {
 			}),
 		);
 		const onDeleted = vi.fn();
-		const { dialog } = await openDetail(landmine, { onDeleted });
+		const { dialog } = await openDetail(landmineRow, { onDeleted });
 		await userEvent.click(dialog.getByRole("button", { name: "Delete" }));
 		const confirm = page.getByRole("dialog", {
 			name: "Delete Landmine Press?",

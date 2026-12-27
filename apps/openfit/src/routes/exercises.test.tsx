@@ -4,8 +4,8 @@ import type { ReactEventHandler } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { Exercise } from "@/lib/types";
-import { createExercise } from "@/test/fixtures";
+import type { ExerciseSummary } from "@/lib/types";
+import { createExerciseSummary } from "@/test/fixtures";
 import { getRouteComponent } from "@/test/route";
 import ExercisesRoute from "./exercises";
 
@@ -76,7 +76,7 @@ vi.mock("@/hooks", () => ({
 	}),
 }));
 
-const bench = createExercise({
+const bench = createExerciseSummary({
 	id: "bench",
 	name: "Barbell Bench Press",
 	categoryId: "strength",
@@ -84,7 +84,7 @@ const bench = createExercise({
 	level: "intermediate",
 	primaryMuscleIds: ["chest"],
 });
-const press = createExercise({
+const press = createExerciseSummary({
 	id: "press",
 	name: "Landmine Press",
 	categoryId: "strength",
@@ -94,9 +94,9 @@ const press = createExercise({
 	createdByUserId: "user-1",
 });
 
-let catalog: Exercise[];
+let catalog: ExerciseSummary[];
 
-function listResult(items: Exercise[], overrides: object = {}) {
+function listResult(items: ExerciseSummary[], overrides: object = {}) {
 	return {
 		data: { pages: [{ page: items }] },
 		isLoading: false,

@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 import type {
-	AdminExerciseWithRelations,
+	AdminExercise,
 	AdminPaginationParams,
 	AdminUserWithProfile,
 	LookupItem,
@@ -83,11 +83,11 @@ export function useAdminUsersPaginated(
 }
 export function useAdminExercisesPaginated(
 	params: AdminPaginationParams,
-): UseQueryResult<PaginatedResponse<AdminExerciseWithRelations>> {
+): UseQueryResult<PaginatedResponse<AdminExercise>> {
 	return useQuery({
 		queryKey: queryKeys.admin.exerciseList(params),
 		queryFn: async ({ signal }) =>
-			fetchPaginatedAdmin<AdminExerciseWithRelations>(
+			fetchPaginatedAdmin<AdminExercise>(
 				"/api/admin/exercises",
 				params,
 				signal,
@@ -146,7 +146,7 @@ export function useAdminWeightUnits(): UseQueryResult<LookupItem[]> {
 	});
 }
 export type {
-	AdminExerciseWithRelations as ExerciseWithRelations,
+	AdminExercise,
 	AdminPaginationParams,
 	AdminUserWithProfile as UserWithProfile,
 	LookupItem,

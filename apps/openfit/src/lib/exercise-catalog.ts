@@ -16,26 +16,23 @@ import { db } from "@/db";
 import { schema } from "@/db/schema";
 import type {
 	Exercise as DbExercise,
-	ExerciseForce,
 	ExerciseImage,
 	ExerciseLevel,
-	ExerciseLoadType,
-	ExerciseMechanic,
-	ExercisePrimaryMuscle,
-	ExerciseSecondaryMuscle,
 } from "@/db/schema/exercises";
-import type {
-	Category as DbCategory,
-	Equipment as DbEquipment,
-	MuscleGroup as DbMuscleGroup,
-} from "@/db/schema/reference";
 import { runTransaction, type Transaction } from "@/db/transaction";
+import type { AdminPage, CursorPage } from "@/lib/api-types";
+import {
+	type AdminExercise,
+	type CreateSharedExerciseInput,
+	type ExerciseDetail,
+	type ExerciseSummary,
+	serializeAdminExercise,
+	serializeExerciseDetail,
+	serializeExerciseSummary,
+	type UpdateSharedExerciseInput,
+} from "@/lib/contracts/exercise";
 import { withFirstExerciseImageUrls } from "@/lib/data-loaders";
-import type {
-	AdminExerciseWithRelations,
-	AdminPaginationParams,
-	PaginatedResponse,
-} from "@/lib/types";
+import type { AdminPaginationParams } from "@/lib/types";
 import { UPLOAD_URL_PREFIX, unlinkOrphanedUploads } from "@/lib/uploads";
 
 export type ExerciseViewer = {
@@ -81,69 +78,6 @@ export type SearchExercisesParams = {
 	primaryMuscleIds?: string[];
 	excludeExerciseId?: string;
 	limit?: number;
-};
-
-export type CreateExerciseInput = {
-	name: string;
-	categoryId: string;
-	level?: ExerciseLevel;
-	equipmentId?: string | null;
-	force?: ExerciseForce | null;
-	mechanic?: ExerciseMechanic | null;
-	loadType?: ExerciseLoadType;
-	primaryMuscleIds?: string[];
-	secondaryMuscleIds?: string[];
-	instructions?: string[];
-	imageUrls?: string[];
-};
-
-export type UpdateExerciseInput = {
-	name?: string;
-	categoryId?: string;
-	level?: ExerciseLevel;
-	equipmentId?: string | null;
-	force?: ExerciseForce | null;
-	mechanic?: ExerciseMechanic | null;
-	loadType?: ExerciseLoadType;
-	primaryMuscleIds?: string[];
-	secondaryMuscleIds?: string[];
-	instructions?: string[];
-	imageUrls?: string[];
-};
-
-export type ExerciseBrowseItem = DbExercise & {
-	equipment: DbEquipment | null;
-	category: DbCategory | null;
-	primaryMuscles: Array<ExercisePrimaryMuscle & { muscleGroup: DbMuscleGroup }>;
-	imageUrl: string | undefined;
-	primaryMuscleIds: string[];
-	secondaryMuscleIds: string[];
-};
-
-export type ExerciseBrowsePage = {
-	page: ExerciseBrowseItem[];
-	isDone: boolean;
-	continueCursor: string | null;
-};
-
-export type ExerciseSearchResult = DbExercise & {
-	primaryMuscles: ExercisePrimaryMuscle[];
-	imageUrl: string | undefined;
-	primaryMuscleIds: string[];
-};
-
-export type ExerciseDetailResult = DbExercise & {
-	equipment: DbEquipment | null;
-	category: DbCategory | null;
-	primaryMuscles: Array<ExercisePrimaryMuscle & { muscleGroup: DbMuscleGroup }>;
-	secondaryMuscles: Array<
-		ExerciseSecondaryMuscle & { muscleGroup: DbMuscleGroup }
-	>;
-	instructions: string[];
-	images: ExerciseImage[];
-	primaryMuscleIds: string[];
-	secondaryMuscleIds: string[];
-	imageUrls: string[];
 };
 
 type ExerciseFilterOptions = {
@@ -282,10 +216,20 @@ async function pruneOrphanedExerciseUploads(
 	);
 }
 
+/** The exercise with the URLs of its loaded images, as the serializers take them. */
+function withImageUrls<T extends { images: Pick<ExerciseImage, "path">[] }>(
+	exercise: T,
+): T & { imageUrls: string[] } {
+	return {
+		...exercise,
+		imageUrls: exercise.images.map((image) => image.path),
+	};
+}
+
 export async function browseExercises(
 	viewer: ExerciseViewer,
 	params: BrowseExercisesParams = {},
-): Promise<ExerciseBrowsePage> {
+): Promise<CursorPage<ExerciseSummary>> {
 	const limit = params.limit ?? 20;
 	const offset = params.cursor ?? 0;
 	const where = buildExerciseFilterCondition(viewer, {
@@ -304,15 +248,7 @@ export async function browseExercises(
 		orderBy: [asc(schema.exercises.name), asc(schema.exercises.id)],
 		limit: limit + 1,
 		offset,
-		with: {
-			equipment: true,
-			category: true,
-			primaryMuscles: {
-				with: {
-					muscleGroup: true,
-				},
-			},
-		},
+		with: { primaryMuscles: true },
 	});
 
 	const hasMore = exercises.length > limit;
@@ -321,14 +257,8 @@ export async function browseExercises(
 	}
 
 	const exercisesWithImages = await withFirstExerciseImageUrls(exercises);
-	const page: ExerciseBrowseItem[] = exercisesWithImages.map((exercise) => ({
-		...exercise,
-		primaryMuscleIds: exercise.primaryMuscles.map((pm) => pm.muscleGroupId),
-		secondaryMuscleIds: [],
-	}));
-
 	return {
-		page,
+		page: exercisesWithImages.map(serializeExerciseSummary),
 		isDone: !hasMore,
 		continueCursor: hasMore ? String(offset + limit) : null,
 	};
@@ -337,7 +267,7 @@ export async function browseExercises(
 export async function searchExercises(
 	viewer: ExerciseViewer,
 	params: SearchExercisesParams = {},
-): Promise<ExerciseSearchResult[]> {
+): Promise<ExerciseSummary[]> {
 	if (
 		params.primaryMuscleIds !== undefined &&
 		params.primaryMuscleIds.length === 0
@@ -363,23 +293,18 @@ export async function searchExercises(
 	});
 
 	const exercisesWithImages = await withFirstExerciseImageUrls(exercises);
-	return exercisesWithImages.map((exercise) => ({
-		...exercise,
-		primaryMuscleIds: exercise.primaryMuscles.map((pm) => pm.muscleGroupId),
-	}));
+	return exercisesWithImages.map(serializeExerciseSummary);
 }
 
 export async function getExerciseDetail(
 	viewer: ExerciseViewer,
 	id: string,
-): Promise<ExerciseDetailResult | null> {
+): Promise<ExerciseDetail | null> {
 	const exercise = await db.query.exercises.findFirst({
 		where: and(eq(schema.exercises.id, id), visibleCatalogCondition(viewer)),
 		with: {
-			equipment: true,
-			category: true,
-			primaryMuscles: { with: { muscleGroup: true } },
-			secondaryMuscles: { with: { muscleGroup: true } },
+			primaryMuscles: true,
+			secondaryMuscles: true,
 			instructions: { orderBy: asc(schema.exerciseInstructions.order) },
 			images: { orderBy: asc(schema.exerciseImages.order) },
 		},
@@ -388,18 +313,12 @@ export async function getExerciseDetail(
 		return null;
 	}
 
-	return {
-		...exercise,
-		primaryMuscleIds: exercise.primaryMuscles.map((pm) => pm.muscleGroupId),
-		secondaryMuscleIds: exercise.secondaryMuscles.map((sm) => sm.muscleGroupId),
-		instructions: exercise.instructions.map((item) => item.instruction),
-		imageUrls: exercise.images.map((image) => image.path),
-	};
+	return serializeExerciseDetail(withImageUrls(exercise));
 }
 
 export async function listSharedExercisesPage(
 	params: AdminPaginationParams,
-): Promise<PaginatedResponse<AdminExerciseWithRelations>> {
+): Promise<AdminPage<AdminExercise>> {
 	const conditions: Array<SQL | undefined> = [sharedCatalogCondition()];
 	if (params.search) {
 		conditions.push(like(schema.exercises.name, `%${params.search}%`));
@@ -438,38 +357,8 @@ export async function listSharedExercisesPage(
 		offset: (params.page - 1) * params.pageSize,
 	});
 
-	const items: AdminExerciseWithRelations[] = rows.map((ex) => ({
-		id: ex.id,
-		name: ex.name,
-		level: ex.level,
-		force: ex.force,
-		mechanic: ex.mechanic,
-		loadType: ex.loadType,
-		equipmentId: ex.equipmentId,
-		categoryId: ex.categoryId,
-		primaryMuscleIds: ex.primaryMuscles.map((pm) => pm.muscleGroupId),
-		secondaryMuscleIds: ex.secondaryMuscles.map((sm) => sm.muscleGroupId),
-		instructions: ex.instructions.map((item) => item.instruction),
-		imageUrls: ex.images.map((image) => image.path),
-		archived: ex.archivedAt !== null,
-		equipment: ex.equipment
-			? { id: ex.equipment.id, name: ex.equipment.name }
-			: null,
-		category: ex.category
-			? { id: ex.category.id, name: ex.category.name }
-			: null,
-		primaryMuscles: ex.primaryMuscles.map((pm) => ({
-			id: pm.muscleGroup.id,
-			name: pm.muscleGroup.name,
-		})),
-		secondaryMuscles: ex.secondaryMuscles.map((sm) => ({
-			id: sm.muscleGroup.id,
-			name: sm.muscleGroup.name,
-		})),
-	}));
-
 	return {
-		items,
+		items: rows.map((row) => serializeAdminExercise(withImageUrls(row))),
 		total: totalResult?.count ?? 0,
 		page: params.page,
 		pageSize: params.pageSize,
@@ -506,12 +395,14 @@ function createdByUserIdFor(actor: ExerciseActor): string | null {
 
 /**
  * Step: inserts an exercise with its muscles, instructions and, for admins,
- * images, and returns its id.
+ * images, and returns its id. This and the other writes take the shared input
+ * types for both actors: a custom exercise's input is assignable to them, and
+ * an import may leave out the level and muscles.
  */
 export function insertExercise(
 	tx: Transaction,
 	actor: ExerciseActor,
-	input: CreateExerciseInput,
+	input: CreateSharedExerciseInput,
 ): string {
 	const exerciseId = createId();
 
@@ -584,7 +475,7 @@ export function insertExercise(
 
 export async function createExercise(
 	actor: ExerciseActor,
-	input: CreateExerciseInput,
+	input: CreateSharedExerciseInput,
 ): Promise<{ id: string; name: string; createdByUserId: string | null }> {
 	return {
 		id: runTransaction((tx) => insertExercise(tx, actor, input)),
@@ -596,7 +487,7 @@ export async function createExercise(
 export async function updateExercise(
 	actor: ExerciseActor,
 	id: string,
-	input: UpdateExerciseInput,
+	input: UpdateSharedExerciseInput,
 	options?: ExerciseWriteOptions,
 ): Promise<void> {
 	const previousImageUrls = runTransaction((tx) => {

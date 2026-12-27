@@ -2,7 +2,8 @@ import { type ReactEventHandler, type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { Exercise } from "@/lib/types";
+import type { ExerciseSummary } from "@/lib/types";
+import { createExerciseSummary } from "@/test/fixtures";
 import { AutocompleteExercise } from "./AutocompleteExercise";
 
 const mockUseExerciseSearch = vi.fn();
@@ -156,8 +157,10 @@ vi.mock("@unpic/react", () => ({
 	}) => <img alt={alt} data-src={src} onError={onError} />,
 }));
 
-function ExerciseHarness({ initialValue }: { initialValue?: Exercise }) {
-	const [value, setValue] = useState<Exercise | undefined>(initialValue);
+const bench = createExerciseSummary({ id: "exercise-1", name: "Bench Press" });
+
+function ExerciseHarness({ initialValue }: { initialValue?: ExerciseSummary }) {
+	const [value, setValue] = useState<ExerciseSummary | undefined>(initialValue);
 	return <AutocompleteExercise value={value} onChange={setValue} />;
 }
 
@@ -175,17 +178,17 @@ describe("AutocompleteExercise", () => {
 		});
 		mockUseExerciseSearch.mockReturnValue({
 			data: [
-				{
+				createExerciseSummary({
 					id: "exercise-1",
 					name: "Bench Press",
 					primaryMuscleIds: ["chest"],
 					imageUrl: "/bench.jpg",
-				},
-				{
+				}),
+				createExerciseSummary({
 					id: "exercise-2",
 					name: "Deadlift",
 					primaryMuscleIds: ["back"],
-				},
+				}),
 			],
 			isLoading: false,
 		});
@@ -214,16 +217,7 @@ describe("AutocompleteExercise", () => {
 	});
 
 	it("keeps the selected exercise when Escape is pressed", async () => {
-		const screen = await render(
-			<ExerciseHarness
-				initialValue={
-					{
-						id: "exercise-1",
-						name: "Bench Press",
-					} as Exercise
-				}
-			/>,
-		);
+		const screen = await render(<ExerciseHarness initialValue={bench} />);
 
 		const _input = screen.getByPlaceholder("Search exercises...");
 		await userEvent.keyboard("{Escape}");
@@ -234,16 +228,7 @@ describe("AutocompleteExercise", () => {
 	});
 
 	it("clears the selected exercise when Delete is pressed", async () => {
-		const screen = await render(
-			<ExerciseHarness
-				initialValue={
-					{
-						id: "exercise-1",
-						name: "Bench Press",
-					} as Exercise
-				}
-			/>,
-		);
+		const screen = await render(<ExerciseHarness initialValue={bench} />);
 
 		await userEvent.click(screen.getByPlaceholder("Search exercises..."));
 		await userEvent.keyboard("{Delete}");
@@ -341,16 +326,7 @@ describe("AutocompleteExercise", () => {
 	});
 
 	it("clears the selected exercise when typing a new character", async () => {
-		const screen = await render(
-			<ExerciseHarness
-				initialValue={
-					{
-						id: "exercise-1",
-						name: "Bench Press",
-					} as Exercise
-				}
-			/>,
-		);
+		const screen = await render(<ExerciseHarness initialValue={bench} />);
 
 		const input = screen.getByPlaceholder("Search exercises...");
 		await userEvent.click(input);
@@ -365,16 +341,7 @@ describe("AutocompleteExercise", () => {
 	});
 
 	it("clears the selected exercise when Backspace is pressed", async () => {
-		const screen = await render(
-			<ExerciseHarness
-				initialValue={
-					{
-						id: "exercise-1",
-						name: "Bench Press",
-					} as Exercise
-				}
-			/>,
-		);
+		const screen = await render(<ExerciseHarness initialValue={bench} />);
 
 		await userEvent.click(screen.getByPlaceholder("Search exercises..."));
 		await userEvent.keyboard("{Backspace}");
@@ -464,12 +431,12 @@ describe("AutocompleteExercise", () => {
 
 		mockUseExerciseSearch.mockReturnValue({
 			data: [
-				{
+				createExerciseSummary({
 					id: "exercise-1",
 					name: "Bench Press",
 					primaryMuscleIds: ["chest"],
 					imageUrl: "/bench-v2.jpg",
-				},
+				}),
 			],
 			isLoading: false,
 		});
@@ -485,12 +452,12 @@ describe("AutocompleteExercise", () => {
 
 		mockUseExerciseSearch.mockReturnValue({
 			data: [
-				{
+				createExerciseSummary({
 					id: "exercise-1",
 					name: "Bench Press",
 					primaryMuscleIds: ["chest"],
 					imageUrl: "/bench-v3.jpg",
-				},
+				}),
 			],
 			isLoading: false,
 		});

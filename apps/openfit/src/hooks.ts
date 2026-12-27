@@ -56,8 +56,8 @@ import {
 	useUpdateUserProfile,
 } from "./hooks/mutations/use-user-profile-mutations";
 import type {
+	AdminExercise,
 	AdminPaginationParams,
-	ExerciseWithRelations,
 	LookupItem,
 	PaginatedResponse,
 	UserWithProfile,
@@ -114,9 +114,9 @@ import { useCountdownTimer } from "./hooks/use-countdown-timer";
 import { useInView } from "./hooks/use-in-view";
 
 export type {
+	AdminExercise,
 	AdminPaginationParams,
 	CountdownTimer,
-	ExerciseWithRelations,
 	LookupItem,
 	PaginatedResponse,
 	UserWithProfile,

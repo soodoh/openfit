@@ -1,9 +1,8 @@
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
-import type { ExerciseWithImageUrl } from "@/lib/types";
 import { mockJsonError, mockJsonSuccess } from "@/test/fetch";
-import type { Jsonified } from "@/test/fixtures";
+import { createExerciseDetail, createExerciseSummary } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import {
 	buildExerciseQueryString,
@@ -41,24 +40,13 @@ function createDeferred<T>() {
 	return { promise, resolve };
 }
 
-const exercise = {
-	id: "exercise-1",
-	name: "Bench Press",
+const exercise = createExerciseSummary({
 	equipmentId: "equipment-1",
 	force: "push",
-	level: "beginner",
 	mechanic: "compound",
-	loadType: "external",
-	categoryId: "category-1",
-	archivedAt: null,
-	createdAt: "2026-01-01T00:00:00.000Z",
-	updatedAt: "2026-01-01T00:00:00.000Z",
-	imageUrl: "/bench.jpg",
 	primaryMuscleIds: ["muscle-1"],
-	secondaryMuscleIds: ["muscle-2"],
-	instructions: ["Press"],
-	imageUrls: ["/bench.jpg"],
-} satisfies Jsonified<ExerciseWithImageUrl>;
+	imageUrl: "/bench.jpg",
+});
 
 const originalFetch = globalThis.fetch;
 
@@ -84,6 +72,35 @@ describe("use-exercises queries", () => {
 
 		expect(result.current.data).toBeUndefined();
 		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it("fetches a single exercise in full", async () => {
+		const detail = createExerciseDetail({
+			id: "exercise-1",
+			primaryMuscleIds: ["muscle-1"],
+			secondaryMuscleIds: ["muscle-2"],
+			instructions: ["Press"],
+			imageUrls: ["/bench-1.jpg", "/bench-2.jpg"],
+		});
+		const fetchMock = mockJsonSuccess(detail);
+		vi.stubGlobal("fetch", fetchMock);
+		const { queryClient, wrapper } = createTestQueryWrapper();
+
+		const { result } = await renderHook(() => useExercise("exercise-1"), {
+			wrapper,
+		});
+
+		await vi.waitFor(() => {
+			expect(result.current.isSuccess).toBe(true);
+		});
+
+		expect(result.current.data).toEqual(detail);
+		expect(getFetchRequest(fetchMock).url.pathname).toBe(
+			"/api/exercises/exercise-1",
+		);
+		expect(
+			queryClient.getQueryData(queryKeys.exercises.detail("exercise-1")),
+		).toEqual(detail);
 	});
 
 	it("returns undefined for a missing exercise", async () => {
