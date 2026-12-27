@@ -1,7 +1,7 @@
 import { useIsMutating } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { useRef, useState } from "react";
+import { type RefObject, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { WorkoutList } from "@/components/workoutSet/WorkoutList";
 import { WorkoutRestProvider } from "@/components/workoutSet/WorkoutRestContext";
@@ -20,11 +20,14 @@ export function CurrentSessionPage({
 	session,
 	units,
 	origin,
+	headingRef,
 	onFinishOpenChange,
 }: {
 	session: WorkoutSession;
 	units: Units;
 	origin?: string;
+	/** For a page that moves focus here once the workout has loaded. */
+	headingRef?: RefObject<HTMLHeadingElement | null>;
 	onFinishOpenChange?: (open: boolean) => void;
 }) {
 	const [finishOpen, setFinishOpen] = useState(false);
@@ -57,7 +60,11 @@ export function CurrentSessionPage({
 						<p className="text-sm font-medium text-muted-foreground">
 							Active workout
 						</p>
-						<h1 className="wrap-break-word text-tempo-title font-bold">
+						<h1
+							ref={headingRef}
+							tabIndex={-1}
+							className="wrap-break-word text-tempo-title font-bold focus:outline-none"
+						>
 							{session.name || "Workout Session"}
 						</h1>
 					</div>

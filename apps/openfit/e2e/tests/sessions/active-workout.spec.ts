@@ -33,6 +33,37 @@ e2eTest.describe("Active Workout", () => {
 		},
 	);
 	e2eTest(
+		"should offer a retry, not a new workout, when the check for one fails",
+		async ({ workoutPage, page }) => {
+			const created = await page.request.post("/api/sessions", {
+				data: { name: "Unfinished workout" },
+			});
+			await e2eExpect(created).toBeOK();
+			const currentRequest = "**/api/sessions/current";
+			await page.route(currentRequest, (route) =>
+				route.fulfill({ status: 500 }),
+			);
+			// Not workoutPage.goto(), which waits for the page to load a workout or none
+			await page.goto("/workout");
+			const failed = page.getByText(
+				"Could not check for a workout in progress.",
+			);
+			// The app retries a failed request three times before giving up
+			await e2eExpect(failed).toBeVisible({ timeout: 15_000 });
+			await e2eExpect(workoutPage.pageHeading).toBeHidden();
+			await e2eExpect(workoutPage.startNewWorkoutButton).toBeHidden();
+
+			await page.unroute(currentRequest);
+			await page.getByRole("button", { name: "Retry loading workout" }).click();
+
+			await e2eExpect(workoutPage.sessionTitle).toHaveText(
+				"Unfinished workout",
+			);
+			await e2eExpect(workoutPage.sessionTitle).toBeFocused();
+			await e2eExpect(failed).toBeHidden();
+		},
+	);
+	e2eTest(
 		"should show start new workout button when no active session",
 		async ({ workoutPage }) => {
 			await workoutPage.waitForConvexData();
