@@ -59,16 +59,20 @@ export const ReplaceExerciseModal = ({
 	// Fetch user profile for default gym
 	const { data: userProfile } = useUserProfile();
 	const { data: userGyms } = useGyms();
-	// Fetch selected gym's equipment
-	const { data: selectedGym } = useGym(
-		selectedGymId && selectedGymId !== "all" ? selectedGymId : undefined,
-	);
-	// Set selected gym to user's default gym on initial load
-	useEffect(() => {
-		if (userProfile?.defaultGymId && selectedGymId === undefined) {
-			setSelectedGymId(userProfile.defaultGymId);
-		}
-	}, [selectedGymId, userProfile?.defaultGymId]);
+	// The user's choice, or else their default gym
+	const gymId = selectedGymId ?? userProfile?.defaultGymId ?? undefined;
+	const filterGymId = gymId === "all" ? undefined : gymId;
+	const filterGym = useGym(filterGymId, { enabled: open });
+	const equipmentIds = filterGymId ? filterGym.data?.equipmentIds : undefined;
+	// Without the gym's equipment the list would be unfiltered
+	const awaitingEquipment = Boolean(filterGymId) && !equipmentIds;
+	// A selection only holds for the filter it was made under
+	const filterKey = JSON.stringify([filterGymId, equipmentIds]);
+	const [selectionFilterKey, setSelectionFilterKey] = useState(filterKey);
+	if (selectionFilterKey !== filterKey) {
+		setSelectionFilterKey(filterKey);
+		setSelectedExercise(undefined);
+	}
 	// Reset state when modal opens
 	useEffect(() => {
 		if (open) {
@@ -78,22 +82,23 @@ export const ReplaceExerciseModal = ({
 			setSelectedGymId(undefined);
 		}
 	}, [open]);
-	// Determine equipment IDs for filtering
-	const equipmentIdsForFilter =
-		selectedGymId === "all" ? undefined : selectedGym?.equipmentIds;
 	// A set's exercise doesn't say which muscles it works, so load its detail
 	const detail = useExercise(currentExercise.id, { enabled: open });
 	const primaryMuscleIds = detail.data?.primaryMuscleIds;
 	// Search for similar exercises (same primary muscles, filtered by equipment)
-	const similar = useSimilarExercises(primaryMuscleIds, {
-		search: searchTerm || undefined,
-		equipmentIds: equipmentIdsForFilter,
-		excludeExerciseId: currentExercise.id,
-	});
+	const similar = useSimilarExercises(
+		awaitingEquipment ? undefined : primaryMuscleIds,
+		{
+			search: searchTerm || undefined,
+			equipmentIds,
+			excludeExerciseId: currentExercise.id,
+		},
+	);
 	const options = similar.data;
 	// A missing exercise loads successfully, with no data
 	const detailFailed = !detail.data && (detail.isError || detail.isSuccess);
-	const hasFailed = detailFailed || similar.isError;
+	const gymFailed = awaitingEquipment && filterGym.isError;
+	const hasFailed = detailFailed || gymFailed || similar.isError;
 	const detailRetry = useInlineRetry({
 		ready: detail.data !== undefined,
 		isFetching: detail.isFetching,
@@ -101,6 +106,13 @@ export const ReplaceExerciseModal = ({
 			const { data } = await detail.refetch();
 			return { isSuccess: data !== undefined };
 		},
+		focusRef: searchRef,
+	});
+	const gymRetry = useInlineRetry({
+		// Choosing All Equipment leaves no gym to wait for
+		ready: !awaitingEquipment,
+		isFetching: filterGym.isFetching,
+		refetch: filterGym.refetch,
 		focusRef: searchRef,
 	});
 	const listRetry = useInlineRetry({
@@ -112,13 +124,33 @@ export const ReplaceExerciseModal = ({
 	// Pending also covers a query paused offline. The list's query stays pending
 	// while there are no muscles to search for, so only wait on it when there are
 	const isLoading =
-		detail.isPending ||
-		(Boolean(primaryMuscleIds?.length) && similar.isPending);
-	// The list can only be retried once the muscles it depends on have loaded
+		!hasFailed &&
+		(detail.isPending ||
+			awaitingEquipment ||
+			(Boolean(primaryMuscleIds?.length) && similar.isPending));
+	// The list can only be retried once the muscles and equipment it depends on
+	// have loaded
 	const recovery =
 		detailFailed || detailRetry.retrying
-			? { ...detailRetry, isFetching: detail.isFetching }
-			: { ...listRetry, isFetching: similar.isFetching };
+			? {
+					...detailRetry,
+					isFetching: detail.isFetching,
+					failure: "Could not load similar exercises.",
+					retryLabel: "Retry loading exercises",
+				}
+			: gymFailed || gymRetry.retrying
+				? {
+						...gymRetry,
+						isFetching: filterGym.isFetching,
+						failure: "Could not load the gym's equipment.",
+						retryLabel: "Retry loading equipment",
+					}
+				: {
+						...listRetry,
+						isFetching: similar.isFetching,
+						failure: "Could not load similar exercises.",
+						retryLabel: "Retry loading exercises",
+					};
 	const handleSelect = (exercise: ExerciseSummary) => {
 		setSelectedExercise(exercise);
 	};
@@ -143,10 +175,9 @@ export const ReplaceExerciseModal = ({
 	const handleGymChange = (gymId: string) => {
 		setSelectedGymId(gymId);
 	};
-	const selectedGymName =
-		selectedGymId && selectedGymId !== "all"
-			? userGyms?.find((g) => g.id === selectedGymId)?.name
-			: null;
+	const selectedGymName = filterGymId
+		? userGyms?.find((g) => g.id === filterGymId)?.name
+		: null;
 	const gymDisplayName = selectedGymName ?? "All";
 	return (
 		<Dialog open={open} onOpenChange={() => onClose()}>
@@ -199,7 +230,7 @@ export const ReplaceExerciseModal = ({
 												className="flex items-center justify-between cursor-pointer"
 											>
 												<span>{gym.name}</span>
-												{selectedGymId === gym.id && (
+												{gymId === gym.id && (
 													<Check className="h-4 w-4 text-primary" />
 												)}
 											</DropdownMenuItem>
@@ -212,7 +243,7 @@ export const ReplaceExerciseModal = ({
 									className="flex items-center justify-between cursor-pointer"
 								>
 									<span>All Equipment</span>
-									{selectedGymId === "all" && (
+									{gymId === "all" && (
 										<Check className="h-4 w-4 text-primary" />
 									)}
 								</DropdownMenuItem>
@@ -234,7 +265,7 @@ export const ReplaceExerciseModal = ({
 							recovery.retrying || isLoading
 								? "Loading exercises…"
 								: hasFailed
-									? "Could not load similar exercises."
+									? recovery.failure
 									: options?.length === 0 && searchTerm.trim()
 										? "No exercises match your search."
 										: options?.length === 0 || primaryMuscleIds?.length === 0
@@ -253,7 +284,7 @@ export const ReplaceExerciseModal = ({
 									aria-disabled={recovery.isFetching || recovery.retrying}
 									onClick={() => void recovery.retry()}
 								>
-									Retry loading exercises
+									{recovery.retryLabel}
 								</Button>
 							)
 						}
