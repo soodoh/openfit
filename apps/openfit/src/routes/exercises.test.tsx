@@ -1,11 +1,18 @@
 import "@/styles/globals.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactEventHandler } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { useExercises } from "@/hooks/queries/use-exercises";
+import { useGym } from "@/hooks/queries/use-gyms";
 import type { ExerciseSummary } from "@/lib/types";
-import { createExerciseSummary } from "@/test/fixtures";
+import {
+	createJsonErrorResponse,
+	createJsonSuccessResponse,
+} from "@/test/fetch";
+import { createExerciseSummary, createGym } from "@/test/fixtures";
+import { createTestQueryClient } from "@/test/query-client";
 import { getRouteComponent } from "@/test/route";
 import ExercisesRoute from "./exercises";
 
@@ -512,5 +519,130 @@ describe("Exercises browser", () => {
 				benchButton.element().querySelector("svg.lucide-dumbbell"),
 			).toBeNull();
 		});
+	});
+});
+
+describe("Exercises browser while a chosen gym's equipment is not loaded", () => {
+	const fetchMock = vi.fn<(input: string) => Promise<Response>>();
+	/** Responses still to be given for the gym. The last one repeats. */
+	let gymResponses: (() => Promise<Response>)[];
+	const gym = async () =>
+		createJsonSuccessResponse(
+			createGym({ id: "club", equipmentIds: ["dumbbell"] }),
+		);
+	const failure = async () =>
+		createJsonErrorResponse("Failed", { status: 500 });
+	const listRequests = () =>
+		fetchMock.mock.calls
+			.map(([input]) => new URL(input, "http://openfit.test"))
+			.filter((url) => url.pathname === "/api/exercises")
+			.map((url) => url.searchParams.getAll("equipmentIds"));
+
+	const filtered = page.getByRole("button", {
+		name: "Landmine Press",
+		exact: true,
+	});
+	const unfiltered = page.getByRole("button", {
+		name: "Barbell Bench Press",
+		exact: true,
+	});
+	const loading = page.getByRole("status", { name: "Loading exercises" });
+	const failed = page.getByText("Could not load the gym's equipment.");
+	const retry = page.getByRole("button", { name: "Retry loading equipment" });
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		hooks.exercises.mockImplementation(useExercises);
+		hooks.gym.mockImplementation(useGym);
+		hooks.gyms.mockReturnValue({ data: [{ id: "club", name: "Club" }] });
+		hooks.profile.mockReturnValue({ data: undefined });
+		hooks.inView.mockReturnValue({ ref: vi.fn(), inView: false });
+		gymResponses = [gym];
+		fetchMock.mockImplementation(async (input) => {
+			if (input.startsWith("/api/gyms/")) {
+				const respond =
+					gymResponses.length > 1 ? gymResponses.shift() : gymResponses[0];
+				if (!respond) throw new Error(`Unexpected request: ${input}`);
+				return respond();
+			}
+			return createJsonSuccessResponse({
+				page: input.includes("equipmentIds=") ? [press] : [bench],
+				isDone: true,
+				continueCursor: null,
+			});
+		});
+		vi.stubGlobal("fetch", fetchMock);
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	async function chooseClub() {
+		hooks.auth.mockReturnValue({ isAuthenticated: true, isLoading: false });
+		await page.viewport(1280, 800);
+		await render(
+			<QueryClientProvider client={createTestQueryClient()}>
+				<ExercisesPage />
+			</QueryClientProvider>,
+		);
+		await expect.element(unfiltered).toBeVisible();
+		await userEvent.click(
+			page
+				.getByRole("complementary", { name: "Filters" })
+				.getByRole("combobox", { name: "Gym" }),
+		);
+		await userEvent.click(page.getByRole("option", { name: "Club" }));
+	}
+
+	it("shows loading rows and no exercises until the equipment loads", async () => {
+		const request = Promise.withResolvers<Response>();
+		gymResponses = [() => request.promise];
+		await chooseClub();
+
+		await expect.element(loading).toBeVisible();
+		await expect.element(unfiltered).not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole("heading", { name: "Loading exercises" }))
+			.toBeVisible();
+		expect(listRequests()).toEqual([[]]);
+
+		request.resolve(await gym());
+
+		await expect.element(filtered).toBeVisible();
+		await expect.element(loading).not.toBeInTheDocument();
+		expect(listRequests()).toEqual([[], ["dumbbell"]]);
+	});
+
+	it("says the equipment could not be loaded and lists the filtered exercises after a retry", async () => {
+		gymResponses = [failure, gym];
+		await chooseClub();
+
+		await expect.element(failed).toBeVisible();
+		await expect.element(unfiltered).not.toBeInTheDocument();
+		await expect.element(loading).not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole("heading", { name: "No matching exercises" }))
+			.not.toBeInTheDocument();
+
+		await retry.click();
+
+		await expect.element(filtered).toBeVisible();
+		await expect.element(failed).not.toBeInTheDocument();
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole("searchbox", { name: "Search exercises" }))
+			.toHaveFocus();
+	});
+
+	it("lists every exercise when the gym filter is removed after a failure", async () => {
+		gymResponses = [failure];
+		await chooseClub();
+		await expect.element(failed).toBeVisible();
+
+		await page.getByRole("button", { name: "Remove Gym filter: Club" }).click();
+
+		await expect.element(unfiltered).toBeVisible();
+		await expect.element(failed).not.toBeInTheDocument();
 	});
 });

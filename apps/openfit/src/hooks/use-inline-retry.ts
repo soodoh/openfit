@@ -6,14 +6,22 @@ export function useInlineRetry({
 	isFetching,
 	refetch,
 	focusRef,
+	resetKey,
 }: {
 	ready: boolean;
 	isFetching: boolean;
 	refetch: () => Promise<{ isSuccess: boolean }>;
 	focusRef: RefObject<HTMLElement | null>;
+	/** Changes when the retry would be for something else, which drops one in flight. */
+	resetKey?: string;
 }) {
 	const retryRef = useRef<HTMLButtonElement>(null);
 	const [retrying, setRetrying] = useState(false);
+	const [retryingKey, setRetryingKey] = useState(resetKey);
+	if (retryingKey !== resetKey) {
+		setRetryingKey(resetKey);
+		setRetrying(false);
+	}
 
 	useEffect(() => {
 		if (!retrying || !ready || isFetching) return;
