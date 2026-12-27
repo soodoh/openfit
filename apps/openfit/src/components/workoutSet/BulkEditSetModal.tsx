@@ -15,6 +15,7 @@ import {
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { useBulkEditSetGroup } from "@/hooks";
+import { weightLabel } from "@/lib/exercise-metrics";
 import { parseSetInput } from "@/lib/set-input";
 import type { Units, WorkoutSetGroup } from "@/lib/types";
 
@@ -57,6 +58,14 @@ function BulkEditForm({
 	const [weightUnitId, setWeightUnitId] = useState<string>();
 	const [error, setError] = useState<string>();
 	const lock = useRef(false);
+	// One field sets every set's weight, so it is only as specific as all of them.
+	// A hidden exercise's set is worded as external.
+	const loadTypes = new Set(
+		setGroup.sets.map((set) => set.exercise?.loadType ?? "external"),
+	);
+	const weightName = weightLabel(
+		loadTypes.size === 1 ? [...loadTypes][0] : undefined,
+	);
 	const dirty = Boolean(reps || weight || rest || repUnitId || weightUnitId);
 	const save = async () => {
 		if (lock.current || !dirty) return;
@@ -141,7 +150,7 @@ function BulkEditForm({
 						</select>
 					</label>
 					<label htmlFor={`${id}-weight-input`} className="space-y-1 text-sm">
-						Weight
+						{weightName}
 						<Input
 							id={`${id}-weight-input`}
 							type="text"

@@ -60,7 +60,7 @@ describe("DataPortabilityPanel", () => {
 		await expect
 			.element(choose)
 			.toHaveAccessibleDescription(
-				/Files can be up to 50 MB\..*Imports add records\. Nothing you already have is replaced\..*Unmatched exercises become custom exercises\..*Gyms in a JSON export aren’t restored/,
+				/Files can be up to 50 MB\..*Imports add records\. Nothing you already have is replaced\..*Unmatched exercises become custom exercises\..*Gyms in a JSON export aren’t restored.*Profile settings in a JSON export, including body weight, aren’t restored\. Enter them again under Settings\./,
 			);
 	});
 
@@ -290,6 +290,24 @@ describe("DataPortabilityPanel", () => {
 			);
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
+
+	it.each(["empty.json", "empty.csv"])(
+		"says why %s can't be imported without sending it",
+		async (name) => {
+			const fetchMock = vi.fn();
+			vi.stubGlobal("fetch", fetchMock);
+			const { importRegion } = await renderPanel();
+
+			await userEvent.upload(fileInput(), new File([], name));
+
+			await expect
+				.element(importRegion.getByRole("status"))
+				.toHaveTextContent(
+					`Couldn't import ${name}: Import content is required`,
+				);
+			expect(fetchMock).not.toHaveBeenCalled();
+		},
+	);
 
 	it("opens the file picker from Choose file", async () => {
 		const { importRegion } = await renderPanel();

@@ -1,7 +1,7 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Info, Timer, Trash2 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import {
@@ -10,6 +10,7 @@ import {
 	PopoverTrigger,
 } from "@/components/ui/Popover";
 import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
+import { isExternalLoad, weightLabel } from "@/lib/exercise-metrics";
 import { formatRestSeconds } from "@/lib/rest-timer-storage";
 import type { LastPerformanceSetDto, Units, WorkoutSet } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
@@ -97,6 +98,11 @@ export const WorkoutSetRow = ({
 		transition: active || reducedMotion ? null : undefined,
 	});
 	const keepMoveFocus = useReorderFocus(index);
+	const weightId = useId();
+	const weightName = weightLabel(set.exercise?.loadType);
+	// These rows have no visible labels, but a weight that isn't the load lifted
+	// has to say what it is.
+	const captioned = !isExternalLoad(set.exercise?.loadType);
 	const [detailsOpen, setDetailsOpen] = useState(false);
 	const [restPopoverOpen, setRestPopoverOpen] = useState(false);
 	const [rpePopoverOpen, setRpePopoverOpen] = useState(false);
@@ -422,7 +428,9 @@ export const WorkoutSetRow = ({
 						)}
 					</div>
 				)}
-				<div className="flex flex-wrap sm:flex-nowrap gap-1.5 sm:gap-2 items-center min-w-0">
+				<div
+					className={`flex flex-wrap sm:flex-nowrap gap-1.5 sm:gap-2 min-w-0 ${captioned ? "items-end" : "items-center"}`}
+				>
 					<div className="flex items-center gap-0.5 flex-1 min-w-[84px]">
 						<Input
 							key={`reps-${set.id}-${set.reps}`}
@@ -437,18 +445,29 @@ export const WorkoutSetRow = ({
 						{repUnitMenu}
 					</div>
 
-					<div className="flex items-center gap-0.5 flex-1 min-w-[84px]">
-						<Input
-							key={`weight-${set.id}-${set.weight}`}
-							type="text"
-							inputMode="decimal"
-							aria-label="Weight"
-							disabled={logger.readOnly}
-							defaultValue={set.weight}
-							className="h-9 px-1.5 sm:px-3 text-sm text-right font-medium flex-1 min-w-11 tempo-numeric"
-							onBlur={(event) => logger.saveField(event.target, "weight")}
-						/>
-						{weightUnitMenu}
+					<div className="flex-1 min-w-[84px]">
+						{captioned && (
+							<label
+								htmlFor={weightId}
+								className="mb-1 block text-xs text-muted-foreground"
+							>
+								{weightName}
+							</label>
+						)}
+						<div className="flex items-center gap-0.5">
+							<Input
+								key={`weight-${set.id}-${set.weight}`}
+								id={weightId}
+								type="text"
+								inputMode="decimal"
+								aria-label={captioned ? undefined : weightName}
+								disabled={logger.readOnly}
+								defaultValue={set.weight}
+								className="h-9 px-1.5 sm:px-3 text-sm text-right font-medium flex-1 min-w-11 tempo-numeric"
+								onBlur={(event) => logger.saveField(event.target, "weight")}
+							/>
+							{weightUnitMenu}
+						</div>
 					</div>
 
 					{restPopover}
