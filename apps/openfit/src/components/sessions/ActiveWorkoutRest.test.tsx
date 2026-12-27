@@ -43,7 +43,8 @@ function stubServer() {
 		if (url === "/api/sessions/session-1") {
 			return createJsonSuccessResponse(session);
 		}
-		// The lookups and "Previous" that the list also loads.
+		if (url === "/api/lookups/units") return createJsonSuccessResponse(units);
+		// The other lookups and "Previous" that the list also loads.
 		if (!init) return createJsonSuccessResponse([]);
 		return createJsonSuccessResponse(session);
 	});
@@ -71,7 +72,6 @@ describe("Rest timer in an active workout", () => {
 			element: (
 				<WorkoutDetailDialog
 					sessionId={session.id}
-					units={units}
 					open
 					isActive
 					onClose={() => {}}
