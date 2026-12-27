@@ -115,6 +115,12 @@ export default defineConfig({
 				},
 				test: {
 					name: "unit-browser",
+					// A failing `expect.element` retries until the test's time is up, so
+					// this is what each one costs (Vitest's browser default is 15s).
+					// `expect.poll.timeout` doesn't shorten it: without the provider's
+					// `actionTimeout`, locators get the test's remaining time, and with
+					// it the error no longer names the locator.
+					testTimeout: 8000,
 					setupFiles: ["./vitest.setup.ts"],
 					include: [
 						"src/*.test.{ts,tsx}",

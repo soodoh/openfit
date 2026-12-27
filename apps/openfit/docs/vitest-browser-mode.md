@@ -5,13 +5,13 @@ Component and route tests run in the `unit-browser` Vitest project (Playwright C
 ## Locator API
 
 - `render()` and `renderHook()` are async: `await` them.
-- `screen.getByRole()`, `getByTestId()`, `getByText()` and `getByLabelText()` work.
+- `screen.getByRole()`, `getByTestId()`, `getByText()`, `getByLabelText()` and `getByPlaceholder()` work.
 - Multiple matches: `screen.getByRole(...).all()`, not `getAllByRole()` or `getAllByText()`.
 - Absence: `expect.element(screen.getByText(...)).not.toBeInTheDocument()`, not `queryBy*`. Lint rejects one non-retrying form in `*.test.tsx`: `expect(locator.elements()).toHaveLength(0)` checks once and never retries.
-- Placeholder: `page.getByPlaceholder()`, with `page` from `vitest/browser`.
 - Display value: find the control by role or label, then `await expect.element(locator).toHaveValue(…)` or `.toHaveDisplayValue(…)` (for a `<select>`, the option's visible text).
 - Locators have no `.parentElement` or `.closest()`: scope with a parent locator, such as `screen.getByRole("listitem").filter({ hasText: "…" }).getByRole("button")`.
 - Raw DOM, when a matcher won't do: `locator.element()`.
+- A failing `expect.element` waits for the whole test timeout; to fail sooner while iterating, pass `--testTimeout=3000`.
 
 ## Pitfalls
 
