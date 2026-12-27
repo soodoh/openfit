@@ -79,6 +79,35 @@ e2eTest.describe("Routines List", () => {
 				/^\d+ routines? total$/,
 			);
 		});
+
+		e2eTest(
+			"should let no day start while the check for a workout in progress is pending",
+			async ({ page, routinesPage }) => {
+				await send(page, "post", "/api/routine-days", {
+					routineId: routine.id,
+					description: "Push day",
+					weekdays: [1],
+				});
+				const answer = Promise.withResolvers<void>();
+				await page.route("**/api/sessions/current", async (route) => {
+					await answer.promise;
+					await route.fulfill({ json: null });
+				});
+				await routinesPage.goto();
+				const start = routinesPage
+					.panel(routine.name)
+					.getByRole("button", { name: "Start Push day" });
+
+				await e2eExpect(start).toBeDisabled();
+				await e2eExpect(start).toHaveAccessibleDescription(
+					"Checking for a workout in progress…",
+				);
+
+				answer.resolve();
+
+				await e2eExpect(start).toBeEnabled();
+			},
+		);
 	});
 
 	e2eTest(
