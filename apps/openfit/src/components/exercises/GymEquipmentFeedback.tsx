@@ -9,7 +9,7 @@ import type { useGymList } from "@/hooks/use-gym-list";
  * A retry inside a popover list that closes when its input blurs. Focus stays on
  * the input through a press, and the popover routes Tab by hand.
  */
-type PopoverKeyHandler = (event: KeyboardEvent) => void;
+type PopoverKeyHandler = (event: KeyboardEvent<HTMLButtonElement>) => void;
 
 function RetryButton({
 	ref,

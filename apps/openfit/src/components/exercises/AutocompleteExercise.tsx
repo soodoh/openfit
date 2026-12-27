@@ -134,7 +134,7 @@ export const AutocompleteExercise = ({
 			setOpen,
 		});
 	};
-	const handlePopoverTab = (event: React.KeyboardEvent) => {
+	const handlePopoverTab = (event: React.KeyboardEvent<HTMLButtonElement>) => {
 		if (event.key !== "Tab") return;
 		// The popover would keep Tab cycling inside itself
 		event.stopPropagation();
@@ -144,7 +144,7 @@ export const AutocompleteExercise = ({
 			gymList.retryRef.current,
 			defaultGym.retryRef.current ?? equipmentFilter.retryRef.current,
 		].filter((stop) => stop !== null);
-		const from = stops.findIndex((stop) => stop === event.currentTarget);
+		const from = stops.indexOf(event.currentTarget);
 		const next = stops[from + (event.shiftKey ? -1 : 1)];
 		if (next) {
 			event.preventDefault();
