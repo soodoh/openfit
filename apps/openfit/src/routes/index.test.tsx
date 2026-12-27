@@ -276,6 +276,27 @@ describe("home route", () => {
 			expect(mockNavigate).not.toHaveBeenCalled();
 		});
 
+		it("says the session could not be checked, with a retry, instead of the guest landing", async () => {
+			const retrySessionCheck = vi.fn();
+			mockUseAuth.mockReturnValue({
+				isAuthenticated: false,
+				isLoading: false,
+				sessionCheckFailed: true,
+				retrySessionCheck,
+			});
+
+			const screen = await render(<HomePage />);
+
+			await expect
+				.element(screen.getByRole("alert"))
+				.toMatchTextContent("We couldn’t check your session");
+			await expect.element(screen.getByRole("link")).not.toBeInTheDocument();
+			expect(mockUseDashboardStats).not.toHaveBeenCalled();
+
+			await screen.getByRole("button", { name: "Try again" }).click();
+			expect(retrySessionCheck).toHaveBeenCalledOnce();
+		});
+
 		it("keeps signed-in data requests off the guest landing", async () => {
 			await render(<HomePage />);
 
