@@ -2,6 +2,7 @@ import { useTheme } from "next-themes";
 import { type SubmitEvent, useState } from "react";
 import { type Theme, ThemeEnum } from "@/db/schema/user-data";
 import { useUnits, useUpdateUserProfile, useUserProfile } from "@/hooks";
+import { hasFailedWithoutData } from "@/hooks/use-inline-retry";
 import { REPETITION_UNIT, WEIGHT_UNIT } from "@/lib/units";
 
 export type ProfileSettings = {
@@ -24,8 +25,10 @@ export function isTheme(value: string | undefined): value is Theme {
  */
 export function useProfileSettingsForm({ onSaved }: { onSaved: () => void }) {
 	const { setTheme } = useTheme();
-	const { data: profile, isLoading: profileLoading } = useUserProfile();
-	const { data: units, isLoading: unitsLoading } = useUnits();
+	const profileQuery = useUserProfile();
+	const unitsQuery = useUnits();
+	const { data: profile } = profileQuery;
+	const { data: units } = unitsQuery;
 	const updateProfile = useUpdateUserProfile();
 	const [draft, setDraft] = useState<Partial<ProfileSettings>>({});
 	const [pending, setPending] = useState(false);
@@ -94,13 +97,28 @@ export function useProfileSettingsForm({ onSaved }: { onSaved: () => void }) {
 		}
 	};
 
+	// The draft needs both requests, so one retry covers whichever is missing
+	const queries = [profileQuery, unitsQuery];
+	const load = {
+		failed: queries.some(hasFailedWithoutData),
+		isFetching: queries.some((query) => query.isFetching),
+		refetch: async () => {
+			const results = await Promise.all(
+				queries
+					.filter((query) => query.data === undefined)
+					.map((query) => query.refetch()),
+			);
+			return { isSuccess: results.every((result) => result.isSuccess) };
+		},
+	};
+
 	return {
 		values,
 		units,
 		dirty,
 		pending,
 		error,
-		isLoading: profileLoading || unitsLoading,
+		load,
 		change,
 		save,
 	} as const;
