@@ -14,6 +14,7 @@ import {
 	isBodyWeightPair,
 } from "@/lib/body-weight";
 import {
+	IMPORT_EMPTY_MESSAGE,
 	IMPORT_TOO_LARGE_MESSAGE,
 	MAX_IMPORT_CONTENT_BYTES,
 } from "@/lib/import-limit";
@@ -231,7 +232,7 @@ export const exportQuerySchema = object({
 export const importDataSchema = object({
 	format: union([literal("json"), literal("csv")]),
 	content: string()
-		.min(1, "Import content is required")
+		.min(1, IMPORT_EMPTY_MESSAGE)
 		.refine(
 			(value) =>
 				new TextEncoder().encode(value).byteLength <= MAX_IMPORT_CONTENT_BYTES,

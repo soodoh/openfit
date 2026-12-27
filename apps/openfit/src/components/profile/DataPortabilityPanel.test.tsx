@@ -291,6 +291,24 @@ describe("DataPortabilityPanel", () => {
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
+	it.each(["empty.json", "empty.csv"])(
+		"says why %s can't be imported without sending it",
+		async (name) => {
+			const fetchMock = vi.fn();
+			vi.stubGlobal("fetch", fetchMock);
+			const { importRegion } = await renderPanel();
+
+			await userEvent.upload(fileInput(), new File([], name));
+
+			await expect
+				.element(importRegion.getByRole("status"))
+				.toHaveTextContent(
+					`Couldn't import ${name}: Import content is required`,
+				);
+			expect(fetchMock).not.toHaveBeenCalled();
+		},
+	);
+
 	it("opens the file picker from Choose file", async () => {
 		const { importRegion } = await renderPanel();
 		const picker = vi.fn((event: Event) => event.preventDefault());

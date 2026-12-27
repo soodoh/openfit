@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -18,6 +18,29 @@ vi.mock("./Popover", () => ({
 	),
 	PopoverTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
+
+// Passes each change back as the value, as the session form does
+function ControlledPicker({
+	initialValue,
+	onChange,
+}: {
+	initialValue: Date;
+	onChange: (date: Date | undefined) => void;
+}) {
+	const [value, setValue] = useState<Date | undefined>(initialValue);
+	return (
+		<DateTimePicker
+			value={value}
+			onChange={(date) => {
+				setValue(date);
+				onChange(date);
+			}}
+		/>
+	);
+}
+
+const timeInput = ({ container }: { container: HTMLElement }) =>
+	container.querySelector('input[type="time"]') as HTMLInputElement;
 
 describe("DateTimePicker", () => {
 	beforeEach(() => {
@@ -54,9 +77,7 @@ describe("DateTimePicker", () => {
 			.element(screen.getByRole("button", { name: /Apr 1, 8:30 AM/i }))
 			.toBeInTheDocument();
 
-		const timeInputEl = screen.container.querySelector(
-			'input[type="time"]',
-		) as HTMLInputElement;
+		const timeInputEl = timeInput(screen);
 		await page.elementLocator(timeInputEl).fill("09:45");
 
 		expect(onChange).toHaveBeenCalled();
@@ -105,9 +126,7 @@ describe("DateTimePicker", () => {
 			<DateTimePicker value={value} onChange={vi.fn()} />
 		);
 		const screen = await render(picker(new Date(2026, 3, 1, 8, 30)));
-		const time = screen.container.querySelector(
-			'input[type="time"]',
-		) as HTMLInputElement;
+		const time = timeInput(screen);
 
 		await screen.rerender(picker(new Date(2026, 3, 3, 17, 5)));
 
@@ -126,9 +145,7 @@ describe("DateTimePicker", () => {
 	it("gives the next date the time chosen while there was none", async () => {
 		const onChange = vi.fn();
 		const screen = await render(<DateTimePicker onChange={onChange} />);
-		const time = screen.container.querySelector(
-			'input[type="time"]',
-		) as HTMLInputElement;
+		const time = timeInput(screen);
 
 		await page.elementLocator(time).fill("07:15");
 		await userEvent.click(screen.getByRole("button", { name: "Pick date" }));
@@ -136,5 +153,120 @@ describe("DateTimePicker", () => {
 		expect(onChange).toHaveBeenCalledExactlyOnceWith(
 			new Date(2026, 3, 2, 7, 15),
 		);
+	});
+
+	it("keeps the date and time while a time segment is cleared", async () => {
+		const onChange = vi.fn();
+		const screen = await render(
+			<ControlledPicker
+				initialValue={new Date(2026, 3, 1, 8, 30)}
+				onChange={onChange}
+			/>,
+		);
+		const time = timeInput(screen);
+
+		// Focusing the input puts the caret in its hour segment
+		time.focus();
+		await userEvent.keyboard("{Backspace}");
+
+		expect(onChange).not.toHaveBeenCalled();
+		await expect
+			.element(screen.getByRole("button", { name: /Apr 1, 8:30 AM/i }))
+			.toBeInTheDocument();
+
+		await userEvent.keyboard("0945");
+
+		expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 3, 1, 9, 45));
+		await expect.element(time).toHaveValue("09:45");
+	});
+
+	it.for([
+		{ entered: undefined, expected: new Date(2026, 3, 2, 0, 0) },
+		{ entered: "07:15", expected: new Date(2026, 3, 2, 7, 15) },
+	])(
+		"gives the next date the last complete time after a segment is cleared ($entered)",
+		async ({ entered, expected }) => {
+			const onChange = vi.fn();
+			const screen = await render(<DateTimePicker onChange={onChange} />);
+			const time = timeInput(screen);
+			if (entered) await page.elementLocator(time).fill(entered);
+
+			time.focus();
+			await userEvent.keyboard("{Backspace}");
+			await userEvent.click(screen.getByRole("button", { name: "Pick date" }));
+
+			expect(onChange).toHaveBeenCalledExactlyOnceWith(expected);
+			// Picking the date left the input, which shows the time it used
+			await expect.element(time).toHaveValue(entered ?? "00:00");
+		},
+	);
+
+	// A lone leading zero is not an hour yet, so the input reports ""
+	it.for(
+		[
+			{ typed: "0130", hours: 1, minutes: 30 },
+			{ typed: "0115", hours: 1, minutes: 15 },
+			{ typed: "0100", hours: 1, minutes: 0 },
+		].flatMap((time) => [
+			{ ...time, keys: time.typed },
+			{ ...time, keys: `{Backspace}${time.typed}` },
+		]),
+	)(
+		"applies a time typed with a leading zero ($keys)",
+		async ({ keys, hours, minutes }) => {
+			const onChange = vi.fn();
+			const screen = await render(
+				<ControlledPicker
+					initialValue={new Date(2026, 3, 1, 8, 30)}
+					onChange={onChange}
+				/>,
+			);
+
+			timeInput(screen).focus();
+			await userEvent.keyboard(keys);
+
+			expect(onChange).toHaveBeenLastCalledWith(
+				new Date(2026, 3, 1, hours, minutes),
+			);
+		},
+	);
+
+	it("gives the next date a time typed with a leading zero", async () => {
+		const onChange = vi.fn();
+		const screen = await render(<DateTimePicker onChange={onChange} />);
+
+		timeInput(screen).focus();
+		await userEvent.keyboard("0130");
+		await userEvent.click(screen.getByRole("button", { name: "Pick date" }));
+
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(
+			new Date(2026, 3, 2, 1, 30),
+		);
+	});
+
+	it("shows the last complete time again when an incomplete one is left", async () => {
+		const screen = await render(
+			<DateTimePicker value={new Date(2026, 3, 1, 8, 30)} />,
+		);
+		const time = timeInput(screen);
+
+		time.focus();
+		await userEvent.keyboard("{Backspace}");
+		await expect.element(time).toHaveValue("");
+		time.blur();
+
+		await expect.element(time).toHaveValue("08:30");
+	});
+
+	it("shows a value that changes while the time is incomplete", async () => {
+		const picker = (value: Date) => <DateTimePicker value={value} />;
+		const screen = await render(picker(new Date(2026, 3, 1, 8, 30)));
+		const time = timeInput(screen);
+
+		time.focus();
+		await userEvent.keyboard("{Backspace}");
+		await screen.rerender(picker(new Date(2026, 3, 1, 17, 5)));
+
+		await expect.element(time).toHaveValue("17:05");
 	});
 });

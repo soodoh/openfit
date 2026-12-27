@@ -371,6 +371,17 @@ describe("updateSession", () => {
 		});
 	});
 
+	it("clears the rating when it is null, and keeps it when left out", async () => {
+		await updateSession("user_1", "logged", { impression: 4 });
+
+		await expect(
+			updateSession("user_1", "logged", { name: "Renamed" }),
+		).resolves.toMatchObject({ impression: 4 });
+		await expect(
+			updateSession("user_1", "logged", { impression: null }),
+		).resolves.toMatchObject({ impression: null });
+	});
+
 	it("clears the end time when it is zero", async () => {
 		await expect(
 			updateSession("user_1", "logged", { endTime: 0 }),

@@ -263,6 +263,15 @@ describe("session schemas", () => {
 		).toBe(true);
 	});
 
+	it("accepts clearing a session's rating, but not its end time", () => {
+		expect(updateSessionSchema.parse({ impression: null })).toEqual({
+			impression: null,
+		});
+		expect(updateSessionSchema.safeParse({ endTime: null }).success).toBe(
+			false,
+		);
+	});
+
 	it("rejects empty session updates", () => {
 		expect(updateSessionSchema.safeParse({}).success).toBe(false);
 	});

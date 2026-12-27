@@ -13,6 +13,7 @@ import { DialogBody } from "@/components/ui/Dialog";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import type { ImportDataResult } from "@/lib/api-types";
 import {
+	IMPORT_EMPTY_MESSAGE,
 	IMPORT_TOO_LARGE_MESSAGE,
 	MAX_IMPORT_CONTENT_BYTES,
 } from "@/lib/import-limit";
@@ -167,6 +168,10 @@ export function DataPortabilityPanel(): ReactNode {
 				throw new Error(IMPORT_TOO_LARGE_MESSAGE);
 			}
 			const content = await file.text();
+			// The server's reply to empty content doesn't say why in `error`.
+			if (!content) {
+				throw new Error(IMPORT_EMPTY_MESSAGE);
+			}
 			const format = detectImportFormat(file.name, content);
 			const response = await fetch("/api/import", {
 				method: "POST",
