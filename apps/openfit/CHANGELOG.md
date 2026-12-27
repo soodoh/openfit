@@ -1,5 +1,12 @@
 # openfit
 
+## 0.12.18
+
+### Patch Changes
+
+- 4662d88: When the categories, equipment or muscles for a custom exercise fail to load, the form now says which and offers a retry, instead of showing them as empty.
+- 3b8b6ea: The "Start from a Routine" picker on the New Session form is now named by its label for screen readers, and clicking the label opens it.
+
 ## 0.12.17
 
 ### Patch Changes
