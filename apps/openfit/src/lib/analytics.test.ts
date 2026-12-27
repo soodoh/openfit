@@ -20,6 +20,7 @@ function makeRow(input: RowInput): PerformanceSetRow {
 		weight: 135,
 		weightUnitName: "lb",
 		repetitionUnitName: "Repetitions",
+		loadType: "external",
 		sessionName: input.sessionId,
 		...input,
 	};
@@ -108,6 +109,7 @@ describe("computeDashboardAnalytics", () => {
 				exerciseId: "ex-bench",
 				exerciseName: "Bench Press",
 				unit: "lb",
+				loadType: "external",
 				heaviestWeight: {
 					value: 160,
 					date: "2026-04-08T10:00:00.000Z",
@@ -250,6 +252,7 @@ describe("computeDashboardAnalytics", () => {
 			exerciseId: "ex-deadlift",
 			exerciseName: "Deadlift",
 			unit: "lb",
+			loadType: "external",
 			heaviestWeight: {
 				value: 315,
 				date: "2025-11-01T10:00:00.000Z",
@@ -289,6 +292,7 @@ describe("computeDashboardAnalytics", () => {
 			exerciseId: "ex-bench",
 			exerciseName: "Unknown Exercise",
 			unit: "kg",
+			loadType: "external",
 			heaviestWeight: {
 				value: 102.1,
 				date: "2026-04-07T10:00:00.000Z",
@@ -395,6 +399,133 @@ describe("computeDashboardAnalytics", () => {
 			"ex-07",
 			"ex-08",
 		]);
+	});
+
+	it("gives an assisted exercise only a least assistance record and no volume, and still counts its sets", () => {
+		const assisted = {
+			exerciseId: "ex-pull-up",
+			loadType: "assisted",
+			reps: 8,
+		} as const;
+		const result = computeDashboardAnalytics(
+			[
+				makeRow({
+					...assisted,
+					sessionId: "s-harder",
+					sessionStartTime: new Date("2026-04-07T10:00:00.000Z"),
+					weight: 40,
+				}),
+				makeRow({
+					...assisted,
+					sessionId: "s-easier",
+					sessionStartTime: new Date("2026-04-06T10:00:00.000Z"),
+					weight: 80,
+				}),
+				makeRow({
+					...assisted,
+					sessionId: "s-first",
+					sessionStartTime: new Date("2026-04-06T09:00:00.000Z"),
+					weight: 60,
+				}),
+			],
+			{
+				unit: "lb",
+				exercises: makeExercises([
+					[
+						"ex-pull-up",
+						{
+							name: "Assisted Pull-Up",
+							primaryMuscles: [{ id: "mg-lats", name: "lats" }],
+						},
+					],
+				]),
+				now,
+			},
+		);
+
+		expect(result.personalRecords).toEqual([
+			{
+				exerciseId: "ex-pull-up",
+				exerciseName: "Assisted Pull-Up",
+				unit: "lb",
+				loadType: "assisted",
+				leastAssistance: {
+					value: 40,
+					reps: 8,
+					date: "2026-04-07T10:00:00.000Z",
+					sessionId: "s-harder",
+				},
+			},
+		]);
+		expect(result.sessionPrCounts).toEqual({ "s-harder": 1 });
+		expect(result.weeklyVolume[7]).toMatchObject({
+			sessions: 3,
+			sets: 3,
+			volume: 0,
+		});
+		expect(result.totalVolume30d).toBe(0);
+		expect(result.muscleGroupDistribution).toEqual([
+			{ muscleGroupId: "mg-lats", name: "lats", sets: 3, percentage: 100 },
+		]);
+	});
+
+	it("omits an assisted exercise without a qualifying set from personalRecords", () => {
+		const result = computeDashboardAnalytics(
+			[
+				makeRow({
+					sessionId: "s-1",
+					sessionStartTime: new Date("2026-04-07T10:00:00.000Z"),
+					loadType: "assisted",
+					weight: 0,
+				}),
+			],
+			{ unit: "lb", now },
+		);
+
+		expect(result.personalRecords).toEqual([]);
+	});
+
+	it("lists assisted exercises by date with the rest, and on the same date after them by name", () => {
+		const names = {
+			"ex-dip": "Assisted Dip",
+			"ex-pull-up": "Assisted Pull-Up",
+			"ex-chin-up": "Assisted Chin-Up",
+			"ex-bench": "Bench Press",
+			"ex-squat": "Squat",
+		};
+		const on = (date: string, exerciseId: string, weight: number) =>
+			makeRow({
+				sessionId: `s-${date}`,
+				sessionStartTime: new Date(`2026-04-${date}T10:00:00.000Z`),
+				exerciseId,
+				loadType: names[exerciseId as keyof typeof names].startsWith("Assisted")
+					? "assisted"
+					: "external",
+				weight,
+			});
+		const rows = [
+			on("07", "ex-pull-up", 500),
+			on("07", "ex-bench", 100),
+			on("07", "ex-chin-up", 20),
+			on("07", "ex-squat", 200),
+			on("08", "ex-dip", 60),
+		];
+		const exercises = makeExercises(
+			Object.entries(names).map(([id, name]) => [
+				id,
+				{ name, primaryMuscles: [] },
+			]),
+		);
+
+		for (const input of [rows, rows.toReversed()]) {
+			expect(
+				computeDashboardAnalytics(input, {
+					unit: "lb",
+					exercises,
+					now,
+				}).personalRecords.map((record) => record.exerciseId),
+			).toEqual(["ex-dip", "ex-squat", "ex-bench", "ex-chin-up", "ex-pull-up"]);
+		}
 	});
 
 	it("deduplicates primary muscles per set, sorts ties alphabetically, and caps muscle group distribution to top 8", () => {

@@ -138,6 +138,7 @@ describe("GET /api/admin/exercises", () => {
 					level: "beginner",
 					force: "push",
 					mechanic: "compound",
+					loadType: "external",
 					equipmentId: "barbell",
 					categoryId: "strength",
 					primaryMuscleIds: ["chest"],
@@ -214,6 +215,7 @@ describe("POST /api/admin/exercises", () => {
 					name: "Instance Press",
 					categoryId: "strength",
 					equipmentId: "barbell",
+					loadType: "assisted",
 					primaryMuscleIds: ["chest"],
 					secondaryMuscleIds: ["triceps"],
 					instructions: ["Lie back"],
@@ -235,6 +237,7 @@ describe("POST /api/admin/exercises", () => {
 				expect.objectContaining({
 					id: created.id,
 					name: "Instance Press",
+					loadType: "assisted",
 					imageUrls: ["/api/uploads/bench.jpg"],
 				}),
 			],

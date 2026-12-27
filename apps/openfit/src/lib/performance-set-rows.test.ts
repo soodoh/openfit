@@ -4,7 +4,11 @@ import { database } from "@/test/db-mock";
 vi.mock("@/db", () => import("@/test/db-mock"));
 
 import { loadPerformanceSetRows } from "@/lib/performance-set-rows";
-import { addSession, seedReferenceData } from "@/test/workout-seed";
+import {
+	addExercise,
+	addSession,
+	seedReferenceData,
+} from "@/test/workout-seed";
 
 const day = (date: string) => new Date(`2026-04-${date}T10:00:00.000Z`);
 
@@ -83,6 +87,33 @@ describe("loadPerformanceSetRows", () => {
 		expect(await loadPerformanceSetRows("user_1", { exerciseIds: [] })).toEqual(
 			[],
 		);
+	});
+
+	it("gives each row its exercise's load type", async () => {
+		const { db } = database;
+		await addExercise(db, {
+			id: "ex_assisted",
+			name: "Assisted Dip",
+			loadType: "assisted",
+		});
+		await addSession(db, {
+			id: "sess",
+			userId: "user_1",
+			startTime: day("01"),
+			groups: [
+				[
+					{ exerciseId: "ex_1", order: 0 },
+					{ exerciseId: "ex_assisted", order: 1 },
+				],
+			],
+		});
+
+		const rows = await loadPerformanceSetRows("user_1");
+
+		expect(rows.map((row) => [row.exerciseId, row.loadType])).toEqual([
+			["ex_1", "external"],
+			["ex_assisted", "assisted"],
+		]);
 	});
 
 	it("returns only the user's completed sets from finished sessions", async () => {

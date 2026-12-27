@@ -67,6 +67,37 @@ describe("getSessionProgress", () => {
 		expect(progress.volumeByUnit).toEqual({ lb: 450 });
 	});
 
+	it("counts sets of an assisted exercise without adding their volume", () => {
+		const assisted = { loadType: "assisted" } as const;
+		const progress = getSessionProgress([
+			group(
+				"a",
+				{ completed: true, reps: 8, weight: 60, exercise: assisted },
+				{
+					completed: true,
+					reps: 8,
+					weight: 20,
+					weightUnit: kg,
+					exercise: assisted,
+				},
+			),
+			group("b", { completed: true, reps: 5, weight: 100 }),
+		]);
+
+		expect(progress).toMatchObject({
+			completedSets: 3,
+			volumeByUnit: { lb: 500 },
+		});
+	});
+
+	it("counts the volume of a set whose exercise the user may not see", () => {
+		const progress = getSessionProgress([
+			group("a", { completed: true, reps: 5, weight: 100, exercise: null }),
+		]);
+
+		expect(progress.volumeByUnit).toEqual({ lb: 500 });
+	});
+
 	it.each<{ kind: string; set: WorkoutSetOverrides }>([
 		{ kind: "unlogged", set: { completed: false } },
 		{ kind: "zero-rep", set: { reps: 0 } },

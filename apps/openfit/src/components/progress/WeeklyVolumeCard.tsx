@@ -181,7 +181,7 @@ export function WeeklyVolumeCard({
 		body = (
 			<ChartEmptyState title="No weighted volume in this period">
 				{totalSessions > 0
-					? `${plural(totalSessions, "completed session")} had no weighted sets.`
+					? `${plural(totalSessions, "completed session")} added no volume.`
 					: "Finish a workout with weighted sets to see weekly volume here."}
 			</ChartEmptyState>
 		);

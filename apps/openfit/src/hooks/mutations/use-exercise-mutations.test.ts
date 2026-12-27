@@ -61,7 +61,7 @@ describe("use-exercise-mutations", () => {
 		});
 	});
 
-	it("updates a user exercise and invalidates exercises.all", async () => {
+	it("updates a user exercise and invalidates exercises, sessions and the dashboard", async () => {
 		const fetchMock = mockJsonSuccess({ success: true });
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper();
@@ -87,9 +87,13 @@ describe("use-exercise-mutations", () => {
 				body: JSON.stringify({ name: "Updated Press" }),
 			}),
 		);
-		expect(invalidateQueriesSpy).toHaveBeenCalledWith({
-			queryKey: queryKeys.exercises.all,
-		});
+		for (const { all } of [
+			queryKeys.exercises,
+			queryKeys.sessions,
+			queryKeys.dashboard,
+		]) {
+			expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: all });
+		}
 	});
 
 	it("deletes a user exercise and invalidates exercises.all", async () => {

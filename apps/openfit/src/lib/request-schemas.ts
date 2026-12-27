@@ -9,6 +9,7 @@ import {
 import {
 	ExerciseForceEnum,
 	ExerciseLevelEnum,
+	ExerciseLoadTypeEnum,
 	ExerciseMechanicEnum,
 } from "@/db/schema/exercises";
 import { RoleEnum, ThemeEnum } from "@/db/schema/user-data";
@@ -18,6 +19,7 @@ import {
 	normalizeParamString,
 	optionalIntegerQueryParam,
 	requireAtLeastOneField,
+	trimmedEnum,
 	trimmedStringQueryParam,
 } from "@/lib/request-primitives";
 
@@ -55,6 +57,7 @@ const exerciseMechanicSchema = string()
 			value === ExerciseMechanicEnum.compound ||
 			value === ExerciseMechanicEnum.isolation,
 	);
+const exerciseLoadTypeSchema = trimmedEnum(ExerciseLoadTypeEnum);
 const optionalNonEmptyStringQueryParam = preprocess((value) => {
 	const normalized = normalizeParamString(value);
 	return normalized === "" ? undefined : normalized;
@@ -223,6 +226,7 @@ const baseExerciseMutationShape = {
 	force: exerciseForceSchema.nullable().optional(),
 	level: exerciseLevelSchema.optional(),
 	mechanic: exerciseMechanicSchema.nullable().optional(),
+	loadType: exerciseLoadTypeSchema.optional(),
 	categoryId: nonEmptyString,
 	primaryMuscleIds: trimmedStringArraySchema.optional(),
 	secondaryMuscleIds: trimmedStringArraySchema.optional(),
@@ -235,6 +239,7 @@ export const createUserExerciseSchema = object({
 	force: exerciseForceSchema.nullable().optional(),
 	level: exerciseLevelSchema,
 	mechanic: exerciseMechanicSchema.nullable().optional(),
+	loadType: exerciseLoadTypeSchema.optional(),
 	categoryId: nonEmptyString,
 	primaryMuscleIds: trimmedStringArraySchema.min(1),
 	secondaryMuscleIds: trimmedStringArraySchema.optional(),
@@ -247,6 +252,7 @@ export const updateUserExerciseSchema = object({
 	force: exerciseForceSchema.nullable().optional(),
 	level: exerciseLevelSchema.optional(),
 	mechanic: exerciseMechanicSchema.nullable().optional(),
+	loadType: exerciseLoadTypeSchema.optional(),
 	categoryId: nonEmptyString.optional(),
 	primaryMuscleIds: trimmedStringArraySchema.min(1).optional(),
 	secondaryMuscleIds: trimmedStringArraySchema.optional(),
@@ -266,6 +272,7 @@ export const updateAdminExerciseSchema = object({
 	force: exerciseForceSchema.nullable().optional(),
 	level: exerciseLevelSchema.optional(),
 	mechanic: exerciseMechanicSchema.nullable().optional(),
+	loadType: exerciseLoadTypeSchema.optional(),
 	categoryId: nonEmptyString.optional(),
 	primaryMuscleIds: trimmedStringArraySchema.optional(),
 	secondaryMuscleIds: trimmedStringArraySchema.optional(),

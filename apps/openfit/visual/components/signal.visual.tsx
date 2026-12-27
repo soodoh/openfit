@@ -41,6 +41,7 @@ const analytics: DashboardAnalytics = {
 			exerciseId: "bench",
 			exerciseName: "Bench Press",
 			unit: "lb",
+			loadType: "external",
 			heaviestWeight: {
 				value: 190,
 				date: "2026-03-27T12:00:00.000Z",
@@ -97,6 +98,7 @@ function session(
 const history: ExerciseHistoryResponse = {
 	exerciseId: "bench",
 	personalBests: {
+		loadType: "external",
 		maxWeight: {
 			value: 190,
 			unit: "lbs",

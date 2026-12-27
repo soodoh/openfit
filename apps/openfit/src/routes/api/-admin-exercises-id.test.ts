@@ -221,6 +221,21 @@ describe("PATCH /api/admin/exercises/:id", () => {
 		});
 	});
 
+	it("changes the load type of a shared exercise", async () => {
+		const id = await createExercise({ name: "Assisted Dip" });
+
+		const response = await patchExercise(id, { loadType: "assisted" });
+
+		expect(response.status).toBe(200);
+		const stored = await database.db.query.exercises
+			.findFirst({ where: (exercises, { eq }) => eq(exercises.id, id) })
+			.execute();
+		expect(stored).toMatchObject({
+			name: "Assisted Dip",
+			loadType: "assisted",
+		});
+	});
+
 	it("returns 500 on unexpected errors and preserves uploads", async () => {
 		writeUploadFile("keep-on-error.png");
 		const id = await createExercise({

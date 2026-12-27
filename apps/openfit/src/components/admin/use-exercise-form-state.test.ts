@@ -46,6 +46,27 @@ describe("useExerciseFormState", () => {
 		expect(result.current.instructions).toEqual([""]);
 	});
 
+	it("starts from the exercise's load type, external for a new one, and tracks a change", async () => {
+		const { result, rerender, act } = await renderFormState({
+			open: true,
+			exercise: undefined,
+		});
+		expect(result.current.loadType).toBe("external");
+		expect(result.current.dirty).toBe(false);
+
+		await rerender({
+			open: true,
+			exercise: { ...mockExercise, loadType: "assisted" },
+		});
+		expect(result.current.loadType).toBe("assisted");
+		expect(result.current.dirty).toBe(false);
+
+		await act(() => {
+			result.current.setLoadType("external");
+		});
+		expect(result.current.dirty).toBe(true);
+	});
+
 	it("manages instruction rows and muscle selection", async () => {
 		const { result, act } = await renderHook(() =>
 			useExerciseFormState({ open: true, exercise: mockExercise }),

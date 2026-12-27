@@ -3,11 +3,13 @@ import type {
 	ExerciseHistoryResponse,
 	ExerciseHistorySessionDto,
 	ExercisePersonalBestRecord,
+	ExercisePersonalBests,
 } from "@/lib/api-types";
 import { checkSignedIn } from "@/lib/auth-middleware";
 import { loadPerformanceSetRows } from "@/lib/performance-set-rows";
 import {
 	buildPersonalRecordLedger,
+	type ExerciseRecords,
 	type RecordHolder,
 	type WeightUnitName,
 } from "@/lib/personal-records";
@@ -16,17 +18,41 @@ import { loadDisplayWeightUnit } from "@/lib/profile-weight-unit";
 const MAX_HISTORY_SESSIONS = 20;
 
 function toPersonalBestRecord(
-	holder: RecordHolder | null,
+	holder: RecordHolder,
 	unit: WeightUnitName,
-): ExercisePersonalBestRecord | null {
-	return (
-		holder && {
-			value: holder.value,
-			unit,
-			date: holder.sessionStartTime.toISOString(),
-			sessionId: holder.sessionId,
-		}
-	);
+): ExercisePersonalBestRecord {
+	return {
+		value: holder.value,
+		unit,
+		date: holder.sessionStartTime.toISOString(),
+		sessionId: holder.sessionId,
+	};
+}
+
+function toPersonalBests(
+	records: ExerciseRecords,
+	unit: WeightUnitName,
+	totalSessions: number,
+): ExercisePersonalBests {
+	if (records.loadType === "assisted") {
+		const { leastAssistance } = records;
+		return {
+			loadType: records.loadType,
+			leastAssistance: leastAssistance && {
+				...toPersonalBestRecord(leastAssistance, unit),
+				reps: leastAssistance.reps,
+			},
+			totalSessions,
+		};
+	}
+	const { heaviestWeight, estimated1RM, setVolume } = records;
+	return {
+		loadType: records.loadType,
+		maxWeight: heaviestWeight && toPersonalBestRecord(heaviestWeight, unit),
+		bestE1rm: estimated1RM && toPersonalBestRecord(estimated1RM, unit),
+		bestSetVolume: setVolume && toPersonalBestRecord(setVolume, unit),
+		totalSessions,
+	};
 }
 
 export const Route = createFileRoute("/api/exercises/$id/history")({
@@ -70,6 +96,7 @@ export const Route = createFileRoute("/api/exercises/$id/history")({
 								bestE1rm: bests?.estimated1RM ?? 0,
 								totalVolume: bests?.totalVolume ?? 0,
 								holdsE1rmRecord:
+									records.loadType === "external" &&
 									records.estimated1RM?.sessionId === row.sessionId,
 							};
 							sessionMap.set(row.sessionId, sessionEntry);
@@ -88,12 +115,7 @@ export const Route = createFileRoute("/api/exercises/$id/history")({
 
 					const history: ExerciseHistoryResponse = {
 						exerciseId: id,
-						personalBests: {
-							maxWeight: toPersonalBestRecord(records.heaviestWeight, unit),
-							bestE1rm: toPersonalBestRecord(records.estimated1RM, unit),
-							bestSetVolume: toPersonalBestRecord(records.setVolume, unit),
-							totalSessions: allSessions.length,
-						},
+						personalBests: toPersonalBests(records, unit, allSessions.length),
 						sessions: allSessions.slice(0, MAX_HISTORY_SESSIONS),
 					};
 

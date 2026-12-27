@@ -2,6 +2,7 @@ import { schema } from "@/db/schema";
 import type {
 	ExerciseForce,
 	ExerciseLevel,
+	ExerciseLoadType,
 	ExerciseMechanic,
 } from "@/db/schema/exercises";
 import type { Role } from "@/db/schema/user-data";
@@ -77,6 +78,8 @@ export type SeedExercise = {
 	level?: ExerciseLevel;
 	force?: ExerciseForce;
 	mechanic?: ExerciseMechanic;
+	/** `"external"` by default. */
+	loadType?: ExerciseLoadType;
 	archivedAt?: Date;
 	/** Equipment and muscles by name; each is added if it doesn't exist yet. */
 	equipment?: string;

@@ -236,6 +236,7 @@ describe("POST /api/exercises", () => {
 					equipmentId: "barbell",
 					force: "push",
 					mechanic: "compound",
+					loadType: "assisted",
 					primaryMuscleIds: ["shoulders"],
 					secondaryMuscleIds: ["triceps"],
 					instructions: ["Stand tall", "Press upward"],
@@ -263,6 +264,7 @@ describe("POST /api/exercises", () => {
 		await expect(detailRes.json()).resolves.toMatchObject({
 			id: created.id,
 			name: "Landmine Press",
+			loadType: "assisted",
 			primaryMuscleIds: ["shoulders"],
 			secondaryMuscleIds: ["triceps"],
 			instructions: ["Stand tall", "Press upward"],
@@ -385,6 +387,7 @@ describe("GET / PATCH / DELETE /api/exercises/:id", () => {
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
 					name: "Updated Lift",
+					loadType: "assisted",
 					primaryMuscleIds: ["chest"],
 				}),
 			}),
@@ -392,6 +395,14 @@ describe("GET / PATCH / DELETE /api/exercises/:id", () => {
 		});
 		expect(updated.status).toBe(200);
 		await expect(updated.json()).resolves.toEqual({ success: true });
+		const detail = await detailHandlers.GET({
+			request: new Request("http://localhost/api/exercises/ex_mine"),
+			params: { id: "ex_mine" },
+		});
+		await expect(detail.json()).resolves.toMatchObject({
+			name: "Updated Lift",
+			loadType: "assisted",
+		});
 	});
 
 	it("enforces auth, 404, 403, and deletes own custom exercise with orphan upload cleanup", async () => {

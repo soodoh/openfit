@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type {
 	ExerciseForce,
 	ExerciseLevel,
+	ExerciseLoadType,
 	ExerciseMechanic,
 } from "@/db/schema/exercises";
 import type {
@@ -22,6 +23,7 @@ type CreateExerciseInput = {
 	level: ExerciseLevel;
 	force?: ExerciseForce | null;
 	mechanic?: ExerciseMechanic | null;
+	loadType?: ExerciseLoadType;
 	equipmentId?: string | null;
 	categoryId: string;
 	primaryMuscleIds: string[];
@@ -187,6 +189,9 @@ export function useAdminUpdateExercise(): UseMutationResult<
 				queryKey: queryKeys.admin.exercises(),
 			});
 			void queryClient.invalidateQueries({ queryKey: queryKeys.exercises.all });
+			// Its load type decides records and volume, live in a workout too.
+			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
+			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
 		},
 	});
 }

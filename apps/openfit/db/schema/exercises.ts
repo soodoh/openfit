@@ -26,6 +26,16 @@ export const ExerciseMechanicEnum = {
 export type ExerciseMechanic =
 	(typeof ExerciseMechanicEnum)[keyof typeof ExerciseMechanicEnum];
 
+/** What the weight logged for an exercise means. */
+export const ExerciseLoadTypeEnum = {
+	/** Load being lifted, so more is better. */
+	external: "external",
+	/** Assistance that makes the movement easier, so less is better. */
+	assisted: "assisted",
+} as const;
+export type ExerciseLoadType =
+	(typeof ExerciseLoadTypeEnum)[keyof typeof ExerciseLoadTypeEnum];
+
 export const exercises = sqliteTable(
 	"exercises",
 	{
@@ -37,6 +47,9 @@ export const exercises = sqliteTable(
 			.notNull()
 			.default("beginner"),
 		mechanic: text("mechanic", { enum: ["compound", "isolation"] }),
+		loadType: text("load_type", { enum: ["external", "assisted"] })
+			.notNull()
+			.default("external"),
 		categoryId: text("category_id")
 			.notNull()
 			.references(() => categories.id),

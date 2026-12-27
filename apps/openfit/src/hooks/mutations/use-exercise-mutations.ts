@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type {
 	ExerciseForce,
 	ExerciseLevel,
+	ExerciseLoadType,
 	ExerciseMechanic,
 } from "@/db/schema/exercises";
 import type { MutationIdResult, MutationSuccessResult } from "@/lib/api-types";
@@ -16,6 +17,7 @@ export type CreateUserExerciseInput = {
 	equipmentId?: string | null;
 	force?: ExerciseForce | null;
 	mechanic?: ExerciseMechanic | null;
+	loadType?: ExerciseLoadType;
 	primaryMuscleIds: string[];
 	secondaryMuscleIds?: string[];
 	instructions?: string[];
@@ -29,6 +31,7 @@ export type UpdateUserExerciseInput = {
 	equipmentId?: string | null;
 	force?: ExerciseForce | null;
 	mechanic?: ExerciseMechanic | null;
+	loadType?: ExerciseLoadType;
 	primaryMuscleIds?: string[];
 	secondaryMuscleIds?: string[];
 	instructions?: string[];
@@ -94,6 +97,9 @@ export function useUpdateUserExercise(): UseMutationResult<
 		mutationFn: updateUserExercise,
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: queryKeys.exercises.all });
+			// Its load type decides records and volume, live in a workout too.
+			void queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
+			void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
 		},
 	});
 }

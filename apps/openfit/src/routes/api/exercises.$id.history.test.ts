@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { database } from "@/test/db-mock";
 
@@ -13,6 +14,7 @@ vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
 }));
 
+import { schema } from "@/db/schema";
 import type { ExerciseHistoryResponse } from "@/lib/api-types";
 import ExerciseHistoryRoute from "@/routes/api/exercises.$id.history";
 import {
@@ -75,6 +77,14 @@ function recordSessions(history: ExerciseHistoryResponse) {
 		.map((session) => session.sessionId);
 }
 
+/** The personal bests of an exercise with an external load. */
+function liftedBests({ personalBests }: ExerciseHistoryResponse) {
+	if (personalBests.loadType !== "external") {
+		throw new Error(`Unexpected ${personalBests.loadType} exercise`);
+	}
+	return personalBests;
+}
+
 describe("GET /api/exercises/$id/history", () => {
 	beforeEach(async () => {
 		database.reset();
@@ -106,6 +116,7 @@ describe("GET /api/exercises/$id/history", () => {
 		await expect(getHistory()).resolves.toEqual({
 			exerciseId: "ex_1",
 			personalBests: {
+				loadType: "external",
 				maxWeight: null,
 				bestE1rm: null,
 				bestSetVolume: null,
@@ -164,6 +175,7 @@ describe("GET /api/exercises/$id/history", () => {
 		expect(history).toEqual({
 			exerciseId: "ex_1",
 			personalBests: {
+				loadType: "external",
 				maxWeight: {
 					value: 160,
 					unit: "lb",
@@ -254,6 +266,7 @@ describe("GET /api/exercises/$id/history", () => {
 
 			// 225 lb = 102.06 kg (1RM 112.26, volume 306.18); 45 lb × 10 = 204.12 kg.
 			expect(history.personalBests).toEqual({
+				loadType: "external",
 				maxWeight: {
 					value: 102.1,
 					unit: "kg",
@@ -299,7 +312,7 @@ describe("GET /api/exercises/$id/history", () => {
 
 			const history = await getHistory();
 
-			expect(history.personalBests.maxWeight).toEqual(
+			expect(liftedBests(history).maxWeight).toEqual(
 				expect.objectContaining({ value: 220.5, unit: "lb" }),
 			);
 			expect(history.sessions[0]?.totalVolume).toBe(220.5);
@@ -313,7 +326,7 @@ describe("GET /api/exercises/$id/history", () => {
 
 			const history = await getHistory();
 
-			expect(history.personalBests.maxWeight?.sessionId).toBe("sess_kg");
+			expect(liftedBests(history).maxWeight?.sessionId).toBe("sess_kg");
 			expect(recordSessions(history)).toEqual(["sess_kg"]);
 		});
 	});
@@ -329,7 +342,7 @@ describe("GET /api/exercises/$id/history", () => {
 		expect(history.sessions.map((session) => session.sessionId)).toEqual([
 			"sess_done",
 		]);
-		expect(history.personalBests.maxWeight?.sessionId).toBe("sess_done");
+		expect(liftedBests(history).maxWeight?.sessionId).toBe("sess_done");
 		expect(history.personalBests.totalSessions).toBe(1);
 	});
 
@@ -344,7 +357,7 @@ describe("GET /api/exercises/$id/history", () => {
 		expect(history.sessions.map((session) => session.sessionId)).toEqual([
 			"sess_mine",
 		]);
-		expect(history.personalBests.bestE1rm?.sessionId).toBe("sess_mine");
+		expect(liftedBests(history).bestE1rm?.sessionId).toBe("sess_mine");
 	});
 
 	it("ignores other exercises", async () => {
@@ -360,7 +373,7 @@ describe("GET /api/exercises/$id/history", () => {
 
 		const history = await getHistory();
 
-		expect(history.personalBests.maxWeight?.value).toBe(220.5);
+		expect(liftedBests(history).maxWeight?.value).toBe(220.5);
 		expect(history.sessions[0]?.sets).toHaveLength(1);
 	});
 
@@ -370,9 +383,9 @@ describe("GET /api/exercises/$id/history", () => {
 
 		const history = await getHistory();
 
-		expect(history.personalBests.maxWeight?.sessionId).toBe("sess_a");
-		expect(history.personalBests.bestE1rm?.sessionId).toBe("sess_a");
-		expect(history.personalBests.bestSetVolume?.sessionId).toBe("sess_a");
+		expect(liftedBests(history).maxWeight?.sessionId).toBe("sess_a");
+		expect(liftedBests(history).bestE1rm?.sessionId).toBe("sess_a");
+		expect(liftedBests(history).bestSetVolume?.sessionId).toBe("sess_a");
 		expect(recordSessions(history)).toEqual(["sess_a"]);
 	});
 
@@ -396,6 +409,7 @@ describe("GET /api/exercises/$id/history", () => {
 		const history = await getHistory();
 
 		expect(history.personalBests).toEqual({
+			loadType: "external",
 			maxWeight: null,
 			bestE1rm: null,
 			bestSetVolume: null,
@@ -410,6 +424,59 @@ describe("GET /api/exercises/$id/history", () => {
 			}),
 		);
 		expect(history.sessions[0]?.sets).toHaveLength(4);
+	});
+
+	describe("an assisted exercise", () => {
+		const setLoadType = (loadType: "external" | "assisted") =>
+			database.db
+				.update(schema.exercises)
+				.set({ loadType })
+				.where(eq(schema.exercises.id, "ex_1"));
+
+		beforeEach(async () => {
+			await addLbSession("sess_first", day("01"), [{ reps: 8, weight: 60 }]);
+			await addLbSession("sess_harder", day("02"), [{ reps: 8, weight: 40 }]);
+			await addLbSession("sess_easier", day("03"), [{ reps: 8, weight: 80 }]);
+		});
+
+		it("returns only the least assistance record and no volume", async () => {
+			await setLoadType("assisted");
+
+			const history = await getHistory();
+
+			expect(history.personalBests).toEqual({
+				loadType: "assisted",
+				leastAssistance: {
+					value: 40,
+					reps: 8,
+					unit: "lb",
+					date: "2026-04-02T10:00:00.000Z",
+					sessionId: "sess_harder",
+				},
+				totalSessions: 3,
+			});
+			expect(history.sessions).toHaveLength(3);
+			for (const session of history.sessions) {
+				expect(session).toMatchObject({
+					bestWeight: 0,
+					bestE1rm: 0,
+					totalVolume: 0,
+					holdsE1rmRecord: false,
+				});
+				expect(session.sets).toHaveLength(1);
+			}
+		});
+
+		it("re-ranks its whole history when the load type changes", async () => {
+			expect(liftedBests(await getHistory()).maxWeight?.sessionId).toBe(
+				"sess_easier",
+			);
+
+			await setLoadType("assisted");
+			expect((await getHistory()).personalBests).toMatchObject({
+				leastAssistance: { sessionId: "sess_harder" },
+			});
+		});
 	});
 
 	it("returns the newest 20 sessions but takes records and the session count from all of them", async () => {
@@ -429,7 +496,7 @@ describe("GET /api/exercises/$id/history", () => {
 		expect(history.sessions[0]?.sessionId).toBe("sess_21");
 		expect(history.sessions[19]?.sessionId).toBe("sess_02");
 		expect(history.personalBests.totalSessions).toBe(22);
-		expect(history.personalBests.maxWeight?.sessionId).toBe("sess_00");
+		expect(liftedBests(history).maxWeight?.sessionId).toBe("sess_00");
 		expect(recordSessions(history)).toEqual([]);
 	});
 

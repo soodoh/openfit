@@ -23,6 +23,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import type {
 	ExerciseForce,
 	ExerciseLevel,
+	ExerciseLoadType,
 	ExerciseMechanic,
 } from "@/db/schema/exercises";
 import {
@@ -35,7 +36,11 @@ import {
 import type { Exercise } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { LEVEL_OPTIONS } from "./ExerciseFilters";
-import { formatDisplayName } from "./exercise-format";
+import {
+	formatDisplayName,
+	LOAD_TYPE_OPTIONS,
+	loadTypeHint,
+} from "./exercise-format";
 
 const NONE = "__none__";
 const FORCE_OPTIONS: Array<{ id: ExerciseForce; name: string }> = [
@@ -56,6 +61,7 @@ type Draft = {
 	equipmentId: string;
 	force: ExerciseForce | "";
 	mechanic: ExerciseMechanic | "";
+	loadType: ExerciseLoadType;
 	primaryMuscleIds: string[];
 	secondaryMuscleIds: string[];
 	steps: Step[];
@@ -81,6 +87,7 @@ function initialDraft(exercise?: Exercise): Draft {
 		equipmentId: exercise?.equipmentId ?? "",
 		force: exercise?.force ?? "",
 		mechanic: exercise?.mechanic ?? "",
+		loadType: exercise?.loadType ?? "external",
 		primaryMuscleIds: exercise?.primaryMuscleIds ?? [],
 		secondaryMuscleIds: exercise?.secondaryMuscleIds ?? [],
 		steps: exercise?.instructions?.length
@@ -305,6 +312,7 @@ export function ExerciseForm({
 			equipmentId: draft.equipmentId || null,
 			force: draft.force || null,
 			mechanic: draft.mechanic || null,
+			loadType: draft.loadType,
 			primaryMuscleIds: draft.primaryMuscleIds,
 			secondaryMuscleIds: draft.secondaryMuscleIds,
 			instructions: draft.steps
@@ -334,6 +342,8 @@ export function ExerciseForm({
 
 	const errorFor = (field: FieldError) =>
 		errors.includes(field) ? FIELD_ERRORS[field] : undefined;
+	const loadHint = loadTypeHint(draft.loadType);
+	const loadHintId = `${ids}-load-type-hint`;
 	const errorId = (field: FieldError) => `${ids}-${field}-error`;
 
 	return (
@@ -361,7 +371,7 @@ export function ExerciseForm({
 						error
 					/>
 				</div>
-				<div className="grid gap-4 sm:grid-cols-3">
+				<div className="grid gap-4 sm:grid-cols-2">
 					<div className="space-y-2">
 						<Label htmlFor={`${ids}-category`}>Category (required)</Label>
 						<OptionSelect
@@ -401,6 +411,23 @@ export function ExerciseForm({
 							options={equipment}
 							onChange={(equipmentId) => update({ equipmentId })}
 						/>
+					</div>
+					<div className="space-y-2">
+						<Label htmlFor={`${ids}-load-type`}>Load type</Label>
+						<OptionSelect
+							id={`${ids}-load-type`}
+							value={draft.loadType}
+							options={LOAD_TYPE_OPTIONS}
+							describedBy={loadHint ? loadHintId : undefined}
+							onChange={(loadType) => {
+								if (isOneOf(LOAD_TYPE_OPTIONS, loadType)) update({ loadType });
+							}}
+						/>
+						{loadHint ? (
+							<p id={loadHintId} className="text-sm text-muted-foreground">
+								{loadHint}
+							</p>
+						) : null}
 					</div>
 				</div>
 				<MuscleGroup
