@@ -59,7 +59,7 @@ test("counts the body weight of a pull-up workout from start to review", async (
 		const set = workoutPage.activeWorkout.getByRole("group", {
 			name: `set ${index + 1} for ${PULL_UPS}`,
 		});
-		await set.getByRole("textbox", { name: "Weight (lb)" }).fill(weight);
+		await set.getByRole("textbox", { name: "Added weight (lb)" }).fill(weight);
 		await set.getByRole("textbox", { name: "Reps" }).fill(reps);
 		await set.getByRole("button", { name: /^Log / }).click();
 		await expect(
