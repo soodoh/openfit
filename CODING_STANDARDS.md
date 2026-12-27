@@ -31,4 +31,4 @@ A query that failed must not look like one that found nothing. `scripts/biome/no
 
 The rule can't see a query kept whole. After `const gym = useGym(id)`, don't read `gym.data` without also reading `gym.isError` (directly or through `hasFailedWithoutData`), including in a component the query is passed to.
 
-Neither fits a query with `keepPreviousData`, which shows the previous key's data as a success while a failed key is refetched. Read `dataUpdatedAt === 0 && errorUpdateCount > 0`, as `useWorkoutsRetry` in `routes/logs.tsx` does. [React Query states](apps/openfit/docs/query-states.md) lists the other cases where the flags mislead.
+Neither fits a query with `keepPreviousData`, which shows the previous key's data as a success while a failed key is refetched. Read `dataUpdatedAt === 0 && errorUpdateCount > 0`, as `useWorkoutsRetry` in `routes/logs.tsx` does, or use `useQueryRetry`, which reads the same. [React Query states](apps/openfit/docs/query-states.md) lists the other cases where the flags mislead.

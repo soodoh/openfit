@@ -37,19 +37,19 @@ function observeQuery() {
 	const options = (key: string) => ({
 		queryKey: [key],
 		queryFn: () => request(key),
-		placeholderData: keepPreviousData,
 	});
-	const observer = new QueryObserver(client, {
-		queryKey: ["first"],
-		queryFn: () => request("first"),
-	});
+	const observer = new QueryObserver(client, options("first"));
 	return {
 		request,
 		observer,
 		result: () => observer.getCurrentResult(),
 		subscribe: () => observer.subscribe(() => {}),
 		/** Moves to another key, keeping this one's data until that one loads. */
-		showKeepingPrevious: (key: string) => observer.setOptions(options(key)),
+		showKeepingPrevious: (key: string) =>
+			observer.setOptions({
+				...options(key),
+				placeholderData: keepPreviousData,
+			}),
 	};
 }
 
@@ -215,17 +215,40 @@ describe("next page failed, then the list is refetched", () => {
 });
 
 describe("next-page request cancelled by an invalidation", () => {
-	it("resolves as a success without the page", async () => {
+	/** Requests the next page, then has an invalidation replace that request. */
+	async function cancelNextPageRequest() {
 		const list = await observeLoadedList();
 		list.request.mockReturnValueOnce(unanswered());
-		const requested = list.observer.fetchNextPage();
+		const settled = vi.fn();
+		const requested = list.observer.fetchNextPage().then((result) => {
+			settled();
+			return result;
+		});
 
-		list.request.mockResolvedValueOnce(firstPage);
+		const refetch = Promise.withResolvers<Page>();
+		list.request.mockReturnValueOnce(refetch.promise);
 		void client.invalidateQueries();
+		await new Promise((resolve) => setTimeout(resolve));
+		expect(settled).not.toHaveBeenCalled();
+		return { requested, refetch };
+	}
+
+	it("resolves as a success without the page once the refetch succeeds", async () => {
+		const { requested, refetch } = await cancelNextPageRequest();
+
+		refetch.resolve(firstPage);
 		const result = await requested;
 
 		expect(result.isSuccess).toBe(true);
 		expect(result.data?.pages).toEqual([firstPage]);
+	});
+
+	it("resolves as a failure if the refetch fails", async () => {
+		const { requested, refetch } = await cancelNextPageRequest();
+
+		refetch.reject(new Error("Failed"));
+
+		expect((await requested).isSuccess).toBe(false);
 	});
 });
 
