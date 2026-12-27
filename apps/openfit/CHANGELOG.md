@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.40
+
+### Patch Changes
+
+- 2198a00: Export and import body weights. JSON and CSV exports include each session's body weight, and import restores it. JSON exports also include the profile's body weight, which import doesn't restore.
+
 ## 0.12.39
 
 ### Patch Changes
