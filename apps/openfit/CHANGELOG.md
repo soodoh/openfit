@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.10
+
+### Patch Changes
+
+- 9b80737: Keep keyboard focus in the Add Exercise to Superset dialog: Shift+Tab from the open exercise search now wraps to the dialog's last button instead of moving to the page behind it.
+
 ## 0.12.9
 
 ### Patch Changes
