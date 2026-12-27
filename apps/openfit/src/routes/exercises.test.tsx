@@ -1,12 +1,13 @@
 import "@/styles/globals.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { type ReactEventHandler, useState } from "react";
+import type { ReactEventHandler } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { useExercises } from "@/hooks/queries/use-exercises";
 import { useGym } from "@/hooks/queries/use-gyms";
 import type { ExerciseSummary } from "@/lib/types";
+import { setInView, settle, useEndOfList } from "@/test/end-of-list";
 import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
@@ -929,16 +930,6 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 	});
 });
 
-/** Scrolls the end of a list into or out of view. */
-let setInView: (inView: boolean) => void;
-
-/** `useInView` for a list whose end starts in view. */
-function useEndOfList() {
-	const [inView, set] = useState(true);
-	setInView = set;
-	return { ref: vi.fn(), inView };
-}
-
 describe("Exercises browser when a further page cannot be loaded", () => {
 	const fetchMock = vi.fn<(input: string) => Promise<Response>>();
 	const error = page.getByText("Could not load more exercises.");
@@ -964,9 +955,6 @@ describe("Exercises browser when a further page cannot be loaded", () => {
 	let nextPageResponse: (cursor: string) => Response | Promise<Response>;
 	const nextPageRequests = () =>
 		fetchMock.mock.calls.filter(([url]) => url.includes("cursor=")).length;
-	/** Long enough for a request that nothing holds back to have been sent. */
-	const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
-
 	beforeEach(() => {
 		vi.clearAllMocks();
 		hooks.exercises.mockImplementation(useExercises);
@@ -1068,14 +1056,21 @@ describe("Exercises browser when a further page cannot be loaded", () => {
 		third.resolve(success([]));
 	});
 
-	it("moves focus to search when the retried page is empty", async () => {
+	it("moves focus to the last exercise when the retried page is empty", async () => {
 		await renderFailedNextPage();
 		nextPageResponse = () => success([]);
 
 		await retry.click();
 
 		await expect.element(retry).not.toBeInTheDocument();
-		await expect.element(search).toHaveFocus();
+		await expect
+			.element(
+				results.getByRole("button", {
+					name: "Barbell Bench Press",
+					exact: true,
+				}),
+			)
+			.toHaveFocus();
 	});
 
 	it("shows the error again, without asking again, when the retry fails", async () => {

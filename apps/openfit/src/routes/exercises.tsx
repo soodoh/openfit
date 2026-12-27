@@ -254,7 +254,6 @@ function ExercisesContent(): JSX.Element {
 		inView,
 		listKey,
 		listRef,
-		fallbackFocusRef: searchRef,
 	});
 
 	const nameOf = (

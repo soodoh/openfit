@@ -22,7 +22,6 @@ export function useNextPage<T>({
 	inView,
 	listKey,
 	listRef,
-	fallbackFocusRef,
 }: {
 	query: PagedQuery<T>;
 	hasNextPage: boolean;
@@ -30,41 +29,48 @@ export function useNextPage<T>({
 	inView: boolean;
 	/** Changes when another list is shown, which leaves the failure behind. */
 	listKey: string;
-	/** The element whose children are the rows, each holding a button. */
+	/** Has one child per listed item, in order, each holding a button. */
 	listRef: RefObject<HTMLElement | null>;
-	/** Takes focus from Retry when the retried page has no rows. */
-	fallbackFocusRef: RefObject<HTMLElement | null>;
 }) {
 	const pages = data?.pages ?? [];
 	// A refetch of the listed pages clears `isFetchNextPageError`, so the failure
 	// is held until the page arrives
-	const [held, setHeld] = useState<{ listKey: string; pageCount: number }>();
-	const heldHere = held?.listKey === listKey ? held : undefined;
+	const [failure, setFailure] = useState<{
+		listKey: string;
+		pageCount: number;
+	}>();
+	const listFailure = failure?.listKey === listKey ? failure : undefined;
 	const failed =
 		Boolean(isFetchNextPageError) ||
 		(hasNextPage &&
-			heldHere !== undefined &&
-			pages.length <= heldHere.pageCount);
-	if (isFetchNextPageError && heldHere?.pageCount !== pages.length) {
-		setHeld({ listKey, pageCount: pages.length });
-	} else if (!failed && held) {
-		setHeld(undefined);
+			listFailure !== undefined &&
+			pages.length <= listFailure.pageCount);
+	if (isFetchNextPageError && listFailure?.pageCount !== pages.length) {
+		setFailure({ listKey, pageCount: pages.length });
+	} else if (!failed && failure) {
+		setFailure(undefined);
 	}
 
 	const state = useInlineRetry({
 		failed,
 		ready: !failed,
 		isFetching: Boolean(isFetching),
-		refetch: fetchNextPage,
-		// The first appended row, which is where Retry was
+		// A refetch of the listed pages cancels a page request, whose promise then
+		// resolves with the refetch's success. Only a new page counts.
+		refetch: async () => {
+			const result = await fetchNextPage();
+			return {
+				isSuccess:
+					result.isSuccess && (result.data?.pages.length ?? 0) > pages.length,
+			};
+		},
+		// The first appended row, which is where Retry was, or else the last row
 		focusRef: {
 			get current() {
 				const rows = pages.reduce((count, { page }) => count + page.length, 0);
-				const firstAppended = rows - (pages.at(-1)?.page.length ?? 0);
-				return (
-					listRef.current?.children[firstAppended]?.querySelector("button") ??
-					fallbackFocusRef.current
-				);
+				const appended = pages.length > 1 ? pages.at(-1)?.page.length : 0;
+				const row = Math.min(rows - (appended ?? 0), rows - 1);
+				return listRef.current?.children[row]?.querySelector("button") ?? null;
 			},
 		},
 		resetKey: listKey,

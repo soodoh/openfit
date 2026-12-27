@@ -3,7 +3,6 @@ import {
 	type QueryClient,
 	QueryClientProvider,
 } from "@tanstack/react-query";
-import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -11,6 +10,7 @@ import { useRoutines } from "@/hooks/queries/use-routines";
 import { useCurrentSession } from "@/hooks/queries/use-sessions";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { Routine } from "@/lib/types";
+import { setInView, settle, useEndOfList } from "@/test/end-of-list";
 import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
@@ -497,16 +497,6 @@ describe("routines route when routines fail to load", () => {
 	});
 });
 
-/** Scrolls the end of a list into or out of view. */
-let setInView: (inView: boolean) => void;
-
-/** `useInView` for a list whose end starts in view. */
-function useEndOfList() {
-	const [inView, set] = useState(true);
-	setInView = set;
-	return { ref: vi.fn(), inView };
-}
-
 describe("routines route when a further page cannot be loaded", () => {
 	const fetchRoutines = vi.fn<(url: string) => Promise<Response>>();
 	const error = page.getByText("Could not load more routines.");
@@ -530,9 +520,6 @@ describe("routines route when a further page cannot be loaded", () => {
 	let nextPageResponse: (cursor: string) => Response | Promise<Response>;
 	const nextPageRequests = () =>
 		fetchRoutines.mock.calls.filter(([url]) => url.includes("cursor=")).length;
-	/** Long enough for a request that nothing holds back to have been sent. */
-	const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
-
 	async function renderPage() {
 		const queryClient = createTestQueryClient({
 			defaultOptions: { queries: { gcTime: 60_000 } },
@@ -651,6 +638,40 @@ describe("routines route when a further page cannot be loaded", () => {
 		expect(nextPageRequests()).toBe(1);
 		await expect.element(error).toBeVisible();
 		await expect.element(listed).toBeVisible();
+	});
+
+	it("offers Retry again when a refetch cancels the retried request", async () => {
+		const queryClient = await renderFailedNextPage();
+		nextPageResponse = () => Promise.withResolvers<Response>().promise;
+		await retry.click();
+		await expect.element(loading).toBeVisible();
+
+		// As saving or deleting a routine does
+		await queryClient.invalidateQueries();
+
+		await expect.element(error).toBeVisible();
+		await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+		await settle();
+		expect(nextPageRequests()).toBe(2);
+	});
+
+	it("moves focus to the last routine when a refetch leaves no further page", async () => {
+		const queryClient = await renderPage();
+		await expect.element(error).toBeVisible();
+		(retry.element() as HTMLElement).focus();
+		fetchRoutines.mockImplementation(async () => success([strength, draft]));
+
+		await queryClient.refetchQueries();
+
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect
+			.element(
+				appended.getByRole("button", {
+					name: "Set up routine: Next block draft",
+				}),
+			)
+			.toHaveFocus();
+		expect(nextPageRequests()).toBe(1);
 	});
 
 	it("leaves the error behind when the search changes", async () => {
