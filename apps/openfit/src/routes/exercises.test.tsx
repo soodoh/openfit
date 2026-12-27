@@ -646,3 +646,302 @@ describe("Exercises browser while a chosen gym's equipment is not loaded", () =>
 		await expect.element(failed).not.toBeInTheDocument();
 	});
 });
+
+describe("Exercises browser when the exercise list cannot be loaded", () => {
+	const fetchMock = vi.fn<(input: string) => Promise<Response>>();
+	/** Answers the list requests. Each test replaces it as the server recovers. */
+	let listResponse: (url: URL) => Promise<Response>;
+	const listOf =
+		(items: ExerciseSummary[], continueCursor: string | null = null) =>
+		async () =>
+			createJsonSuccessResponse({
+				page: items,
+				isDone: continueCursor === null,
+				continueCursor,
+			});
+	const failure = async () =>
+		createJsonErrorResponse("Failed", { status: 500 });
+
+	const failed = page.getByText("Could not load exercises.");
+	const retry = page.getByRole("button", { name: "Retry loading exercises" });
+	const loading = page.getByText("Loading exercises…");
+	const search = page.getByRole("searchbox", { name: "Search exercises" });
+	const results = page.getByRole("list", { name: "Exercises" });
+	const notListed = page.getByRole("heading", { name: "Exercises not listed" });
+	const emptyLibrary = page.getByRole("heading", {
+		name: "No exercises available",
+	});
+	const noMatches = page.getByRole("heading", {
+		name: "No matching exercises",
+	});
+	const noneCounted = page.getByRole("heading", { name: "0 exercises" });
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		hooks.exercises.mockImplementation(useExercises);
+		hooks.gym.mockImplementation(useGym);
+		hooks.gyms.mockReturnValue({ data: [{ id: "club", name: "Club" }] });
+		hooks.profile.mockReturnValue({ data: undefined });
+		hooks.inView.mockReturnValue({ ref: vi.fn(), inView: false });
+		listResponse = failure;
+		fetchMock.mockImplementation(async (input) =>
+			listResponse(new URL(input, "http://openfit.test")),
+		);
+		vi.stubGlobal("fetch", fetchMock);
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	/** Keeps a query that is no longer shown, as the app's client does. */
+	async function renderWithQueries() {
+		hooks.auth.mockReturnValue({ isAuthenticated: true, isLoading: false });
+		await page.viewport(1280, 800);
+		const queryClient = createTestQueryClient({
+			defaultOptions: { queries: { gcTime: 60_000 } },
+		});
+		await render(
+			<QueryClientProvider client={queryClient}>
+				<ExercisesPage />
+			</QueryClientProvider>,
+		);
+		return queryClient;
+	}
+
+	async function expectNoFalseState() {
+		await expect.element(notListed).toBeInTheDocument();
+		await expect.element(emptyLibrary).not.toBeInTheDocument();
+		await expect.element(noMatches).not.toBeInTheDocument();
+		await expect.element(noneCounted).not.toBeInTheDocument();
+	}
+
+	async function chooseLevel(name: string) {
+		await userEvent.click(
+			page
+				.getByRole("complementary", { name: "Filters" })
+				.getByRole("combobox", { name: "Level" }),
+		);
+		await userEvent.click(page.getByRole("option", { name }));
+	}
+
+	it("offers a retry instead of calling the library empty or unmatched", async () => {
+		await renderWithQueries();
+		await expect.element(failed).toBeVisible();
+		await expect.element(retry).toBeVisible();
+		await expectNoFalseState();
+
+		await search.fill("press");
+		await expect.element(failed).toBeVisible();
+		await expectNoFalseState();
+
+		await chooseLevel("Expert");
+		await expect.element(failed).toBeVisible();
+		await expect.element(retry).toBeVisible();
+		await expectNoFalseState();
+	});
+
+	it("lists the exercises after a retry and moves focus from Retry to search", async () => {
+		await renderWithQueries();
+		await expect.element(failed).toBeVisible();
+		const request = Promise.withResolvers<Response>();
+		listResponse = () => request.promise;
+
+		await retry.click();
+
+		await expect.element(loading).toBeVisible();
+		await expect.element(retry).toHaveFocus();
+		await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+		await expectNoFalseState();
+
+		request.resolve(await listOf([bench])());
+
+		await expect
+			.element(results.getByText("Barbell Bench Press"))
+			.toBeVisible();
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect.element(loading).not.toBeInTheDocument();
+		await expect.element(search).toHaveFocus();
+	});
+
+	it("shows the empty library once a retry finds no exercises", async () => {
+		await renderWithQueries();
+		await expect.element(failed).toBeVisible();
+		listResponse = listOf([]);
+
+		await retry.click();
+
+		await expect.element(emptyLibrary).toBeVisible();
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect.element(search).toHaveFocus();
+	});
+
+	it("shows the no-match state once a retry of a search finds nothing", async () => {
+		await renderWithQueries();
+		await search.fill("zzz");
+		await expect.element(failed).toBeVisible();
+		listResponse = listOf([]);
+
+		await retry.click();
+
+		await expect.element(noMatches).toBeVisible();
+		await expect.element(retry).not.toBeInTheDocument();
+	});
+
+	it("does not carry a failure or its pending retry over to another search or filter", async () => {
+		await renderWithQueries();
+		await expect.element(failed).toBeVisible();
+		const retried = Promise.withResolvers<Response>();
+		listResponse = () => retried.promise;
+		await retry.click();
+		await expect.element(loading).toBeVisible();
+
+		const searched = Promise.withResolvers<Response>();
+		listResponse = () => searched.promise;
+		await search.fill("press");
+
+		await expect
+			.element(page.getByRole("status", { name: "Loading exercises" }))
+			.toBeVisible();
+		await expect.element(loading).not.toBeInTheDocument();
+		await expect.element(failed).not.toBeInTheDocument();
+		await expect.element(retry).not.toBeInTheDocument();
+
+		searched.resolve(await listOf([press])());
+		await expect.element(results.getByText("Landmine Press")).toBeVisible();
+
+		listResponse = failure;
+		await chooseLevel("Expert");
+		await expect.element(failed).toBeVisible();
+
+		listResponse = listOf([bench]);
+		await chooseLevel("Beginner");
+		await expect
+			.element(results.getByText("Barbell Bench Press"))
+			.toBeVisible();
+		await expect.element(failed).not.toBeInTheDocument();
+		await expect.element(retry).not.toBeInTheDocument();
+	});
+
+	it("shows a list it already has as soon as the failed search is cleared", async () => {
+		listResponse = listOf([bench]);
+		await renderWithQueries();
+		await expect
+			.element(results.getByText("Barbell Bench Press"))
+			.toBeVisible();
+		listResponse = failure;
+		await search.fill("zzz");
+		await expect.element(failed).toBeVisible();
+
+		listResponse = () => Promise.withResolvers<Response>().promise;
+		await search.fill("");
+
+		await expect
+			.element(results.getByText("Barbell Bench Press"))
+			.toBeVisible();
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect.element(loading).not.toBeInTheDocument();
+	});
+
+	it("leaves a pending retry behind when a gym's equipment has to load first", async () => {
+		hooks.gym.mockReturnValue({ data: undefined, errorUpdateCount: 0 });
+		await renderWithQueries();
+		await expect.element(failed).toBeVisible();
+		listResponse = () => Promise.withResolvers<Response>().promise;
+		await retry.click();
+		await expect.element(loading).toBeVisible();
+
+		await userEvent.click(
+			page
+				.getByRole("complementary", { name: "Filters" })
+				.getByRole("combobox", { name: "Gym" }),
+		);
+		await userEvent.click(page.getByRole("option", { name: "Club" }));
+
+		await expect
+			.element(page.getByRole("status", { name: "Loading exercises" }))
+			.toBeVisible();
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect.element(loading).not.toBeInTheDocument();
+		await expect.element(failed).not.toBeInTheDocument();
+	});
+
+	it("keeps the listed exercises when a background refetch fails", async () => {
+		listResponse = listOf([bench]);
+		const queryClient = await renderWithQueries();
+		await expect
+			.element(results.getByText("Barbell Bench Press"))
+			.toBeVisible();
+		listResponse = failure;
+
+		await queryClient.refetchQueries();
+
+		await vi.waitFor(() =>
+			expect(hooks.exercises.mock.results.at(-1)?.value.isError).toBe(true),
+		);
+		await expect
+			.element(results.getByText("Barbell Bench Press"))
+			.toBeVisible();
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect.element(failed).not.toBeInTheDocument();
+	});
+
+	it("keeps the listed exercises when a further page fails to load", async () => {
+		const sentinelRef = vi.fn();
+		hooks.inView.mockReturnValue({ ref: sentinelRef, inView: true });
+		listResponse = async (url) => {
+			if (!url.searchParams.has("cursor")) return listOf([bench], "next")();
+			// Out of view again, so that the failed page is not asked for twice
+			hooks.inView.mockReturnValue({ ref: sentinelRef, inView: false });
+			return failure();
+		};
+		await renderWithQueries();
+
+		await vi.waitFor(() =>
+			expect(
+				hooks.exercises.mock.results.at(-1)?.value.isFetchNextPageError,
+			).toBe(true),
+		);
+		await expect
+			.element(results.getByText("Barbell Bench Press"))
+			.toBeVisible();
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect.element(failed).not.toBeInTheDocument();
+	});
+
+	it("reports the gym's equipment before the list, then the filtered list", async () => {
+		let equipmentResponse = failure;
+		fetchMock.mockImplementation(async (input) =>
+			input.startsWith("/api/gyms/")
+				? equipmentResponse()
+				: listResponse(new URL(input, "http://openfit.test")),
+		);
+		await renderWithQueries();
+		await expect.element(failed).toBeVisible();
+		await userEvent.click(
+			page
+				.getByRole("complementary", { name: "Filters" })
+				.getByRole("combobox", { name: "Gym" }),
+		);
+		await userEvent.click(page.getByRole("option", { name: "Club" }));
+
+		const equipmentFailed = page.getByText(
+			"Could not load the gym's equipment.",
+		);
+		await expect.element(equipmentFailed).toBeVisible();
+		await expect.element(failed).not.toBeInTheDocument();
+		await expect.element(retry).not.toBeInTheDocument();
+
+		equipmentResponse = async () =>
+			createJsonSuccessResponse(
+				createGym({ id: "club", equipmentIds: ["dumbbell"] }),
+			);
+		await page.getByRole("button", { name: "Retry loading equipment" }).click();
+
+		await expect.element(failed).toBeVisible();
+		await expect.element(retry).toBeVisible();
+		await expect.element(equipmentFailed).not.toBeInTheDocument();
+		await expectNoFalseState();
+		await expect.element(search).toHaveFocus();
+	});
+});
