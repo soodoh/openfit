@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.8
+
+### Patch Changes
+
+- 81a2f13: Fix Profile → Equipment showing an empty area when the gym list fails to load. It now says the gyms could not be loaded and offers a retry.
+
 ## 0.12.7
 
 ### Patch Changes
