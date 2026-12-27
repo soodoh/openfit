@@ -20,7 +20,7 @@ const mockUpdateSet = vi.fn();
 const mockDeleteSet = vi.fn();
 const mockPositionsChanging = vi.fn();
 /** Layout tests close the mocked menus, whose items would take up room. */
-const menus = vi.hoisted(() => ({ inline: true }));
+const menuMock = vi.hoisted(() => ({ inline: true }));
 
 vi.mock("@dnd-kit/sortable", () => ({
 	useSortable: () => ({
@@ -63,7 +63,7 @@ vi.mock("@/hooks", () => ({
 vi.mock("@/components/ui/DropdownMenu", () => ({
 	DropdownMenu: ({ children }: { children: ReactNode }) => <>{children}</>,
 	DropdownMenuContent: ({ children }: { children: ReactNode }) =>
-		menus.inline ? <div>{children}</div> : null,
+		menuMock.inline ? <div>{children}</div> : null,
 	DropdownMenuItem: ({
 		children,
 		onClick,
@@ -988,13 +988,46 @@ describe("WorkoutSetRow", () => {
 			control.getAttribute("aria-label") ?? control.textContent;
 
 		beforeEach(() => {
-			menus.inline = false;
+			menuMock.inline = false;
 		});
 
 		afterEach(async () => {
-			menus.inline = true;
+			menuMock.inline = true;
 			await page.viewport(414, 896);
 		});
+
+		/** No two controls overlap, all of Body Weight shows and nothing scrolls. */
+		const expectRoomForEveryControl = (
+			screen: Awaited<ReturnType<typeof render>>,
+			{ width, gutter }: { width: number; gutter: number },
+		) => {
+			const unit = screen
+				.getByRole("button", { name: "Body Weight" })
+				.element();
+			const controls = screen
+				.getByRole("button")
+				.elements()
+				.concat(screen.getByRole("textbox").elements());
+			const overlaps = controls.flatMap((control, index) =>
+				controls.slice(index + 1).flatMap((other) => {
+					const a = control.getBoundingClientRect();
+					const b = other.getBoundingClientRect();
+					return a.left < b.right &&
+						b.left < a.right &&
+						a.top < b.bottom &&
+						b.top < a.bottom
+						? [[control, other].map(controlName).join(" / ")]
+						: [];
+				}),
+			);
+
+			expect(overlaps).toEqual([]);
+			expect(unit.scrollWidth).toBeLessThanOrEqual(unit.clientWidth);
+			expect(unit.getBoundingClientRect().right).toBeLessThanOrEqual(
+				width - gutter,
+			);
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+		};
 
 		// The gutter is the room a page or dialog takes on each side of the row.
 		it.each(
@@ -1035,32 +1068,50 @@ describe("WorkoutSetRow", () => {
 						/>
 					</div>,
 				);
-				const unit = screen
-					.getByRole("button", { name: "Body Weight" })
-					.element();
-				const controls = screen
-					.getByRole("button")
-					.elements()
-					.concat(screen.getByRole("textbox").elements());
-				const overlaps = controls.flatMap((control, index) =>
-					controls.slice(index + 1).flatMap((other) => {
-						const a = control.getBoundingClientRect();
-						const b = other.getBoundingClientRect();
-						return a.left < b.right &&
-							b.left < a.right &&
-							a.top < b.bottom &&
-							b.top < a.bottom
-							? [[control, other].map(controlName).join(" / ")]
-							: [];
-					}),
+				expectRoomForEveryControl(screen, { width, gutter });
+			},
+		);
+
+		// Wide enough for both columns side by side, unless the reps column also
+		// asks for room.
+		it.each(
+			[
+				{
+					place: "a routine day",
+					view: ListView.EditTemplate,
+					width: 440,
+					gutter: 18,
+				},
+				{
+					place: "a finished workout's dialog",
+					view: ListView.ViewSession,
+					width: 448,
+					gutter: 26,
+				},
+			].flatMap((size) =>
+				["Seconds", "Repetitions"].map((repUnit) => ({ ...size, repUnit })),
+			),
+		)(
+			"keeps the $repUnit unit clear of a Body Weight column in $place at $width px",
+			async ({ view, width, gutter, repUnit }) => {
+				await page.viewport(width, 800);
+				const screen = await render(
+					<div style={{ paddingInline: gutter }}>
+						<WorkoutSetRow
+							view={view}
+							set={buildSet({
+								rpe: null,
+								repetitionUnit: { id: "unit", name: repUnit },
+								weightUnit: { id: "bw", name: "Body Weight" },
+							})}
+							setNum={1}
+							units={mockUnits}
+							origin={origin}
+						/>
+					</div>,
 				);
 
-				expect(overlaps).toEqual([]);
-				expect(unit.scrollWidth).toBeLessThanOrEqual(unit.clientWidth);
-				expect(unit.getBoundingClientRect().right).toBeLessThanOrEqual(
-					width - gutter,
-				);
-				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+				expectRoomForEveryControl(screen, { width, gutter });
 			},
 		);
 	});
