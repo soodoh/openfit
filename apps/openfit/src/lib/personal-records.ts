@@ -375,8 +375,8 @@ function asSetHolder(
 }
 
 /**
- * Gives a set that isn't a warmup each record of its exercise that it beats,
- * and raises its session's bests. Returns whether it took any record.
+ * Gives a set that isn't a warmup each record of its exercise that it beats.
+ * Returns whether it took any. Lifted sets also raise their session's bests.
  */
 function takeRecords(
 	tracked: TrackedRecords,

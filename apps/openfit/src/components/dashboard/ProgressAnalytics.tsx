@@ -75,7 +75,7 @@ function ProgressAnalyticsSkeleton(): ReactNode {
 	);
 }
 
-/** The metrics to list for a record. Only an exercise's own kind of metric is there. */
+/** The rows to show for a record, one per metric. Only an exercise's own kind of metric is there. */
 function recordRows(record: PersonalRecordItem): RecordRow[] {
 	const weightRow = (
 		key: string,

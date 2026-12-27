@@ -237,7 +237,6 @@ export function ExerciseHistoryTab({
 				<ol className="space-y-2.5">
 					{sessions.map((session) => {
 						let normalSetCount = 0;
-						const badges = recordBadges(personalBests, session);
 						return (
 							<li
 								key={session.sessionId}
@@ -251,15 +250,11 @@ export function ExerciseHistoryTab({
 										{dayjs(session.date).format("MMM D, YYYY")}
 									</span>
 								</div>
-								{badges.length > 0 ? (
-									<div className="flex flex-wrap gap-1">
-										{badges.map((badge) => (
-											<PersonalRecordBadge key={badge}>
-												{badge}
-											</PersonalRecordBadge>
-										))}
-									</div>
-								) : null}
+								{recordBadges(personalBests, session).map((badge) => (
+									<PersonalRecordBadge key={badge} className="mr-1">
+										{badge}
+									</PersonalRecordBadge>
+								))}
 								<ul className="space-y-1">
 									{session.sets.map((set) => {
 										if (set.type === SetType.NORMAL) {
