@@ -10,6 +10,10 @@ When a change alters a default in a shared UI primitive (`apps/openfit/src/compo
 
 API route tests run against migrated in-memory SQLite. Replace `@/db` with the shared module `src/test/db-mock.ts` (`vi.mock("@/db", () => import("@/test/db-mock"))`, then seed and read through its `database`), and mock only what is outside the database (for example the session lookup).
 
+## Query state tests
+
+Tests of a view's loading, failed or refetching states run the real query hooks over `stubFetch` (`apps/openfit/src/test/fetch.ts`), because a mocked result can describe a state that React Query never produces.
+
 ## Database transactions
 
 Run multi-statement writes through `runTransaction` (`apps/openfit/db/transaction.ts`). Its callback is synchronous because the production Bun SQLite driver commits as soon as the callback returns, which for an `async` callback is its first `await`: later statements run outside the transaction, and a failure leaves the earlier ones saved. All requests share one connection, so a transaction held open across an `await` would also take in other requests' statements.
