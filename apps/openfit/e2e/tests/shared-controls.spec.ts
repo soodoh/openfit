@@ -199,6 +199,10 @@ test.describe("phone sheets above a soft keyboard", { tag: "@webkit" }, () => {
 				.getByRole("button", { name: "Replace with similar exercise" })
 				.click();
 			const sheet = page.getByRole("dialog", { name: "Replace Exercise" });
+			await expect(
+				sheet.getByText(/^Showing exercises that target: \w/),
+			).toBeVisible();
+			await expect(sheet.locator("button[aria-pressed]").first()).toBeVisible();
 			await expectHeaderStaysWhileRevealing(
 				sheet,
 				"Replace Exercise",
