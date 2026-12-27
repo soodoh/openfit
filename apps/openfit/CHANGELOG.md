@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.1
+
+### Patch Changes
+
+- 585e6f8: Fix "Replace with similar exercise" listing no exercises. It now names the exercise's primary muscles, lists other exercises that target them, and offers a retry if loading fails.
+
 ## 0.12.0
 
 ### Minor Changes
