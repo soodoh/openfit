@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.7
+
+### Patch Changes
+
+- c1b0956: Close the exercise search list when you click another field after choosing a gym or All Equipment.
+
 ## 0.12.6
 
 ### Patch Changes
