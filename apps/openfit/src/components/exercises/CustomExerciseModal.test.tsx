@@ -237,37 +237,47 @@ describe("CustomExerciseModal", () => {
 		);
 	});
 
-	it("creates an assisted exercise and explains what to log", async () => {
-		const { dialog } = await openForm();
-		await dialog
-			.getByRole("textbox", { name: "Name (required)" })
-			.fill("Assisted dip");
-		await userEvent.click(
-			dialog.getByRole("combobox", { name: "Category (required)" }),
-		);
-		await userEvent.click(page.getByRole("option", { name: "Strength" }));
-		await userEvent.click(
-			dialog
-				.getByRole("group", { name: "Primary muscles (required)" })
-				.getByRole("button", { name: "Triceps" }),
-		);
-		const loadType = dialog.getByRole("combobox", { name: "Load type" });
-		await expect.element(loadType).toHaveTextContent("External Load");
-		await expect.element(loadType).not.toHaveAccessibleDescription();
-		await userEvent.click(loadType);
-		await userEvent.click(page.getByRole("option", { name: "Assisted" }));
-		await expect
-			.element(loadType)
-			.toHaveAccessibleDescription(
-				"Log the assistance as the weight. Less is better, and it adds no volume.",
+	it.each([
+		{
+			option: "Assisted",
+			loadType: "assisted",
+			hint: "Log the assistance as the weight. Less is better, and it adds no volume.",
+		},
+		{
+			option: "Bodyweight",
+			loadType: "bodyweight",
+			hint: "Log only the weight you add, or 0 for none. Suits exercises that lift your whole body, such as pull-ups and dips.",
+		},
+	])(
+		"creates an exercise with the $loadType load type and explains what to log",
+		async ({ option, loadType: savedLoadType, hint }) => {
+			const { dialog } = await openForm();
+			await dialog
+				.getByRole("textbox", { name: "Name (required)" })
+				.fill("My dip");
+			await userEvent.click(
+				dialog.getByRole("combobox", { name: "Category (required)" }),
 			);
-		await userEvent.click(
-			dialog.getByRole("button", { name: "Create exercise" }),
-		);
-		expect(hooks.create).toHaveBeenCalledWith(
-			expect.objectContaining({ name: "Assisted dip", loadType: "assisted" }),
-		);
-	});
+			await userEvent.click(page.getByRole("option", { name: "Strength" }));
+			await userEvent.click(
+				dialog
+					.getByRole("group", { name: "Primary muscles (required)" })
+					.getByRole("button", { name: "Triceps" }),
+			);
+			const loadType = dialog.getByRole("combobox", { name: "Load type" });
+			await expect.element(loadType).toHaveTextContent("External Load");
+			await expect.element(loadType).not.toHaveAccessibleDescription();
+			await userEvent.click(loadType);
+			await userEvent.click(page.getByRole("option", { name: option }));
+			await expect.element(loadType).toHaveAccessibleDescription(hint);
+			await userEvent.click(
+				dialog.getByRole("button", { name: "Create exercise" }),
+			);
+			expect(hooks.create).toHaveBeenCalledWith(
+				expect.objectContaining({ name: "My dip", loadType: savedLoadType }),
+			);
+		},
+	);
 
 	it("closes a clean form from its Close button", async () => {
 		const { dialog, trigger } = await openForm();

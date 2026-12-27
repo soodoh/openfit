@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.37
+
+### Patch Changes
+
+- 0b2909c: Import files up to 50 MB (was 5 MB), so a long training history can be restored from its own export. JSON exports are no longer indented, which about halves their size.
+
 ## 0.12.36
 
 ### Patch Changes

@@ -7,11 +7,11 @@ OpenFit tracks fitness activity and supports self-hosted access through email/pa
 ### Training records
 
 **Personal record**:
-The best value an exercise has reached on one record metric, credited to the earliest finished session that reached it. The metrics are heaviest weight, best estimated 1RM and best set volume, or only least assistance for an **Assisted exercise**. Each record metric has its own holder; a session sets a personal record when it takes any of them.
+The best value an exercise has reached on one record metric, credited to the earliest finished session that reached it. The metrics are heaviest weight, best estimated 1RM and best set volume; only least assistance for an **Assisted exercise**; or heaviest added weight and most reps for a **Bodyweight exercise**. Each record metric has its own holder; a session sets a personal record when it takes any of them.
 _Avoid_: Best, max, PR badge
 
 **Qualifying set**:
-A completed set in a finished session that is not a warmup set, counts its reps in repetitions, and has a positive number of reps and a positive load or assistance in lb or kg. Only qualifying sets can set a personal record; kg and lb are compared as the same load.
+A completed set in a finished session that is not a warmup set, counts its reps in repetitions, and has a positive number of reps and a positive load or assistance in lb or kg. A **Bodyweight exercise**'s set needs no added weight, except to set the heaviest added weight record. Only qualifying sets can set a personal record; kg and lb are compared as the same load.
 _Avoid_: Valid set, counted set
 
 **Warmup set**:
@@ -48,12 +48,16 @@ A private exercise created by an individual user for their own training, separat
 _Avoid_: User exercise, personal workout
 
 **Load type**:
-What the weight logged for an exercise means: external load being lifted, or assistance that makes the movement easier.
+What the weight logged for an exercise means: external load being lifted, assistance that makes the movement easier, or weight added to the user's body.
 _Avoid_: Weight type, exercise type
 
 **Assisted exercise**:
 An exercise whose logged weight is assistance, so less is better. It is a separate exercise from its unassisted version.
 _Avoid_: Negative weight, counterweight exercise
+
+**Bodyweight exercise**:
+An exercise that lifts the user's whole body, so its logged weight is only what is added to it. Plain and weighted sets belong to the same exercise.
+_Avoid_: Weighted exercise, no-equipment exercise
 
 ### Access
 

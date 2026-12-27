@@ -479,6 +479,52 @@ describe("GET /api/exercises/$id/history", () => {
 		});
 	});
 
+	it("returns only the added weight and reps records of a bodyweight exercise, and its added volume", async () => {
+		await database.db
+			.update(schema.exercises)
+			.set({ loadType: "bodyweight" })
+			.where(eq(schema.exercises.id, "ex_1"));
+		await addLbSession("sess_plain", day("01"), [{ reps: 12, weight: 0 }]);
+
+		expect((await getHistory()).personalBests).toEqual({
+			loadType: "bodyweight",
+			heaviestAddedWeight: null,
+			mostReps: {
+				reps: 12,
+				addedWeight: 0,
+				unit: "lb",
+				date: "2026-04-01T10:00:00.000Z",
+				sessionId: "sess_plain",
+			},
+			totalSessions: 1,
+		});
+
+		await addLbSession("sess_weighted", day("02"), [{ reps: 5, weight: 25 }]);
+		const history = await getHistory();
+
+		expect(history.personalBests).toMatchObject({
+			heaviestAddedWeight: {
+				value: 25,
+				reps: 5,
+				unit: "lb",
+				date: "2026-04-02T10:00:00.000Z",
+				sessionId: "sess_weighted",
+			},
+			mostReps: { sessionId: "sess_plain" },
+		});
+		expect(history.sessions).toMatchObject([
+			{ sessionId: "sess_weighted", totalVolume: 125 },
+			{ sessionId: "sess_plain", totalVolume: 0 },
+		]);
+		for (const session of history.sessions) {
+			expect(session).toMatchObject({
+				bestWeight: 0,
+				bestE1rm: 0,
+				holdsE1rmRecord: false,
+			});
+		}
+	});
+
 	it("returns the newest 20 sessions but takes records and the session count from all of them", async () => {
 		await addLbSession("sess_00", new Date("2026-01-01T10:00:00.000Z"), [
 			{ reps: 5, weight: 400 },
