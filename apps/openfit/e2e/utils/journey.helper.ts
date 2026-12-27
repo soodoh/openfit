@@ -72,6 +72,14 @@ export async function expectHeaderStaysWhileRevealing(
 		pinned.map((target) => target.boundingBox()),
 	);
 	await field.focus();
+	// WebKit scrolls a focused field into view a frame later, which would undo a
+	// reveal made in the same frame. A user can't scroll that soon.
+	await field.evaluate(
+		() =>
+			new Promise((resolve) =>
+				requestAnimationFrame(() => requestAnimationFrame(resolve)),
+			),
+	);
 	await reveal.evaluate((node) => node.scrollIntoView({ block: "end" }));
 	await expect(field).toBeFocused();
 	await expect(reveal).toBeInViewport();

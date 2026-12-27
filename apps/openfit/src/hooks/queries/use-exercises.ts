@@ -154,6 +154,7 @@ export function useExercises(
 // Hook for single exercise
 export function useExercise(
 	id: string | undefined,
+	options?: { enabled?: boolean },
 ): UseQueryResult<ExerciseDetail | undefined> {
 	return useQuery({
 		queryKey: queryKeys.exercises.detail(id ?? ""),
@@ -164,7 +165,7 @@ export function useExercise(
 			return fetchExercise(id);
 		},
 		select: (exercise) => exercise ?? undefined,
-		enabled: Boolean(id),
+		enabled: Boolean(id) && (options?.enabled ?? true),
 	});
 }
 // Hook for exercise search (simple list)

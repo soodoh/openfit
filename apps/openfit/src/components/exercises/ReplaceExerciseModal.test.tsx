@@ -1,11 +1,27 @@
+import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactEventHandler, ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import {
+	useExercise,
+	useSimilarExercises,
+} from "@/hooks/queries/use-exercises";
+import {
+	createJsonErrorResponse,
+	createJsonSuccessResponse,
+} from "@/test/fetch";
+import {
+	createExerciseDetail,
+	createExerciseSummary,
+	createWorkoutSet,
+} from "@/test/fixtures";
+import { createTestQueryClient } from "@/test/query-client";
 import { ReplaceExerciseModal } from "./ReplaceExerciseModal";
 
 const mockReplaceExercise = vi.fn();
 const mockUseSimilarExercises = vi.fn();
+const mockUseExercise = vi.fn();
 const mockUseGym = vi.fn();
 const mockUseGyms = vi.fn();
 const mockUseUserProfile = vi.fn();
@@ -78,6 +94,7 @@ vi.mock("@/components/ui/DropdownMenu", () => ({
 }));
 
 vi.mock("@/hooks", () => ({
+	useExercise: (...args: unknown[]) => mockUseExercise(...args),
 	useGym: (...args: unknown[]) => mockUseGym(...args),
 	useGyms: (...args: unknown[]) => mockUseGyms(...args),
 	useReplaceExercise: () => ({
@@ -107,6 +124,9 @@ describe("ReplaceExerciseModal", () => {
 			data: { defaultGymId: "gym-1" },
 		});
 		mockReplaceExercise.mockResolvedValue(undefined);
+		mockUseExercise.mockReturnValue({
+			data: { id: "exercise-1", primaryMuscleIds: ["chest"] },
+		});
 		mockUseSimilarExercises.mockReturnValue({
 			data: [
 				{
@@ -170,7 +190,6 @@ describe("ReplaceExerciseModal", () => {
 				currentExercise={{
 					id: "exercise-1",
 					name: "Bench Press",
-					primaryMuscleIds: ["chest"],
 				}}
 				setGroupId="set-group-1"
 			/>,
@@ -226,7 +245,6 @@ describe("ReplaceExerciseModal", () => {
 				currentExercise={{
 					id: "exercise-1",
 					name: "Bench Press",
-					primaryMuscleIds: ["chest"],
 				}}
 				setGroupId="set-group-1"
 			/>,
@@ -254,7 +272,6 @@ describe("ReplaceExerciseModal", () => {
 				currentExercise={{
 					id: "exercise-1",
 					name: "Bench Press",
-					primaryMuscleIds: ["chest"],
 				}}
 				setGroupId="set-group-1"
 			/>,
@@ -286,7 +303,6 @@ describe("ReplaceExerciseModal", () => {
 				currentExercise={{
 					id: "exercise-1",
 					name: "Bench Press",
-					primaryMuscleIds: ["chest"],
 				}}
 				setGroupId="set-group-1"
 			/>,
@@ -298,7 +314,6 @@ describe("ReplaceExerciseModal", () => {
 				currentExercise={{
 					id: "exercise-1",
 					name: "Bench Press",
-					primaryMuscleIds: ["chest"],
 				}}
 				setGroupId="set-group-1"
 			/>,
@@ -331,7 +346,6 @@ describe("ReplaceExerciseModal", () => {
 				currentExercise={{
 					id: "exercise-1",
 					name: "Bench Press",
-					primaryMuscleIds: ["chest"],
 				}}
 				setGroupId="set-group-1"
 			/>,
@@ -367,7 +381,6 @@ describe("ReplaceExerciseModal", () => {
 				currentExercise={{
 					id: "exercise-1",
 					name: "Bench Press",
-					primaryMuscleIds: ["chest"],
 				}}
 				setGroupId="set-group-1"
 			/>,
@@ -399,7 +412,6 @@ describe("ReplaceExerciseModal", () => {
 				currentExercise={{
 					id: "exercise-1",
 					name: "Bench Press",
-					primaryMuscleIds: ["chest"],
 				}}
 				setGroupId="set-group-1"
 			/>
@@ -436,5 +448,228 @@ describe("ReplaceExerciseModal", () => {
 		await expect
 			.element(recovered)
 			.toHaveAttribute("data-src", "/incline-v2.jpg");
+	});
+});
+
+/** A set's exercise, as a workout response returns it: no muscles. */
+const { exercise } = createWorkoutSet({
+	exercise: { id: "bench-press", name: "Bench Press" },
+});
+if (!exercise) throw new Error("The set fixture has no exercise");
+const benchPress = exercise;
+
+describe("ReplaceExerciseModal with a set's exercise", () => {
+	const fetchMock = vi.fn<(input: string) => Promise<Response>>();
+	/** Responses still to be given, per endpoint. The last one repeats. */
+	let detailResponses: (() => Promise<Response>)[];
+	let similarResponses: (() => Promise<Response>)[];
+
+	const json = (body: unknown) => async () => createJsonSuccessResponse(body);
+	const failure = (status: number) => async () =>
+		createJsonErrorResponse("Failed", { status });
+	const detailWith = (primaryMuscleIds: string[]) =>
+		json(createExerciseDetail({ id: benchPress.id, primaryMuscleIds }));
+	const detail = detailWith(["chest"]);
+	const similar = json([
+		createExerciseSummary({
+			id: "exercise-2",
+			name: "Incline Press",
+			primaryMuscleIds: ["chest"],
+		}),
+	]);
+	const requests = (path: string) =>
+		fetchMock.mock.calls
+			.map(([input]) => new URL(input, "http://openfit.test"))
+			.filter((url) => url.pathname === path);
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		mockUseExercise.mockImplementation(useExercise);
+		mockUseSimilarExercises.mockImplementation(useSimilarExercises);
+		mockUseGym.mockReturnValue({ data: { equipmentIds: ["equipment-1"] } });
+		mockUseGyms.mockReturnValue({
+			data: [{ id: "gym-1", name: "Home Gym" }],
+		});
+		mockUseUserProfile.mockReturnValue({
+			data: { defaultGymId: "gym-1" },
+		});
+		mockReplaceExercise.mockResolvedValue(undefined);
+		detailResponses = [detail];
+		similarResponses = [similar];
+		fetchMock.mockImplementation(async (input) => {
+			const queue = input.startsWith("/api/exercises/similar")
+				? similarResponses
+				: detailResponses;
+			const respond = queue.length > 1 ? queue.shift() : queue[0];
+			if (!respond) throw new Error(`Unexpected request: ${input}`);
+			return respond();
+		});
+		vi.stubGlobal("fetch", fetchMock);
+	});
+
+	afterEach(() => {
+		onlineManager.setOnline(true);
+		vi.unstubAllGlobals();
+	});
+
+	async function renderModal() {
+		const queryClient = createTestQueryClient();
+		const view = (open: boolean) => (
+			<QueryClientProvider client={queryClient}>
+				<ReplaceExerciseModal
+					open={open}
+					onClose={vi.fn()}
+					currentExercise={benchPress}
+					setGroupId="set-group-1"
+				/>
+			</QueryClientProvider>
+		);
+		const screen = await render(view(true));
+		return { screen, setOpen: (open: boolean) => screen.rerender(view(open)) };
+	}
+
+	it("names the exercise's primary muscles, lists exercises that target them and replaces with one", async () => {
+		const { screen } = await renderModal();
+
+		await expect
+			.element(screen.getByText("Showing exercises that target: CHEST"))
+			.toBeVisible();
+		await screen.getByRole("button", { name: /Incline Press/ }).click();
+		await screen.getByRole("button", { name: "Replace", exact: true }).click();
+
+		expect(mockReplaceExercise).toHaveBeenCalledWith({
+			id: "set-group-1",
+			exerciseId: "exercise-2",
+		});
+		const [url] = requests("/api/exercises/similar");
+		expect(url?.searchParams.getAll("primaryMuscleIds")).toEqual(["chest"]);
+		expect(url?.searchParams.getAll("equipmentIds")).toEqual(["equipment-1"]);
+		expect(url?.searchParams.get("exclude")).toBe("bench-press");
+	});
+
+	it("applies the search and the equipment filter to the list", async () => {
+		const { screen } = await renderModal();
+
+		await screen
+			.getByRole("textbox", { name: "Search exercises" })
+			.fill("incline");
+		await screen.getByRole("button", { name: "All Equipment" }).click();
+
+		await vi.waitFor(() => {
+			const url = requests("/api/exercises/similar").at(-1);
+			expect(url?.searchParams.get("q")).toBe("incline");
+			expect(url?.searchParams.getAll("equipmentIds")).toEqual([]);
+		});
+	});
+
+	it("shows a loading message while the muscles and then the list load", async () => {
+		const muscles = Promise.withResolvers<Response>();
+		const list = Promise.withResolvers<Response>();
+		detailResponses = [() => muscles.promise];
+		similarResponses = [() => list.promise];
+		const { screen } = await renderModal();
+		const loading = screen.getByText("Loading exercises…");
+
+		await expect.element(loading).toBeVisible();
+		muscles.resolve(await detail());
+		await expect
+			.element(screen.getByText("Showing exercises that target: CHEST"))
+			.toBeVisible();
+		await expect.element(loading).toBeVisible();
+		list.resolve(await similar());
+		await expect
+			.element(screen.getByRole("button", { name: /Incline Press/ }))
+			.toBeVisible();
+		await expect.element(loading).not.toBeInTheDocument();
+	});
+
+	it("shows a loading message while the muscles or the list wait for a connection", async () => {
+		onlineManager.setOnline(false);
+		const { screen } = await renderModal();
+
+		await expect.element(screen.getByText("Loading exercises…")).toBeVisible();
+		onlineManager.setOnline(true);
+		await expect
+			.element(screen.getByRole("button", { name: /Incline Press/ }))
+			.toBeVisible();
+
+		onlineManager.setOnline(false);
+		await screen
+			.getByRole("textbox", { name: "Search exercises" })
+			.fill("incline");
+		await expect.element(screen.getByText("Loading exercises…")).toBeVisible();
+	});
+
+	it.each([
+		["the request fails", 500],
+		["the exercise is not found", 404],
+	])("offers a retry when %s while loading the muscles", async (_, status) => {
+		detailResponses = [failure(status), detail];
+		const { screen } = await renderModal();
+
+		await expect
+			.element(screen.getByText("Could not load similar exercises."))
+			.toBeVisible();
+		await screen
+			.getByRole("button", { name: "Retry loading exercises" })
+			.click();
+
+		await expect
+			.element(screen.getByRole("button", { name: /Incline Press/ }))
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole("textbox", { name: "Search exercises" }))
+			.toHaveFocus();
+	});
+
+	it("offers a working retry when the list fails after the muscles were retried", async () => {
+		detailResponses = [failure(500), detail];
+		similarResponses = [failure(500), similar];
+		const { screen } = await renderModal();
+		const retry = screen.getByRole("button", {
+			name: "Retry loading exercises",
+		});
+
+		await retry.click();
+		await vi.waitFor(() =>
+			expect(requests("/api/exercises/similar")).toHaveLength(1),
+		);
+		await expect
+			.element(screen.getByText("Could not load similar exercises."))
+			.toBeVisible();
+		await retry.click();
+
+		await expect
+			.element(screen.getByRole("button", { name: /Incline Press/ }))
+			.toBeVisible();
+	});
+
+	it("says there is nothing to match when the exercise has no primary muscles", async () => {
+		detailResponses = [detailWith([])];
+		const { screen } = await renderModal();
+
+		await expect
+			.element(screen.getByText("No similar exercises are available."))
+			.toBeVisible();
+		await expect
+			.element(screen.getByText(/Showing exercises that target/))
+			.not.toBeInTheDocument();
+		expect(requests("/api/exercises/similar")).toHaveLength(0);
+	});
+
+	it("loads nothing until it is opened", async () => {
+		const queryClient = createTestQueryClient();
+		await render(
+			<QueryClientProvider client={queryClient}>
+				<ReplaceExerciseModal
+					open={false}
+					onClose={vi.fn()}
+					currentExercise={benchPress}
+					setGroupId="set-group-1"
+				/>
+			</QueryClientProvider>,
+		);
+
+		expect(fetchMock).not.toHaveBeenCalled();
 	});
 });
