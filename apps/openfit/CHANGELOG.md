@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.30
+
+### Patch Changes
+
+- b8174e8: Say when the session check fails on Exercises and in the exercise dialog, and offer a retry, instead of silently showing the guest view.
+
 ## 0.12.29
 
 ### Patch Changes
