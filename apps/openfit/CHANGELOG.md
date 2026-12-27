@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.19
+
+### Patch Changes
+
+- 29f1e32: Keep the dashboard's sections in their loading state while a first load waits for a network connection, instead of saying there are no workouts or progress data, or that the training summary failed to load.
+
 ## 0.12.18
 
 ### Patch Changes
