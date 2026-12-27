@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { useGyms } from "@/hooks/queries/use-gyms";
+import { useUnits } from "@/hooks/queries/use-lookups";
+import { useUserProfile } from "@/hooks/queries/use-user-profile";
 import { queryKeys } from "@/lib/query-keys";
 import type { Gym, Units, UserProfile } from "@/lib/types";
 import { createJsonErrorResponse } from "@/test/fetch";
@@ -595,6 +597,208 @@ describe("ProfileModal", () => {
 			.toBeDisabled();
 		await userEvent.click(dialog.getByRole("tab", { name: "Equipment" }));
 		await expect.element(dialog.getByText("Loading gyms…")).toBeVisible();
+	});
+
+	describe.each([
+		{ failing: ["profile"] },
+		{ failing: ["units"] },
+		{ failing: ["profile", "units"] },
+	])("when loading $failing for Settings fails", ({ failing }) => {
+		const loadError = "Could not load your settings.";
+		const loadRetry = "Retry loading settings";
+		const bodies: Record<string, unknown> = {
+			"/api/user-profile": profile,
+			"/api/lookups/units": units,
+		};
+		let broken: boolean;
+		let held: Promise<void> | undefined;
+		const request = vi.fn(async (url: string) => {
+			const fails =
+				broken && failing.some((name) => String(url).endsWith(name));
+			await held;
+			return fails
+				? createJsonErrorResponse("Load failed", { status: 500 })
+				: Response.json(bodies[url]);
+		});
+
+		beforeEach(() => {
+			broken = true;
+			held = undefined;
+			vi.stubGlobal("fetch", request);
+			hooks.profile.mockImplementation(useUserProfile);
+			hooks.units.mockImplementation(useUnits);
+		});
+
+		afterEach(() => {
+			focusManager.setFocused(undefined);
+			vi.unstubAllGlobals();
+		});
+
+		async function openFailedSettings() {
+			const onClose = vi.fn();
+			const { dialog } = await openProfile(onClose, createTestQueryClient());
+			const error = dialog.getByText(loadError);
+			const retry = dialog.getByRole("button", { name: loadRetry });
+			await expect.element(error).toBeVisible();
+			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+			return { dialog, error, retry, onClose };
+		}
+
+		const loading = () => page.getByText("Loading settings…");
+		const defaults = () =>
+			page.getByRole("group", { name: "Workout defaults" });
+
+		it("shows an error with a retry instead of loading, and cannot be saved", async () => {
+			const { dialog, retry } = await openFailedSettings();
+			await expect.element(retry).toBeVisible();
+			await expect.element(retry).toHaveAttribute("type", "button");
+			await expect.element(loading()).not.toBeInTheDocument();
+			await expect.element(defaults()).not.toBeInTheDocument();
+			await expect
+				.element(dialog.getByRole("button", { name: "Save settings" }))
+				.toBeDisabled();
+		});
+
+		it("shows the settings after a retry, keeping focus in the dialog and saving nothing", async () => {
+			const { dialog, error, retry, onClose } = await openFailedSettings();
+			const release = Promise.withResolvers<void>();
+			held = release.promise;
+			broken = false;
+
+			await retry.click();
+
+			await expect.element(loading()).toBeVisible();
+			await expect.element(error).not.toBeInTheDocument();
+			await expect.element(retry).toHaveFocus();
+			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+
+			release.resolve();
+
+			await expect.element(defaults()).toBeVisible();
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect.element(loading()).not.toBeInTheDocument();
+			await expect
+				.element(
+					dialog.getByRole("combobox", { name: "Default repetition unit" }),
+				)
+				.toHaveFocus();
+			expect(hooks.updateProfile).not.toHaveBeenCalled();
+			expect(onClose).not.toHaveBeenCalled();
+		});
+
+		it("keeps the focused retry when the retry fails", async () => {
+			const { error, retry } = await openFailedSettings();
+			const requests = request.mock.calls.length;
+
+			await retry.click();
+
+			await expect
+				.poll(() => request.mock.calls.length)
+				.toBe(requests + failing.length);
+			await expect.element(error).toBeVisible();
+			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+			await expect.element(retry).toHaveFocus();
+		});
+
+		it("moves focus from the retry into the settings when a refetch on window focus succeeds", async () => {
+			const { dialog, retry } = await openFailedSettings();
+			retry.element().focus();
+			broken = false;
+
+			regainWindowFocus();
+
+			await expect.element(defaults()).toBeVisible();
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect
+				.element(
+					dialog.getByRole("combobox", { name: "Default repetition unit" }),
+				)
+				.toHaveFocus();
+		});
+	});
+
+	describe("when the settings requests are refetched", () => {
+		let respond: (url: string) => Promise<Response>;
+		const success = async (url: string) =>
+			Response.json(url === "/api/user-profile" ? profile : units);
+		const failure = async () =>
+			createJsonErrorResponse("Load failed", { status: 500 });
+
+		beforeEach(() => {
+			respond = success;
+			vi.stubGlobal(
+				"fetch",
+				vi.fn((url: string) => respond(url)),
+			);
+			hooks.profile.mockImplementation(useUserProfile);
+			hooks.units.mockImplementation(useUnits);
+		});
+
+		afterEach(() => {
+			vi.unstubAllGlobals();
+		});
+
+		const openWithClient = async () => {
+			const client = createTestQueryClient({
+				defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
+			});
+			const { dialog } = await openProfile(undefined, client);
+			return { client, dialog };
+		};
+
+		it("keeps the form and unsaved changes when a background refetch fails", async () => {
+			const { client, dialog } = await openWithClient();
+			await userEvent.click(dialog.getByRole("radio", { name: "Dark" }));
+			respond = failure;
+
+			await client.refetchQueries();
+
+			for (const key of [
+				queryKeys.userProfile.current(),
+				queryKeys.lookups.units(),
+			]) {
+				expect(client.getQueryState(key)?.status).toBe("error");
+			}
+			await expect
+				.element(dialog.getByRole("radio", { name: "Dark" }))
+				.toBeChecked();
+			await expect
+				.element(dialog.getByRole("button", { name: "Save settings" }))
+				.toBeEnabled();
+			await expect
+				.element(dialog.getByText("Could not load your settings."))
+				.not.toBeInTheDocument();
+		});
+
+		it("does not wait for a loaded request's refetch to show the settings after a retry", async () => {
+			respond = async (url) =>
+				url === "/api/user-profile" ? success(url) : failure();
+			const { client, dialog } = await openWithClient();
+			const retry = dialog.getByRole("button", {
+				name: "Retry loading settings",
+			});
+			await expect.element(retry).toBeVisible();
+			const held = Promise.withResolvers<Response>();
+			respond = async (url) =>
+				url === "/api/user-profile" ? held.promise : success(url);
+			const refetch = client.refetchQueries({
+				queryKey: queryKeys.userProfile.current(),
+			});
+			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+
+			await retry.click();
+
+			await expect
+				.element(dialog.getByRole("group", { name: "Workout defaults" }))
+				.toBeVisible();
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect
+				.element(dialog.getByText("Loading settings…"))
+				.not.toBeInTheDocument();
+
+			held.resolve(Response.json(profile));
+			await refetch;
+		});
 	});
 
 	describe("when the gym list request fails", () => {
