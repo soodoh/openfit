@@ -25,9 +25,9 @@
 	},
 	{
 		"name": "Adductor",
-		"disposition": "removed",
-		"target": null,
-		"detail": "foam-roll"
+		"disposition": "fix",
+		"target": "adductor-foam-roll",
+		"detail": "name"
 	},
 	{
 		"name": "Adductor/Groin",
@@ -91,9 +91,9 @@
 	},
 	{
 		"name": "Alternating Floor Press",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "folded",
+		"target": "kettlebell-floor-press",
+		"detail": ""
 	},
 	{
 		"name": "Alternating Hang Clean",
@@ -109,9 +109,9 @@
 	},
 	{
 		"name": "Alternating Kettlebell Row",
-		"disposition": "folded",
-		"target": "kettlebell-row",
-		"detail": ""
+		"disposition": "fix",
+		"target": "kettlebell-gorilla-row",
+		"detail": "name"
 	},
 	{
 		"name": "Alternating Renegade Row",
@@ -121,9 +121,9 @@
 	},
 	{
 		"name": "Ankle Circles",
-		"disposition": "removed",
-		"target": null,
-		"detail": "stretch"
+		"disposition": "fix",
+		"target": "ankle-circle",
+		"detail": "name"
 	},
 	{
 		"name": "Ankle On The Knee",
@@ -175,9 +175,9 @@
 	},
 	{
 		"name": "Axle Deadlift",
-		"disposition": "removed",
-		"target": null,
-		"detail": "apparatus"
+		"disposition": "keep",
+		"target": "axle-deadlift",
+		"detail": ""
 	},
 	{
 		"name": "Back Flyes - With Bands",
@@ -194,7 +194,7 @@
 	{
 		"name": "Backward Medicine Ball Throw",
 		"disposition": "folded",
-		"target": "medicine-ball-overhead-throw",
+		"target": "backward-overhead-medicine-ball-throw",
 		"detail": ""
 	},
 	{
@@ -217,21 +217,21 @@
 	},
 	{
 		"name": "Band Good Morning",
-		"disposition": "removed",
-		"target": null,
-		"detail": "resisted"
+		"disposition": "fix",
+		"target": "band-good-morning",
+		"detail": "category (powerlifting → Strength)"
 	},
 	{
 		"name": "Band Good Morning (Pull Through)",
-		"disposition": "removed",
-		"target": null,
-		"detail": "resisted"
+		"disposition": "fix",
+		"target": "band-pull-through",
+		"detail": "name, category (powerlifting → Strength)"
 	},
 	{
 		"name": "Band Hip Adductions",
-		"disposition": "removed",
-		"target": null,
-		"detail": "resisted"
+		"disposition": "fix",
+		"target": "band-hip-abduction",
+		"detail": "name"
 	},
 	{
 		"name": "Band Pull Apart",
@@ -247,14 +247,14 @@
 	},
 	{
 		"name": "Barbell Ab Rollout",
-		"disposition": "folded",
-		"target": "ab-wheel-rollout",
-		"detail": ""
+		"disposition": "fix",
+		"target": "barbell-rollout",
+		"detail": "name"
 	},
 	{
 		"name": "Barbell Ab Rollout - On Knees",
 		"disposition": "folded",
-		"target": "ab-wheel-rollout",
+		"target": "barbell-rollout",
 		"detail": ""
 	},
 	{
@@ -338,14 +338,14 @@
 	{
 		"name": "Barbell Rollout from Bench",
 		"disposition": "folded",
-		"target": "ab-wheel-rollout",
+		"target": "barbell-rollout",
 		"detail": ""
 	},
 	{
 		"name": "Barbell Seated Calf Raise",
-		"disposition": "folded",
-		"target": "seated-calf-raise",
-		"detail": ""
+		"disposition": "fix",
+		"target": "seated-barbell-calf-raise",
+		"detail": "name"
 	},
 	{
 		"name": "Barbell Shoulder Press",
@@ -361,9 +361,9 @@
 	},
 	{
 		"name": "Barbell Shrug Behind The Back",
-		"disposition": "folded",
-		"target": "barbell-shrug",
-		"detail": ""
+		"disposition": "fix",
+		"target": "behind-the-back-barbell-shrug",
+		"detail": "name"
 	},
 	{
 		"name": "Barbell Side Bend",
@@ -397,8 +397,8 @@
 	},
 	{
 		"name": "Barbell Walking Lunge",
-		"disposition": "folded",
-		"target": "barbell-lunge",
+		"disposition": "keep",
+		"target": "barbell-walking-lunge",
 		"detail": ""
 	},
 	{
@@ -525,7 +525,7 @@
 		"name": "Bicycling",
 		"disposition": "fix",
 		"target": "cycling",
-		"detail": "name"
+		"detail": "name, equipment (other → Bodyweight)"
 	},
 	{
 		"name": "Bicycling, Stationary",
@@ -547,9 +547,9 @@
 	},
 	{
 		"name": "Body Tricep Press",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "fix",
+		"target": "bodyweight-triceps-extension",
+		"detail": "name"
 	},
 	{
 		"name": "Bodyweight Flyes",
@@ -673,9 +673,9 @@
 	},
 	{
 		"name": "Cable Deadlifts",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "folded",
+		"target": "cable-romanian-deadlift",
+		"detail": ""
 	},
 	{
 		"name": "Cable Hammer Curls - Rope Attachment",
@@ -721,9 +721,9 @@
 	},
 	{
 		"name": "Cable Lying Triceps Extension",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "fix",
+		"target": "cable-skull-crusher",
+		"detail": "name"
 	},
 	{
 		"name": "Cable One Arm Tricep Extension",
@@ -733,9 +733,9 @@
 	},
 	{
 		"name": "Cable Preacher Curl",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "keep",
+		"target": "cable-preacher-curl",
+		"detail": ""
 	},
 	{
 		"name": "Cable Rear Delt Fly",
@@ -757,9 +757,9 @@
 	},
 	{
 		"name": "Cable Rope Rear-Delt Rows",
-		"disposition": "folded",
-		"target": "face-pull",
-		"detail": ""
+		"disposition": "fix",
+		"target": "cable-rear-delt-row",
+		"detail": "name"
 	},
 	{
 		"name": "Cable Russian Twists",
@@ -805,9 +805,9 @@
 	},
 	{
 		"name": "Calf Press",
-		"disposition": "folded",
-		"target": "leg-press-calf-raise",
-		"detail": ""
+		"disposition": "fix",
+		"target": "seated-leg-press-calf-raise",
+		"detail": "name"
 	},
 	{
 		"name": "Calf Press On The Leg Press Machine",
@@ -979,9 +979,9 @@
 	},
 	{
 		"name": "Clean Deadlift",
-		"disposition": "removed",
-		"target": null,
-		"detail": "oly-drill"
+		"disposition": "keep",
+		"target": "clean-deadlift",
+		"detail": ""
 	},
 	{
 		"name": "Clean Pull",
@@ -1009,9 +1009,9 @@
 	},
 	{
 		"name": "Clean from Blocks",
-		"disposition": "removed",
-		"target": null,
-		"detail": "oly-drill"
+		"disposition": "fix",
+		"target": "block-clean",
+		"detail": "name"
 	},
 	{
 		"name": "Clock Push-Up",
@@ -1027,9 +1027,9 @@
 	},
 	{
 		"name": "Close-Grip Dumbbell Press",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "folded",
+		"target": "dumbbell-squeeze-press",
+		"detail": ""
 	},
 	{
 		"name": "Close-Grip EZ-Bar Curl with Band",
@@ -1087,15 +1087,15 @@
 	},
 	{
 		"name": "Cross-Body Crunch",
-		"disposition": "folded",
-		"target": "bicycle-crunch",
+		"disposition": "keep",
+		"target": "cross-body-crunch",
 		"detail": ""
 	},
 	{
 		"name": "Cross Body Hammer Curl",
-		"disposition": "folded",
-		"target": "dumbbell-hammer-curl",
-		"detail": ""
+		"disposition": "fix",
+		"target": "cross-body-hammer-curl",
+		"detail": "name"
 	},
 	{
 		"name": "Cross Over - With Bands",
@@ -1135,9 +1135,9 @@
 	},
 	{
 		"name": "Cuban Press",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "keep",
+		"target": "cuban-press",
+		"detail": ""
 	},
 	{
 		"name": "Dancer's Stretch",
@@ -1189,9 +1189,9 @@
 	},
 	{
 		"name": "Decline Dumbbell Flyes",
-		"disposition": "folded",
-		"target": "dumbbell-fly",
-		"detail": ""
+		"disposition": "fix",
+		"target": "decline-dumbbell-fly",
+		"detail": "name"
 	},
 	{
 		"name": "Decline Dumbbell Triceps Extension",
@@ -1249,9 +1249,9 @@
 	},
 	{
 		"name": "Dips - Chest Version",
-		"disposition": "folded",
-		"target": "dip",
-		"detail": ""
+		"disposition": "fix",
+		"target": "chest-dip",
+		"detail": "name, equipment (other → Dip Bars)"
 	},
 	{
 		"name": "Dips - Triceps Version",
@@ -1279,9 +1279,9 @@
 	},
 	{
 		"name": "Double Kettlebell Push Press",
-		"disposition": "folded",
-		"target": "kettlebell-press",
-		"detail": ""
+		"disposition": "fix",
+		"target": "kettlebell-push-press",
+		"detail": "name"
 	},
 	{
 		"name": "Double Kettlebell Snatch",
@@ -1309,9 +1309,9 @@
 	},
 	{
 		"name": "Drag Curl",
-		"disposition": "folded",
-		"target": "barbell-curl",
-		"detail": ""
+		"disposition": "fix",
+		"target": "barbell-drag-curl",
+		"detail": "name"
 	},
 	{
 		"name": "Drop Push",
@@ -1387,9 +1387,9 @@
 	},
 	{
 		"name": "Dumbbell Lying Pronation",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "fix",
+		"target": "dumbbell-forearm-rotation",
+		"detail": "name"
 	},
 	{
 		"name": "Dumbbell Lying Rear Lateral Raise",
@@ -1400,14 +1400,14 @@
 	{
 		"name": "Dumbbell Lying Supination",
 		"disposition": "folded",
-		"target": "dumbbell-external-rotation",
+		"target": "dumbbell-forearm-rotation",
 		"detail": ""
 	},
 	{
 		"name": "Dumbbell One-Arm Shoulder Press",
-		"disposition": "folded",
-		"target": "standing-dumbbell-shoulder-press",
-		"detail": ""
+		"disposition": "fix",
+		"target": "single-arm-dumbbell-shoulder-press",
+		"detail": "name"
 	},
 	{
 		"name": "Dumbbell One-Arm Triceps Extension",
@@ -1423,9 +1423,9 @@
 	},
 	{
 		"name": "Dumbbell Prone Incline Curl",
-		"disposition": "folded",
-		"target": "spider-curl",
-		"detail": ""
+		"disposition": "fix",
+		"target": "dumbbell-spider-curl",
+		"detail": "name"
 	},
 	{
 		"name": "Dumbbell Raise",
@@ -1448,13 +1448,13 @@
 	{
 		"name": "Dumbbell Seated Box Jump",
 		"disposition": "folded",
-		"target": "box-jump",
+		"target": "seated-box-jump",
 		"detail": ""
 	},
 	{
 		"name": "Dumbbell Seated One-Leg Calf Raise",
 		"disposition": "folded",
-		"target": "seated-calf-raise",
+		"target": "seated-dumbbell-calf-raise",
 		"detail": ""
 	},
 	{
@@ -1532,7 +1532,7 @@
 	{
 		"name": "Elbow to Knee",
 		"disposition": "folded",
-		"target": "bicycle-crunch",
+		"target": "cross-body-crunch",
 		"detail": ""
 	},
 	{
@@ -1567,15 +1567,15 @@
 	},
 	{
 		"name": "Exercise Ball Pull-In",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "fix",
+		"target": "stability-ball-knee-tuck",
+		"detail": "name"
 	},
 	{
 		"name": "Extended Range One-Arm Kettlebell Floor Press",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "folded",
+		"target": "kettlebell-floor-press",
+		"detail": ""
 	},
 	{
 		"name": "External Rotation",
@@ -1628,7 +1628,7 @@
 	{
 		"name": "Flat Bench Leg Pull-In",
 		"disposition": "folded",
-		"target": "lying-leg-raise",
+		"target": "lying-knee-raise",
 		"detail": ""
 	},
 	{
@@ -1669,9 +1669,9 @@
 	},
 	{
 		"name": "Foot-SMR",
-		"disposition": "removed",
-		"target": null,
-		"detail": "foam-roll"
+		"disposition": "fix",
+		"target": "foot-roll",
+		"detail": "name"
 	},
 	{
 		"name": "Forward Drag with Press",
@@ -1693,9 +1693,9 @@
 	},
 	{
 		"name": "Frog Hops",
-		"disposition": "folded",
-		"target": "broad-jump",
-		"detail": ""
+		"disposition": "fix",
+		"target": "frog-jump",
+		"detail": "name, category (stretching → Plyometrics)"
 	},
 	{
 		"name": "Frog Sit-Ups",
@@ -1789,9 +1789,9 @@
 	},
 	{
 		"name": "Gironda Sternum Chins",
-		"disposition": "folded",
-		"target": "chin-up",
-		"detail": ""
+		"disposition": "fix",
+		"target": "sternum-pull-up",
+		"detail": "name, equipment (other → Pull-Up Bar)"
 	},
 	{
 		"name": "Glute Ham Raise",
@@ -1933,9 +1933,9 @@
 	},
 	{
 		"name": "High Cable Curls",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "folded",
+		"target": "overhead-cable-curl",
+		"detail": ""
 	},
 	{
 		"name": "Hip Circles (prone)",
@@ -1945,21 +1945,21 @@
 	},
 	{
 		"name": "Hip Extension with Bands",
-		"disposition": "removed",
-		"target": null,
-		"detail": "resisted"
+		"disposition": "fix",
+		"target": "band-glute-kickback",
+		"detail": "name"
 	},
 	{
 		"name": "Hip Flexion with Band",
-		"disposition": "removed",
-		"target": null,
-		"detail": "resisted"
+		"disposition": "fix",
+		"target": "band-hip-march",
+		"detail": "name"
 	},
 	{
 		"name": "Hip Lift with Band",
-		"disposition": "removed",
-		"target": null,
-		"detail": "resisted"
+		"disposition": "folded",
+		"target": "band-hip-thrust",
+		"detail": ""
 	},
 	{
 		"name": "Hug A Ball",
@@ -2065,9 +2065,9 @@
 	},
 	{
 		"name": "Incline Hammer Curls",
-		"disposition": "folded",
-		"target": "dumbbell-hammer-curl",
-		"detail": ""
+		"disposition": "fix",
+		"target": "incline-dumbbell-hammer-curl",
+		"detail": "name"
 	},
 	{
 		"name": "Incline Inner Biceps Curl",
@@ -2125,9 +2125,9 @@
 	},
 	{
 		"name": "Internal Rotation with Band",
-		"disposition": "removed",
-		"target": null,
-		"detail": "resisted"
+		"disposition": "fix",
+		"target": "band-internal-rotation",
+		"detail": "name"
 	},
 	{
 		"name": "Inverted Row",
@@ -2197,9 +2197,9 @@
 	},
 	{
 		"name": "Jefferson Squats",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "fix",
+		"target": "jefferson-deadlift",
+		"detail": "name"
 	},
 	{
 		"name": "Jerk Balance",
@@ -2209,9 +2209,9 @@
 	},
 	{
 		"name": "Jerk Dip Squat",
-		"disposition": "removed",
-		"target": null,
-		"detail": "oly-drill"
+		"disposition": "keep",
+		"target": "jerk-dip-squat",
+		"detail": ""
 	},
 	{
 		"name": "Jogging, Treadmill",
@@ -2252,8 +2252,8 @@
 	{
 		"name": "Kettlebell One-Legged Deadlift",
 		"disposition": "fix",
-		"target": "single-leg-romanian-deadlift",
-		"detail": "name, equipment (kettlebells → Dumbbell)"
+		"target": "single-leg-kettlebell-romanian-deadlift",
+		"detail": "name"
 	},
 	{
 		"name": "Kettlebell Pass Between The Legs",
@@ -2371,9 +2371,9 @@
 	},
 	{
 		"name": "Kneeling High Pulley Row",
-		"disposition": "folded",
-		"target": "face-pull",
-		"detail": ""
+		"disposition": "fix",
+		"target": "high-cable-row",
+		"detail": "name"
 	},
 	{
 		"name": "Kneeling Hip Flexor",
@@ -2437,15 +2437,15 @@
 	},
 	{
 		"name": "Latissimus Dorsi-SMR",
-		"disposition": "removed",
-		"target": null,
-		"detail": "foam-roll"
+		"disposition": "fix",
+		"target": "lat-foam-roll",
+		"detail": "name"
 	},
 	{
 		"name": "Leg-Over Floor Press",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "folded",
+		"target": "kettlebell-floor-press",
+		"detail": ""
 	},
 	{
 		"name": "Leg-Up Hamstring Stretch",
@@ -2473,9 +2473,9 @@
 	},
 	{
 		"name": "Leg Pull-In",
-		"disposition": "folded",
-		"target": "lying-leg-raise",
-		"detail": ""
+		"disposition": "fix",
+		"target": "lying-knee-raise",
+		"detail": "name"
 	},
 	{
 		"name": "Leverage Chest Press",
@@ -2485,9 +2485,9 @@
 	},
 	{
 		"name": "Leverage Deadlift",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "fix",
+		"target": "machine-deadlift",
+		"detail": "name"
 	},
 	{
 		"name": "Leverage Decline Chest Press",
@@ -2563,9 +2563,9 @@
 	},
 	{
 		"name": "Low Cable Crossover",
-		"disposition": "folded",
-		"target": "cable-crossover",
-		"detail": ""
+		"disposition": "fix",
+		"target": "low-to-high-cable-fly",
+		"detail": "name"
 	},
 	{
 		"name": "Low Cable Triceps Extension",
@@ -2611,8 +2611,8 @@
 	},
 	{
 		"name": "Lying Cable Curl",
-		"disposition": "folded",
-		"target": "cable-curl",
+		"disposition": "keep",
+		"target": "lying-cable-curl",
 		"detail": ""
 	},
 	{
@@ -2623,9 +2623,9 @@
 	},
 	{
 		"name": "Lying Close-Grip Bar Curl On High Pulley",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "folded",
+		"target": "lying-cable-curl",
+		"detail": ""
 	},
 	{
 		"name": "Lying Close-Grip Barbell Triceps Extension Behind The Head",
@@ -2713,9 +2713,9 @@
 	},
 	{
 		"name": "Lying Supine Dumbbell Curl",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "fix",
+		"target": "lying-dumbbell-curl",
+		"detail": "name"
 	},
 	{
 		"name": "Lying T-Bar Row",
@@ -2774,7 +2774,7 @@
 	{
 		"name": "Medicine Ball Scoop Throw",
 		"disposition": "fix",
-		"target": "medicine-ball-overhead-throw",
+		"target": "backward-overhead-medicine-ball-throw",
 		"detail": "name"
 	},
 	{
@@ -2911,9 +2911,9 @@
 	},
 	{
 		"name": "One-Arm Incline Lateral Raise",
-		"disposition": "folded",
-		"target": "dumbbell-lateral-raise",
-		"detail": ""
+		"disposition": "fix",
+		"target": "lying-dumbbell-lateral-raise",
+		"detail": "name"
 	},
 	{
 		"name": "One-Arm Kettlebell Clean",
@@ -2929,9 +2929,9 @@
 	},
 	{
 		"name": "One-Arm Kettlebell Floor Press",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "fix",
+		"target": "kettlebell-floor-press",
+		"detail": "name"
 	},
 	{
 		"name": "One-Arm Kettlebell Jerk",
@@ -2954,7 +2954,7 @@
 	{
 		"name": "One-Arm Kettlebell Push Press",
 		"disposition": "folded",
-		"target": "kettlebell-press",
+		"target": "kettlebell-push-press",
 		"detail": ""
 	},
 	{
@@ -3013,9 +3013,9 @@
 	},
 	{
 		"name": "One-Arm Side Deadlift",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "folded",
+		"target": "suitcase-deadlift",
+		"detail": ""
 	},
 	{
 		"name": "One-Arm Side Laterals",
@@ -3037,15 +3037,15 @@
 	},
 	{
 		"name": "One Arm Chin-Up",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "folded",
+		"target": "single-arm-pull-up",
+		"detail": ""
 	},
 	{
 		"name": "One Arm Dumbbell Bench Press",
-		"disposition": "folded",
-		"target": "dumbbell-bench-press",
-		"detail": ""
+		"disposition": "fix",
+		"target": "single-arm-dumbbell-bench-press",
+		"detail": "name"
 	},
 	{
 		"name": "One Arm Dumbbell Preacher Curl",
@@ -3115,9 +3115,9 @@
 	},
 	{
 		"name": "Overhead Cable Curl",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "keep",
+		"target": "overhead-cable-curl",
+		"detail": ""
 	},
 	{
 		"name": "Overhead Lat",
@@ -3217,9 +3217,9 @@
 	},
 	{
 		"name": "Pin Presses",
-		"disposition": "removed",
-		"target": null,
-		"detail": "resisted"
+		"disposition": "fix",
+		"target": "barbell-pin-press",
+		"detail": "name"
 	},
 	{
 		"name": "Piriformis-SMR",
@@ -3247,9 +3247,9 @@
 	},
 	{
 		"name": "Platform Hamstring Slides",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "fix",
+		"target": "sliding-leg-curl",
+		"detail": "name"
 	},
 	{
 		"name": "Plie Dumbbell Squat",
@@ -3283,9 +3283,9 @@
 	},
 	{
 		"name": "Power Clean from Blocks",
-		"disposition": "removed",
-		"target": null,
-		"detail": "oly-drill"
+		"disposition": "folded",
+		"target": "block-clean",
+		"detail": ""
 	},
 	{
 		"name": "Power Jerk",
@@ -3307,9 +3307,9 @@
 	},
 	{
 		"name": "Power Snatch from Blocks",
-		"disposition": "removed",
-		"target": null,
-		"detail": "oly-drill"
+		"disposition": "folded",
+		"target": "block-snatch",
+		"detail": ""
 	},
 	{
 		"name": "Power Stairs",
@@ -3391,15 +3391,15 @@
 	},
 	{
 		"name": "Push Press - Behind the Neck",
-		"disposition": "folded",
-		"target": "push-press",
-		"detail": ""
+		"disposition": "fix",
+		"target": "behind-the-neck-push-press",
+		"detail": "name"
 	},
 	{
 		"name": "Push Up to Side Plank",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "fix",
+		"target": "t-push-up",
+		"detail": "name"
 	},
 	{
 		"name": "Pushups",
@@ -3529,9 +3529,9 @@
 	},
 	{
 		"name": "Reverse Flyes",
-		"disposition": "folded",
-		"target": "dumbbell-rear-delt-fly",
-		"detail": ""
+		"disposition": "fix",
+		"target": "chest-supported-dumbbell-rear-delt-fly",
+		"detail": "name"
 	},
 	{
 		"name": "Reverse Flyes With External Rotation",
@@ -3547,9 +3547,9 @@
 	},
 	{
 		"name": "Reverse Grip Triceps Pushdown",
-		"disposition": "folded",
-		"target": "triceps-pushdown",
-		"detail": ""
+		"disposition": "fix",
+		"target": "reverse-grip-triceps-pushdown",
+		"detail": "name"
 	},
 	{
 		"name": "Reverse Hyperextension",
@@ -3571,9 +3571,9 @@
 	},
 	{
 		"name": "Reverse Triceps Bench Press",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "fix",
+		"target": "reverse-grip-barbell-bench-press",
+		"detail": "name"
 	},
 	{
 		"name": "Rhomboids-SMR",
@@ -3709,9 +3709,9 @@
 	},
 	{
 		"name": "Seated Band Hamstring Curl",
-		"disposition": "removed",
-		"target": null,
-		"detail": "resisted"
+		"disposition": "fix",
+		"target": "band-leg-curl",
+		"detail": "name, equipment (other → Resistance Band)"
 	},
 	{
 		"name": "Seated Barbell Military Press",
@@ -3937,15 +3937,15 @@
 	},
 	{
 		"name": "Shoulder Circles",
-		"disposition": "removed",
-		"target": null,
-		"detail": "stretch"
+		"disposition": "fix",
+		"target": "shoulder-circle",
+		"detail": "name"
 	},
 	{
 		"name": "Shoulder Press - With Bands",
-		"disposition": "removed",
-		"target": null,
-		"detail": "resisted"
+		"disposition": "fix",
+		"target": "band-shoulder-press",
+		"detail": "name"
 	},
 	{
 		"name": "Shoulder Raise",
@@ -4069,9 +4069,9 @@
 	},
 	{
 		"name": "Single-Leg Hop Progression",
-		"disposition": "removed",
-		"target": null,
-		"detail": "sprint-drill"
+		"disposition": "fix",
+		"target": "single-leg-hop",
+		"detail": "name, equipment (other → Bodyweight)"
 	},
 	{
 		"name": "Single-Leg Lateral Hop",
@@ -4081,8 +4081,8 @@
 	},
 	{
 		"name": "Single-Leg Leg Extension",
-		"disposition": "folded",
-		"target": "leg-extension",
+		"disposition": "keep",
+		"target": "single-leg-leg-extension",
 		"detail": ""
 	},
 	{
@@ -4129,9 +4129,9 @@
 	},
 	{
 		"name": "Skating",
-		"disposition": "removed",
-		"target": null,
-		"detail": "novelty"
+		"disposition": "fix",
+		"target": "inline-skating",
+		"detail": "name, equipment (other → Bodyweight), category (cardio → Sports & Classes)"
 	},
 	{
 		"name": "Sled Drag - Harness",
@@ -4171,9 +4171,9 @@
 	},
 	{
 		"name": "Sledgehammer Swings",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "fix",
+		"target": "sledgehammer-slam",
+		"detail": "name, category (plyometrics → Cardio)"
 	},
 	{
 		"name": "Smith Incline Shoulder Raise",
@@ -4243,9 +4243,9 @@
 	},
 	{
 		"name": "Smith Machine One-Arm Upright Row",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "folded",
+		"target": "smith-machine-upright-row",
+		"detail": ""
 	},
 	{
 		"name": "Smith Machine Overhead Shoulder Press",
@@ -4279,9 +4279,9 @@
 	},
 	{
 		"name": "Smith Machine Upright Row",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "fix",
+		"target": "smith-machine-upright-row",
+		"detail": "equipment (machine → Smith Machine)"
 	},
 	{
 		"name": "Smith Single-Leg Split Squat",
@@ -4315,21 +4315,21 @@
 	},
 	{
 		"name": "Snatch Shrug",
-		"disposition": "removed",
-		"target": null,
-		"detail": "oly-drill"
+		"disposition": "fix",
+		"target": "snatch-grip-shrug",
+		"detail": "name, category (olympic weightlifting → Strength)"
 	},
 	{
 		"name": "Snatch from Blocks",
-		"disposition": "removed",
-		"target": null,
-		"detail": "oly-drill"
+		"disposition": "fix",
+		"target": "block-snatch",
+		"detail": "name"
 	},
 	{
 		"name": "Speed Band Overhead Triceps",
-		"disposition": "removed",
-		"target": null,
-		"detail": "resisted"
+		"disposition": "fix",
+		"target": "overhead-band-triceps-extension",
+		"detail": "name"
 	},
 	{
 		"name": "Speed Box Squat",
@@ -4405,9 +4405,9 @@
 	},
 	{
 		"name": "Squat Jerk",
-		"disposition": "removed",
-		"target": null,
-		"detail": "oly-drill"
+		"disposition": "fix",
+		"target": "squat-jerk",
+		"detail": "category (strength → Olympic Weightlifting)"
 	},
 	{
 		"name": "Squat with Bands",
@@ -4429,9 +4429,9 @@
 	},
 	{
 		"name": "Squats - With Bands",
-		"disposition": "removed",
-		"target": null,
-		"detail": "resisted"
+		"disposition": "fix",
+		"target": "band-squat",
+		"detail": "name"
 	},
 	{
 		"name": "Stairmaster",
@@ -4477,9 +4477,9 @@
 	},
 	{
 		"name": "Standing Biceps Stretch",
-		"disposition": "removed",
-		"target": null,
-		"detail": "stretch"
+		"disposition": "fix",
+		"target": "biceps-stretch",
+		"detail": "name, equipment (other → Bodyweight)"
 	},
 	{
 		"name": "Standing Bradford Press",
@@ -4621,9 +4621,9 @@
 	},
 	{
 		"name": "Standing Low-Pulley One-Arm Triceps Extension",
-		"disposition": "folded",
-		"target": "overhead-cable-triceps-extension",
-		"detail": ""
+		"disposition": "fix",
+		"target": "single-arm-overhead-cable-triceps-extension",
+		"detail": "name"
 	},
 	{
 		"name": "Standing Military Press",
@@ -4639,9 +4639,9 @@
 	},
 	{
 		"name": "Standing One-Arm Cable Curl",
-		"disposition": "folded",
-		"target": "cable-curl",
-		"detail": ""
+		"disposition": "fix",
+		"target": "single-arm-cable-curl",
+		"detail": "name"
 	},
 	{
 		"name": "Standing One-Arm Dumbbell Curl Over Incline Bench",
@@ -4664,7 +4664,7 @@
 	{
 		"name": "Standing Palm-In One-Arm Dumbbell Press",
 		"disposition": "folded",
-		"target": "standing-dumbbell-shoulder-press",
+		"target": "single-arm-dumbbell-shoulder-press",
 		"detail": ""
 	},
 	{
@@ -4675,9 +4675,9 @@
 	},
 	{
 		"name": "Standing Palms-Up Barbell Behind The Back Wrist Curl",
-		"disposition": "folded",
-		"target": "barbell-wrist-curl",
-		"detail": ""
+		"disposition": "fix",
+		"target": "behind-the-back-barbell-wrist-curl",
+		"detail": "name"
 	},
 	{
 		"name": "Standing Pelvic Tilt",
@@ -4693,9 +4693,9 @@
 	},
 	{
 		"name": "Standing Soleus And Achilles Stretch",
-		"disposition": "folded",
-		"target": "standing-calf-stretch",
-		"detail": ""
+		"disposition": "fix",
+		"target": "soleus-stretch",
+		"detail": "name"
 	},
 	{
 		"name": "Standing Toe Touches",
@@ -4717,9 +4717,9 @@
 	},
 	{
 		"name": "Star Jump",
-		"disposition": "removed",
-		"target": null,
-		"detail": "novelty"
+		"disposition": "keep",
+		"target": "star-jump",
+		"detail": ""
 	},
 	{
 		"name": "Step-up with Knee Raise",
@@ -4742,7 +4742,7 @@
 	{
 		"name": "Stiff-Legged Dumbbell Deadlift",
 		"disposition": "fix",
-		"target": "dumbbell-romanian-deadlift",
+		"target": "dumbbell-stiff-legged-deadlift",
 		"detail": "name"
 	},
 	{
@@ -4753,9 +4753,9 @@
 	},
 	{
 		"name": "Stomach Vacuum",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "fix",
+		"target": "stomach-vacuum",
+		"detail": "category (stretching → Strength)"
 	},
 	{
 		"name": "Straight-Arm Dumbbell Pullover",
@@ -4831,9 +4831,9 @@
 	},
 	{
 		"name": "Suspended Fallout",
-		"disposition": "folded",
-		"target": "ab-wheel-rollout",
-		"detail": ""
+		"disposition": "fix",
+		"target": "ring-rollout",
+		"detail": "name, equipment (other → Rings / Suspension)"
 	},
 	{
 		"name": "Suspended Push-Up",
@@ -4843,9 +4843,9 @@
 	},
 	{
 		"name": "Suspended Reverse Crunch",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "fix",
+		"target": "suspension-knee-tuck",
+		"detail": "name, equipment (other → Rings / Suspension)"
 	},
 	{
 		"name": "Suspended Row",
@@ -4855,15 +4855,15 @@
 	},
 	{
 		"name": "Suspended Split Squat",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "fix",
+		"target": "suspension-lunge",
+		"detail": "name, equipment (other → Rings / Suspension)"
 	},
 	{
 		"name": "Svend Press",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "fix",
+		"target": "svend-press",
+		"detail": "equipment (other → Weight Plate)"
 	},
 	{
 		"name": "T-Bar Row with Handle",
@@ -4873,15 +4873,15 @@
 	},
 	{
 		"name": "Tate Press",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "keep",
+		"target": "tate-press",
+		"detail": ""
 	},
 	{
 		"name": "The Straddle",
-		"disposition": "folded",
-		"target": "seated-hamstring-stretch",
-		"detail": ""
+		"disposition": "fix",
+		"target": "seated-straddle-stretch",
+		"detail": "name"
 	},
 	{
 		"name": "Thigh Abductor",
@@ -4903,9 +4903,9 @@
 	},
 	{
 		"name": "Toe Touchers",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "fix",
+		"target": "toe-touch-crunch",
+		"detail": "name, category (stretching → Strength)"
 	},
 	{
 		"name": "Torso Rotation",
@@ -5035,9 +5035,9 @@
 	},
 	{
 		"name": "Upright Row - With Bands",
-		"disposition": "removed",
-		"target": null,
-		"detail": "resisted"
+		"disposition": "fix",
+		"target": "band-upright-row",
+		"detail": "name"
 	},
 	{
 		"name": "Upward Stretch",
@@ -5095,9 +5095,9 @@
 	},
 	{
 		"name": "Weighted Jump Squat",
-		"disposition": "folded",
-		"target": "jump-squat",
-		"detail": ""
+		"disposition": "fix",
+		"target": "barbell-jump-squat",
+		"detail": "name, category (strength → Plyometrics)"
 	},
 	{
 		"name": "Weighted Pull Ups",
@@ -5125,9 +5125,9 @@
 	},
 	{
 		"name": "Wide-Grip Barbell Bench Press",
-		"disposition": "folded",
-		"target": "barbell-bench-press",
-		"detail": ""
+		"disposition": "fix",
+		"target": "wide-grip-barbell-bench-press",
+		"detail": "category (strength → Powerlifting)"
 	},
 	{
 		"name": "Wide-Grip Decline Barbell Bench Press",
@@ -5149,9 +5149,9 @@
 	},
 	{
 		"name": "Wide-Grip Pulldown Behind The Neck",
-		"disposition": "folded",
-		"target": "lat-pulldown",
-		"detail": ""
+		"disposition": "fix",
+		"target": "behind-the-neck-lat-pulldown",
+		"detail": "name"
 	},
 	{
 		"name": "Wide-Grip Rear Pull-Up",
@@ -5167,9 +5167,9 @@
 	},
 	{
 		"name": "Wide Stance Barbell Squat",
-		"disposition": "folded",
-		"target": "barbell-back-squat",
-		"detail": ""
+		"disposition": "fix",
+		"target": "barbell-sumo-squat",
+		"detail": "name"
 	},
 	{
 		"name": "Wide Stance Stiff Legs",
@@ -5197,9 +5197,9 @@
 	},
 	{
 		"name": "Wrist Circles",
-		"disposition": "removed",
-		"target": null,
-		"detail": "stretch"
+		"disposition": "fix",
+		"target": "wrist-circle",
+		"detail": "name"
 	},
 	{
 		"name": "Wrist Roller",
@@ -5227,14 +5227,14 @@
 	},
 	{
 		"name": "Zottman Curl",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "keep",
+		"target": "zottman-curl",
+		"detail": ""
 	},
 	{
 		"name": "Zottman Preacher Curl",
-		"disposition": "removed",
-		"target": null,
-		"detail": "uncommon"
+		"disposition": "folded",
+		"target": "zottman-curl",
+		"detail": ""
 	}
 ]

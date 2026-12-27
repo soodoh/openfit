@@ -1,0 +1,263 @@
+// Watch and phone workout types, for a future sync. Exercises not listed belong to a strength, core or mobility workout rather than having a type of their own.
+// Name | Apple HealthKit type[@location] | Android Health Connect type | training type of (can share its illustration)
+
+Running | running@outdoor | RUNNING
+Sprint | running@outdoor | RUNNING
+Treadmill Run | running@indoor | RUNNING_TREADMILL
+Trail Run | running@outdoor | RUNNING
+Track Run | running | RUNNING
+Easy Run | running | RUNNING | Running
+Recovery Run | running | RUNNING | Running
+Long Run | running | RUNNING | Running
+Tempo Run | running | RUNNING | Running
+Race-Pace Run | running | RUNNING | Running
+Progression Run | running | RUNNING | Running
+Interval Run | running | RUNNING | Running
+Fartlek Run | running | RUNNING | Running
+Hill Repeat | running | RUNNING | Running
+Strides | running | RUNNING | Running
+Run-Walk | running | RUNNING | Running
+Running Race | running | RUNNING | Running
+Running Time Trial | running | RUNNING | Running
+Shuttle Run | running | RUNNING
+Aqua Jog | waterFitness | OTHER_WORKOUT
+Walking | walking@outdoor | WALKING
+Treadmill Walk | walking@indoor | WALKING
+Incline Treadmill Walk | walking@indoor | WALKING
+Power Walk | walking | WALKING
+Nordic Walking | walking@outdoor | WALKING
+Rucking | hiking | HIKING
+Hiking | hiking | HIKING
+Stair Climbing | stairs | STAIR_CLIMBING
+Stair Climber | stairClimbing | STAIR_CLIMBING_MACHINE
+Vertical Climber | mixedCardio | OTHER_WORKOUT
+Jacob's Ladder | mixedCardio | OTHER_WORKOUT
+Cycling | cycling@outdoor | BIKING
+Mountain Biking | cycling@outdoor | BIKING
+Gravel Cycling | cycling@outdoor | BIKING
+E-Bike Ride | cycling@outdoor | BIKING
+Virtual Ride | cycling@indoor | BIKING_STATIONARY
+Stationary Bike | cycling@indoor | BIKING_STATIONARY
+Recumbent Bike | cycling@indoor | BIKING_STATIONARY
+Air Bike | cycling@indoor | BIKING_STATIONARY
+Bike Erg | cycling@indoor | BIKING_STATIONARY
+Spin Class | cycling@indoor | BIKING_STATIONARY
+Endurance Ride | cycling | BIKING | Cycling
+Recovery Ride | cycling | BIKING | Cycling
+Sweet Spot Ride | cycling | BIKING | Cycling
+Threshold Ride | cycling | BIKING | Cycling
+Interval Ride | cycling | BIKING | Cycling
+FTP Test | cycling | BIKING | Cycling
+Handcycling | handCycling@outdoor | OTHER_WORKOUT
+Arm Ergometer | handCycling@indoor | OTHER_WORKOUT
+Rowing Machine | rowing@indoor | ROWING_MACHINE
+Outdoor Rowing | rowing@outdoor | ROWING
+Steady-State Row | rowing@indoor | ROWING_MACHINE | Rowing Machine
+Interval Row | rowing@indoor | ROWING_MACHINE | Rowing Machine
+Rowing Time Trial | rowing@indoor | ROWING_MACHINE | Rowing Machine
+Ski Erg | crossCountrySkiing@indoor | OTHER_WORKOUT
+Cross-Country Skiing | crossCountrySkiing@outdoor | SKIING
+Roller Skiing | crossCountrySkiing@outdoor | SKIING
+Elliptical | elliptical | ELLIPTICAL
+Swimming | swimming@pool | SWIMMING_POOL
+Open Water Swim | swimming@openWater | SWIMMING_OPEN_WATER
+Freestyle Swim | swimming | SWIMMING_POOL
+Backstroke Swim | swimming | SWIMMING_POOL
+Breaststroke Swim | swimming | SWIMMING_POOL
+Butterfly Swim | swimming | SWIMMING_POOL
+Individual Medley Swim | swimming | SWIMMING_POOL | Swimming
+Kickboard Swim | swimming | SWIMMING_POOL
+Pull Buoy Swim | swimming | SWIMMING_POOL
+Endurance Swim | swimming | SWIMMING_POOL | Swimming
+Interval Swim | swimming | SWIMMING_POOL | Swimming
+Wheelchair Walk | wheelchairWalkPace | WHEELCHAIR
+Wheelchair Run | wheelchairRunPace | WHEELCHAIR
+Snowshoeing | snowSports | SNOWSHOEING
+Jump Rope | jumpRope | OTHER_WORKOUT
+Double-Under | jumpRope | OTHER_WORKOUT
+Triple-Under | jumpRope | OTHER_WORKOUT
+HIIT | highIntensityIntervalTraining | HIGH_INTENSITY_INTERVAL_TRAINING
+Tabata | highIntensityIntervalTraining | HIGH_INTENSITY_INTERVAL_TRAINING | HIIT
+Circuit Training | highIntensityIntervalTraining | HIGH_INTENSITY_INTERVAL_TRAINING | HIIT
+Mixed Cardio | mixedCardio | OTHER_WORKOUT
+Warm-Up | preparationAndRecovery | STRETCHING
+Cooldown | cooldown | STRETCHING
+Stretching | flexibility | STRETCHING
+Inline Skating | skatingSports | SKATING
+Ice Skating | skatingSports | ICE_SKATING
+Skateboarding | skatingSports | SKATING
+Triathlon | swimBikeRun | OTHER_WORKOUT
+Hybrid Race | crossTraining | OTHER_WORKOUT
+Obstacle Course Race | running@outdoor | RUNNING
+Shadow Boxing | boxing | BOXING
+Heavy Bag | boxing | BOXING
+Boxing | boxing | BOXING
+Kickboxing | kickboxing | MARTIAL_ARTS
+Muay Thai | kickboxing | MARTIAL_ARTS
+Martial Arts | martialArts | MARTIAL_ARTS
+Mixed Martial Arts | martialArts | MARTIAL_ARTS
+Karate | martialArts | MARTIAL_ARTS
+Taekwondo | martialArts | MARTIAL_ARTS
+Judo | martialArts | MARTIAL_ARTS
+Brazilian Jiu-Jitsu | martialArts | MARTIAL_ARTS
+Wrestling | wrestling | MARTIAL_ARTS
+Fencing | fencing | FENCING
+Boot Camp | highIntensityIntervalTraining | BOOT_CAMP
+Cross-Training | crossTraining | OTHER_WORKOUT
+Tennis | tennis | TENNIS
+Table Tennis | tableTennis | TABLE_TENNIS
+Badminton | badminton | BADMINTON
+Squash | squash | SQUASH
+Racquetball | racquetball | RACQUETBALL
+Pickleball | pickleball | OTHER_WORKOUT
+Padel | tennis | OTHER_WORKOUT
+Basketball | basketball | BASKETBALL
+Netball | other | OTHER_WORKOUT
+Soccer | soccer | SOCCER
+American Football | americanFootball | FOOTBALL_AMERICAN
+Australian Football | australianFootball | FOOTBALL_AUSTRALIAN
+Baseball | baseball | BASEBALL
+Softball | softball | SOFTBALL
+Cricket | cricket | CRICKET
+Rugby | rugby | RUGBY
+Volleyball | volleyball | VOLLEYBALL
+Handball | handball | HANDBALL
+Ice Hockey | hockey | ICE_HOCKEY
+Field Hockey | hockey | OTHER_WORKOUT
+Roller Hockey | hockey | ROLLER_HOCKEY
+Lacrosse | lacrosse | OTHER_WORKOUT
+Water Polo | waterPolo | WATER_POLO
+Ultimate Frisbee | discSports | FRISBEE_DISC
+Disc Golf | discSports | FRISBEE_DISC
+Golf | golf | GOLF
+Bowling | bowling | OTHER_WORKOUT
+Curling | curling | OTHER_WORKOUT
+Archery | archery | OTHER_WORKOUT
+Rock Climbing | climbing | ROCK_CLIMBING
+Bouldering | climbing | ROCK_CLIMBING
+Mountaineering | climbing | ROCK_CLIMBING
+Downhill Skiing | downhillSkiing | SKIING
+Backcountry Skiing | downhillSkiing | SKIING
+Snowboarding | snowboarding | SNOWBOARDING
+Surfing | surfingSports | SURFING
+Windsurfing | surfingSports | SURFING
+Kitesurfing | surfingSports | SURFING
+Wakeboarding | waterSports | OTHER_WORKOUT
+Water Skiing | waterSports | OTHER_WORKOUT
+Stand-Up Paddleboarding | paddleSports | PADDLING
+Kayaking | paddleSports | PADDLING
+Canoeing | paddleSports | PADDLING
+Whitewater Rafting | paddleSports | PADDLING
+Sailing | sailing | SAILING
+Scuba Diving | underwaterDiving | SCUBA_DIVING
+Snorkeling | waterSports | OTHER_WORKOUT
+Water Aerobics | waterFitness | EXERCISE_CLASS
+Yoga | yoga | YOGA
+Pilates | pilates | PILATES
+Barre | barre | EXERCISE_CLASS
+Tai Chi | taiChi | MARTIAL_ARTS
+Dance | socialDance | DANCING
+Dance Fitness | cardioDance | DANCING
+Aerobics | mixedCardio | EXERCISE_CLASS
+Step Aerobics | stepTraining | EXERCISE_CLASS
+Fitness Class | crossTraining | EXERCISE_CLASS
+Gymnastics | gymnastics | GYMNASTICS
+Parkour | gymnastics | GYMNASTICS
+Trampoline | gymnastics | GYMNASTICS
+Track and Field | trackAndField | OTHER_WORKOUT
+Meditation | mindAndBody | GUIDED_BREATHING
+Breathwork | mindAndBody | GUIDED_BREATHING
+Physical Therapy | preparationAndRecovery | OTHER_WORKOUT
+Horseback Riding | equestrianSports | OTHER_WORKOUT
+Fishing | fishing | OTHER_WORKOUT
+Hunting | hunting | OTHER_WORKOUT
+Paragliding | other | PARAGLIDING
+Fitness Gaming | fitnessGaming | OTHER_WORKOUT
+Active Play | play | OTHER_WORKOUT
+CrossFit | crossTraining | OTHER_WORKOUT
+Backward Treadmill Walk | walking@indoor | WALKING
+Tempo Ride | cycling | BIKING | Cycling
+Orienteering | running@outdoor | RUNNING
+Floorball | hockey | OTHER_WORKOUT
+Gaelic Football | other | OTHER_WORKOUT
+Hurling | other | OTHER_WORKOUT
+Cheerleading | other | OTHER_WORKOUT
+Capoeira | martialArts | MARTIAL_ARTS
+Kendo | martialArts | MARTIAL_ARTS
+Freediving | underwaterDiving | OTHER_WORKOUT
+Ice Climbing | climbing | OTHER_WORKOUT
+BMX | cycling@outdoor | BIKING
+Qigong | mindAndBody | OTHER_WORKOUT
+
+## incoming: when a synced workout has this type, log it as this exercise
+running = Running
+running@indoor = Treadmill Run
+walking = Walking
+walking@indoor = Treadmill Walk
+cycling = Cycling
+cycling@indoor = Stationary Bike
+rowing = Rowing Machine
+rowing@outdoor = Outdoor Rowing
+handCycling@indoor = Arm Ergometer
+crossCountrySkiing@indoor = Ski Erg
+rowing@indoor = Rowing Machine
+swimming = Swimming
+swimming@openWater = Open Water Swim
+crossCountrySkiing = Cross-Country Skiing
+hiking = Hiking
+handCycling = Handcycling
+waterFitness = Water Aerobics
+jumpRope = Jump Rope
+highIntensityIntervalTraining = HIIT
+mixedCardio = Mixed Cardio
+skatingSports = Inline Skating
+boxing = Boxing
+kickboxing = Kickboxing
+martialArts = Martial Arts
+crossTraining = Cross-Training
+tennis = Tennis
+hockey = Ice Hockey
+discSports = Ultimate Frisbee
+climbing = Rock Climbing
+downhillSkiing = Downhill Skiing
+surfingSports = Surfing
+waterSports = Wakeboarding
+paddleSports = Kayaking
+gymnastics = Gymnastics
+mindAndBody = Meditation
+preparationAndRecovery = Warm-Up
+snowSports = Snowshoeing
+RUNNING = Running
+WALKING = Walking
+HIKING = Hiking
+BIKING = Cycling
+BIKING_STATIONARY = Stationary Bike
+ROWING_MACHINE = Rowing Machine
+SKIING = Downhill Skiing
+SWIMMING_POOL = Swimming
+WHEELCHAIR = Wheelchair Walk
+HIGH_INTENSITY_INTERVAL_TRAINING = HIIT
+STRETCHING = Stretching
+SKATING = Inline Skating
+BOXING = Boxing
+MARTIAL_ARTS = Martial Arts
+FRISBEE_DISC = Ultimate Frisbee
+ROCK_CLIMBING = Rock Climbing
+SURFING = Surfing
+PADDLING = Kayaking
+EXERCISE_CLASS = Fitness Class
+DANCING = Dance
+GYMNASTICS = Gymnastics
+GUIDED_BREATHING = Breathwork
+underwaterDiving = Scuba Diving
+
+## legacy-incoming: retired HealthKit types that old workouts can still carry
+dance = Dance
+danceInspiredTraining = Dance Fitness
+mixedMetabolicCardioTraining = Mixed Cardio
+
+## no-type: cardio exercises that are part of a workout and have no type of their own
+Burpee ; Burpee Broad Jump ; Jumping Jack ; High Knees ; High Knee Skip ; Burpee Over the Bar ; Lateral Shuffle ; Butt Kick ; Squat Thrust ; Plank Jack ; Burpee Box Jump-Over ; Burpee Pull-Up ; Sledgehammer Slam ; Carioca ; Hula Hoop ; Battle Ropes
+
+## whole-workout: the type describes a whole session of logged exercises, or is bookkeeping, so it maps to no exercise
+coreTraining ; functionalStrengthTraining ; traditionalStrengthTraining ; transition ; other ; STRENGTH_TRAINING ; WEIGHTLIFTING ; CALISTHENICS ; OTHER_WORKOUT

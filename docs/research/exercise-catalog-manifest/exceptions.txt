@@ -1,0 +1,19 @@
+// Exercises that do not meet the evidence rule but stay, with the reason. "## reason", then names separated by " ; ".
+## Well-known variation, cut from the first draft
+Trap Bar Shrug ; Barbell Jump Squat ; Seated Box Jump ; Stability Ball Knee Tuck ; Smith Machine Upright Row ; Incline Machine Fly ; Machine Neck Curl ; Machine Neck Extension ; Neck Side Bend ; Cable Preacher Curl ; Behind-the-Back Barbell Shrug ; Star Jump
+## Well-known lift or gym staple
+Single-Arm Dumbbell Bench Press ; Dumbbell Forearm Rotation ; Behind-the-Neck Lat Pulldown ; Band Good Morning ; Spanish Squat ; Heels-Elevated Goblet Squat ; Dumbbell Leg Curl ; Cable Leg Curl ; Jefferson Deadlift ; B-Stance Hip Thrust ; Elevated Pike Push-Up ; Barbell Rollout ; Dumbbell Clean and Press ; Muscle Clean ; Behind-the-Neck Jerk ; Trap Bar Jump ; Medicine Ball Side Slam ; Reverse Hack Squat ; Bottoms-Up Kettlebell Press ; Stomach Vacuum ; Band Pull-Through ; Hangboard Hang ; Cable Romanian Deadlift ; Reverse-Grip Barbell Bench Press ; Front-Foot-Elevated Dumbbell Split Squat ; Cable Wrist Curl ; Plate Pinch ; Snatch-Grip Deadlift ; Clean High Pull ; Kettlebell Front Squat ; Kettlebell Windmill ; Treadmill Walk ; Hurdle Hop ; Backward Overhead Medicine Ball Throw ; Band Curl ; Band Triceps Pushdown
+## Assisted version of a popular exercise
+Band-Assisted Dip
+## CrossFit or strongman staple
+Trap Bar Carry ; Squat Thrust ; Man Maker ; Box Jump-Over ; Sledgehammer Slam ; Sandbag Squat ; Ground to Overhead ; Kipping Muscle-Up ; Overhead Barbell Lunge ; Yoke Carry ; Sled Drag ; Tire Flip ; Atlas Stone Load
+## Common rehab or prehab exercise
+Step-Down ; Lateral Step-Up ; Hamstring Walkout ; Hip Airplane ; Plank Jack ; Chin Tuck ; Backward Treadmill Walk ; Band Finger Extension ; Band Hip March ; Straight-Leg Raise ; Prone Hip Extension ; Side-Lying Hip Adduction ; Reverse Clamshell ; Single-Leg Balance ; Shoulder Pendulum ; Sleeper Stretch ; Cable External Rotation ; Cable Internal Rotation ; Dumbbell External Rotation ; Band External Rotation ; Stability Ball Leg Curl ; Side-Lying Leg Raise ; Wall Slide
+## Calisthenics or gymnastics staple
+Hindu Push-Up ; T Push-Up ; Hindu Squat ; Horse Stance ; Straight Bar Dip ; Handstand Walk ; Planche ; Tuck Planche ; Planche Lean ; Back Lever ; Human Flag ; Typewriter Pull-Up ; Single-Arm Pull-Up ; Commando Pull-Up ; Jumping Pull-Up ; Legless Rope Climb ; Ring Face Pull ; Elbow Lever ; Crab Walk ; Bear Plank ; Front Split ; Side Split ; Spiderman Push-Up ; Tuck Front Lever
+## Common suspension or stability ball exercise
+Suspension Lunge ; Suspension Leg Curl ; Suspension Pike ; Suspension Y Raise ; Stir the Pot ; Stability Ball Pike
+## Common stretch, yoga pose or warm-up
+Carioca ; Wrist Extensor Stretch ; Biceps Stretch ; Bench Lat Stretch ; Seated Straddle Stretch ; Happy Baby ; Sphinx Pose ; Warrior I ; Warrior II ; Triangle Pose ; Tree Pose ; Chair Pose ; Walking Knee Hug ; Walking Quad Stretch ; Toy Soldier ; Lat Foam Roll ; Neck Circle ; Soleus Stretch ; IT Band Stretch ; Seated Spinal Twist ; Seated Hamstring Stretch ; Lying Hamstring Stretch ; Standing Quad Stretch ; Figure-Four Stretch ; Deep Squat Hold ; World's Greatest Stretch ; Hip Circle ; Standing Calf Stretch ; Knee-to-Wall Ankle Stretch ; Child's Pose ; Cobra Stretch ; Knee-to-Chest Stretch ; Thread the Needle ; Inchworm ; Doorway Chest Stretch ; Cross-Body Shoulder Stretch ; Overhead Triceps Stretch ; Lat Stretch ; Wrist Flexor Stretch ; Neck Side Stretch ; Quadriceps Foam Roll ; Hamstring Foam Roll ; Calf Foam Roll ; Glute Foam Roll ; Upper Back Foam Roll
+## Endurance training type or machine
+Aqua Jog ; Nordic Walking ; Bike Erg ; Arm Ergometer ; Vertical Climber ; Jacob's Ladder ; Pull Buoy Swim ; Endurance Ride ; Sweet Spot Ride ; Threshold Ride ; Rowing Time Trial ; Endurance Swim ; Interval Swim ; Tempo Ride
