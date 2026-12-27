@@ -588,6 +588,7 @@ describe("Exercises browser while a chosen gym's equipment is not loaded", () =>
 			queryResult.loaded([{ id: "club", name: "Club" }]),
 		);
 		hooks.profile.mockReturnValue(queryResult.loaded(undefined));
+		hooks.equipment.mockReturnValue(equipmentResult);
 		hooks.inView.mockReturnValue({ ref: vi.fn(), inView: false });
 		api = stubFetch({
 			"/api/gyms/club": gym,
@@ -704,6 +705,7 @@ describe("Exercises browser while the exercise list is not loaded", () => {
 			queryResult.loaded([{ id: "club", name: "Club" }]),
 		);
 		hooks.profile.mockReturnValue(queryResult.loaded(undefined));
+		hooks.equipment.mockReturnValue(equipmentResult);
 		hooks.inView.mockReturnValue({ ref: vi.fn(), inView: false });
 		api = stubFetch({ "/api/exercises": failure });
 	});
