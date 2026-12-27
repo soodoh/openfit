@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import { useGyms } from "@/hooks";
-import { useInlineRetry } from "@/hooks/use-inline-retry";
+import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
 
 /**
  * The gyms an equipment menu offers, and what its button reads. The list loads
@@ -20,7 +20,8 @@ export function useGymList({
 	focusRef: RefObject<HTMLElement | null>;
 }) {
 	const gyms = useGyms();
-	const { retryRef, retrying, retry } = useInlineRetry({
+	const { retryRef, failed, retrying, retry } = useInlineRetry({
+		failed: hasFailedWithoutData(gyms),
 		ready: gyms.data !== undefined,
 		isFetching: gyms.isFetching,
 		refetch: gyms.refetch,
@@ -35,7 +36,7 @@ export function useGymList({
 	return {
 		gyms: gyms.data,
 		label: label(),
-		failed: gyms.data === undefined && gyms.isError && !retrying,
+		failed,
 		isFetching: gyms.isFetching,
 		retryRef,
 		retrying,

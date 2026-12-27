@@ -1,7 +1,15 @@
-import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { focusManager, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode, RefObject } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { useEquipment } from "@/hooks/queries/use-lookups";
+import {
+	createJsonErrorResponse,
+	createJsonSuccessResponse,
+} from "@/test/fetch";
+import { createTestQueryClient } from "@/test/query-client";
+import { regainWindowFocus } from "@/test/window-focus";
 import { EquipmentSelector } from "./EquipmentSelector";
 
 const mockUseEquipment = vi.fn();
@@ -27,12 +35,17 @@ vi.mock("@/components/ui/Button", () => ({
 vi.mock("./AutocompleteEquipment", () => ({
 	AutocompleteEquipment: ({
 		onSelect,
+		searchRef,
 	}: {
 		onSelect: (equipmentId: string) => void;
+		searchRef: RefObject<HTMLInputElement | null>;
 	}) => (
-		<button type="button" onClick={() => onSelect("equipment-4")}>
-			Add equipment
-		</button>
+		<>
+			<input ref={searchRef} aria-label="Search equipment" />
+			<button type="button" onClick={() => onSelect("equipment-4")}>
+				Add equipment
+			</button>
+		</>
 	),
 }));
 
@@ -97,5 +110,65 @@ describe("EquipmentSelector", () => {
 			"equipment-1",
 			"equipment-4",
 		]);
+	});
+});
+
+describe("EquipmentSelector after equipment failed to load", () => {
+	const failure = async () =>
+		createJsonErrorResponse("Failed", { status: 500 });
+	const success = async () =>
+		createJsonSuccessResponse([{ id: "equipment-1", name: "Barbell" }]);
+	let respond: () => Promise<Response>;
+
+	beforeEach(() => {
+		respond = failure;
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(() => respond()),
+		);
+		mockUseEquipment.mockImplementation(useEquipment);
+	});
+
+	afterEach(() => {
+		focusManager.setFocused(undefined);
+		vi.unstubAllGlobals();
+	});
+
+	it("keeps the focused retry while equipment is refetched on window focus, then moves to search", async () => {
+		const screen = await render(
+			<QueryClientProvider client={createTestQueryClient()}>
+				<EquipmentSelector selectedIds={[]} onSelectionChange={vi.fn()} />
+			</QueryClientProvider>,
+		);
+		const error = screen.getByText("Could not load equipment.");
+		const retry = screen.getByRole("button", {
+			name: "Retry loading equipment",
+		});
+		await expect.element(error).toBeVisible();
+		(retry.element() as HTMLElement).focus();
+
+		const failed = Promise.withResolvers<Response>();
+		respond = () => failed.promise;
+		regainWindowFocus();
+
+		await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+		await expect.element(error).toBeVisible();
+		await expect.element(retry).toHaveFocus();
+		await expect
+			.element(screen.getByText("Loading equipment…"))
+			.not.toBeInTheDocument();
+		failed.resolve(await failure());
+		await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+		await expect.element(error).toBeVisible();
+		await expect.element(retry).toHaveFocus();
+
+		respond = success;
+		regainWindowFocus();
+
+		await expect
+			.element(screen.getByRole("textbox", { name: "Search equipment" }))
+			.toHaveFocus();
+		await expect.element(error).not.toBeInTheDocument();
+		await expect.element(retry).not.toBeInTheDocument();
 	});
 });

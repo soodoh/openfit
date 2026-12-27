@@ -3,7 +3,7 @@ import { useId, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { useEquipment } from "@/hooks";
-import { useInlineRetry } from "@/hooks/use-inline-retry";
+import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
 import { AutocompleteEquipment } from "./AutocompleteEquipment";
 
 type EquipmentSelectorProps = {
@@ -16,16 +16,12 @@ export function EquipmentSelector({
 	onSelectionChange,
 	error,
 }: EquipmentSelectorProps) {
-	const {
-		data: equipment,
-		isFetching,
-		isLoading,
-		isError,
-		refetch,
-	} = useEquipment();
+	const equipmentQuery = useEquipment();
+	const { data: equipment, isFetching, isLoading, refetch } = equipmentQuery;
 	const searchRef = useRef<HTMLInputElement>(null);
 	const errorId = useId();
-	const { retryRef, retrying, retry } = useInlineRetry({
+	const { retryRef, failed, retrying, retry } = useInlineRetry({
+		failed: hasFailedWithoutData(equipmentQuery),
 		ready: Boolean(equipment),
 		isFetching,
 		refetch,
@@ -46,7 +42,6 @@ export function EquipmentSelector({
 	const handleRemove = (equipmentId: string) => {
 		onSelectionChange(selectedIds.filter((id) => id !== equipmentId));
 	};
-	const unavailable = isError && !equipment;
 	return (
 		<fieldset
 			className="min-w-0 space-y-3"
@@ -58,15 +53,15 @@ export function EquipmentSelector({
 			</p>
 			<InlineFeedback
 				message={
-					retrying || isLoading
-						? "Loading equipment…"
-						: unavailable
-							? "Could not load equipment."
+					failed
+						? "Could not load equipment."
+						: retrying || isLoading
+							? "Loading equipment…"
 							: undefined
 				}
-				error={unavailable && !retrying}
+				error={failed}
 				action={
-					(unavailable || retrying) && (
+					(failed || retrying) && (
 						<Button
 							ref={retryRef}
 							type="button"
