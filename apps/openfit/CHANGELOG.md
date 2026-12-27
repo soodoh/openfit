@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.27
+
+### Patch Changes
+
+- 0bb177e: Stop the Routines page calling the number of routines loaded so far the total, or the number found. While more can load, it now says how many are shown.
+
 ## 0.12.26
 
 ### Patch Changes
