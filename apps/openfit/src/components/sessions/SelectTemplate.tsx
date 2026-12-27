@@ -34,6 +34,7 @@ export const SelectTemplate = ({
 }): ReactNode => {
 	const [open, setOpen] = useState(false);
 	const [searchTerm, setSearchTerm] = useState("");
+	const triggerId = useId();
 	const listId = useId();
 	const searchRef = useRef<HTMLInputElement>(null);
 	const search = useRoutineDaySearch(searchTerm);
@@ -89,10 +90,11 @@ export const SelectTemplate = ({
 	}
 	return (
 		<div className="space-y-2">
-			<Label>{label}</Label>
+			<Label htmlFor={triggerId}>{label}</Label>
 			<Popover open={open} onOpenChange={setOpen}>
 				<PopoverTrigger asChild>
 					<Button
+						id={triggerId}
 						type="button"
 						variant="outline"
 						role="combobox"

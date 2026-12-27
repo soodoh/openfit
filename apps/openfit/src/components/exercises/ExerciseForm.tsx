@@ -12,6 +12,7 @@ import { DialogBody } from "@/components/ui/Dialog";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
+import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import {
 	Select,
 	SelectContent,
@@ -28,6 +29,11 @@ import {
 	useMuscleGroups,
 	useUpdateUserExercise,
 } from "@/hooks";
+import {
+	hasFailedWithoutData,
+	type RetryableQuery,
+	useInlineRetry,
+} from "@/hooks/use-inline-retry";
 import {
 	createExerciseDraft,
 	type ExerciseDraft,
@@ -162,6 +168,63 @@ function MuscleGroup({
 	);
 }
 
+type OptionList = {
+	/** What the error calls these options. */
+	name: string;
+	query: RetryableQuery & { data: unknown };
+	/** The field that offers these options. */
+	fieldRef: RefObject<HTMLButtonElement | null>;
+};
+
+/** One error and Retry for every option list that failed to load. */
+function OptionsFeedback({ lists }: { lists: OptionList[] }): ReactNode {
+	const failed = lists.filter((list) => hasFailedWithoutData(list.query));
+	const isFetching = failed.some((list) => list.query.isFetching);
+	const firstFailedField = failed[0]?.fieldRef;
+	const recoveringField = useRef<OptionList["fieldRef"]>(undefined);
+	const focusRef = useRef<HTMLButtonElement | null>(null);
+	// Runs before the retry's own effect. A field may only exist once its options have loaded.
+	useEffect(() => {
+		// Held while fetching, so that lists arriving one by one don't move the target.
+		if (firstFailedField && (!isFetching || !recoveringField.current)) {
+			recoveringField.current = firstFailedField;
+		}
+		focusRef.current = recoveringField.current?.current ?? null;
+	});
+	// Every list that has failed, which only grows: a list that loads cannot fail this way again.
+	const [seen, setSeen] = useState<string[]>([]);
+	const unseen = failed.filter((list) => !seen.includes(list.name));
+	if (unseen.length > 0) {
+		setSeen([...seen, ...unseen.map((list) => list.name)]);
+	}
+	const retry = useInlineRetry({
+		failed: failed.length > 0,
+		// A list still on its first load has not failed, so it holds nothing up.
+		ready: failed.length === 0,
+		isFetching,
+		refetch: async () => {
+			const results = await Promise.all(
+				failed.map((list) => list.query.refetch()),
+			);
+			return { isSuccess: results.every((result) => result.isSuccess) };
+		},
+		focusRef,
+		// A pressed retry does not cover a list that fails after the press, so drop it.
+		resetKey: seen.join(),
+	});
+	const names = new Intl.ListFormat("en").format(
+		failed.map((list) => list.name),
+	);
+	return (
+		<RetryFeedback
+			state={retry}
+			errorText={`Could not load ${names}.`}
+			loadingText="Loading options…"
+			label="Retry loading options"
+		/>
+	);
+}
+
 /**
  * The one create/edit form for custom exercises. Required fields come first; force,
  * mechanic, secondary muscles and instructions sit under a disclosure that starts open on edit.
@@ -179,12 +242,16 @@ export function ExerciseForm({
 }): ReactNode {
 	const createExercise = useCreateUserExercise();
 	const updateExercise = useUpdateUserExercise();
-	const { data: categories = [] } = useCategories();
-	const { data: equipment = [] } = useEquipment();
-	const { data: muscles = [] } = useMuscleGroups();
+	const categoryQuery = useCategories();
+	const equipmentQuery = useEquipment();
+	const muscleQuery = useMuscleGroups();
+	const categories = categoryQuery.data ?? [];
+	const equipment = equipmentQuery.data ?? [];
+	const muscles = muscleQuery.data ?? [];
 	const ids = useId();
 	const nameRef = useRef<HTMLInputElement>(null);
 	const categoryRef = useRef<HTMLButtonElement>(null);
+	const equipmentRef = useRef<HTMLButtonElement>(null);
 	const primaryRef = useRef<HTMLButtonElement>(null);
 	const focusStep = useRef<number | undefined>(undefined);
 	// Made once: `exercise` is a live query result, and a refetch must not discard edits.
@@ -326,6 +393,7 @@ export function ExerciseForm({
 						<Label htmlFor={`${ids}-equipment`}>Equipment</Label>
 						<OptionSelect
 							id={`${ids}-equipment`}
+							triggerRef={equipmentRef}
 							value={draft.equipmentId}
 							none="None / Bodyweight"
 							options={equipment}
@@ -352,6 +420,17 @@ export function ExerciseForm({
 						) : null}
 					</div>
 				</div>
+				<OptionsFeedback
+					lists={[
+						{ name: "categories", query: categoryQuery, fieldRef: categoryRef },
+						{
+							name: "equipment",
+							query: equipmentQuery,
+							fieldRef: equipmentRef,
+						},
+						{ name: "muscles", query: muscleQuery, fieldRef: primaryRef },
+					]}
+				/>
 				<MuscleGroup
 					legend="Primary muscles (required)"
 					selected={draft.muscleIds.primary}

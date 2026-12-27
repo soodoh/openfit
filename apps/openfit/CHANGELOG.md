@@ -1,5 +1,20 @@
 # openfit
 
+## 0.12.18
+
+### Patch Changes
+
+- 4662d88: When the categories, equipment or muscles for a custom exercise fail to load, the form now says which and offers a retry, instead of showing them as empty.
+- 3b8b6ea: The "Start from a Routine" picker on the New Session form is now named by its label for screen readers, and clicking the label opens it.
+
+## 0.12.17
+
+### Patch Changes
+
+- 451aae8: Show an error with a Retry button on the New Session form and the Routines page when OpenFit cannot check for a workout in progress, and don't let a second workout start until the check succeeds.
+- 09913e9: Show an error with a Retry button in the profile's Settings when the settings cannot be loaded, instead of "Loading settings…" for as long as the dialog is open.
+- 85a25ff: Show an error with a Try again button in the workout detail dialog when the workout or units can't be loaded. Choosing a workout on the dashboard or in Logs now opens the dialog even when units failed to load.
+
 ## 0.12.16
 
 ### Patch Changes
