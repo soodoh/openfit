@@ -37,7 +37,7 @@ export const SelectTemplate = ({
 	const listId = useId();
 	const searchRef = useRef<HTMLInputElement>(null);
 	const search = useRoutineDaySearch(searchTerm);
-	const { data: options, isLoading } = search;
+	const { data: options, isPending } = search;
 	const searchRetry = useInlineRetry({
 		failed: hasFailedWithoutData(search),
 		ready: options !== undefined,
@@ -51,7 +51,8 @@ export const SelectTemplate = ({
 	if (recovering) {
 		// The feedback below the list speaks for it
 		commandContent = null;
-	} else if (isLoading) {
+	} else if (isPending) {
+		// Pending also covers a search paused until there is a connection
 		commandContent = <CommandEmpty>Loading...</CommandEmpty>;
 	} else if (!options || options.length === 0) {
 		commandContent = <CommandEmpty>No workouts found.</CommandEmpty>;

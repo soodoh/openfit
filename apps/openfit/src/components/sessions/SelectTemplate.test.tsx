@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
@@ -68,8 +68,10 @@ function picker(screen: Awaited<ReturnType<typeof render>>, shows: string) {
 	return screen.getByRole("combobox").filter({ hasText: shows });
 }
 
-async function renderPicker(props: Parameters<typeof NewSessionHarness>[0]) {
-	const queryClient = createTestQueryClient();
+async function renderPicker(
+	props: Parameters<typeof NewSessionHarness>[0],
+	queryClient = createTestQueryClient(),
+) {
 	const screen = await render(
 		<QueryClientProvider client={queryClient}>
 			<NewSessionHarness {...props} />
@@ -78,8 +80,11 @@ async function renderPicker(props: Parameters<typeof NewSessionHarness>[0]) {
 	return { screen, queryClient };
 }
 
-async function openPicker(props: Parameters<typeof NewSessionHarness>[0] = {}) {
-	const { screen, queryClient } = await renderPicker(props);
+async function openPicker(
+	props: Parameters<typeof NewSessionHarness>[0] = {},
+	client?: Parameters<typeof renderPicker>[1],
+) {
+	const { screen, queryClient } = await renderPicker(props, client);
 	const trigger = picker(screen, "Empty workout");
 	await trigger.click();
 	const searchField = screen.getByPlaceholder("Search workouts...");
@@ -106,6 +111,7 @@ describe("SelectTemplate", () => {
 	});
 
 	afterEach(() => {
+		onlineManager.setOnline(true);
 		vi.unstubAllGlobals();
 	});
 
@@ -259,6 +265,47 @@ describe("SelectTemplate", () => {
 		await expect.element(error).not.toBeInTheDocument();
 	});
 
+	it("waits for a connection rather than saying there are no workouts", async () => {
+		onlineManager.setOnline(false);
+		const { screen, empty } = await openPicker();
+
+		await expect.element(screen.getByText("Loading...")).toBeVisible();
+		await expect.element(empty).not.toBeInTheDocument();
+		expect(search).not.toHaveBeenCalled();
+
+		onlineManager.setOnline(true);
+
+		await expect
+			.element(screen.getByRole("option", { name: "Push DayStrength" }))
+			.toBeVisible();
+	});
+
+	it("keeps loading when the connection drops during a search", async () => {
+		search.mockImplementationOnce(async () => {
+			onlineManager.setOnline(false);
+			throw new TypeError("Failed to fetch");
+		});
+		// As in the app, a failed request is retried, which waits while offline
+		const { screen, error, empty } = await openPicker(
+			{},
+			createTestQueryClient({
+				defaultOptions: { queries: { retry: 1, retryDelay: 0 } },
+			}),
+		);
+		await vi.waitFor(() => expect(search).toHaveBeenCalledTimes(1));
+		await settled();
+
+		await expect.element(screen.getByText("Loading...")).toBeVisible();
+		await expect.element(empty).not.toBeInTheDocument();
+		await expect.element(error).not.toBeInTheDocument();
+
+		onlineManager.setOnline(true);
+
+		await expect
+			.element(screen.getByRole("option", { name: "Push DayStrength" }))
+			.toBeVisible();
+	});
+
 	it("keeps the listed workouts when a background refetch fails", async () => {
 		const { screen, queryClient, retry, error } = await openPicker();
 		const option = screen.getByRole("option", { name: "Push DayStrength" });
@@ -266,6 +313,8 @@ describe("SelectTemplate", () => {
 
 		search.mockImplementation(failure);
 		await queryClient.refetchQueries();
+		// Observers hear of the failure after the refetch has resolved
+		await settled();
 
 		expect(search).toHaveBeenCalledTimes(2);
 		await expect.element(option).toBeVisible();
