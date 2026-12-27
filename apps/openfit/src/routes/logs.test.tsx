@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -422,7 +422,7 @@ describe("Logs", () => {
 			.toBeVisible();
 	});
 
-	describe("failed loads", () => {
+	describe("requests in flight and failed", () => {
 		// Requests for workouts wait here until the test answers them
 		let requests: Array<(response: Response) => void> = [];
 		const fail = () =>
@@ -440,12 +440,137 @@ describe("Logs", () => {
 			hooks.useSessionsByDateRange.mockImplementation(useSessionsByDateRange);
 		});
 
-		const renderLogs = () =>
+		const renderLogs = (queries?: {
+			retry?: number;
+			retryDelay?: number;
+			gcTime?: number;
+		}) =>
 			render(
-				<QueryClientProvider client={createTestQueryClient()}>
+				<QueryClientProvider
+					client={createTestQueryClient({ defaultOptions: { queries } })}
+				>
 					<LogsPage />
 				</QueryClientProvider>,
 			);
+
+		it("shows no count until the first load settles, retries included", async () => {
+			const screen = await renderLogs({ retry: 1, retryDelay: 0 });
+			const day = screen.getByRole("button", {
+				name: "Tuesday, May 19",
+				exact: true,
+			});
+			const monthCount = screen.getByText("this month", { exact: false });
+
+			await expect.element(screen.getByText("Loading workouts…")).toBeVisible();
+			await expect.element(day).toMatchTextContent(/^19$/);
+			await expect.element(monthCount).not.toBeInTheDocument();
+
+			fail();
+			await expect.poll(() => requests).toHaveLength(1);
+			await expect.element(day).toMatchTextContent(/^19$/);
+			await expect.element(monthCount).not.toBeInTheDocument();
+
+			succeed(busyMonth);
+			await expect
+				.element(screen.getByText("5 workouts this month"))
+				.toBeVisible();
+			await expect
+				.element(
+					screen.getByRole("button", { name: "Tuesday, May 19, 4 workouts" }),
+				)
+				.toBeVisible();
+		});
+
+		it("shows no count while the first load is paused offline", async () => {
+			onlineManager.setOnline(false);
+			try {
+				const screen = await renderLogs();
+
+				await expect
+					.element(screen.getByText("Loading workouts…"))
+					.toBeVisible();
+				await expect
+					.element(
+						screen.getByRole("button", {
+							name: "Tuesday, May 19",
+							exact: true,
+						}),
+					)
+					.toBeVisible();
+				await expect
+					.element(screen.getByText("this month", { exact: false }))
+					.not.toBeInTheDocument();
+				expect(requests).toHaveLength(0);
+			} finally {
+				onlineManager.setOnline(true);
+			}
+		});
+
+		it("shows no count for a new month until it has loaded", async () => {
+			const screen = await renderLogs({ gcTime: Number.POSITIVE_INFINITY });
+			succeed(busyMonth);
+			const monthCount = screen.getByText("this month", { exact: false });
+			await expect
+				.element(screen.getByText("5 workouts this month"))
+				.toBeVisible();
+
+			await screen.getByRole("button", { name: "Previous month" }).click();
+
+			// May stands in for April, and both grids show April 29
+			await expect.element(screen.getByText("Loading workouts…")).toBeVisible();
+			await expect.element(monthCount).not.toBeInTheDocument();
+			await expect
+				.element(
+					screen.getByRole("button", {
+						name: "Wednesday, April 29",
+						exact: true,
+					}),
+				)
+				.toMatchTextContent(/^29$/);
+
+			succeed([busyMonth[5]]);
+			await expect
+				.element(screen.getByText("1 workout this month"))
+				.toBeVisible();
+			await expect
+				.element(
+					screen.getByRole("button", {
+						name: "Wednesday, April 29, 1 workout",
+					}),
+				)
+				.toBeVisible();
+
+			// May is cached, so it is counted while it is refetched
+			await screen.getByRole("button", { name: "Next month" }).click();
+			await expect
+				.element(screen.getByText("5 workouts this month"))
+				.toBeVisible();
+			expect(requests).toHaveLength(1);
+		});
+
+		it("gives List no total until it has loaded", async () => {
+			const screen = await renderLogs();
+			succeed(busyMonth);
+			await screen.getByRole("button", { name: "List" }).click();
+
+			await expect
+				.element(screen.getByText("Loading sessions..."))
+				.toBeVisible();
+			await expect
+				.element(
+					screen.getByRole("heading", { name: "All workouts", exact: true }),
+				)
+				.toBeVisible();
+
+			succeed(busyMonth.map(sessionFromSummary));
+			await expect
+				.element(
+					screen.getByRole("heading", {
+						name: "All workouts: 6 workouts total",
+					}),
+				)
+				.toBeVisible();
+		});
 
 		it("says Calendar could not load, and shows the workouts after a retry", async () => {
 			const screen = await renderLogs();
