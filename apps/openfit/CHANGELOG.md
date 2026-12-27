@@ -1,5 +1,12 @@
 # openfit
 
+## 0.12.23
+
+### Patch Changes
+
+- e7f5e91: Say that workouts could not be loaded, and offer a retry, on the Logs page's Calendar and List views instead of showing zero workouts.
+- fc0a54b: Say that the session could not be checked, with a retry, instead of showing a signed-in user the guest landing page when the check fails.
+
 ## 0.12.22
 
 ### Patch Changes
