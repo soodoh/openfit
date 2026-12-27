@@ -15,6 +15,14 @@ import {
 	type SetType,
 	SetTypeEnum,
 } from "@/db/schema/workout-types";
+import {
+	type BodyWeight,
+	bodyWeightPairRule,
+	bodyWeightRequestFields,
+	isBodyWeightPair,
+	isBodyWeightUnit,
+	NO_BODY_WEIGHT,
+} from "@/lib/body-weight";
 import { WEIGHT_UNIT } from "@/lib/units";
 
 /**
@@ -64,14 +72,21 @@ const exportRoutineSchema = object({
 	days: array(exportRoutineDaySchema).optional().default([]),
 });
 
+/** A file without them, or with both `null`, has no body weight. */
+const exportBodyWeightFields = {
+	bodyWeight: bodyWeightRequestFields.bodyWeight.default(null),
+	bodyWeightUnit: bodyWeightRequestFields.bodyWeightUnit.default(null),
+};
+
 const exportSessionSchema = object({
 	name: string().trim().min(1),
 	notes: string().nullable().optional(),
 	impression: number().int().min(1).max(5).nullable().optional(),
 	startTime: string().trim().min(1),
 	endTime: string().trim().nullable().optional(),
+	...exportBodyWeightFields,
 	setGroups: array(exportSetGroupSchema).optional().default([]),
-});
+}).refine(isBodyWeightPair, bodyWeightPairRule);
 
 const exportCustomExerciseSchema = object({
 	name: string().trim().min(1),
@@ -107,14 +122,17 @@ const exportGymSchema = object({
 	equipment: array(string().trim().min(1)).optional().default([]),
 });
 
+const exportProfileSchema = object({
+	theme: string().optional(),
+	defaultWeightUnit: string().nullable().optional(),
+	defaultRepetitionUnit: string().nullable().optional(),
+	...exportBodyWeightFields,
+}).refine(isBodyWeightPair, bodyWeightPairRule);
+
 const openFitJsonExportSchema = object({
 	version: literal(1),
 	exportedAt: string().optional(),
-	profile: object({
-		theme: string().optional(),
-		defaultWeightUnit: string().nullable().optional(),
-		defaultRepetitionUnit: string().nullable().optional(),
-	}).optional(),
+	profile: exportProfileSchema.optional(),
 	gyms: array(exportGymSchema).optional().default([]),
 	customExercises: array(exportCustomExerciseSchema).optional().default([]),
 	// Every exercise the sessions and routines use, shared ones too.
@@ -169,6 +187,8 @@ const CSV_EXPORT_HEADERS = [
 	"RPE",
 	"Rest (s)",
 	"Notes",
+	"Body Weight",
+	"Body Weight Unit",
 ] as const;
 
 /**
@@ -228,6 +248,8 @@ export function formatCsv({
 					set.rpe ?? "",
 					set.restTime,
 					session.notes ?? "",
+					session.bodyWeight ?? "",
+					session.bodyWeightUnit ?? "",
 				];
 				lines.push(row.map(escapeCsvField).join(","));
 			}
@@ -367,6 +389,17 @@ function parseRpe(raw: string | undefined): number | null {
 	return rpe !== null && rpe >= 1 && rpe <= 10 ? rpe : null;
 }
 
+/** Blank unless the value is above 0 and the unit is lb or kg. */
+function parseCsvBodyWeight(
+	rawValue: string | undefined,
+	unit: string,
+): BodyWeight {
+	const bodyWeight = parseOptionalNumber(rawValue);
+	return bodyWeight !== null && bodyWeight > 0 && isBodyWeightUnit(unit)
+		? { bodyWeight, bodyWeightUnit: unit }
+		: NO_BODY_WEIGHT;
+}
+
 function parseDateValue(raw: string): Date {
 	const parsed = new Date(raw);
 	return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
@@ -441,6 +474,8 @@ export function parseCsv(csvText: string): OpenFitExport {
 		"set notes",
 		"exercise notes",
 	]);
+	const bodyWeightCol = findColumnIndex(headers, ["body weight"]);
+	const bodyWeightUnitCol = findColumnIndex(headers, ["body weight unit"]);
 
 	// Infer weight unit from weight header if no explicit Weight Unit column exists
 	let inferredWeightUnit: string | undefined;
@@ -479,11 +514,21 @@ export function parseCsv(csvText: string): OpenFitExport {
 					startTime,
 					parseDurationMinutes(row[durationCol]) ?? 0,
 				),
+				...NO_BODY_WEIGHT,
 				setGroups: [],
 			};
 			sessions.set(sessionKey, session);
 		}
 		session.notes ||= readText(row, notesCol);
+		if (session.bodyWeight === null) {
+			Object.assign(
+				session,
+				parseCsvBodyWeight(
+					row[bodyWeightCol],
+					readText(row, bodyWeightUnitCol),
+				),
+			);
+		}
 
 		const set: ExportSet = {
 			exerciseName,
