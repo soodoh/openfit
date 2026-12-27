@@ -4,6 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { useUnits } from "@/hooks/queries/use-lookups";
+import {
+	useSessions,
+	useSessionsByDateRange,
+} from "@/hooks/queries/use-sessions";
 import type { WorkoutSessionSummary } from "@/lib/types";
 import {
 	createJsonErrorResponse,
@@ -416,6 +420,164 @@ describe("Logs", () => {
 				screen.getByRole("heading", { name: "All workouts: 6 workouts total" }),
 			)
 			.toBeVisible();
+	});
+
+	describe("failed loads", () => {
+		// Requests for workouts wait here until the test answers them
+		let requests: Array<(response: Response) => void> = [];
+		const fail = () =>
+			requests.shift()?.(createJsonErrorResponse("Failed", { status: 500 }));
+		const succeed = (data: unknown) =>
+			requests.shift()?.(createJsonSuccessResponse(data));
+
+		beforeEach(() => {
+			requests = [];
+			vi.stubGlobal(
+				"fetch",
+				() => new Promise<Response>((resolve) => requests.push(resolve)),
+			);
+			hooks.useSessions.mockImplementation(useSessions);
+			hooks.useSessionsByDateRange.mockImplementation(useSessionsByDateRange);
+		});
+
+		const renderLogs = () =>
+			render(
+				<QueryClientProvider client={createTestQueryClient()}>
+					<LogsPage />
+				</QueryClientProvider>,
+			);
+
+		it("says Calendar could not load, and shows the workouts after a retry", async () => {
+			const screen = await renderLogs();
+			fail();
+
+			await expect
+				.element(screen.getByText("Could not load your workouts."))
+				.toBeVisible();
+			await expect
+				.element(screen.getByText("workouts this month", { exact: false }))
+				.not.toBeInTheDocument();
+			await expect
+				.element(screen.getByText("No workouts logged on this day."))
+				.not.toBeInTheDocument();
+			await expect
+				.element(screen.getByText("0 workouts", { exact: false }))
+				.not.toBeInTheDocument();
+			const day = screen.getByRole("button", {
+				name: "Tuesday, May 19",
+				exact: true,
+			});
+			await expect.element(day).toBeVisible();
+
+			const retry = screen.getByRole("button", {
+				name: "Retry loading workouts",
+			});
+			await retry.click();
+			await expect.element(screen.getByText("Loading workouts…")).toBeVisible();
+			await expect.element(retry).toHaveFocus();
+			fail();
+			await expect
+				.element(screen.getByText("Could not load your workouts."))
+				.toBeVisible();
+			await expect.element(retry).toHaveFocus();
+
+			await retry.click();
+			succeed(busyMonth);
+
+			await expect
+				.element(screen.getByText("5 workouts this month"))
+				.toBeVisible();
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect
+				.element(screen.getByRole("heading", { name: "Tuesday, May 19" }))
+				.toHaveFocus();
+		});
+
+		it("says a month could not load without counting the month before it", async () => {
+			const screen = await renderLogs();
+			succeed(busyMonth);
+			await expect
+				.element(screen.getByText("5 workouts this month"))
+				.toBeVisible();
+
+			await screen.getByRole("button", { name: "Previous month" }).click();
+			fail();
+
+			await expect
+				.element(screen.getByText("Could not load your workouts."))
+				.toBeVisible();
+			await expect
+				.element(screen.getByText("this month", { exact: false }))
+				.not.toBeInTheDocument();
+			await expect
+				.element(screen.getByText("No workouts logged on this day."))
+				.not.toBeInTheDocument();
+
+			const retry = screen.getByRole("button", {
+				name: "Retry loading workouts",
+			});
+			await retry.click();
+			// May stands in for April while April is requested again
+			await expect.element(screen.getByText("Loading workouts…")).toBeVisible();
+			await expect.element(retry).toHaveFocus();
+			await expect
+				.element(screen.getByText("this month", { exact: false }))
+				.not.toBeInTheDocument();
+			await expect
+				.element(
+					screen.getByRole("button", {
+						name: "Wednesday, April 29",
+						exact: true,
+					}),
+				)
+				.toBeVisible();
+			succeed([busyMonth[5]]);
+
+			await expect
+				.element(screen.getByText("1 workout this month"))
+				.toBeVisible();
+			await expect.element(retry).not.toBeInTheDocument();
+		});
+
+		it("says List could not load, and shows the workouts after a retry", async () => {
+			const screen = await renderLogs();
+			succeed(busyMonth);
+			await screen.getByRole("button", { name: "List" }).click();
+			fail();
+
+			await expect
+				.element(screen.getByText("Could not load your workouts."))
+				.toBeVisible();
+			await expect
+				.element(screen.getByRole("heading", { name: "All workouts" }))
+				.toBeVisible();
+			await expect
+				.element(screen.getByText("0 workouts", { exact: false }))
+				.not.toBeInTheDocument();
+			await expect
+				.element(screen.getByText("No workout logs yet"))
+				.not.toBeInTheDocument();
+
+			const retry = screen.getByRole("button", {
+				name: "Retry loading workouts",
+			});
+			await retry.click();
+			await expect.element(screen.getByText("Loading workouts…")).toBeVisible();
+			await expect.element(retry).toHaveFocus();
+			await expect
+				.element(screen.getByText("Loading sessions..."))
+				.not.toBeInTheDocument();
+			succeed(busyMonth.map(sessionFromSummary));
+
+			const heading = screen.getByRole("heading", {
+				name: "All workouts: 6 workouts total",
+			});
+			await expect.element(heading).toHaveFocus();
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect
+				.element(screen.getByText("Lunch mobility").first())
+				.toBeVisible();
+		});
 	});
 
 	describe("workout detail", () => {
