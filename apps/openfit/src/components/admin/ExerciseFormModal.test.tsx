@@ -4,10 +4,20 @@ import {
 	type ReactNode,
 	useContext,
 } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import {
+	useAdminCategories,
+	useAdminEquipment,
+	useAdminMuscleGroups,
+} from "@/hooks/queries/use-admin";
+import {
+	createJsonErrorResponse,
+	createJsonSuccessResponse,
+} from "@/test/fetch";
 import { createAdminExercise } from "@/test/fixtures";
+import { createTestQueryWrapper } from "@/test/query-client";
 import { ExerciseFormModal } from "./ExerciseFormModal";
 
 const mockCreateExercise = vi.fn();
@@ -46,12 +56,16 @@ let adminDataSeed = {
 		{ id: "muscle-2", name: "Delts" },
 	],
 };
-let failedLookups: string[] = [];
-const mockRefetch = vi.fn();
-const lookupQuery = (key: keyof typeof adminDataSeed) => ({
-	data: failedLookups.includes(key) ? undefined : adminDataSeed[key],
-	isError: failedLookups.includes(key),
-	refetch: () => mockRefetch(key),
+const lookups = vi.hoisted(() => ({
+	categories: vi.fn(),
+	equipment: vi.fn(),
+	muscleGroups: vi.fn(),
+}));
+const seededLookup = (key: keyof typeof adminDataSeed) => ({
+	data: adminDataSeed[key],
+	dataUpdatedAt: adminDataSeed[key] ? 1 : 0,
+	errorUpdateCount: 0,
+	isFetching: !adminDataSeed[key],
 });
 
 type Screen = Awaited<ReturnType<typeof render>>;
@@ -204,12 +218,12 @@ vi.mock("./use-exercise-image-queue", () => ({
 }));
 
 vi.mock("@/hooks", () => ({
-	useAdminCategories: () => lookupQuery("categories"),
+	useAdminCategories: () => lookups.categories(),
 	useAdminCreateExercise: () => ({
 		mutateAsync: mockCreateExercise,
 	}),
-	useAdminEquipment: () => lookupQuery("equipment"),
-	useAdminMuscleGroups: () => lookupQuery("muscleGroups"),
+	useAdminEquipment: () => lookups.equipment(),
+	useAdminMuscleGroups: () => lookups.muscleGroups(),
 	useAdminUpdateExercise: () => ({
 		mutateAsync: mockUpdateExercise,
 	}),
@@ -221,7 +235,9 @@ vi.mock("@/hooks", () => ({
 describe("ExerciseFormModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		failedLookups = [];
+		for (const key of ["categories", "equipment", "muscleGroups"] as const) {
+			lookups[key].mockImplementation(() => seededLookup(key));
+		}
 		imageSeed = [
 			{ type: "existing", url: "/existing.jpg" },
 			{
@@ -261,26 +277,97 @@ describe("ExerciseFormModal", () => {
 		await expect.element(screen.getByText("Add Exercise")).toBeInTheDocument();
 	});
 
-	it("explains a failed lookup inline and retries only what failed", async () => {
-		failedLookups = ["categories", "muscleGroups"];
+	describe("when lookups fail to load", () => {
+		type Lookup = keyof typeof adminDataSeed;
+		const loadError =
+			"Couldn’t load the categories, equipment and muscle groups this form needs.";
+		const fail = async () => createJsonErrorResponse("Failed", { status: 500 });
+		const succeed = async (lookup: Lookup) =>
+			createJsonSuccessResponse({
+				items: adminDataSeed[lookup],
+				total: adminDataSeed[lookup].length,
+				page: 1,
+				pageSize: 100,
+			});
+		const respond = vi.fn<(lookup: Lookup) => Promise<Response>>();
 
-		const screen = await render(
-			<ExerciseFormModal open onClose={vi.fn()} exercise={undefined} />,
-		);
-
-		await expect
-			.element(
-				screen.getByText(
-					"Couldn’t load the categories, equipment and muscle groups this form needs.",
+		beforeEach(() => {
+			lookups.categories.mockImplementation(useAdminCategories);
+			lookups.equipment.mockImplementation(useAdminEquipment);
+			lookups.muscleGroups.mockImplementation(useAdminMuscleGroups);
+			vi.stubGlobal("fetch", (url: string) =>
+				respond(
+					new URL(url, "http://localhost").searchParams.get("type") as Lookup,
 				),
-			)
-			.toBeVisible();
-		await expect.element(screen.getByText("Name *")).not.toBeInTheDocument();
-		await expect
-			.element(screen.getByRole("button", { name: "Create" }))
-			.toBeDisabled();
-		await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-		expect(mockRefetch.mock.calls).toEqual([["categories"], ["muscleGroups"]]);
+			);
+		});
+
+		afterEach(() => {
+			vi.unstubAllGlobals();
+		});
+
+		async function renderFailed(...failing: Lookup[]) {
+			respond.mockImplementation((lookup) =>
+				failing.includes(lookup) ? fail() : succeed(lookup),
+			);
+			const { wrapper } = createTestQueryWrapper();
+			const screen = await render(
+				<ExerciseFormModal open onClose={vi.fn()} exercise={undefined} />,
+				{ wrapper },
+			);
+			await expect.element(screen.getByText(loadError)).toBeVisible();
+			await vi.waitFor(() => expect(respond).toHaveBeenCalledTimes(3));
+			respond.mockClear();
+			return { screen, retry: screen.getByRole("button", { name: "Retry" }) };
+		}
+
+		it("explains a failed lookup inline and retries only what failed", async () => {
+			const { screen, retry } = await renderFailed(
+				"categories",
+				"muscleGroups",
+			);
+			await expect.element(screen.getByText("Name *")).not.toBeInTheDocument();
+			await expect
+				.element(screen.getByRole("button", { name: "Create" }))
+				.toBeDisabled();
+
+			await userEvent.click(retry);
+
+			expect(respond.mock.calls).toEqual([["categories"], ["muscleGroups"]]);
+		});
+
+		it("keeps the pressed retry while it loads, then moves focus into the form", async () => {
+			const { screen, retry } = await renderFailed("categories");
+			const categories = Promise.withResolvers<Response>();
+			respond.mockImplementation(() => categories.promise);
+
+			await userEvent.click(retry);
+
+			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+			await expect.element(retry).toHaveFocus();
+			await expect.element(screen.getByText(loadError)).not.toBeInTheDocument();
+
+			categories.resolve(await succeed("categories"));
+
+			await expect.element(nameField(screen)).toHaveFocus();
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect
+				.element(screen.getByRole("button", { name: "Create" }))
+				.toBeEnabled();
+		});
+
+		it("offers the focused retry again when it fails", async () => {
+			const { screen, retry } = await renderFailed("equipment");
+
+			await userEvent.click(retry);
+
+			await vi.waitFor(() =>
+				expect(respond.mock.calls).toEqual([["equipment"]]),
+			);
+			await expect.element(screen.getByText(loadError)).toBeVisible();
+			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+			await expect.element(retry).toHaveFocus();
+		});
 	});
 
 	it("shows a no-preview placeholder for blank image entries and ignores empty file selections", async () => {
