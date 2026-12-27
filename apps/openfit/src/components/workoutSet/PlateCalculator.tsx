@@ -85,13 +85,7 @@ function PlateCalculator({
 		DEFAULT_BAR_WEIGHT[defaultUnit],
 	);
 	const [isBarWeightCustomized, setIsBarWeightCustomized] = useState(false);
-	const [targetWeightInput, setTargetWeightInput] = useState<string>(() =>
-		defaultTargetWeight !== undefined
-			? String(defaultTargetWeight)
-			: defaultUnit === "kg"
-				? "60"
-				: "135",
-	);
+	const [targetWeightInput, setTargetWeightInput] = useState("");
 
 	const targetWeight = parseSetInput(targetWeightInput, "weight");
 
@@ -134,6 +128,18 @@ function PlateCalculator({
 	const handleBarWeightSelect = (nextBarWeight: number) => {
 		setBarWeight(nextBarWeight);
 		setIsBarWeightCustomized(nextBarWeight !== DEFAULT_BAR_WEIGHT[unit]);
+	};
+
+	// The calculator stays mounted while its trigger is on screen, so the
+	// defaults are read on every open rather than once.
+	const handleOpenChange = (nextOpen: boolean) => {
+		if (nextOpen) {
+			handleUnitChange(defaultUnit);
+			setTargetWeightInput(
+				String(defaultTargetWeight ?? (defaultUnit === "kg" ? 60 : 135)),
+			);
+		}
+		setOpen(nextOpen);
 	};
 
 	const trigger = (
@@ -274,7 +280,7 @@ function PlateCalculator({
 		</div>
 	);
 	return dialog ? (
-		<Dialog open={open} onOpenChange={setOpen}>
+		<Dialog open={open} onOpenChange={handleOpenChange}>
 			<DialogTrigger asChild>{trigger}</DialogTrigger>
 			<DialogContent className="sm:max-w-sm">
 				<DialogHeader>
@@ -287,7 +293,7 @@ function PlateCalculator({
 			</DialogContent>
 		</Dialog>
 	) : (
-		<Popover open={open} onOpenChange={setOpen}>
+		<Popover open={open} onOpenChange={handleOpenChange}>
 			<PopoverTrigger asChild>{trigger}</PopoverTrigger>
 			<PopoverContent className="w-80 space-y-3 p-4" align="end">
 				<div>

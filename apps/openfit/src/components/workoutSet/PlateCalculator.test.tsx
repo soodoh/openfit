@@ -164,4 +164,58 @@ describe("Plate calculator", () => {
 			.element(screen.getByText("Enter a target weight to calculate plates."))
 			.toBeInTheDocument();
 	});
+
+	it("starts from the current target weight each time it opens", async () => {
+		const screen = await render(
+			<PlateCalculatorDialog defaultTargetWeight={60} />,
+		);
+		const trigger = screen.getByRole("button", { name: "Plate calculator" });
+		const input = screen.getByRole("textbox", { name: "Target weight" });
+
+		await trigger.click();
+		await expect.element(input).toHaveValue("60");
+		await input.fill("225");
+		await userEvent.keyboard("{Escape}");
+		await expect.element(input).not.toBeInTheDocument();
+
+		await screen.rerender(<PlateCalculatorDialog defaultTargetWeight={100} />);
+		await trigger.click();
+		await expect.element(input).toHaveValue("100");
+		await userEvent.keyboard("{Escape}");
+		await expect.element(input).not.toBeInTheDocument();
+
+		await screen.rerender(<PlateCalculatorDialog defaultTargetWeight={0} />);
+		await trigger.click();
+		await expect.element(input).toHaveValue("0");
+	});
+
+	it("starts from the current unit each time it opens", async () => {
+		const screen = await render(<PlateCalculatorPopover defaultUnit="lbs" />);
+		const trigger = screen.getByRole("button", { name: "Plate calculator" });
+		const input = screen.getByRole("textbox", { name: "Target weight" });
+
+		await trigger.click();
+		await expect.element(input).toHaveValue("135");
+		await userEvent.keyboard("{Escape}");
+		await expect.element(input).not.toBeInTheDocument();
+
+		await screen.rerender(<PlateCalculatorPopover defaultUnit="kg" />);
+		await trigger.click();
+		await expect.element(input).toHaveValue("60");
+		await expect
+			.element(screen.getByRole("button", { name: "kg" }))
+			.toHaveAttribute("aria-pressed", "true");
+		await expect
+			.element(screen.getByRole("button", { name: "20 kg" }))
+			.toHaveAttribute("aria-pressed", "true");
+
+		// A chosen bar weight is kept on the next open.
+		await screen.getByRole("button", { name: "15 kg" }).click();
+		await userEvent.keyboard("{Escape}");
+		await expect.element(input).not.toBeInTheDocument();
+		await trigger.click();
+		await expect
+			.element(screen.getByRole("button", { name: "15 kg" }))
+			.toHaveAttribute("aria-pressed", "true");
+	});
 });
