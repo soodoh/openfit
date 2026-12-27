@@ -8,16 +8,20 @@ import type { useGymEquipmentFilter } from "@/hooks/use-gym-equipment-filter";
 export function GymEquipmentFeedback({
 	filter,
 	defaultGym,
-	inputRef,
+	popover,
 }: {
 	filter: ReturnType<typeof useGymEquipmentFilter>;
 	/** For a list that applies the default gym, which has to be loaded first. */
 	defaultGym?: ReturnType<typeof useDefaultGym>;
 	/**
-	 * The input of a popover list that closes when it blurs. Focus stays on it
-	 * through a press, and Tab from the retry carries on from it.
+	 * For a popover list that closes when its input blurs. Focus stays on the
+	 * input through a press. Tab from the retry carries on from the input, and
+	 * Shift+Tab goes back to the menu button before the retry.
 	 */
-	inputRef?: RefObject<HTMLInputElement | null>;
+	popover?: {
+		inputRef: RefObject<HTMLInputElement | null>;
+		menuRef: RefObject<HTMLButtonElement | null>;
+	};
 }): ReactNode {
 	// Stays with the default gym through its retry, so that focus can move on
 	const recoveringDefaultGym = Boolean(
@@ -30,9 +34,13 @@ export function GymEquipmentFeedback({
 	const handleTab = (event: KeyboardEvent) => {
 		if (event.key !== "Tab") return;
 		event.stopPropagation();
-		// Shift+Tab stops at the input; Tab moves on to whatever follows it
-		if (event.shiftKey) event.preventDefault();
-		inputRef?.current?.focus();
+		if (event.shiftKey) {
+			event.preventDefault();
+			popover?.menuRef.current?.focus();
+			return;
+		}
+		// Focus the input first, so this Tab carries on from there
+		popover?.inputRef.current?.focus();
 	};
 	return (
 		<InlineFeedback
@@ -56,9 +64,9 @@ export function GymEquipmentFeedback({
 						className="mt-2"
 						aria-disabled={isFetching || retrying}
 						onMouseDown={
-							inputRef ? (event) => event.preventDefault() : undefined
+							popover ? (event) => event.preventDefault() : undefined
 						}
-						onKeyDown={inputRef ? handleTab : undefined}
+						onKeyDown={popover ? handleTab : undefined}
 						onClick={() => void retry()}
 					>
 						{recoveringDefaultGym

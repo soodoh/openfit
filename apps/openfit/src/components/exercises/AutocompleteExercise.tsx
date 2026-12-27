@@ -88,6 +88,7 @@ export const AutocompleteExercise = ({
 	const [open, setOpen] = useState(false);
 	const [selectedGymId, setSelectedGymId] = useState<string>();
 	const inputRef = useRef<HTMLInputElement>(null);
+	const menuRef = useRef<HTMLButtonElement>(null);
 	const { getMuscleGroupNames } = useExerciseLookups();
 	const { data: userGyms } = useGyms();
 	const defaultGym = useDefaultGym(selectedGymId, inputRef);
@@ -113,13 +114,12 @@ export const AutocompleteExercise = ({
 		setSearchTerm("");
 		setOpen(false);
 	};
+	// The popover is portalled away from the input, so Tab is routed by hand:
+	// input, equipment menu, retry when one shows, then whatever follows the input
 	const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-		// The popover is portalled away from the input, so Tab has to be sent there
-		const retryButton =
-			defaultGym.retryRef.current ?? equipmentFilter.retryRef.current;
-		if (event.key === "Tab" && !event.shiftKey && open && retryButton) {
+		if (event.key === "Tab" && !event.shiftKey && open && menuRef.current) {
 			event.preventDefault();
-			retryButton.focus();
+			menuRef.current.focus();
 			return;
 		}
 		handleAutocompleteKeyDown({
@@ -131,6 +131,21 @@ export const AutocompleteExercise = ({
 			setSearchTerm,
 			setOpen,
 		});
+	};
+	const handleMenuTab = (event: React.KeyboardEvent) => {
+		if (event.key !== "Tab") return;
+		// The popover would keep Tab cycling inside itself
+		event.stopPropagation();
+		const retryButton =
+			defaultGym.retryRef.current ?? equipmentFilter.retryRef.current;
+		if (!event.shiftKey && retryButton) {
+			event.preventDefault();
+			retryButton.focus();
+			return;
+		}
+		// Shift+Tab stops at the input; Tab moves on to whatever follows it
+		if (event.shiftKey) event.preventDefault();
+		inputRef.current?.focus();
 	};
 	const handleGymChange = (gymId: string) => {
 		setSelectedGymId(gymId);
@@ -180,6 +195,18 @@ export const AutocompleteExercise = ({
 						}
 					}}
 					onPointerDownOutside={(e) => e.preventDefault()}
+					// Closing removes a focused button in here, so focus the input first.
+					// That reopens the list, and the dismissal that follows closes it.
+					// Escape is heard document-wide: leave focus elsewhere where it is.
+					onEscapeKeyDown={() => {
+						if (
+							document.activeElement?.closest(
+								"[data-radix-popper-content-wrapper]",
+							)
+						) {
+							inputRef.current?.focus();
+						}
+					}}
 				>
 					{/* Gym Filter Header */}
 					<div className="flex items-center gap-1 px-3 py-2 border-b bg-muted/30">
@@ -189,8 +216,10 @@ export const AutocompleteExercise = ({
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
 								<button
+									ref={menuRef}
 									type="button"
-									className="flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium rounded hover:bg-accent transition-colors"
+									onKeyDown={handleMenuTab}
+									className="tempo-focus flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium rounded hover:bg-accent transition-colors"
 								>
 									<span>{gymDisplayName}</span>
 									<ChevronDown className="h-3 w-3" />
@@ -231,7 +260,7 @@ export const AutocompleteExercise = ({
 						<GymEquipmentFeedback
 							filter={equipmentFilter}
 							defaultGym={defaultGym}
-							inputRef={inputRef}
+							popover={{ inputRef, menuRef }}
 						/>
 					</div>
 
