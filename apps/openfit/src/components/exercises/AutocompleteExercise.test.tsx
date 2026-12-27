@@ -123,14 +123,12 @@ vi.mock("@/components/ui/Popover", (importOriginal) =>
 		PopoverContent: ({
 			children,
 			onInteractOutside,
-			onPointerDownOutside,
 		}: {
 			children: ReactNode;
 			onInteractOutside?: (event: {
 				target: HTMLElement;
 				preventDefault: () => void;
 			}) => void;
-			onPointerDownOutside?: (event: { preventDefault: () => void }) => void;
 		}) => (
 			// The input's blur handler looks for Radix's wrapper to stay open
 			<div data-radix-popper-content-wrapper="">
@@ -144,12 +142,6 @@ vi.mock("@/components/ui/Popover", (importOriginal) =>
 					}
 				>
 					Simulate interact outside
-				</button>
-				<button
-					type="button"
-					onClick={() => onPointerDownOutside?.({ preventDefault: vi.fn() })}
-				>
-					Simulate pointer down outside
 				</button>
 				{children}
 			</div>
@@ -352,10 +344,7 @@ describe("AutocompleteExercise", () => {
 		await userEvent.click(
 			screen.getByRole("button", { name: "Simulate interact outside" }),
 		);
-		await userEvent.click(
-			screen.getByRole("button", { name: "Simulate pointer down outside" }),
-		);
-		// Re-focus input after clicking popover buttons to keep popover open
+		// Re-focus input after clicking a popover button to keep popover open
 		await userEvent.click(input);
 
 		await expect
@@ -911,17 +900,71 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 			await expect.element(sets).toHaveFocus();
 		});
 
-		it("leaves focus in another field when Escape closes a list left open", async () => {
-			const { screen, menu, sets } = await focusPicker();
+		/** Returns the menu button, which takes focus back once the menu closes. */
+		async function chooseWithMouse(
+			{ screen, menu }: Awaited<ReturnType<typeof focusPicker>>,
+			choice: "Home Gym" | "All Equipment",
+		) {
 			await menu.click();
-			await screen.getByRole("menuitem", { name: "All Equipment" }).click();
-			const chosen = screen.getByRole("button", { name: "All", exact: true });
+			await screen.getByRole("menuitem", { name: choice }).click();
+			const chosen = screen.getByRole("button", {
+				name: choice === "All Equipment" ? "All" : choice,
+				exact: true,
+			});
 			await expect.element(chosen).toHaveFocus();
-			// Without styles the list would cover the field
+			return chosen;
+		}
+
+		/** Unit tests load no styles, so the open list would cover the fields. */
+		function moveListAside() {
 			document
 				.querySelector<HTMLElement>("[data-radix-popper-content-wrapper]")
 				?.style.setProperty("margin-top", "400px");
-			await sets.click();
+		}
+
+		it.each(["Home Gym", "All Equipment"] as const)(
+			"closes the list when another field is clicked after choosing %s with the mouse",
+			async (choice) => {
+				const picker = await focusPicker();
+				const { sets } = picker;
+				const chosen = await chooseWithMouse(picker, choice);
+				moveListAside();
+
+				await sets.click();
+
+				await expect.element(chosen).not.toBeInTheDocument();
+				await expect.element(sets).toHaveFocus();
+			},
+		);
+
+		it("keeps the list for a press on the input, then takes a clicked exercise", async () => {
+			const picker = await focusPicker();
+			const { screen, input } = picker;
+			const chosen = await chooseWithMouse(picker, "All Equipment");
+			// Without styles the list would cover the input too
+			moveListAside();
+
+			await userEvent.click(input);
+			await expect.element(input).toHaveFocus();
+			await expect.element(chosen).toBeVisible();
+			await screen.getByText("Leg Press").click();
+
+			await expect.element(input).toHaveValue("Leg Press");
+		});
+
+		it("leaves focus in another field when Escape closes a list left open", async () => {
+			const picker = await focusPicker();
+			const { sets } = picker;
+			const chosen = await chooseWithMouse(picker, "All Equipment");
+			// A press that never becomes a click, such as a long press, moves focus
+			// without closing the list
+			sets
+				.element()
+				.dispatchEvent(
+					new PointerEvent("pointerdown", { bubbles: true, button: 0 }),
+				);
+			(sets.element() as HTMLElement).focus();
+			await expect.element(sets).toHaveFocus();
 			await expect.element(chosen).toBeVisible();
 
 			await userEvent.keyboard("{Escape}");

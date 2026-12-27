@@ -1,5 +1,17 @@
 # openfit
 
+## 0.12.7
+
+### Patch Changes
+
+- c1b0956: Close the exercise search list when you click another field after choosing a gym or All Equipment.
+
+## 0.12.6
+
+### Patch Changes
+
+- 7d1815d: Fix the "Available equipment" control in the exercise search picker and the Replace exercise dialog reading "All" while a gym's filter applies but the gym list has not loaded. If the gym list fails to load, both now say so and offer a retry, and All Equipment stays selectable.
+
 ## 0.12.5
 
 ### Patch Changes
