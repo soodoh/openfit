@@ -43,7 +43,8 @@ e2eTest.describe("Active Workout", () => {
 			await page.route(currentRequest, (route) =>
 				route.fulfill({ status: 500 }),
 			);
-			await workoutPage.goto();
+			// Not workoutPage.goto(), which waits for the page to load a workout or none
+			await page.goto("/workout");
 			const failed = page.getByText(
 				"Could not check for a workout in progress.",
 			);
