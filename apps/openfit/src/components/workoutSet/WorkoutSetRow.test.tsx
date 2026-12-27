@@ -984,6 +984,9 @@ describe("WorkoutSetRow", () => {
 	});
 
 	describe("on a narrow screen", () => {
+		const controlName = (control: Element) =>
+			control.getAttribute("aria-label") ?? control.textContent;
+
 		beforeEach(() => {
 			menus.inline = false;
 		});
@@ -993,13 +996,17 @@ describe("WorkoutSetRow", () => {
 			await page.viewport(414, 896);
 		});
 
-		// 16px is the page's gutter around a finished workout's set list.
+		// The gutter is the room a page or dialog takes on each side of the row.
 		it.each(
 			[
-				{ width: 320, gutter: 16 },
 				{ width: 320, gutter: 0 },
+				// A finished workout's page, and its dialog.
+				{ width: 320, gutter: 16 },
+				{ width: 320, gutter: 24 },
 				{ width: 375, gutter: 16 },
 				{ width: 390, gutter: 16 },
+				// A routine day beside the day list, where the row can't wrap.
+				{ width: 768, gutter: 144 },
 			].flatMap((size) =>
 				[
 					{ loadType: "external" as const, restTime: 75, rpe: 8.5 },
@@ -1031,30 +1038,28 @@ describe("WorkoutSetRow", () => {
 				const unit = screen
 					.getByRole("button", { name: "Body Weight" })
 					.element();
-				const others = screen
+				const controls = screen
 					.getByRole("button")
 					.elements()
-					.concat(screen.getByRole("textbox").elements())
-					.filter((element) => element !== unit);
-				const box = unit.getBoundingClientRect();
-				const covered = others.filter((element) => {
-					const other = element.getBoundingClientRect();
-					return (
-						box.left < other.right &&
-						other.left < box.right &&
-						box.top < other.bottom &&
-						other.top < box.bottom
-					);
-				});
+					.concat(screen.getByRole("textbox").elements());
+				const overlaps = controls.flatMap((control, index) =>
+					controls.slice(index + 1).flatMap((other) => {
+						const a = control.getBoundingClientRect();
+						const b = other.getBoundingClientRect();
+						return a.left < b.right &&
+							b.left < a.right &&
+							a.top < b.bottom &&
+							b.top < a.bottom
+							? [[control, other].map(controlName).join(" / ")]
+							: [];
+					}),
+				);
 
-				expect(
-					covered.map(
-						(element) =>
-							element.getAttribute("aria-label") ?? element.textContent,
-					),
-				).toEqual([]);
+				expect(overlaps).toEqual([]);
 				expect(unit.scrollWidth).toBeLessThanOrEqual(unit.clientWidth);
-				expect(box.right).toBeLessThanOrEqual(width - gutter);
+				expect(unit.getBoundingClientRect().right).toBeLessThanOrEqual(
+					width - gutter,
+				);
 				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
 			},
 		);
