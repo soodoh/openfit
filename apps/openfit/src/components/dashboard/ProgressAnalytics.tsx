@@ -8,11 +8,20 @@ import { WeeklyVolumeCard } from "@/components/progress/WeeklyVolumeCard";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useQueryRetry, type ViewQuery } from "@/hooks/use-inline-retry";
+import { formatRepsRecord } from "@/lib/exercise-metrics";
 import type {
 	DashboardAnalytics,
 	PersonalRecordItem,
 	PersonalRecordMetric,
 } from "@/lib/types";
+
+type RecordRow = {
+	key: string;
+	label: string;
+	value: string;
+	date: string;
+	sessionId: string;
+};
 
 const numberFormat = new Intl.NumberFormat("en-US", {
 	maximumFractionDigits: 1,
@@ -66,32 +75,61 @@ function ProgressAnalyticsSkeleton(): ReactNode {
 	);
 }
 
-/** The metrics to list for a record. Only an exercise's own kind of metric is there. */
-function recordMetrics(record: PersonalRecordItem): Array<{
-	key: string;
-	label: string;
-	metric: PersonalRecordMetric;
-	reps?: number;
-}> {
-	if (record.loadType === "assisted") {
-		return [
-			{
-				key: "leastAssistance",
-				label: "Least assistance",
-				metric: record.leastAssistance,
-				reps: record.leastAssistance.reps,
-			},
-		];
+/** The rows to show for a record, one per metric. Only an exercise's own kind of metric is there. */
+function recordRows(record: PersonalRecordItem): RecordRow[] {
+	const weightRow = (
+		key: string,
+		label: string,
+		{ value, date, sessionId, reps }: PersonalRecordMetric & { reps?: number },
+	): RecordRow => {
+		const weight = formatWeight(value, record.unit);
+		return {
+			key,
+			label,
+			value: reps === undefined ? weight : `${weight} × ${reps}`,
+			date,
+			sessionId,
+		};
+	};
+	switch (record.loadType) {
+		case "external":
+			return [
+				weightRow("heaviestWeight", "Heaviest weight", record.heaviestWeight),
+				weightRow("estimated1RM", "Est. 1RM", record.estimated1RM),
+				weightRow("setVolume", "Set volume", record.setVolume),
+			];
+		case "assisted":
+			return [
+				weightRow(
+					"leastAssistance",
+					"Least assistance",
+					record.leastAssistance,
+				),
+			];
+		case "bodyweight": {
+			const { heaviestAddedWeight, mostReps, unit } = record;
+			const rows: RecordRow[] = [];
+			if (heaviestAddedWeight) {
+				rows.push(
+					weightRow(
+						"heaviestAddedWeight",
+						"Heaviest added weight",
+						heaviestAddedWeight,
+					),
+				);
+			}
+			if (mostReps) {
+				rows.push({
+					key: "mostReps",
+					label: "Most reps",
+					value: formatRepsRecord(mostReps, unit),
+					date: mostReps.date,
+					sessionId: mostReps.sessionId,
+				});
+			}
+			return rows;
+		}
 	}
-	return [
-		{
-			key: "heaviestWeight",
-			label: "Heaviest weight",
-			metric: record.heaviestWeight,
-		},
-		{ key: "estimated1RM", label: "Est. 1RM", metric: record.estimated1RM },
-		{ key: "setVolume", label: "Set volume", metric: record.setVolume },
-	];
 }
 
 function PersonalRecordsCard({
@@ -122,7 +160,7 @@ function PersonalRecordsCard({
 					<p className="font-semibold text-foreground">
 						No personal records yet
 					</p>
-					<p>Log weighted sets to start tracking personal records.</p>
+					<p>Complete sets to start tracking personal records.</p>
 				</div>
 			) : (
 				<div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
@@ -145,25 +183,26 @@ function PersonalRecordsCard({
 								</p>
 							</div>
 							<dl className="grid gap-1 border-t border-border/60 pt-2 text-tempo-caption">
-								{recordMetrics(record).map(({ key, label, metric, reps }) => (
-									<div
-										key={key}
-										data-record-metric={key}
-										data-session-id={metric.sessionId}
-										className="flex flex-wrap items-baseline justify-between gap-x-2"
-									>
-										<dt className="text-muted-foreground">{label}</dt>
-										<dd className="tempo-numeric text-right">
-											<span className="font-semibold text-foreground">
-												{formatWeight(metric.value, record.unit)}
-												{reps === undefined ? null : ` × ${reps}`}
-											</span>{" "}
-											<span className="text-muted-foreground">
-												· {dayjs(metric.date).format("MMM D, YYYY")}
-											</span>
-										</dd>
-									</div>
-								))}
+								{recordRows(record).map(
+									({ key, label, value, date, sessionId }) => (
+										<div
+											key={key}
+											data-record-metric={key}
+											data-session-id={sessionId}
+											className="flex flex-wrap items-baseline justify-between gap-x-2"
+										>
+											<dt className="text-muted-foreground">{label}</dt>
+											<dd className="tempo-numeric text-right">
+												<span className="font-semibold text-foreground">
+													{value}
+												</span>{" "}
+												<span className="text-muted-foreground">
+													· {dayjs(date).format("MMM D, YYYY")}
+												</span>
+											</dd>
+										</div>
+									),
+								)}
 							</dl>
 						</button>
 					))}
@@ -243,8 +282,8 @@ export function ProgressAnalytics({
 	} else if (!analytics || !hasAnalyticsData) {
 		content = (
 			<ProgressMessage title="No progress data yet">
-				Complete weighted workouts to see your weekly volume trends, muscle
-				group balance, and personal records.
+				Complete workouts to see your weekly volume trends, muscle group
+				balance, and personal records.
 			</ProgressMessage>
 		);
 	} else {

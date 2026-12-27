@@ -76,6 +76,18 @@ export type ExercisePersonalBestRecord = {
 	sessionId: string;
 };
 
+/** A record of one set's weight, with the reps done with it. */
+export type ExerciseSetWeightRecord = ExercisePersonalBestRecord & {
+	reps: number;
+};
+
+/** The most reps in one set. */
+export type ExerciseRepsRecord = Omit<ExercisePersonalBestRecord, "value"> & {
+	reps: number;
+	/** In `unit`; 0 for a plain set. */
+	addedWeight: number;
+};
+
 /** Which records an exercise has depends on its load type. */
 export type ExercisePersonalBests = { totalSessions: number } & (
 	| {
@@ -86,7 +98,12 @@ export type ExercisePersonalBests = { totalSessions: number } & (
 	  }
 	| {
 			loadType: "assisted";
-			leastAssistance: (ExercisePersonalBestRecord & { reps: number }) | null;
+			leastAssistance: ExerciseSetWeightRecord | null;
+	  }
+	| {
+			loadType: "bodyweight";
+			heaviestAddedWeight: ExerciseSetWeightRecord | null;
+			mostReps: ExerciseRepsRecord | null;
 	  }
 );
 
@@ -157,7 +174,20 @@ export type PersonalRecordMetric = {
 	sessionId: string;
 };
 
-/** Which record metrics an exercise has depends on its load type. */
+/** A record of one set's weight, with the reps done with it. */
+export type SetWeightRecordMetric = PersonalRecordMetric & { reps: number };
+
+/** The most reps in one set. */
+export type RepsRecordMetric = Omit<PersonalRecordMetric, "value"> & {
+	reps: number;
+	/** In the record's `unit`; 0 for a plain set. */
+	addedWeight: number;
+};
+
+/**
+ * Which record metrics an exercise has depends on its load type. A bodyweight
+ * exercise has at least one of its two.
+ */
 export type PersonalRecordItem = {
 	exerciseId: string;
 	exerciseName: string;
@@ -171,7 +201,12 @@ export type PersonalRecordItem = {
 	  }
 	| {
 			loadType: "assisted";
-			leastAssistance: PersonalRecordMetric & { reps: number };
+			leastAssistance: SetWeightRecordMetric;
+	  }
+	| {
+			loadType: "bodyweight";
+			heaviestAddedWeight: SetWeightRecordMetric | null;
+			mostReps: RepsRecordMetric | null;
 	  }
 );
 
