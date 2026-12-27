@@ -1,7 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode, RefObject } from "react";
 import { RetryFeedback } from "@/components/ui/RetryFeedback";
-import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
+import { useQueryRetry } from "@/hooks/use-inline-retry";
 import type { WorkoutSession } from "@/lib/types";
 
 /**
@@ -34,13 +34,7 @@ export function ActiveWorkoutCheckFeedback({
 	/** False while nothing on screen waits for the check. */
 	needed?: boolean;
 }): ReactNode {
-	const retry = useInlineRetry({
-		failed: needed && hasFailedWithoutData(check),
-		ready: hasCheckedForActiveWorkout(check),
-		isFetching: check.isFetching,
-		refetch: check.refetch,
-		focusRef,
-	});
+	const retry = useQueryRetry(check, { focusRef, needed });
 	return (
 		<RetryFeedback
 			id={id}

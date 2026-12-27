@@ -21,6 +21,7 @@ export function TrainingSummary({
 	const sectionRef = useRef<HTMLElement>(null);
 	const { shown, busy, retryRef, retry } = useQueryRetry(query, {
 		focusRef: sectionRef,
+		reportFailedRefetch: true,
 	});
 	const { data: stats, isPending } = query;
 	let content: ReactNode;

@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import { useUserProfile } from "@/hooks";
-import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
+import { useQueryRetry } from "@/hooks/use-inline-retry";
 
 /**
  * The gym to filter exercises by: the chosen one, or else the user's default
@@ -14,13 +14,10 @@ export function useDefaultGym(
 	const profile = useUserProfile();
 	const awaitingDefaultGym =
 		chosenGymId === undefined && profile.data === undefined;
-	const profileRetry = useInlineRetry({
-		failed: awaitingDefaultGym && hasFailedWithoutData(profile),
-		// Choosing a gym or All Equipment leaves no profile to wait for
-		ready: !awaitingDefaultGym,
-		isFetching: profile.isFetching,
-		refetch: profile.refetch,
+	const profileRetry = useQueryRetry(profile, {
 		focusRef,
+		// Choosing a gym or All Equipment leaves no profile to wait for
+		needed: chosenGymId === undefined,
 		resetKey: chosenGymId,
 	});
 	return {

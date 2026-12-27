@@ -75,6 +75,7 @@ export function AdminCollection<T extends { id: string }>({
 	}, [lastPage, page, setPage]);
 	const errorRetry = useQueryRetry(query, {
 		focusRef: searchRef,
+		reportFailedRefetch: true,
 		// Another search or page is another request
 		resetKey: JSON.stringify(paging.params),
 	});

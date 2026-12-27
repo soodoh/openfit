@@ -33,7 +33,7 @@ import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { useExercise, useExerciseHistory } from "@/hooks";
-import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
+import { useQueryRetry } from "@/hooks/use-inline-retry";
 import { toast } from "@/lib/toast";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
 import { DeleteExerciseConfirmation } from "./DeleteExerciseConfirmation";
@@ -201,14 +201,7 @@ function ExerciseDialog({
 	const selectedTabRef = useRef<HTMLButtonElement>(null);
 
 	const detail = useExercise(open ? exerciseProp.id : undefined);
-	const detailRetry = useInlineRetry({
-		failed: hasFailedWithoutData(detail),
-		// A missing exercise loads successfully with no data
-		ready: detail.dataUpdatedAt > 0,
-		isFetching: detail.isFetching,
-		refetch: detail.refetch,
-		focusRef: overviewRef,
-	});
+	const detailRetry = useQueryRetry(detail, { focusRef: overviewRef });
 	const historyQuery = useExerciseHistory(open ? exerciseProp.id : undefined, {
 		enabled: open && isAuthenticated && view === "history",
 	});
