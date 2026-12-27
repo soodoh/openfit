@@ -1,5 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode, RefObject } from "react";
+import type { RefObject } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -9,7 +8,7 @@ import {
 	createJsonSuccessResponse,
 } from "@/test/fetch";
 import { createWorkoutSession } from "@/test/fixtures";
-import { createTestQueryClient } from "@/test/query-client";
+import { createTestQueryWrapper } from "@/test/query-client";
 import { getRouteComponent } from "@/test/route";
 import WorkoutRoute from "./workout";
 
@@ -82,7 +81,7 @@ const fail: Load = () =>
 const hang: Load = () => new Promise(() => {});
 
 const noWorkout = succeed(null);
-const workout = succeed(createWorkoutSession());
+const activeWorkout = succeed(createWorkoutSession());
 const units = succeed({ repetitionUnits: [], weightUnits: [] });
 
 const loadSession = vi.fn<Load>();
@@ -92,15 +91,10 @@ const SESSION_ERROR = "Could not check for a workout in progress.";
 const UNITS_ERROR = "Could not load weight and repetition units.";
 
 async function renderPage() {
-	const queryClient = createTestQueryClient();
-	const screen = await render(<WorkoutPage />, {
-		wrapper: ({ children }: { children: ReactNode }) => (
-			<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-		),
-	});
+	const { queryClient, wrapper } = createTestQueryWrapper();
+	const screen = await render(<WorkoutPage />, { wrapper });
 	return {
 		screen,
-		queryClient,
 		status: screen.getByRole("status"),
 		retry: screen.getByRole("button", { name: "Retry loading workout" }),
 		empty: screen.getByRole("heading", { name: "No Active Workout" }),
@@ -176,7 +170,7 @@ describe("workout route", () => {
 	});
 
 	it("renders the current session page when a workout is active", async () => {
-		loadSession.mockImplementation(workout);
+		loadSession.mockImplementation(activeWorkout);
 
 		const page = await renderPage();
 
@@ -184,7 +178,7 @@ describe("workout route", () => {
 	});
 
 	it("keeps the workout on screen while its finish dialog is open, even once a refetch no longer returns it", async () => {
-		loadSession.mockImplementation(workout);
+		loadSession.mockImplementation(activeWorkout);
 		const page = await renderPage();
 		await userEvent.click(
 			page.screen.getByRole("button", { name: "Open finish" }),
@@ -231,7 +225,7 @@ describe("workout route", () => {
 	])(
 		"shows the workout and focuses its heading after one retry of failed $failure",
 		async ({ failed }) => {
-			loadSession.mockImplementation(workout);
+			loadSession.mockImplementation(activeWorkout);
 			for (const load of failed) load.mockImplementationOnce(fail);
 			const page = await renderPage();
 			await expect.element(page.retry).toBeVisible();
@@ -296,11 +290,30 @@ describe("workout route", () => {
 		expect(page.retry.element()).toBe(button);
 		await expect.element(page.retry).toHaveFocus();
 
-		loadSession.mockImplementation(workout);
+		loadSession.mockImplementation(activeWorkout);
 		await vi.advanceTimersByTimeAsync(30_000);
 
 		await expect.element(page.workout).toHaveFocus();
 		await expect.element(page.retry).not.toBeInTheDocument();
+	});
+
+	it("keeps the focused retry when the session recovers while units are still loading", async () => {
+		const firstUnits = Promise.withResolvers<Response>();
+		loadUnits.mockImplementation(() => firstUnits.promise);
+		loadSession.mockImplementationOnce(fail);
+		const { status, retry, empty, refetchSession } = await renderPage();
+		await expect.element(status).toHaveTextContent(SESSION_ERROR);
+		(retry.element() as HTMLButtonElement).focus();
+
+		await refetchSession();
+
+		await expect.element(status).toHaveTextContent("Loading...");
+		await expect.element(retry).toHaveFocus();
+
+		firstUnits.resolve(await units());
+
+		await expect.element(empty).toHaveFocus();
+		await expect.element(retry).not.toBeInTheDocument();
 	});
 
 	it("leaves focus alone when the poll recovers and the retry does not have it", async () => {
@@ -316,7 +329,7 @@ describe("workout route", () => {
 	});
 
 	it("keeps the workout and its finish dialog through a failed background refetch", async () => {
-		loadSession.mockImplementation(workout);
+		loadSession.mockImplementation(activeWorkout);
 		const page = await renderPage();
 		await expect.element(page.workout).toBeVisible();
 		const heading = page.workout.element();

@@ -82,10 +82,16 @@ function WorkoutPage() {
 	);
 	const ready = unloaded.length === 0;
 	const sessionFailed = hasFailedWithoutData(session);
+	const failed = sessionFailed || hasFailedWithoutData(units);
+	// If one load recovers by itself during the other's first, Retry stays, so that
+	// it keeps focus until there is a heading to move it to
+	const [offered, setOffered] = useState(failed);
+	const offerRetry = failed || (offered && !ready);
+	if (offered !== offerRetry) setOffered(offerRetry);
 	const headingRef = useRef<HTMLHeadingElement>(null);
 	// One retry for both, so that neither failure hides behind the other
 	const loadRetry = useInlineRetry({
-		failed: sessionFailed || hasFailedWithoutData(units),
+		failed: offerRetry,
 		ready,
 		isFetching: !ready && unloaded.every((query) => query.isFetching),
 		refetch: async () => {
@@ -107,7 +113,11 @@ function WorkoutPage() {
 				}
 			>
 				<RetryFeedback
-					state={loadRetry}
+					state={{
+						...loadRetry,
+						failed: failed && loadRetry.failed,
+						retrying: loadRetry.retrying || (offerRetry && !failed),
+					}}
 					errorText={
 						sessionFailed
 							? "Could not check for a workout in progress."
