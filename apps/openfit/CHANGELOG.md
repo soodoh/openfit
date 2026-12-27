@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.34
+
+### Patch Changes
+
+- 544102d: Save an optional body weight, in lb or kg, in your profile settings.
+
 ## 0.12.33
 
 ### Patch Changes
