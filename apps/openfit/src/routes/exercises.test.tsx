@@ -117,6 +117,7 @@ function listResult(items: ExerciseSummary[], overrides: object = {}) {
 		data: { pages: [{ page: items }] },
 		isLoading: false,
 		fetchNextPage: hooks.fetchNextPage,
+		fetchStatus: "idle",
 		hasNextPage: false,
 		isFetchingNextPage: false,
 		...overrides,

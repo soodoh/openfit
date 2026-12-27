@@ -8,11 +8,7 @@ import type { CursorPage } from "@/lib/api-types";
 
 type PagedQuery<T> = Pick<
 	UseInfiniteQueryResult<InfiniteData<CursorPage<T>, string | undefined>>,
-	| "data"
-	| "fetchNextPage"
-	| "fetchStatus"
-	| "isFetching"
-	| "isFetchNextPageError"
+	"data" | "fetchNextPage" | "fetchStatus" | "isFetchNextPageError"
 >;
 
 /**
@@ -21,7 +17,7 @@ type PagedQuery<T> = Pick<
  * Returns the state that the list's `RetryFeedback` is drawn from.
  */
 export function useNextPage<T>({
-	query: { data, fetchNextPage, fetchStatus, isFetching, isFetchNextPageError },
+	query: { data, fetchNextPage, fetchStatus, isFetchNextPageError },
 	hasNextPage,
 	inView,
 	listKey,
@@ -37,11 +33,14 @@ export function useNextPage<T>({
 	listRef: RefObject<HTMLElement | null>;
 }) {
 	const pages = data?.pages ?? [];
+	// Not `!isFetching`, which also holds while a fetch is paused: offline, or
+	// between retries in a hidden tab. A page request would cancel that fetch,
+	// losing a refetch of the listed pages or restarting a failing page's retries.
+	const idle = fetchStatus === "idle";
 	// After a failed refetch of the listed pages the query stays in error, so
 	// `isFetchNextPageError` is already true while the next page is first being
 	// requested, or waiting for the network. It means a failure only once idle.
-	const nextPageFailed =
-		Boolean(isFetchNextPageError) && fetchStatus === "idle";
+	const nextPageFailed = Boolean(isFetchNextPageError) && idle;
 	// A refetch of the listed pages clears `isFetchNextPageError`, so the failure
 	// is held until the page arrives
 	const [failure, setFailure] = useState<{
@@ -63,7 +62,7 @@ export function useNextPage<T>({
 	const state = useInlineRetry({
 		failed,
 		ready: !failed,
-		isFetching: Boolean(isFetching),
+		isFetching: !idle,
 		// A refetch of the listed pages cancels a page request, whose promise then
 		// resolves with the refetch's success. Only a new page counts.
 		refetch: async () => {
@@ -85,12 +84,11 @@ export function useNextPage<T>({
 		resetKey: listKey,
 	});
 
-	// Waits out a refetch of the listed pages, which a page request would cancel
 	useEffect(() => {
-		if (inView && hasNextPage && !isFetching && !failed) {
+		if (inView && hasNextPage && idle && !failed) {
 			void fetchNextPage();
 		}
-	}, [failed, fetchNextPage, hasNextPage, inView, isFetching]);
+	}, [failed, fetchNextPage, hasNextPage, idle, inView]);
 
 	return state;
 }

@@ -291,6 +291,7 @@ describe("routines route", () => {
 			data: { pages: [{ page: [strength] }] },
 			isPending: false,
 			fetchNextPage: hooks.fetchNextPage,
+			fetchStatus: "idle",
 			hasNextPage: true,
 			isFetchingNextPage: false,
 		});
