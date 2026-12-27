@@ -736,12 +736,14 @@ describe("Logs", () => {
 			sessionFromSummary({ ...workout, notes: "Calves felt tight" });
 		beforeEach(() => {
 			hooks.useSession.mockImplementation((id) =>
-				queryResult.loaded(
-					busyMonth
-						.filter((workout) => workout.id === id)
-						.map(annotated)
-						.at(0),
-				),
+				id
+					? queryResult.loaded(
+							busyMonth
+								.filter((workout) => workout.id === id)
+								.map(annotated)
+								.at(0),
+						)
+					: queryResult.disabled(),
 			);
 			hooks.useSessions.mockReturnValue(
 				queryResult.loaded(busyMonth.map(annotated)),

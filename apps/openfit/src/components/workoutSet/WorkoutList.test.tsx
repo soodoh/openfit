@@ -61,7 +61,11 @@ const buildSetGroup = (id: string, ...sets: WorkoutSetOverrides[]) =>
 describe("WorkoutList", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mockUseLastPerformance.mockReturnValue(queryResult.disabled());
+		mockUseLastPerformance.mockImplementation((exerciseIds, _, options) =>
+			exerciseIds.length > 0 && options?.enabled !== false
+				? queryResult.loading()
+				: queryResult.disabled(),
+		);
 	});
 
 	it.each([

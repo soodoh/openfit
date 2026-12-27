@@ -31,6 +31,7 @@ describe("untyped hook mock lint rule", () => {
 			"const useGym = vi.fn();",
 			"const mockUseGyms = vi.hoisted(() => vi.fn());",
 			"const mockUseUnits = vi.fn(() => ({ data: undefined }));",
+			"const mockUseSession: Mock = vi.fn();",
 			"const mockUseRoutines = vi.fn().mockReturnValue({ data: [] });",
 			'vi.mock("@/hooks", () => ({ useGym: vi.fn() }));',
 			'vi.mock("@/hooks", () => ({ "useGym": vi.fn() }));',

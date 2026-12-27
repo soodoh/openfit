@@ -6,7 +6,8 @@ language js
 // Use single quotes in the message: Biome garbles the text after an escaped double quote.
 or {
 	JsVariableDeclarator(id=$name, variable_annotation=$type, initializer=$value) where {
-		$type <: not r"(?s)^:.*"
+		// `Mock<typeof useGym>` types the mock, a plain `Mock` doesn't
+		$type <: not r"(?s)^:.*<.*"
 	},
 	JsPropertyObjectMember(name=$name, value=$value)
 } as $mock where {
