@@ -9,8 +9,8 @@ const FAILURE_STATUS: Record<FailureReason, number> = {
 };
 
 /**
- * The response for an error caught in a workout, routine or gym route: a thrown
- * response as-is, the matching status for an `ExpectedFailure`, or a 500 with
+ * The response for an error caught in a workout, routine, gym or profile route: a
+ * thrown response as-is, the matching status for an `ExpectedFailure`, or a 500 with
  * `fallbackMessage`.
  */
 export function workoutErrorResponse(

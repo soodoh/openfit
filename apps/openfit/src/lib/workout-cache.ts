@@ -381,6 +381,25 @@ export async function saveSessionEdit(
 	return session;
 }
 
+/**
+ * Sends a new body weight for the user's profile. The server also gives it to
+ * the workout in progress if that has none, so that workout is fetched again. A
+ * change to it sent meanwhile may be answered without the body weight, which
+ * makes the two overlap. A failed save changes nothing.
+ */
+export async function saveProfileBodyWeight<Result>(
+	queryClient: QueryClient,
+	request: () => Promise<Result>,
+): Promise<Result> {
+	const { result } = await trackChange(queryClient, request);
+	const current = queryClient.getQueryData<WorkoutSession | null>(
+		queryKeys.sessions.current(),
+	);
+	// Not awaited: the profile is saved, however long the workout takes.
+	if (current) void refetchWorkout(queryClient, ownerOf(current));
+	return result;
+}
+
 /** Like `saveSessionEdit`, for finishing a workout, which can also change routines. */
 export function saveFinishedSession(
 	queryClient: QueryClient,

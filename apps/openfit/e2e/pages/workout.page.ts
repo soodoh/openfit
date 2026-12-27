@@ -185,7 +185,9 @@ export class WorkoutPage extends BasePage {
 			}
 		}
 		if (options?.fromTemplate && options?.templateName) {
-			const templateSelect = this.page.getByRole("combobox");
+			const templateSelect = this.page.getByRole("combobox", {
+				name: "Start from a Routine",
+			});
 			if (await this.isVisible(templateSelect)) {
 				await templateSelect.click();
 				await this.page

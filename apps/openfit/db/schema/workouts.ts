@@ -23,6 +23,9 @@ export const workoutSessions = sqliteTable("workout_sessions", {
 	templateId: text("template_id").references(() => routineDays.id, {
 		onDelete: "set null",
 	}),
+	// Set or cleared together; blank means unknown.
+	bodyWeight: real("body_weight"),
+	bodyWeightUnit: text("body_weight_unit", { enum: ["lb", "kg"] }),
 	createdAt: integer("created_at", { mode: "timestamp" })
 		.notNull()
 		.$defaultFn(() => new Date()),

@@ -4,6 +4,7 @@ import type { UserProfileResult } from "@/lib/api-types";
 import type { BodyWeight } from "@/lib/body-weight";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
+import { saveProfileBodyWeight } from "@/lib/workout-cache";
 
 /** The body weight's two fields are sent together: both `null` to clear. */
 type UpdateUserProfileInput = Partial<BodyWeight> & {
@@ -30,7 +31,11 @@ export function useUpdateUserProfile(): UseMutationResult<
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: updateUserProfile,
+		mutationFn: (input: UpdateUserProfileInput) =>
+			// Clearing it, or saving anything else, changes no workout.
+			input.bodyWeight
+				? saveProfileBodyWeight(queryClient, () => updateUserProfile(input))
+				: updateUserProfile(input),
 		onSuccess: () => {
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.userProfile.all,

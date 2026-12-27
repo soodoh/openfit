@@ -189,6 +189,8 @@ function createSessionRow(
 		startTime: FIXTURE_DATE,
 		endTime: null,
 		templateId: null,
+		bodyWeight: null,
+		bodyWeightUnit: null,
 		createdAt: FIXTURE_DATE,
 		updatedAt: FIXTURE_DATE,
 		...overrides,

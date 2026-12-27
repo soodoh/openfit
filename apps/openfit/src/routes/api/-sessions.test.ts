@@ -12,6 +12,7 @@ import { database } from "@/test/db-mock";
 import {
 	addExercise,
 	addPlan,
+	addProfile,
 	addRoutineDay,
 	addSession,
 	seedReferenceData,
@@ -89,6 +90,23 @@ const IN_PROGRESS = {
 	status: 409,
 	body: { error: "A workout is already in progress" },
 };
+
+const INVALID_BODY_WEIGHTS = [
+	{ request: "zero", body: { bodyWeight: 0, bodyWeightUnit: "kg" } },
+	{
+		request: "a negative one",
+		body: { bodyWeight: -80, bodyWeightUnit: "kg" },
+	},
+	{ request: "a value without a unit", body: { bodyWeight: 80 } },
+	{
+		request: "a cleared value with a unit",
+		body: { bodyWeight: null, bodyWeightUnit: "kg" },
+	},
+	{
+		request: "another unit",
+		body: { bodyWeight: 12, bodyWeightUnit: "stone" },
+	},
+];
 
 /** Gives `userId` a workout in progress. */
 const addActiveSession = (id = "active", userId = "user_1") =>
@@ -385,6 +403,78 @@ describe("POST /api/sessions", () => {
 	});
 });
 
+describe("a new session's body weight", () => {
+	beforeEach(async () => {
+		await addProfile(database.db, "user_1", "lb", null, {
+			bodyWeight: 80.5,
+			bodyWeightUnit: "kg",
+		});
+	});
+
+	const profile = () =>
+		database.db.query.userProfiles.findFirst({
+			columns: { bodyWeight: true, bodyWeightUnit: true },
+		});
+
+	it.each([
+		{ session: "a workout started now", body: { name: "New" } },
+		{ session: "a routine day", body: { templateId: "day" } },
+		{
+			session: "a past workout",
+			body: { name: "Past", endTime: END.getTime() },
+		},
+	])("is copied from the profile for $session", async ({ body }) => {
+		await addRoutineDay(database.db, { id: "day", userId: "user_1" });
+
+		await expect(create(body)).resolves.toMatchObject({
+			status: 201,
+			body: { bodyWeight: 80.5, bodyWeightUnit: "kg" },
+		});
+	});
+
+	it.each([
+		{ request: "a value", given: { bodyWeight: 180, bodyWeightUnit: "lb" } },
+		{ request: "none", given: { bodyWeight: null, bodyWeightUnit: null } },
+	])(
+		"is the requested one for $request, leaving the profile alone",
+		async ({ given }) => {
+			await expect(create({ name: "New", ...given })).resolves.toMatchObject({
+				status: 201,
+				body: given,
+			});
+
+			await expect(profile()).resolves.toEqual({
+				bodyWeight: 80.5,
+				bodyWeightUnit: "kg",
+			});
+		},
+	);
+
+	it("is blank when the profile has none, and never another user's", async () => {
+		fixture.getSession.mockResolvedValue({ user: { id: "user_2" } });
+		await expect(create({ name: "No profile" })).resolves.toMatchObject({
+			body: { bodyWeight: null, bodyWeightUnit: null },
+		});
+
+		await addProfile(database.db, "user_2", "kg");
+		await expect(
+			create({ name: "Blank", endTime: END.getTime() }),
+		).resolves.toMatchObject({
+			body: { bodyWeight: null, bodyWeightUnit: null },
+		});
+	});
+
+	it.each(INVALID_BODY_WEIGHTS)("is rejected for $request", async (invalid) => {
+		await expect(
+			create({ name: "New", ...invalid.body }),
+		).resolves.toMatchObject({
+			status: 400,
+			body: { error: "Invalid request body" },
+		});
+		expect(sessionIds()).toEqual(["mine", "theirs"]);
+	});
+});
+
 describe("GET /api/sessions/:id", () => {
 	it("returns an owned session in full", async () => {
 		await expect(read("mine")).resolves.toMatchObject({
@@ -407,6 +497,8 @@ describe("GET /api/sessions/:id", () => {
 			notes: "Felt strong",
 			impression: 4,
 			templateId: "day",
+			bodyWeight: 80.5,
+			bodyWeightUnit: "kg",
 			startTime: START,
 			endTime: END,
 			groups: [],
@@ -490,6 +582,8 @@ describe("GET /api/sessions/:id", () => {
 			startTime: "2026-04-12T10:00:00.000Z",
 			endTime: "2026-04-12T11:00:00.000Z",
 			templateId: "day",
+			bodyWeight: 80.5,
+			bodyWeightUnit: "kg",
 			...serialized,
 			setGroups: [
 				{
@@ -643,6 +737,59 @@ describe("PATCH /api/sessions/:id", () => {
 			body: { endTime: null },
 		});
 	});
+
+	it.each([
+		{ session: "a finished session", id: "mine" },
+		{ session: "the workout in progress", id: "active" },
+	])("sets, changes and clears the body weight of $session", async ({ id }) => {
+		await addActiveSession();
+
+		for (const bodyWeight of [
+			{ bodyWeight: 80.5, bodyWeightUnit: "kg" },
+			{ bodyWeight: 180, bodyWeightUnit: "lb" },
+			{ bodyWeight: null, bodyWeightUnit: null },
+		]) {
+			await expect(update(id, bodyWeight)).resolves.toMatchObject({
+				status: 200,
+				body: bodyWeight,
+			});
+			await expect(read(id)).resolves.toMatchObject({ body: bodyWeight });
+		}
+	});
+
+	it("keeps the body weight when the dates change, whatever the profile says", async () => {
+		await addProfile(database.db, "user_1", "lb", null, {
+			bodyWeight: 200,
+			bodyWeightUnit: "lb",
+		});
+		await update("mine", { bodyWeight: 80.5, bodyWeightUnit: "kg" });
+
+		await expect(
+			update("mine", {
+				startTime: START.getTime() - 86_400_000,
+				endTime: END.getTime() - 86_400_000,
+			}),
+		).resolves.toMatchObject({
+			status: 200,
+			body: { bodyWeight: 80.5, bodyWeightUnit: "kg" },
+		});
+	});
+
+	it.each(INVALID_BODY_WEIGHTS)(
+		"rejects $request as a body weight and changes nothing",
+		async ({ body }) => {
+			const before = await read("mine");
+
+			await expect(
+				update("mine", { name: "Changed", ...body }),
+			).resolves.toMatchObject({
+				status: 400,
+				body: { error: "Invalid request body" },
+			});
+
+			await expect(read("mine")).resolves.toEqual(before);
+		},
+	);
 
 	it("returns 500 when saving fails", async () => {
 		await expect(

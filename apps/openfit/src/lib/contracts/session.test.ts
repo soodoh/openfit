@@ -12,6 +12,7 @@ import {
 
 vi.mock("@/db", () => import("@/test/db-mock"));
 
+import type { BodyWeight } from "@/lib/body-weight";
 import { getSetGroupsWithSets } from "@/lib/data-loaders";
 import {
 	createSessionSchema,
@@ -39,7 +40,7 @@ describe("session serializers", () => {
 	async function savedSession({
 		groups = [],
 		...session
-	}: {
+	}: Partial<BodyWeight> & {
 		id: string;
 		notes?: string;
 		impression?: number | null;
@@ -82,6 +83,8 @@ describe("session serializers", () => {
 				notes: "Felt strong",
 				impression: 4,
 				templateId: "day",
+				bodyWeight: 80.5,
+				bodyWeightUnit: "kg",
 				endTime: END,
 			});
 
@@ -94,19 +97,23 @@ describe("session serializers", () => {
 				startTime: "2026-04-12T10:00:00.000Z",
 				endTime: "2026-04-12T11:00:00.000Z",
 				templateId: "day",
+				bodyWeight: 80.5,
+				bodyWeightUnit: "kg",
 				createdAt: "2026-04-12T09:59:00.000Z",
 				updatedAt: "2026-04-12T11:01:00.000Z",
 				setGroups: [],
 			});
 		});
 
-		it("keeps a missing end time, rating and routine day null, and notes empty", async () => {
+		it("keeps a missing end time, rating, routine day and body weight null, and notes empty", async () => {
 			const session = await savedSession({ id: "bare", endTime: null });
 
 			expect(serializeSession(session)).toMatchObject({
 				endTime: null,
 				impression: null,
 				templateId: null,
+				bodyWeight: null,
+				bodyWeightUnit: null,
 				notes: "",
 			});
 		});

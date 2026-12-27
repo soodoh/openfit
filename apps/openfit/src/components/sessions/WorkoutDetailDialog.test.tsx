@@ -11,6 +11,7 @@ import {
 	createJsonSuccessResponse,
 } from "@/test/fetch";
 import {
+	createUserProfile,
 	createWorkoutSession,
 	type WorkoutSessionOverrides,
 } from "@/test/fixtures";
@@ -24,6 +25,7 @@ type Hooks = typeof import("@/hooks");
 const hooks = vi.hoisted(() => ({
 	useSession: vi.fn<Hooks["useSession"]>(),
 	useUnits: vi.fn<Hooks["useUnits"]>(),
+	useUserProfile: vi.fn<Hooks["useUserProfile"]>(),
 	updateSession: vi.fn(),
 	deleteSession: vi.fn(),
 }));
@@ -31,6 +33,7 @@ const hooks = vi.hoisted(() => ({
 vi.mock("@/hooks", () => ({
 	useSession: hooks.useSession,
 	useUnits: hooks.useUnits,
+	useUserProfile: hooks.useUserProfile,
 	useUpdateSession: () => ({ mutateAsync: hooks.updateSession }),
 	useDeleteSession: () => ({ mutateAsync: hooks.deleteSession }),
 }));
@@ -94,6 +97,11 @@ function renderDetail(
 describe("WorkoutDetailDialog", () => {
 	beforeEach(() => {
 		hooks.useSession.mockReturnValue(queryResult.loaded(workout()));
+		hooks.useUserProfile.mockReturnValue(
+			queryResult.loaded(
+				createUserProfile({ bodyWeight: 90, bodyWeightUnit: "kg" }),
+			),
+		);
 		hooks.useUnits.mockReturnValue(
 			queryResult.loaded({ repetitionUnits: [], weightUnits: [] }),
 		);
@@ -130,6 +138,129 @@ describe("WorkoutDetailDialog", () => {
 			.toHaveAttribute("href", "/workout");
 		await expect.element(detail.getByText("Rest timer")).toBeVisible();
 		await expect.element(detail.getByText("Unrated")).toBeVisible();
+	});
+
+	it("shows the workout's own body weight, or that it has none", async () => {
+		const stat = (view: Awaited<ReturnType<typeof render>>) =>
+			view.getByRole("definition").filter({ hasText: /80\.5 kg|Not recorded/ });
+		hooks.useSession.mockReturnValue(
+			queryResult.loaded(workout({ bodyWeight: 80.5, bodyWeightUnit: "kg" })),
+		);
+		const recorded = await renderDetail().screen;
+		await expect.element(recorded.getByText("Body weight")).toBeVisible();
+		await expect.element(stat(recorded)).toHaveTextContent("80.5 kg");
+		await recorded.unmount();
+
+		hooks.useSession.mockReturnValue(queryResult.loaded(workout()));
+		const blank = await renderDetail().screen;
+		await expect.element(stat(blank)).toHaveTextContent("Not recorded");
+	});
+
+	describe("editing the body weight", () => {
+		async function openEdit(overrides: WorkoutSessionOverrides = {}) {
+			hooks.useSession.mockReturnValue(queryResult.loaded(workout(overrides)));
+			hooks.updateSession.mockResolvedValue(workout());
+			const { screen, onClose } = renderDetail();
+			const view = await screen;
+			await view.getByRole("button", { name: "Edit workout" }).click();
+			const form = view.getByRole("dialog", { name: "Edit workout" });
+			return {
+				view,
+				form,
+				onClose,
+				input: form.getByRole("textbox", { name: "Body weight" }),
+				unit: form.getByRole("combobox", { name: "Body weight unit" }),
+				save: form.getByRole("button", { name: "Save workout" }),
+			};
+		}
+		const sent = () => {
+			expect(hooks.updateSession).toHaveBeenCalledTimes(1);
+			const { bodyWeight, bodyWeightUnit } =
+				hooks.updateSession.mock.calls[0][0];
+			return { bodyWeight, bodyWeightUnit };
+		};
+		const LB_180 = { bodyWeight: 180, bodyWeightUnit: "lb" } as const;
+
+		it.each([
+			{ workout: "a finished workout", endTime: undefined },
+			{ workout: "the workout in progress", endTime: null },
+		])("sets it on $workout", async ({ endTime }) => {
+			const { input, unit, save } = await openEdit(
+				endTime === null ? { endTime } : {},
+			);
+			await expect.element(input).toHaveValue("");
+			await expect.element(unit).toHaveTextContent("kg");
+
+			await input.fill("79.5");
+			await save.click();
+
+			expect(sent()).toEqual({ bodyWeight: 79.5, bodyWeightUnit: "kg" });
+		});
+
+		it("changes its unit", async () => {
+			const { view, input, unit, save } = await openEdit(LB_180);
+			await expect.element(input).toHaveValue("180");
+
+			await unit.click();
+			await view.getByRole("option", { name: "kg", exact: true }).click();
+			await save.click();
+
+			expect(sent()).toEqual({ bodyWeight: 180, bodyWeightUnit: "kg" });
+		});
+
+		it("clears it", async () => {
+			const { input, save } = await openEdit(LB_180);
+
+			await input.clear();
+			await save.click();
+
+			expect(sent()).toEqual({ bodyWeight: null, bodyWeightUnit: null });
+		});
+
+		it("leaves it out when only the date changes", async () => {
+			const { form, save } = await openEdit(LB_180);
+
+			await form.getByLabelText("Start date").fill("2026-05-18");
+			await save.click();
+
+			expect(sent()).toEqual({
+				bodyWeight: undefined,
+				bodyWeightUnit: undefined,
+			});
+		});
+
+		it("rejects 0 inline and focuses the first invalid field", async () => {
+			const { form, input, save } = await openEdit(LB_180);
+			const name = form.getByRole("textbox", { name: "Workout name" });
+			await name.fill("");
+			await input.fill("0");
+			await save.click();
+
+			const error = form.getByText(
+				"Enter a body weight above 0, or leave it blank.",
+			);
+			await expect.element(error).toBeVisible();
+			await expect.element(name).toHaveFocus();
+
+			await name.fill("Push day");
+			await save.click();
+			await expect.element(input).toHaveFocus();
+			expect(hooks.updateSession).not.toHaveBeenCalled();
+		});
+
+		it("keeps a changed one through Escape, until it is changed back", async () => {
+			const { view, input } = await openEdit(LB_180);
+
+			await input.fill("181");
+			await userEvent.keyboard("{Escape}");
+			await expect.element(input).toHaveValue("181");
+
+			await input.fill("180");
+			await userEvent.keyboard("{Escape}");
+			await expect
+				.element(view.getByRole("dialog", { name: "Push day" }))
+				.toBeVisible();
+		});
 	});
 
 	it("shows a loading state until the workout arrives", async () => {
