@@ -1,5 +1,25 @@
 # openfit
 
+## 0.12.15
+
+### Patch Changes
+
+- 827fdc1: Show an error with a Retry button in exercise details when the exercise fails to load, instead of showing only its name as if it had no details.
+
+## 0.12.14
+
+### Patch Changes
+
+- 3b3f135: The exercises page now shows an error with a retry when the exercise list fails to load, instead of saying the library is empty or that nothing matches.
+- 2074bbd: Show an error with a Retry button on the Routines page when routines or a search fail to load, instead of saying there are no routines.
+- 585789e: Show an error with a Retry button on the workout page when the workout in progress or the weight and repetition units fail to load. The page no longer says "No Active Workout" when it could not check, or stays on "Loading..." after a failure.
+
+## 0.12.13
+
+### Patch Changes
+
+- 51b58db: Keep the error and Retry button on screen, with keyboard focus, while a failed dashboard section or admin collection is loaded again, such as on returning to the window. Starting a workout stays disabled until the check for a workout in progress has succeeded.
+
 ## 0.12.12
 
 ### Patch Changes
