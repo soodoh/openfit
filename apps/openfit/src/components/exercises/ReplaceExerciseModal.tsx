@@ -127,7 +127,8 @@ export const ReplaceExerciseModal = ({
 			return { isSuccess: data !== undefined };
 		},
 		focusRef: searchRef,
-		// Once the equipment is here, its retry leaves with this one
+		// `shown` still holds in the render where the equipment arrives. If the
+		// detail arrives in it too, no retry follows and focus has to move
 		sharedRetryNeeded:
 			defaultGym.failed || (awaitingEquipment && gymRetry.shown),
 	});

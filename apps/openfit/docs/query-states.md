@@ -1,6 +1,6 @@
 # React Query states
 
-Situations where a query's flags say something other than their names suggest. `useQueryRetry`, `useQueriesRetry` and `useInlineRetry` are in [`use-inline-retry.ts`](../src/hooks/use-inline-retry.ts); `useNextPage` is in [`use-next-page.ts`](../src/hooks/use-next-page.ts).
+Situations where a query's flags say something other than their names suggest. `useQueryRetry`, `useQueriesRetry`, `useInlineRetry` and `hasFailedWithoutData` are in [`use-inline-retry.ts`](../src/hooks/use-inline-retry.ts); `useNextPage` is in [`use-next-page.ts`](../src/hooks/use-next-page.ts).
 
 | Situation                                                    | What the flags say                                                                                                                     | What to read or use                                                                                                                                                                                                                   |
 | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
