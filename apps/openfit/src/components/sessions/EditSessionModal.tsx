@@ -21,6 +21,7 @@ import {
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { useCreateSession, useCurrentSession, useUpdateSession } from "@/hooks";
+import { RequestError } from "@/lib/request-helpers";
 import type { RoutineDay, WorkoutSession } from "@/lib/types";
 import type { WorkoutOrigin } from "@/lib/workout-origin";
 import {
@@ -147,8 +148,13 @@ export const EditSessionModal = ({
 					});
 				}
 			}
-		} catch {
-			setError("Failed to save session. Please try again.");
+		} catch (cause) {
+			// A conflict says what to do about it, and trying again wouldn't help.
+			setError(
+				cause instanceof RequestError && cause.status === 409
+					? cause.message
+					: "Failed to save session. Please try again.",
+			);
 		} finally {
 			setIsPending(false);
 		}

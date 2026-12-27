@@ -2,6 +2,8 @@ export type FailureReason =
 	| "notFound"
 	| "notOwner"
 	| "invalid"
+	/** The request clashes with what is already stored. */
+	| "conflict"
 	/** The database has no repetition or weight units to give a new set. */
 	| "noUnits";
 

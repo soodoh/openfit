@@ -64,6 +64,30 @@ e2eTest.describe("Active Workout", () => {
 		},
 	);
 	e2eTest(
+		"says a workout is already in progress when this view is out of date",
+		async ({ workoutPage, page }) => {
+			await workoutPage.waitForConvexData();
+			await workoutPage.clickStartNewWorkout();
+			const dialog = page.getByRole("dialog", { name: "New Session" });
+			await dialog.getByLabel("Session Name").fill("Second workout");
+			const submit = dialog.getByRole("button", { name: "Create Session" });
+			await e2eExpect(submit).toBeEnabled();
+			// Another device starts a workout before this view checks again
+			const created = await page.request.post("/api/sessions", {
+				data: { name: "First workout" },
+			});
+			await e2eExpect(created).toBeOK();
+
+			await submit.click();
+
+			await e2eExpect(
+				dialog.getByText("A workout is already in progress"),
+			).toBeVisible();
+			const current = await page.request.get("/api/sessions/current");
+			e2eExpect((await current.json()).name).toBe("First workout");
+		},
+	);
+	e2eTest(
 		"should show start new workout button when no active session",
 		async ({ workoutPage }) => {
 			await workoutPage.waitForConvexData();
