@@ -9,6 +9,11 @@ import {
 import { ExerciseLevelEnum } from "@/db/schema/exercise-types";
 import { RoleEnum, ThemeEnum } from "@/db/schema/user-data";
 import {
+	bodyWeightPairRule,
+	bodyWeightRequestFields,
+	isBodyWeightPair,
+} from "@/lib/body-weight";
+import {
 	integerQueryParam,
 	nonEmptyString,
 	normalizeParamString,
@@ -90,9 +95,12 @@ export const updateUserProfileSchema = object({
 	defaultRepetitionUnitId: nonEmptyString.optional(),
 	defaultWeightUnitId: nonEmptyString.optional(),
 	defaultGymId: nonEmptyString.nullable().optional(),
-}).refine(requireAtLeastOneField, {
-	message: "At least one field must be provided",
-});
+	...bodyWeightRequestFields,
+})
+	.refine(requireAtLeastOneField, {
+		message: "At least one field must be provided",
+	})
+	.refine(isBodyWeightPair, bodyWeightPairRule);
 
 export const adminLookupMutationSchema = object({
 	type: lookupTypeSchema,

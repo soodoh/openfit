@@ -140,6 +140,44 @@ test("keeps a Settings draft across sections and applies appearance only on Save
 	).toHaveText("kg");
 });
 
+test("sets and clears a body weight, which survives a reload", async ({
+	page,
+	baseURL,
+}) => {
+	await registerFreshUser(page, baseURL, "profile", "Profile Tester");
+	const { profile } = await openProfile(page);
+	const input = profile.getByRole("textbox", { name: "Body weight" });
+	const unit = profile.getByRole("combobox", { name: "Body weight unit" });
+	const save = profile.getByRole("button", { name: "Save settings" });
+	await expect(input).toHaveValue("");
+
+	await input.fill("0");
+	await save.click();
+	await expect(
+		profile.getByText("Enter a body weight above 0, or leave it blank."),
+	).toBeVisible();
+	await expect(input).toBeFocused();
+
+	await input.fill("80,5");
+	await unit.click();
+	await page.getByRole("option", { name: "kg", exact: true }).click();
+	await save.click();
+	await expect(profile).toBeHidden();
+
+	await page.reload();
+	await openProfile(page);
+	await expect(input).toHaveValue("80.5");
+	await expect(unit).toHaveText("kg");
+
+	await input.clear();
+	await save.click();
+	await expect(profile).toBeHidden();
+
+	await page.reload();
+	await openProfile(page);
+	await expect(input).toHaveValue("");
+});
+
 test("manages gyms in one overlay with default and last-gym guards", async ({
 	page,
 	baseURL,

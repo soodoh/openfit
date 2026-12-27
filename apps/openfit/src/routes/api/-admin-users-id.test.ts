@@ -101,6 +101,17 @@ describe("PATCH /api/admin/users/:id", () => {
 		});
 	});
 
+	it("leaves the user's body weight out of the response", async () => {
+		database.sqlite.exec(
+			"update user_profiles set body_weight = 80, body_weight_unit = 'kg'",
+		);
+
+		const { body } = await setRole("user_1_profile", "ADMIN");
+
+		expect(body).not.toHaveProperty("bodyWeight");
+		expect(body).not.toHaveProperty("bodyWeightUnit");
+	});
+
 	it("returns 500 when an unexpected update error occurs", async () => {
 		database.sqlite.exec(
 			"create temp trigger fail_profile before update on user_profiles begin select raise(abort, 'boom'); end",

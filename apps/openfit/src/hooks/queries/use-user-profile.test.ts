@@ -41,6 +41,8 @@ describe("use-user-profile query", () => {
 			defaultRepetitionUnitId: "reps",
 			defaultWeightUnitId: "lb",
 			defaultGymId: "gym-1",
+			bodyWeight: null,
+			bodyWeightUnit: null,
 			createdAt: "2026-02-01T00:00:00.000Z",
 			updatedAt: "2026-02-02T00:00:00.000Z",
 			defaultRepetitionUnit: { id: "reps", name: "Reps" },

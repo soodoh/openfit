@@ -13,6 +13,7 @@ import {
 	SelectValue,
 } from "@/components/ui/Select";
 import { useInlineRetry, useQueriesRetry } from "@/hooks/use-inline-retry";
+import { BodyWeightField } from "./BodyWeightField";
 import {
 	isTheme,
 	type useProfileSettingsForm,
@@ -34,6 +35,7 @@ export function SettingsSection({
 	const id = useId();
 	const { values, units } = form;
 	const firstFieldRef = useRef<HTMLButtonElement>(null);
+	const bodyWeightRef = useRef<HTMLInputElement>(null);
 	const loadRetry = useQueriesRetry(form.queries, {
 		focusRef: firstFieldRef,
 	});
@@ -48,7 +50,9 @@ export function SettingsSection({
 	const retryState = loadShown ? loadRetry : unavailableRetry;
 	return (
 		<form
-			onSubmit={(event) => void form.save(event)}
+			onSubmit={(event) =>
+				void form.save(event, () => bodyWeightRef.current?.focus())
+			}
 			className="flex min-h-0 flex-1 flex-col"
 			noValidate
 		>
@@ -142,6 +146,18 @@ export function SettingsSection({
 								</div>
 							</div>
 						</fieldset>
+
+						<div className="md:max-w-[calc(50%-0.5rem)]">
+							<BodyWeightField
+								value={values.bodyWeight}
+								unit={values.bodyWeightUnit}
+								onValueChange={(value) => form.change("bodyWeight", value)}
+								onUnitChange={(unit) => form.change("bodyWeightUnit", unit)}
+								hint="Optional. Leave it blank if you don't know it."
+								error={form.bodyWeightError}
+								inputRef={bodyWeightRef}
+							/>
+						</div>
 
 						<div
 							role="radiogroup"

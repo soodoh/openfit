@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { useGyms } from "@/hooks/queries/use-gyms";
 import { useUnits } from "@/hooks/queries/use-lookups";
@@ -259,6 +259,204 @@ describe("ProfileModal", () => {
 		await expect
 			.element(dialog.getByRole("radio", { name: "Dark" }))
 			.toBeChecked();
+	});
+
+	describe("body weight", () => {
+		const invalid = "Enter a body weight above 0, or leave it blank.";
+
+		async function openBodyWeight(saved: Partial<typeof profile> = {}) {
+			hooks.useUserProfile.mockImplementation(() =>
+				queryResult.loaded({ ...profile, ...saved }),
+			);
+			const { dialog } = await openProfile();
+			return {
+				dialog,
+				input: dialog.getByRole("textbox", { name: "Body weight" }),
+				unit: dialog.getByRole("combobox", { name: "Body weight unit" }),
+				save: dialog.getByRole("button", { name: "Save settings" }),
+			};
+		}
+
+		async function choose(combobox: Locator, option: string) {
+			await userEvent.click(combobox);
+			await userEvent.click(
+				page.getByRole("option", { name: option, exact: true }),
+			);
+		}
+
+		const saved = (changes: Record<string, unknown>) => ({
+			defaultRepetitionUnitId: "reps",
+			defaultWeightUnitId: "lb",
+			theme: "system",
+			...changes,
+		});
+
+		it.each([
+			{ defaultUnit: "kg", defaultWeightUnitId: "kg", preselected: "kg" },
+			{ defaultUnit: "lb", defaultWeightUnitId: "lb", preselected: "lb" },
+			{
+				defaultUnit: "Body Weight",
+				defaultWeightUnitId: "body",
+				preselected: "lb",
+			},
+			{ defaultUnit: "missing", defaultWeightUnitId: null, preselected: "lb" },
+		])(
+			"preselects $preselected for a $defaultUnit default",
+			async ({ defaultWeightUnitId, preselected }) => {
+				hooks.useUnits.mockReturnValue(
+					queryResult.loaded({
+						...units,
+						weightUnits: [
+							{ id: "kg", name: "kg" },
+							{ id: "lb", name: "lb" },
+							{ id: "body", name: "Body Weight" },
+						],
+					}),
+				);
+				const { input, unit, save } = await openBodyWeight({
+					defaultWeightUnitId,
+				});
+
+				await expect.element(input).toHaveValue("");
+				await expect.element(unit).toHaveTextContent(preselected);
+				await expect.element(save).toBeDisabled();
+			},
+		);
+
+		it("shows the saved weight in its own unit, whatever the default", async () => {
+			const { dialog, input, unit, save } = await openBodyWeight({
+				bodyWeight: 80.5,
+				bodyWeightUnit: "kg",
+			});
+
+			await expect.element(input).toHaveValue("80.5");
+			await expect.element(unit).toHaveTextContent("kg");
+			await expect.element(save).toBeDisabled();
+
+			await choose(
+				dialog.getByRole("combobox", { name: "Default weight unit" }),
+				"kg",
+			);
+			await choose(
+				dialog.getByRole("combobox", { name: "Default weight unit" }),
+				"lb",
+			);
+			await expect.element(unit).toHaveTextContent("kg");
+		});
+
+		it.each([
+			{ entry: "80", bodyWeight: 80 },
+			{ entry: "80.5", bodyWeight: 80.5 },
+			{ entry: "80,5", bodyWeight: 80.5 },
+		])(
+			"saves $entry with the preselected unit",
+			async ({ entry, bodyWeight }) => {
+				const { input, save } = await openBodyWeight();
+
+				await input.fill(entry);
+				await userEvent.click(save);
+
+				expect(hooks.updateProfile).toHaveBeenCalledWith(
+					saved({ bodyWeight, bodyWeightUnit: "lb" }),
+				);
+			},
+		);
+
+		it("preselects from a new default unit until a weight is typed", async () => {
+			const { dialog, input, unit, save } = await openBodyWeight();
+			const defaultUnit = dialog.getByRole("combobox", {
+				name: "Default weight unit",
+			});
+
+			await choose(defaultUnit, "kg");
+			await expect.element(unit).toHaveTextContent("kg");
+			await input.fill("80");
+			await choose(defaultUnit, "lb");
+			await expect.element(unit).toHaveTextContent("kg");
+			await userEvent.click(save);
+
+			expect(hooks.updateProfile).toHaveBeenCalledWith(
+				saved({ bodyWeight: 80, bodyWeightUnit: "kg" }),
+			);
+		});
+
+		it("saves a change of only the unit", async () => {
+			const { unit, save } = await openBodyWeight({
+				bodyWeight: 80,
+				bodyWeightUnit: "kg",
+			});
+
+			await choose(unit, "lb");
+			await userEvent.click(save);
+
+			expect(hooks.updateProfile).toHaveBeenCalledWith(
+				saved({ bodyWeight: 80, bodyWeightUnit: "lb" }),
+			);
+		});
+
+		it("clears the weight and its unit together", async () => {
+			const { input, save } = await openBodyWeight({
+				bodyWeight: 80,
+				bodyWeightUnit: "kg",
+			});
+
+			await input.clear();
+			await userEvent.click(save);
+
+			expect(hooks.updateProfile).toHaveBeenCalledWith(
+				saved({ bodyWeight: null, bodyWeightUnit: null }),
+			);
+		});
+
+		it("leaves an unchanged weight out of the save", async () => {
+			const { dialog, save } = await openBodyWeight({
+				bodyWeight: 80,
+				bodyWeightUnit: "kg",
+			});
+
+			await userEvent.click(dialog.getByRole("radio", { name: "Dark" }));
+			await userEvent.click(save);
+
+			expect(hooks.updateProfile).toHaveBeenCalledWith(
+				saved({ theme: "dark" }),
+			);
+		});
+
+		it.each(["0", "-80", "eighty"])(
+			"shows an inline error for %s and saves nothing",
+			async (entry) => {
+				const { dialog, input, save } = await openBodyWeight();
+
+				await input.fill(entry);
+				await userEvent.click(save);
+
+				await expect.element(dialog.getByText(invalid)).toBeVisible();
+				await expect.element(input).toHaveAttribute("aria-invalid", "true");
+				await expect.element(input).toHaveAccessibleDescription(/above 0/);
+				await expect.element(input).toHaveFocus();
+				await expect.element(input).toHaveValue(entry);
+				expect(hooks.updateProfile).not.toHaveBeenCalled();
+
+				await input.fill("80");
+				await expect.element(dialog.getByText(invalid)).not.toBeInTheDocument();
+				await expect.element(input).not.toHaveAttribute("aria-invalid");
+			},
+		);
+
+		it("marks an unsaved weight and keeps it across sections", async () => {
+			const { dialog, input } = await openBodyWeight();
+
+			await input.fill("80");
+			await userEvent.click(dialog.getByRole("tab", { name: "Data" }));
+			await expect
+				.element(dialog.getByRole("tab", { name: "Settings, unsaved changes" }))
+				.toBeVisible();
+			await userEvent.click(
+				dialog.getByRole("button", { name: "Review settings" }),
+			);
+
+			await expect.element(input).toHaveValue("80");
+		});
 	});
 
 	describe("gyms", () => {

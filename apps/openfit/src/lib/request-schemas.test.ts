@@ -77,6 +77,21 @@ describe("updateUserProfileSchema", () => {
 	it("rejects empty profile updates", () => {
 		expect(updateUserProfileSchema.safeParse({}).success).toBe(false);
 	});
+
+	it.each([
+		{ bodyWeight: 80.5, bodyWeightUnit: "kg" },
+		{ bodyWeight: null, bodyWeightUnit: null },
+	])("accepts a body weight update of $bodyWeight", (body) => {
+		expect(updateUserProfileSchema.parse(body)).toEqual(body);
+	});
+
+	it.each([
+		{ bodyWeight: 80 },
+		{ bodyWeightUnit: "kg" },
+		{ theme: "dark", bodyWeight: 0, bodyWeightUnit: "kg" },
+	])("rejects the body weight update %j", (body) => {
+		expect(updateUserProfileSchema.safeParse(body).success).toBe(false);
+	});
 });
 
 describe("adminLookupMutationSchema", () => {

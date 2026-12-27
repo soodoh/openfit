@@ -50,6 +50,8 @@ export const Route = createFileRoute("/api/user-profile")({
 						defaultRepetitionUnitId,
 						defaultWeightUnitId,
 						defaultGymId,
+						bodyWeight,
+						bodyWeightUnit,
 					} = body;
 					const profile = await db.query.userProfiles.findFirst({
 						where: eq(schema.userProfiles.userId, session.user.id),
@@ -83,6 +85,8 @@ export const Route = createFileRoute("/api/user-profile")({
 							}),
 							...(defaultWeightUnitId !== undefined && { defaultWeightUnitId }),
 							...(defaultGymId !== undefined && { defaultGymId }),
+							...(bodyWeight !== undefined && { bodyWeight }),
+							...(bodyWeightUnit !== undefined && { bodyWeightUnit }),
 							updatedAt: new Date(),
 						})
 						.where(eq(schema.userProfiles.id, profile.id));

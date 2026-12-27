@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { users } from "./auth";
 import { equipment, repetitionUnits, weightUnits } from "./reference";
 
@@ -52,6 +52,9 @@ export const userProfiles = sqliteTable("user_profiles", {
 	defaultGymId: text("default_gym_id").references(() => gyms.id, {
 		onDelete: "set null",
 	}),
+	// Set or cleared together; blank means unknown.
+	bodyWeight: real("body_weight"),
+	bodyWeightUnit: text("body_weight_unit", { enum: ["lb", "kg"] }),
 	createdAt: integer("created_at", { mode: "timestamp" })
 		.notNull()
 		.$defaultFn(() => new Date()),

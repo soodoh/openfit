@@ -3,12 +3,16 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { UserProfileResult } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
+import type { WeightUnitName } from "@/lib/units";
 
 type UpdateUserProfileInput = {
 	theme?: "light" | "dark" | "system";
 	defaultRepetitionUnitId?: string;
 	defaultWeightUnitId?: string;
 	defaultGymId?: string | null;
+	/** Sent together: both `null` to clear. */
+	bodyWeight?: number | null;
+	bodyWeightUnit?: WeightUnitName | null;
 };
 // Update user profile
 async function updateUserProfile(
