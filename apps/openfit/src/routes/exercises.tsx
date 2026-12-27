@@ -152,7 +152,7 @@ function ExercisesContent(): JSX.Element {
 	const equipmentFilter = useGymEquipmentFilter(gymId, searchRef);
 	const { equipmentIds, awaitingEquipment } = equipmentFilter;
 	// Shown in place of the results, until a retry has settled
-	const showEquipmentFeedback =
+	const recoveringEquipment =
 		equipmentFilter.failed || equipmentFilter.retrying;
 	const { data: equipmentOptions = [] } = useEquipment();
 	const { data: categoryOptions = [] } = useCategories();
@@ -362,20 +362,19 @@ function ExercisesContent(): JSX.Element {
 								aria-live="polite"
 								// Without rows, the empty or no-match state carries the visible message.
 								className={
-									showEquipmentFeedback ||
-									(!isLoading && exercises.length === 0)
+									recoveringEquipment || (!isLoading && exercises.length === 0)
 										? "sr-only"
 										: "text-sm font-semibold text-muted-foreground"
 								}
 							>
-								{showEquipmentFeedback
+								{recoveringEquipment
 									? "Exercises not listed"
 									: isLoading
 										? "Loading exercises"
 										: resultHeading(exercises.length, hasNextPage)}
 							</h2>
 						</div>
-						{showEquipmentFeedback ? (
+						{recoveringEquipment ? (
 							<GymEquipmentFeedback filter={equipmentFilter} />
 						) : (
 							<ExercisesBody

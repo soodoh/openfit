@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { Button } from "@/components/ui/Button";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import type { useGymEquipmentFilter } from "@/hooks/use-gym-equipment-filter";
@@ -6,14 +6,25 @@ import type { useGymEquipmentFilter } from "@/hooks/use-gym-equipment-filter";
 /** Says why a gym's exercises aren't listed yet, and offers a retry after a failure. */
 export function GymEquipmentFeedback({
 	filter,
-	keepFocus = false,
+	inputRef,
 }: {
 	filter: ReturnType<typeof useGymEquipmentFilter>;
-	/** Leave focus where it is on press, for a list that closes on blur. */
-	keepFocus?: boolean;
+	/**
+	 * The input of a popover list that closes when it blurs. Focus stays on it
+	 * through a press, and Tab from the retry carries on from it.
+	 */
+	inputRef?: RefObject<HTMLInputElement | null>;
 }): ReactNode {
 	const { awaitingEquipment, failed, isFetching, retryRef, retrying, retry } =
 		filter;
+	// The popover would keep Tab cycling inside itself
+	const handleTab = (event: KeyboardEvent) => {
+		if (event.key !== "Tab") return;
+		event.stopPropagation();
+		// Shift+Tab stops at the input; Tab moves on to whatever follows it
+		if (event.shiftKey) event.preventDefault();
+		inputRef?.current?.focus();
+	};
 	return (
 		<InlineFeedback
 			message={
@@ -34,8 +45,9 @@ export function GymEquipmentFeedback({
 						className="mt-2"
 						aria-disabled={isFetching || retrying}
 						onMouseDown={
-							keepFocus ? (event) => event.preventDefault() : undefined
+							inputRef ? (event) => event.preventDefault() : undefined
 						}
+						onKeyDown={inputRef ? handleTab : undefined}
 						onClick={() => void retry()}
 					>
 						Retry loading equipment

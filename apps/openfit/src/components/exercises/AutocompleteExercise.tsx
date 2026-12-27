@@ -240,7 +240,10 @@ export const AutocompleteExercise = ({
 					</div>
 
 					<div className={cn("px-3", showEquipmentFeedback && "py-2")}>
-						<GymEquipmentFeedback filter={equipmentFilter} keepFocus />
+						<GymEquipmentFeedback
+							filter={equipmentFilter}
+							inputRef={inputRef}
+						/>
 					</div>
 
 					<Command shouldFilter={false}>

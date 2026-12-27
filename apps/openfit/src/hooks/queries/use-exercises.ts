@@ -179,8 +179,8 @@ export function useExerciseSearch(
 		queryFn: async ({ signal }) =>
 			searchExercises(term, equipmentIds, limit, signal),
 		enabled: options?.enabled ?? true,
-		// Hold the results while the term changes, but never across equipment
-		// filters: they could include exercises the new filter rules out
+		// Hold the results while only the term changes. Another equipment filter
+		// must not show them: they could include exercises it rules out
 		placeholderData: (previousData, previousQuery) =>
 			hashKey(previousQuery?.queryKey.slice(-1) ?? []) ===
 			hashKey(queryKey.slice(-1))

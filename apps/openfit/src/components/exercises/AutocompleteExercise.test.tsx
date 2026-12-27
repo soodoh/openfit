@@ -633,6 +633,40 @@ describe("AutocompleteExercise while the gym's equipment is not loaded", () => {
 		await expect.element(input).toHaveFocus();
 	});
 
+	it("returns Tab from the retry to the input's place in the tab order", async () => {
+		gymResponses = [failure];
+		const { input, retry } = await renderPicker();
+		await expect.element(retry).toBeVisible();
+		await userEvent.tab();
+		await expect.element(retry).toHaveFocus();
+
+		await userEvent.tab({ shift: true });
+		await expect.element(input).toHaveFocus();
+		await userEvent.tab();
+		await userEvent.tab();
+
+		await expect.element(retry).not.toHaveFocus();
+		await expect.element(input).not.toHaveFocus();
+	});
+
+	it("shows another gym's failure while a retry for the first is still pending", async () => {
+		mockUseGyms.mockReturnValue({
+			data: [
+				{ id: "gym-1", name: "Home Gym" },
+				{ id: "gym-2", name: "Club" },
+			],
+		});
+		const pending = Promise.withResolvers<Response>();
+		gymResponses = [failure, () => pending.promise, failure];
+		const { screen, failed, retry } = await renderPicker();
+		await retry.click();
+
+		await screen.getByRole("button", { name: "Club" }).click();
+
+		await expect.element(failed).toBeVisible();
+		await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+	});
+
 	it("lists every exercise when All Equipment is chosen after a failure", async () => {
 		gymResponses = [failure];
 		const { failed, allEquipment, unfiltered } = await renderPicker();

@@ -19,6 +19,7 @@ export function useGymEquipmentFilter(
 		isFetching: gym.isFetching,
 		refetch: gym.refetch,
 		focusRef,
+		resetKey: gymId,
 	});
 	return {
 		equipmentIds,
