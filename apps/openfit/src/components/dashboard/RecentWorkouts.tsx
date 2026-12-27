@@ -1,11 +1,10 @@
-import type { UseQueryResult } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import dayjs from "dayjs";
 import { CalendarDays, ChevronRight, Dumbbell } from "lucide-react";
 import { type ReactNode, useId, useRef } from "react";
 import { PersonalRecordBadge } from "@/components/progress/PersonalRecordBadge";
 import { Button } from "@/components/ui/Button";
-import { type RetryableQuery, useQueryRetry } from "@/hooks/use-inline-retry";
+import { useQueryRetry, type ViewQuery } from "@/hooks/use-inline-retry";
 import { focusOpener } from "@/lib/focus-opener";
 import type { DashboardRecentSession } from "@/lib/types";
 import { formatWorkoutDuration } from "@/lib/workout-logs";
@@ -72,8 +71,7 @@ export function RecentWorkouts({
 	prCounts,
 	onOpen,
 }: {
-	query: RetryableQuery &
-		Pick<UseQueryResult<DashboardRecentSession[]>, "data" | "isLoading">;
+	query: ViewQuery<DashboardRecentSession[]>;
 	prCounts: Record<string, number> | undefined;
 	onOpen: (sessionId: string) => void;
 }): ReactNode {

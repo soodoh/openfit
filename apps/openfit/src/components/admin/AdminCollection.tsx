@@ -1,4 +1,3 @@
-import type { UseQueryResult } from "@tanstack/react-query";
 import { Loader2, Plus, Search } from "lucide-react";
 import {
 	type ReactNode,
@@ -19,7 +18,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/Select";
-import { type RetryableQuery, useQueryRetry } from "@/hooks/use-inline-retry";
+import { useQueryRetry, type ViewQuery } from "@/hooks/use-inline-retry";
 import type { PaginatedResponse } from "@/lib/types";
 import { type AdminPaging, PAGE_SIZE_OPTIONS } from "./use-admin-paging";
 
@@ -35,8 +34,7 @@ type AdminCollectionProps<T extends { id: string }> = {
 	description: string;
 	headingRef: RefObject<HTMLHeadingElement | null>;
 	add?: { label: string; onAdd: (trigger: HTMLElement) => void };
-	query: RetryableQuery &
-		Pick<UseQueryResult<PaginatedResponse<T>>, "data" | "isLoading">;
+	query: ViewQuery<PaginatedResponse<T>>;
 	paging: AdminPaging;
 	nameHeader: "Name" | "Email";
 	getName: (item: T) => string;

@@ -197,28 +197,29 @@ function ProgressMessage({
 export function ProgressAnalytics({
 	analytics,
 	isLoading = false,
-	failed: failedWithoutData = false,
-	isFetching = false,
-	refetch = async () => ({ isSuccess: false }),
+	recovery,
 }: {
 	analytics: DashboardAnalytics | undefined;
 	isLoading?: boolean;
-	/** Failed with nothing to show. Stays true while that load is repeated. */
-	failed?: boolean;
-	isFetching?: boolean;
-	refetch?: () => Promise<{ isSuccess: boolean }>;
+	recovery?: {
+		/** Failed with nothing to show. Stays true while that load is repeated. */
+		failedWithoutData: boolean;
+		isFetching: boolean;
+		refetch: () => Promise<{ isSuccess: boolean }>;
+	};
 }): ReactNode {
 	const [selectedExercise, setSelectedExercise] = useState<{
 		id: string;
 		name: string;
 	} | null>(null);
 	const headingRef = useRef<HTMLHeadingElement>(null);
+	const isFetching = recovery?.isFetching ?? false;
 	// Data from an earlier load stays on screen when a later one fails
 	const { retryRef, failed, retrying, retry } = useInlineRetry({
-		failed: failedWithoutData,
+		failed: recovery?.failedWithoutData ?? false,
 		ready: analytics !== undefined,
 		isFetching,
-		refetch,
+		refetch: async () => (await recovery?.refetch()) ?? { isSuccess: false },
 		focusRef: headingRef,
 	});
 	const showError = failed || retrying;

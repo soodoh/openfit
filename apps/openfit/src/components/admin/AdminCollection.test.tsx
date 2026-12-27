@@ -40,9 +40,9 @@ describe("Admin collection that failed to load", () => {
 		vi.unstubAllGlobals();
 	});
 
-	async function renderEquipment() {
+	async function renderEquipment(client = createTestQueryClient()) {
 		const screen = await render(
-			<QueryClientProvider client={createTestQueryClient()}>
+			<QueryClientProvider client={client}>
 				<LookupTable
 					title="Equipment"
 					singularTitle="Equipment"
@@ -88,6 +88,34 @@ describe("Admin collection that failed to load", () => {
 		await expect.element(search).toHaveFocus();
 		await expect.element(error).not.toBeInTheDocument();
 		await expect.element(retry).not.toBeInTheDocument();
+	});
+
+	it("keeps the focused retry through the automatic retries of a refetch", async () => {
+		respond = failure;
+		const { error, retry, loading } = await renderEquipment(
+			createTestQueryClient({
+				defaultOptions: { queries: { retry: 1, retryDelay: 0 } },
+			}),
+		);
+		await expect.element(error).toBeVisible();
+		(retry.element() as HTMLElement).focus();
+
+		const automatic = Promise.withResolvers<Response>();
+		const attempt = vi
+			.fn<() => Response | Promise<Response>>()
+			.mockImplementationOnce(failure)
+			.mockImplementation(() => automatic.promise);
+		respond = attempt;
+		regainWindowFocus();
+
+		await vi.waitFor(() => expect(attempt).toHaveBeenCalledTimes(2));
+		await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+		await expect.element(error).toBeVisible();
+		await expect.element(retry).toHaveFocus();
+		await expect.element(loading).not.toBeInTheDocument();
+		automatic.resolve(failure());
+		await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+		await expect.element(retry).toHaveFocus();
 	});
 
 	it("keeps a failed search's error while earlier rows stand in during its refetch", async () => {

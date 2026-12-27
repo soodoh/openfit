@@ -81,9 +81,11 @@ function Dashboard() {
 					<ProgressAnalytics
 						analytics={analytics.data}
 						isLoading={analytics.isLoading}
-						failed={hasFailedWithoutData(analytics)}
-						isFetching={analytics.isFetching}
-						refetch={analytics.refetch}
+						recovery={{
+							failedWithoutData: hasFailedWithoutData(analytics),
+							isFetching: analytics.isFetching,
+							refetch: analytics.refetch,
+						}}
 					/>
 				</section>
 			</div>

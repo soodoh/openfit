@@ -79,23 +79,21 @@ vi.mock("@/components/dashboard/ProgressAnalytics", () => ({
 	ProgressAnalytics: ({
 		analytics,
 		isLoading,
-		failed,
-		refetch,
+		recovery,
 	}: {
 		analytics: { totalVolume30d?: number } | undefined;
 		isLoading?: boolean;
-		failed?: boolean;
-		refetch: () => void;
+		recovery?: { failedWithoutData: boolean; refetch: () => void };
 	}) => (
 		<div>
 			<div data-testid="progress-analytics">
 				{isLoading
 					? "loading"
-					: failed
+					: recovery?.failedWithoutData
 						? "error"
 						: `volume:${analytics?.totalVolume30d ?? 0}`}
 			</div>
-			<button type="button" onClick={() => refetch()}>
+			<button type="button" onClick={() => recovery?.refetch()}>
 				Retry analytics
 			</button>
 		</div>

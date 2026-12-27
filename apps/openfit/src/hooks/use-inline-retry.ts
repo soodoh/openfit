@@ -14,7 +14,7 @@ export function hasFailedWithoutData({
 }
 
 /**
- * Keep the Retry button mounted while a picker recovers, from a press or from a
+ * Keep the Retry button mounted while a view recovers, from a press or from a
  * refetch nobody asked for. Recovery moves focus only if Retry has it.
  */
 export function useInlineRetry({
@@ -82,6 +82,10 @@ export type RetryableQuery = Pick<
 	| "isSuccess"
 	| "refetch"
 >;
+
+/** What a view that shows a query's data, loading and failure reads from it. */
+export type ViewQuery<T> = RetryableQuery &
+	Pick<UseQueryResult<T>, "data" | "isLoading">;
 
 /**
  * `useInlineRetry` for a view whose error replaces its content, even content

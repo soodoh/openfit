@@ -1,6 +1,5 @@
-import type { UseQueryResult } from "@tanstack/react-query";
 import { type ReactNode, useId, useRef } from "react";
-import { type RetryableQuery, useQueryRetry } from "@/hooks/use-inline-retry";
+import { useQueryRetry, type ViewQuery } from "@/hooks/use-inline-retry";
 import type { DashboardStats } from "@/lib/types";
 import { SectionError } from "./SectionError";
 
@@ -15,8 +14,7 @@ const metrics = [
 export function TrainingSummary({
 	query,
 }: {
-	query: RetryableQuery &
-		Pick<UseQueryResult<DashboardStats>, "data" | "isLoading">;
+	query: ViewQuery<DashboardStats>;
 }): ReactNode {
 	const headingId = useId();
 	// The heading is for screen readers only, so focus lands on the visible card

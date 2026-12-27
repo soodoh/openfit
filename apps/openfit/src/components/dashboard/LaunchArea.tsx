@@ -1,4 +1,3 @@
-import type { UseQueryResult } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import dayjs from "dayjs";
 import {
@@ -12,12 +11,9 @@ import { type ReactNode, useId, useRef } from "react";
 import { ResumeWorkoutLink } from "@/components/layout/Header";
 import { CreateSessionButton } from "@/components/sessions/CreateSession";
 import { Button } from "@/components/ui/Button";
-import { type RetryableQuery, useQueryRetry } from "@/hooks/use-inline-retry";
+import { useQueryRetry, type ViewQuery } from "@/hooks/use-inline-retry";
 import type { TodayWorkout, WorkoutSession } from "@/lib/types";
 import { SectionError } from "./SectionError";
-
-type QueryState<T> = RetryableQuery &
-	Pick<UseQueryResult<T>, "data" | "isLoading">;
 
 function plural(count: number, noun: string): string {
 	return `${count} ${noun}${count === 1 ? "" : "s"}`;
@@ -87,8 +83,8 @@ export function LaunchArea({
 	startingDayId,
 	onStart,
 }: {
-	today: QueryState<TodayWorkout[]>;
-	current: QueryState<Pick<WorkoutSession, "name" | "templateId">>;
+	today: ViewQuery<TodayWorkout[]>;
+	current: ViewQuery<Pick<WorkoutSession, "name" | "templateId">>;
 	firstWorkout: boolean;
 	startingDayId: string | null;
 	onStart: (day: TodayWorkout) => void;

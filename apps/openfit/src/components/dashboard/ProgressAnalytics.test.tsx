@@ -541,7 +541,10 @@ describe("ProgressAnalytics", () => {
 	it("shows a load failure with retry instead of empty progress", async () => {
 		const refetch = vi.fn(async () => ({ isSuccess: false }));
 		const screen = await render(
-			<ProgressAnalytics analytics={undefined} failed refetch={refetch} />,
+			<ProgressAnalytics
+				analytics={undefined}
+				recovery={{ failedWithoutData: true, isFetching: false, refetch }}
+			/>,
 		);
 		await expect
 			.element(screen.getByText("Couldn't load progress"))
@@ -635,9 +638,11 @@ function Analytics() {
 		<ProgressAnalytics
 			analytics={query.data}
 			isLoading={query.isLoading}
-			failed={hasFailedWithoutData(query)}
-			isFetching={query.isFetching}
-			refetch={query.refetch}
+			recovery={{
+				failedWithoutData: hasFailedWithoutData(query),
+				isFetching: query.isFetching,
+				refetch: query.refetch,
+			}}
 		/>
 	);
 }
