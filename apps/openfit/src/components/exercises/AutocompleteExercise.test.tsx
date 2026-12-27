@@ -1015,6 +1015,31 @@ describe("AutocompleteExercise while the gym filter or the search is not loaded"
 			await expect.element(menu).not.toBeInTheDocument();
 		});
 
+		it("tabs through the menu and the search retry, and back the same way", async () => {
+			api.answer(SEARCH, failure);
+			const { screen, input, menu, sets } = await focusPicker();
+			const searchRetry = screen.getByRole("button", {
+				name: "Retry loading exercises",
+			});
+			await expect.element(searchRetry).toBeVisible();
+
+			await userEvent.tab();
+			await expect.element(menu).toHaveFocus();
+			await userEvent.tab();
+			await expect.element(searchRetry).toHaveFocus();
+			await expect.element(input).toHaveAttribute("aria-expanded", "true");
+			await userEvent.tab({ shift: true });
+			await expect.element(menu).toHaveFocus();
+			await userEvent.tab({ shift: true });
+			await expect.element(input).toHaveFocus();
+			await userEvent.tab();
+			await userEvent.tab();
+			await userEvent.tab();
+
+			await expect.element(sets).toHaveFocus();
+			await expect.element(menu).not.toBeInTheDocument();
+		});
+
 		it("picks an exercise after choosing All Equipment while the equipment fails", async () => {
 			api.answer(GYM, failure);
 			const { screen, input, menu, retry } = await focusPicker();
@@ -1166,6 +1191,192 @@ describe("AutocompleteExercise while the gym filter or the search is not loaded"
 			await expect.element(input).toHaveFocus();
 			await userEvent.tab();
 			await expect.element(sets).toHaveFocus();
+		});
+	});
+
+	describe("when the search fails", () => {
+		async function renderFailing(queryClient?: QueryClient) {
+			const picker = await renderPicker(queryClient);
+			const { screen } = picker;
+			return {
+				...picker,
+				searchFailed: screen.getByText("Could not load exercises."),
+				searchRetry: screen.getByRole("button", {
+					name: "Retry loading exercises",
+				}),
+				noMatches: screen.getByText("No exercises found"),
+			};
+		}
+
+		it("says so and offers a retry once the automatic retries are used up", async () => {
+			api.answer(SEARCH, failure);
+			const { input, searchFailed, searchRetry, noMatches } =
+				await renderFailing(
+					createTestQueryClient({
+						defaultOptions: { queries: { retry: 1, retryDelay: 0 } },
+					}),
+				);
+
+			await expect.element(searchFailed).toBeVisible();
+			await expect.element(searchRetry).toBeVisible();
+			await expect.element(noMatches).not.toBeInTheDocument();
+			expect(searches()).toHaveLength(2);
+			await userEvent.keyboard("{Enter}");
+			await expect.element(input).toHaveValue("");
+		});
+
+		it("keeps the retry while it runs and fails again, then lists the results", async () => {
+			api.answer(SEARCH, failure);
+			const {
+				screen,
+				input,
+				filtered,
+				loading,
+				searchFailed,
+				searchRetry,
+				noMatches,
+			} = await renderFailing();
+			await expect.element(searchFailed).toBeVisible();
+			const button = searchRetry.element();
+			const again = holdAnswer();
+			api.answer(SEARCH, again);
+
+			await searchRetry.click();
+
+			await expect.element(loading).toBeVisible();
+			await expect
+				.element(searchRetry)
+				.toHaveAttribute("aria-disabled", "true");
+			await expect.element(noMatches).not.toBeInTheDocument();
+			await expect
+				.element(screen.getByText("Loading exercises..."))
+				.not.toBeInTheDocument();
+
+			again.release(failure);
+			await expect.element(searchFailed).toBeVisible();
+			expect(searchRetry.element()).toBe(button);
+
+			api.answer(SEARCH, search);
+			await searchRetry.click();
+
+			await expect.element(filtered).toBeVisible();
+			await expect.element(searchFailed).not.toBeInTheDocument();
+			await expect.element(searchRetry).not.toBeInTheDocument();
+			await expect.element(input).toHaveFocus();
+		});
+
+		it("keeps the error, not the previous term's results, through a refetch of the failed term", async () => {
+			const { input, filtered, searchFailed, searchRetry, noMatches } =
+				await renderFailing();
+			await expect.element(filtered).toBeVisible();
+			api.answer(SEARCH, failure);
+			await input.fill("z");
+			await expect.element(searchFailed).toBeVisible();
+			await expect.element(filtered).not.toBeInTheDocument();
+			const requested = searches().length;
+			const refetch = holdAnswer();
+			api.answer(SEARCH, refetch);
+
+			regainWindowFocus();
+
+			await expect.poll(() => searches().length).toBe(requested + 1);
+			await expect
+				.element(searchRetry)
+				.toHaveAttribute("aria-disabled", "true");
+			await expect.element(searchFailed).toBeVisible();
+			await expect.element(filtered).not.toBeInTheDocument();
+			await expect.element(noMatches).not.toBeInTheDocument();
+			focusManager.setFocused(undefined);
+		});
+
+		it.each([
+			["is showing", () => {}],
+			["is being retried", (retry: () => Promise<void>) => retry()],
+		])(
+			"drops the failure that %s when the term changes",
+			async (_, maybeRetry) => {
+				api.answer(SEARCH, failure);
+				const { input, loading, searchFailed, searchRetry } =
+					await renderFailing();
+				await expect.element(searchFailed).toBeVisible();
+				const pending = holdAnswer();
+				api.answer(SEARCH, pending);
+				await maybeRetry(() => searchRetry.click());
+
+				await input.fill("z");
+
+				await expect.element(searchFailed).not.toBeInTheDocument();
+				await expect.element(searchRetry).not.toBeInTheDocument();
+				await expect.element(loading).not.toBeInTheDocument();
+			},
+		);
+
+		it.each([
+			["is showing", () => {}],
+			["is being retried", (retry: () => Promise<void>) => retry()],
+		])(
+			"drops the failure that %s when the equipment filter changes",
+			async (_, maybeRetry) => {
+				api.answer(SEARCH, failure);
+				const { allEquipment, loading, searchFailed, searchRetry } =
+					await renderFailing();
+				await expect.element(searchFailed).toBeVisible();
+				const pending = holdAnswer();
+				api.answer(SEARCH, pending);
+				await maybeRetry(() => searchRetry.click());
+
+				await allEquipment.click();
+
+				await expect.element(searchFailed).not.toBeInTheDocument();
+				await expect.element(searchRetry).not.toBeInTheDocument();
+				await expect.element(loading).not.toBeInTheDocument();
+			},
+		);
+
+		it("says nothing of an unfiltered failure while a gym's equipment loads", async () => {
+			mockUseUserProfile.mockReturnValue({ data: { defaultGymId: null } });
+			api.answer(SEARCH, failure);
+			const request = holdAnswer();
+			api.answer(GYM, request);
+			const { screen, loading, searchFailed, searchRetry } =
+				await renderFailing();
+			await expect.element(searchFailed).toBeVisible();
+
+			await screen.getByRole("button", { name: "Home Gym" }).click();
+
+			await expect.element(loading).toBeVisible();
+			await expect.element(searchFailed).not.toBeInTheDocument();
+			await expect.element(searchRetry).not.toBeInTheDocument();
+		});
+
+		it("still says when a search matches nothing", async () => {
+			api.answer(SEARCH, succeedWith([]));
+			const { noMatches, searchRetry } = await renderFailing();
+
+			await expect.element(noMatches).toBeVisible();
+			await expect.element(searchRetry).not.toBeInTheDocument();
+		});
+
+		it("keeps loaded results when a background refetch fails", async () => {
+			const queryClient = createTestQueryClient();
+			const { input, filtered, searchFailed, searchRetry } =
+				await renderFailing(queryClient);
+			await expect.element(filtered).toBeVisible();
+			api.answer(SEARCH, failure);
+
+			await queryClient.refetchQueries({
+				queryKey: queryKeys.exercises.all,
+			});
+
+			// The failure is published on a timer, so give it a frame to render
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+
+			expect(searches()).toHaveLength(2);
+			await expect.element(filtered).toBeVisible();
+			await expect.element(searchFailed).not.toBeInTheDocument();
+			await expect.element(searchRetry).not.toBeInTheDocument();
+			await userEvent.keyboard("{Enter}");
+			await expect.element(input).toHaveValue("Push Up");
 		});
 	});
 
