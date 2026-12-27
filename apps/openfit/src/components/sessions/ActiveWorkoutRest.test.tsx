@@ -106,5 +106,7 @@ describe("Rest timer in an active workout", () => {
 			);
 			expect(vi.mocked(useUpdateSet).mock.calls).toHaveLength(rowRenders);
 		},
+		// Waits out a live countdown, so it needs more than the project's timeout.
+		15_000,
 	);
 });
