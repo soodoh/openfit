@@ -8,6 +8,12 @@ import { useExercises } from "@/hooks/queries/use-exercises";
 import { useGym } from "@/hooks/queries/use-gyms";
 import type { ExerciseSummary } from "@/lib/types";
 import {
+	setInView,
+	settle,
+	useEndOfList,
+	useUnreachedEndOfList,
+} from "@/test/end-of-list";
+import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
 } from "@/test/fetch";
@@ -111,6 +117,7 @@ function listResult(items: ExerciseSummary[], overrides: object = {}) {
 		data: { pages: [{ page: items }] },
 		isLoading: false,
 		fetchNextPage: hooks.fetchNextPage,
+		fetchStatus: "idle",
 		hasNextPage: false,
 		isFetchingNextPage: false,
 		...overrides,
@@ -897,29 +904,6 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 		await expect.element(failed).not.toBeInTheDocument();
 	});
 
-	it("keeps the listed exercises when a further page fails to load", async () => {
-		const sentinelRef = vi.fn();
-		hooks.inView.mockReturnValue({ ref: sentinelRef, inView: true });
-		listResponse = async (url) => {
-			if (!url.searchParams.has("cursor")) return listOf([bench], "next")();
-			// Out of view again, so that the failed page is not asked for twice
-			hooks.inView.mockReturnValue({ ref: sentinelRef, inView: false });
-			return failure();
-		};
-		await renderWithQueries();
-
-		await vi.waitFor(() =>
-			expect(
-				hooks.exercises.mock.results.at(-1)?.value.isFetchNextPageError,
-			).toBe(true),
-		);
-		await expect
-			.element(results.getByText("Barbell Bench Press"))
-			.toBeVisible();
-		await expect.element(retry).not.toBeInTheDocument();
-		await expect.element(failed).not.toBeInTheDocument();
-	});
-
 	it("reports the gym's equipment before the list, then the filtered list", async () => {
 		let equipmentResponse = failure;
 		fetchMock.mockImplementation(async (input) =>
@@ -949,5 +933,262 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 		await expect.element(equipmentFailed).not.toBeInTheDocument();
 		await expectNoFalseState();
 		await expect.element(search).toHaveFocus();
+	});
+});
+
+describe("Exercises browser when a further page cannot be loaded", () => {
+	const fetchMock = vi.fn<(input: string) => Promise<Response>>();
+	const error = page.getByText("Could not load more exercises.");
+	const loading = page.getByText("Loading more exercises…");
+	const retry = page.getByRole("button", {
+		name: "Retry loading more exercises",
+	});
+	const search = page.getByRole("searchbox", { name: "Search exercises" });
+	const results = page.getByRole("list", { name: "Exercises" });
+
+	const success = (
+		items: ExerciseSummary[],
+		continueCursor: string | null = null,
+	) =>
+		createJsonSuccessResponse({
+			page: items,
+			isDone: continueCursor === null,
+			continueCursor,
+		});
+	const failure = () => createJsonErrorResponse("Failed", { status: 500 });
+
+	/** Answers the requests for a further page. The first page always loads. */
+	let nextPageResponse: (cursor: string) => Response | Promise<Response>;
+	const nextPageRequests = () =>
+		fetchMock.mock.calls.filter(([url]) => url.includes("cursor=")).length;
+	beforeEach(() => {
+		vi.clearAllMocks();
+		hooks.exercises.mockImplementation(useExercises);
+		hooks.gyms.mockReturnValue({ data: [] });
+		hooks.gym.mockReturnValue({ data: undefined });
+		hooks.equipment.mockReturnValue(equipmentResult);
+		hooks.profile.mockReturnValue({ data: undefined });
+		hooks.inView.mockImplementation(useEndOfList);
+		nextPageResponse = failure;
+		fetchMock.mockImplementation(async (input) => {
+			const cursor = new URL(input, "http://openfit.test").searchParams.get(
+				"cursor",
+			);
+			return cursor ? nextPageResponse(cursor) : success([bench], "second");
+		});
+		vi.stubGlobal("fetch", fetchMock);
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	async function renderExercises() {
+		hooks.auth.mockReturnValue({ isAuthenticated: true, isLoading: false });
+		await page.viewport(1280, 800);
+		const queryClient = createTestQueryClient({
+			defaultOptions: { queries: { gcTime: 60_000 } },
+		});
+		await render(
+			<QueryClientProvider client={queryClient}>
+				<ExercisesPage />
+			</QueryClientProvider>,
+		);
+		return queryClient;
+	}
+
+	async function renderFailedNextPage() {
+		const queryClient = await renderExercises();
+		await expect.element(error).toBeVisible();
+		return queryClient;
+	}
+
+	/**
+	 * A refetch of the listed exercises fails before the end of the list is
+	 * reached, which leaves the query in error. The next page is then held.
+	 */
+	async function renderFailedRefetch() {
+		hooks.inView.mockImplementation(useUnreachedEndOfList);
+		const queryClient = await renderExercises();
+		await expect
+			.element(results.getByText("Barbell Bench Press"))
+			.toBeVisible();
+		const answer = fetchMock.getMockImplementation();
+		fetchMock.mockImplementation(async () => failure());
+		await queryClient.refetchQueries();
+		expect(queryClient.getQueryCache().getAll()[0]?.state.status).toBe("error");
+		if (answer) fetchMock.mockImplementation(answer);
+		const response = Promise.withResolvers<Response>();
+		nextPageResponse = () => response.promise;
+		return { queryClient, response };
+	}
+
+	async function expectNoNextPageFailure() {
+		await settle();
+		await expect.element(error).not.toBeInTheDocument();
+		await expect.element(retry).not.toBeInTheDocument();
+	}
+
+	it("loads a further page after a failed refetch without calling it failed", async () => {
+		const { response } = await renderFailedRefetch();
+
+		setInView(true);
+
+		await vi.waitFor(() => expect(nextPageRequests()).toBe(1));
+		await expectNoNextPageFailure();
+		await expect
+			.element(page.getByRole("status", { name: "Loading more exercises" }))
+			.toBeVisible();
+		await expect
+			.element(
+				page.getByRole("heading", {
+					name: "1 exercise shown, more load as you scroll",
+				}),
+			)
+			.toBeVisible();
+
+		response.resolve(success([press]));
+
+		await expect.element(results.getByText("Landmine Press")).toBeVisible();
+	});
+
+	it("asks again for a page that a refetch cancelled after an earlier failed one", async () => {
+		const { queryClient } = await renderFailedRefetch();
+		setInView(true);
+		await vi.waitFor(() => expect(nextPageRequests()).toBe(1));
+
+		await queryClient.invalidateQueries();
+
+		await vi.waitFor(() => expect(nextPageRequests()).toBe(2));
+		await expectNoNextPageFailure();
+	});
+
+	it("asks for the page once, keeps the listed exercises and offers a retry", async () => {
+		await renderFailedNextPage();
+
+		await expect
+			.element(results.getByText("Barbell Bench Press"))
+			.toBeVisible();
+		await expect.element(retry).toBeVisible();
+		await expect
+			.element(page.getByRole("heading", { name: "1 exercise shown" }))
+			.toBeVisible();
+		await expect
+			.element(page.getByText("more load as you scroll"))
+			.not.toBeInTheDocument();
+		await settle();
+		expect(nextPageRequests()).toBe(1);
+
+		setInView(false);
+		await settle();
+		setInView(true);
+		await settle();
+
+		expect(nextPageRequests()).toBe(1);
+		await expect.element(error).toBeVisible();
+	});
+
+	it("appends the retried page, moves focus to it and resumes loading on scroll", async () => {
+		await renderFailedNextPage();
+		const response = Promise.withResolvers<Response>();
+		const third = Promise.withResolvers<Response>();
+		nextPageResponse = (cursor) =>
+			cursor === "second" ? response.promise : third.promise;
+
+		await retry.click();
+
+		await expect.element(loading).toBeVisible();
+		await expect.element(retry).toHaveFocus();
+		await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+		await expect
+			.element(page.getByRole("heading", { name: "1 exercise shown" }))
+			.toBeVisible();
+		await expect
+			.element(page.getByText("more load as you scroll"))
+			.not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole("status", { name: "Loading more exercises" }))
+			.not.toBeInTheDocument();
+
+		response.resolve(success([press], "third"));
+
+		await expect.element(results.getByText("Landmine Press")).toBeVisible();
+		await expect
+			.element(results.getByText("Barbell Bench Press"))
+			.toBeVisible();
+		await expect
+			.element(
+				results.getByRole("button", { name: "Landmine Press", exact: true }),
+			)
+			.toHaveFocus();
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect.element(error).not.toBeInTheDocument();
+		await vi.waitFor(() => expect(nextPageRequests()).toBe(3));
+		third.resolve(success([]));
+	});
+
+	it("moves focus to the last exercise when the retried page is empty", async () => {
+		await renderFailedNextPage();
+		nextPageResponse = () => success([]);
+
+		await retry.click();
+
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect
+			.element(
+				results.getByRole("button", {
+					name: "Barbell Bench Press",
+					exact: true,
+				}),
+			)
+			.toHaveFocus();
+	});
+
+	it("shows the error again, without asking again, when the retry fails", async () => {
+		await renderFailedNextPage();
+
+		await retry.click();
+
+		await vi.waitFor(() => expect(nextPageRequests()).toBe(2));
+		await expect.element(error).toBeVisible();
+		await expect.element(retry).toHaveFocus();
+		await settle();
+		expect(nextPageRequests()).toBe(2);
+		await expect
+			.element(results.getByText("Barbell Bench Press"))
+			.toBeVisible();
+	});
+
+	it("keeps the error through a refetch of the listed exercises", async () => {
+		const queryClient = await renderFailedNextPage();
+
+		await queryClient.refetchQueries();
+		await settle();
+
+		expect(nextPageRequests()).toBe(1);
+		await expect.element(error).toBeVisible();
+		await expect.element(retry).toBeVisible();
+	});
+
+	it("leaves the error behind when the search or a filter changes", async () => {
+		await renderFailedNextPage();
+		fetchMock.mockImplementation(async () => success([press]));
+
+		await search.fill("press");
+
+		await expect.element(results.getByText("Landmine Press")).toBeVisible();
+		await expect.element(error).not.toBeInTheDocument();
+		await expect.element(retry).not.toBeInTheDocument();
+
+		await userEvent.click(
+			page
+				.getByRole("complementary", { name: "Filters" })
+				.getByRole("combobox", { name: "Level" }),
+		);
+		await userEvent.click(page.getByRole("option", { name: "Beginner" }));
+
+		await expect.element(results.getByText("Landmine Press")).toBeVisible();
+		await expect.element(error).not.toBeInTheDocument();
+		await expect.element(retry).not.toBeInTheDocument();
 	});
 });

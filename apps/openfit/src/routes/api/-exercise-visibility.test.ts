@@ -307,6 +307,11 @@ describe("sets that already use another user's custom exercise", () => {
 		});
 
 	it("leaves them out of a session started from a routine day", async () => {
+		// Only one workout can be in progress.
+		database.sqlite.exec(
+			"update workout_sessions set end_time = start_time + 3600 where id = 'legacy'",
+		);
+
 		const { status, body } = await send(SessionsRoute, "POST", {
 			body: { templateId: "legacy_day", name: "Copy" },
 		});

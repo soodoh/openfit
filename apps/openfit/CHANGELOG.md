@@ -1,5 +1,18 @@
 # openfit
 
+## 0.12.24
+
+### Patch Changes
+
+- 896920a: Reject starting or reopening a workout while another is already in progress, so an out-of-date tab or device can no longer leave you with two active workouts.
+
+## 0.12.23
+
+### Patch Changes
+
+- e7f5e91: Say that workouts could not be loaded, and offer a retry, on the Logs page's Calendar and List views instead of showing zero workouts.
+- fc0a54b: Say that the session could not be checked, with a retry, instead of showing a signed-in user the guest landing page when the check fails.
+
 ## 0.12.22
 
 ### Patch Changes
