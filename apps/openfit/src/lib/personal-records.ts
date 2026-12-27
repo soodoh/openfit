@@ -213,23 +213,22 @@ export function setVolumeInUnit(row: VolumeSet, unit: WeightUnitName): number {
 	if (!hasRepetitions(row)) {
 		return 0;
 	}
-	const { bodyWeight, bodyWeightUnit, weightUnitName } = row;
-	const weight = isMassUnit(weightUnitName)
-		? convertWeight(row.weight, weightUnitName, unit)
+	const logged = isMassUnit(row.weightUnitName)
+		? convertWeight(row.weight, row.weightUnitName, unit)
 		: null;
-	const lifter =
-		bodyWeight === null || bodyWeightUnit === null
+	const bodyWeight =
+		row.bodyWeight === null || row.bodyWeightUnit === null
 			? null
-			: convertWeight(bodyWeight, bodyWeightUnit, unit);
+			: convertWeight(row.bodyWeight, row.bodyWeightUnit, unit);
 	switch (row.loadType) {
 		case "external":
-			return calculateSetVolume(weight ?? 0, row.reps);
+			return calculateSetVolume(logged ?? 0, row.reps);
 		case "assisted":
-			return weight === null || lifter === null
+			return logged === null || bodyWeight === null
 				? 0
-				: calculateSetVolume(lifter - weight, row.reps);
+				: calculateSetVolume(bodyWeight - logged, row.reps);
 		case "bodyweight":
-			return calculateSetVolume((lifter ?? 0) + (weight ?? 0), row.reps);
+			return calculateSetVolume((bodyWeight ?? 0) + (logged ?? 0), row.reps);
 	}
 }
 

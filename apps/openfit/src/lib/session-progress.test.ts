@@ -51,7 +51,7 @@ describe("getSessionProgress", () => {
 describe("getSessionVolume", () => {
 	const bodyweight = { loadType: "bodyweight" } as const;
 	const assisted = { loadType: "assisted" } as const;
-	const bodyWeightUnit = { name: "Body Weight" } as const;
+	const inBodyWeight = { name: "Body Weight" } as const;
 	const at180lb = { bodyWeight: 180, bodyWeightUnit: "lb" } as const;
 	const at80kg = { bodyWeight: 80, bodyWeightUnit: "kg" } as const;
 	const unknown = { bodyWeight: null, bodyWeightUnit: null };
@@ -128,7 +128,7 @@ describe("getSessionVolume", () => {
 		const plain = {
 			exercise: bodyweight,
 			weight: 500,
-			weightUnit: bodyWeightUnit,
+			weightUnit: inBodyWeight,
 			reps: 10,
 		};
 
@@ -160,10 +160,10 @@ describe("getSessionVolume", () => {
 		{ kind: "zero-weight", set: { weight: 0 } },
 		{ kind: "timed", set: { repetitionUnit: { name: "Seconds" } } },
 		{ kind: "distance", set: { repetitionUnit: { name: "Miles" } } },
-		{ kind: "Body Weight", set: { weightUnit: bodyWeightUnit } },
+		{ kind: "Body Weight", set: { weightUnit: inBodyWeight } },
 		{
 			kind: "assisted Body Weight",
-			set: { exercise: assisted, weightUnit: bodyWeightUnit },
+			set: { exercise: assisted, weightUnit: inBodyWeight },
 		},
 		{ kind: "over-assisted", set: { exercise: assisted, weight: 200 } },
 		{
