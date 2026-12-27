@@ -108,6 +108,7 @@ test.describe("Exercises when signed in", () => {
 		await expect(message).toBeVisible();
 		await expect(exercisesPage.newExerciseButton).toHaveCount(0);
 
+		await exercisesPage.search(BENCH);
 		await exercisesPage.row(BENCH).click();
 		const detail = exercisesPage.detail(BENCH);
 		await expect(
