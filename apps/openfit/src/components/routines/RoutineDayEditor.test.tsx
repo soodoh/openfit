@@ -129,6 +129,23 @@ describe("RoutineDayEditor", () => {
 		},
 	);
 
+	it("retries a failed request while the other is still on its first load", async () => {
+		const editor = await renderEditor({
+			routineDay: failure,
+			units: () => new Promise(() => {}),
+		});
+		await expect.element(editor.retry).toBeVisible();
+		await expect
+			.element(editor.retry)
+			.toHaveAttribute("aria-disabled", "false");
+
+		await editor.retry.click();
+
+		await vi.waitFor(() =>
+			expect(editor.loads.routineDay).toHaveBeenCalledTimes(2),
+		);
+	});
+
 	it("leaves focus alone when the retry didn't have it", async () => {
 		const editor = await renderEditor({ routineDay: failure });
 		await expect.element(editor.retry).toBeVisible();

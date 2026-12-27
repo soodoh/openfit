@@ -40,8 +40,9 @@ export function RoutineDayEditor({
 	const exercisesRetry = useInlineRetry({
 		failed: queries.some(hasFailedWithoutData),
 		ready: Boolean(routineDay && units),
+		// A request still on its first load doesn't hold back the other's retry
 		isFetching: queries.some(
-			(query) => query.data === undefined && query.isFetching,
+			(query) => hasFailedWithoutData(query) && query.isFetching,
 		),
 		refetch: async () => {
 			const results = await Promise.all(
