@@ -1,13 +1,31 @@
+import type { UseQueryResult } from "@tanstack/react-query";
 import { type RefObject, useEffect, useRef, useState } from "react";
 
-/** Keep the Retry button mounted while a picker recovers. A passive data update never moves focus. */
+/**
+ * Whether a query has failed and still has nothing to show. Unlike `isError`,
+ * this holds while such a query is refetched, which resets it to pending.
+ */
+export function hasFailedWithoutData({
+	data,
+	errorUpdateCount,
+}: Pick<UseQueryResult, "data" | "errorUpdateCount">) {
+	return data === undefined && errorUpdateCount > 0;
+}
+
+/**
+ * Keep the Retry button mounted while a picker recovers, from a press or from a
+ * refetch nobody asked for. Recovery moves focus only if Retry has it.
+ */
 export function useInlineRetry({
+	failed,
 	ready,
 	isFetching,
 	refetch,
 	focusRef,
 	resetKey,
 }: {
+	/** Stays true while what failed is refetched. */
+	failed: boolean;
 	ready: boolean;
 	isFetching: boolean;
 	refetch: () => Promise<{ isSuccess: boolean }>;
@@ -16,25 +34,33 @@ export function useInlineRetry({
 	resetKey?: string;
 }) {
 	const retryRef = useRef<HTMLButtonElement>(null);
-	const [retrying, setRetrying] = useState(false);
-	const [retryingKey, setRetryingKey] = useState(resetKey);
-	if (retryingKey !== resetKey) {
-		setRetryingKey(resetKey);
-		setRetrying(false);
+	const [pressed, setPressed] = useState(false);
+	// A failure offers Retry, which stays through recovery until focus has moved
+	const [offered, setOffered] = useState(failed);
+	const stillOffered = failed || (offered && ready);
+	const [offeredKey, setOfferedKey] = useState(resetKey);
+	if (offeredKey !== resetKey) {
+		setOfferedKey(resetKey);
+		setPressed(false);
+		setOffered(false);
+	} else if (offered !== stillOffered) {
+		setOffered(stillOffered);
 	}
+	const retrying = pressed || (offered && ready);
 
 	useEffect(() => {
 		if (!retrying || !ready || isFetching) return;
 		if (document.activeElement === retryRef.current) focusRef.current?.focus();
-		setRetrying(false);
+		setPressed(false);
+		setOffered(false);
 	}, [focusRef, isFetching, ready, retrying]);
 
 	const retry = async () => {
 		if (isFetching || retrying) return;
-		setRetrying(true);
+		setPressed(true);
 		const result = await refetch().catch(() => null);
-		if (!result?.isSuccess) setRetrying(false);
+		if (!result?.isSuccess) setPressed(false);
 	};
 
-	return { retryRef, retrying, retry };
+	return { retryRef, failed: failed && !retrying, retrying, retry };
 }

@@ -1,4 +1,8 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import {
+	focusManager,
+	type QueryClient,
+	QueryClientProvider,
+} from "@tanstack/react-query";
 import { type ReactEventHandler, type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
@@ -21,6 +25,7 @@ import {
 	createWorkoutSetGroup,
 } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
+import { regainWindowFocus } from "@/test/window-focus";
 import { AutocompleteExercise } from "./AutocompleteExercise";
 
 const mockUseExerciseSearch = vi.fn();
@@ -602,9 +607,12 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 	it("shows a loading message and nothing to choose until the equipment loads", async () => {
 		const request = Promise.withResolvers<Response>();
 		gymResponses = [() => request.promise];
-		const { input, loading, filtered } = await renderPicker();
+		const { screen, input, loading, filtered } = await renderPicker();
 
 		await expect.element(loading).toBeVisible();
+		await expect
+			.element(screen.getByRole("button", { name: "Retry loading equipment" }))
+			.not.toBeInTheDocument();
 		await userEvent.keyboard("{Enter}");
 		await expect.element(input).toHaveValue("");
 		expect(searches()).toEqual([]);
@@ -723,6 +731,82 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 
 		await expect.element(unfiltered).toBeVisible();
 		await expect.element(failed).not.toBeInTheDocument();
+	});
+
+	describe("when the window regains focus after the equipment failed", () => {
+		afterEach(() => {
+			focusManager.setFocused(undefined);
+		});
+
+		const gymRequests = () =>
+			fetchMock.mock.calls.filter(([input]) => input.startsWith("/api/gyms/"));
+
+		async function tabToFailedRetry(queryClient?: QueryClient) {
+			gymResponses = [failure];
+			const picker = await renderPicker(queryClient);
+			await expect.element(picker.failed).toBeVisible();
+			await userEvent.tab();
+			await userEvent.tab();
+			await expect.element(picker.retry).toHaveFocus();
+			return picker;
+		}
+
+		it("keeps the error and the focused retry while the refetch and its retries fail", async () => {
+			const { failed, retry, loading } = await tabToFailedRetry(
+				createTestQueryClient({
+					defaultOptions: { queries: { retry: 1, retryDelay: 0 } },
+				}),
+			);
+			const button = retry.element();
+			const requested = gymRequests().length;
+			const refetch = Promise.withResolvers<Response>();
+			const automaticRetry = Promise.withResolvers<Response>();
+			gymResponses = [() => refetch.promise, () => automaticRetry.promise];
+
+			regainWindowFocus();
+
+			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+			await expect.element(failed).toBeVisible();
+			await expect.element(retry).toHaveFocus();
+			await expect.element(loading).not.toBeInTheDocument();
+
+			refetch.resolve(await failure());
+			await expect.poll(() => gymRequests().length).toBe(requested + 2);
+			await expect.element(failed).toBeVisible();
+			await expect.element(retry).toHaveFocus();
+
+			automaticRetry.resolve(await failure());
+			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+			await expect.element(failed).toBeVisible();
+			await expect.element(retry).toHaveFocus();
+			expect(retry.element()).toBe(button);
+		});
+
+		it("lists the exercises and moves focus from the retry to the input once the refetch succeeds", async () => {
+			const { input, failed, retry, filtered } = await tabToFailedRetry();
+			gymResponses = [gym];
+
+			regainWindowFocus();
+
+			await expect.element(filtered).toBeVisible();
+			await expect.element(failed).not.toBeInTheDocument();
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect.element(input).toHaveFocus();
+		});
+
+		it("leaves focus where it is when it was not on the retry", async () => {
+			const { screen, retry, filtered } = await tabToFailedRetry();
+			const menu = screen.getByRole("button", { name: "Home Gym" }).nth(0);
+			await userEvent.tab({ shift: true });
+			await expect.element(menu).toHaveFocus();
+			gymResponses = [gym];
+
+			regainWindowFocus();
+
+			await expect.element(filtered).toBeVisible();
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect.element(menu).toHaveFocus();
+		});
 	});
 
 	describe.each([

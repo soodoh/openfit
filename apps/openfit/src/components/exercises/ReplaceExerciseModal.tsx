@@ -27,7 +27,7 @@ import {
 } from "@/hooks";
 import { useDefaultGym } from "@/hooks/use-default-gym";
 import { useGymList } from "@/hooks/use-gym-list";
-import { useInlineRetry } from "@/hooks/use-inline-retry";
+import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
 import type { ExerciseSummary } from "@/lib/contracts/exercise";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
 import { cn } from "@/lib/utils";
@@ -103,11 +103,15 @@ export const ReplaceExerciseModal = ({
 	);
 	const options = similar.data;
 	// A missing exercise loads successfully, with no data
-	const detailFailed = !detail.data && (detail.isError || detail.isSuccess);
-	const gymFailed = awaitingEquipment && filterGym.isError;
+	const detailFailed =
+		hasFailedWithoutData(detail) || (!detail.data && detail.isSuccess);
+	const gymFailed = awaitingEquipment && hasFailedWithoutData(filterGym);
+	// A list that loaded before can fail too, and keeps its options
+	const listFailed = similar.isError || hasFailedWithoutData(similar);
 	const hasFailed =
-		detailFailed || defaultGym.failed || gymFailed || similar.isError;
+		detailFailed || defaultGym.failed || gymFailed || listFailed;
 	const detailRetry = useInlineRetry({
+		failed: detailFailed,
 		ready: detail.data !== undefined,
 		isFetching: detail.isFetching,
 		refetch: async () => {
@@ -117,14 +121,17 @@ export const ReplaceExerciseModal = ({
 		focusRef: searchRef,
 	});
 	const gymRetry = useInlineRetry({
+		failed: gymFailed,
 		// Choosing All Equipment leaves no gym to wait for
 		ready: !awaitingEquipment,
 		isFetching: filterGym.isFetching,
 		refetch: filterGym.refetch,
 		focusRef: searchRef,
+		resetKey: filterGymId,
 	});
 	const listRetry = useInlineRetry({
-		ready: !similar.isError && options !== undefined,
+		failed: listFailed,
+		ready: !listFailed && options !== undefined,
 		isFetching: similar.isFetching,
 		refetch: similar.refetch,
 		focusRef: searchRef,
