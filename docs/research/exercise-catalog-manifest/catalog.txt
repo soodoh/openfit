@@ -1,0 +1,503 @@
+// Source of the curation manifest. Run build.ts after editing.
+// ## <discipline> / <default category>
+// Name | equipment catalogKey or "bodyweight" | aliases ("*" = import default of a shared alias) | legacy rows (plain = content source, "+" = folded in) | optional category override
+
+## strength / strength
+// Chest
+Incline Barbell Bench Press | barbell | Incline Bench Press* | Barbell Incline Bench Press - Medium Grip
+Decline Barbell Bench Press | barbell | Decline Bench Press* | Decline Barbell Bench Press ; +Wide-Grip Decline Barbell Bench Press
+Close-Grip Barbell Bench Press | barbell | Close-Grip Bench Press ; CGBP | Close-Grip Barbell Bench Press ; +Close-Grip EZ-Bar Press
+Barbell Floor Press | barbell | Floor Press* | Floor Press ; +One Arm Floor Press
+Dumbbell Bench Press | dumbbell | Dumbbell Chest Press ; Neutral-Grip Dumbbell Bench Press ; Chest Press ; DB Bench Press ; Flat Dumbbell Bench Press | Dumbbell Bench Press ; +Dumbbell Bench Press with Neutral Grip ; +One Arm Dumbbell Bench Press
+Incline Dumbbell Bench Press | dumbbell | Incline Dumbbell Press ; Incline Bench Press ; Incline DB Bench Press ; Incline DB Press | Incline Dumbbell Press ; +Hammer Grip Incline DB Bench Press ; +Incline Dumbbell Bench With Palms Facing In
+Decline Dumbbell Bench Press | dumbbell | Decline Dumbbell Press ; Decline Bench Press | Decline Dumbbell Bench Press
+Dumbbell Floor Press | dumbbell | Floor Press | Dumbbell Floor Press
+Smith Machine Bench Press | smith-machine | | Smith Machine Bench Press
+Incline Smith Machine Bench Press | smith-machine | Smith Machine Incline Bench Press ; Smith Machine Incline Press ; Incline Bench Press | Smith Machine Incline Bench Press
+Decline Smith Machine Bench Press | smith-machine | Smith Machine Decline Bench Press ; Decline Bench Press | Smith Machine Decline Press ; +Decline Smith Press
+Close-Grip Smith Machine Bench Press | smith-machine | Smith Machine Close-Grip Bench Press | Smith Machine Close-Grip Bench Press
+Machine Chest Press | machine | Chest Press Machine ; Seated Chest Press ; Hammer Strength Chest Press ; Chest Press* ; Iso-Lateral Chest Press | Machine Bench Press ; +Leverage Chest Press
+Incline Machine Chest Press | machine | Incline Chest Press Machine ; Hammer Strength Incline Press ; Machine Incline Chest Press ; Machine Incline Press | Leverage Incline Chest Press
+Decline Machine Chest Press | machine | Decline Chest Press Machine | Leverage Decline Chest Press
+Cable Chest Press | cable | Standing Cable Press ; Cable Bench Press ; Chest Press | Standing Cable Chest Press ; +Cable Chest Press
+Incline Cable Chest Press | cable | Incline Cable Bench Press ; Incline Cable Press ; Incline Bench Press | Incline Cable Chest Press
+Band Chest Press | resistance-band | Banded Chest Press ; Resistance Band Chest Press ; Chest Press |
+Band Chest Fly | resistance-band | Banded Chest Fly | Cross Over - With Bands
+Pec Deck | machine | Machine Fly ; Machine Chest Fly ; Butterfly Machine ; Chest Fly* ; Pec Deck Machine ; Pec Fly Machine ; Machine Pec Fly ; Pec Fly* | Butterfly
+Dumbbell Fly | dumbbell | Dumbbell Flye ; Chest Fly ; Decline Dumbbell Fly ; Pec Fly ; Dumbbell Chest Fly | Dumbbell Flyes ; +One-Arm Flat Bench Dumbbell Flye ; +Decline Dumbbell Flyes
+Incline Dumbbell Fly | dumbbell | Incline Chest Fly* ; Incline Fly* ; Incline Dumbbell Chest Fly | Incline Dumbbell Flyes ; +Incline Dumbbell Flyes - With A Twist
+Dumbbell Around the World | dumbbell | Around the World | Around The Worlds
+Cable Crossover | cable | Cable Fly* ; High-to-Low Cable Fly ; Chest Fly ; Low-to-High Cable Fly ; Low Cable Crossover ; Pec Fly ; Cable Chest Fly ; Seated Cable Fly ; Single-Arm Cable Fly ; Decline Cable Fly | Cable Crossover ; +Single-Arm Cable Crossover ; +Cable Iron Cross ; +Flat Bench Cable Flyes ; +Low Cable Crossover
+Incline Cable Fly | cable | Incline Bench Cable Fly ; Incline Chest Fly ; Cable Fly ; Incline Fly | Incline Cable Flye
+Dumbbell Pullover | dumbbell | Chest Pullover ; Pullover* | Straight-Arm Dumbbell Pullover ; +Bent-Arm Dumbbell Pullover
+Barbell Pullover | barbell | EZ Bar Pullover ; Pullover | Bent-Arm Barbell Pullover ; +Wide-Grip Decline Barbell Pullover
+Bench Dip | bodyweight | Triceps Bench Dip ; Chair Dip ; Tricep Bench Dip | Bench Dips ; +Weighted Bench Dip
+Machine Dip | machine | Seated Dip Machine ; Triceps Dip Machine | Dip Machine
+// Back
+Barbell Row | barbell | Bent-Over Row* ; Bent-Over Barbell Row ; BB Row | Bent Over Barbell Row ; +Straight Bar Bench Mid Rows
+Reverse-Grip Barbell Row | barbell | Underhand Barbell Row ; Yates Row ; Supinated Barbell Row | Reverse Grip Bent-Over Rows
+Pendlay Row | barbell | Dead-Stop Row |
+Seal Row | barbell | Bench Pull ; Chest-Supported Barbell Row | Lying Cambered Barbell Row
+T-Bar Row | barbell | Two-Arm Landmine Row ; Landmine Row* | Bent Over Two-Arm Long Bar Row ; +T-Bar Row with Handle
+Meadows Row | barbell | Single-Arm Landmine Row ; Landmine Row | One-Arm Long Bar Row ; +Bent Over One-Arm Long Bar Row
+Chest-Supported T-Bar Row | machine | T-Bar Row Machine ; Chest-Supported Row* | Lying T-Bar Row
+Smith Machine Row | smith-machine | Smith Machine Bent-Over Row | Smith Machine Bent Over Row
+Bent-Over Dumbbell Row | dumbbell | Two-Arm Dumbbell Row ; Bent-Over Row | Bent Over Two-Dumbbell Row ; +Bent Over Two-Dumbbell Row With Palms In
+Single-Arm Dumbbell Row | dumbbell | One-Arm Dumbbell Row ; Dumbbell Row ; Kroc Row ; DB Row ; One-Arm Row | One-Arm Dumbbell Row
+Chest-Supported Dumbbell Row | dumbbell | Incline Dumbbell Row ; Chest-Supported Row ; Dumbbell Seal Row | Dumbbell Incline Row ; +Incline Bench Pull
+Seated Cable Row | cable | Cable Row ; Low Row* ; Close-Grip Cable Row ; Seated Row* | Seated Cable Rows ; +Elevated Cable Rows
+Wide-Grip Seated Cable Row | cable | Wide-Grip Cable Row |
+Single-Arm Cable Row | cable | One-Arm Cable Row | Seated One-arm Cable Pulley Rows ; +Shotgun Row
+Machine Row | machine | Seated Row Machine ; Chest-Supported Machine Row ; Hammer Strength Row ; Chest-Supported Row ; Low Row ; Seated Row ; Machine Seated Row ; Iso-Lateral Row ; Iso-Lateral Low Row | Leverage Iso Row
+Machine High Row | machine | High Row Machine ; Hammer Strength High Row ; Iso-Lateral High Row | Leverage High Row
+Band Row | resistance-band | Banded Row ; Resistance Band Row |
+Lat Pulldown | cable | Pulldown ; Lat Pull ; Wide-Grip Lat Pulldown ; Wide-Grip Pulldown ; Cable Lat Pulldown | Wide-Grip Lat Pulldown ; +Wide-Grip Pulldown Behind The Neck ; +Full Range-Of-Motion Lat Pulldown
+Close-Grip Lat Pulldown | cable | Neutral-Grip Lat Pulldown ; V-Bar Pulldown ; Close-Grip Pulldown | Close-Grip Front Lat Pulldown ; +V-Bar Pulldown
+Reverse-Grip Lat Pulldown | cable | Underhand Lat Pulldown ; Supinated Lat Pulldown ; Reverse-Grip Pulldown ; Underhand Pulldown | Underhand Cable Pulldowns
+Single-Arm Lat Pulldown | cable | One-Arm Lat Pulldown ; Iliac Lat Pulldown | One Arm Lat Pulldown ; +Kneeling Single-Arm High Pulley Row
+Machine Lat Pulldown | machine | Plate-Loaded Lat Pulldown ; Hammer Strength Pulldown |
+Band Lat Pulldown | resistance-band | Banded Lat Pulldown ; Kneeling Band Pulldown |
+Straight-Arm Pulldown | cable | Cable Pullover ; Lat Prayer ; Lat Pushdown | Straight-Arm Pulldown ; +Rope Straight-Arm Pulldown ; +Cable Incline Pushdown
+Machine Pullover | machine | Nautilus Pullover ; Lat Pullover Machine ; Pullover |
+Barbell Shrug | barbell | Trap Shrug* ; Shrug* | Barbell Shrug ; +Barbell Shrug Behind The Back
+Dumbbell Shrug | dumbbell | Trap Shrug ; Shrug | Dumbbell Shrug
+Kelso Shrug | dumbbell | Chest-Supported Shrug | Middle Back Shrug
+Smith Machine Shrug | smith-machine | Trap Shrug ; Shrug | +Smith Machine Behind the Back Shrug
+Cable Shrug | cable | Trap Shrug ; Shrug | Cable Shrugs
+Machine Shrug | machine | Trap Shrug ; Shrug | Leverage Shrug ; +Calf-Machine Shoulder Shrug
+Back Extension | machine | Hyperextension ; 45-Degree Back Extension ; Roman Chair Back Extension ; Weighted Back Extension | Hyperextensions (Back Extensions)
+Machine Back Extension | machine | Seated Back Extension ; Lower Back Machine |
+Reverse Hyperextension | machine | Reverse Hyper | Reverse Hyperextension
+Barbell Good Morning | barbell | Good Morning ; Barbell Hip Hinge | Good Morning ; +Stiff Leg Barbell Good Morning ; +Seated Good Mornings
+// Shoulders
+Barbell Overhead Press | barbell | OHP* ; Military Press* ; Strict Press ; Standing Barbell Press ; Overhead Press* ; Standing Overhead Press ; Standing Shoulder Press ; Shoulder Press | Standing Military Press
+Seated Barbell Overhead Press | barbell | Seated Military Press ; Seated Barbell Shoulder Press ; Military Press ; OHP ; Seated Overhead Press* ; Seated Shoulder Press ; Overhead Press | Seated Barbell Military Press ; +Barbell Shoulder Press
+Behind-the-Neck Barbell Press | barbell | Behind-the-Neck Press ; BTN Press | Standing Barbell Press Behind Neck
+Seated Dumbbell Shoulder Press | dumbbell | Seated Dumbbell Press ; Shoulder Press* ; Seated Shoulder Press* ; Seated Dumbbell Overhead Press ; Overhead Press ; Seated Overhead Press ; Dumbbell Shoulder Press* ; Dumbbell Overhead Press ; DB Shoulder Press | Seated Dumbbell Press ; +Dumbbell Shoulder Press
+Standing Dumbbell Shoulder Press | dumbbell | Standing Dumbbell Press ; OHP ; Shoulder Press ; Overhead Press ; Standing Shoulder Press* ; Dumbbell Shoulder Press ; Dumbbell Overhead Press* ; Single-Arm Dumbbell Shoulder Press | Standing Dumbbell Press ; +Standing Palms-In Dumbbell Press ; +Standing Alternating Dumbbell Press ; +Dumbbell One-Arm Shoulder Press ; +Standing Palm-In One-Arm Dumbbell Press ; +See-Saw Press (Alternating Side Press)
+Arnold Press | dumbbell | Arnold Dumbbell Press | Arnold Dumbbell Press
+Smith Machine Shoulder Press | smith-machine | Smith Machine Overhead Press ; Shoulder Press | Smith Machine Overhead Shoulder Press
+Machine Shoulder Press | machine | Shoulder Press Machine ; Hammer Strength Shoulder Press ; Shoulder Press ; Overhead Press ; Machine Overhead Press ; Seated Shoulder Press | Machine Shoulder (Military) Press ; +Leverage Shoulder Press
+Cable Shoulder Press | cable | Cable Overhead Press | Cable Shoulder Press ; +Seated Cable Shoulder Press ; +Alternating Cable Shoulder Press
+Landmine Press | barbell | Half-Kneeling Landmine Press ; Single-Arm Landmine Press ; Angled Press |
+Viking Press | barbell | Landmine Viking Press ; Two-Arm Landmine Press |
+Dumbbell Lateral Raise | dumbbell | Side Lateral Raise ; Side Raise ; Lat Raise ; Lateral Raise* ; Seated Lateral Raise | Side Lateral Raise ; +Seated Side Lateral Raise ; +One-Arm Side Laterals ; +One-Arm Incline Lateral Raise ; +Power Partials ; +Dumbbell Raise ; +Dumbbell Scaption
+Cable Lateral Raise | cable | Single-Arm Cable Lateral Raise ; Cable Side Raise ; Lateral Raise ; Cable Lat Raise ; Behind-the-Back Cable Lateral Raise | Standing Low-Pulley Deltoid Raise
+Machine Lateral Raise | machine | Lateral Raise Machine ; Side Delt Machine ; Lateral Raise |
+Band Lateral Raise | resistance-band | Banded Lateral Raise ; Lateral Raise | Lateral Raise - With Bands
+Band Front Raise | resistance-band | Banded Front Raise ; Front Raise |
+Dumbbell Front Raise | dumbbell | Front Delt Raise ; Front Raise* | Front Two-Dumbbell Raise ; +Front Dumbbell Raise ; +Front Incline Dumbbell Raise ; +Single Dumbbell Raise ; +Standing Dumbbell Straight-Arm Front Delt Raise Above Head
+Barbell Front Raise | barbell | Front Raise | +Standing Front Barbell Raise Over Head
+Cable Front Raise | cable | Rope Front Raise ; Front Raise | Front Cable Raise
+Plate Front Raise | weight-plate | Front Plate Raise ; Front Raise | Front Plate Raise
+Lu Raise | weight-plate | Plate Overhead Raise |
+Dumbbell Rear Delt Fly | dumbbell | Reverse Dumbbell Fly ; Rear Delt Raise ; Bent-Over Lateral Raise ; Reverse Fly* ; Rear Delt Fly* ; Chest-Supported Reverse Fly ; Chest-Supported Rear Delt Fly | Seated Bent-Over Rear Delt Raise ; +Bent Over Dumbbell Rear Delt Raise With Head On Bench ; +Reverse Flyes ; +Lying Rear Delt Raise ; +Dumbbell Lying Rear Lateral Raise ; +Dumbbell Lying One-Arm Rear Lateral Raise ; +Reverse Flyes With External Rotation ; +Lying One-Arm Lateral Raise
+Cable Rear Delt Fly | cable | Reverse Cable Fly ; Reverse Cable Crossover ; Reverse Fly ; Rear Delt Fly ; Single-Arm Cable Rear Delt Fly | Cable Rear Delt Fly ; +Bent Over Low-Pulley Side Lateral ; +Cable Seated Lateral Raise
+Reverse Pec Deck | machine | Rear Delt Machine ; Reverse Machine Fly ; Machine Rear Delt Fly ; Reverse Fly ; Rear Delt Fly | Reverse Machine Flyes
+Barbell Rear Delt Row | barbell | Rear Delt Row | Barbell Rear Delt Row
+Face Pull | cable | Rope Face Pull ; Cable Face Pull | Face Pull ; +Cable Rope Rear-Delt Rows ; +Low Pulley Row To Neck ; +Kneeling High Pulley Row
+Barbell Upright Row | barbell | Upright Row* | Upright Barbell Row
+Dumbbell Upright Row | dumbbell | Upright Row | Standing Dumbbell Upright Row ; +Dumbbell One-Arm Upright Row
+Cable Upright Row | cable | Upright Row | Upright Cable Row
+Cable External Rotation | cable | Rotator Cuff External Rotation* ; Shoulder External Rotation* | External Rotation with Cable
+Cable Internal Rotation | cable | Rotator Cuff Internal Rotation ; Shoulder Internal Rotation | Cable Internal Rotation
+Dumbbell External Rotation | dumbbell | Side-Lying External Rotation ; Rotator Cuff External Rotation ; Shoulder External Rotation | External Rotation ; +Dumbbell Lying Supination
+Band External Rotation | resistance-band | Rotator Cuff External Rotation ; Shoulder External Rotation | External Rotation with Band
+Prone Y Raise | dumbbell | Incline Y Raise ; Lower Trap Raise |
+Cable Y Raise | cable | Standing Cable Y Raise |
+Band Pull-Apart | resistance-band | Banded Pull-Apart | Band Pull Apart ; +Back Flyes - With Bands
+// Biceps
+Barbell Curl | barbell | Barbell Biceps Curl ; Barbell Bicep Curl ; Biceps Curl ; Bicep Curl ; Barbell Drag Curl ; 21s | Barbell Curl ; +Close-Grip Standing Barbell Curl ; +Wide-Grip Standing Barbell Curl ; +Drag Curl
+EZ Bar Curl | ez-curl-bar | EZ Bar Biceps Curl ; EZ Bar Bicep Curl | EZ-Bar Curl ; +Close-Grip EZ Bar Curl
+Dumbbell Curl | dumbbell | Dumbbell Biceps Curl ; Dumbbell Bicep Curl ; Biceps Curl* ; Bicep Curl* ; Alternating Dumbbell Curl ; DB Curl | Dumbbell Bicep Curl ; +Dumbbell Alternate Bicep Curl ; +Seated Dumbbell Curl ; +Seated Dumbbell Inner Biceps Curl ; +Standing Inner-Biceps Curl
+Incline Dumbbell Curl | dumbbell | Incline Biceps Curl ; Incline Bicep Curl | Incline Dumbbell Curl ; +Alternate Incline Dumbbell Curl ; +Incline Inner Biceps Curl ; +Flexor Incline Dumbbell Curls
+Dumbbell Hammer Curl | dumbbell | Neutral-Grip Dumbbell Curl ; Hammer Curl* ; Cross-Body Hammer Curl ; Pinwheel Curl | Hammer Curls ; +Alternate Hammer Curl ; +Incline Hammer Curls ; +Cross Body Hammer Curl
+Cable Hammer Curl | cable | Rope Hammer Curl ; Rope Curl ; Hammer Curl | Cable Hammer Curls - Rope Attachment
+Concentration Curl | dumbbell | Seated Concentration Curl | Concentration Curls ; +Standing Concentration Curl
+EZ Bar Preacher Curl | ez-curl-bar | Scott Curl ; Preacher Curl* | +Reverse Barbell Preacher Curls
+Barbell Preacher Curl | barbell | Preacher Curl | Preacher Curl
+Dumbbell Preacher Curl | dumbbell | Single-Arm Preacher Curl ; Preacher Curl | One Arm Dumbbell Preacher Curl ; +Two-Arm Dumbbell Preacher Curl ; +Standing One-Arm Dumbbell Curl Over Incline Bench ; +Preacher Hammer Dumbbell Curl
+Machine Preacher Curl | machine | Preacher Curl Machine ; Preacher Curl | Machine Preacher Curls
+Machine Biceps Curl | machine | Machine Bicep Curl ; Bicep Curl Machine | Machine Bicep Curl
+Cable Curl | cable | Cable Biceps Curl ; Cable Bicep Curl ; Biceps Curl ; Bicep Curl ; Single-Arm Cable Curl | Standing Biceps Cable Curl ; +Standing One-Arm Cable Curl ; +Lying Cable Curl
+Bayesian Cable Curl | cable | Behind-the-Back Cable Curl ; Bayesian Curl |
+Spider Curl | barbell | Dumbbell Spider Curl ; Prone Incline Curl | Lying High Bench Barbell Curl ; +Barbell Curls Lying Against An Incline ; +Spider Curl ; +Dumbbell Prone Incline Curl
+Barbell Reverse Curl | barbell | Reverse Barbell Curl ; Reverse Curl* ; Reverse EZ Bar Curl ; Overhand Curl | Reverse Barbell Curl ; +Reverse Plate Curls
+Dumbbell Reverse Curl | dumbbell | Reverse Dumbbell Curl ; Reverse Curl | Standing Dumbbell Reverse Curl
+Cable Reverse Curl | cable | Reverse Cable Curl ; Reverse Curl | Reverse Cable Curl
+Band Curl | resistance-band | Banded Curl ; Resistance Band Curl ; Banded Bicep Curl ; Band Hammer Curl |
+// Triceps
+Triceps Pushdown | cable | Tricep Pushdown* ; Cable Pushdown ; Triceps Pressdown ; V-Bar Pushdown ; Reverse-Grip Triceps Pushdown ; Reverse-Grip Tricep Pushdown ; Cable Tricep Pushdown ; Tricep Pressdown | Triceps Pushdown ; +Triceps Pushdown - V-Bar Attachment ; +Reverse Grip Triceps Pushdown
+Rope Triceps Pushdown | cable | Rope Pushdown ; Rope Tricep Pushdown ; Tricep Pushdown ; Tricep Rope Pushdown ; Triceps Rope Pushdown | Triceps Pushdown - Rope Attachment
+Single-Arm Triceps Pushdown | cable | One-Arm Triceps Pushdown ; Tricep Pushdown ; Single-Arm Tricep Pushdown | Cable One Arm Tricep Extension
+Band Triceps Pushdown | resistance-band | Banded Tricep Pushdown ; Resistance Band Pushdown ; Tricep Pushdown |
+Overhead Cable Triceps Extension | cable | Cable Overhead Extension ; Overhead Rope Extension ; Overhead Tricep Extension ; Overhead Triceps Extension ; Tricep Extension ; Triceps Extension ; Cable Tricep Extension ; Cable Triceps Extension | Triceps Overhead Extension with Rope ; +Cable Rope Overhead Triceps Extension ; +Standing Low-Pulley One-Arm Triceps Extension ; +Kneeling Cable Triceps Extension ; +Cable Incline Triceps Extension
+Overhead Dumbbell Triceps Extension | dumbbell | Dumbbell Overhead Extension ; French Press ; Overhead Tricep Extension* ; Overhead Triceps Extension* ; Tricep Extension* ; Triceps Extension* ; Dumbbell Tricep Extension ; Dumbbell Triceps Extension | Standing Dumbbell Triceps Extension ; +Seated Triceps Press
+Single-Arm Overhead Dumbbell Triceps Extension | dumbbell | Single-Arm Tricep Extension ; One-Arm Overhead Tricep Extension | Standing One-Arm Dumbbell Triceps Extension ; +Dumbbell One-Arm Triceps Extension
+Overhead EZ Bar Triceps Extension | ez-curl-bar | Overhead Barbell Triceps Extension ; French Press* ; Overhead Tricep Extension ; Overhead Triceps Extension | Standing Overhead Barbell Triceps Extension ; +Incline Barbell Triceps Extension
+Cross-Body Cable Triceps Extension | cable | Crossbody Tricep Extension |
+Cable Triceps Kickback | cable | Tricep Kickback ; Cable Tricep Kickback |
+Dumbbell Triceps Kickback | dumbbell | Dumbbell Tricep Kickback ; Tricep Kickback* | Tricep Dumbbell Kickback ; +Seated Bent-Over One-Arm Dumbbell Triceps Extension ; +Seated Bent-Over Two-Arm Dumbbell Triceps Extension ; +Standing Bent-Over One-Arm Dumbbell Triceps Extension ; +Standing Bent-Over Two-Arm Dumbbell Triceps Extension
+EZ Bar Skull Crusher | ez-curl-bar | Lying Triceps Extension* ; Nose Breaker ; Skull Crusher* ; Lying Tricep Extension* | EZ-Bar Skullcrusher ; +Lying Triceps Press ; +Lying Close-Grip Barbell Triceps Press To Chin ; +Decline EZ Bar Triceps Extension ; +Decline Close-Grip Bench To Skull Crusher
+Barbell Skull Crusher | barbell | Lying Barbell Triceps Extension ; Lying Triceps Extension ; Skull Crusher ; Lying Tricep Extension | Lying Close-Grip Barbell Triceps Extension Behind The Head
+Dumbbell Skull Crusher | dumbbell | Lying Dumbbell Triceps Extension ; Lying Triceps Extension ; Skull Crusher ; Lying Tricep Extension | Lying Dumbbell Tricep Extension ; +Decline Dumbbell Triceps Extension ; +One Arm Pronated Dumbbell Triceps Extension ; +One Arm Supinated Dumbbell Triceps Extension ; +Dumbbell Tricep Extension -Pronated Grip
+JM Press | barbell | | JM Press
+Machine Triceps Extension | machine | Triceps Extension Machine ; Tricep Machine ; Tricep Extension ; Triceps Extension ; Machine Tricep Extension ; Tricep Extension Machine | Machine Triceps Extension
+// Forearms, grip and neck
+Barbell Wrist Curl | barbell | Forearm Curl ; Behind-the-Back Wrist Curl ; Finger Curl ; Wrist Curl* | Palms-Up Barbell Wrist Curl Over A Bench ; +Seated Palm-Up Barbell Wrist Curl ; +Finger Curls ; +Standing Palms-Up Barbell Behind The Back Wrist Curl
+Barbell Reverse Wrist Curl | barbell | Wrist Extension* ; Reverse Barbell Wrist Curl ; Reverse Wrist Curl* | Palms-Down Wrist Curl Over A Bench ; +Seated Palms-Down Barbell Wrist Curl
+Dumbbell Wrist Curl | dumbbell | Wrist Curl | Seated Dumbbell Palms-Up Wrist Curl ; +Palms-Up Dumbbell Wrist Curl Over A Bench ; +Seated One-Arm Dumbbell Palms-Up Wrist Curl
+Dumbbell Reverse Wrist Curl | dumbbell | Wrist Extension ; Reverse Dumbbell Wrist Curl ; Reverse Wrist Curl | Seated Dumbbell Palms-Down Wrist Curl ; +Palms-Down Dumbbell Wrist Curl Over A Bench ; +Seated One-Arm Dumbbell Palms-Down Wrist Curl
+Cable Wrist Curl | cable | Wrist Curl | Cable Wrist Curl ; +Seated Two-Arm Palms-Up Low-Pulley Wrist Curl
+Wrist Roller | other | Forearm Roller | Wrist Roller
+Plate Pinch | weight-plate | Pinch Grip Hold | Plate Pinch
+Neck Curl | weight-plate | Neck Flexion ; Lying Neck Curl | Lying Face Up Plate Neck Resistance
+Neck Extension | weight-plate | Lying Neck Extension ; Neck Harness Extension | Lying Face Down Plate Neck Resistance ; +Seated Head Harness Neck Resistance
+// Quads and squat patterns
+Barbell Front Squat | barbell | Front Squat ; FSQ | Front Squat (Clean Grip) ; +Front Barbell Squat ; +Front Barbell Squat To A Bench
+Zercher Squat | barbell | | Zercher Squats
+Barbell Hack Squat | barbell | Behind-the-Back Deadlift | Barbell Hack Squat
+Smith Machine Squat | smith-machine | Smith Squat | Smith Machine Squat ; +Chair Squat
+Dumbbell Squat | dumbbell | | Dumbbell Squat ; +Dumbbell Squat To A Bench
+Dumbbell Front Squat | dumbbell | |
+Dumbbell Goblet Squat | dumbbell | Goblet Squat* |
+Dumbbell Sumo Squat | dumbbell | Sumo Squat ; Plie Squat | Plie Dumbbell Squat
+Hack Squat | machine | Machine Hack Squat ; Hack Squat Machine | Hack Squat ; +Narrow Stance Hack Squats ; +Lying Machine Squat
+Pendulum Squat | machine | |
+V-Squat | machine | Machine Squat ; Squat Machine |
+Belt Squat | machine | Hip Belt Squat | +Weighted Squat
+Leg Press | machine | 45-Degree Leg Press ; Sled Leg Press ; Leg Press Machine* ; Machine Leg Press | Leg Press ; +Narrow Stance Leg Press
+Seated Leg Press | machine | Horizontal Leg Press ; Leg Press Machine |
+Single-Leg Leg Press | machine | One-Legged Leg Press ; Unilateral Leg Press ; Single-Leg Press |
+Leg Extension | machine | Knee Extension ; Quad Extension ; Single-Leg Leg Extension ; Single-Leg Extension ; Machine Leg Extension ; Leg Extension Machine | Leg Extensions ; +Single-Leg Leg Extension
+Sissy Squat | bodyweight | | Weighted Sissy Squat
+// Lunges, split squats and step-ups
+Barbell Lunge | barbell | Barbell Walking Lunge | Barbell Lunge ; +Barbell Walking Lunge
+Barbell Reverse Lunge | barbell | | +Elevated Back Lunge
+Dumbbell Lunge | dumbbell | | Dumbbell Lunges
+Dumbbell Walking Lunge | dumbbell | |
+Dumbbell Reverse Lunge | dumbbell | Dumbbell Rear Lunge | Dumbbell Rear Lunge
+Dumbbell Curtsy Lunge | dumbbell | Curtsy Lunge |
+Barbell Split Squat | barbell | |
+Dumbbell Split Squat | dumbbell | Static Lunge |
+Barbell Bulgarian Split Squat | barbell | BSS ; Barbell Rear-Foot-Elevated Split Squat | One Leg Barbell Squat
+Dumbbell Bulgarian Split Squat | dumbbell | BSS* ; Rear-Foot-Elevated Split Squat ; RFESS | Split Squat with Dumbbells
+Smith Machine Bulgarian Split Squat | smith-machine | BSS | Smith Single-Leg Split Squat
+Barbell Step-Up | barbell | | Barbell Step Ups
+Dumbbell Step-Up | dumbbell | Weighted Step-Up | Dumbbell Step Ups
+// Hamstrings, hinge and glutes
+Barbell Romanian Deadlift | barbell | RDL* ; Romanian Deadlift* ; Barbell RDL | Romanian Deadlift ; +Romanian Deadlift from Deficit
+Dumbbell Romanian Deadlift | dumbbell | RDL ; Dumbbell Stiff-Legged Deadlift ; Romanian Deadlift ; Dumbbell RDL ; DB RDL | Stiff-Legged Dumbbell Deadlift
+Smith Machine Romanian Deadlift | smith-machine | RDL ; Smith Machine Stiff-Legged Deadlift ; Romanian Deadlift ; Smith Machine RDL | Smith Machine Stiff-Legged Deadlift
+Single-Leg Romanian Deadlift | dumbbell | RDL ; Single-Leg RDL ; Single-Leg Deadlift ; Single-Leg Dumbbell Romanian Deadlift | Kettlebell One-Legged Deadlift
+B-Stance Romanian Deadlift | dumbbell | Kickstand RDL ; Kickstand Romanian Deadlift ; B-Stance RDL |
+Dumbbell Deadlift | dumbbell | |
+Smith Machine Deadlift | smith-machine | |
+Barbell Stiff-Legged Deadlift | barbell | Stiff-Leg Deadlift ; SLDL | Stiff-Legged Barbell Deadlift ; +Wide Stance Stiff Legs
+Trap Bar Deadlift | trap-bar | Hex Bar Deadlift | Trap Bar Deadlift
+Trap Bar Romanian Deadlift | trap-bar | Trap Bar RDL ; RDL ; Hex Bar Romanian Deadlift ; Romanian Deadlift |
+Lying Leg Curl | machine | Lying Hamstring Curl ; Prone Leg Curl ; Hamstring Curl* ; Machine Leg Curl* ; Leg Curl Machine* ; Leg Curl* | Lying Leg Curls
+Seated Leg Curl | machine | Seated Hamstring Curl ; Hamstring Curl ; Machine Leg Curl ; Leg Curl Machine ; Leg Curl | Seated Leg Curl
+Standing Leg Curl | machine | Single-Leg Leg Curl ; Standing Hamstring Curl ; Hamstring Curl ; Leg Curl ; Kneeling Leg Curl | Standing Leg Curl
+Glute-Ham Raise | machine | GHR ; GHD Raise | Glute Ham Raise
+Barbell Hip Thrust | barbell | Hip Thrust* | Barbell Hip Thrust
+Machine Hip Thrust | machine | Hip Thrust Machine ; Glute Drive ; Hip Thrust |
+Dumbbell Hip Thrust | dumbbell | Hip Thrust |
+Barbell Glute Bridge | barbell | | Barbell Glute Bridge
+Cable Pull-Through | cable | Rope Pull-Through | Pull Through
+Cable Glute Kickback | cable | Glute Kickback* ; Cable Kickback ; Cable Hip Extension | One-Legged Cable Kickback
+Machine Glute Kickback | machine | Glute Kickback Machine ; Glute Kickback ; Machine Hip Extension |
+Machine Hip Abduction | machine | Hip Abduction Machine ; Abductor Machine ; Thigh Abductor ; Hip Abduction* ; Hip Abductor | Thigh Abductor
+Machine Hip Adduction | machine | Hip Adduction Machine ; Adductor Machine ; Thigh Adductor ; Hip Adduction* ; Hip Adductor | Thigh Adductor
+Cable Hip Abduction | cable | Standing Cable Hip Abduction ; Hip Abduction |
+Cable Hip Adduction | cable | Standing Cable Hip Adduction ; Hip Adduction | Cable Hip Adduction
+Band Lateral Walk | resistance-band | Monster Walk ; Banded Side Step ; Lateral Band Walk | +Monster Walk
+// Calves and shins
+Standing Machine Calf Raise | machine | Standing Calf Raise* ; Calf Raise Machine ; Calf Raise* | Standing Calf Raises
+Standing Barbell Calf Raise | barbell | Barbell Calf Raise ; Standing Calf Raise | Standing Barbell Calf Raise ; +Rocking Standing Calf Raise
+Standing Dumbbell Calf Raise | dumbbell | Dumbbell Calf Raise ; Standing Calf Raise ; Calf Raise | Standing Dumbbell Calf Raise ; +Calf Raise On A Dumbbell
+Smith Machine Calf Raise | smith-machine | Standing Calf Raise | Smith Machine Calf Raise
+Seated Calf Raise | machine | Seated Calf Raise Machine ; Soleus Raise | Seated Calf Raise ; +Barbell Seated Calf Raise ; +Dumbbell Seated One-Leg Calf Raise
+Leg Press Calf Raise | machine | Calf Press ; Calf Extension ; Seated Calf Press | Calf Press On The Leg Press Machine ; +Calf Press
+Donkey Calf Raise | machine | | Donkey Calf Raises
+Tibialis Raise | bodyweight | Tib Raise ; Toe Raise ; Reverse Calf Raise ; Weighted Tibialis Raise ; Tib Bar Raise | +Smith Machine Reverse Calf Raises
+
+## bodyweight-core / strength
+// Push
+Push-Up | bodyweight | Press-Up ; Weighted Push-Up ; Wide Push-Up | Pushups ; +Push-Up Wide ; +Pushups (Close and Wide Hand Positions)
+Incline Push-Up | bodyweight | Elevated Push-Up | Incline Push-Up ; +Incline Push-Up Medium ; +Incline Push-Up Wide ; +Incline Push-Up Close-Grip ; +Incline Push-Up Reverse Grip
+Decline Push-Up | bodyweight | Feet-Elevated Push-Up | Decline Push-Up ; +Push-Ups With Feet Elevated ; +Push-Ups With Feet On An Exercise Ball
+Knee Push-Up | bodyweight | Modified Push-Up ; Kneeling Push-Up |
+Scapular Push-Up | bodyweight | Push-Up Plus ; Scap Push-Up |
+Diamond Push-Up | bodyweight | Close-Grip Push-Up ; Triceps Push-Up ; Tricep Push-Up | Push-Ups - Close Triceps Position ; +Close-Grip Push-Up off of a Dumbbell
+Pike Push-Up | bodyweight | |
+Archer Push-Up | bodyweight | Side-to-Side Push-Up | Isometric Wipers
+Single-Arm Push-Up | bodyweight | One-Arm Push-Up | Single-Arm Push-Up
+Pseudo Planche Push-Up | bodyweight | PPPU |
+Handstand Push-Up | bodyweight | HSPU | Handstand Push-Ups
+Handstand Hold | bodyweight | Wall Handstand ; Handstand |
+Ring Push-Up | rings-suspension | Suspended Push-Up ; TRX Push-Up | Suspended Push-Up
+Dip | dip-bars | Chest Dip ; Triceps Dip ; Tricep Dip ; Parallel Bar Dip ; Weighted Dip | Parallel Bar Dip ; +Dips - Triceps Version ; +Dips - Chest Version
+Ring Fly | rings-suspension | TRX Chest Fly ; Ring Chest Fly |
+Ring Triceps Extension | rings-suspension | TRX Triceps Extension ; Bodyweight Skull Crusher |
+Ring Biceps Curl | rings-suspension | TRX Curl ; Suspension Biceps Curl |
+Ring Dip | rings-suspension | | Ring Dips
+Machine-Assisted Dip | machine | Assisted Dip ; Assisted Dip Machine |
+// Pull
+Pull-Up | pull-up-bar | Weighted Pull-Up ; Overhand Pull-Up ; Wide-Grip Pull-Up ; Ring Pull-Up ; Strict Pull-Up | Pullups ; +Weighted Pull Ups ; +Wide-Grip Rear Pull-Up ; +Rocky Pull-Ups/Pulldowns
+Kipping Pull-Up | pull-up-bar | Butterfly Pull-Up |
+Negative Pull-Up | pull-up-bar | Eccentric Pull-Up ; Negative Chin-Up |
+Chin-Up | pull-up-bar | Weighted Chin-Up ; Underhand Pull-Up ; Supinated Pull-Up | Chin-Up ; +Gironda Sternum Chins
+Neutral-Grip Pull-Up | pull-up-bar | Hammer-Grip Pull-Up ; Parallel-Grip Pull-Up | V-Bar Pullup
+Machine-Assisted Pull-Up | machine | Assisted Pull-Up* ; Assisted Pull-Up Machine ; Assisted Chin-Up |
+Band-Assisted Pull-Up | resistance-band | Assisted Pull-Up ; Banded Pull-Up | Band Assisted Pull-Up
+Scapular Pull-Up | pull-up-bar | Scap Pull-Up ; Scapular Shrug | Scapular Pull-Up
+Inverted Row | barbell | Bodyweight Row* ; Australian Pull-Up ; Body Row ; Weighted Inverted Row | Inverted Row ; +Bodyweight Mid Row
+Ring Row | rings-suspension | TRX Row ; Suspension Row ; Bodyweight Row | Suspended Row ; +Inverted Row with Straps
+Muscle-Up | pull-up-bar | Bar Muscle-Up |
+Ring Muscle-Up | rings-suspension | | Muscle Up ; +Kipping Muscle Up
+Rope Climb | other | | Rope Climb
+Dead Hang | pull-up-bar | Bar Hang ; Passive Hang |
+Front Lever | pull-up-bar | Front Lever Hold |
+// Legs
+Bodyweight Squat | bodyweight | Air Squat | Bodyweight Squat ; +Sit Squats
+Split Squat | bodyweight | Bodyweight Split Squat |
+Pistol Squat | bodyweight | Single-Leg Squat | +Smith Machine Pistol Squat ; +Kettlebell Pistol Squat
+Bulgarian Split Squat | bodyweight | Bodyweight Bulgarian Split Squat ; BSS |
+Lunge | bodyweight | Bodyweight Lunge ; Forward Lunge |
+Walking Lunge | bodyweight | Bodyweight Walking Lunge | Bodyweight Walking Lunge
+Reverse Lunge | bodyweight | Bodyweight Reverse Lunge | +Crossover Reverse Lunge
+Lateral Lunge | bodyweight | Side Lunge ; Dumbbell Lateral Lunge |
+Cossack Squat | bodyweight | Cossack Lunge |
+Step-Up | bodyweight | Bodyweight Step-Up ; Box Step-Up | Step-up with Knee Raise
+Wall Sit | bodyweight | Wall Squat |
+Nordic Hamstring Curl | bodyweight | Nordic Curl ; Natural Glute-Ham Raise ; Russian Leg Curl | Natural Glute Ham Raise ; +Floor Glute-Ham Raise
+Band-Assisted Nordic Hamstring Curl | resistance-band | Banded Nordic Curl ; Assisted Nordic Curl |
+Reverse Nordic Curl | bodyweight | Reverse Nordic |
+Stability Ball Leg Curl | stability-ball | Swiss Ball Hamstring Curl ; Hamstring Curl | Ball Leg Curl
+Glute Bridge | bodyweight | Bodyweight Hip Thrust ; Hip Bridge | Butt Lift (Bridge) ; +Pelvic Tilt Into Bridge ; +Physioball Hip Bridge
+Single-Leg Glute Bridge | bodyweight | Single-Leg Hip Thrust | Single Leg Glute Bridge
+Donkey Kick | bodyweight | Quadruped Hip Extension ; Glute Kickback | Glute Kickback ; +Rear Leg Raises
+Fire Hydrant | bodyweight | Quadruped Hip Abduction |
+Clamshell | bodyweight | Clam ; Banded Clamshell |
+Side-Lying Leg Raise | bodyweight | Side Leg Raise ; Side-Lying Hip Abduction |
+Bodyweight Calf Raise | bodyweight | Standing Calf Raise ; Calf Raise |
+Single-Leg Calf Raise | bodyweight | One-Legged Calf Raise ; Weighted Single-Leg Calf Raise ; Single-Leg Dumbbell Calf Raise |
+// Core
+Crunch | bodyweight | Ab Crunch ; Weighted Crunch | Crunches ; +Weighted Crunches ; +Crunch - Hands Overhead ; +Crunch - Legs On Exercise Ball ; +Tuck Crunch
+Bicycle Crunch | bodyweight | Bicycles ; Elbow-to-Knee Crunch ; Cross-Body Crunch | Air Bike ; +Elbow to Knee ; +Cross-Body Crunch ; +Oblique Crunches
+Oblique Crunch | bodyweight | Side Crunch | Oblique Crunches - On The Floor ; +Decline Oblique Crunch ; +Side Jackknife
+Reverse Crunch | bodyweight | | Reverse Crunch ; +Decline Reverse Crunch ; +Bent-Knee Hip Raise ; +Bottoms Up
+Decline Crunch | bodyweight | Decline Bench Crunch ; Weighted Decline Crunch | Decline Crunch
+Sit-Up | bodyweight | Weighted Sit-Up ; Butterfly Sit-Up | Sit-Up ; +3/4 Sit-Up ; +Janda Sit-Up ; +Frog Sit-Ups
+Decline Sit-Up | bodyweight | Decline Bench Sit-Up ; Weighted Decline Sit-Up |
+GHD Sit-Up | machine | Roman Chair Sit-Up ; Glute-Ham Sit-Up |
+V-Up | bodyweight | Jackknife Sit-Up ; Pike Sit-Up | Jackknife Sit-Up
+Seated Knee Tuck | bodyweight | Seated Leg Tuck ; Seated Knee-In | Seated Leg Tucks ; +Seated Flat Bench Leg Pull-In
+Lying Leg Raise | bodyweight | Leg Raise* ; Floor Leg Raise ; Lying Knee Raise | Flat Bench Lying Leg Raise ; +Flat Bench Leg Pull-In ; +Leg Pull-In
+Flutter Kick | bodyweight | Scissor Kick | Scissor Kick
+Heel Tap | bodyweight | Heel Toucher ; Alternating Heel Touch | Alternate Heel Touchers
+Russian Twist | bodyweight | Seated Twist ; Weighted Russian Twist | Russian Twist ; +Plate Twist
+Mountain Climber | bodyweight | | Mountain Climbers
+Plank | bodyweight | Front Plank ; Forearm Plank ; Weighted Plank | Plank
+Plank Push-Up | bodyweight | Up-Down Plank ; Plank to Push-Up | Body-Up
+Plank Shoulder Tap | bodyweight | Shoulder Tap |
+Side Plank | bodyweight | Side Bridge | Side Bridge
+Reverse Plank | bodyweight | Reverse Plank Hold |
+Copenhagen Plank | bodyweight | Copenhagen Adduction ; Adductor Plank |
+Hollow Body Hold | bodyweight | Hollow Hold |
+Hollow Rock | bodyweight | Hollow Body Rock |
+Dead Bug | bodyweight | | Dead Bug
+Bird Dog | bodyweight | |
+Superman | bodyweight | Superman Hold ; Prone Back Extension | Superman ; +Lower Back Curl
+Hanging Leg Raise | pull-up-bar | Leg Raise ; Weighted Hanging Leg Raise | Hanging Leg Raise
+Hanging Knee Raise | pull-up-bar | Knee Raise* ; Knees to Elbows | +Wind Sprints
+Hanging Oblique Knee Raise | pull-up-bar | Twisting Hanging Knee Raise |
+Captain's Chair Knee Raise | dip-bars | Vertical Knee Raise ; Knee Raise ; Parallel Bar Knee Raise |
+Captain's Chair Leg Raise | dip-bars | Parallel Bar Leg Raise ; Roman Chair Leg Raise ; Leg Raise | Knee/Hip Raise On Parallel Bars
+Toes to Bar | pull-up-bar | T2B ; TTB | Hanging Pike
+L-Sit | bodyweight | L-Sit Hold |
+Dragon Flag | bodyweight | |
+Ab Wheel Rollout | other | Ab Roller ; Ab Rollout | Ab Roller ; +Barbell Ab Rollout - On Knees ; +Barbell Ab Rollout ; +Barbell Rollout from Bench ; +Suspended Fallout
+Stability Ball Crunch | stability-ball | Swiss Ball Crunch ; Exercise Ball Crunch | Exercise Ball Crunch
+Cable Crunch | cable | Kneeling Cable Crunch ; Rope Crunch ; Seated Cable Crunch | Cable Crunch ; +Rope Crunch ; +Standing Rope Crunch ; +Cable Seated Crunch ; +Kneeling Cable Crunch With Alternating Oblique Twists
+Machine Crunch | machine | Ab Crunch Machine ; Ab Machine | Ab Crunch Machine
+Machine Torso Rotation | machine | Rotary Torso ; Seated Twist Machine |
+Pallof Press | cable | Anti-Rotation Press | Pallof Press ; +Pallof Press With Rotation
+High-to-Low Cable Woodchopper | cable | Cable Woodchopper* ; Woodchop* ; Cable Chop ; Cable Twist | Standing Cable Wood Chop
+Low-to-High Cable Woodchopper | cable | Cable Lift ; Reverse Woodchopper ; Cable Woodchopper ; Woodchop | Standing Cable Lift
+Landmine Rotation | barbell | Landmine Twist ; Landmine 180 ; Rainbow | Landmine 180's
+Dumbbell Side Bend | dumbbell | Side Bend ; Oblique Side Bend | Dumbbell Side Bend ; +Barbell Side Bend
+Cable Side Bend | cable | Cable Side Crunch ; Cable Oblique Crunch | One-Arm High-Pulley Cable Side Bends
+
+## powerlifting / powerlifting
+Barbell Bench Press | barbell | Bench Press ; Flat Bench Press ; Wide-Grip Bench Press ; BP | Barbell Bench Press - Medium Grip ; +Bench Press - Powerlifting ; +Wide-Grip Barbell Bench Press
+Pause Bench Press | barbell | Paused Bench Press ; Competition Bench Press |
+Larsen Press | barbell | Feet-Up Bench Press |
+Spoto Press | barbell | |
+Barbell Back Squat | barbell | Back Squat ; Barbell Squat ; Squat ; Low-Bar Squat ; High-Bar Squat | Barbell Squat ; +Barbell Full Squat ; +Olympic Squat ; +Narrow Stance Squats ; +Wide Stance Barbell Squat ; +Speed Squats
+Pause Squat | barbell | Paused Squat |
+Tempo Squat | barbell | |
+Barbell Box Squat | barbell | Box Squat | Box Squat ; +Barbell Squat To A Bench
+Safety Bar Squat | barbell | SSB Squat ; Safety Squat Bar Squat | | strength
+Cambered Bar Squat | barbell | |  | strength
+Barbell Deadlift | barbell | Deadlift ; Conventional Deadlift | Barbell Deadlift
+Sumo Deadlift | barbell | Barbell Sumo Deadlift | Sumo Deadlift
+Pause Deadlift | barbell | Paused Deadlift |
+Deficit Deadlift | barbell | | Deficit Deadlift
+Block Pull | barbell | Block Deadlift |
+Rack Pull | barbell | Rack Deadlift ; Partial Deadlift | Rack Pulls
+
+## olympic / olympic-weightlifting
+Snatch | barbell | Barbell Snatch ; Full Snatch ; Squat Snatch | Snatch
+Power Snatch | barbell | | Power Snatch
+Hang Snatch | barbell | Hang Squat Snatch | Hang Snatch ; +Hang Snatch - Below Knees
+Hang Power Snatch | barbell | |
+Muscle Snatch | barbell | | Muscle Snatch
+Snatch Balance | barbell | Drop Snatch | Snatch Balance ; +Heaving Snatch Balance
+Overhead Squat | barbell | OHS ; Barbell Overhead Squat | Overhead Squat
+Snatch Pull | barbell | | Snatch Pull
+Snatch High Pull | barbell | |
+Snatch-Grip Deadlift | barbell | Snatch Deadlift | Snatch Deadlift
+Clean | barbell | Barbell Clean ; Full Clean ; Squat Clean | Clean
+Power Clean | barbell | | Power Clean
+Hang Clean | barbell | Hang Squat Clean | Hang Clean ; +Hang Clean - Below the Knees
+Hang Power Clean | barbell | |
+Clean Pull | barbell | | Clean Pull
+Clean High Pull | barbell | Barbell High Pull ; High Pull* |
+Clean and Jerk | barbell | C&J ; Clean & Jerk | Clean and Jerk
+Barbell Clean and Press | barbell | Power Clean and Press ; Clean and Press* | Clean and Press
+Split Jerk | barbell | Jerk* | Split Jerk
+Power Jerk | barbell | Push Jerk ; Jerk | Power Jerk
+Push Press | barbell | Barbell Push Press ; Behind-the-Neck Push Press | Push Press ; +Push Press - Behind the Neck
+
+## functional / strength
+// Kettlebell
+Kettlebell Swing | kettlebell | Two-Hand Kettlebell Swing ; Russian Kettlebell Swing ; KB Swing* ; American Kettlebell Swing |
+Single-Arm Kettlebell Swing | kettlebell | One-Arm Kettlebell Swing ; KB Swing | One-Arm Kettlebell Swings
+Kettlebell Goblet Squat | kettlebell | Goblet Squat | Goblet Squat
+Kettlebell Front Squat | kettlebell | Double Kettlebell Front Squat ; Racked Kettlebell Squat | Front Squats With Two Kettlebells
+Kettlebell Clean | kettlebell | Single-Arm Kettlebell Clean ; Double Kettlebell Clean | One-Arm Kettlebell Clean ; +Two-Arm Kettlebell Clean ; +Kettlebell Dead Clean ; +Kettlebell Hang Clean
+Kettlebell Clean and Press | kettlebell | Double Kettlebell Clean and Press ; Clean and Press |
+Kettlebell Clean and Jerk | kettlebell | Kettlebell Long Cycle | One-Arm Kettlebell Clean and Jerk ; +One-Arm Kettlebell Jerk ; +One-Arm Kettlebell Split Jerk ; +Two-Arm Kettlebell Jerk ; +Double Kettlebell Jerk
+Kettlebell Snatch | kettlebell | Single-Arm Kettlebell Snatch | One-Arm Kettlebell Snatch ; +One-Arm Kettlebell Split Snatch ; +Double Kettlebell Snatch
+Kettlebell Press | kettlebell | Kettlebell Overhead Press ; Kettlebell Military Press ; Kettlebell Shoulder Press | Two-Arm Kettlebell Military Press ; +Kettlebell Seated Press ; +One-Arm Kettlebell Military Press To The Side ; +One-Arm Kettlebell Para Press ; +Kettlebell Arnold Press ; +Alternating Kettlebell Press ; +Kettlebell Seesaw Press ; +One-Arm Kettlebell Push Press ; +Double Kettlebell Push Press
+Kettlebell Row | kettlebell | Single-Arm Kettlebell Row ; Gorilla Row | One-Arm Kettlebell Row ; +Two-Arm Kettlebell Row ; +Alternating Kettlebell Row
+Kettlebell High Pull | kettlebell | Kettlebell Sumo High Pull ; High Pull | Kettlebell Sumo High Pull
+Kettlebell Thruster | kettlebell | | Kettlebell Thruster
+Kettlebell Windmill | kettlebell | | Kettlebell Windmill ; +Advanced Kettlebell Windmill ; +Double Kettlebell Windmill
+Kettlebell Halo | kettlebell | |
+Turkish Get-Up | kettlebell | TGU ; Kettlebell Turkish Get-Up | Kettlebell Turkish Get-Up (Lunge style) ; +Kettlebell Turkish Get-Up (Squat style)
+// Functional
+Barbell Thruster | barbell | Thruster |
+Sumo Deadlift High Pull | barbell | SDHP ; Deadlift High Pull |
+Dumbbell Thruster | dumbbell | Dumbbell Squat to Press |
+Dumbbell Snatch | dumbbell | Single-Arm Dumbbell Snatch ; Alternating Dumbbell Snatch |
+Dumbbell Clean | dumbbell | Dumbbell Hang Clean ; Dumbbell Power Clean | Dumbbell Clean
+Renegade Row | dumbbell | Plank Row | Alternating Renegade Row
+Wall Ball | medicine-ball | Wall Ball Shot | | plyometrics
+Battle Ropes | other | Battling Ropes ; Battle Rope Waves | Battling Ropes | cardio
+Bear Crawl | bodyweight | |
+Sandbag Lunge | other | Sandbag Walking Lunge | | strongman
+Sandbag Clean | other | Sandbag to Shoulder | | strongman
+// Strongman and carries
+Farmer's Carry | dumbbell | Farmer's Walk | Farmer's Walk ; +Rickshaw Carry | strongman
+Suitcase Carry | dumbbell | Single-Arm Farmer's Carry | | strongman
+Overhead Carry | dumbbell | Waiter Carry ; Waiter's Walk | | strongman
+Sandbag Carry | other | Bear Hug Carry | | strongman
+Yoke Carry | other | Yoke Walk | Yoke Walk | strongman
+Sled Push | sled | Prowler Push | Sled Push ; +Prowler Sprint | strongman
+Sled Pull | sled | Sled Rope Pull | | strongman
+Sled Drag | sled | Backward Sled Drag ; Reverse Sled Drag | Backward Drag ; +Sled Drag - Harness ; +Bear Crawl Sled Drags | strongman
+Tire Flip | other | | Tire Flip | strongman
+Atlas Stone Load | other | Atlas Stone ; Stone to Platform | Atlas Stones ; +Atlas Stone Trainer | strongman
+Log Press | other | Log Clean and Press ; Log Lift | Log Lift | strongman
+
+## plyometrics / plyometrics
+Box Jump | plyo-box | Seated Box Jump | Front Box Jump ; +Box Jump (Multiple Response) ; +Dumbbell Seated Box Jump
+Lateral Box Jump | plyo-box | | Lateral Box Jump
+Depth Jump | plyo-box | Drop Jump | Linear Depth Jump ; +Depth Jump Leap
+Broad Jump | bodyweight | Standing Long Jump | Standing Long Jump ; +Frog Hops
+Vertical Jump | bodyweight | Countermovement Jump ; CMJ | Rocket Jump
+Jump Squat | bodyweight | Squat Jump ; Bodyweight Jump Squat ; Weighted Jump Squat ; Barbell Jump Squat | Freehand Jump Squat ; +Weighted Jump Squat
+Split Jump | bodyweight | Jumping Lunge ; Lunge Jump ; Split Squat Jump | Split Jump ; +Scissors Jump ; +Split Squats
+Tuck Jump | bodyweight | Knee Tuck Jump | Knee Tuck Jump
+Pogo Jump | bodyweight | Ankle Hop |
+Lateral Bound | bodyweight | Skater Jump ; Skater Hop ; Speed Skater | Lateral Bound
+Hurdle Hop | other | Hurdle Jump | Hurdle Hops ; +Bench Jump ; +Front Cone Hops (or hurdle hops)
+Plyometric Push-Up | bodyweight | Clap Push-Up ; Plyo Push-Up ; Explosive Push-Up | Plyo Push-up ; +Drop Push ; +Incline Push-Up Depth Jump ; +Clock Push-Up
+Medicine Ball Slam | medicine-ball | Ball Slam ; Overhead Slam ; Med Ball Slam ; Slam Ball | Overhead Slam ; +One-Arm Medicine Ball Slam
+Medicine Ball Chest Pass | medicine-ball | Medicine Ball Chest Throw | Medicine Ball Chest Pass ; +Chest Push (single response) ; +Chest Push (multiple response) ; +Chest Push from 3 point stance ; +Chest Push with Run Release ; +Supine Chest Throw
+Medicine Ball Rotational Throw | medicine-ball | Rotational Medicine Ball Throw ; Medicine Ball Side Toss |
+Medicine Ball Overhead Throw | medicine-ball | Backward Medicine Ball Throw ; Medicine Ball Scoop Toss | Medicine Ball Scoop Throw ; +Backward Medicine Ball Throw
+
+## cardio / cardio
+Running | bodyweight | Outdoor Run ; Jogging ; Run | Trail Running/Walking
+Sprint | bodyweight | Sprinting ; Sprints ; Hill Sprint |
+Treadmill Run | cardio-machine | Treadmill ; Treadmill Jog | Running, Treadmill ; +Jogging, Treadmill
+Walking | bodyweight | Outdoor Walk ; Walk |
+Treadmill Walk | cardio-machine | | Walking, Treadmill
+Incline Treadmill Walk | cardio-machine | 12-3-30 ; Incline Walk |
+Hiking | bodyweight | Rucking ; Hike |
+Cycling | other | Outdoor Cycling ; Bike Ride ; Bicycling | Bicycling
+Stationary Bike | cardio-machine | Exercise Bike ; Spin Bike ; Indoor Cycling ; Upright Bike | Bicycling, Stationary
+Recumbent Bike | cardio-machine | | Recumbent Bike
+Air Bike | cardio-machine | Assault Bike ; Fan Bike ; Echo Bike |
+Rowing Machine | cardio-machine | Rower ; Erg ; Concept2 Row ; Indoor Rowing | Rowing, Stationary
+Ski Erg | cardio-machine | SkiErg Machine ; Ski Machine |
+Elliptical | cardio-machine | Elliptical Trainer ; Cross Trainer | Elliptical Trainer
+Stair Climber | cardio-machine | StairMaster ; StepMill ; Stair Stepper | Stairmaster ; +Step Mill
+Swimming | bodyweight | Swim |
+Jump Rope | other | Skipping Rope ; Skipping ; Rope Jumping | Rope Jumping
+Double-Under | other | Double-Unders ; DU |
+Burpee | bodyweight | Bar-Facing Burpee ; Burpee Over the Bar |
+Burpee Broad Jump | bodyweight | |
+Jumping Jack | bodyweight | Star Jump |
+High Knees | bodyweight | High Knee Run |
+
+## mobility / mobility
+// Hips and legs
+Standing Hamstring Stretch | bodyweight | Toe Touch Stretch ; Standing Forward Fold ; Hamstring Stretch* | Standing Toe Touches
+Seated Hamstring Stretch | bodyweight | Seated Forward Fold ; Seated Toe Touch ; Hamstring Stretch | Seated Floor Hamstring Stretch ; +Seated Hamstring and Calf Stretch ; +The Straddle ; +Upper Back-Leg Grab
+Lying Hamstring Stretch | bodyweight | Supine Hamstring Stretch ; Hamstring Stretch | 90/90 Hamstring ; +Leg-Up Hamstring Stretch ; +Hamstring Stretch
+Standing Quad Stretch | bodyweight | Quadriceps Stretch* ; Quad Stretch* | Standing Elevated Quad Stretch ; +Quad Stretch ; +On Your Side Quad Stretch
+Couch Stretch | bodyweight | Rear-Foot-Elevated Hip Flexor Stretch ; Quadriceps Stretch ; Quad Stretch |
+Kneeling Hip Flexor Stretch | bodyweight | Half-Kneeling Hip Flexor Stretch ; Hip Flexor Stretch | Kneeling Hip Flexor ; +Standing Hip Flexors
+Pigeon Stretch | bodyweight | Pigeon Pose |
+Figure-Four Stretch | bodyweight | Piriformis Stretch ; Lying Glute Stretch | Ankle On The Knee
+90/90 Hip Switch | bodyweight | 90/90 Stretch ; Hip Switch ; Shin Box |
+Butterfly Stretch | bodyweight | Seated Groin Stretch ; Groin Stretch* | Groin and Back Stretch
+Frog Stretch | bodyweight | Kneeling Adductor Stretch ; Groin Stretch |
+Deep Squat Hold | bodyweight | Asian Squat ; Squat Hold ; Prying Squat |
+World's Greatest Stretch | bodyweight | Lunge with Rotation ; Spiderman Lunge | World's Greatest Stretch
+Leg Swing | bodyweight | Hip Swing | Front Leg Raises ; +Side Leg Raises
+Hip Circle | bodyweight | Hip CARs ; Standing Hip Circle | Standing Hip Circles ; +Hip Circles (prone)
+Standing Calf Stretch | bodyweight | Wall Calf Stretch ; Calf Stretch | Calf Stretch Hands Against Wall ; +Calf Stretch Elbows Against Wall ; +Standing Gastrocnemius Calf Stretch ; +Standing Soleus And Achilles Stretch
+Knee-to-Wall Ankle Stretch | bodyweight | Ankle Dorsiflexion Stretch ; Ankle Rock |
+// Spine and trunk
+Cat-Cow | bodyweight | Cat Stretch ; Cat-Camel | Cat Stretch
+Child's Pose | bodyweight | | Child's Pose
+Cobra Stretch | bodyweight | Cobra Pose ; Prone Press-Up ; Upward Dog |
+Downward Dog | bodyweight | Downward-Facing Dog |
+Knee-to-Chest Stretch | bodyweight | Single Knee-to-Chest Stretch ; Lower Back Stretch | One Knee To Chest ; +Hug Knees To Chest
+Lying Spinal Twist | bodyweight | Supine Twist ; Iron Cross Stretch | Knee Across The Body ; +Iron Crosses (stretch) ; +Windmills
+Thoracic Rotation | bodyweight | Open Book ; T-Spine Rotation |
+Thread the Needle | bodyweight | |
+Inchworm | bodyweight | Walkout | Inchworm
+// Shoulders, chest, arms and neck
+Doorway Chest Stretch | bodyweight | Pec Stretch ; Chest Stretch |
+Cross-Body Shoulder Stretch | bodyweight | Rear Delt Stretch ; Shoulder Stretch | Shoulder Stretch ; +Tricep Side Stretch
+Overhead Triceps Stretch | bodyweight | Tricep Stretch | Triceps Stretch
+Lat Stretch | bodyweight | Side Bend Stretch | One Arm Against Wall ; +Standing Lateral Stretch ; +One Handed Hang
+Shoulder Pass-Through | resistance-band | Shoulder Dislocate ; Band Dislocate ; Dowel Pass-Through | Chest And Front Of Shoulder Stretch ; +Round The World Shoulder Stretch
+Wall Slide | bodyweight | Wall Angel ; Scapular Wall Slide |
+Arm Circle | bodyweight | | Arm Circles
+Wrist Flexor Stretch | bodyweight | Forearm Stretch ; Prayer Stretch | Kneeling Forearm Stretch
+Neck Side Stretch | bodyweight | Upper Trap Stretch ; Neck Stretch | Side Neck Stretch
+// Foam rolling
+Quadriceps Foam Roll | foam-roller | Foam Roll Quads | Quadriceps-SMR
+Hamstring Foam Roll | foam-roller | Foam Roll Hamstrings | Hamstring-SMR
+Calf Foam Roll | foam-roller | Foam Roll Calves | Calves-SMR
+Glute Foam Roll | foam-roller | Foam Roll Glutes ; Piriformis Foam Roll | Piriformis-SMR
+IT Band Foam Roll | foam-roller | Foam Roll IT Band | Iliotibial Tract-SMR
+Upper Back Foam Roll | foam-roller | Thoracic Extension on Foam Roller ; Foam Roll Upper Back | Rhomboids-SMR

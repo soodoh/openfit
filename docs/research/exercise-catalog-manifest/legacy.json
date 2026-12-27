@@ -1,0 +1,5240 @@
+[
+	{
+		"name": "3/4 Sit-Up",
+		"disposition": "folded",
+		"target": "sit-up",
+		"detail": ""
+	},
+	{
+		"name": "90/90 Hamstring",
+		"disposition": "fix",
+		"target": "lying-hamstring-stretch",
+		"detail": "name"
+	},
+	{
+		"name": "Ab Crunch Machine",
+		"disposition": "fix",
+		"target": "machine-crunch",
+		"detail": "name"
+	},
+	{
+		"name": "Ab Roller",
+		"disposition": "fix",
+		"target": "ab-wheel-rollout",
+		"detail": "name"
+	},
+	{
+		"name": "Adductor",
+		"disposition": "removed",
+		"target": null,
+		"detail": "foam-roll"
+	},
+	{
+		"name": "Adductor/Groin",
+		"disposition": "removed",
+		"target": null,
+		"detail": "partner"
+	},
+	{
+		"name": "Advanced Kettlebell Windmill",
+		"disposition": "folded",
+		"target": "kettlebell-windmill",
+		"detail": ""
+	},
+	{
+		"name": "Air Bike",
+		"disposition": "fix",
+		"target": "bicycle-crunch",
+		"detail": "name"
+	},
+	{
+		"name": "All Fours Quad Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Alternate Hammer Curl",
+		"disposition": "folded",
+		"target": "dumbbell-hammer-curl",
+		"detail": ""
+	},
+	{
+		"name": "Alternate Heel Touchers",
+		"disposition": "fix",
+		"target": "heel-tap",
+		"detail": "name"
+	},
+	{
+		"name": "Alternate Incline Dumbbell Curl",
+		"disposition": "folded",
+		"target": "incline-dumbbell-curl",
+		"detail": ""
+	},
+	{
+		"name": "Alternate Leg Diagonal Bound",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Alternating Cable Shoulder Press",
+		"disposition": "folded",
+		"target": "cable-shoulder-press",
+		"detail": ""
+	},
+	{
+		"name": "Alternating Deltoid Raise",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Alternating Floor Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Alternating Hang Clean",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Alternating Kettlebell Press",
+		"disposition": "folded",
+		"target": "kettlebell-press",
+		"detail": ""
+	},
+	{
+		"name": "Alternating Kettlebell Row",
+		"disposition": "folded",
+		"target": "kettlebell-row",
+		"detail": ""
+	},
+	{
+		"name": "Alternating Renegade Row",
+		"disposition": "fix",
+		"target": "renegade-row",
+		"detail": "name, equipment (kettlebells → Dumbbell)"
+	},
+	{
+		"name": "Ankle Circles",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Ankle On The Knee",
+		"disposition": "fix",
+		"target": "figure-four-stretch",
+		"detail": "name"
+	},
+	{
+		"name": "Anterior Tibialis-SMR",
+		"disposition": "removed",
+		"target": null,
+		"detail": "foam-roll"
+	},
+	{
+		"name": "Anti-Gravity Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Arm Circles",
+		"disposition": "fix",
+		"target": "arm-circle",
+		"detail": "name"
+	},
+	{
+		"name": "Arnold Dumbbell Press",
+		"disposition": "fix",
+		"target": "arnold-press",
+		"detail": "name"
+	},
+	{
+		"name": "Around The Worlds",
+		"disposition": "fix",
+		"target": "dumbbell-around-the-world",
+		"detail": "name"
+	},
+	{
+		"name": "Atlas Stone Trainer",
+		"disposition": "folded",
+		"target": "atlas-stone-load",
+		"detail": ""
+	},
+	{
+		"name": "Atlas Stones",
+		"disposition": "fix",
+		"target": "atlas-stone-load",
+		"detail": "name"
+	},
+	{
+		"name": "Axle Deadlift",
+		"disposition": "removed",
+		"target": null,
+		"detail": "apparatus"
+	},
+	{
+		"name": "Back Flyes - With Bands",
+		"disposition": "folded",
+		"target": "band-pull-apart",
+		"detail": ""
+	},
+	{
+		"name": "Backward Drag",
+		"disposition": "fix",
+		"target": "sled-drag",
+		"detail": "name, equipment (other → Sled)"
+	},
+	{
+		"name": "Backward Medicine Ball Throw",
+		"disposition": "folded",
+		"target": "medicine-ball-overhead-throw",
+		"detail": ""
+	},
+	{
+		"name": "Balance Board",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Ball Leg Curl",
+		"disposition": "fix",
+		"target": "stability-ball-leg-curl",
+		"detail": "name"
+	},
+	{
+		"name": "Band Assisted Pull-Up",
+		"disposition": "fix",
+		"target": "band-assisted-pull-up",
+		"detail": "name, equipment (other → Resistance Band)"
+	},
+	{
+		"name": "Band Good Morning",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Band Good Morning (Pull Through)",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Band Hip Adductions",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Band Pull Apart",
+		"disposition": "fix",
+		"target": "band-pull-apart",
+		"detail": "name"
+	},
+	{
+		"name": "Band Skull Crusher",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Barbell Ab Rollout",
+		"disposition": "folded",
+		"target": "ab-wheel-rollout",
+		"detail": ""
+	},
+	{
+		"name": "Barbell Ab Rollout - On Knees",
+		"disposition": "folded",
+		"target": "ab-wheel-rollout",
+		"detail": ""
+	},
+	{
+		"name": "Barbell Bench Press - Medium Grip",
+		"disposition": "fix",
+		"target": "barbell-bench-press",
+		"detail": "name, category (strength → Powerlifting)"
+	},
+	{
+		"name": "Barbell Curl",
+		"disposition": "keep",
+		"target": "barbell-curl",
+		"detail": ""
+	},
+	{
+		"name": "Barbell Curls Lying Against An Incline",
+		"disposition": "folded",
+		"target": "spider-curl",
+		"detail": ""
+	},
+	{
+		"name": "Barbell Deadlift",
+		"disposition": "fix",
+		"target": "barbell-deadlift",
+		"detail": "category (strength → Powerlifting)"
+	},
+	{
+		"name": "Barbell Full Squat",
+		"disposition": "folded",
+		"target": "barbell-back-squat",
+		"detail": ""
+	},
+	{
+		"name": "Barbell Glute Bridge",
+		"disposition": "fix",
+		"target": "barbell-glute-bridge",
+		"detail": "category (powerlifting → Strength)"
+	},
+	{
+		"name": "Barbell Guillotine Bench Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Barbell Hack Squat",
+		"disposition": "keep",
+		"target": "barbell-hack-squat",
+		"detail": ""
+	},
+	{
+		"name": "Barbell Hip Thrust",
+		"disposition": "fix",
+		"target": "barbell-hip-thrust",
+		"detail": "category (powerlifting → Strength)"
+	},
+	{
+		"name": "Barbell Incline Bench Press - Medium Grip",
+		"disposition": "fix",
+		"target": "incline-barbell-bench-press",
+		"detail": "name"
+	},
+	{
+		"name": "Barbell Incline Shoulder Raise",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Barbell Lunge",
+		"disposition": "keep",
+		"target": "barbell-lunge",
+		"detail": ""
+	},
+	{
+		"name": "Barbell Rear Delt Row",
+		"disposition": "keep",
+		"target": "barbell-rear-delt-row",
+		"detail": ""
+	},
+	{
+		"name": "Barbell Rollout from Bench",
+		"disposition": "folded",
+		"target": "ab-wheel-rollout",
+		"detail": ""
+	},
+	{
+		"name": "Barbell Seated Calf Raise",
+		"disposition": "folded",
+		"target": "seated-calf-raise",
+		"detail": ""
+	},
+	{
+		"name": "Barbell Shoulder Press",
+		"disposition": "folded",
+		"target": "seated-barbell-overhead-press",
+		"detail": ""
+	},
+	{
+		"name": "Barbell Shrug",
+		"disposition": "keep",
+		"target": "barbell-shrug",
+		"detail": ""
+	},
+	{
+		"name": "Barbell Shrug Behind The Back",
+		"disposition": "folded",
+		"target": "barbell-shrug",
+		"detail": ""
+	},
+	{
+		"name": "Barbell Side Bend",
+		"disposition": "folded",
+		"target": "dumbbell-side-bend",
+		"detail": ""
+	},
+	{
+		"name": "Barbell Side Split Squat",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Barbell Squat",
+		"disposition": "fix",
+		"target": "barbell-back-squat",
+		"detail": "name, category (strength → Powerlifting)"
+	},
+	{
+		"name": "Barbell Squat To A Bench",
+		"disposition": "folded",
+		"target": "barbell-box-squat",
+		"detail": ""
+	},
+	{
+		"name": "Barbell Step Ups",
+		"disposition": "fix",
+		"target": "barbell-step-up",
+		"detail": "name"
+	},
+	{
+		"name": "Barbell Walking Lunge",
+		"disposition": "folded",
+		"target": "barbell-lunge",
+		"detail": ""
+	},
+	{
+		"name": "Battling Ropes",
+		"disposition": "fix",
+		"target": "battle-ropes",
+		"detail": "name, category (strength → Cardio)"
+	},
+	{
+		"name": "Bear Crawl Sled Drags",
+		"disposition": "folded",
+		"target": "sled-drag",
+		"detail": ""
+	},
+	{
+		"name": "Behind Head Chest Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "partner"
+	},
+	{
+		"name": "Bench Dips",
+		"disposition": "fix",
+		"target": "bench-dip",
+		"detail": "name"
+	},
+	{
+		"name": "Bench Jump",
+		"disposition": "folded",
+		"target": "hurdle-hop",
+		"detail": ""
+	},
+	{
+		"name": "Bench Press - Powerlifting",
+		"disposition": "folded",
+		"target": "barbell-bench-press",
+		"detail": ""
+	},
+	{
+		"name": "Bench Press - With Bands",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Bench Press with Chains",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Bench Sprint",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Bent-Arm Barbell Pullover",
+		"disposition": "fix",
+		"target": "barbell-pullover",
+		"detail": "name"
+	},
+	{
+		"name": "Bent-Arm Dumbbell Pullover",
+		"disposition": "folded",
+		"target": "dumbbell-pullover",
+		"detail": ""
+	},
+	{
+		"name": "Bent-Knee Hip Raise",
+		"disposition": "folded",
+		"target": "reverse-crunch",
+		"detail": ""
+	},
+	{
+		"name": "Bent Over Barbell Row",
+		"disposition": "fix",
+		"target": "barbell-row",
+		"detail": "name"
+	},
+	{
+		"name": "Bent Over Dumbbell Rear Delt Raise With Head On Bench",
+		"disposition": "folded",
+		"target": "dumbbell-rear-delt-fly",
+		"detail": ""
+	},
+	{
+		"name": "Bent Over Low-Pulley Side Lateral",
+		"disposition": "folded",
+		"target": "cable-rear-delt-fly",
+		"detail": ""
+	},
+	{
+		"name": "Bent Over One-Arm Long Bar Row",
+		"disposition": "folded",
+		"target": "meadows-row",
+		"detail": ""
+	},
+	{
+		"name": "Bent Over Two-Arm Long Bar Row",
+		"disposition": "fix",
+		"target": "t-bar-row",
+		"detail": "name"
+	},
+	{
+		"name": "Bent Over Two-Dumbbell Row",
+		"disposition": "fix",
+		"target": "bent-over-dumbbell-row",
+		"detail": "name"
+	},
+	{
+		"name": "Bent Over Two-Dumbbell Row With Palms In",
+		"disposition": "folded",
+		"target": "bent-over-dumbbell-row",
+		"detail": ""
+	},
+	{
+		"name": "Bent Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Bicycling",
+		"disposition": "fix",
+		"target": "cycling",
+		"detail": "name"
+	},
+	{
+		"name": "Bicycling, Stationary",
+		"disposition": "fix",
+		"target": "stationary-bike",
+		"detail": "name, equipment (machine → Cardio Machine)"
+	},
+	{
+		"name": "Board Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Body-Up",
+		"disposition": "fix",
+		"target": "plank-push-up",
+		"detail": "name"
+	},
+	{
+		"name": "Body Tricep Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Bodyweight Flyes",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Bodyweight Mid Row",
+		"disposition": "folded",
+		"target": "inverted-row",
+		"detail": ""
+	},
+	{
+		"name": "Bodyweight Squat",
+		"disposition": "keep",
+		"target": "bodyweight-squat",
+		"detail": ""
+	},
+	{
+		"name": "Bodyweight Walking Lunge",
+		"disposition": "fix",
+		"target": "walking-lunge",
+		"detail": "name"
+	},
+	{
+		"name": "Bosu Ball Cable Crunch With Side Bends",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Bottoms-Up Clean From The Hang Position",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Bottoms Up",
+		"disposition": "folded",
+		"target": "reverse-crunch",
+		"detail": ""
+	},
+	{
+		"name": "Box Jump (Multiple Response)",
+		"disposition": "folded",
+		"target": "box-jump",
+		"detail": ""
+	},
+	{
+		"name": "Box Skip",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Box Squat",
+		"disposition": "fix",
+		"target": "barbell-box-squat",
+		"detail": "name"
+	},
+	{
+		"name": "Box Squat with Bands",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Box Squat with Chains",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Brachialis-SMR",
+		"disposition": "removed",
+		"target": null,
+		"detail": "foam-roll"
+	},
+	{
+		"name": "Bradford/Rocky Presses",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Butt-Ups",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Butt Lift (Bridge)",
+		"disposition": "fix",
+		"target": "glute-bridge",
+		"detail": "name"
+	},
+	{
+		"name": "Butterfly",
+		"disposition": "fix",
+		"target": "pec-deck",
+		"detail": "name"
+	},
+	{
+		"name": "Cable Chest Press",
+		"disposition": "folded",
+		"target": "cable-chest-press",
+		"detail": ""
+	},
+	{
+		"name": "Cable Crossover",
+		"disposition": "keep",
+		"target": "cable-crossover",
+		"detail": ""
+	},
+	{
+		"name": "Cable Crunch",
+		"disposition": "keep",
+		"target": "cable-crunch",
+		"detail": ""
+	},
+	{
+		"name": "Cable Deadlifts",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Cable Hammer Curls - Rope Attachment",
+		"disposition": "fix",
+		"target": "cable-hammer-curl",
+		"detail": "name"
+	},
+	{
+		"name": "Cable Hip Adduction",
+		"disposition": "keep",
+		"target": "cable-hip-adduction",
+		"detail": ""
+	},
+	{
+		"name": "Cable Incline Pushdown",
+		"disposition": "folded",
+		"target": "straight-arm-pulldown",
+		"detail": ""
+	},
+	{
+		"name": "Cable Incline Triceps Extension",
+		"disposition": "folded",
+		"target": "overhead-cable-triceps-extension",
+		"detail": ""
+	},
+	{
+		"name": "Cable Internal Rotation",
+		"disposition": "keep",
+		"target": "cable-internal-rotation",
+		"detail": ""
+	},
+	{
+		"name": "Cable Iron Cross",
+		"disposition": "folded",
+		"target": "cable-crossover",
+		"detail": ""
+	},
+	{
+		"name": "Cable Judo Flip",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Cable Lying Triceps Extension",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Cable One Arm Tricep Extension",
+		"disposition": "fix",
+		"target": "single-arm-triceps-pushdown",
+		"detail": "name"
+	},
+	{
+		"name": "Cable Preacher Curl",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Cable Rear Delt Fly",
+		"disposition": "keep",
+		"target": "cable-rear-delt-fly",
+		"detail": ""
+	},
+	{
+		"name": "Cable Reverse Crunch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Cable Rope Overhead Triceps Extension",
+		"disposition": "folded",
+		"target": "overhead-cable-triceps-extension",
+		"detail": ""
+	},
+	{
+		"name": "Cable Rope Rear-Delt Rows",
+		"disposition": "folded",
+		"target": "face-pull",
+		"detail": ""
+	},
+	{
+		"name": "Cable Russian Twists",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Cable Seated Crunch",
+		"disposition": "folded",
+		"target": "cable-crunch",
+		"detail": ""
+	},
+	{
+		"name": "Cable Seated Lateral Raise",
+		"disposition": "folded",
+		"target": "cable-rear-delt-fly",
+		"detail": ""
+	},
+	{
+		"name": "Cable Shoulder Press",
+		"disposition": "keep",
+		"target": "cable-shoulder-press",
+		"detail": ""
+	},
+	{
+		"name": "Cable Shrugs",
+		"disposition": "fix",
+		"target": "cable-shrug",
+		"detail": "name"
+	},
+	{
+		"name": "Cable Wrist Curl",
+		"disposition": "keep",
+		"target": "cable-wrist-curl",
+		"detail": ""
+	},
+	{
+		"name": "Calf-Machine Shoulder Shrug",
+		"disposition": "folded",
+		"target": "machine-shrug",
+		"detail": ""
+	},
+	{
+		"name": "Calf Press",
+		"disposition": "folded",
+		"target": "leg-press-calf-raise",
+		"detail": ""
+	},
+	{
+		"name": "Calf Press On The Leg Press Machine",
+		"disposition": "fix",
+		"target": "leg-press-calf-raise",
+		"detail": "name"
+	},
+	{
+		"name": "Calf Raise On A Dumbbell",
+		"disposition": "folded",
+		"target": "standing-dumbbell-calf-raise",
+		"detail": ""
+	},
+	{
+		"name": "Calf Raises - With Bands",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Calf Stretch Elbows Against Wall",
+		"disposition": "folded",
+		"target": "standing-calf-stretch",
+		"detail": ""
+	},
+	{
+		"name": "Calf Stretch Hands Against Wall",
+		"disposition": "fix",
+		"target": "standing-calf-stretch",
+		"detail": "name"
+	},
+	{
+		"name": "Calves-SMR",
+		"disposition": "fix",
+		"target": "calf-foam-roll",
+		"detail": "name"
+	},
+	{
+		"name": "Car Deadlift",
+		"disposition": "removed",
+		"target": null,
+		"detail": "apparatus"
+	},
+	{
+		"name": "Car Drivers",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Carioca Quick Step",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Cat Stretch",
+		"disposition": "fix",
+		"target": "cat-cow",
+		"detail": "name"
+	},
+	{
+		"name": "Catch and Overhead Throw",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Chain Handle Extension",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Chain Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Chair Leg Extended Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Chair Lower Back Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Chair Squat",
+		"disposition": "folded",
+		"target": "smith-machine-squat",
+		"detail": ""
+	},
+	{
+		"name": "Chair Upper Body Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Chest And Front Of Shoulder Stretch",
+		"disposition": "fix",
+		"target": "shoulder-pass-through",
+		"detail": "name, equipment (other → Resistance Band)"
+	},
+	{
+		"name": "Chest Push from 3 point stance",
+		"disposition": "folded",
+		"target": "medicine-ball-chest-pass",
+		"detail": ""
+	},
+	{
+		"name": "Chest Push (multiple response)",
+		"disposition": "folded",
+		"target": "medicine-ball-chest-pass",
+		"detail": ""
+	},
+	{
+		"name": "Chest Push (single response)",
+		"disposition": "folded",
+		"target": "medicine-ball-chest-pass",
+		"detail": ""
+	},
+	{
+		"name": "Chest Push with Run Release",
+		"disposition": "folded",
+		"target": "medicine-ball-chest-pass",
+		"detail": ""
+	},
+	{
+		"name": "Chest Stretch on Stability Ball",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Child's Pose",
+		"disposition": "keep",
+		"target": "childs-pose",
+		"detail": ""
+	},
+	{
+		"name": "Chin-Up",
+		"disposition": "fix",
+		"target": "chin-up",
+		"detail": "equipment (body only → Pull-Up Bar)"
+	},
+	{
+		"name": "Chin To Chest Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Circus Bell",
+		"disposition": "removed",
+		"target": null,
+		"detail": "apparatus"
+	},
+	{
+		"name": "Clean",
+		"disposition": "keep",
+		"target": "clean",
+		"detail": ""
+	},
+	{
+		"name": "Clean Deadlift",
+		"disposition": "removed",
+		"target": null,
+		"detail": "oly-drill"
+	},
+	{
+		"name": "Clean Pull",
+		"disposition": "keep",
+		"target": "clean-pull",
+		"detail": ""
+	},
+	{
+		"name": "Clean Shrug",
+		"disposition": "removed",
+		"target": null,
+		"detail": "oly-drill"
+	},
+	{
+		"name": "Clean and Jerk",
+		"disposition": "keep",
+		"target": "clean-and-jerk",
+		"detail": ""
+	},
+	{
+		"name": "Clean and Press",
+		"disposition": "fix",
+		"target": "barbell-clean-and-press",
+		"detail": "name, category (strength → Olympic Weightlifting)"
+	},
+	{
+		"name": "Clean from Blocks",
+		"disposition": "removed",
+		"target": null,
+		"detail": "oly-drill"
+	},
+	{
+		"name": "Clock Push-Up",
+		"disposition": "folded",
+		"target": "plyometric-push-up",
+		"detail": ""
+	},
+	{
+		"name": "Close-Grip Barbell Bench Press",
+		"disposition": "keep",
+		"target": "close-grip-barbell-bench-press",
+		"detail": ""
+	},
+	{
+		"name": "Close-Grip Dumbbell Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Close-Grip EZ-Bar Curl with Band",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Close-Grip EZ-Bar Press",
+		"disposition": "folded",
+		"target": "close-grip-barbell-bench-press",
+		"detail": ""
+	},
+	{
+		"name": "Close-Grip EZ Bar Curl",
+		"disposition": "folded",
+		"target": "ez-bar-curl",
+		"detail": ""
+	},
+	{
+		"name": "Close-Grip Front Lat Pulldown",
+		"disposition": "fix",
+		"target": "close-grip-lat-pulldown",
+		"detail": "name"
+	},
+	{
+		"name": "Close-Grip Push-Up off of a Dumbbell",
+		"disposition": "folded",
+		"target": "diamond-push-up",
+		"detail": ""
+	},
+	{
+		"name": "Close-Grip Standing Barbell Curl",
+		"disposition": "folded",
+		"target": "barbell-curl",
+		"detail": ""
+	},
+	{
+		"name": "Cocoons",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Conan's Wheel",
+		"disposition": "removed",
+		"target": null,
+		"detail": "apparatus"
+	},
+	{
+		"name": "Concentration Curls",
+		"disposition": "fix",
+		"target": "concentration-curl",
+		"detail": "name"
+	},
+	{
+		"name": "Cross-Body Crunch",
+		"disposition": "folded",
+		"target": "bicycle-crunch",
+		"detail": ""
+	},
+	{
+		"name": "Cross Body Hammer Curl",
+		"disposition": "folded",
+		"target": "dumbbell-hammer-curl",
+		"detail": ""
+	},
+	{
+		"name": "Cross Over - With Bands",
+		"disposition": "fix",
+		"target": "band-chest-fly",
+		"detail": "name"
+	},
+	{
+		"name": "Crossover Reverse Lunge",
+		"disposition": "folded",
+		"target": "reverse-lunge",
+		"detail": ""
+	},
+	{
+		"name": "Crucifix",
+		"disposition": "removed",
+		"target": null,
+		"detail": "apparatus"
+	},
+	{
+		"name": "Crunch - Hands Overhead",
+		"disposition": "folded",
+		"target": "crunch",
+		"detail": ""
+	},
+	{
+		"name": "Crunch - Legs On Exercise Ball",
+		"disposition": "folded",
+		"target": "crunch",
+		"detail": ""
+	},
+	{
+		"name": "Crunches",
+		"disposition": "fix",
+		"target": "crunch",
+		"detail": "name"
+	},
+	{
+		"name": "Cuban Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Dancer's Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Dead Bug",
+		"disposition": "keep",
+		"target": "dead-bug",
+		"detail": ""
+	},
+	{
+		"name": "Deadlift with Bands",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Deadlift with Chains",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Decline Barbell Bench Press",
+		"disposition": "keep",
+		"target": "decline-barbell-bench-press",
+		"detail": ""
+	},
+	{
+		"name": "Decline Close-Grip Bench To Skull Crusher",
+		"disposition": "folded",
+		"target": "ez-bar-skull-crusher",
+		"detail": ""
+	},
+	{
+		"name": "Decline Crunch",
+		"disposition": "keep",
+		"target": "decline-crunch",
+		"detail": ""
+	},
+	{
+		"name": "Decline Dumbbell Bench Press",
+		"disposition": "keep",
+		"target": "decline-dumbbell-bench-press",
+		"detail": ""
+	},
+	{
+		"name": "Decline Dumbbell Flyes",
+		"disposition": "folded",
+		"target": "dumbbell-fly",
+		"detail": ""
+	},
+	{
+		"name": "Decline Dumbbell Triceps Extension",
+		"disposition": "folded",
+		"target": "dumbbell-skull-crusher",
+		"detail": ""
+	},
+	{
+		"name": "Decline EZ Bar Triceps Extension",
+		"disposition": "folded",
+		"target": "ez-bar-skull-crusher",
+		"detail": ""
+	},
+	{
+		"name": "Decline Oblique Crunch",
+		"disposition": "folded",
+		"target": "oblique-crunch",
+		"detail": ""
+	},
+	{
+		"name": "Decline Push-Up",
+		"disposition": "keep",
+		"target": "decline-push-up",
+		"detail": ""
+	},
+	{
+		"name": "Decline Reverse Crunch",
+		"disposition": "folded",
+		"target": "reverse-crunch",
+		"detail": ""
+	},
+	{
+		"name": "Decline Smith Press",
+		"disposition": "folded",
+		"target": "decline-smith-machine-bench-press",
+		"detail": ""
+	},
+	{
+		"name": "Deficit Deadlift",
+		"disposition": "keep",
+		"target": "deficit-deadlift",
+		"detail": ""
+	},
+	{
+		"name": "Depth Jump Leap",
+		"disposition": "folded",
+		"target": "depth-jump",
+		"detail": ""
+	},
+	{
+		"name": "Dip Machine",
+		"disposition": "fix",
+		"target": "machine-dip",
+		"detail": "name"
+	},
+	{
+		"name": "Dips - Chest Version",
+		"disposition": "folded",
+		"target": "dip",
+		"detail": ""
+	},
+	{
+		"name": "Dips - Triceps Version",
+		"disposition": "folded",
+		"target": "dip",
+		"detail": ""
+	},
+	{
+		"name": "Donkey Calf Raises",
+		"disposition": "fix",
+		"target": "donkey-calf-raise",
+		"detail": "name, equipment (other → Machine)"
+	},
+	{
+		"name": "Double Kettlebell Alternating Hang Clean",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Double Kettlebell Jerk",
+		"disposition": "folded",
+		"target": "kettlebell-clean-and-jerk",
+		"detail": ""
+	},
+	{
+		"name": "Double Kettlebell Push Press",
+		"disposition": "folded",
+		"target": "kettlebell-press",
+		"detail": ""
+	},
+	{
+		"name": "Double Kettlebell Snatch",
+		"disposition": "folded",
+		"target": "kettlebell-snatch",
+		"detail": ""
+	},
+	{
+		"name": "Double Kettlebell Windmill",
+		"disposition": "folded",
+		"target": "kettlebell-windmill",
+		"detail": ""
+	},
+	{
+		"name": "Double Leg Butt Kick",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Downward Facing Balance",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Drag Curl",
+		"disposition": "folded",
+		"target": "barbell-curl",
+		"detail": ""
+	},
+	{
+		"name": "Drop Push",
+		"disposition": "folded",
+		"target": "plyometric-push-up",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell Alternate Bicep Curl",
+		"disposition": "folded",
+		"target": "dumbbell-curl",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell Bench Press",
+		"disposition": "keep",
+		"target": "dumbbell-bench-press",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell Bench Press with Neutral Grip",
+		"disposition": "folded",
+		"target": "dumbbell-bench-press",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell Bicep Curl",
+		"disposition": "fix",
+		"target": "dumbbell-curl",
+		"detail": "name"
+	},
+	{
+		"name": "Dumbbell Clean",
+		"disposition": "keep",
+		"target": "dumbbell-clean",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell Floor Press",
+		"disposition": "fix",
+		"target": "dumbbell-floor-press",
+		"detail": "category (powerlifting → Strength)"
+	},
+	{
+		"name": "Dumbbell Flyes",
+		"disposition": "fix",
+		"target": "dumbbell-fly",
+		"detail": "name"
+	},
+	{
+		"name": "Dumbbell Incline Row",
+		"disposition": "fix",
+		"target": "chest-supported-dumbbell-row",
+		"detail": "name"
+	},
+	{
+		"name": "Dumbbell Incline Shoulder Raise",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Dumbbell Lunges",
+		"disposition": "fix",
+		"target": "dumbbell-lunge",
+		"detail": "name"
+	},
+	{
+		"name": "Dumbbell Lying One-Arm Rear Lateral Raise",
+		"disposition": "folded",
+		"target": "dumbbell-rear-delt-fly",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell Lying Pronation",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Dumbbell Lying Rear Lateral Raise",
+		"disposition": "folded",
+		"target": "dumbbell-rear-delt-fly",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell Lying Supination",
+		"disposition": "folded",
+		"target": "dumbbell-external-rotation",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell One-Arm Shoulder Press",
+		"disposition": "folded",
+		"target": "standing-dumbbell-shoulder-press",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell One-Arm Triceps Extension",
+		"disposition": "folded",
+		"target": "single-arm-overhead-dumbbell-triceps-extension",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell One-Arm Upright Row",
+		"disposition": "folded",
+		"target": "dumbbell-upright-row",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell Prone Incline Curl",
+		"disposition": "folded",
+		"target": "spider-curl",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell Raise",
+		"disposition": "folded",
+		"target": "dumbbell-lateral-raise",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell Rear Lunge",
+		"disposition": "fix",
+		"target": "dumbbell-reverse-lunge",
+		"detail": "name"
+	},
+	{
+		"name": "Dumbbell Scaption",
+		"disposition": "folded",
+		"target": "dumbbell-lateral-raise",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell Seated Box Jump",
+		"disposition": "folded",
+		"target": "box-jump",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell Seated One-Leg Calf Raise",
+		"disposition": "folded",
+		"target": "seated-calf-raise",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell Shoulder Press",
+		"disposition": "folded",
+		"target": "seated-dumbbell-shoulder-press",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell Shrug",
+		"disposition": "keep",
+		"target": "dumbbell-shrug",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell Side Bend",
+		"disposition": "keep",
+		"target": "dumbbell-side-bend",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell Squat",
+		"disposition": "keep",
+		"target": "dumbbell-squat",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell Squat To A Bench",
+		"disposition": "folded",
+		"target": "dumbbell-squat",
+		"detail": ""
+	},
+	{
+		"name": "Dumbbell Step Ups",
+		"disposition": "fix",
+		"target": "dumbbell-step-up",
+		"detail": "name"
+	},
+	{
+		"name": "Dumbbell Tricep Extension -Pronated Grip",
+		"disposition": "folded",
+		"target": "dumbbell-skull-crusher",
+		"detail": ""
+	},
+	{
+		"name": "Dynamic Back Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Dynamic Chest Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "EZ-Bar Curl",
+		"disposition": "fix",
+		"target": "ez-bar-curl",
+		"detail": "name"
+	},
+	{
+		"name": "EZ-Bar Skullcrusher",
+		"disposition": "fix",
+		"target": "ez-bar-skull-crusher",
+		"detail": "name"
+	},
+	{
+		"name": "Elbow Circles",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Elbow to Knee",
+		"disposition": "folded",
+		"target": "bicycle-crunch",
+		"detail": ""
+	},
+	{
+		"name": "Elbows Back",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Elevated Back Lunge",
+		"disposition": "folded",
+		"target": "barbell-reverse-lunge",
+		"detail": ""
+	},
+	{
+		"name": "Elevated Cable Rows",
+		"disposition": "folded",
+		"target": "seated-cable-row",
+		"detail": ""
+	},
+	{
+		"name": "Elliptical Trainer",
+		"disposition": "fix",
+		"target": "elliptical",
+		"detail": "name, equipment (machine → Cardio Machine)"
+	},
+	{
+		"name": "Exercise Ball Crunch",
+		"disposition": "fix",
+		"target": "stability-ball-crunch",
+		"detail": "name"
+	},
+	{
+		"name": "Exercise Ball Pull-In",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Extended Range One-Arm Kettlebell Floor Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "External Rotation",
+		"disposition": "fix",
+		"target": "dumbbell-external-rotation",
+		"detail": "name"
+	},
+	{
+		"name": "External Rotation with Band",
+		"disposition": "fix",
+		"target": "band-external-rotation",
+		"detail": "name"
+	},
+	{
+		"name": "External Rotation with Cable",
+		"disposition": "fix",
+		"target": "cable-external-rotation",
+		"detail": "name"
+	},
+	{
+		"name": "Face Pull",
+		"disposition": "keep",
+		"target": "face-pull",
+		"detail": ""
+	},
+	{
+		"name": "Farmer's Walk",
+		"disposition": "fix",
+		"target": "farmers-carry",
+		"detail": "name, equipment (other → Dumbbell)"
+	},
+	{
+		"name": "Fast Skipping",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Finger Curls",
+		"disposition": "folded",
+		"target": "barbell-wrist-curl",
+		"detail": ""
+	},
+	{
+		"name": "Flat Bench Cable Flyes",
+		"disposition": "folded",
+		"target": "cable-crossover",
+		"detail": ""
+	},
+	{
+		"name": "Flat Bench Leg Pull-In",
+		"disposition": "folded",
+		"target": "lying-leg-raise",
+		"detail": ""
+	},
+	{
+		"name": "Flat Bench Lying Leg Raise",
+		"disposition": "fix",
+		"target": "lying-leg-raise",
+		"detail": "name"
+	},
+	{
+		"name": "Flexor Incline Dumbbell Curls",
+		"disposition": "folded",
+		"target": "incline-dumbbell-curl",
+		"detail": ""
+	},
+	{
+		"name": "Floor Glute-Ham Raise",
+		"disposition": "folded",
+		"target": "nordic-hamstring-curl",
+		"detail": ""
+	},
+	{
+		"name": "Floor Press",
+		"disposition": "fix",
+		"target": "barbell-floor-press",
+		"detail": "name, category (powerlifting → Strength)"
+	},
+	{
+		"name": "Floor Press with Chains",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Flutter Kicks",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Foot-SMR",
+		"disposition": "removed",
+		"target": null,
+		"detail": "foam-roll"
+	},
+	{
+		"name": "Forward Drag with Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "apparatus"
+	},
+	{
+		"name": "Frankenstein Squat",
+		"disposition": "removed",
+		"target": null,
+		"detail": "oly-drill"
+	},
+	{
+		"name": "Freehand Jump Squat",
+		"disposition": "fix",
+		"target": "jump-squat",
+		"detail": "name, category (strength → Plyometrics)"
+	},
+	{
+		"name": "Frog Hops",
+		"disposition": "folded",
+		"target": "broad-jump",
+		"detail": ""
+	},
+	{
+		"name": "Frog Sit-Ups",
+		"disposition": "folded",
+		"target": "sit-up",
+		"detail": ""
+	},
+	{
+		"name": "Front Barbell Squat",
+		"disposition": "folded",
+		"target": "barbell-front-squat",
+		"detail": ""
+	},
+	{
+		"name": "Front Barbell Squat To A Bench",
+		"disposition": "folded",
+		"target": "barbell-front-squat",
+		"detail": ""
+	},
+	{
+		"name": "Front Box Jump",
+		"disposition": "fix",
+		"target": "box-jump",
+		"detail": "name, equipment (other → Plyo Box)"
+	},
+	{
+		"name": "Front Cable Raise",
+		"disposition": "fix",
+		"target": "cable-front-raise",
+		"detail": "name"
+	},
+	{
+		"name": "Front Cone Hops (or hurdle hops)",
+		"disposition": "folded",
+		"target": "hurdle-hop",
+		"detail": ""
+	},
+	{
+		"name": "Front Dumbbell Raise",
+		"disposition": "folded",
+		"target": "dumbbell-front-raise",
+		"detail": ""
+	},
+	{
+		"name": "Front Incline Dumbbell Raise",
+		"disposition": "folded",
+		"target": "dumbbell-front-raise",
+		"detail": ""
+	},
+	{
+		"name": "Front Leg Raises",
+		"disposition": "fix",
+		"target": "leg-swing",
+		"detail": "name"
+	},
+	{
+		"name": "Front Plate Raise",
+		"disposition": "fix",
+		"target": "plate-front-raise",
+		"detail": "name, equipment (other → Weight Plate)"
+	},
+	{
+		"name": "Front Raise And Pullover",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Front Squat (Clean Grip)",
+		"disposition": "fix",
+		"target": "barbell-front-squat",
+		"detail": "name"
+	},
+	{
+		"name": "Front Squats With Two Kettlebells",
+		"disposition": "fix",
+		"target": "kettlebell-front-squat",
+		"detail": "name"
+	},
+	{
+		"name": "Front Two-Dumbbell Raise",
+		"disposition": "fix",
+		"target": "dumbbell-front-raise",
+		"detail": "name"
+	},
+	{
+		"name": "Full Range-Of-Motion Lat Pulldown",
+		"disposition": "folded",
+		"target": "lat-pulldown",
+		"detail": ""
+	},
+	{
+		"name": "Gironda Sternum Chins",
+		"disposition": "folded",
+		"target": "chin-up",
+		"detail": ""
+	},
+	{
+		"name": "Glute Ham Raise",
+		"disposition": "fix",
+		"target": "glute-ham-raise",
+		"detail": "name, category (powerlifting → Strength)"
+	},
+	{
+		"name": "Glute Kickback",
+		"disposition": "fix",
+		"target": "donkey-kick",
+		"detail": "name"
+	},
+	{
+		"name": "Goblet Squat",
+		"disposition": "fix",
+		"target": "kettlebell-goblet-squat",
+		"detail": "name"
+	},
+	{
+		"name": "Good Morning",
+		"disposition": "fix",
+		"target": "barbell-good-morning",
+		"detail": "name, category (powerlifting → Strength)"
+	},
+	{
+		"name": "Good Morning off Pins",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Gorilla Chin/Crunch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Groin and Back Stretch",
+		"disposition": "fix",
+		"target": "butterfly-stretch",
+		"detail": "name"
+	},
+	{
+		"name": "Groiners",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Hack Squat",
+		"disposition": "keep",
+		"target": "hack-squat",
+		"detail": ""
+	},
+	{
+		"name": "Hammer Curls",
+		"disposition": "fix",
+		"target": "dumbbell-hammer-curl",
+		"detail": "name"
+	},
+	{
+		"name": "Hammer Grip Incline DB Bench Press",
+		"disposition": "folded",
+		"target": "incline-dumbbell-bench-press",
+		"detail": ""
+	},
+	{
+		"name": "Hamstring-SMR",
+		"disposition": "fix",
+		"target": "hamstring-foam-roll",
+		"detail": "name"
+	},
+	{
+		"name": "Hamstring Stretch",
+		"disposition": "folded",
+		"target": "lying-hamstring-stretch",
+		"detail": ""
+	},
+	{
+		"name": "Handstand Push-Ups",
+		"disposition": "fix",
+		"target": "handstand-push-up",
+		"detail": "name"
+	},
+	{
+		"name": "Hang Clean",
+		"disposition": "keep",
+		"target": "hang-clean",
+		"detail": ""
+	},
+	{
+		"name": "Hang Clean - Below the Knees",
+		"disposition": "folded",
+		"target": "hang-clean",
+		"detail": ""
+	},
+	{
+		"name": "Hang Snatch",
+		"disposition": "keep",
+		"target": "hang-snatch",
+		"detail": ""
+	},
+	{
+		"name": "Hang Snatch - Below Knees",
+		"disposition": "folded",
+		"target": "hang-snatch",
+		"detail": ""
+	},
+	{
+		"name": "Hanging Bar Good Morning",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Hanging Leg Raise",
+		"disposition": "fix",
+		"target": "hanging-leg-raise",
+		"detail": "equipment (body only → Pull-Up Bar)"
+	},
+	{
+		"name": "Hanging Pike",
+		"disposition": "fix",
+		"target": "toes-to-bar",
+		"detail": "name, equipment (body only → Pull-Up Bar)"
+	},
+	{
+		"name": "Heaving Snatch Balance",
+		"disposition": "folded",
+		"target": "snatch-balance",
+		"detail": ""
+	},
+	{
+		"name": "Heavy Bag Thrust",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "High Cable Curls",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Hip Circles (prone)",
+		"disposition": "folded",
+		"target": "hip-circle",
+		"detail": ""
+	},
+	{
+		"name": "Hip Extension with Bands",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Hip Flexion with Band",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Hip Lift with Band",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Hug A Ball",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Hug Knees To Chest",
+		"disposition": "folded",
+		"target": "knee-to-chest-stretch",
+		"detail": ""
+	},
+	{
+		"name": "Hurdle Hops",
+		"disposition": "fix",
+		"target": "hurdle-hop",
+		"detail": "name"
+	},
+	{
+		"name": "Hyperextensions (Back Extensions)",
+		"disposition": "fix",
+		"target": "back-extension",
+		"detail": "name, equipment (other → Machine)"
+	},
+	{
+		"name": "Hyperextensions With No Hyperextension Bench",
+		"disposition": "removed",
+		"target": null,
+		"detail": "partner"
+	},
+	{
+		"name": "IT Band and Glute Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Iliotibial Tract-SMR",
+		"disposition": "fix",
+		"target": "it-band-foam-roll",
+		"detail": "name"
+	},
+	{
+		"name": "Inchworm",
+		"disposition": "keep",
+		"target": "inchworm",
+		"detail": ""
+	},
+	{
+		"name": "Incline Barbell Triceps Extension",
+		"disposition": "folded",
+		"target": "overhead-ez-bar-triceps-extension",
+		"detail": ""
+	},
+	{
+		"name": "Incline Bench Pull",
+		"disposition": "folded",
+		"target": "chest-supported-dumbbell-row",
+		"detail": ""
+	},
+	{
+		"name": "Incline Cable Chest Press",
+		"disposition": "keep",
+		"target": "incline-cable-chest-press",
+		"detail": ""
+	},
+	{
+		"name": "Incline Cable Flye",
+		"disposition": "fix",
+		"target": "incline-cable-fly",
+		"detail": "name"
+	},
+	{
+		"name": "Incline Dumbbell Bench With Palms Facing In",
+		"disposition": "folded",
+		"target": "incline-dumbbell-bench-press",
+		"detail": ""
+	},
+	{
+		"name": "Incline Dumbbell Curl",
+		"disposition": "keep",
+		"target": "incline-dumbbell-curl",
+		"detail": ""
+	},
+	{
+		"name": "Incline Dumbbell Flyes",
+		"disposition": "fix",
+		"target": "incline-dumbbell-fly",
+		"detail": "name"
+	},
+	{
+		"name": "Incline Dumbbell Flyes - With A Twist",
+		"disposition": "folded",
+		"target": "incline-dumbbell-fly",
+		"detail": ""
+	},
+	{
+		"name": "Incline Dumbbell Press",
+		"disposition": "fix",
+		"target": "incline-dumbbell-bench-press",
+		"detail": "name"
+	},
+	{
+		"name": "Incline Hammer Curls",
+		"disposition": "folded",
+		"target": "dumbbell-hammer-curl",
+		"detail": ""
+	},
+	{
+		"name": "Incline Inner Biceps Curl",
+		"disposition": "folded",
+		"target": "incline-dumbbell-curl",
+		"detail": ""
+	},
+	{
+		"name": "Incline Push-Up",
+		"disposition": "keep",
+		"target": "incline-push-up",
+		"detail": ""
+	},
+	{
+		"name": "Incline Push-Up Close-Grip",
+		"disposition": "folded",
+		"target": "incline-push-up",
+		"detail": ""
+	},
+	{
+		"name": "Incline Push-Up Depth Jump",
+		"disposition": "folded",
+		"target": "plyometric-push-up",
+		"detail": ""
+	},
+	{
+		"name": "Incline Push-Up Medium",
+		"disposition": "folded",
+		"target": "incline-push-up",
+		"detail": ""
+	},
+	{
+		"name": "Incline Push-Up Reverse Grip",
+		"disposition": "folded",
+		"target": "incline-push-up",
+		"detail": ""
+	},
+	{
+		"name": "Incline Push-Up Wide",
+		"disposition": "folded",
+		"target": "incline-push-up",
+		"detail": ""
+	},
+	{
+		"name": "Intermediate Groin Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Intermediate Hip Flexor and Quad Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Internal Rotation with Band",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Inverted Row",
+		"disposition": "fix",
+		"target": "inverted-row",
+		"detail": "equipment (none → Barbell)"
+	},
+	{
+		"name": "Inverted Row with Straps",
+		"disposition": "folded",
+		"target": "ring-row",
+		"detail": ""
+	},
+	{
+		"name": "Iron Cross",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Iron Crosses (stretch)",
+		"disposition": "folded",
+		"target": "lying-spinal-twist",
+		"detail": ""
+	},
+	{
+		"name": "Isometric Chest Squeezes",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Isometric Neck Exercise - Front And Back",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Isometric Neck Exercise - Sides",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Isometric Wipers",
+		"disposition": "fix",
+		"target": "archer-push-up",
+		"detail": "name"
+	},
+	{
+		"name": "JM Press",
+		"disposition": "keep",
+		"target": "jm-press",
+		"detail": ""
+	},
+	{
+		"name": "Jackknife Sit-Up",
+		"disposition": "fix",
+		"target": "v-up",
+		"detail": "name"
+	},
+	{
+		"name": "Janda Sit-Up",
+		"disposition": "folded",
+		"target": "sit-up",
+		"detail": ""
+	},
+	{
+		"name": "Jefferson Squats",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Jerk Balance",
+		"disposition": "removed",
+		"target": null,
+		"detail": "oly-drill"
+	},
+	{
+		"name": "Jerk Dip Squat",
+		"disposition": "removed",
+		"target": null,
+		"detail": "oly-drill"
+	},
+	{
+		"name": "Jogging, Treadmill",
+		"disposition": "folded",
+		"target": "treadmill-run",
+		"detail": ""
+	},
+	{
+		"name": "Keg Load",
+		"disposition": "removed",
+		"target": null,
+		"detail": "apparatus"
+	},
+	{
+		"name": "Kettlebell Arnold Press",
+		"disposition": "folded",
+		"target": "kettlebell-press",
+		"detail": ""
+	},
+	{
+		"name": "Kettlebell Dead Clean",
+		"disposition": "folded",
+		"target": "kettlebell-clean",
+		"detail": ""
+	},
+	{
+		"name": "Kettlebell Figure 8",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Kettlebell Hang Clean",
+		"disposition": "folded",
+		"target": "kettlebell-clean",
+		"detail": ""
+	},
+	{
+		"name": "Kettlebell One-Legged Deadlift",
+		"disposition": "fix",
+		"target": "single-leg-romanian-deadlift",
+		"detail": "name, equipment (kettlebells → Dumbbell)"
+	},
+	{
+		"name": "Kettlebell Pass Between The Legs",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Kettlebell Pirate Ships",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Kettlebell Pistol Squat",
+		"disposition": "folded",
+		"target": "pistol-squat",
+		"detail": ""
+	},
+	{
+		"name": "Kettlebell Seated Press",
+		"disposition": "folded",
+		"target": "kettlebell-press",
+		"detail": ""
+	},
+	{
+		"name": "Kettlebell Seesaw Press",
+		"disposition": "folded",
+		"target": "kettlebell-press",
+		"detail": ""
+	},
+	{
+		"name": "Kettlebell Sumo High Pull",
+		"disposition": "fix",
+		"target": "kettlebell-high-pull",
+		"detail": "name"
+	},
+	{
+		"name": "Kettlebell Thruster",
+		"disposition": "keep",
+		"target": "kettlebell-thruster",
+		"detail": ""
+	},
+	{
+		"name": "Kettlebell Turkish Get-Up (Lunge style)",
+		"disposition": "fix",
+		"target": "turkish-get-up",
+		"detail": "name"
+	},
+	{
+		"name": "Kettlebell Turkish Get-Up (Squat style)",
+		"disposition": "folded",
+		"target": "turkish-get-up",
+		"detail": ""
+	},
+	{
+		"name": "Kettlebell Windmill",
+		"disposition": "keep",
+		"target": "kettlebell-windmill",
+		"detail": ""
+	},
+	{
+		"name": "Kipping Muscle Up",
+		"disposition": "folded",
+		"target": "ring-muscle-up",
+		"detail": ""
+	},
+	{
+		"name": "Knee Across The Body",
+		"disposition": "fix",
+		"target": "lying-spinal-twist",
+		"detail": "name"
+	},
+	{
+		"name": "Knee Circles",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Knee/Hip Raise On Parallel Bars",
+		"disposition": "fix",
+		"target": "captains-chair-leg-raise",
+		"detail": "name, equipment (other → Dip Bars)"
+	},
+	{
+		"name": "Knee Tuck Jump",
+		"disposition": "fix",
+		"target": "tuck-jump",
+		"detail": "name"
+	},
+	{
+		"name": "Kneeling Arm Drill",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Kneeling Cable Crunch With Alternating Oblique Twists",
+		"disposition": "folded",
+		"target": "cable-crunch",
+		"detail": ""
+	},
+	{
+		"name": "Kneeling Cable Triceps Extension",
+		"disposition": "folded",
+		"target": "overhead-cable-triceps-extension",
+		"detail": ""
+	},
+	{
+		"name": "Kneeling Forearm Stretch",
+		"disposition": "fix",
+		"target": "wrist-flexor-stretch",
+		"detail": "name"
+	},
+	{
+		"name": "Kneeling High Pulley Row",
+		"disposition": "folded",
+		"target": "face-pull",
+		"detail": ""
+	},
+	{
+		"name": "Kneeling Hip Flexor",
+		"disposition": "fix",
+		"target": "kneeling-hip-flexor-stretch",
+		"detail": "name"
+	},
+	{
+		"name": "Kneeling Jump Squat",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Kneeling Single-Arm High Pulley Row",
+		"disposition": "folded",
+		"target": "single-arm-lat-pulldown",
+		"detail": ""
+	},
+	{
+		"name": "Kneeling Squat",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Landmine 180's",
+		"disposition": "fix",
+		"target": "landmine-rotation",
+		"detail": "name"
+	},
+	{
+		"name": "Landmine Linear Jammer",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Lateral Bound",
+		"disposition": "keep",
+		"target": "lateral-bound",
+		"detail": ""
+	},
+	{
+		"name": "Lateral Box Jump",
+		"disposition": "fix",
+		"target": "lateral-box-jump",
+		"detail": "equipment (other → Plyo Box)"
+	},
+	{
+		"name": "Lateral Cone Hops",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Lateral Raise - With Bands",
+		"disposition": "fix",
+		"target": "band-lateral-raise",
+		"detail": "name"
+	},
+	{
+		"name": "Latissimus Dorsi-SMR",
+		"disposition": "removed",
+		"target": null,
+		"detail": "foam-roll"
+	},
+	{
+		"name": "Leg-Over Floor Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Leg-Up Hamstring Stretch",
+		"disposition": "folded",
+		"target": "lying-hamstring-stretch",
+		"detail": ""
+	},
+	{
+		"name": "Leg Extensions",
+		"disposition": "fix",
+		"target": "leg-extension",
+		"detail": "name"
+	},
+	{
+		"name": "Leg Lift",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Leg Press",
+		"disposition": "keep",
+		"target": "leg-press",
+		"detail": ""
+	},
+	{
+		"name": "Leg Pull-In",
+		"disposition": "folded",
+		"target": "lying-leg-raise",
+		"detail": ""
+	},
+	{
+		"name": "Leverage Chest Press",
+		"disposition": "folded",
+		"target": "machine-chest-press",
+		"detail": ""
+	},
+	{
+		"name": "Leverage Deadlift",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Leverage Decline Chest Press",
+		"disposition": "fix",
+		"target": "decline-machine-chest-press",
+		"detail": "name"
+	},
+	{
+		"name": "Leverage High Row",
+		"disposition": "fix",
+		"target": "machine-high-row",
+		"detail": "name"
+	},
+	{
+		"name": "Leverage Incline Chest Press",
+		"disposition": "fix",
+		"target": "incline-machine-chest-press",
+		"detail": "name"
+	},
+	{
+		"name": "Leverage Iso Row",
+		"disposition": "fix",
+		"target": "machine-row",
+		"detail": "name"
+	},
+	{
+		"name": "Leverage Shoulder Press",
+		"disposition": "folded",
+		"target": "machine-shoulder-press",
+		"detail": ""
+	},
+	{
+		"name": "Leverage Shrug",
+		"disposition": "fix",
+		"target": "machine-shrug",
+		"detail": "name"
+	},
+	{
+		"name": "Linear 3-Part Start Technique",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Linear Acceleration Wall Drill",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Linear Depth Jump",
+		"disposition": "fix",
+		"target": "depth-jump",
+		"detail": "name, equipment (other → Plyo Box)"
+	},
+	{
+		"name": "Log Lift",
+		"disposition": "fix",
+		"target": "log-press",
+		"detail": "name"
+	},
+	{
+		"name": "London Bridges",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Looking At Ceiling",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Low Cable Crossover",
+		"disposition": "folded",
+		"target": "cable-crossover",
+		"detail": ""
+	},
+	{
+		"name": "Low Cable Triceps Extension",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Low Pulley Row To Neck",
+		"disposition": "folded",
+		"target": "face-pull",
+		"detail": ""
+	},
+	{
+		"name": "Lower Back-SMR",
+		"disposition": "removed",
+		"target": null,
+		"detail": "foam-roll"
+	},
+	{
+		"name": "Lower Back Curl",
+		"disposition": "folded",
+		"target": "superman",
+		"detail": ""
+	},
+	{
+		"name": "Lunge Pass Through",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Lunge Sprint",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Lying Bent Leg Groin",
+		"disposition": "removed",
+		"target": null,
+		"detail": "partner"
+	},
+	{
+		"name": "Lying Cable Curl",
+		"disposition": "folded",
+		"target": "cable-curl",
+		"detail": ""
+	},
+	{
+		"name": "Lying Cambered Barbell Row",
+		"disposition": "fix",
+		"target": "seal-row",
+		"detail": "name"
+	},
+	{
+		"name": "Lying Close-Grip Bar Curl On High Pulley",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Lying Close-Grip Barbell Triceps Extension Behind The Head",
+		"disposition": "fix",
+		"target": "barbell-skull-crusher",
+		"detail": "name"
+	},
+	{
+		"name": "Lying Close-Grip Barbell Triceps Press To Chin",
+		"disposition": "folded",
+		"target": "ez-bar-skull-crusher",
+		"detail": ""
+	},
+	{
+		"name": "Lying Crossover",
+		"disposition": "removed",
+		"target": null,
+		"detail": "partner"
+	},
+	{
+		"name": "Lying Dumbbell Tricep Extension",
+		"disposition": "fix",
+		"target": "dumbbell-skull-crusher",
+		"detail": "name"
+	},
+	{
+		"name": "Lying Face Down Plate Neck Resistance",
+		"disposition": "fix",
+		"target": "neck-extension",
+		"detail": "name, equipment (other → Weight Plate)"
+	},
+	{
+		"name": "Lying Face Up Plate Neck Resistance",
+		"disposition": "fix",
+		"target": "neck-curl",
+		"detail": "name, equipment (other → Weight Plate)"
+	},
+	{
+		"name": "Lying Glute",
+		"disposition": "removed",
+		"target": null,
+		"detail": "partner"
+	},
+	{
+		"name": "Lying Hamstring",
+		"disposition": "removed",
+		"target": null,
+		"detail": "partner"
+	},
+	{
+		"name": "Lying High Bench Barbell Curl",
+		"disposition": "fix",
+		"target": "spider-curl",
+		"detail": "name"
+	},
+	{
+		"name": "Lying Leg Curls",
+		"disposition": "fix",
+		"target": "lying-leg-curl",
+		"detail": "name"
+	},
+	{
+		"name": "Lying Machine Squat",
+		"disposition": "folded",
+		"target": "hack-squat",
+		"detail": ""
+	},
+	{
+		"name": "Lying One-Arm Lateral Raise",
+		"disposition": "folded",
+		"target": "dumbbell-rear-delt-fly",
+		"detail": ""
+	},
+	{
+		"name": "Lying Prone Quadriceps",
+		"disposition": "removed",
+		"target": null,
+		"detail": "partner"
+	},
+	{
+		"name": "Lying Rear Delt Raise",
+		"disposition": "folded",
+		"target": "dumbbell-rear-delt-fly",
+		"detail": ""
+	},
+	{
+		"name": "Lying Supine Dumbbell Curl",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Lying T-Bar Row",
+		"disposition": "fix",
+		"target": "chest-supported-t-bar-row",
+		"detail": "name"
+	},
+	{
+		"name": "Lying Triceps Press",
+		"disposition": "folded",
+		"target": "ez-bar-skull-crusher",
+		"detail": ""
+	},
+	{
+		"name": "Machine Bench Press",
+		"disposition": "fix",
+		"target": "machine-chest-press",
+		"detail": "name"
+	},
+	{
+		"name": "Machine Bicep Curl",
+		"disposition": "fix",
+		"target": "machine-biceps-curl",
+		"detail": "name"
+	},
+	{
+		"name": "Machine Preacher Curls",
+		"disposition": "fix",
+		"target": "machine-preacher-curl",
+		"detail": "name"
+	},
+	{
+		"name": "Machine Shoulder (Military) Press",
+		"disposition": "fix",
+		"target": "machine-shoulder-press",
+		"detail": "name"
+	},
+	{
+		"name": "Machine Triceps Extension",
+		"disposition": "keep",
+		"target": "machine-triceps-extension",
+		"detail": ""
+	},
+	{
+		"name": "Medicine Ball Chest Pass",
+		"disposition": "keep",
+		"target": "medicine-ball-chest-pass",
+		"detail": ""
+	},
+	{
+		"name": "Medicine Ball Full Twist",
+		"disposition": "removed",
+		"target": null,
+		"detail": "partner"
+	},
+	{
+		"name": "Medicine Ball Scoop Throw",
+		"disposition": "fix",
+		"target": "medicine-ball-overhead-throw",
+		"detail": "name"
+	},
+	{
+		"name": "Middle Back Shrug",
+		"disposition": "fix",
+		"target": "kelso-shrug",
+		"detail": "name"
+	},
+	{
+		"name": "Middle Back Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Mixed Grip Chin",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Monster Walk",
+		"disposition": "folded",
+		"target": "band-lateral-walk",
+		"detail": ""
+	},
+	{
+		"name": "Mountain Climbers",
+		"disposition": "fix",
+		"target": "mountain-climber",
+		"detail": "name, category (plyometrics → Strength)"
+	},
+	{
+		"name": "Moving Claw Series",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Muscle Snatch",
+		"disposition": "keep",
+		"target": "muscle-snatch",
+		"detail": ""
+	},
+	{
+		"name": "Muscle Up",
+		"disposition": "fix",
+		"target": "ring-muscle-up",
+		"detail": "name, equipment (other → Rings / Suspension)"
+	},
+	{
+		"name": "Narrow Stance Hack Squats",
+		"disposition": "folded",
+		"target": "hack-squat",
+		"detail": ""
+	},
+	{
+		"name": "Narrow Stance Leg Press",
+		"disposition": "folded",
+		"target": "leg-press",
+		"detail": ""
+	},
+	{
+		"name": "Narrow Stance Squats",
+		"disposition": "folded",
+		"target": "barbell-back-squat",
+		"detail": ""
+	},
+	{
+		"name": "Natural Glute Ham Raise",
+		"disposition": "fix",
+		"target": "nordic-hamstring-curl",
+		"detail": "name"
+	},
+	{
+		"name": "Neck-SMR",
+		"disposition": "removed",
+		"target": null,
+		"detail": "foam-roll"
+	},
+	{
+		"name": "Neck Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Oblique Crunches",
+		"disposition": "folded",
+		"target": "bicycle-crunch",
+		"detail": ""
+	},
+	{
+		"name": "Oblique Crunches - On The Floor",
+		"disposition": "fix",
+		"target": "oblique-crunch",
+		"detail": "name"
+	},
+	{
+		"name": "Olympic Squat",
+		"disposition": "folded",
+		"target": "barbell-back-squat",
+		"detail": ""
+	},
+	{
+		"name": "On-Your-Back Quad Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "On Your Side Quad Stretch",
+		"disposition": "folded",
+		"target": "standing-quad-stretch",
+		"detail": ""
+	},
+	{
+		"name": "One-Arm Dumbbell Row",
+		"disposition": "fix",
+		"target": "single-arm-dumbbell-row",
+		"detail": "name"
+	},
+	{
+		"name": "One-Arm Flat Bench Dumbbell Flye",
+		"disposition": "folded",
+		"target": "dumbbell-fly",
+		"detail": ""
+	},
+	{
+		"name": "One-Arm High-Pulley Cable Side Bends",
+		"disposition": "fix",
+		"target": "cable-side-bend",
+		"detail": "name"
+	},
+	{
+		"name": "One-Arm Incline Lateral Raise",
+		"disposition": "folded",
+		"target": "dumbbell-lateral-raise",
+		"detail": ""
+	},
+	{
+		"name": "One-Arm Kettlebell Clean",
+		"disposition": "fix",
+		"target": "kettlebell-clean",
+		"detail": "name"
+	},
+	{
+		"name": "One-Arm Kettlebell Clean and Jerk",
+		"disposition": "fix",
+		"target": "kettlebell-clean-and-jerk",
+		"detail": "name"
+	},
+	{
+		"name": "One-Arm Kettlebell Floor Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "One-Arm Kettlebell Jerk",
+		"disposition": "folded",
+		"target": "kettlebell-clean-and-jerk",
+		"detail": ""
+	},
+	{
+		"name": "One-Arm Kettlebell Military Press To The Side",
+		"disposition": "folded",
+		"target": "kettlebell-press",
+		"detail": ""
+	},
+	{
+		"name": "One-Arm Kettlebell Para Press",
+		"disposition": "folded",
+		"target": "kettlebell-press",
+		"detail": ""
+	},
+	{
+		"name": "One-Arm Kettlebell Push Press",
+		"disposition": "folded",
+		"target": "kettlebell-press",
+		"detail": ""
+	},
+	{
+		"name": "One-Arm Kettlebell Row",
+		"disposition": "fix",
+		"target": "kettlebell-row",
+		"detail": "name"
+	},
+	{
+		"name": "One-Arm Kettlebell Snatch",
+		"disposition": "fix",
+		"target": "kettlebell-snatch",
+		"detail": "name"
+	},
+	{
+		"name": "One-Arm Kettlebell Split Jerk",
+		"disposition": "folded",
+		"target": "kettlebell-clean-and-jerk",
+		"detail": ""
+	},
+	{
+		"name": "One-Arm Kettlebell Split Snatch",
+		"disposition": "folded",
+		"target": "kettlebell-snatch",
+		"detail": ""
+	},
+	{
+		"name": "One-Arm Kettlebell Swings",
+		"disposition": "fix",
+		"target": "single-arm-kettlebell-swing",
+		"detail": "name"
+	},
+	{
+		"name": "One-Arm Long Bar Row",
+		"disposition": "fix",
+		"target": "meadows-row",
+		"detail": "name"
+	},
+	{
+		"name": "One-Arm Medicine Ball Slam",
+		"disposition": "folded",
+		"target": "medicine-ball-slam",
+		"detail": ""
+	},
+	{
+		"name": "One-Arm Open Palm Kettlebell Clean",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "One-Arm Overhead Kettlebell Squats",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "One-Arm Side Deadlift",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "One-Arm Side Laterals",
+		"disposition": "folded",
+		"target": "dumbbell-lateral-raise",
+		"detail": ""
+	},
+	{
+		"name": "One-Legged Cable Kickback",
+		"disposition": "fix",
+		"target": "cable-glute-kickback",
+		"detail": "name"
+	},
+	{
+		"name": "One Arm Against Wall",
+		"disposition": "fix",
+		"target": "lat-stretch",
+		"detail": "name"
+	},
+	{
+		"name": "One Arm Chin-Up",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "One Arm Dumbbell Bench Press",
+		"disposition": "folded",
+		"target": "dumbbell-bench-press",
+		"detail": ""
+	},
+	{
+		"name": "One Arm Dumbbell Preacher Curl",
+		"disposition": "fix",
+		"target": "dumbbell-preacher-curl",
+		"detail": "name"
+	},
+	{
+		"name": "One Arm Floor Press",
+		"disposition": "folded",
+		"target": "barbell-floor-press",
+		"detail": ""
+	},
+	{
+		"name": "One Arm Lat Pulldown",
+		"disposition": "fix",
+		"target": "single-arm-lat-pulldown",
+		"detail": "name"
+	},
+	{
+		"name": "One Arm Pronated Dumbbell Triceps Extension",
+		"disposition": "folded",
+		"target": "dumbbell-skull-crusher",
+		"detail": ""
+	},
+	{
+		"name": "One Arm Supinated Dumbbell Triceps Extension",
+		"disposition": "folded",
+		"target": "dumbbell-skull-crusher",
+		"detail": ""
+	},
+	{
+		"name": "One Half Locust",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "One Handed Hang",
+		"disposition": "folded",
+		"target": "lat-stretch",
+		"detail": ""
+	},
+	{
+		"name": "One Knee To Chest",
+		"disposition": "fix",
+		"target": "knee-to-chest-stretch",
+		"detail": "name"
+	},
+	{
+		"name": "One Leg Barbell Squat",
+		"disposition": "fix",
+		"target": "barbell-bulgarian-split-squat",
+		"detail": "name"
+	},
+	{
+		"name": "Open Palm Kettlebell Clean",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Otis-Up",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Overhead Cable Curl",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Overhead Lat",
+		"disposition": "removed",
+		"target": null,
+		"detail": "partner"
+	},
+	{
+		"name": "Overhead Slam",
+		"disposition": "fix",
+		"target": "medicine-ball-slam",
+		"detail": "name"
+	},
+	{
+		"name": "Overhead Squat",
+		"disposition": "keep",
+		"target": "overhead-squat",
+		"detail": ""
+	},
+	{
+		"name": "Overhead Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Overhead Triceps",
+		"disposition": "removed",
+		"target": null,
+		"detail": "partner"
+	},
+	{
+		"name": "Pallof Press",
+		"disposition": "keep",
+		"target": "pallof-press",
+		"detail": ""
+	},
+	{
+		"name": "Pallof Press With Rotation",
+		"disposition": "folded",
+		"target": "pallof-press",
+		"detail": ""
+	},
+	{
+		"name": "Palms-Down Dumbbell Wrist Curl Over A Bench",
+		"disposition": "folded",
+		"target": "dumbbell-reverse-wrist-curl",
+		"detail": ""
+	},
+	{
+		"name": "Palms-Down Wrist Curl Over A Bench",
+		"disposition": "fix",
+		"target": "barbell-reverse-wrist-curl",
+		"detail": "name"
+	},
+	{
+		"name": "Palms-Up Barbell Wrist Curl Over A Bench",
+		"disposition": "fix",
+		"target": "barbell-wrist-curl",
+		"detail": "name"
+	},
+	{
+		"name": "Palms-Up Dumbbell Wrist Curl Over A Bench",
+		"disposition": "folded",
+		"target": "dumbbell-wrist-curl",
+		"detail": ""
+	},
+	{
+		"name": "Parallel Bar Dip",
+		"disposition": "fix",
+		"target": "dip",
+		"detail": "name, equipment (other → Dip Bars)"
+	},
+	{
+		"name": "Pelvic Tilt Into Bridge",
+		"disposition": "folded",
+		"target": "glute-bridge",
+		"detail": ""
+	},
+	{
+		"name": "Peroneals-SMR",
+		"disposition": "removed",
+		"target": null,
+		"detail": "foam-roll"
+	},
+	{
+		"name": "Peroneals Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Physioball Hip Bridge",
+		"disposition": "folded",
+		"target": "glute-bridge",
+		"detail": ""
+	},
+	{
+		"name": "Pin Presses",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Piriformis-SMR",
+		"disposition": "fix",
+		"target": "glute-foam-roll",
+		"detail": "name"
+	},
+	{
+		"name": "Plank",
+		"disposition": "keep",
+		"target": "plank",
+		"detail": ""
+	},
+	{
+		"name": "Plate Pinch",
+		"disposition": "fix",
+		"target": "plate-pinch",
+		"detail": "equipment (other → Weight Plate)"
+	},
+	{
+		"name": "Plate Twist",
+		"disposition": "folded",
+		"target": "russian-twist",
+		"detail": ""
+	},
+	{
+		"name": "Platform Hamstring Slides",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Plie Dumbbell Squat",
+		"disposition": "fix",
+		"target": "dumbbell-sumo-squat",
+		"detail": "name"
+	},
+	{
+		"name": "Plyo Kettlebell Pushups",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Plyo Push-up",
+		"disposition": "fix",
+		"target": "plyometric-push-up",
+		"detail": "name"
+	},
+	{
+		"name": "Posterior Tibialis Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Power Clean",
+		"disposition": "fix",
+		"target": "power-clean",
+		"detail": "category (strength → Olympic Weightlifting)"
+	},
+	{
+		"name": "Power Clean from Blocks",
+		"disposition": "removed",
+		"target": null,
+		"detail": "oly-drill"
+	},
+	{
+		"name": "Power Jerk",
+		"disposition": "keep",
+		"target": "power-jerk",
+		"detail": ""
+	},
+	{
+		"name": "Power Partials",
+		"disposition": "folded",
+		"target": "dumbbell-lateral-raise",
+		"detail": ""
+	},
+	{
+		"name": "Power Snatch",
+		"disposition": "keep",
+		"target": "power-snatch",
+		"detail": ""
+	},
+	{
+		"name": "Power Snatch from Blocks",
+		"disposition": "removed",
+		"target": null,
+		"detail": "oly-drill"
+	},
+	{
+		"name": "Power Stairs",
+		"disposition": "removed",
+		"target": null,
+		"detail": "apparatus"
+	},
+	{
+		"name": "Preacher Curl",
+		"disposition": "fix",
+		"target": "barbell-preacher-curl",
+		"detail": "name"
+	},
+	{
+		"name": "Preacher Hammer Dumbbell Curl",
+		"disposition": "folded",
+		"target": "dumbbell-preacher-curl",
+		"detail": ""
+	},
+	{
+		"name": "Press Sit-Up",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Prone Manual Hamstring",
+		"disposition": "removed",
+		"target": null,
+		"detail": "partner"
+	},
+	{
+		"name": "Prowler Sprint",
+		"disposition": "folded",
+		"target": "sled-push",
+		"detail": ""
+	},
+	{
+		"name": "Pull Through",
+		"disposition": "fix",
+		"target": "cable-pull-through",
+		"detail": "name"
+	},
+	{
+		"name": "Pullups",
+		"disposition": "fix",
+		"target": "pull-up",
+		"detail": "name, equipment (body only → Pull-Up Bar)"
+	},
+	{
+		"name": "Push-Up Wide",
+		"disposition": "folded",
+		"target": "push-up",
+		"detail": ""
+	},
+	{
+		"name": "Push-Ups - Close Triceps Position",
+		"disposition": "fix",
+		"target": "diamond-push-up",
+		"detail": "name"
+	},
+	{
+		"name": "Push-Ups With Feet Elevated",
+		"disposition": "folded",
+		"target": "decline-push-up",
+		"detail": ""
+	},
+	{
+		"name": "Push-Ups With Feet On An Exercise Ball",
+		"disposition": "folded",
+		"target": "decline-push-up",
+		"detail": ""
+	},
+	{
+		"name": "Push Press",
+		"disposition": "keep",
+		"target": "push-press",
+		"detail": ""
+	},
+	{
+		"name": "Push Press - Behind the Neck",
+		"disposition": "folded",
+		"target": "push-press",
+		"detail": ""
+	},
+	{
+		"name": "Push Up to Side Plank",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Pushups",
+		"disposition": "fix",
+		"target": "push-up",
+		"detail": "name"
+	},
+	{
+		"name": "Pushups (Close and Wide Hand Positions)",
+		"disposition": "folded",
+		"target": "push-up",
+		"detail": ""
+	},
+	{
+		"name": "Pyramid",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Quad Stretch",
+		"disposition": "folded",
+		"target": "standing-quad-stretch",
+		"detail": ""
+	},
+	{
+		"name": "Quadriceps-SMR",
+		"disposition": "fix",
+		"target": "quadriceps-foam-roll",
+		"detail": "name"
+	},
+	{
+		"name": "Quick Leap",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Rack Delivery",
+		"disposition": "removed",
+		"target": null,
+		"detail": "oly-drill"
+	},
+	{
+		"name": "Rack Pull with Bands",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Rack Pulls",
+		"disposition": "fix",
+		"target": "rack-pull",
+		"detail": "name"
+	},
+	{
+		"name": "Rear Leg Raises",
+		"disposition": "folded",
+		"target": "donkey-kick",
+		"detail": ""
+	},
+	{
+		"name": "Recumbent Bike",
+		"disposition": "fix",
+		"target": "recumbent-bike",
+		"detail": "equipment (machine → Cardio Machine)"
+	},
+	{
+		"name": "Return Push from Stance",
+		"disposition": "removed",
+		"target": null,
+		"detail": "partner"
+	},
+	{
+		"name": "Reverse Band Bench Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Reverse Band Box Squat",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Reverse Band Deadlift",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Reverse Band Power Squat",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Reverse Band Sumo Deadlift",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Reverse Barbell Curl",
+		"disposition": "fix",
+		"target": "barbell-reverse-curl",
+		"detail": "name"
+	},
+	{
+		"name": "Reverse Barbell Preacher Curls",
+		"disposition": "folded",
+		"target": "ez-bar-preacher-curl",
+		"detail": ""
+	},
+	{
+		"name": "Reverse Cable Curl",
+		"disposition": "fix",
+		"target": "cable-reverse-curl",
+		"detail": "name"
+	},
+	{
+		"name": "Reverse Crunch",
+		"disposition": "keep",
+		"target": "reverse-crunch",
+		"detail": ""
+	},
+	{
+		"name": "Reverse Flyes",
+		"disposition": "folded",
+		"target": "dumbbell-rear-delt-fly",
+		"detail": ""
+	},
+	{
+		"name": "Reverse Flyes With External Rotation",
+		"disposition": "folded",
+		"target": "dumbbell-rear-delt-fly",
+		"detail": ""
+	},
+	{
+		"name": "Reverse Grip Bent-Over Rows",
+		"disposition": "fix",
+		"target": "reverse-grip-barbell-row",
+		"detail": "name"
+	},
+	{
+		"name": "Reverse Grip Triceps Pushdown",
+		"disposition": "folded",
+		"target": "triceps-pushdown",
+		"detail": ""
+	},
+	{
+		"name": "Reverse Hyperextension",
+		"disposition": "keep",
+		"target": "reverse-hyperextension",
+		"detail": ""
+	},
+	{
+		"name": "Reverse Machine Flyes",
+		"disposition": "fix",
+		"target": "reverse-pec-deck",
+		"detail": "name"
+	},
+	{
+		"name": "Reverse Plate Curls",
+		"disposition": "folded",
+		"target": "barbell-reverse-curl",
+		"detail": ""
+	},
+	{
+		"name": "Reverse Triceps Bench Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Rhomboids-SMR",
+		"disposition": "fix",
+		"target": "upper-back-foam-roll",
+		"detail": "name"
+	},
+	{
+		"name": "Rickshaw Carry",
+		"disposition": "folded",
+		"target": "farmers-carry",
+		"detail": ""
+	},
+	{
+		"name": "Rickshaw Deadlift",
+		"disposition": "removed",
+		"target": null,
+		"detail": "apparatus"
+	},
+	{
+		"name": "Ring Dips",
+		"disposition": "fix",
+		"target": "ring-dip",
+		"detail": "name, equipment (other → Rings / Suspension)"
+	},
+	{
+		"name": "Rocket Jump",
+		"disposition": "fix",
+		"target": "vertical-jump",
+		"detail": "name"
+	},
+	{
+		"name": "Rocking Standing Calf Raise",
+		"disposition": "folded",
+		"target": "standing-barbell-calf-raise",
+		"detail": ""
+	},
+	{
+		"name": "Rocky Pull-Ups/Pulldowns",
+		"disposition": "folded",
+		"target": "pull-up",
+		"detail": ""
+	},
+	{
+		"name": "Romanian Deadlift",
+		"disposition": "fix",
+		"target": "barbell-romanian-deadlift",
+		"detail": "name"
+	},
+	{
+		"name": "Romanian Deadlift from Deficit",
+		"disposition": "folded",
+		"target": "barbell-romanian-deadlift",
+		"detail": ""
+	},
+	{
+		"name": "Rope Climb",
+		"disposition": "keep",
+		"target": "rope-climb",
+		"detail": ""
+	},
+	{
+		"name": "Rope Crunch",
+		"disposition": "folded",
+		"target": "cable-crunch",
+		"detail": ""
+	},
+	{
+		"name": "Rope Jumping",
+		"disposition": "fix",
+		"target": "jump-rope",
+		"detail": "name"
+	},
+	{
+		"name": "Rope Straight-Arm Pulldown",
+		"disposition": "folded",
+		"target": "straight-arm-pulldown",
+		"detail": ""
+	},
+	{
+		"name": "Round The World Shoulder Stretch",
+		"disposition": "folded",
+		"target": "shoulder-pass-through",
+		"detail": ""
+	},
+	{
+		"name": "Rowing, Stationary",
+		"disposition": "fix",
+		"target": "rowing-machine",
+		"detail": "name, equipment (machine → Cardio Machine)"
+	},
+	{
+		"name": "Runner's Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Running, Treadmill",
+		"disposition": "fix",
+		"target": "treadmill-run",
+		"detail": "name, equipment (machine → Cardio Machine)"
+	},
+	{
+		"name": "Russian Twist",
+		"disposition": "keep",
+		"target": "russian-twist",
+		"detail": ""
+	},
+	{
+		"name": "Sandbag Load",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Scapular Pull-Up",
+		"disposition": "fix",
+		"target": "scapular-pull-up",
+		"detail": "equipment (none → Pull-Up Bar)"
+	},
+	{
+		"name": "Scissor Kick",
+		"disposition": "fix",
+		"target": "flutter-kick",
+		"detail": "name, category (stretching → Strength)"
+	},
+	{
+		"name": "Scissors Jump",
+		"disposition": "folded",
+		"target": "split-jump",
+		"detail": ""
+	},
+	{
+		"name": "Seated Band Hamstring Curl",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Seated Barbell Military Press",
+		"disposition": "fix",
+		"target": "seated-barbell-overhead-press",
+		"detail": "name"
+	},
+	{
+		"name": "Seated Barbell Twist",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Seated Bent-Over One-Arm Dumbbell Triceps Extension",
+		"disposition": "folded",
+		"target": "dumbbell-triceps-kickback",
+		"detail": ""
+	},
+	{
+		"name": "Seated Bent-Over Rear Delt Raise",
+		"disposition": "fix",
+		"target": "dumbbell-rear-delt-fly",
+		"detail": "name"
+	},
+	{
+		"name": "Seated Bent-Over Two-Arm Dumbbell Triceps Extension",
+		"disposition": "folded",
+		"target": "dumbbell-triceps-kickback",
+		"detail": ""
+	},
+	{
+		"name": "Seated Biceps",
+		"disposition": "removed",
+		"target": null,
+		"detail": "partner"
+	},
+	{
+		"name": "Seated Cable Rows",
+		"disposition": "fix",
+		"target": "seated-cable-row",
+		"detail": "name"
+	},
+	{
+		"name": "Seated Cable Shoulder Press",
+		"disposition": "folded",
+		"target": "cable-shoulder-press",
+		"detail": ""
+	},
+	{
+		"name": "Seated Calf Raise",
+		"disposition": "keep",
+		"target": "seated-calf-raise",
+		"detail": ""
+	},
+	{
+		"name": "Seated Calf Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Seated Close-Grip Concentration Barbell Curl",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Seated Dumbbell Curl",
+		"disposition": "folded",
+		"target": "dumbbell-curl",
+		"detail": ""
+	},
+	{
+		"name": "Seated Dumbbell Inner Biceps Curl",
+		"disposition": "folded",
+		"target": "dumbbell-curl",
+		"detail": ""
+	},
+	{
+		"name": "Seated Dumbbell Palms-Down Wrist Curl",
+		"disposition": "fix",
+		"target": "dumbbell-reverse-wrist-curl",
+		"detail": "name"
+	},
+	{
+		"name": "Seated Dumbbell Palms-Up Wrist Curl",
+		"disposition": "fix",
+		"target": "dumbbell-wrist-curl",
+		"detail": "name"
+	},
+	{
+		"name": "Seated Dumbbell Press",
+		"disposition": "fix",
+		"target": "seated-dumbbell-shoulder-press",
+		"detail": "name"
+	},
+	{
+		"name": "Seated Flat Bench Leg Pull-In",
+		"disposition": "folded",
+		"target": "seated-knee-tuck",
+		"detail": ""
+	},
+	{
+		"name": "Seated Floor Hamstring Stretch",
+		"disposition": "fix",
+		"target": "seated-hamstring-stretch",
+		"detail": "name"
+	},
+	{
+		"name": "Seated Front Deltoid",
+		"disposition": "removed",
+		"target": null,
+		"detail": "partner"
+	},
+	{
+		"name": "Seated Glute",
+		"disposition": "removed",
+		"target": null,
+		"detail": "partner"
+	},
+	{
+		"name": "Seated Good Mornings",
+		"disposition": "folded",
+		"target": "barbell-good-morning",
+		"detail": ""
+	},
+	{
+		"name": "Seated Hamstring",
+		"disposition": "removed",
+		"target": null,
+		"detail": "partner"
+	},
+	{
+		"name": "Seated Hamstring and Calf Stretch",
+		"disposition": "folded",
+		"target": "seated-hamstring-stretch",
+		"detail": ""
+	},
+	{
+		"name": "Seated Head Harness Neck Resistance",
+		"disposition": "folded",
+		"target": "neck-extension",
+		"detail": ""
+	},
+	{
+		"name": "Seated Leg Curl",
+		"disposition": "keep",
+		"target": "seated-leg-curl",
+		"detail": ""
+	},
+	{
+		"name": "Seated Leg Tucks",
+		"disposition": "fix",
+		"target": "seated-knee-tuck",
+		"detail": "name"
+	},
+	{
+		"name": "Seated One-Arm Dumbbell Palms-Down Wrist Curl",
+		"disposition": "folded",
+		"target": "dumbbell-reverse-wrist-curl",
+		"detail": ""
+	},
+	{
+		"name": "Seated One-Arm Dumbbell Palms-Up Wrist Curl",
+		"disposition": "folded",
+		"target": "dumbbell-wrist-curl",
+		"detail": ""
+	},
+	{
+		"name": "Seated One-arm Cable Pulley Rows",
+		"disposition": "fix",
+		"target": "single-arm-cable-row",
+		"detail": "name"
+	},
+	{
+		"name": "Seated Overhead Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Seated Palm-Up Barbell Wrist Curl",
+		"disposition": "folded",
+		"target": "barbell-wrist-curl",
+		"detail": ""
+	},
+	{
+		"name": "Seated Palms-Down Barbell Wrist Curl",
+		"disposition": "folded",
+		"target": "barbell-reverse-wrist-curl",
+		"detail": ""
+	},
+	{
+		"name": "Seated Side Lateral Raise",
+		"disposition": "folded",
+		"target": "dumbbell-lateral-raise",
+		"detail": ""
+	},
+	{
+		"name": "Seated Triceps Press",
+		"disposition": "folded",
+		"target": "overhead-dumbbell-triceps-extension",
+		"detail": ""
+	},
+	{
+		"name": "Seated Two-Arm Palms-Up Low-Pulley Wrist Curl",
+		"disposition": "folded",
+		"target": "cable-wrist-curl",
+		"detail": ""
+	},
+	{
+		"name": "See-Saw Press (Alternating Side Press)",
+		"disposition": "folded",
+		"target": "standing-dumbbell-shoulder-press",
+		"detail": ""
+	},
+	{
+		"name": "Shotgun Row",
+		"disposition": "folded",
+		"target": "single-arm-cable-row",
+		"detail": ""
+	},
+	{
+		"name": "Shoulder Circles",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Shoulder Press - With Bands",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Shoulder Raise",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Shoulder Stretch",
+		"disposition": "fix",
+		"target": "cross-body-shoulder-stretch",
+		"detail": "name"
+	},
+	{
+		"name": "Side-Lying Floor Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Side Bridge",
+		"disposition": "fix",
+		"target": "side-plank",
+		"detail": "name"
+	},
+	{
+		"name": "Side Hop-Sprint",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Side Jackknife",
+		"disposition": "folded",
+		"target": "oblique-crunch",
+		"detail": ""
+	},
+	{
+		"name": "Side Lateral Raise",
+		"disposition": "fix",
+		"target": "dumbbell-lateral-raise",
+		"detail": "name"
+	},
+	{
+		"name": "Side Laterals to Front Raise",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Side Leg Raises",
+		"disposition": "folded",
+		"target": "leg-swing",
+		"detail": ""
+	},
+	{
+		"name": "Side Lying Groin Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Side Neck Stretch",
+		"disposition": "fix",
+		"target": "neck-side-stretch",
+		"detail": "name"
+	},
+	{
+		"name": "Side Standing Long Jump",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Side To Side Chins",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Side Wrist Pull",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Side to Side Box Shuffle",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Single-Arm Cable Crossover",
+		"disposition": "folded",
+		"target": "cable-crossover",
+		"detail": ""
+	},
+	{
+		"name": "Single-Arm Linear Jammer",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Single-Arm Push-Up",
+		"disposition": "keep",
+		"target": "single-arm-push-up",
+		"detail": ""
+	},
+	{
+		"name": "Single-Cone Sprint Drill",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Single-Leg High Box Squat",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Single-Leg Hop Progression",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Single-Leg Lateral Hop",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Single-Leg Leg Extension",
+		"disposition": "folded",
+		"target": "leg-extension",
+		"detail": ""
+	},
+	{
+		"name": "Single-Leg Stride Jump",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Single Dumbbell Raise",
+		"disposition": "folded",
+		"target": "dumbbell-front-raise",
+		"detail": ""
+	},
+	{
+		"name": "Single Leg Butt Kick",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Single Leg Glute Bridge",
+		"disposition": "fix",
+		"target": "single-leg-glute-bridge",
+		"detail": "name"
+	},
+	{
+		"name": "Single Leg Push-off",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Sit-Up",
+		"disposition": "keep",
+		"target": "sit-up",
+		"detail": ""
+	},
+	{
+		"name": "Sit Squats",
+		"disposition": "folded",
+		"target": "bodyweight-squat",
+		"detail": ""
+	},
+	{
+		"name": "Skating",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Sled Drag - Harness",
+		"disposition": "folded",
+		"target": "sled-drag",
+		"detail": ""
+	},
+	{
+		"name": "Sled Overhead Backward Walk",
+		"disposition": "removed",
+		"target": null,
+		"detail": "apparatus"
+	},
+	{
+		"name": "Sled Overhead Triceps Extension",
+		"disposition": "removed",
+		"target": null,
+		"detail": "apparatus"
+	},
+	{
+		"name": "Sled Push",
+		"disposition": "fix",
+		"target": "sled-push",
+		"detail": "equipment (other → Sled)"
+	},
+	{
+		"name": "Sled Reverse Flye",
+		"disposition": "removed",
+		"target": null,
+		"detail": "apparatus"
+	},
+	{
+		"name": "Sled Row",
+		"disposition": "removed",
+		"target": null,
+		"detail": "apparatus"
+	},
+	{
+		"name": "Sledgehammer Swings",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Smith Incline Shoulder Raise",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Smith Machine Behind the Back Shrug",
+		"disposition": "folded",
+		"target": "smith-machine-shrug",
+		"detail": ""
+	},
+	{
+		"name": "Smith Machine Bench Press",
+		"disposition": "fix",
+		"target": "smith-machine-bench-press",
+		"detail": "equipment (machine → Smith Machine)"
+	},
+	{
+		"name": "Smith Machine Bent Over Row",
+		"disposition": "fix",
+		"target": "smith-machine-row",
+		"detail": "name, equipment (machine → Smith Machine)"
+	},
+	{
+		"name": "Smith Machine Calf Raise",
+		"disposition": "fix",
+		"target": "smith-machine-calf-raise",
+		"detail": "equipment (machine → Smith Machine)"
+	},
+	{
+		"name": "Smith Machine Close-Grip Bench Press",
+		"disposition": "fix",
+		"target": "close-grip-smith-machine-bench-press",
+		"detail": "name, equipment (machine → Smith Machine)"
+	},
+	{
+		"name": "Smith Machine Decline Press",
+		"disposition": "fix",
+		"target": "decline-smith-machine-bench-press",
+		"detail": "name, equipment (machine → Smith Machine)"
+	},
+	{
+		"name": "Smith Machine Hang Power Clean",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Smith Machine Hip Raise",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Smith Machine Incline Bench Press",
+		"disposition": "fix",
+		"target": "incline-smith-machine-bench-press",
+		"detail": "name, equipment (machine → Smith Machine)"
+	},
+	{
+		"name": "Smith Machine Leg Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Smith Machine One-Arm Upright Row",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Smith Machine Overhead Shoulder Press",
+		"disposition": "fix",
+		"target": "smith-machine-shoulder-press",
+		"detail": "name, equipment (machine → Smith Machine)"
+	},
+	{
+		"name": "Smith Machine Pistol Squat",
+		"disposition": "folded",
+		"target": "pistol-squat",
+		"detail": ""
+	},
+	{
+		"name": "Smith Machine Reverse Calf Raises",
+		"disposition": "folded",
+		"target": "tibialis-raise",
+		"detail": ""
+	},
+	{
+		"name": "Smith Machine Squat",
+		"disposition": "fix",
+		"target": "smith-machine-squat",
+		"detail": "equipment (machine → Smith Machine)"
+	},
+	{
+		"name": "Smith Machine Stiff-Legged Deadlift",
+		"disposition": "fix",
+		"target": "smith-machine-romanian-deadlift",
+		"detail": "name, equipment (machine → Smith Machine)"
+	},
+	{
+		"name": "Smith Machine Upright Row",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Smith Single-Leg Split Squat",
+		"disposition": "fix",
+		"target": "smith-machine-bulgarian-split-squat",
+		"detail": "name, equipment (machine → Smith Machine)"
+	},
+	{
+		"name": "Snatch",
+		"disposition": "keep",
+		"target": "snatch",
+		"detail": ""
+	},
+	{
+		"name": "Snatch Balance",
+		"disposition": "keep",
+		"target": "snatch-balance",
+		"detail": ""
+	},
+	{
+		"name": "Snatch Deadlift",
+		"disposition": "fix",
+		"target": "snatch-grip-deadlift",
+		"detail": "name"
+	},
+	{
+		"name": "Snatch Pull",
+		"disposition": "fix",
+		"target": "snatch-pull",
+		"detail": "category (strength → Olympic Weightlifting)"
+	},
+	{
+		"name": "Snatch Shrug",
+		"disposition": "removed",
+		"target": null,
+		"detail": "oly-drill"
+	},
+	{
+		"name": "Snatch from Blocks",
+		"disposition": "removed",
+		"target": null,
+		"detail": "oly-drill"
+	},
+	{
+		"name": "Speed Band Overhead Triceps",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Speed Box Squat",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Speed Squats",
+		"disposition": "folded",
+		"target": "barbell-back-squat",
+		"detail": ""
+	},
+	{
+		"name": "Spell Caster",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Spider Crawl",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Spider Curl",
+		"disposition": "folded",
+		"target": "spider-curl",
+		"detail": ""
+	},
+	{
+		"name": "Spinal Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Split Clean",
+		"disposition": "removed",
+		"target": null,
+		"detail": "oly-drill"
+	},
+	{
+		"name": "Split Jerk",
+		"disposition": "keep",
+		"target": "split-jerk",
+		"detail": ""
+	},
+	{
+		"name": "Split Jump",
+		"disposition": "keep",
+		"target": "split-jump",
+		"detail": ""
+	},
+	{
+		"name": "Split Snatch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "oly-drill"
+	},
+	{
+		"name": "Split Squat with Dumbbells",
+		"disposition": "fix",
+		"target": "dumbbell-bulgarian-split-squat",
+		"detail": "name"
+	},
+	{
+		"name": "Split Squats",
+		"disposition": "folded",
+		"target": "split-jump",
+		"detail": ""
+	},
+	{
+		"name": "Squat Jerk",
+		"disposition": "removed",
+		"target": null,
+		"detail": "oly-drill"
+	},
+	{
+		"name": "Squat with Bands",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Squat with Chains",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Squat with Plate Movers",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Squats - With Bands",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Stairmaster",
+		"disposition": "fix",
+		"target": "stair-climber",
+		"detail": "name, equipment (machine → Cardio Machine)"
+	},
+	{
+		"name": "Standing Alternating Dumbbell Press",
+		"disposition": "folded",
+		"target": "standing-dumbbell-shoulder-press",
+		"detail": ""
+	},
+	{
+		"name": "Standing Barbell Calf Raise",
+		"disposition": "keep",
+		"target": "standing-barbell-calf-raise",
+		"detail": ""
+	},
+	{
+		"name": "Standing Barbell Press Behind Neck",
+		"disposition": "fix",
+		"target": "behind-the-neck-barbell-press",
+		"detail": "name"
+	},
+	{
+		"name": "Standing Bent-Over One-Arm Dumbbell Triceps Extension",
+		"disposition": "folded",
+		"target": "dumbbell-triceps-kickback",
+		"detail": ""
+	},
+	{
+		"name": "Standing Bent-Over Two-Arm Dumbbell Triceps Extension",
+		"disposition": "folded",
+		"target": "dumbbell-triceps-kickback",
+		"detail": ""
+	},
+	{
+		"name": "Standing Biceps Cable Curl",
+		"disposition": "fix",
+		"target": "cable-curl",
+		"detail": "name"
+	},
+	{
+		"name": "Standing Biceps Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Standing Bradford Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Standing Cable Chest Press",
+		"disposition": "fix",
+		"target": "cable-chest-press",
+		"detail": "name"
+	},
+	{
+		"name": "Standing Cable Lift",
+		"disposition": "fix",
+		"target": "low-to-high-cable-woodchopper",
+		"detail": "name"
+	},
+	{
+		"name": "Standing Cable Wood Chop",
+		"disposition": "fix",
+		"target": "high-to-low-cable-woodchopper",
+		"detail": "name"
+	},
+	{
+		"name": "Standing Calf Raises",
+		"disposition": "fix",
+		"target": "standing-machine-calf-raise",
+		"detail": "name"
+	},
+	{
+		"name": "Standing Concentration Curl",
+		"disposition": "folded",
+		"target": "concentration-curl",
+		"detail": ""
+	},
+	{
+		"name": "Standing Dumbbell Calf Raise",
+		"disposition": "keep",
+		"target": "standing-dumbbell-calf-raise",
+		"detail": ""
+	},
+	{
+		"name": "Standing Dumbbell Press",
+		"disposition": "fix",
+		"target": "standing-dumbbell-shoulder-press",
+		"detail": "name"
+	},
+	{
+		"name": "Standing Dumbbell Reverse Curl",
+		"disposition": "fix",
+		"target": "dumbbell-reverse-curl",
+		"detail": "name"
+	},
+	{
+		"name": "Standing Dumbbell Straight-Arm Front Delt Raise Above Head",
+		"disposition": "folded",
+		"target": "dumbbell-front-raise",
+		"detail": ""
+	},
+	{
+		"name": "Standing Dumbbell Triceps Extension",
+		"disposition": "fix",
+		"target": "overhead-dumbbell-triceps-extension",
+		"detail": "name"
+	},
+	{
+		"name": "Standing Dumbbell Upright Row",
+		"disposition": "fix",
+		"target": "dumbbell-upright-row",
+		"detail": "name"
+	},
+	{
+		"name": "Standing Elevated Quad Stretch",
+		"disposition": "fix",
+		"target": "standing-quad-stretch",
+		"detail": "name, equipment (other → Bodyweight)"
+	},
+	{
+		"name": "Standing Front Barbell Raise Over Head",
+		"disposition": "folded",
+		"target": "barbell-front-raise",
+		"detail": ""
+	},
+	{
+		"name": "Standing Gastrocnemius Calf Stretch",
+		"disposition": "folded",
+		"target": "standing-calf-stretch",
+		"detail": ""
+	},
+	{
+		"name": "Standing Hamstring and Calf Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Standing Hip Circles",
+		"disposition": "fix",
+		"target": "hip-circle",
+		"detail": "name"
+	},
+	{
+		"name": "Standing Hip Flexors",
+		"disposition": "folded",
+		"target": "kneeling-hip-flexor-stretch",
+		"detail": ""
+	},
+	{
+		"name": "Standing Inner-Biceps Curl",
+		"disposition": "folded",
+		"target": "dumbbell-curl",
+		"detail": ""
+	},
+	{
+		"name": "Standing Lateral Stretch",
+		"disposition": "folded",
+		"target": "lat-stretch",
+		"detail": ""
+	},
+	{
+		"name": "Standing Leg Curl",
+		"disposition": "keep",
+		"target": "standing-leg-curl",
+		"detail": ""
+	},
+	{
+		"name": "Standing Long Jump",
+		"disposition": "fix",
+		"target": "broad-jump",
+		"detail": "name"
+	},
+	{
+		"name": "Standing Low-Pulley Deltoid Raise",
+		"disposition": "fix",
+		"target": "cable-lateral-raise",
+		"detail": "name"
+	},
+	{
+		"name": "Standing Low-Pulley One-Arm Triceps Extension",
+		"disposition": "folded",
+		"target": "overhead-cable-triceps-extension",
+		"detail": ""
+	},
+	{
+		"name": "Standing Military Press",
+		"disposition": "fix",
+		"target": "barbell-overhead-press",
+		"detail": "name"
+	},
+	{
+		"name": "Standing Olympic Plate Hand Squeeze",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Standing One-Arm Cable Curl",
+		"disposition": "folded",
+		"target": "cable-curl",
+		"detail": ""
+	},
+	{
+		"name": "Standing One-Arm Dumbbell Curl Over Incline Bench",
+		"disposition": "folded",
+		"target": "dumbbell-preacher-curl",
+		"detail": ""
+	},
+	{
+		"name": "Standing One-Arm Dumbbell Triceps Extension",
+		"disposition": "fix",
+		"target": "single-arm-overhead-dumbbell-triceps-extension",
+		"detail": "name"
+	},
+	{
+		"name": "Standing Overhead Barbell Triceps Extension",
+		"disposition": "fix",
+		"target": "overhead-ez-bar-triceps-extension",
+		"detail": "name, equipment (barbell → EZ Curl Bar)"
+	},
+	{
+		"name": "Standing Palm-In One-Arm Dumbbell Press",
+		"disposition": "folded",
+		"target": "standing-dumbbell-shoulder-press",
+		"detail": ""
+	},
+	{
+		"name": "Standing Palms-In Dumbbell Press",
+		"disposition": "folded",
+		"target": "standing-dumbbell-shoulder-press",
+		"detail": ""
+	},
+	{
+		"name": "Standing Palms-Up Barbell Behind The Back Wrist Curl",
+		"disposition": "folded",
+		"target": "barbell-wrist-curl",
+		"detail": ""
+	},
+	{
+		"name": "Standing Pelvic Tilt",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Standing Rope Crunch",
+		"disposition": "folded",
+		"target": "cable-crunch",
+		"detail": ""
+	},
+	{
+		"name": "Standing Soleus And Achilles Stretch",
+		"disposition": "folded",
+		"target": "standing-calf-stretch",
+		"detail": ""
+	},
+	{
+		"name": "Standing Toe Touches",
+		"disposition": "fix",
+		"target": "standing-hamstring-stretch",
+		"detail": "name"
+	},
+	{
+		"name": "Standing Towel Triceps Extension",
+		"disposition": "removed",
+		"target": null,
+		"detail": "partner"
+	},
+	{
+		"name": "Standing Two-Arm Overhead Throw",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Star Jump",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Step-up with Knee Raise",
+		"disposition": "fix",
+		"target": "step-up",
+		"detail": "name"
+	},
+	{
+		"name": "Step Mill",
+		"disposition": "folded",
+		"target": "stair-climber",
+		"detail": ""
+	},
+	{
+		"name": "Stiff-Legged Barbell Deadlift",
+		"disposition": "fix",
+		"target": "barbell-stiff-legged-deadlift",
+		"detail": "name"
+	},
+	{
+		"name": "Stiff-Legged Dumbbell Deadlift",
+		"disposition": "fix",
+		"target": "dumbbell-romanian-deadlift",
+		"detail": "name"
+	},
+	{
+		"name": "Stiff Leg Barbell Good Morning",
+		"disposition": "folded",
+		"target": "barbell-good-morning",
+		"detail": ""
+	},
+	{
+		"name": "Stomach Vacuum",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Straight-Arm Dumbbell Pullover",
+		"disposition": "fix",
+		"target": "dumbbell-pullover",
+		"detail": "name"
+	},
+	{
+		"name": "Straight-Arm Pulldown",
+		"disposition": "keep",
+		"target": "straight-arm-pulldown",
+		"detail": ""
+	},
+	{
+		"name": "Straight Bar Bench Mid Rows",
+		"disposition": "folded",
+		"target": "barbell-row",
+		"detail": ""
+	},
+	{
+		"name": "Straight Raises on Incline Bench",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Stride Jump Crossover",
+		"disposition": "removed",
+		"target": null,
+		"detail": "sprint-drill"
+	},
+	{
+		"name": "Sumo Deadlift",
+		"disposition": "keep",
+		"target": "sumo-deadlift",
+		"detail": ""
+	},
+	{
+		"name": "Sumo Deadlift with Bands",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Sumo Deadlift with Chains",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Superman",
+		"disposition": "fix",
+		"target": "superman",
+		"detail": "category (stretching → Strength)"
+	},
+	{
+		"name": "Supine Chest Throw",
+		"disposition": "folded",
+		"target": "medicine-ball-chest-pass",
+		"detail": ""
+	},
+	{
+		"name": "Supine One-Arm Overhead Throw",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Supine Two-Arm Overhead Throw",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Suspended Fallout",
+		"disposition": "folded",
+		"target": "ab-wheel-rollout",
+		"detail": ""
+	},
+	{
+		"name": "Suspended Push-Up",
+		"disposition": "fix",
+		"target": "ring-push-up",
+		"detail": "name, equipment (other → Rings / Suspension)"
+	},
+	{
+		"name": "Suspended Reverse Crunch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Suspended Row",
+		"disposition": "fix",
+		"target": "ring-row",
+		"detail": "name, equipment (other → Rings / Suspension)"
+	},
+	{
+		"name": "Suspended Split Squat",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Svend Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "T-Bar Row with Handle",
+		"disposition": "folded",
+		"target": "t-bar-row",
+		"detail": ""
+	},
+	{
+		"name": "Tate Press",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "The Straddle",
+		"disposition": "folded",
+		"target": "seated-hamstring-stretch",
+		"detail": ""
+	},
+	{
+		"name": "Thigh Abductor",
+		"disposition": "fix",
+		"target": "machine-hip-abduction",
+		"detail": "name"
+	},
+	{
+		"name": "Thigh Adductor",
+		"disposition": "fix",
+		"target": "machine-hip-adduction",
+		"detail": "name"
+	},
+	{
+		"name": "Tire Flip",
+		"disposition": "keep",
+		"target": "tire-flip",
+		"detail": ""
+	},
+	{
+		"name": "Toe Touchers",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Torso Rotation",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Trail Running/Walking",
+		"disposition": "fix",
+		"target": "running",
+		"detail": "name"
+	},
+	{
+		"name": "Trap Bar Deadlift",
+		"disposition": "fix",
+		"target": "trap-bar-deadlift",
+		"detail": "equipment (other → Trap Bar)"
+	},
+	{
+		"name": "Tricep Dumbbell Kickback",
+		"disposition": "fix",
+		"target": "dumbbell-triceps-kickback",
+		"detail": "name"
+	},
+	{
+		"name": "Tricep Side Stretch",
+		"disposition": "folded",
+		"target": "cross-body-shoulder-stretch",
+		"detail": ""
+	},
+	{
+		"name": "Triceps Overhead Extension with Rope",
+		"disposition": "fix",
+		"target": "overhead-cable-triceps-extension",
+		"detail": "name"
+	},
+	{
+		"name": "Triceps Pushdown",
+		"disposition": "keep",
+		"target": "triceps-pushdown",
+		"detail": ""
+	},
+	{
+		"name": "Triceps Pushdown - Rope Attachment",
+		"disposition": "fix",
+		"target": "rope-triceps-pushdown",
+		"detail": "name"
+	},
+	{
+		"name": "Triceps Pushdown - V-Bar Attachment",
+		"disposition": "folded",
+		"target": "triceps-pushdown",
+		"detail": ""
+	},
+	{
+		"name": "Triceps Stretch",
+		"disposition": "fix",
+		"target": "overhead-triceps-stretch",
+		"detail": "name"
+	},
+	{
+		"name": "Tuck Crunch",
+		"disposition": "folded",
+		"target": "crunch",
+		"detail": ""
+	},
+	{
+		"name": "Two-Arm Dumbbell Preacher Curl",
+		"disposition": "folded",
+		"target": "dumbbell-preacher-curl",
+		"detail": ""
+	},
+	{
+		"name": "Two-Arm Kettlebell Clean",
+		"disposition": "folded",
+		"target": "kettlebell-clean",
+		"detail": ""
+	},
+	{
+		"name": "Two-Arm Kettlebell Jerk",
+		"disposition": "folded",
+		"target": "kettlebell-clean-and-jerk",
+		"detail": ""
+	},
+	{
+		"name": "Two-Arm Kettlebell Military Press",
+		"disposition": "fix",
+		"target": "kettlebell-press",
+		"detail": "name"
+	},
+	{
+		"name": "Two-Arm Kettlebell Row",
+		"disposition": "folded",
+		"target": "kettlebell-row",
+		"detail": ""
+	},
+	{
+		"name": "Underhand Cable Pulldowns",
+		"disposition": "fix",
+		"target": "reverse-grip-lat-pulldown",
+		"detail": "name"
+	},
+	{
+		"name": "Upper Back-Leg Grab",
+		"disposition": "folded",
+		"target": "seated-hamstring-stretch",
+		"detail": ""
+	},
+	{
+		"name": "Upper Back Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Upright Barbell Row",
+		"disposition": "fix",
+		"target": "barbell-upright-row",
+		"detail": "name"
+	},
+	{
+		"name": "Upright Cable Row",
+		"disposition": "fix",
+		"target": "cable-upright-row",
+		"detail": "name"
+	},
+	{
+		"name": "Upright Row - With Bands",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Upward Stretch",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "V-Bar Pulldown",
+		"disposition": "folded",
+		"target": "close-grip-lat-pulldown",
+		"detail": ""
+	},
+	{
+		"name": "V-Bar Pullup",
+		"disposition": "fix",
+		"target": "neutral-grip-pull-up",
+		"detail": "name, equipment (body only → Pull-Up Bar)"
+	},
+	{
+		"name": "Vertical Swing",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Walking, Treadmill",
+		"disposition": "fix",
+		"target": "treadmill-walk",
+		"detail": "name, equipment (machine → Cardio Machine)"
+	},
+	{
+		"name": "Weighted Ball Hyperextension",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Weighted Ball Side Bend",
+		"disposition": "removed",
+		"target": null,
+		"detail": "novelty"
+	},
+	{
+		"name": "Weighted Bench Dip",
+		"disposition": "folded",
+		"target": "bench-dip",
+		"detail": ""
+	},
+	{
+		"name": "Weighted Crunches",
+		"disposition": "folded",
+		"target": "crunch",
+		"detail": ""
+	},
+	{
+		"name": "Weighted Jump Squat",
+		"disposition": "folded",
+		"target": "jump-squat",
+		"detail": ""
+	},
+	{
+		"name": "Weighted Pull Ups",
+		"disposition": "folded",
+		"target": "pull-up",
+		"detail": ""
+	},
+	{
+		"name": "Weighted Sissy Squat",
+		"disposition": "fix",
+		"target": "sissy-squat",
+		"detail": "name, equipment (barbell → Bodyweight)"
+	},
+	{
+		"name": "Weighted Sit-Ups - With Bands",
+		"disposition": "removed",
+		"target": null,
+		"detail": "resisted"
+	},
+	{
+		"name": "Weighted Squat",
+		"disposition": "folded",
+		"target": "belt-squat",
+		"detail": ""
+	},
+	{
+		"name": "Wide-Grip Barbell Bench Press",
+		"disposition": "folded",
+		"target": "barbell-bench-press",
+		"detail": ""
+	},
+	{
+		"name": "Wide-Grip Decline Barbell Bench Press",
+		"disposition": "folded",
+		"target": "decline-barbell-bench-press",
+		"detail": ""
+	},
+	{
+		"name": "Wide-Grip Decline Barbell Pullover",
+		"disposition": "folded",
+		"target": "barbell-pullover",
+		"detail": ""
+	},
+	{
+		"name": "Wide-Grip Lat Pulldown",
+		"disposition": "fix",
+		"target": "lat-pulldown",
+		"detail": "name"
+	},
+	{
+		"name": "Wide-Grip Pulldown Behind The Neck",
+		"disposition": "folded",
+		"target": "lat-pulldown",
+		"detail": ""
+	},
+	{
+		"name": "Wide-Grip Rear Pull-Up",
+		"disposition": "folded",
+		"target": "pull-up",
+		"detail": ""
+	},
+	{
+		"name": "Wide-Grip Standing Barbell Curl",
+		"disposition": "folded",
+		"target": "barbell-curl",
+		"detail": ""
+	},
+	{
+		"name": "Wide Stance Barbell Squat",
+		"disposition": "folded",
+		"target": "barbell-back-squat",
+		"detail": ""
+	},
+	{
+		"name": "Wide Stance Stiff Legs",
+		"disposition": "folded",
+		"target": "barbell-stiff-legged-deadlift",
+		"detail": ""
+	},
+	{
+		"name": "Wind Sprints",
+		"disposition": "folded",
+		"target": "hanging-knee-raise",
+		"detail": ""
+	},
+	{
+		"name": "Windmills",
+		"disposition": "folded",
+		"target": "lying-spinal-twist",
+		"detail": ""
+	},
+	{
+		"name": "World's Greatest Stretch",
+		"disposition": "keep",
+		"target": "worlds-greatest-stretch",
+		"detail": ""
+	},
+	{
+		"name": "Wrist Circles",
+		"disposition": "removed",
+		"target": null,
+		"detail": "stretch"
+	},
+	{
+		"name": "Wrist Roller",
+		"disposition": "keep",
+		"target": "wrist-roller",
+		"detail": ""
+	},
+	{
+		"name": "Wrist Rotations with Straight Bar",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Yoke Walk",
+		"disposition": "fix",
+		"target": "yoke-carry",
+		"detail": "name"
+	},
+	{
+		"name": "Zercher Squats",
+		"disposition": "fix",
+		"target": "zercher-squat",
+		"detail": "name"
+	},
+	{
+		"name": "Zottman Curl",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	},
+	{
+		"name": "Zottman Preacher Curl",
+		"disposition": "removed",
+		"target": null,
+		"detail": "uncommon"
+	}
+]

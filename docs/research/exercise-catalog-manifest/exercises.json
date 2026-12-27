@@ -1,0 +1,9150 @@
+[
+	{
+		"catalogKey": "incline-barbell-bench-press",
+		"name": "Incline Barbell Bench Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Incline Bench Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Barbell Incline Bench Press - Medium Grip",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "decline-barbell-bench-press",
+		"name": "Decline Barbell Bench Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Decline Bench Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Decline Barbell Bench Press",
+		"foldedLegacy": ["Wide-Grip Decline Barbell Bench Press"]
+	},
+	{
+		"catalogKey": "close-grip-barbell-bench-press",
+		"name": "Close-Grip Barbell Bench Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Close-Grip Bench Press",
+				"importDefault": true
+			},
+			{
+				"alias": "CGBP",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Close-Grip Barbell Bench Press",
+		"foldedLegacy": ["Close-Grip EZ-Bar Press"]
+	},
+	{
+		"catalogKey": "barbell-floor-press",
+		"name": "Barbell Floor Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Floor Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Floor Press",
+		"foldedLegacy": ["One Arm Floor Press"]
+	},
+	{
+		"catalogKey": "dumbbell-bench-press",
+		"name": "Dumbbell Bench Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Dumbbell Chest Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Neutral-Grip Dumbbell Bench Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Chest Press",
+				"importDefault": false
+			},
+			{
+				"alias": "DB Bench Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Flat Dumbbell Bench Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Dumbbell Bench Press",
+		"foldedLegacy": [
+			"Dumbbell Bench Press with Neutral Grip",
+			"One Arm Dumbbell Bench Press"
+		]
+	},
+	{
+		"catalogKey": "incline-dumbbell-bench-press",
+		"name": "Incline Dumbbell Bench Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Incline Dumbbell Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Incline Bench Press",
+				"importDefault": false
+			},
+			{
+				"alias": "Incline DB Bench Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Incline DB Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Incline Dumbbell Press",
+		"foldedLegacy": [
+			"Hammer Grip Incline DB Bench Press",
+			"Incline Dumbbell Bench With Palms Facing In"
+		]
+	},
+	{
+		"catalogKey": "decline-dumbbell-bench-press",
+		"name": "Decline Dumbbell Bench Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Decline Dumbbell Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Decline Bench Press",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Decline Dumbbell Bench Press",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-floor-press",
+		"name": "Dumbbell Floor Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Floor Press",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Dumbbell Floor Press",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "smith-machine-bench-press",
+		"name": "Smith Machine Bench Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "smith-machine",
+		"aliases": [],
+		"legacySource": "Smith Machine Bench Press",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "incline-smith-machine-bench-press",
+		"name": "Incline Smith Machine Bench Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "smith-machine",
+		"aliases": [
+			{
+				"alias": "Smith Machine Incline Bench Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Smith Machine Incline Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Incline Bench Press",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Smith Machine Incline Bench Press",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "decline-smith-machine-bench-press",
+		"name": "Decline Smith Machine Bench Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "smith-machine",
+		"aliases": [
+			{
+				"alias": "Smith Machine Decline Bench Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Decline Bench Press",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Smith Machine Decline Press",
+		"foldedLegacy": ["Decline Smith Press"]
+	},
+	{
+		"catalogKey": "close-grip-smith-machine-bench-press",
+		"name": "Close-Grip Smith Machine Bench Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "smith-machine",
+		"aliases": [
+			{
+				"alias": "Smith Machine Close-Grip Bench Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Smith Machine Close-Grip Bench Press",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "machine-chest-press",
+		"name": "Machine Chest Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Chest Press Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Seated Chest Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Hammer Strength Chest Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Chest Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Iso-Lateral Chest Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Machine Bench Press",
+		"foldedLegacy": ["Leverage Chest Press"]
+	},
+	{
+		"catalogKey": "incline-machine-chest-press",
+		"name": "Incline Machine Chest Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Incline Chest Press Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Hammer Strength Incline Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Machine Incline Chest Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Machine Incline Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Leverage Incline Chest Press",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "decline-machine-chest-press",
+		"name": "Decline Machine Chest Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Decline Chest Press Machine",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Leverage Decline Chest Press",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "cable-chest-press",
+		"name": "Cable Chest Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Standing Cable Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Cable Bench Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Chest Press",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Standing Cable Chest Press",
+		"foldedLegacy": ["Cable Chest Press"]
+	},
+	{
+		"catalogKey": "incline-cable-chest-press",
+		"name": "Incline Cable Chest Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Incline Cable Bench Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Incline Cable Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Incline Bench Press",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Incline Cable Chest Press",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "band-chest-press",
+		"name": "Band Chest Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "resistance-band",
+		"aliases": [
+			{
+				"alias": "Banded Chest Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Resistance Band Chest Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Chest Press",
+				"importDefault": false
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "band-chest-fly",
+		"name": "Band Chest Fly",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "resistance-band",
+		"aliases": [
+			{
+				"alias": "Banded Chest Fly",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Cross Over - With Bands",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "pec-deck",
+		"name": "Pec Deck",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Machine Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Machine Chest Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Butterfly Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Chest Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Pec Deck Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Pec Fly Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Machine Pec Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Pec Fly",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Butterfly",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-fly",
+		"name": "Dumbbell Fly",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Dumbbell Flye",
+				"importDefault": true
+			},
+			{
+				"alias": "Chest Fly",
+				"importDefault": false
+			},
+			{
+				"alias": "Decline Dumbbell Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Pec Fly",
+				"importDefault": false
+			},
+			{
+				"alias": "Dumbbell Chest Fly",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Dumbbell Flyes",
+		"foldedLegacy": [
+			"One-Arm Flat Bench Dumbbell Flye",
+			"Decline Dumbbell Flyes"
+		]
+	},
+	{
+		"catalogKey": "incline-dumbbell-fly",
+		"name": "Incline Dumbbell Fly",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Incline Chest Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Incline Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Incline Dumbbell Chest Fly",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Incline Dumbbell Flyes",
+		"foldedLegacy": ["Incline Dumbbell Flyes - With A Twist"]
+	},
+	{
+		"catalogKey": "dumbbell-around-the-world",
+		"name": "Dumbbell Around the World",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Around the World",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Around The Worlds",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "cable-crossover",
+		"name": "Cable Crossover",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Cable Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "High-to-Low Cable Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Chest Fly",
+				"importDefault": false
+			},
+			{
+				"alias": "Low-to-High Cable Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Low Cable Crossover",
+				"importDefault": true
+			},
+			{
+				"alias": "Pec Fly",
+				"importDefault": false
+			},
+			{
+				"alias": "Cable Chest Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Seated Cable Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Single-Arm Cable Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Decline Cable Fly",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Cable Crossover",
+		"foldedLegacy": [
+			"Single-Arm Cable Crossover",
+			"Cable Iron Cross",
+			"Flat Bench Cable Flyes",
+			"Low Cable Crossover"
+		]
+	},
+	{
+		"catalogKey": "incline-cable-fly",
+		"name": "Incline Cable Fly",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Incline Bench Cable Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Incline Chest Fly",
+				"importDefault": false
+			},
+			{
+				"alias": "Cable Fly",
+				"importDefault": false
+			},
+			{
+				"alias": "Incline Fly",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Incline Cable Flye",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-pullover",
+		"name": "Dumbbell Pullover",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Chest Pullover",
+				"importDefault": true
+			},
+			{
+				"alias": "Pullover",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Straight-Arm Dumbbell Pullover",
+		"foldedLegacy": ["Bent-Arm Dumbbell Pullover"]
+	},
+	{
+		"catalogKey": "barbell-pullover",
+		"name": "Barbell Pullover",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "EZ Bar Pullover",
+				"importDefault": true
+			},
+			{
+				"alias": "Pullover",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Bent-Arm Barbell Pullover",
+		"foldedLegacy": ["Wide-Grip Decline Barbell Pullover"]
+	},
+	{
+		"catalogKey": "bench-dip",
+		"name": "Bench Dip",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Triceps Bench Dip",
+				"importDefault": true
+			},
+			{
+				"alias": "Chair Dip",
+				"importDefault": true
+			},
+			{
+				"alias": "Tricep Bench Dip",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Bench Dips",
+		"foldedLegacy": ["Weighted Bench Dip"]
+	},
+	{
+		"catalogKey": "machine-dip",
+		"name": "Machine Dip",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Seated Dip Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Triceps Dip Machine",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Dip Machine",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "barbell-row",
+		"name": "Barbell Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Bent-Over Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Bent-Over Barbell Row",
+				"importDefault": true
+			},
+			{
+				"alias": "BB Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Bent Over Barbell Row",
+		"foldedLegacy": ["Straight Bar Bench Mid Rows"]
+	},
+	{
+		"catalogKey": "reverse-grip-barbell-row",
+		"name": "Reverse-Grip Barbell Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Underhand Barbell Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Yates Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Supinated Barbell Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Reverse Grip Bent-Over Rows",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "pendlay-row",
+		"name": "Pendlay Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Dead-Stop Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "seal-row",
+		"name": "Seal Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Bench Pull",
+				"importDefault": true
+			},
+			{
+				"alias": "Chest-Supported Barbell Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Lying Cambered Barbell Row",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "t-bar-row",
+		"name": "T-Bar Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Two-Arm Landmine Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Landmine Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Bent Over Two-Arm Long Bar Row",
+		"foldedLegacy": ["T-Bar Row with Handle"]
+	},
+	{
+		"catalogKey": "meadows-row",
+		"name": "Meadows Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Single-Arm Landmine Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Landmine Row",
+				"importDefault": false
+			}
+		],
+		"legacySource": "One-Arm Long Bar Row",
+		"foldedLegacy": ["Bent Over One-Arm Long Bar Row"]
+	},
+	{
+		"catalogKey": "chest-supported-t-bar-row",
+		"name": "Chest-Supported T-Bar Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "T-Bar Row Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Chest-Supported Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Lying T-Bar Row",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "smith-machine-row",
+		"name": "Smith Machine Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "smith-machine",
+		"aliases": [
+			{
+				"alias": "Smith Machine Bent-Over Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Smith Machine Bent Over Row",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "bent-over-dumbbell-row",
+		"name": "Bent-Over Dumbbell Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Two-Arm Dumbbell Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Bent-Over Row",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Bent Over Two-Dumbbell Row",
+		"foldedLegacy": ["Bent Over Two-Dumbbell Row With Palms In"]
+	},
+	{
+		"catalogKey": "single-arm-dumbbell-row",
+		"name": "Single-Arm Dumbbell Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "One-Arm Dumbbell Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Dumbbell Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Kroc Row",
+				"importDefault": true
+			},
+			{
+				"alias": "DB Row",
+				"importDefault": true
+			},
+			{
+				"alias": "One-Arm Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": "One-Arm Dumbbell Row",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "chest-supported-dumbbell-row",
+		"name": "Chest-Supported Dumbbell Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Incline Dumbbell Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Chest-Supported Row",
+				"importDefault": false
+			},
+			{
+				"alias": "Dumbbell Seal Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Dumbbell Incline Row",
+		"foldedLegacy": ["Incline Bench Pull"]
+	},
+	{
+		"catalogKey": "seated-cable-row",
+		"name": "Seated Cable Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Cable Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Low Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Close-Grip Cable Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Seated Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Seated Cable Rows",
+		"foldedLegacy": ["Elevated Cable Rows"]
+	},
+	{
+		"catalogKey": "wide-grip-seated-cable-row",
+		"name": "Wide-Grip Seated Cable Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Wide-Grip Cable Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "single-arm-cable-row",
+		"name": "Single-Arm Cable Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "One-Arm Cable Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Seated One-arm Cable Pulley Rows",
+		"foldedLegacy": ["Shotgun Row"]
+	},
+	{
+		"catalogKey": "machine-row",
+		"name": "Machine Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Seated Row Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Chest-Supported Machine Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Hammer Strength Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Chest-Supported Row",
+				"importDefault": false
+			},
+			{
+				"alias": "Low Row",
+				"importDefault": false
+			},
+			{
+				"alias": "Seated Row",
+				"importDefault": false
+			},
+			{
+				"alias": "Machine Seated Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Iso-Lateral Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Iso-Lateral Low Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Leverage Iso Row",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "machine-high-row",
+		"name": "Machine High Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "High Row Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Hammer Strength High Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Iso-Lateral High Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Leverage High Row",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "band-row",
+		"name": "Band Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "resistance-band",
+		"aliases": [
+			{
+				"alias": "Banded Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Resistance Band Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "lat-pulldown",
+		"name": "Lat Pulldown",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Pulldown",
+				"importDefault": true
+			},
+			{
+				"alias": "Lat Pull",
+				"importDefault": true
+			},
+			{
+				"alias": "Wide-Grip Lat Pulldown",
+				"importDefault": true
+			},
+			{
+				"alias": "Wide-Grip Pulldown",
+				"importDefault": true
+			},
+			{
+				"alias": "Cable Lat Pulldown",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Wide-Grip Lat Pulldown",
+		"foldedLegacy": [
+			"Wide-Grip Pulldown Behind The Neck",
+			"Full Range-Of-Motion Lat Pulldown"
+		]
+	},
+	{
+		"catalogKey": "close-grip-lat-pulldown",
+		"name": "Close-Grip Lat Pulldown",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Neutral-Grip Lat Pulldown",
+				"importDefault": true
+			},
+			{
+				"alias": "V-Bar Pulldown",
+				"importDefault": true
+			},
+			{
+				"alias": "Close-Grip Pulldown",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Close-Grip Front Lat Pulldown",
+		"foldedLegacy": ["V-Bar Pulldown"]
+	},
+	{
+		"catalogKey": "reverse-grip-lat-pulldown",
+		"name": "Reverse-Grip Lat Pulldown",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Underhand Lat Pulldown",
+				"importDefault": true
+			},
+			{
+				"alias": "Supinated Lat Pulldown",
+				"importDefault": true
+			},
+			{
+				"alias": "Reverse-Grip Pulldown",
+				"importDefault": true
+			},
+			{
+				"alias": "Underhand Pulldown",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Underhand Cable Pulldowns",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "single-arm-lat-pulldown",
+		"name": "Single-Arm Lat Pulldown",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "One-Arm Lat Pulldown",
+				"importDefault": true
+			},
+			{
+				"alias": "Iliac Lat Pulldown",
+				"importDefault": true
+			}
+		],
+		"legacySource": "One Arm Lat Pulldown",
+		"foldedLegacy": ["Kneeling Single-Arm High Pulley Row"]
+	},
+	{
+		"catalogKey": "machine-lat-pulldown",
+		"name": "Machine Lat Pulldown",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Plate-Loaded Lat Pulldown",
+				"importDefault": true
+			},
+			{
+				"alias": "Hammer Strength Pulldown",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "band-lat-pulldown",
+		"name": "Band Lat Pulldown",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "resistance-band",
+		"aliases": [
+			{
+				"alias": "Banded Lat Pulldown",
+				"importDefault": true
+			},
+			{
+				"alias": "Kneeling Band Pulldown",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "straight-arm-pulldown",
+		"name": "Straight-Arm Pulldown",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Cable Pullover",
+				"importDefault": true
+			},
+			{
+				"alias": "Lat Prayer",
+				"importDefault": true
+			},
+			{
+				"alias": "Lat Pushdown",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Straight-Arm Pulldown",
+		"foldedLegacy": ["Rope Straight-Arm Pulldown", "Cable Incline Pushdown"]
+	},
+	{
+		"catalogKey": "machine-pullover",
+		"name": "Machine Pullover",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Nautilus Pullover",
+				"importDefault": true
+			},
+			{
+				"alias": "Lat Pullover Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Pullover",
+				"importDefault": false
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "barbell-shrug",
+		"name": "Barbell Shrug",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Trap Shrug",
+				"importDefault": true
+			},
+			{
+				"alias": "Shrug",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Barbell Shrug",
+		"foldedLegacy": ["Barbell Shrug Behind The Back"]
+	},
+	{
+		"catalogKey": "dumbbell-shrug",
+		"name": "Dumbbell Shrug",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Trap Shrug",
+				"importDefault": false
+			},
+			{
+				"alias": "Shrug",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Dumbbell Shrug",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "kelso-shrug",
+		"name": "Kelso Shrug",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Chest-Supported Shrug",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Middle Back Shrug",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "smith-machine-shrug",
+		"name": "Smith Machine Shrug",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "smith-machine",
+		"aliases": [
+			{
+				"alias": "Trap Shrug",
+				"importDefault": false
+			},
+			{
+				"alias": "Shrug",
+				"importDefault": false
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": ["Smith Machine Behind the Back Shrug"]
+	},
+	{
+		"catalogKey": "cable-shrug",
+		"name": "Cable Shrug",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Trap Shrug",
+				"importDefault": false
+			},
+			{
+				"alias": "Shrug",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Cable Shrugs",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "machine-shrug",
+		"name": "Machine Shrug",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Trap Shrug",
+				"importDefault": false
+			},
+			{
+				"alias": "Shrug",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Leverage Shrug",
+		"foldedLegacy": ["Calf-Machine Shoulder Shrug"]
+	},
+	{
+		"catalogKey": "back-extension",
+		"name": "Back Extension",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Hyperextension",
+				"importDefault": true
+			},
+			{
+				"alias": "45-Degree Back Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Roman Chair Back Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Weighted Back Extension",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Hyperextensions (Back Extensions)",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "machine-back-extension",
+		"name": "Machine Back Extension",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Seated Back Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Lower Back Machine",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "reverse-hyperextension",
+		"name": "Reverse Hyperextension",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Reverse Hyper",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Reverse Hyperextension",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "barbell-good-morning",
+		"name": "Barbell Good Morning",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Good Morning",
+				"importDefault": true
+			},
+			{
+				"alias": "Barbell Hip Hinge",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Good Morning",
+		"foldedLegacy": ["Stiff Leg Barbell Good Morning", "Seated Good Mornings"]
+	},
+	{
+		"catalogKey": "barbell-overhead-press",
+		"name": "Barbell Overhead Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "OHP",
+				"importDefault": true
+			},
+			{
+				"alias": "Military Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Strict Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Standing Barbell Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Overhead Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Standing Overhead Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Standing Shoulder Press",
+				"importDefault": false
+			},
+			{
+				"alias": "Shoulder Press",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Standing Military Press",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "seated-barbell-overhead-press",
+		"name": "Seated Barbell Overhead Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Seated Military Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Seated Barbell Shoulder Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Military Press",
+				"importDefault": false
+			},
+			{
+				"alias": "OHP",
+				"importDefault": false
+			},
+			{
+				"alias": "Seated Overhead Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Seated Shoulder Press",
+				"importDefault": false
+			},
+			{
+				"alias": "Overhead Press",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Seated Barbell Military Press",
+		"foldedLegacy": ["Barbell Shoulder Press"]
+	},
+	{
+		"catalogKey": "behind-the-neck-barbell-press",
+		"name": "Behind-the-Neck Barbell Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Behind-the-Neck Press",
+				"importDefault": true
+			},
+			{
+				"alias": "BTN Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Standing Barbell Press Behind Neck",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "seated-dumbbell-shoulder-press",
+		"name": "Seated Dumbbell Shoulder Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Seated Dumbbell Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Shoulder Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Seated Shoulder Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Seated Dumbbell Overhead Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Overhead Press",
+				"importDefault": false
+			},
+			{
+				"alias": "Seated Overhead Press",
+				"importDefault": false
+			},
+			{
+				"alias": "Dumbbell Shoulder Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Dumbbell Overhead Press",
+				"importDefault": false
+			},
+			{
+				"alias": "DB Shoulder Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Seated Dumbbell Press",
+		"foldedLegacy": ["Dumbbell Shoulder Press"]
+	},
+	{
+		"catalogKey": "standing-dumbbell-shoulder-press",
+		"name": "Standing Dumbbell Shoulder Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Standing Dumbbell Press",
+				"importDefault": true
+			},
+			{
+				"alias": "OHP",
+				"importDefault": false
+			},
+			{
+				"alias": "Shoulder Press",
+				"importDefault": false
+			},
+			{
+				"alias": "Overhead Press",
+				"importDefault": false
+			},
+			{
+				"alias": "Standing Shoulder Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Dumbbell Shoulder Press",
+				"importDefault": false
+			},
+			{
+				"alias": "Dumbbell Overhead Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Single-Arm Dumbbell Shoulder Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Standing Dumbbell Press",
+		"foldedLegacy": [
+			"Standing Palms-In Dumbbell Press",
+			"Standing Alternating Dumbbell Press",
+			"Dumbbell One-Arm Shoulder Press",
+			"Standing Palm-In One-Arm Dumbbell Press",
+			"See-Saw Press (Alternating Side Press)"
+		]
+	},
+	{
+		"catalogKey": "arnold-press",
+		"name": "Arnold Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Arnold Dumbbell Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Arnold Dumbbell Press",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "smith-machine-shoulder-press",
+		"name": "Smith Machine Shoulder Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "smith-machine",
+		"aliases": [
+			{
+				"alias": "Smith Machine Overhead Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Shoulder Press",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Smith Machine Overhead Shoulder Press",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "machine-shoulder-press",
+		"name": "Machine Shoulder Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Shoulder Press Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Hammer Strength Shoulder Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Shoulder Press",
+				"importDefault": false
+			},
+			{
+				"alias": "Overhead Press",
+				"importDefault": false
+			},
+			{
+				"alias": "Machine Overhead Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Seated Shoulder Press",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Machine Shoulder (Military) Press",
+		"foldedLegacy": ["Leverage Shoulder Press"]
+	},
+	{
+		"catalogKey": "cable-shoulder-press",
+		"name": "Cable Shoulder Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Cable Overhead Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Cable Shoulder Press",
+		"foldedLegacy": [
+			"Seated Cable Shoulder Press",
+			"Alternating Cable Shoulder Press"
+		]
+	},
+	{
+		"catalogKey": "landmine-press",
+		"name": "Landmine Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Half-Kneeling Landmine Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Single-Arm Landmine Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Angled Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "viking-press",
+		"name": "Viking Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Landmine Viking Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Two-Arm Landmine Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-lateral-raise",
+		"name": "Dumbbell Lateral Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Side Lateral Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Side Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Lat Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Lateral Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Seated Lateral Raise",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Side Lateral Raise",
+		"foldedLegacy": [
+			"Seated Side Lateral Raise",
+			"One-Arm Side Laterals",
+			"One-Arm Incline Lateral Raise",
+			"Power Partials",
+			"Dumbbell Raise",
+			"Dumbbell Scaption"
+		]
+	},
+	{
+		"catalogKey": "cable-lateral-raise",
+		"name": "Cable Lateral Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Single-Arm Cable Lateral Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Cable Side Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Lateral Raise",
+				"importDefault": false
+			},
+			{
+				"alias": "Cable Lat Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Behind-the-Back Cable Lateral Raise",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Standing Low-Pulley Deltoid Raise",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "machine-lateral-raise",
+		"name": "Machine Lateral Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Lateral Raise Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Side Delt Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Lateral Raise",
+				"importDefault": false
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "band-lateral-raise",
+		"name": "Band Lateral Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "resistance-band",
+		"aliases": [
+			{
+				"alias": "Banded Lateral Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Lateral Raise",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Lateral Raise - With Bands",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "band-front-raise",
+		"name": "Band Front Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "resistance-band",
+		"aliases": [
+			{
+				"alias": "Banded Front Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Front Raise",
+				"importDefault": false
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-front-raise",
+		"name": "Dumbbell Front Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Front Delt Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Front Raise",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Front Two-Dumbbell Raise",
+		"foldedLegacy": [
+			"Front Dumbbell Raise",
+			"Front Incline Dumbbell Raise",
+			"Single Dumbbell Raise",
+			"Standing Dumbbell Straight-Arm Front Delt Raise Above Head"
+		]
+	},
+	{
+		"catalogKey": "barbell-front-raise",
+		"name": "Barbell Front Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Front Raise",
+				"importDefault": false
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": ["Standing Front Barbell Raise Over Head"]
+	},
+	{
+		"catalogKey": "cable-front-raise",
+		"name": "Cable Front Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Rope Front Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Front Raise",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Front Cable Raise",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "plate-front-raise",
+		"name": "Plate Front Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "weight-plate",
+		"aliases": [
+			{
+				"alias": "Front Plate Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Front Raise",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Front Plate Raise",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "lu-raise",
+		"name": "Lu Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "weight-plate",
+		"aliases": [
+			{
+				"alias": "Plate Overhead Raise",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-rear-delt-fly",
+		"name": "Dumbbell Rear Delt Fly",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Reverse Dumbbell Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Rear Delt Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Bent-Over Lateral Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Reverse Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Rear Delt Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Chest-Supported Reverse Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Chest-Supported Rear Delt Fly",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Seated Bent-Over Rear Delt Raise",
+		"foldedLegacy": [
+			"Bent Over Dumbbell Rear Delt Raise With Head On Bench",
+			"Reverse Flyes",
+			"Lying Rear Delt Raise",
+			"Dumbbell Lying Rear Lateral Raise",
+			"Dumbbell Lying One-Arm Rear Lateral Raise",
+			"Reverse Flyes With External Rotation",
+			"Lying One-Arm Lateral Raise"
+		]
+	},
+	{
+		"catalogKey": "cable-rear-delt-fly",
+		"name": "Cable Rear Delt Fly",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Reverse Cable Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Reverse Cable Crossover",
+				"importDefault": true
+			},
+			{
+				"alias": "Reverse Fly",
+				"importDefault": false
+			},
+			{
+				"alias": "Rear Delt Fly",
+				"importDefault": false
+			},
+			{
+				"alias": "Single-Arm Cable Rear Delt Fly",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Cable Rear Delt Fly",
+		"foldedLegacy": [
+			"Bent Over Low-Pulley Side Lateral",
+			"Cable Seated Lateral Raise"
+		]
+	},
+	{
+		"catalogKey": "reverse-pec-deck",
+		"name": "Reverse Pec Deck",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Rear Delt Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Reverse Machine Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Machine Rear Delt Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Reverse Fly",
+				"importDefault": false
+			},
+			{
+				"alias": "Rear Delt Fly",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Reverse Machine Flyes",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "barbell-rear-delt-row",
+		"name": "Barbell Rear Delt Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Rear Delt Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Barbell Rear Delt Row",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "face-pull",
+		"name": "Face Pull",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Rope Face Pull",
+				"importDefault": true
+			},
+			{
+				"alias": "Cable Face Pull",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Face Pull",
+		"foldedLegacy": [
+			"Cable Rope Rear-Delt Rows",
+			"Low Pulley Row To Neck",
+			"Kneeling High Pulley Row"
+		]
+	},
+	{
+		"catalogKey": "barbell-upright-row",
+		"name": "Barbell Upright Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Upright Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Upright Barbell Row",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-upright-row",
+		"name": "Dumbbell Upright Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Upright Row",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Standing Dumbbell Upright Row",
+		"foldedLegacy": ["Dumbbell One-Arm Upright Row"]
+	},
+	{
+		"catalogKey": "cable-upright-row",
+		"name": "Cable Upright Row",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Upright Row",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Upright Cable Row",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "cable-external-rotation",
+		"name": "Cable External Rotation",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Rotator Cuff External Rotation",
+				"importDefault": true
+			},
+			{
+				"alias": "Shoulder External Rotation",
+				"importDefault": true
+			}
+		],
+		"legacySource": "External Rotation with Cable",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "cable-internal-rotation",
+		"name": "Cable Internal Rotation",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Rotator Cuff Internal Rotation",
+				"importDefault": true
+			},
+			{
+				"alias": "Shoulder Internal Rotation",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Cable Internal Rotation",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-external-rotation",
+		"name": "Dumbbell External Rotation",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Side-Lying External Rotation",
+				"importDefault": true
+			},
+			{
+				"alias": "Rotator Cuff External Rotation",
+				"importDefault": false
+			},
+			{
+				"alias": "Shoulder External Rotation",
+				"importDefault": false
+			}
+		],
+		"legacySource": "External Rotation",
+		"foldedLegacy": ["Dumbbell Lying Supination"]
+	},
+	{
+		"catalogKey": "band-external-rotation",
+		"name": "Band External Rotation",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "resistance-band",
+		"aliases": [
+			{
+				"alias": "Rotator Cuff External Rotation",
+				"importDefault": false
+			},
+			{
+				"alias": "Shoulder External Rotation",
+				"importDefault": false
+			}
+		],
+		"legacySource": "External Rotation with Band",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "prone-y-raise",
+		"name": "Prone Y Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Incline Y Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Lower Trap Raise",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "cable-y-raise",
+		"name": "Cable Y Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Standing Cable Y Raise",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "band-pull-apart",
+		"name": "Band Pull-Apart",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "resistance-band",
+		"aliases": [
+			{
+				"alias": "Banded Pull-Apart",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Band Pull Apart",
+		"foldedLegacy": ["Back Flyes - With Bands"]
+	},
+	{
+		"catalogKey": "barbell-curl",
+		"name": "Barbell Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Barbell Biceps Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Barbell Bicep Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Biceps Curl",
+				"importDefault": false
+			},
+			{
+				"alias": "Bicep Curl",
+				"importDefault": false
+			},
+			{
+				"alias": "Barbell Drag Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "21s",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Barbell Curl",
+		"foldedLegacy": [
+			"Close-Grip Standing Barbell Curl",
+			"Wide-Grip Standing Barbell Curl",
+			"Drag Curl"
+		]
+	},
+	{
+		"catalogKey": "ez-bar-curl",
+		"name": "EZ Bar Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "ez-curl-bar",
+		"aliases": [
+			{
+				"alias": "EZ Bar Biceps Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "EZ Bar Bicep Curl",
+				"importDefault": true
+			}
+		],
+		"legacySource": "EZ-Bar Curl",
+		"foldedLegacy": ["Close-Grip EZ Bar Curl"]
+	},
+	{
+		"catalogKey": "dumbbell-curl",
+		"name": "Dumbbell Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Dumbbell Biceps Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Dumbbell Bicep Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Biceps Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Bicep Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Alternating Dumbbell Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "DB Curl",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Dumbbell Bicep Curl",
+		"foldedLegacy": [
+			"Dumbbell Alternate Bicep Curl",
+			"Seated Dumbbell Curl",
+			"Seated Dumbbell Inner Biceps Curl",
+			"Standing Inner-Biceps Curl"
+		]
+	},
+	{
+		"catalogKey": "incline-dumbbell-curl",
+		"name": "Incline Dumbbell Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Incline Biceps Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Incline Bicep Curl",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Incline Dumbbell Curl",
+		"foldedLegacy": [
+			"Alternate Incline Dumbbell Curl",
+			"Incline Inner Biceps Curl",
+			"Flexor Incline Dumbbell Curls"
+		]
+	},
+	{
+		"catalogKey": "dumbbell-hammer-curl",
+		"name": "Dumbbell Hammer Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Neutral-Grip Dumbbell Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Hammer Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Cross-Body Hammer Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Pinwheel Curl",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Hammer Curls",
+		"foldedLegacy": [
+			"Alternate Hammer Curl",
+			"Incline Hammer Curls",
+			"Cross Body Hammer Curl"
+		]
+	},
+	{
+		"catalogKey": "cable-hammer-curl",
+		"name": "Cable Hammer Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Rope Hammer Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Rope Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Hammer Curl",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Cable Hammer Curls - Rope Attachment",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "concentration-curl",
+		"name": "Concentration Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Seated Concentration Curl",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Concentration Curls",
+		"foldedLegacy": ["Standing Concentration Curl"]
+	},
+	{
+		"catalogKey": "ez-bar-preacher-curl",
+		"name": "EZ Bar Preacher Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "ez-curl-bar",
+		"aliases": [
+			{
+				"alias": "Scott Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Preacher Curl",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": ["Reverse Barbell Preacher Curls"]
+	},
+	{
+		"catalogKey": "barbell-preacher-curl",
+		"name": "Barbell Preacher Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Preacher Curl",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Preacher Curl",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-preacher-curl",
+		"name": "Dumbbell Preacher Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Single-Arm Preacher Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Preacher Curl",
+				"importDefault": false
+			}
+		],
+		"legacySource": "One Arm Dumbbell Preacher Curl",
+		"foldedLegacy": [
+			"Two-Arm Dumbbell Preacher Curl",
+			"Standing One-Arm Dumbbell Curl Over Incline Bench",
+			"Preacher Hammer Dumbbell Curl"
+		]
+	},
+	{
+		"catalogKey": "machine-preacher-curl",
+		"name": "Machine Preacher Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Preacher Curl Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Preacher Curl",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Machine Preacher Curls",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "machine-biceps-curl",
+		"name": "Machine Biceps Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Machine Bicep Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Bicep Curl Machine",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Machine Bicep Curl",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "cable-curl",
+		"name": "Cable Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Cable Biceps Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Cable Bicep Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Biceps Curl",
+				"importDefault": false
+			},
+			{
+				"alias": "Bicep Curl",
+				"importDefault": false
+			},
+			{
+				"alias": "Single-Arm Cable Curl",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Standing Biceps Cable Curl",
+		"foldedLegacy": ["Standing One-Arm Cable Curl", "Lying Cable Curl"]
+	},
+	{
+		"catalogKey": "bayesian-cable-curl",
+		"name": "Bayesian Cable Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Behind-the-Back Cable Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Bayesian Curl",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "spider-curl",
+		"name": "Spider Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Dumbbell Spider Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Prone Incline Curl",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Lying High Bench Barbell Curl",
+		"foldedLegacy": [
+			"Barbell Curls Lying Against An Incline",
+			"Spider Curl",
+			"Dumbbell Prone Incline Curl"
+		]
+	},
+	{
+		"catalogKey": "barbell-reverse-curl",
+		"name": "Barbell Reverse Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Reverse Barbell Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Reverse Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Reverse EZ Bar Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Overhand Curl",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Reverse Barbell Curl",
+		"foldedLegacy": ["Reverse Plate Curls"]
+	},
+	{
+		"catalogKey": "dumbbell-reverse-curl",
+		"name": "Dumbbell Reverse Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Reverse Dumbbell Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Reverse Curl",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Standing Dumbbell Reverse Curl",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "cable-reverse-curl",
+		"name": "Cable Reverse Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Reverse Cable Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Reverse Curl",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Reverse Cable Curl",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "band-curl",
+		"name": "Band Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "resistance-band",
+		"aliases": [
+			{
+				"alias": "Banded Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Resistance Band Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Banded Bicep Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Band Hammer Curl",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "triceps-pushdown",
+		"name": "Triceps Pushdown",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Tricep Pushdown",
+				"importDefault": true
+			},
+			{
+				"alias": "Cable Pushdown",
+				"importDefault": true
+			},
+			{
+				"alias": "Triceps Pressdown",
+				"importDefault": true
+			},
+			{
+				"alias": "V-Bar Pushdown",
+				"importDefault": true
+			},
+			{
+				"alias": "Reverse-Grip Triceps Pushdown",
+				"importDefault": true
+			},
+			{
+				"alias": "Reverse-Grip Tricep Pushdown",
+				"importDefault": true
+			},
+			{
+				"alias": "Cable Tricep Pushdown",
+				"importDefault": true
+			},
+			{
+				"alias": "Tricep Pressdown",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Triceps Pushdown",
+		"foldedLegacy": [
+			"Triceps Pushdown - V-Bar Attachment",
+			"Reverse Grip Triceps Pushdown"
+		]
+	},
+	{
+		"catalogKey": "rope-triceps-pushdown",
+		"name": "Rope Triceps Pushdown",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Rope Pushdown",
+				"importDefault": true
+			},
+			{
+				"alias": "Rope Tricep Pushdown",
+				"importDefault": true
+			},
+			{
+				"alias": "Tricep Pushdown",
+				"importDefault": false
+			},
+			{
+				"alias": "Tricep Rope Pushdown",
+				"importDefault": true
+			},
+			{
+				"alias": "Triceps Rope Pushdown",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Triceps Pushdown - Rope Attachment",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "single-arm-triceps-pushdown",
+		"name": "Single-Arm Triceps Pushdown",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "One-Arm Triceps Pushdown",
+				"importDefault": true
+			},
+			{
+				"alias": "Tricep Pushdown",
+				"importDefault": false
+			},
+			{
+				"alias": "Single-Arm Tricep Pushdown",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Cable One Arm Tricep Extension",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "band-triceps-pushdown",
+		"name": "Band Triceps Pushdown",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "resistance-band",
+		"aliases": [
+			{
+				"alias": "Banded Tricep Pushdown",
+				"importDefault": true
+			},
+			{
+				"alias": "Resistance Band Pushdown",
+				"importDefault": true
+			},
+			{
+				"alias": "Tricep Pushdown",
+				"importDefault": false
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "overhead-cable-triceps-extension",
+		"name": "Overhead Cable Triceps Extension",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Cable Overhead Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Overhead Rope Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Overhead Tricep Extension",
+				"importDefault": false
+			},
+			{
+				"alias": "Overhead Triceps Extension",
+				"importDefault": false
+			},
+			{
+				"alias": "Tricep Extension",
+				"importDefault": false
+			},
+			{
+				"alias": "Triceps Extension",
+				"importDefault": false
+			},
+			{
+				"alias": "Cable Tricep Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Cable Triceps Extension",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Triceps Overhead Extension with Rope",
+		"foldedLegacy": [
+			"Cable Rope Overhead Triceps Extension",
+			"Standing Low-Pulley One-Arm Triceps Extension",
+			"Kneeling Cable Triceps Extension",
+			"Cable Incline Triceps Extension"
+		]
+	},
+	{
+		"catalogKey": "overhead-dumbbell-triceps-extension",
+		"name": "Overhead Dumbbell Triceps Extension",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Dumbbell Overhead Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "French Press",
+				"importDefault": false
+			},
+			{
+				"alias": "Overhead Tricep Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Overhead Triceps Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Tricep Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Triceps Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Dumbbell Tricep Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Dumbbell Triceps Extension",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Standing Dumbbell Triceps Extension",
+		"foldedLegacy": ["Seated Triceps Press"]
+	},
+	{
+		"catalogKey": "single-arm-overhead-dumbbell-triceps-extension",
+		"name": "Single-Arm Overhead Dumbbell Triceps Extension",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Single-Arm Tricep Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "One-Arm Overhead Tricep Extension",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Standing One-Arm Dumbbell Triceps Extension",
+		"foldedLegacy": ["Dumbbell One-Arm Triceps Extension"]
+	},
+	{
+		"catalogKey": "overhead-ez-bar-triceps-extension",
+		"name": "Overhead EZ Bar Triceps Extension",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "ez-curl-bar",
+		"aliases": [
+			{
+				"alias": "Overhead Barbell Triceps Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "French Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Overhead Tricep Extension",
+				"importDefault": false
+			},
+			{
+				"alias": "Overhead Triceps Extension",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Standing Overhead Barbell Triceps Extension",
+		"foldedLegacy": ["Incline Barbell Triceps Extension"]
+	},
+	{
+		"catalogKey": "cross-body-cable-triceps-extension",
+		"name": "Cross-Body Cable Triceps Extension",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Crossbody Tricep Extension",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "cable-triceps-kickback",
+		"name": "Cable Triceps Kickback",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Tricep Kickback",
+				"importDefault": false
+			},
+			{
+				"alias": "Cable Tricep Kickback",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-triceps-kickback",
+		"name": "Dumbbell Triceps Kickback",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Dumbbell Tricep Kickback",
+				"importDefault": true
+			},
+			{
+				"alias": "Tricep Kickback",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Tricep Dumbbell Kickback",
+		"foldedLegacy": [
+			"Seated Bent-Over One-Arm Dumbbell Triceps Extension",
+			"Seated Bent-Over Two-Arm Dumbbell Triceps Extension",
+			"Standing Bent-Over One-Arm Dumbbell Triceps Extension",
+			"Standing Bent-Over Two-Arm Dumbbell Triceps Extension"
+		]
+	},
+	{
+		"catalogKey": "ez-bar-skull-crusher",
+		"name": "EZ Bar Skull Crusher",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "ez-curl-bar",
+		"aliases": [
+			{
+				"alias": "Lying Triceps Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Nose Breaker",
+				"importDefault": true
+			},
+			{
+				"alias": "Skull Crusher",
+				"importDefault": true
+			},
+			{
+				"alias": "Lying Tricep Extension",
+				"importDefault": true
+			}
+		],
+		"legacySource": "EZ-Bar Skullcrusher",
+		"foldedLegacy": [
+			"Lying Triceps Press",
+			"Lying Close-Grip Barbell Triceps Press To Chin",
+			"Decline EZ Bar Triceps Extension",
+			"Decline Close-Grip Bench To Skull Crusher"
+		]
+	},
+	{
+		"catalogKey": "barbell-skull-crusher",
+		"name": "Barbell Skull Crusher",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Lying Barbell Triceps Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Lying Triceps Extension",
+				"importDefault": false
+			},
+			{
+				"alias": "Skull Crusher",
+				"importDefault": false
+			},
+			{
+				"alias": "Lying Tricep Extension",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Lying Close-Grip Barbell Triceps Extension Behind The Head",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-skull-crusher",
+		"name": "Dumbbell Skull Crusher",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Lying Dumbbell Triceps Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Lying Triceps Extension",
+				"importDefault": false
+			},
+			{
+				"alias": "Skull Crusher",
+				"importDefault": false
+			},
+			{
+				"alias": "Lying Tricep Extension",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Lying Dumbbell Tricep Extension",
+		"foldedLegacy": [
+			"Decline Dumbbell Triceps Extension",
+			"One Arm Pronated Dumbbell Triceps Extension",
+			"One Arm Supinated Dumbbell Triceps Extension",
+			"Dumbbell Tricep Extension -Pronated Grip"
+		]
+	},
+	{
+		"catalogKey": "jm-press",
+		"name": "JM Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [],
+		"legacySource": "JM Press",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "machine-triceps-extension",
+		"name": "Machine Triceps Extension",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Triceps Extension Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Tricep Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Tricep Extension",
+				"importDefault": false
+			},
+			{
+				"alias": "Triceps Extension",
+				"importDefault": false
+			},
+			{
+				"alias": "Machine Tricep Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Tricep Extension Machine",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Machine Triceps Extension",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "barbell-wrist-curl",
+		"name": "Barbell Wrist Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Forearm Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Behind-the-Back Wrist Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Finger Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Wrist Curl",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Palms-Up Barbell Wrist Curl Over A Bench",
+		"foldedLegacy": [
+			"Seated Palm-Up Barbell Wrist Curl",
+			"Finger Curls",
+			"Standing Palms-Up Barbell Behind The Back Wrist Curl"
+		]
+	},
+	{
+		"catalogKey": "barbell-reverse-wrist-curl",
+		"name": "Barbell Reverse Wrist Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Wrist Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Reverse Barbell Wrist Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Reverse Wrist Curl",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Palms-Down Wrist Curl Over A Bench",
+		"foldedLegacy": ["Seated Palms-Down Barbell Wrist Curl"]
+	},
+	{
+		"catalogKey": "dumbbell-wrist-curl",
+		"name": "Dumbbell Wrist Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Wrist Curl",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Seated Dumbbell Palms-Up Wrist Curl",
+		"foldedLegacy": [
+			"Palms-Up Dumbbell Wrist Curl Over A Bench",
+			"Seated One-Arm Dumbbell Palms-Up Wrist Curl"
+		]
+	},
+	{
+		"catalogKey": "dumbbell-reverse-wrist-curl",
+		"name": "Dumbbell Reverse Wrist Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Wrist Extension",
+				"importDefault": false
+			},
+			{
+				"alias": "Reverse Dumbbell Wrist Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Reverse Wrist Curl",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Seated Dumbbell Palms-Down Wrist Curl",
+		"foldedLegacy": [
+			"Palms-Down Dumbbell Wrist Curl Over A Bench",
+			"Seated One-Arm Dumbbell Palms-Down Wrist Curl"
+		]
+	},
+	{
+		"catalogKey": "cable-wrist-curl",
+		"name": "Cable Wrist Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Wrist Curl",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Cable Wrist Curl",
+		"foldedLegacy": ["Seated Two-Arm Palms-Up Low-Pulley Wrist Curl"]
+	},
+	{
+		"catalogKey": "wrist-roller",
+		"name": "Wrist Roller",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "other",
+		"aliases": [
+			{
+				"alias": "Forearm Roller",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Wrist Roller",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "plate-pinch",
+		"name": "Plate Pinch",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "weight-plate",
+		"aliases": [
+			{
+				"alias": "Pinch Grip Hold",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Plate Pinch",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "neck-curl",
+		"name": "Neck Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "weight-plate",
+		"aliases": [
+			{
+				"alias": "Neck Flexion",
+				"importDefault": true
+			},
+			{
+				"alias": "Lying Neck Curl",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Lying Face Up Plate Neck Resistance",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "neck-extension",
+		"name": "Neck Extension",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "weight-plate",
+		"aliases": [
+			{
+				"alias": "Lying Neck Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Neck Harness Extension",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Lying Face Down Plate Neck Resistance",
+		"foldedLegacy": ["Seated Head Harness Neck Resistance"]
+	},
+	{
+		"catalogKey": "barbell-front-squat",
+		"name": "Barbell Front Squat",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Front Squat",
+				"importDefault": true
+			},
+			{
+				"alias": "FSQ",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Front Squat (Clean Grip)",
+		"foldedLegacy": ["Front Barbell Squat", "Front Barbell Squat To A Bench"]
+	},
+	{
+		"catalogKey": "zercher-squat",
+		"name": "Zercher Squat",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [],
+		"legacySource": "Zercher Squats",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "barbell-hack-squat",
+		"name": "Barbell Hack Squat",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Behind-the-Back Deadlift",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Barbell Hack Squat",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "smith-machine-squat",
+		"name": "Smith Machine Squat",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "smith-machine",
+		"aliases": [
+			{
+				"alias": "Smith Squat",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Smith Machine Squat",
+		"foldedLegacy": ["Chair Squat"]
+	},
+	{
+		"catalogKey": "dumbbell-squat",
+		"name": "Dumbbell Squat",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [],
+		"legacySource": "Dumbbell Squat",
+		"foldedLegacy": ["Dumbbell Squat To A Bench"]
+	},
+	{
+		"catalogKey": "dumbbell-front-squat",
+		"name": "Dumbbell Front Squat",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-goblet-squat",
+		"name": "Dumbbell Goblet Squat",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Goblet Squat",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-sumo-squat",
+		"name": "Dumbbell Sumo Squat",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Sumo Squat",
+				"importDefault": true
+			},
+			{
+				"alias": "Plie Squat",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Plie Dumbbell Squat",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "hack-squat",
+		"name": "Hack Squat",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Machine Hack Squat",
+				"importDefault": true
+			},
+			{
+				"alias": "Hack Squat Machine",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Hack Squat",
+		"foldedLegacy": ["Narrow Stance Hack Squats", "Lying Machine Squat"]
+	},
+	{
+		"catalogKey": "pendulum-squat",
+		"name": "Pendulum Squat",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "v-squat",
+		"name": "V-Squat",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Machine Squat",
+				"importDefault": true
+			},
+			{
+				"alias": "Squat Machine",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "belt-squat",
+		"name": "Belt Squat",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Hip Belt Squat",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": ["Weighted Squat"]
+	},
+	{
+		"catalogKey": "leg-press",
+		"name": "Leg Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "45-Degree Leg Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Sled Leg Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Leg Press Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Machine Leg Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Leg Press",
+		"foldedLegacy": ["Narrow Stance Leg Press"]
+	},
+	{
+		"catalogKey": "seated-leg-press",
+		"name": "Seated Leg Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Horizontal Leg Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Leg Press Machine",
+				"importDefault": false
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "single-leg-leg-press",
+		"name": "Single-Leg Leg Press",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "One-Legged Leg Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Unilateral Leg Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Single-Leg Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "leg-extension",
+		"name": "Leg Extension",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Knee Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Quad Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Single-Leg Leg Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Single-Leg Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Machine Leg Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Leg Extension Machine",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Leg Extensions",
+		"foldedLegacy": ["Single-Leg Leg Extension"]
+	},
+	{
+		"catalogKey": "sissy-squat",
+		"name": "Sissy Squat",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [],
+		"legacySource": "Weighted Sissy Squat",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "barbell-lunge",
+		"name": "Barbell Lunge",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Barbell Walking Lunge",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Barbell Lunge",
+		"foldedLegacy": ["Barbell Walking Lunge"]
+	},
+	{
+		"catalogKey": "barbell-reverse-lunge",
+		"name": "Barbell Reverse Lunge",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": ["Elevated Back Lunge"]
+	},
+	{
+		"catalogKey": "dumbbell-lunge",
+		"name": "Dumbbell Lunge",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [],
+		"legacySource": "Dumbbell Lunges",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-walking-lunge",
+		"name": "Dumbbell Walking Lunge",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-reverse-lunge",
+		"name": "Dumbbell Reverse Lunge",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Dumbbell Rear Lunge",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Dumbbell Rear Lunge",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-curtsy-lunge",
+		"name": "Dumbbell Curtsy Lunge",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Curtsy Lunge",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "barbell-split-squat",
+		"name": "Barbell Split Squat",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-split-squat",
+		"name": "Dumbbell Split Squat",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Static Lunge",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "barbell-bulgarian-split-squat",
+		"name": "Barbell Bulgarian Split Squat",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "BSS",
+				"importDefault": false
+			},
+			{
+				"alias": "Barbell Rear-Foot-Elevated Split Squat",
+				"importDefault": true
+			}
+		],
+		"legacySource": "One Leg Barbell Squat",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-bulgarian-split-squat",
+		"name": "Dumbbell Bulgarian Split Squat",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "BSS",
+				"importDefault": true
+			},
+			{
+				"alias": "Rear-Foot-Elevated Split Squat",
+				"importDefault": true
+			},
+			{
+				"alias": "RFESS",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Split Squat with Dumbbells",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "smith-machine-bulgarian-split-squat",
+		"name": "Smith Machine Bulgarian Split Squat",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "smith-machine",
+		"aliases": [
+			{
+				"alias": "BSS",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Smith Single-Leg Split Squat",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "barbell-step-up",
+		"name": "Barbell Step-Up",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [],
+		"legacySource": "Barbell Step Ups",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-step-up",
+		"name": "Dumbbell Step-Up",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Weighted Step-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Dumbbell Step Ups",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "barbell-romanian-deadlift",
+		"name": "Barbell Romanian Deadlift",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "RDL",
+				"importDefault": true
+			},
+			{
+				"alias": "Romanian Deadlift",
+				"importDefault": true
+			},
+			{
+				"alias": "Barbell RDL",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Romanian Deadlift",
+		"foldedLegacy": ["Romanian Deadlift from Deficit"]
+	},
+	{
+		"catalogKey": "dumbbell-romanian-deadlift",
+		"name": "Dumbbell Romanian Deadlift",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "RDL",
+				"importDefault": false
+			},
+			{
+				"alias": "Dumbbell Stiff-Legged Deadlift",
+				"importDefault": true
+			},
+			{
+				"alias": "Romanian Deadlift",
+				"importDefault": false
+			},
+			{
+				"alias": "Dumbbell RDL",
+				"importDefault": true
+			},
+			{
+				"alias": "DB RDL",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Stiff-Legged Dumbbell Deadlift",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "smith-machine-romanian-deadlift",
+		"name": "Smith Machine Romanian Deadlift",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "smith-machine",
+		"aliases": [
+			{
+				"alias": "RDL",
+				"importDefault": false
+			},
+			{
+				"alias": "Smith Machine Stiff-Legged Deadlift",
+				"importDefault": true
+			},
+			{
+				"alias": "Romanian Deadlift",
+				"importDefault": false
+			},
+			{
+				"alias": "Smith Machine RDL",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Smith Machine Stiff-Legged Deadlift",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "single-leg-romanian-deadlift",
+		"name": "Single-Leg Romanian Deadlift",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "RDL",
+				"importDefault": false
+			},
+			{
+				"alias": "Single-Leg RDL",
+				"importDefault": true
+			},
+			{
+				"alias": "Single-Leg Deadlift",
+				"importDefault": true
+			},
+			{
+				"alias": "Single-Leg Dumbbell Romanian Deadlift",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Kettlebell One-Legged Deadlift",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "b-stance-romanian-deadlift",
+		"name": "B-Stance Romanian Deadlift",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Kickstand RDL",
+				"importDefault": true
+			},
+			{
+				"alias": "Kickstand Romanian Deadlift",
+				"importDefault": true
+			},
+			{
+				"alias": "B-Stance RDL",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-deadlift",
+		"name": "Dumbbell Deadlift",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "smith-machine-deadlift",
+		"name": "Smith Machine Deadlift",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "smith-machine",
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "barbell-stiff-legged-deadlift",
+		"name": "Barbell Stiff-Legged Deadlift",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Stiff-Leg Deadlift",
+				"importDefault": true
+			},
+			{
+				"alias": "SLDL",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Stiff-Legged Barbell Deadlift",
+		"foldedLegacy": ["Wide Stance Stiff Legs"]
+	},
+	{
+		"catalogKey": "trap-bar-deadlift",
+		"name": "Trap Bar Deadlift",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "trap-bar",
+		"aliases": [
+			{
+				"alias": "Hex Bar Deadlift",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Trap Bar Deadlift",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "trap-bar-romanian-deadlift",
+		"name": "Trap Bar Romanian Deadlift",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "trap-bar",
+		"aliases": [
+			{
+				"alias": "Trap Bar RDL",
+				"importDefault": true
+			},
+			{
+				"alias": "RDL",
+				"importDefault": false
+			},
+			{
+				"alias": "Hex Bar Romanian Deadlift",
+				"importDefault": true
+			},
+			{
+				"alias": "Romanian Deadlift",
+				"importDefault": false
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "lying-leg-curl",
+		"name": "Lying Leg Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Lying Hamstring Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Prone Leg Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Hamstring Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Machine Leg Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Leg Curl Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Leg Curl",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Lying Leg Curls",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "seated-leg-curl",
+		"name": "Seated Leg Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Seated Hamstring Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Hamstring Curl",
+				"importDefault": false
+			},
+			{
+				"alias": "Machine Leg Curl",
+				"importDefault": false
+			},
+			{
+				"alias": "Leg Curl Machine",
+				"importDefault": false
+			},
+			{
+				"alias": "Leg Curl",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Seated Leg Curl",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "standing-leg-curl",
+		"name": "Standing Leg Curl",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Single-Leg Leg Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Standing Hamstring Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Hamstring Curl",
+				"importDefault": false
+			},
+			{
+				"alias": "Leg Curl",
+				"importDefault": false
+			},
+			{
+				"alias": "Kneeling Leg Curl",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Standing Leg Curl",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "glute-ham-raise",
+		"name": "Glute-Ham Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "GHR",
+				"importDefault": true
+			},
+			{
+				"alias": "GHD Raise",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Glute Ham Raise",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "barbell-hip-thrust",
+		"name": "Barbell Hip Thrust",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Hip Thrust",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Barbell Hip Thrust",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "machine-hip-thrust",
+		"name": "Machine Hip Thrust",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Hip Thrust Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Glute Drive",
+				"importDefault": true
+			},
+			{
+				"alias": "Hip Thrust",
+				"importDefault": false
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-hip-thrust",
+		"name": "Dumbbell Hip Thrust",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Hip Thrust",
+				"importDefault": false
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "barbell-glute-bridge",
+		"name": "Barbell Glute Bridge",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [],
+		"legacySource": "Barbell Glute Bridge",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "cable-pull-through",
+		"name": "Cable Pull-Through",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Rope Pull-Through",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Pull Through",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "cable-glute-kickback",
+		"name": "Cable Glute Kickback",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Glute Kickback",
+				"importDefault": true
+			},
+			{
+				"alias": "Cable Kickback",
+				"importDefault": true
+			},
+			{
+				"alias": "Cable Hip Extension",
+				"importDefault": true
+			}
+		],
+		"legacySource": "One-Legged Cable Kickback",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "machine-glute-kickback",
+		"name": "Machine Glute Kickback",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Glute Kickback Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Glute Kickback",
+				"importDefault": false
+			},
+			{
+				"alias": "Machine Hip Extension",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "machine-hip-abduction",
+		"name": "Machine Hip Abduction",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Hip Abduction Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Abductor Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Thigh Abductor",
+				"importDefault": true
+			},
+			{
+				"alias": "Hip Abduction",
+				"importDefault": true
+			},
+			{
+				"alias": "Hip Abductor",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Thigh Abductor",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "machine-hip-adduction",
+		"name": "Machine Hip Adduction",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Hip Adduction Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Adductor Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Thigh Adductor",
+				"importDefault": true
+			},
+			{
+				"alias": "Hip Adduction",
+				"importDefault": true
+			},
+			{
+				"alias": "Hip Adductor",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Thigh Adductor",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "cable-hip-abduction",
+		"name": "Cable Hip Abduction",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Standing Cable Hip Abduction",
+				"importDefault": true
+			},
+			{
+				"alias": "Hip Abduction",
+				"importDefault": false
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "cable-hip-adduction",
+		"name": "Cable Hip Adduction",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Standing Cable Hip Adduction",
+				"importDefault": true
+			},
+			{
+				"alias": "Hip Adduction",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Cable Hip Adduction",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "band-lateral-walk",
+		"name": "Band Lateral Walk",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "resistance-band",
+		"aliases": [
+			{
+				"alias": "Monster Walk",
+				"importDefault": true
+			},
+			{
+				"alias": "Banded Side Step",
+				"importDefault": true
+			},
+			{
+				"alias": "Lateral Band Walk",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": ["Monster Walk"]
+	},
+	{
+		"catalogKey": "standing-machine-calf-raise",
+		"name": "Standing Machine Calf Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Standing Calf Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Calf Raise Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Calf Raise",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Standing Calf Raises",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "standing-barbell-calf-raise",
+		"name": "Standing Barbell Calf Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Barbell Calf Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Standing Calf Raise",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Standing Barbell Calf Raise",
+		"foldedLegacy": ["Rocking Standing Calf Raise"]
+	},
+	{
+		"catalogKey": "standing-dumbbell-calf-raise",
+		"name": "Standing Dumbbell Calf Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Dumbbell Calf Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Standing Calf Raise",
+				"importDefault": false
+			},
+			{
+				"alias": "Calf Raise",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Standing Dumbbell Calf Raise",
+		"foldedLegacy": ["Calf Raise On A Dumbbell"]
+	},
+	{
+		"catalogKey": "smith-machine-calf-raise",
+		"name": "Smith Machine Calf Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "smith-machine",
+		"aliases": [
+			{
+				"alias": "Standing Calf Raise",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Smith Machine Calf Raise",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "seated-calf-raise",
+		"name": "Seated Calf Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Seated Calf Raise Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Soleus Raise",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Seated Calf Raise",
+		"foldedLegacy": [
+			"Barbell Seated Calf Raise",
+			"Dumbbell Seated One-Leg Calf Raise"
+		]
+	},
+	{
+		"catalogKey": "leg-press-calf-raise",
+		"name": "Leg Press Calf Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Calf Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Calf Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Seated Calf Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Calf Press On The Leg Press Machine",
+		"foldedLegacy": ["Calf Press"]
+	},
+	{
+		"catalogKey": "donkey-calf-raise",
+		"name": "Donkey Calf Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [],
+		"legacySource": "Donkey Calf Raises",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "tibialis-raise",
+		"name": "Tibialis Raise",
+		"discipline": "strength",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Tib Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Toe Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Reverse Calf Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Weighted Tibialis Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Tib Bar Raise",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": ["Smith Machine Reverse Calf Raises"]
+	},
+	{
+		"catalogKey": "push-up",
+		"name": "Push-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Press-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Weighted Push-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Wide Push-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Pushups",
+		"foldedLegacy": ["Push-Up Wide", "Pushups (Close and Wide Hand Positions)"]
+	},
+	{
+		"catalogKey": "incline-push-up",
+		"name": "Incline Push-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Elevated Push-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Incline Push-Up",
+		"foldedLegacy": [
+			"Incline Push-Up Medium",
+			"Incline Push-Up Wide",
+			"Incline Push-Up Close-Grip",
+			"Incline Push-Up Reverse Grip"
+		]
+	},
+	{
+		"catalogKey": "decline-push-up",
+		"name": "Decline Push-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Feet-Elevated Push-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Decline Push-Up",
+		"foldedLegacy": [
+			"Push-Ups With Feet Elevated",
+			"Push-Ups With Feet On An Exercise Ball"
+		]
+	},
+	{
+		"catalogKey": "knee-push-up",
+		"name": "Knee Push-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Modified Push-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Kneeling Push-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "scapular-push-up",
+		"name": "Scapular Push-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Push-Up Plus",
+				"importDefault": true
+			},
+			{
+				"alias": "Scap Push-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "diamond-push-up",
+		"name": "Diamond Push-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Close-Grip Push-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Triceps Push-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Tricep Push-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Push-Ups - Close Triceps Position",
+		"foldedLegacy": ["Close-Grip Push-Up off of a Dumbbell"]
+	},
+	{
+		"catalogKey": "pike-push-up",
+		"name": "Pike Push-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "archer-push-up",
+		"name": "Archer Push-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Side-to-Side Push-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Isometric Wipers",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "single-arm-push-up",
+		"name": "Single-Arm Push-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "One-Arm Push-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Single-Arm Push-Up",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "pseudo-planche-push-up",
+		"name": "Pseudo Planche Push-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "PPPU",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "handstand-push-up",
+		"name": "Handstand Push-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "HSPU",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Handstand Push-Ups",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "handstand-hold",
+		"name": "Handstand Hold",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Wall Handstand",
+				"importDefault": true
+			},
+			{
+				"alias": "Handstand",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "ring-push-up",
+		"name": "Ring Push-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "rings-suspension",
+		"aliases": [
+			{
+				"alias": "Suspended Push-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "TRX Push-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Suspended Push-Up",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dip",
+		"name": "Dip",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "dip-bars",
+		"aliases": [
+			{
+				"alias": "Chest Dip",
+				"importDefault": true
+			},
+			{
+				"alias": "Triceps Dip",
+				"importDefault": true
+			},
+			{
+				"alias": "Tricep Dip",
+				"importDefault": true
+			},
+			{
+				"alias": "Parallel Bar Dip",
+				"importDefault": true
+			},
+			{
+				"alias": "Weighted Dip",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Parallel Bar Dip",
+		"foldedLegacy": ["Dips - Triceps Version", "Dips - Chest Version"]
+	},
+	{
+		"catalogKey": "ring-fly",
+		"name": "Ring Fly",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "rings-suspension",
+		"aliases": [
+			{
+				"alias": "TRX Chest Fly",
+				"importDefault": true
+			},
+			{
+				"alias": "Ring Chest Fly",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "ring-triceps-extension",
+		"name": "Ring Triceps Extension",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "rings-suspension",
+		"aliases": [
+			{
+				"alias": "TRX Triceps Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Bodyweight Skull Crusher",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "ring-biceps-curl",
+		"name": "Ring Biceps Curl",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "rings-suspension",
+		"aliases": [
+			{
+				"alias": "TRX Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Suspension Biceps Curl",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "ring-dip",
+		"name": "Ring Dip",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "rings-suspension",
+		"aliases": [],
+		"legacySource": "Ring Dips",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "machine-assisted-dip",
+		"name": "Machine-Assisted Dip",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Assisted Dip",
+				"importDefault": true
+			},
+			{
+				"alias": "Assisted Dip Machine",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "pull-up",
+		"name": "Pull-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "pull-up-bar",
+		"aliases": [
+			{
+				"alias": "Weighted Pull-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Overhand Pull-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Wide-Grip Pull-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Ring Pull-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Strict Pull-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Pullups",
+		"foldedLegacy": [
+			"Weighted Pull Ups",
+			"Wide-Grip Rear Pull-Up",
+			"Rocky Pull-Ups/Pulldowns"
+		]
+	},
+	{
+		"catalogKey": "kipping-pull-up",
+		"name": "Kipping Pull-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "pull-up-bar",
+		"aliases": [
+			{
+				"alias": "Butterfly Pull-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "negative-pull-up",
+		"name": "Negative Pull-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "pull-up-bar",
+		"aliases": [
+			{
+				"alias": "Eccentric Pull-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Negative Chin-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "chin-up",
+		"name": "Chin-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "pull-up-bar",
+		"aliases": [
+			{
+				"alias": "Weighted Chin-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Underhand Pull-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Supinated Pull-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Chin-Up",
+		"foldedLegacy": ["Gironda Sternum Chins"]
+	},
+	{
+		"catalogKey": "neutral-grip-pull-up",
+		"name": "Neutral-Grip Pull-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "pull-up-bar",
+		"aliases": [
+			{
+				"alias": "Hammer-Grip Pull-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Parallel-Grip Pull-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": "V-Bar Pullup",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "machine-assisted-pull-up",
+		"name": "Machine-Assisted Pull-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Assisted Pull-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Assisted Pull-Up Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Assisted Chin-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "band-assisted-pull-up",
+		"name": "Band-Assisted Pull-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "resistance-band",
+		"aliases": [
+			{
+				"alias": "Assisted Pull-Up",
+				"importDefault": false
+			},
+			{
+				"alias": "Banded Pull-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Band Assisted Pull-Up",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "scapular-pull-up",
+		"name": "Scapular Pull-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "pull-up-bar",
+		"aliases": [
+			{
+				"alias": "Scap Pull-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Scapular Shrug",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Scapular Pull-Up",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "inverted-row",
+		"name": "Inverted Row",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Bodyweight Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Australian Pull-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Body Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Weighted Inverted Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Inverted Row",
+		"foldedLegacy": ["Bodyweight Mid Row"]
+	},
+	{
+		"catalogKey": "ring-row",
+		"name": "Ring Row",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "rings-suspension",
+		"aliases": [
+			{
+				"alias": "TRX Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Suspension Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Bodyweight Row",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Suspended Row",
+		"foldedLegacy": ["Inverted Row with Straps"]
+	},
+	{
+		"catalogKey": "muscle-up",
+		"name": "Muscle-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "pull-up-bar",
+		"aliases": [
+			{
+				"alias": "Bar Muscle-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "ring-muscle-up",
+		"name": "Ring Muscle-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "rings-suspension",
+		"aliases": [],
+		"legacySource": "Muscle Up",
+		"foldedLegacy": ["Kipping Muscle Up"]
+	},
+	{
+		"catalogKey": "rope-climb",
+		"name": "Rope Climb",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "other",
+		"aliases": [],
+		"legacySource": "Rope Climb",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dead-hang",
+		"name": "Dead Hang",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "pull-up-bar",
+		"aliases": [
+			{
+				"alias": "Bar Hang",
+				"importDefault": true
+			},
+			{
+				"alias": "Passive Hang",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "front-lever",
+		"name": "Front Lever",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "pull-up-bar",
+		"aliases": [
+			{
+				"alias": "Front Lever Hold",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "bodyweight-squat",
+		"name": "Bodyweight Squat",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Air Squat",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Bodyweight Squat",
+		"foldedLegacy": ["Sit Squats"]
+	},
+	{
+		"catalogKey": "split-squat",
+		"name": "Split Squat",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Bodyweight Split Squat",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "pistol-squat",
+		"name": "Pistol Squat",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Single-Leg Squat",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": ["Smith Machine Pistol Squat", "Kettlebell Pistol Squat"]
+	},
+	{
+		"catalogKey": "bulgarian-split-squat",
+		"name": "Bulgarian Split Squat",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Bodyweight Bulgarian Split Squat",
+				"importDefault": true
+			},
+			{
+				"alias": "BSS",
+				"importDefault": false
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "lunge",
+		"name": "Lunge",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Bodyweight Lunge",
+				"importDefault": true
+			},
+			{
+				"alias": "Forward Lunge",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "walking-lunge",
+		"name": "Walking Lunge",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Bodyweight Walking Lunge",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Bodyweight Walking Lunge",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "reverse-lunge",
+		"name": "Reverse Lunge",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Bodyweight Reverse Lunge",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": ["Crossover Reverse Lunge"]
+	},
+	{
+		"catalogKey": "lateral-lunge",
+		"name": "Lateral Lunge",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Side Lunge",
+				"importDefault": true
+			},
+			{
+				"alias": "Dumbbell Lateral Lunge",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "cossack-squat",
+		"name": "Cossack Squat",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Cossack Lunge",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "step-up",
+		"name": "Step-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Bodyweight Step-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Box Step-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Step-up with Knee Raise",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "wall-sit",
+		"name": "Wall Sit",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Wall Squat",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "nordic-hamstring-curl",
+		"name": "Nordic Hamstring Curl",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Nordic Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Natural Glute-Ham Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Russian Leg Curl",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Natural Glute Ham Raise",
+		"foldedLegacy": ["Floor Glute-Ham Raise"]
+	},
+	{
+		"catalogKey": "band-assisted-nordic-hamstring-curl",
+		"name": "Band-Assisted Nordic Hamstring Curl",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "resistance-band",
+		"aliases": [
+			{
+				"alias": "Banded Nordic Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Assisted Nordic Curl",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "reverse-nordic-curl",
+		"name": "Reverse Nordic Curl",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Reverse Nordic",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "stability-ball-leg-curl",
+		"name": "Stability Ball Leg Curl",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "stability-ball",
+		"aliases": [
+			{
+				"alias": "Swiss Ball Hamstring Curl",
+				"importDefault": true
+			},
+			{
+				"alias": "Hamstring Curl",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Ball Leg Curl",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "glute-bridge",
+		"name": "Glute Bridge",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Bodyweight Hip Thrust",
+				"importDefault": true
+			},
+			{
+				"alias": "Hip Bridge",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Butt Lift (Bridge)",
+		"foldedLegacy": ["Pelvic Tilt Into Bridge", "Physioball Hip Bridge"]
+	},
+	{
+		"catalogKey": "single-leg-glute-bridge",
+		"name": "Single-Leg Glute Bridge",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Single-Leg Hip Thrust",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Single Leg Glute Bridge",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "donkey-kick",
+		"name": "Donkey Kick",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Quadruped Hip Extension",
+				"importDefault": true
+			},
+			{
+				"alias": "Glute Kickback",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Glute Kickback",
+		"foldedLegacy": ["Rear Leg Raises"]
+	},
+	{
+		"catalogKey": "fire-hydrant",
+		"name": "Fire Hydrant",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Quadruped Hip Abduction",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "clamshell",
+		"name": "Clamshell",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Clam",
+				"importDefault": true
+			},
+			{
+				"alias": "Banded Clamshell",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "side-lying-leg-raise",
+		"name": "Side-Lying Leg Raise",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Side Leg Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Side-Lying Hip Abduction",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "bodyweight-calf-raise",
+		"name": "Bodyweight Calf Raise",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Standing Calf Raise",
+				"importDefault": false
+			},
+			{
+				"alias": "Calf Raise",
+				"importDefault": false
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "single-leg-calf-raise",
+		"name": "Single-Leg Calf Raise",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "One-Legged Calf Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Weighted Single-Leg Calf Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Single-Leg Dumbbell Calf Raise",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "crunch",
+		"name": "Crunch",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Ab Crunch",
+				"importDefault": true
+			},
+			{
+				"alias": "Weighted Crunch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Crunches",
+		"foldedLegacy": [
+			"Weighted Crunches",
+			"Crunch - Hands Overhead",
+			"Crunch - Legs On Exercise Ball",
+			"Tuck Crunch"
+		]
+	},
+	{
+		"catalogKey": "bicycle-crunch",
+		"name": "Bicycle Crunch",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Bicycles",
+				"importDefault": true
+			},
+			{
+				"alias": "Elbow-to-Knee Crunch",
+				"importDefault": true
+			},
+			{
+				"alias": "Cross-Body Crunch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Air Bike",
+		"foldedLegacy": ["Elbow to Knee", "Cross-Body Crunch", "Oblique Crunches"]
+	},
+	{
+		"catalogKey": "oblique-crunch",
+		"name": "Oblique Crunch",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Side Crunch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Oblique Crunches - On The Floor",
+		"foldedLegacy": ["Decline Oblique Crunch", "Side Jackknife"]
+	},
+	{
+		"catalogKey": "reverse-crunch",
+		"name": "Reverse Crunch",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [],
+		"legacySource": "Reverse Crunch",
+		"foldedLegacy": [
+			"Decline Reverse Crunch",
+			"Bent-Knee Hip Raise",
+			"Bottoms Up"
+		]
+	},
+	{
+		"catalogKey": "decline-crunch",
+		"name": "Decline Crunch",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Decline Bench Crunch",
+				"importDefault": true
+			},
+			{
+				"alias": "Weighted Decline Crunch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Decline Crunch",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "sit-up",
+		"name": "Sit-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Weighted Sit-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Butterfly Sit-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Sit-Up",
+		"foldedLegacy": ["3/4 Sit-Up", "Janda Sit-Up", "Frog Sit-Ups"]
+	},
+	{
+		"catalogKey": "decline-sit-up",
+		"name": "Decline Sit-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Decline Bench Sit-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Weighted Decline Sit-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "ghd-sit-up",
+		"name": "GHD Sit-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Roman Chair Sit-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Glute-Ham Sit-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "v-up",
+		"name": "V-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Jackknife Sit-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Pike Sit-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Jackknife Sit-Up",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "seated-knee-tuck",
+		"name": "Seated Knee Tuck",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Seated Leg Tuck",
+				"importDefault": true
+			},
+			{
+				"alias": "Seated Knee-In",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Seated Leg Tucks",
+		"foldedLegacy": ["Seated Flat Bench Leg Pull-In"]
+	},
+	{
+		"catalogKey": "lying-leg-raise",
+		"name": "Lying Leg Raise",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Leg Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Floor Leg Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Lying Knee Raise",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Flat Bench Lying Leg Raise",
+		"foldedLegacy": ["Flat Bench Leg Pull-In", "Leg Pull-In"]
+	},
+	{
+		"catalogKey": "flutter-kick",
+		"name": "Flutter Kick",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Scissor Kick",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Scissor Kick",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "heel-tap",
+		"name": "Heel Tap",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Heel Toucher",
+				"importDefault": true
+			},
+			{
+				"alias": "Alternating Heel Touch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Alternate Heel Touchers",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "russian-twist",
+		"name": "Russian Twist",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Seated Twist",
+				"importDefault": true
+			},
+			{
+				"alias": "Weighted Russian Twist",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Russian Twist",
+		"foldedLegacy": ["Plate Twist"]
+	},
+	{
+		"catalogKey": "mountain-climber",
+		"name": "Mountain Climber",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [],
+		"legacySource": "Mountain Climbers",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "plank",
+		"name": "Plank",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Front Plank",
+				"importDefault": true
+			},
+			{
+				"alias": "Forearm Plank",
+				"importDefault": true
+			},
+			{
+				"alias": "Weighted Plank",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Plank",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "plank-push-up",
+		"name": "Plank Push-Up",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Up-Down Plank",
+				"importDefault": true
+			},
+			{
+				"alias": "Plank to Push-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Body-Up",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "plank-shoulder-tap",
+		"name": "Plank Shoulder Tap",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Shoulder Tap",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "side-plank",
+		"name": "Side Plank",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Side Bridge",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Side Bridge",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "reverse-plank",
+		"name": "Reverse Plank",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Reverse Plank Hold",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "copenhagen-plank",
+		"name": "Copenhagen Plank",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Copenhagen Adduction",
+				"importDefault": true
+			},
+			{
+				"alias": "Adductor Plank",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "hollow-body-hold",
+		"name": "Hollow Body Hold",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Hollow Hold",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "hollow-rock",
+		"name": "Hollow Rock",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Hollow Body Rock",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dead-bug",
+		"name": "Dead Bug",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [],
+		"legacySource": "Dead Bug",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "bird-dog",
+		"name": "Bird Dog",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "superman",
+		"name": "Superman",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Superman Hold",
+				"importDefault": true
+			},
+			{
+				"alias": "Prone Back Extension",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Superman",
+		"foldedLegacy": ["Lower Back Curl"]
+	},
+	{
+		"catalogKey": "hanging-leg-raise",
+		"name": "Hanging Leg Raise",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "pull-up-bar",
+		"aliases": [
+			{
+				"alias": "Leg Raise",
+				"importDefault": false
+			},
+			{
+				"alias": "Weighted Hanging Leg Raise",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Hanging Leg Raise",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "hanging-knee-raise",
+		"name": "Hanging Knee Raise",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "pull-up-bar",
+		"aliases": [
+			{
+				"alias": "Knee Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Knees to Elbows",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": ["Wind Sprints"]
+	},
+	{
+		"catalogKey": "hanging-oblique-knee-raise",
+		"name": "Hanging Oblique Knee Raise",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "pull-up-bar",
+		"aliases": [
+			{
+				"alias": "Twisting Hanging Knee Raise",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "captains-chair-knee-raise",
+		"name": "Captain's Chair Knee Raise",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "dip-bars",
+		"aliases": [
+			{
+				"alias": "Vertical Knee Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Knee Raise",
+				"importDefault": false
+			},
+			{
+				"alias": "Parallel Bar Knee Raise",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "captains-chair-leg-raise",
+		"name": "Captain's Chair Leg Raise",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "dip-bars",
+		"aliases": [
+			{
+				"alias": "Parallel Bar Leg Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Roman Chair Leg Raise",
+				"importDefault": true
+			},
+			{
+				"alias": "Leg Raise",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Knee/Hip Raise On Parallel Bars",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "toes-to-bar",
+		"name": "Toes to Bar",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "pull-up-bar",
+		"aliases": [
+			{
+				"alias": "T2B",
+				"importDefault": true
+			},
+			{
+				"alias": "TTB",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Hanging Pike",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "l-sit",
+		"name": "L-Sit",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "L-Sit Hold",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dragon-flag",
+		"name": "Dragon Flag",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "ab-wheel-rollout",
+		"name": "Ab Wheel Rollout",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "other",
+		"aliases": [
+			{
+				"alias": "Ab Roller",
+				"importDefault": true
+			},
+			{
+				"alias": "Ab Rollout",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Ab Roller",
+		"foldedLegacy": [
+			"Barbell Ab Rollout - On Knees",
+			"Barbell Ab Rollout",
+			"Barbell Rollout from Bench",
+			"Suspended Fallout"
+		]
+	},
+	{
+		"catalogKey": "stability-ball-crunch",
+		"name": "Stability Ball Crunch",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "stability-ball",
+		"aliases": [
+			{
+				"alias": "Swiss Ball Crunch",
+				"importDefault": true
+			},
+			{
+				"alias": "Exercise Ball Crunch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Exercise Ball Crunch",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "cable-crunch",
+		"name": "Cable Crunch",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Kneeling Cable Crunch",
+				"importDefault": true
+			},
+			{
+				"alias": "Rope Crunch",
+				"importDefault": true
+			},
+			{
+				"alias": "Seated Cable Crunch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Cable Crunch",
+		"foldedLegacy": [
+			"Rope Crunch",
+			"Standing Rope Crunch",
+			"Cable Seated Crunch",
+			"Kneeling Cable Crunch With Alternating Oblique Twists"
+		]
+	},
+	{
+		"catalogKey": "machine-crunch",
+		"name": "Machine Crunch",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Ab Crunch Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Ab Machine",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Ab Crunch Machine",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "machine-torso-rotation",
+		"name": "Machine Torso Rotation",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "machine",
+		"aliases": [
+			{
+				"alias": "Rotary Torso",
+				"importDefault": true
+			},
+			{
+				"alias": "Seated Twist Machine",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "pallof-press",
+		"name": "Pallof Press",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Anti-Rotation Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Pallof Press",
+		"foldedLegacy": ["Pallof Press With Rotation"]
+	},
+	{
+		"catalogKey": "high-to-low-cable-woodchopper",
+		"name": "High-to-Low Cable Woodchopper",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Cable Woodchopper",
+				"importDefault": true
+			},
+			{
+				"alias": "Woodchop",
+				"importDefault": true
+			},
+			{
+				"alias": "Cable Chop",
+				"importDefault": true
+			},
+			{
+				"alias": "Cable Twist",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Standing Cable Wood Chop",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "low-to-high-cable-woodchopper",
+		"name": "Low-to-High Cable Woodchopper",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Cable Lift",
+				"importDefault": true
+			},
+			{
+				"alias": "Reverse Woodchopper",
+				"importDefault": true
+			},
+			{
+				"alias": "Cable Woodchopper",
+				"importDefault": false
+			},
+			{
+				"alias": "Woodchop",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Standing Cable Lift",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "landmine-rotation",
+		"name": "Landmine Rotation",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Landmine Twist",
+				"importDefault": true
+			},
+			{
+				"alias": "Landmine 180",
+				"importDefault": true
+			},
+			{
+				"alias": "Rainbow",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Landmine 180's",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-side-bend",
+		"name": "Dumbbell Side Bend",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Side Bend",
+				"importDefault": true
+			},
+			{
+				"alias": "Oblique Side Bend",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Dumbbell Side Bend",
+		"foldedLegacy": ["Barbell Side Bend"]
+	},
+	{
+		"catalogKey": "cable-side-bend",
+		"name": "Cable Side Bend",
+		"discipline": "bodyweight-core",
+		"category": "strength",
+		"equipment": "cable",
+		"aliases": [
+			{
+				"alias": "Cable Side Crunch",
+				"importDefault": true
+			},
+			{
+				"alias": "Cable Oblique Crunch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "One-Arm High-Pulley Cable Side Bends",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "barbell-bench-press",
+		"name": "Barbell Bench Press",
+		"discipline": "powerlifting",
+		"category": "powerlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Bench Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Flat Bench Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Wide-Grip Bench Press",
+				"importDefault": true
+			},
+			{
+				"alias": "BP",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Barbell Bench Press - Medium Grip",
+		"foldedLegacy": [
+			"Bench Press - Powerlifting",
+			"Wide-Grip Barbell Bench Press"
+		]
+	},
+	{
+		"catalogKey": "pause-bench-press",
+		"name": "Pause Bench Press",
+		"discipline": "powerlifting",
+		"category": "powerlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Paused Bench Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Competition Bench Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "larsen-press",
+		"name": "Larsen Press",
+		"discipline": "powerlifting",
+		"category": "powerlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Feet-Up Bench Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "spoto-press",
+		"name": "Spoto Press",
+		"discipline": "powerlifting",
+		"category": "powerlifting",
+		"equipment": "barbell",
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "barbell-back-squat",
+		"name": "Barbell Back Squat",
+		"discipline": "powerlifting",
+		"category": "powerlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Back Squat",
+				"importDefault": true
+			},
+			{
+				"alias": "Barbell Squat",
+				"importDefault": true
+			},
+			{
+				"alias": "Squat",
+				"importDefault": true
+			},
+			{
+				"alias": "Low-Bar Squat",
+				"importDefault": true
+			},
+			{
+				"alias": "High-Bar Squat",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Barbell Squat",
+		"foldedLegacy": [
+			"Barbell Full Squat",
+			"Olympic Squat",
+			"Narrow Stance Squats",
+			"Wide Stance Barbell Squat",
+			"Speed Squats"
+		]
+	},
+	{
+		"catalogKey": "pause-squat",
+		"name": "Pause Squat",
+		"discipline": "powerlifting",
+		"category": "powerlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Paused Squat",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "tempo-squat",
+		"name": "Tempo Squat",
+		"discipline": "powerlifting",
+		"category": "powerlifting",
+		"equipment": "barbell",
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "barbell-box-squat",
+		"name": "Barbell Box Squat",
+		"discipline": "powerlifting",
+		"category": "powerlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Box Squat",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Box Squat",
+		"foldedLegacy": ["Barbell Squat To A Bench"]
+	},
+	{
+		"catalogKey": "safety-bar-squat",
+		"name": "Safety Bar Squat",
+		"discipline": "powerlifting",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "SSB Squat",
+				"importDefault": true
+			},
+			{
+				"alias": "Safety Squat Bar Squat",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "cambered-bar-squat",
+		"name": "Cambered Bar Squat",
+		"discipline": "powerlifting",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "barbell-deadlift",
+		"name": "Barbell Deadlift",
+		"discipline": "powerlifting",
+		"category": "powerlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Deadlift",
+				"importDefault": true
+			},
+			{
+				"alias": "Conventional Deadlift",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Barbell Deadlift",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "sumo-deadlift",
+		"name": "Sumo Deadlift",
+		"discipline": "powerlifting",
+		"category": "powerlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Barbell Sumo Deadlift",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Sumo Deadlift",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "pause-deadlift",
+		"name": "Pause Deadlift",
+		"discipline": "powerlifting",
+		"category": "powerlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Paused Deadlift",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "deficit-deadlift",
+		"name": "Deficit Deadlift",
+		"discipline": "powerlifting",
+		"category": "powerlifting",
+		"equipment": "barbell",
+		"aliases": [],
+		"legacySource": "Deficit Deadlift",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "block-pull",
+		"name": "Block Pull",
+		"discipline": "powerlifting",
+		"category": "powerlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Block Deadlift",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "rack-pull",
+		"name": "Rack Pull",
+		"discipline": "powerlifting",
+		"category": "powerlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Rack Deadlift",
+				"importDefault": true
+			},
+			{
+				"alias": "Partial Deadlift",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Rack Pulls",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "snatch",
+		"name": "Snatch",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Barbell Snatch",
+				"importDefault": true
+			},
+			{
+				"alias": "Full Snatch",
+				"importDefault": true
+			},
+			{
+				"alias": "Squat Snatch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Snatch",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "power-snatch",
+		"name": "Power Snatch",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [],
+		"legacySource": "Power Snatch",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "hang-snatch",
+		"name": "Hang Snatch",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Hang Squat Snatch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Hang Snatch",
+		"foldedLegacy": ["Hang Snatch - Below Knees"]
+	},
+	{
+		"catalogKey": "hang-power-snatch",
+		"name": "Hang Power Snatch",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "muscle-snatch",
+		"name": "Muscle Snatch",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [],
+		"legacySource": "Muscle Snatch",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "snatch-balance",
+		"name": "Snatch Balance",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Drop Snatch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Snatch Balance",
+		"foldedLegacy": ["Heaving Snatch Balance"]
+	},
+	{
+		"catalogKey": "overhead-squat",
+		"name": "Overhead Squat",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "OHS",
+				"importDefault": true
+			},
+			{
+				"alias": "Barbell Overhead Squat",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Overhead Squat",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "snatch-pull",
+		"name": "Snatch Pull",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [],
+		"legacySource": "Snatch Pull",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "snatch-high-pull",
+		"name": "Snatch High Pull",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "snatch-grip-deadlift",
+		"name": "Snatch-Grip Deadlift",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Snatch Deadlift",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Snatch Deadlift",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "clean",
+		"name": "Clean",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Barbell Clean",
+				"importDefault": true
+			},
+			{
+				"alias": "Full Clean",
+				"importDefault": true
+			},
+			{
+				"alias": "Squat Clean",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Clean",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "power-clean",
+		"name": "Power Clean",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [],
+		"legacySource": "Power Clean",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "hang-clean",
+		"name": "Hang Clean",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Hang Squat Clean",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Hang Clean",
+		"foldedLegacy": ["Hang Clean - Below the Knees"]
+	},
+	{
+		"catalogKey": "hang-power-clean",
+		"name": "Hang Power Clean",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "clean-pull",
+		"name": "Clean Pull",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [],
+		"legacySource": "Clean Pull",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "clean-high-pull",
+		"name": "Clean High Pull",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Barbell High Pull",
+				"importDefault": true
+			},
+			{
+				"alias": "High Pull",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "clean-and-jerk",
+		"name": "Clean and Jerk",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "C&J",
+				"importDefault": true
+			},
+			{
+				"alias": "Clean & Jerk",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Clean and Jerk",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "barbell-clean-and-press",
+		"name": "Barbell Clean and Press",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Power Clean and Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Clean and Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Clean and Press",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "split-jerk",
+		"name": "Split Jerk",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Jerk",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Split Jerk",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "power-jerk",
+		"name": "Power Jerk",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Push Jerk",
+				"importDefault": true
+			},
+			{
+				"alias": "Jerk",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Power Jerk",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "push-press",
+		"name": "Push Press",
+		"discipline": "olympic",
+		"category": "olympic-weightlifting",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Barbell Push Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Behind-the-Neck Push Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Push Press",
+		"foldedLegacy": ["Push Press - Behind the Neck"]
+	},
+	{
+		"catalogKey": "kettlebell-swing",
+		"name": "Kettlebell Swing",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "kettlebell",
+		"aliases": [
+			{
+				"alias": "Two-Hand Kettlebell Swing",
+				"importDefault": true
+			},
+			{
+				"alias": "Russian Kettlebell Swing",
+				"importDefault": true
+			},
+			{
+				"alias": "KB Swing",
+				"importDefault": true
+			},
+			{
+				"alias": "American Kettlebell Swing",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "single-arm-kettlebell-swing",
+		"name": "Single-Arm Kettlebell Swing",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "kettlebell",
+		"aliases": [
+			{
+				"alias": "One-Arm Kettlebell Swing",
+				"importDefault": true
+			},
+			{
+				"alias": "KB Swing",
+				"importDefault": false
+			}
+		],
+		"legacySource": "One-Arm Kettlebell Swings",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "kettlebell-goblet-squat",
+		"name": "Kettlebell Goblet Squat",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "kettlebell",
+		"aliases": [
+			{
+				"alias": "Goblet Squat",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Goblet Squat",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "kettlebell-front-squat",
+		"name": "Kettlebell Front Squat",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "kettlebell",
+		"aliases": [
+			{
+				"alias": "Double Kettlebell Front Squat",
+				"importDefault": true
+			},
+			{
+				"alias": "Racked Kettlebell Squat",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Front Squats With Two Kettlebells",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "kettlebell-clean",
+		"name": "Kettlebell Clean",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "kettlebell",
+		"aliases": [
+			{
+				"alias": "Single-Arm Kettlebell Clean",
+				"importDefault": true
+			},
+			{
+				"alias": "Double Kettlebell Clean",
+				"importDefault": true
+			}
+		],
+		"legacySource": "One-Arm Kettlebell Clean",
+		"foldedLegacy": [
+			"Two-Arm Kettlebell Clean",
+			"Kettlebell Dead Clean",
+			"Kettlebell Hang Clean"
+		]
+	},
+	{
+		"catalogKey": "kettlebell-clean-and-press",
+		"name": "Kettlebell Clean and Press",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "kettlebell",
+		"aliases": [
+			{
+				"alias": "Double Kettlebell Clean and Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Clean and Press",
+				"importDefault": false
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "kettlebell-clean-and-jerk",
+		"name": "Kettlebell Clean and Jerk",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "kettlebell",
+		"aliases": [
+			{
+				"alias": "Kettlebell Long Cycle",
+				"importDefault": true
+			}
+		],
+		"legacySource": "One-Arm Kettlebell Clean and Jerk",
+		"foldedLegacy": [
+			"One-Arm Kettlebell Jerk",
+			"One-Arm Kettlebell Split Jerk",
+			"Two-Arm Kettlebell Jerk",
+			"Double Kettlebell Jerk"
+		]
+	},
+	{
+		"catalogKey": "kettlebell-snatch",
+		"name": "Kettlebell Snatch",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "kettlebell",
+		"aliases": [
+			{
+				"alias": "Single-Arm Kettlebell Snatch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "One-Arm Kettlebell Snatch",
+		"foldedLegacy": [
+			"One-Arm Kettlebell Split Snatch",
+			"Double Kettlebell Snatch"
+		]
+	},
+	{
+		"catalogKey": "kettlebell-press",
+		"name": "Kettlebell Press",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "kettlebell",
+		"aliases": [
+			{
+				"alias": "Kettlebell Overhead Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Kettlebell Military Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Kettlebell Shoulder Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Two-Arm Kettlebell Military Press",
+		"foldedLegacy": [
+			"Kettlebell Seated Press",
+			"One-Arm Kettlebell Military Press To The Side",
+			"One-Arm Kettlebell Para Press",
+			"Kettlebell Arnold Press",
+			"Alternating Kettlebell Press",
+			"Kettlebell Seesaw Press",
+			"One-Arm Kettlebell Push Press",
+			"Double Kettlebell Push Press"
+		]
+	},
+	{
+		"catalogKey": "kettlebell-row",
+		"name": "Kettlebell Row",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "kettlebell",
+		"aliases": [
+			{
+				"alias": "Single-Arm Kettlebell Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Gorilla Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": "One-Arm Kettlebell Row",
+		"foldedLegacy": ["Two-Arm Kettlebell Row", "Alternating Kettlebell Row"]
+	},
+	{
+		"catalogKey": "kettlebell-high-pull",
+		"name": "Kettlebell High Pull",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "kettlebell",
+		"aliases": [
+			{
+				"alias": "Kettlebell Sumo High Pull",
+				"importDefault": true
+			},
+			{
+				"alias": "High Pull",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Kettlebell Sumo High Pull",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "kettlebell-thruster",
+		"name": "Kettlebell Thruster",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "kettlebell",
+		"aliases": [],
+		"legacySource": "Kettlebell Thruster",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "kettlebell-windmill",
+		"name": "Kettlebell Windmill",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "kettlebell",
+		"aliases": [],
+		"legacySource": "Kettlebell Windmill",
+		"foldedLegacy": [
+			"Advanced Kettlebell Windmill",
+			"Double Kettlebell Windmill"
+		]
+	},
+	{
+		"catalogKey": "kettlebell-halo",
+		"name": "Kettlebell Halo",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "kettlebell",
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "turkish-get-up",
+		"name": "Turkish Get-Up",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "kettlebell",
+		"aliases": [
+			{
+				"alias": "TGU",
+				"importDefault": true
+			},
+			{
+				"alias": "Kettlebell Turkish Get-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Kettlebell Turkish Get-Up (Lunge style)",
+		"foldedLegacy": ["Kettlebell Turkish Get-Up (Squat style)"]
+	},
+	{
+		"catalogKey": "barbell-thruster",
+		"name": "Barbell Thruster",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "Thruster",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "sumo-deadlift-high-pull",
+		"name": "Sumo Deadlift High Pull",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "barbell",
+		"aliases": [
+			{
+				"alias": "SDHP",
+				"importDefault": true
+			},
+			{
+				"alias": "Deadlift High Pull",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-thruster",
+		"name": "Dumbbell Thruster",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Dumbbell Squat to Press",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-snatch",
+		"name": "Dumbbell Snatch",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Single-Arm Dumbbell Snatch",
+				"importDefault": true
+			},
+			{
+				"alias": "Alternating Dumbbell Snatch",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "dumbbell-clean",
+		"name": "Dumbbell Clean",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Dumbbell Hang Clean",
+				"importDefault": true
+			},
+			{
+				"alias": "Dumbbell Power Clean",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Dumbbell Clean",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "renegade-row",
+		"name": "Renegade Row",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Plank Row",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Alternating Renegade Row",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "wall-ball",
+		"name": "Wall Ball",
+		"discipline": "functional",
+		"category": "plyometrics",
+		"equipment": "medicine-ball",
+		"aliases": [
+			{
+				"alias": "Wall Ball Shot",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "battle-ropes",
+		"name": "Battle Ropes",
+		"discipline": "functional",
+		"category": "cardio",
+		"equipment": "other",
+		"aliases": [
+			{
+				"alias": "Battling Ropes",
+				"importDefault": true
+			},
+			{
+				"alias": "Battle Rope Waves",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Battling Ropes",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "bear-crawl",
+		"name": "Bear Crawl",
+		"discipline": "functional",
+		"category": "strength",
+		"equipment": null,
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "sandbag-lunge",
+		"name": "Sandbag Lunge",
+		"discipline": "functional",
+		"category": "strongman",
+		"equipment": "other",
+		"aliases": [
+			{
+				"alias": "Sandbag Walking Lunge",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "sandbag-clean",
+		"name": "Sandbag Clean",
+		"discipline": "functional",
+		"category": "strongman",
+		"equipment": "other",
+		"aliases": [
+			{
+				"alias": "Sandbag to Shoulder",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "farmers-carry",
+		"name": "Farmer's Carry",
+		"discipline": "functional",
+		"category": "strongman",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Farmer's Walk",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Farmer's Walk",
+		"foldedLegacy": ["Rickshaw Carry"]
+	},
+	{
+		"catalogKey": "suitcase-carry",
+		"name": "Suitcase Carry",
+		"discipline": "functional",
+		"category": "strongman",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Single-Arm Farmer's Carry",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "overhead-carry",
+		"name": "Overhead Carry",
+		"discipline": "functional",
+		"category": "strongman",
+		"equipment": "dumbbell",
+		"aliases": [
+			{
+				"alias": "Waiter Carry",
+				"importDefault": true
+			},
+			{
+				"alias": "Waiter's Walk",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "sandbag-carry",
+		"name": "Sandbag Carry",
+		"discipline": "functional",
+		"category": "strongman",
+		"equipment": "other",
+		"aliases": [
+			{
+				"alias": "Bear Hug Carry",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "yoke-carry",
+		"name": "Yoke Carry",
+		"discipline": "functional",
+		"category": "strongman",
+		"equipment": "other",
+		"aliases": [
+			{
+				"alias": "Yoke Walk",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Yoke Walk",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "sled-push",
+		"name": "Sled Push",
+		"discipline": "functional",
+		"category": "strongman",
+		"equipment": "sled",
+		"aliases": [
+			{
+				"alias": "Prowler Push",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Sled Push",
+		"foldedLegacy": ["Prowler Sprint"]
+	},
+	{
+		"catalogKey": "sled-pull",
+		"name": "Sled Pull",
+		"discipline": "functional",
+		"category": "strongman",
+		"equipment": "sled",
+		"aliases": [
+			{
+				"alias": "Sled Rope Pull",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "sled-drag",
+		"name": "Sled Drag",
+		"discipline": "functional",
+		"category": "strongman",
+		"equipment": "sled",
+		"aliases": [
+			{
+				"alias": "Backward Sled Drag",
+				"importDefault": true
+			},
+			{
+				"alias": "Reverse Sled Drag",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Backward Drag",
+		"foldedLegacy": ["Sled Drag - Harness", "Bear Crawl Sled Drags"]
+	},
+	{
+		"catalogKey": "tire-flip",
+		"name": "Tire Flip",
+		"discipline": "functional",
+		"category": "strongman",
+		"equipment": "other",
+		"aliases": [],
+		"legacySource": "Tire Flip",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "atlas-stone-load",
+		"name": "Atlas Stone Load",
+		"discipline": "functional",
+		"category": "strongman",
+		"equipment": "other",
+		"aliases": [
+			{
+				"alias": "Atlas Stone",
+				"importDefault": true
+			},
+			{
+				"alias": "Stone to Platform",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Atlas Stones",
+		"foldedLegacy": ["Atlas Stone Trainer"]
+	},
+	{
+		"catalogKey": "log-press",
+		"name": "Log Press",
+		"discipline": "functional",
+		"category": "strongman",
+		"equipment": "other",
+		"aliases": [
+			{
+				"alias": "Log Clean and Press",
+				"importDefault": true
+			},
+			{
+				"alias": "Log Lift",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Log Lift",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "box-jump",
+		"name": "Box Jump",
+		"discipline": "plyometrics",
+		"category": "plyometrics",
+		"equipment": "plyo-box",
+		"aliases": [
+			{
+				"alias": "Seated Box Jump",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Front Box Jump",
+		"foldedLegacy": ["Box Jump (Multiple Response)", "Dumbbell Seated Box Jump"]
+	},
+	{
+		"catalogKey": "lateral-box-jump",
+		"name": "Lateral Box Jump",
+		"discipline": "plyometrics",
+		"category": "plyometrics",
+		"equipment": "plyo-box",
+		"aliases": [],
+		"legacySource": "Lateral Box Jump",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "depth-jump",
+		"name": "Depth Jump",
+		"discipline": "plyometrics",
+		"category": "plyometrics",
+		"equipment": "plyo-box",
+		"aliases": [
+			{
+				"alias": "Drop Jump",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Linear Depth Jump",
+		"foldedLegacy": ["Depth Jump Leap"]
+	},
+	{
+		"catalogKey": "broad-jump",
+		"name": "Broad Jump",
+		"discipline": "plyometrics",
+		"category": "plyometrics",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Standing Long Jump",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Standing Long Jump",
+		"foldedLegacy": ["Frog Hops"]
+	},
+	{
+		"catalogKey": "vertical-jump",
+		"name": "Vertical Jump",
+		"discipline": "plyometrics",
+		"category": "plyometrics",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Countermovement Jump",
+				"importDefault": true
+			},
+			{
+				"alias": "CMJ",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Rocket Jump",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "jump-squat",
+		"name": "Jump Squat",
+		"discipline": "plyometrics",
+		"category": "plyometrics",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Squat Jump",
+				"importDefault": true
+			},
+			{
+				"alias": "Bodyweight Jump Squat",
+				"importDefault": true
+			},
+			{
+				"alias": "Weighted Jump Squat",
+				"importDefault": true
+			},
+			{
+				"alias": "Barbell Jump Squat",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Freehand Jump Squat",
+		"foldedLegacy": ["Weighted Jump Squat"]
+	},
+	{
+		"catalogKey": "split-jump",
+		"name": "Split Jump",
+		"discipline": "plyometrics",
+		"category": "plyometrics",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Jumping Lunge",
+				"importDefault": true
+			},
+			{
+				"alias": "Lunge Jump",
+				"importDefault": true
+			},
+			{
+				"alias": "Split Squat Jump",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Split Jump",
+		"foldedLegacy": ["Scissors Jump", "Split Squats"]
+	},
+	{
+		"catalogKey": "tuck-jump",
+		"name": "Tuck Jump",
+		"discipline": "plyometrics",
+		"category": "plyometrics",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Knee Tuck Jump",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Knee Tuck Jump",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "pogo-jump",
+		"name": "Pogo Jump",
+		"discipline": "plyometrics",
+		"category": "plyometrics",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Ankle Hop",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "lateral-bound",
+		"name": "Lateral Bound",
+		"discipline": "plyometrics",
+		"category": "plyometrics",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Skater Jump",
+				"importDefault": true
+			},
+			{
+				"alias": "Skater Hop",
+				"importDefault": true
+			},
+			{
+				"alias": "Speed Skater",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Lateral Bound",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "hurdle-hop",
+		"name": "Hurdle Hop",
+		"discipline": "plyometrics",
+		"category": "plyometrics",
+		"equipment": "other",
+		"aliases": [
+			{
+				"alias": "Hurdle Jump",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Hurdle Hops",
+		"foldedLegacy": ["Bench Jump", "Front Cone Hops (or hurdle hops)"]
+	},
+	{
+		"catalogKey": "plyometric-push-up",
+		"name": "Plyometric Push-Up",
+		"discipline": "plyometrics",
+		"category": "plyometrics",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Clap Push-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Plyo Push-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Explosive Push-Up",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Plyo Push-up",
+		"foldedLegacy": ["Drop Push", "Incline Push-Up Depth Jump", "Clock Push-Up"]
+	},
+	{
+		"catalogKey": "medicine-ball-slam",
+		"name": "Medicine Ball Slam",
+		"discipline": "plyometrics",
+		"category": "plyometrics",
+		"equipment": "medicine-ball",
+		"aliases": [
+			{
+				"alias": "Ball Slam",
+				"importDefault": true
+			},
+			{
+				"alias": "Overhead Slam",
+				"importDefault": true
+			},
+			{
+				"alias": "Med Ball Slam",
+				"importDefault": true
+			},
+			{
+				"alias": "Slam Ball",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Overhead Slam",
+		"foldedLegacy": ["One-Arm Medicine Ball Slam"]
+	},
+	{
+		"catalogKey": "medicine-ball-chest-pass",
+		"name": "Medicine Ball Chest Pass",
+		"discipline": "plyometrics",
+		"category": "plyometrics",
+		"equipment": "medicine-ball",
+		"aliases": [
+			{
+				"alias": "Medicine Ball Chest Throw",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Medicine Ball Chest Pass",
+		"foldedLegacy": [
+			"Chest Push (single response)",
+			"Chest Push (multiple response)",
+			"Chest Push from 3 point stance",
+			"Chest Push with Run Release",
+			"Supine Chest Throw"
+		]
+	},
+	{
+		"catalogKey": "medicine-ball-rotational-throw",
+		"name": "Medicine Ball Rotational Throw",
+		"discipline": "plyometrics",
+		"category": "plyometrics",
+		"equipment": "medicine-ball",
+		"aliases": [
+			{
+				"alias": "Rotational Medicine Ball Throw",
+				"importDefault": true
+			},
+			{
+				"alias": "Medicine Ball Side Toss",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "medicine-ball-overhead-throw",
+		"name": "Medicine Ball Overhead Throw",
+		"discipline": "plyometrics",
+		"category": "plyometrics",
+		"equipment": "medicine-ball",
+		"aliases": [
+			{
+				"alias": "Backward Medicine Ball Throw",
+				"importDefault": true
+			},
+			{
+				"alias": "Medicine Ball Scoop Toss",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Medicine Ball Scoop Throw",
+		"foldedLegacy": ["Backward Medicine Ball Throw"]
+	},
+	{
+		"catalogKey": "running",
+		"name": "Running",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Outdoor Run",
+				"importDefault": true
+			},
+			{
+				"alias": "Jogging",
+				"importDefault": true
+			},
+			{
+				"alias": "Run",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Trail Running/Walking",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "sprint",
+		"name": "Sprint",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Sprinting",
+				"importDefault": true
+			},
+			{
+				"alias": "Sprints",
+				"importDefault": true
+			},
+			{
+				"alias": "Hill Sprint",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "treadmill-run",
+		"name": "Treadmill Run",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": "cardio-machine",
+		"aliases": [
+			{
+				"alias": "Treadmill",
+				"importDefault": true
+			},
+			{
+				"alias": "Treadmill Jog",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Running, Treadmill",
+		"foldedLegacy": ["Jogging, Treadmill"]
+	},
+	{
+		"catalogKey": "walking",
+		"name": "Walking",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Outdoor Walk",
+				"importDefault": true
+			},
+			{
+				"alias": "Walk",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "treadmill-walk",
+		"name": "Treadmill Walk",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": "cardio-machine",
+		"aliases": [],
+		"legacySource": "Walking, Treadmill",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "incline-treadmill-walk",
+		"name": "Incline Treadmill Walk",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": "cardio-machine",
+		"aliases": [
+			{
+				"alias": "12-3-30",
+				"importDefault": true
+			},
+			{
+				"alias": "Incline Walk",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "hiking",
+		"name": "Hiking",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Rucking",
+				"importDefault": true
+			},
+			{
+				"alias": "Hike",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "cycling",
+		"name": "Cycling",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": "other",
+		"aliases": [
+			{
+				"alias": "Outdoor Cycling",
+				"importDefault": true
+			},
+			{
+				"alias": "Bike Ride",
+				"importDefault": true
+			},
+			{
+				"alias": "Bicycling",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Bicycling",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "stationary-bike",
+		"name": "Stationary Bike",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": "cardio-machine",
+		"aliases": [
+			{
+				"alias": "Exercise Bike",
+				"importDefault": true
+			},
+			{
+				"alias": "Spin Bike",
+				"importDefault": true
+			},
+			{
+				"alias": "Indoor Cycling",
+				"importDefault": true
+			},
+			{
+				"alias": "Upright Bike",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Bicycling, Stationary",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "recumbent-bike",
+		"name": "Recumbent Bike",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": "cardio-machine",
+		"aliases": [],
+		"legacySource": "Recumbent Bike",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "air-bike",
+		"name": "Air Bike",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": "cardio-machine",
+		"aliases": [
+			{
+				"alias": "Assault Bike",
+				"importDefault": true
+			},
+			{
+				"alias": "Fan Bike",
+				"importDefault": true
+			},
+			{
+				"alias": "Echo Bike",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "rowing-machine",
+		"name": "Rowing Machine",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": "cardio-machine",
+		"aliases": [
+			{
+				"alias": "Rower",
+				"importDefault": true
+			},
+			{
+				"alias": "Erg",
+				"importDefault": true
+			},
+			{
+				"alias": "Concept2 Row",
+				"importDefault": true
+			},
+			{
+				"alias": "Indoor Rowing",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Rowing, Stationary",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "ski-erg",
+		"name": "Ski Erg",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": "cardio-machine",
+		"aliases": [
+			{
+				"alias": "SkiErg Machine",
+				"importDefault": true
+			},
+			{
+				"alias": "Ski Machine",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "elliptical",
+		"name": "Elliptical",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": "cardio-machine",
+		"aliases": [
+			{
+				"alias": "Elliptical Trainer",
+				"importDefault": true
+			},
+			{
+				"alias": "Cross Trainer",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Elliptical Trainer",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "stair-climber",
+		"name": "Stair Climber",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": "cardio-machine",
+		"aliases": [
+			{
+				"alias": "StairMaster",
+				"importDefault": true
+			},
+			{
+				"alias": "StepMill",
+				"importDefault": true
+			},
+			{
+				"alias": "Stair Stepper",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Stairmaster",
+		"foldedLegacy": ["Step Mill"]
+	},
+	{
+		"catalogKey": "swimming",
+		"name": "Swimming",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Swim",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "jump-rope",
+		"name": "Jump Rope",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": "other",
+		"aliases": [
+			{
+				"alias": "Skipping Rope",
+				"importDefault": true
+			},
+			{
+				"alias": "Skipping",
+				"importDefault": true
+			},
+			{
+				"alias": "Rope Jumping",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Rope Jumping",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "double-under",
+		"name": "Double-Under",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": "other",
+		"aliases": [
+			{
+				"alias": "Double-Unders",
+				"importDefault": true
+			},
+			{
+				"alias": "DU",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "burpee",
+		"name": "Burpee",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Bar-Facing Burpee",
+				"importDefault": true
+			},
+			{
+				"alias": "Burpee Over the Bar",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "burpee-broad-jump",
+		"name": "Burpee Broad Jump",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": null,
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "jumping-jack",
+		"name": "Jumping Jack",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Star Jump",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "high-knees",
+		"name": "High Knees",
+		"discipline": "cardio",
+		"category": "cardio",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "High Knee Run",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "standing-hamstring-stretch",
+		"name": "Standing Hamstring Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Toe Touch Stretch",
+				"importDefault": true
+			},
+			{
+				"alias": "Standing Forward Fold",
+				"importDefault": true
+			},
+			{
+				"alias": "Hamstring Stretch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Standing Toe Touches",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "seated-hamstring-stretch",
+		"name": "Seated Hamstring Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Seated Forward Fold",
+				"importDefault": true
+			},
+			{
+				"alias": "Seated Toe Touch",
+				"importDefault": true
+			},
+			{
+				"alias": "Hamstring Stretch",
+				"importDefault": false
+			}
+		],
+		"legacySource": "Seated Floor Hamstring Stretch",
+		"foldedLegacy": [
+			"Seated Hamstring and Calf Stretch",
+			"The Straddle",
+			"Upper Back-Leg Grab"
+		]
+	},
+	{
+		"catalogKey": "lying-hamstring-stretch",
+		"name": "Lying Hamstring Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Supine Hamstring Stretch",
+				"importDefault": true
+			},
+			{
+				"alias": "Hamstring Stretch",
+				"importDefault": false
+			}
+		],
+		"legacySource": "90/90 Hamstring",
+		"foldedLegacy": ["Leg-Up Hamstring Stretch", "Hamstring Stretch"]
+	},
+	{
+		"catalogKey": "standing-quad-stretch",
+		"name": "Standing Quad Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Quadriceps Stretch",
+				"importDefault": true
+			},
+			{
+				"alias": "Quad Stretch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Standing Elevated Quad Stretch",
+		"foldedLegacy": ["Quad Stretch", "On Your Side Quad Stretch"]
+	},
+	{
+		"catalogKey": "couch-stretch",
+		"name": "Couch Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Rear-Foot-Elevated Hip Flexor Stretch",
+				"importDefault": true
+			},
+			{
+				"alias": "Quadriceps Stretch",
+				"importDefault": false
+			},
+			{
+				"alias": "Quad Stretch",
+				"importDefault": false
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "kneeling-hip-flexor-stretch",
+		"name": "Kneeling Hip Flexor Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Half-Kneeling Hip Flexor Stretch",
+				"importDefault": true
+			},
+			{
+				"alias": "Hip Flexor Stretch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Kneeling Hip Flexor",
+		"foldedLegacy": ["Standing Hip Flexors"]
+	},
+	{
+		"catalogKey": "pigeon-stretch",
+		"name": "Pigeon Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Pigeon Pose",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "figure-four-stretch",
+		"name": "Figure-Four Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Piriformis Stretch",
+				"importDefault": true
+			},
+			{
+				"alias": "Lying Glute Stretch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Ankle On The Knee",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "90-90-hip-switch",
+		"name": "90/90 Hip Switch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "90/90 Stretch",
+				"importDefault": true
+			},
+			{
+				"alias": "Hip Switch",
+				"importDefault": true
+			},
+			{
+				"alias": "Shin Box",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "butterfly-stretch",
+		"name": "Butterfly Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Seated Groin Stretch",
+				"importDefault": true
+			},
+			{
+				"alias": "Groin Stretch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Groin and Back Stretch",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "frog-stretch",
+		"name": "Frog Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Kneeling Adductor Stretch",
+				"importDefault": true
+			},
+			{
+				"alias": "Groin Stretch",
+				"importDefault": false
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "deep-squat-hold",
+		"name": "Deep Squat Hold",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Asian Squat",
+				"importDefault": true
+			},
+			{
+				"alias": "Squat Hold",
+				"importDefault": true
+			},
+			{
+				"alias": "Prying Squat",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "worlds-greatest-stretch",
+		"name": "World's Greatest Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Lunge with Rotation",
+				"importDefault": true
+			},
+			{
+				"alias": "Spiderman Lunge",
+				"importDefault": true
+			}
+		],
+		"legacySource": "World's Greatest Stretch",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "leg-swing",
+		"name": "Leg Swing",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Hip Swing",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Front Leg Raises",
+		"foldedLegacy": ["Side Leg Raises"]
+	},
+	{
+		"catalogKey": "hip-circle",
+		"name": "Hip Circle",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Hip CARs",
+				"importDefault": true
+			},
+			{
+				"alias": "Standing Hip Circle",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Standing Hip Circles",
+		"foldedLegacy": ["Hip Circles (prone)"]
+	},
+	{
+		"catalogKey": "standing-calf-stretch",
+		"name": "Standing Calf Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Wall Calf Stretch",
+				"importDefault": true
+			},
+			{
+				"alias": "Calf Stretch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Calf Stretch Hands Against Wall",
+		"foldedLegacy": [
+			"Calf Stretch Elbows Against Wall",
+			"Standing Gastrocnemius Calf Stretch",
+			"Standing Soleus And Achilles Stretch"
+		]
+	},
+	{
+		"catalogKey": "knee-to-wall-ankle-stretch",
+		"name": "Knee-to-Wall Ankle Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Ankle Dorsiflexion Stretch",
+				"importDefault": true
+			},
+			{
+				"alias": "Ankle Rock",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "cat-cow",
+		"name": "Cat-Cow",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Cat Stretch",
+				"importDefault": true
+			},
+			{
+				"alias": "Cat-Camel",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Cat Stretch",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "childs-pose",
+		"name": "Child's Pose",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [],
+		"legacySource": "Child's Pose",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "cobra-stretch",
+		"name": "Cobra Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Cobra Pose",
+				"importDefault": true
+			},
+			{
+				"alias": "Prone Press-Up",
+				"importDefault": true
+			},
+			{
+				"alias": "Upward Dog",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "downward-dog",
+		"name": "Downward Dog",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Downward-Facing Dog",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "knee-to-chest-stretch",
+		"name": "Knee-to-Chest Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Single Knee-to-Chest Stretch",
+				"importDefault": true
+			},
+			{
+				"alias": "Lower Back Stretch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "One Knee To Chest",
+		"foldedLegacy": ["Hug Knees To Chest"]
+	},
+	{
+		"catalogKey": "lying-spinal-twist",
+		"name": "Lying Spinal Twist",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Supine Twist",
+				"importDefault": true
+			},
+			{
+				"alias": "Iron Cross Stretch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Knee Across The Body",
+		"foldedLegacy": ["Iron Crosses (stretch)", "Windmills"]
+	},
+	{
+		"catalogKey": "thoracic-rotation",
+		"name": "Thoracic Rotation",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Open Book",
+				"importDefault": true
+			},
+			{
+				"alias": "T-Spine Rotation",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "thread-the-needle",
+		"name": "Thread the Needle",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "inchworm",
+		"name": "Inchworm",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Walkout",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Inchworm",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "doorway-chest-stretch",
+		"name": "Doorway Chest Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Pec Stretch",
+				"importDefault": true
+			},
+			{
+				"alias": "Chest Stretch",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "cross-body-shoulder-stretch",
+		"name": "Cross-Body Shoulder Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Rear Delt Stretch",
+				"importDefault": true
+			},
+			{
+				"alias": "Shoulder Stretch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Shoulder Stretch",
+		"foldedLegacy": ["Tricep Side Stretch"]
+	},
+	{
+		"catalogKey": "overhead-triceps-stretch",
+		"name": "Overhead Triceps Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Tricep Stretch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Triceps Stretch",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "lat-stretch",
+		"name": "Lat Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Side Bend Stretch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "One Arm Against Wall",
+		"foldedLegacy": ["Standing Lateral Stretch", "One Handed Hang"]
+	},
+	{
+		"catalogKey": "shoulder-pass-through",
+		"name": "Shoulder Pass-Through",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": "resistance-band",
+		"aliases": [
+			{
+				"alias": "Shoulder Dislocate",
+				"importDefault": true
+			},
+			{
+				"alias": "Band Dislocate",
+				"importDefault": true
+			},
+			{
+				"alias": "Dowel Pass-Through",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Chest And Front Of Shoulder Stretch",
+		"foldedLegacy": ["Round The World Shoulder Stretch"]
+	},
+	{
+		"catalogKey": "wall-slide",
+		"name": "Wall Slide",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Wall Angel",
+				"importDefault": true
+			},
+			{
+				"alias": "Scapular Wall Slide",
+				"importDefault": true
+			}
+		],
+		"legacySource": null,
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "arm-circle",
+		"name": "Arm Circle",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [],
+		"legacySource": "Arm Circles",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "wrist-flexor-stretch",
+		"name": "Wrist Flexor Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Forearm Stretch",
+				"importDefault": true
+			},
+			{
+				"alias": "Prayer Stretch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Kneeling Forearm Stretch",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "neck-side-stretch",
+		"name": "Neck Side Stretch",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": null,
+		"aliases": [
+			{
+				"alias": "Upper Trap Stretch",
+				"importDefault": true
+			},
+			{
+				"alias": "Neck Stretch",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Side Neck Stretch",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "quadriceps-foam-roll",
+		"name": "Quadriceps Foam Roll",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": "foam-roller",
+		"aliases": [
+			{
+				"alias": "Foam Roll Quads",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Quadriceps-SMR",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "hamstring-foam-roll",
+		"name": "Hamstring Foam Roll",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": "foam-roller",
+		"aliases": [
+			{
+				"alias": "Foam Roll Hamstrings",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Hamstring-SMR",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "calf-foam-roll",
+		"name": "Calf Foam Roll",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": "foam-roller",
+		"aliases": [
+			{
+				"alias": "Foam Roll Calves",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Calves-SMR",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "glute-foam-roll",
+		"name": "Glute Foam Roll",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": "foam-roller",
+		"aliases": [
+			{
+				"alias": "Foam Roll Glutes",
+				"importDefault": true
+			},
+			{
+				"alias": "Piriformis Foam Roll",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Piriformis-SMR",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "it-band-foam-roll",
+		"name": "IT Band Foam Roll",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": "foam-roller",
+		"aliases": [
+			{
+				"alias": "Foam Roll IT Band",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Iliotibial Tract-SMR",
+		"foldedLegacy": []
+	},
+	{
+		"catalogKey": "upper-back-foam-roll",
+		"name": "Upper Back Foam Roll",
+		"discipline": "mobility",
+		"category": "mobility",
+		"equipment": "foam-roller",
+		"aliases": [
+			{
+				"alias": "Thoracic Extension on Foam Roller",
+				"importDefault": true
+			},
+			{
+				"alias": "Foam Roll Upper Back",
+				"importDefault": true
+			}
+		],
+		"legacySource": "Rhomboids-SMR",
+		"foldedLegacy": []
+	}
+]
