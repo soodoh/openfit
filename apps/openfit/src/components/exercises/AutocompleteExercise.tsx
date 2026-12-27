@@ -20,7 +20,8 @@ import {
 	PopoverAnchor,
 	PopoverContent,
 } from "@/components/ui/Popover";
-import { useExerciseSearch, useGyms, useUserProfile } from "@/hooks";
+import { useExerciseSearch, useGyms } from "@/hooks";
+import { useDefaultGym } from "@/hooks/use-default-gym";
 import { useGymEquipmentFilter } from "@/hooks/use-gym-equipment-filter";
 import type { ExerciseSummary } from "@/lib/types";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
@@ -28,15 +29,6 @@ import { cn } from "@/lib/utils";
 import { ExerciseImage } from "./ExerciseImage";
 import { GymEquipmentFeedback } from "./GymEquipmentFeedback";
 
-function resolveEffectiveGymId(
-	selectedGymId: string | undefined,
-	defaultGymId: string | undefined,
-): string | undefined {
-	if (selectedGymId !== "default") {
-		return selectedGymId;
-	}
-	return defaultGymId ?? undefined;
-}
 function getGymDisplayName(
 	effectiveGymId: string | undefined,
 	userGyms: Array<{ id: string; name: string }> | undefined,
@@ -94,31 +86,28 @@ export const AutocompleteExercise = ({
 }): ReactNode => {
 	const [searchTerm, setSearchTerm] = useState("");
 	const [open, setOpen] = useState(false);
-	const [selectedGymId, setSelectedGymId] = useState<string>("default");
+	const [selectedGymId, setSelectedGymId] = useState<string>();
 	const inputRef = useRef<HTMLInputElement>(null);
 	const { getMuscleGroupNames } = useExerciseLookups();
-	// Fetch user profile for default gym
-	const { data: profile } = useUserProfile();
 	const { data: userGyms } = useGyms();
-	// Initialize selected gym from profile's default gym
-	const effectiveGymId = resolveEffectiveGymId(
-		selectedGymId,
-		profile?.defaultGymId ?? undefined,
-	);
+	const defaultGym = useDefaultGym(selectedGymId, inputRef);
+	const { awaitingDefaultGym, gymId: effectiveGymId } = defaultGym;
 	const equipmentFilter = useGymEquipmentFilter(
 		effectiveGymId === "all" ? undefined : effectiveGymId,
 		inputRef,
 	);
-	const { awaitingEquipment } = equipmentFilter;
-	const showEquipmentFeedback = awaitingEquipment || equipmentFilter.retrying;
+	const awaitingFilter =
+		awaitingDefaultGym || equipmentFilter.awaitingEquipment;
+	const showFilterFeedback =
+		awaitingFilter || defaultGym.retrying || equipmentFilter.retrying;
 	// Search with gym equipment filter (always query, even without search term)
 	const search = useExerciseSearch(
 		searchTerm || "",
 		equipmentFilter.equipmentIds,
-		{ enabled: !awaitingEquipment },
+		{ enabled: !awaitingFilter },
 	);
-	// Nothing can be chosen until the gym's equipment has loaded
-	const options = awaitingEquipment ? undefined : search.data;
+	// Nothing can be chosen until the gym and its equipment have loaded
+	const options = awaitingFilter ? undefined : search.data;
 	const handleSelect = (exercise: ExerciseSummary) => {
 		onChange(exercise);
 		setSearchTerm("");
@@ -126,14 +115,11 @@ export const AutocompleteExercise = ({
 	};
 	const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
 		// The popover is portalled away from the input, so Tab has to be sent there
-		if (
-			event.key === "Tab" &&
-			!event.shiftKey &&
-			open &&
-			equipmentFilter.retryRef.current
-		) {
+		const retryButton =
+			defaultGym.retryRef.current ?? equipmentFilter.retryRef.current;
+		if (event.key === "Tab" && !event.shiftKey && open && retryButton) {
 			event.preventDefault();
-			equipmentFilter.retryRef.current.focus();
+			retryButton.focus();
 			return;
 		}
 		handleAutocompleteKeyDown({
@@ -149,7 +135,9 @@ export const AutocompleteExercise = ({
 	const handleGymChange = (gymId: string) => {
 		setSelectedGymId(gymId);
 	};
-	const gymDisplayName = getGymDisplayName(effectiveGymId, userGyms);
+	const gymDisplayName = awaitingDefaultGym
+		? "Default gym"
+		: getGymDisplayName(effectiveGymId, userGyms);
 	return (
 		<div className="w-full">
 			<Popover open={open} onOpenChange={setOpen} modal={false}>
@@ -239,9 +227,10 @@ export const AutocompleteExercise = ({
 						</DropdownMenu>
 					</div>
 
-					<div className={cn("px-3", showEquipmentFeedback && "py-2")}>
+					<div className={cn("px-3", showFilterFeedback && "py-2")}>
 						<GymEquipmentFeedback
 							filter={equipmentFilter}
+							defaultGym={defaultGym}
 							inputRef={inputRef}
 						/>
 					</div>
@@ -251,7 +240,7 @@ export const AutocompleteExercise = ({
 							onWheel={(e) => e.stopPropagation()}
 							onTouchMove={(e) => e.stopPropagation()}
 						>
-							{!awaitingEquipment && (
+							{!awaitingFilter && (
 								<CommandEmpty>
 									{search.isLoading
 										? "Loading exercises..."

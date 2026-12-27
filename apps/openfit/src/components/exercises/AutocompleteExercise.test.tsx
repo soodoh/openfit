@@ -5,6 +5,8 @@ import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { useExerciseSearch } from "@/hooks/queries/use-exercises";
 import { useGym } from "@/hooks/queries/use-gyms";
+import { useUserProfile } from "@/hooks/queries/use-user-profile";
+import { queryKeys } from "@/lib/query-keys";
 import type { ExerciseSummary } from "@/lib/types";
 import {
 	createJsonErrorResponse,
@@ -327,19 +329,6 @@ describe("AutocompleteExercise", () => {
 			.toHaveAttribute("data-open", "false");
 	});
 
-	it("falls back to All when the profile has not loaded yet", async () => {
-		mockUseUserProfile.mockReturnValue({ data: undefined });
-		mockUseGyms.mockReturnValue({ data: [] });
-		mockUseGym.mockReturnValue({ data: undefined });
-
-		const screen = await render(<ExerciseHarness />);
-
-		await expect
-			.element(screen.getByRole("button", { name: "All", exact: true }))
-			.toBeInTheDocument();
-		expect(mockUseGym).toHaveBeenCalledWith(undefined);
-	});
-
 	it("clears the selected exercise when typing a new character", async () => {
 		const screen = await render(<ExerciseHarness initialValue={bench} />);
 
@@ -495,7 +484,7 @@ describe("AutocompleteExercise", () => {
 	});
 });
 
-describe("AutocompleteExercise while the gym's equipment is not loaded", () => {
+describe("AutocompleteExercise while the gym filter is not loaded", () => {
 	const fetchMock = vi.fn<(input: string) => Promise<Response>>();
 	/** Responses still to be given for the gym. The last one repeats. */
 	let gymResponses: (() => Promise<Response>)[];
@@ -503,6 +492,10 @@ describe("AutocompleteExercise while the gym's equipment is not loaded", () => {
 		createJsonSuccessResponse(createGym({ equipmentIds: ["equipment-1"] }));
 	const failure = async () =>
 		createJsonErrorResponse("Failed", { status: 500 });
+	/** Responses still to be given for the profile. The last one repeats. */
+	let profileResponses: (() => Promise<Response>)[];
+	const profile = async () =>
+		createJsonSuccessResponse({ defaultGymId: "gym-1" });
 	const searches = () =>
 		fetchMock.mock.calls
 			.map(([input]) => new URL(input, "http://openfit.test"))
@@ -519,10 +512,15 @@ describe("AutocompleteExercise while the gym's equipment is not loaded", () => {
 			data: { defaultGymId: "gym-1" },
 		});
 		gymResponses = [gym];
+		profileResponses = [profile];
 		fetchMock.mockImplementation(async (input) => {
-			if (input.startsWith("/api/gyms/")) {
-				const respond =
-					gymResponses.length > 1 ? gymResponses.shift() : gymResponses[0];
+			const queue = input.startsWith("/api/gyms/")
+				? gymResponses
+				: input === "/api/user-profile"
+					? profileResponses
+					: undefined;
+			if (queue) {
+				const respond = queue.length > 1 ? queue.shift() : queue[0];
 				if (!respond) throw new Error(`Unexpected request: ${input}`);
 				return respond();
 			}
@@ -542,9 +540,9 @@ describe("AutocompleteExercise while the gym's equipment is not loaded", () => {
 		vi.unstubAllGlobals();
 	});
 
-	async function renderPicker() {
+	async function renderPicker(queryClient = createTestQueryClient()) {
 		const screen = await render(
-			<QueryClientProvider client={createTestQueryClient()}>
+			<QueryClientProvider client={queryClient}>
 				<ExerciseHarness />
 			</QueryClientProvider>,
 		);
@@ -676,5 +674,121 @@ describe("AutocompleteExercise while the gym's equipment is not loaded", () => {
 
 		await expect.element(unfiltered).toBeVisible();
 		await expect.element(failed).not.toBeInTheDocument();
+	});
+
+	describe("with the profile still to be fetched", () => {
+		beforeEach(() => {
+			mockUseUserProfile.mockImplementation(useUserProfile);
+		});
+
+		const profileError = "Could not load your default gym.";
+		const profileRetry = "Retry loading default gym";
+
+		it("lists nothing, not even cached results, until the profile loads", async () => {
+			const request = Promise.withResolvers<Response>();
+			profileResponses = [() => request.promise];
+			const queryClient = createTestQueryClient();
+			queryClient.setQueryData(queryKeys.exercises.search("", { limit: 20 }), [
+				createExerciseSummary({ id: "leg-press", name: "Leg Press" }),
+			]);
+			const { screen, input, loading, filtered, unfiltered } =
+				await renderPicker(queryClient);
+
+			await expect.element(loading).toBeVisible();
+			await expect.element(unfiltered).not.toBeInTheDocument();
+			await expect
+				.element(screen.getByText("No exercises found"))
+				.not.toBeInTheDocument();
+			await expect
+				.element(screen.getByRole("button", { name: "Default gym" }))
+				.toBeVisible();
+			await expect
+				.element(screen.getByRole("button", { name: "All", exact: true }))
+				.not.toBeInTheDocument();
+			await userEvent.keyboard("{Enter}");
+			await expect.element(input).toHaveValue("");
+			expect(searches()).toEqual([]);
+
+			request.resolve(await profile());
+
+			await expect.element(filtered).toBeVisible();
+			await expect.element(loading).not.toBeInTheDocument();
+			expect(
+				searches().map((url) => url.searchParams.getAll("equipmentIds")),
+			).toEqual([["equipment-1"]]);
+		});
+
+		it("says the default gym could not be loaded and applies it after a retry reached with Tab", async () => {
+			const retried = Promise.withResolvers<Response>();
+			profileResponses = [failure, () => retried.promise];
+			const { screen, input, loading, filtered } = await renderPicker();
+			const error = screen.getByText(profileError);
+			const retry = screen.getByRole("button", { name: profileRetry });
+
+			await expect.element(error).toBeVisible();
+			await userEvent.keyboard("{Enter}");
+			await expect.element(input).toHaveValue("");
+			expect(searches()).toEqual([]);
+
+			await userEvent.tab();
+			await expect.element(retry).toHaveFocus();
+			await userEvent.keyboard("{Enter}");
+			await expect.element(loading).toBeVisible();
+			await expect.element(retry).toHaveFocus();
+			retried.resolve(await profile());
+
+			await expect.element(filtered).toBeVisible();
+			await expect.element(error).not.toBeInTheDocument();
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect.element(input).toHaveFocus();
+			expect(
+				searches().map((url) => url.searchParams.getAll("equipmentIds")),
+			).toEqual([["equipment-1"]]);
+		});
+
+		it.each([
+			["is pending", () => new Promise<Response>(() => {})],
+			["has failed", failure],
+		])(
+			"lists every exercise when All Equipment is chosen while the profile %s",
+			async (_, respond) => {
+				profileResponses = [respond];
+				const { screen, allEquipment, unfiltered, loading } =
+					await renderPicker();
+
+				await allEquipment.click();
+
+				await expect.element(unfiltered).toBeVisible();
+				await expect.element(loading).not.toBeInTheDocument();
+				await expect
+					.element(screen.getByText(profileError))
+					.not.toBeInTheDocument();
+			},
+		);
+
+		it("applies a chosen gym while a profile retry is still pending", async () => {
+			profileResponses = [failure, () => new Promise<Response>(() => {})];
+			const { screen, filtered, loading } = await renderPicker();
+			const retry = screen.getByRole("button", { name: profileRetry });
+			await retry.click();
+
+			await screen.getByRole("button", { name: "Home Gym" }).click();
+
+			await expect.element(filtered).toBeVisible();
+			await expect.element(loading).not.toBeInTheDocument();
+			await expect.element(retry).not.toBeInTheDocument();
+		});
+
+		it("lists every exercise once the profile loads with no default gym", async () => {
+			profileResponses = [
+				async () => createJsonSuccessResponse({ defaultGymId: null }),
+			];
+			const { screen, unfiltered } = await renderPicker();
+
+			await expect.element(unfiltered).toBeVisible();
+			await expect
+				.element(screen.getByRole("button", { name: "All", exact: true }))
+				.toBeVisible();
+		});
 	});
 });
