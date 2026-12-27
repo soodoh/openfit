@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { useCreateSet } from "@/hooks";
 import { toast } from "@/lib/toast";
-import type { Exercise, WorkoutSetGroup } from "@/lib/types";
+import type { ExerciseSummary, WorkoutSetGroup } from "@/lib/types";
 import { MAX_SETS_PER_ADD } from "@/lib/types";
 
 const MIN_SETS = 1;
@@ -48,7 +48,7 @@ export const AddSupersetExerciseModal = ({
 }): ReactNode => {
 	const defaultNumSets = getDefaultNumSets(setGroup);
 	const [selectedExercise, setSelectedExercise] = useState<
-		Exercise | undefined
+		ExerciseSummary | undefined
 	>(undefined);
 	const [numSets, setNumSets] = useState<string>(String(defaultNumSets));
 	const [isSubmitting, setIsSubmitting] = useState(false);

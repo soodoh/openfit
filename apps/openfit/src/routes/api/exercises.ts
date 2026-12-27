@@ -1,11 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getOptionalSession, requireAuth } from "@/lib/auth-middleware";
+import { createCustomExerciseSchema } from "@/lib/contracts/exercise";
 import { browseExercises, createExercise } from "@/lib/exercise-catalog";
 import { parseJsonBody, parseSearchParams } from "@/lib/request-helpers";
-import {
-	createUserExerciseSchema,
-	exercisesListQuerySchema,
-} from "@/lib/request-schemas";
+import { exercisesListQuerySchema } from "@/lib/request-schemas";
 
 export const Route = createFileRoute("/api/exercises")({
 	server: {
@@ -36,7 +34,7 @@ export const Route = createFileRoute("/api/exercises")({
 			POST: async ({ request }: { request: Request }) => {
 				try {
 					const session = await requireAuth(request);
-					const body = await parseJsonBody(request, createUserExerciseSchema);
+					const body = await parseJsonBody(request, createCustomExerciseSchema);
 					const created = await createExercise(
 						{ role: "user", userId: session.user.id },
 						body,

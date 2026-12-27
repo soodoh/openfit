@@ -1,16 +1,14 @@
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type {
-	ExerciseForce,
-	ExerciseLevel,
-	ExerciseLoadType,
-	ExerciseMechanic,
-} from "@/db/schema/exercises";
-import type {
 	MutationIdResult,
 	MutationSuccessResult,
 	UserProfileBaseResult,
 } from "@/lib/api-types";
+import type {
+	CreateSharedExerciseInput,
+	UpdateSharedExerciseInput,
+} from "@/lib/contracts/exercise";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 
@@ -18,22 +16,7 @@ type UpdateUserRoleInput = {
 	id: string;
 	role: "USER" | "ADMIN";
 };
-type CreateExerciseInput = {
-	name: string;
-	level: ExerciseLevel;
-	force?: ExerciseForce | null;
-	mechanic?: ExerciseMechanic | null;
-	loadType?: ExerciseLoadType;
-	equipmentId?: string | null;
-	categoryId: string;
-	primaryMuscleIds: string[];
-	secondaryMuscleIds: string[];
-	instructions: string[];
-	imageUrls: string[];
-};
-type UpdateExerciseInput = {
-	id: string;
-} & CreateExerciseInput;
+type UpdateExerciseVariables = { id: string } & UpdateSharedExerciseInput;
 type CreateLookupInput = {
 	type: string;
 	name: string;
@@ -64,7 +47,7 @@ async function updateUserRole({
 }
 // Create exercise
 async function createExercise(
-	input: CreateExerciseInput,
+	input: CreateSharedExerciseInput,
 ): Promise<MutationIdResult> {
 	const response = await fetch("/api/admin/exercises", {
 		method: "POST",
@@ -77,7 +60,7 @@ async function createExercise(
 async function updateExercise({
 	id,
 	...input
-}: UpdateExerciseInput): Promise<MutationSuccessResult> {
+}: UpdateExerciseVariables): Promise<MutationSuccessResult> {
 	const response = await fetch(`/api/admin/exercises/${id}`, {
 		method: "PATCH",
 		headers: { "Content-Type": "application/json" },
@@ -163,7 +146,7 @@ export function useUpdateUserRole(): UseMutationResult<
 export function useAdminCreateExercise(): UseMutationResult<
 	MutationIdResult,
 	Error,
-	CreateExerciseInput
+	CreateSharedExerciseInput
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
@@ -179,7 +162,7 @@ export function useAdminCreateExercise(): UseMutationResult<
 export function useAdminUpdateExercise(): UseMutationResult<
 	MutationSuccessResult,
 	Error,
-	UpdateExerciseInput
+	UpdateExerciseVariables
 > {
 	const queryClient = useQueryClient();
 	return useMutation({

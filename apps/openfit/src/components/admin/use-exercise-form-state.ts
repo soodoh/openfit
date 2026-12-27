@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ExerciseLoadType } from "@/db/schema/exercises";
-import type { ExerciseWithRelations } from "@/hooks";
+import type { AdminExercise } from "@/hooks";
 
 type ExerciseLevel = "beginner" | "intermediate" | "expert";
 type ExerciseForce = "push" | "pull" | "static" | "";
@@ -21,11 +21,11 @@ type ExerciseFormValues = {
 
 type UseExerciseFormStateOptions = {
 	open: boolean;
-	exercise: ExerciseWithRelations | undefined;
+	exercise: AdminExercise | undefined;
 };
 
 function getInitialFormValues(
-	exercise: ExerciseWithRelations | undefined,
+	exercise: AdminExercise | undefined,
 ): ExerciseFormValues {
 	if (!exercise) {
 		return {

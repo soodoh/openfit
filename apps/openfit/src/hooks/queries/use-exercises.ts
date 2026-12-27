@@ -8,11 +8,12 @@ import {
 	useInfiniteQuery,
 	useQuery,
 } from "@tanstack/react-query";
+import type { CursorPage } from "@/lib/api-types";
+import type { ExerciseDetail, ExerciseSummary } from "@/lib/contracts/exercise";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 import type {
 	ExerciseHistoryResponse,
-	ExerciseWithImageUrl,
 	LastPerformanceResponse,
 } from "@/lib/types";
 
@@ -23,13 +24,6 @@ type ExerciseFilters = Record<string, unknown> & {
 	level?: "beginner" | "intermediate" | "expert";
 	categoryId?: string;
 	primaryMuscleId?: string;
-};
-// Use the proper type from convex-types
-type Exercise = ExerciseWithImageUrl;
-type PaginatedResponse<T> = {
-	page: T[];
-	isDone: boolean;
-	continueCursor: string | undefined;
 };
 // Helper to build query string
 export function buildExerciseQueryString(
@@ -72,21 +66,21 @@ async function fetchExercises(
 	cursor?: string,
 	limit = 20,
 	signal?: AbortSignal,
-): Promise<PaginatedResponse<Exercise>> {
+): Promise<CursorPage<ExerciseSummary>> {
 	const queryString = buildExerciseQueryString(filters, cursor, limit);
 	const response = await fetch(`/api/exercises?${queryString}`, { signal });
-	return fetchJson<PaginatedResponse<Exercise>>(
+	return fetchJson<CursorPage<ExerciseSummary>>(
 		response,
 		"Failed to fetch exercises",
 	);
 }
 // Fetch single exercise
-async function fetchExercise(id: string): Promise<Exercise | null> {
+async function fetchExercise(id: string): Promise<ExerciseDetail | null> {
 	const response = await fetch(`/api/exercises/${id}`);
 	if (response.status === 404) {
 		return null;
 	}
-	return fetchJson<Exercise>(response, "Failed to fetch exercise");
+	return fetchJson<ExerciseDetail>(response, "Failed to fetch exercise");
 }
 // Search exercises (simple list, not paginated)
 async function searchExercises(
@@ -94,7 +88,7 @@ async function searchExercises(
 	equipmentIds?: string[],
 	limit = 20,
 	signal?: AbortSignal,
-): Promise<Exercise[]> {
+): Promise<ExerciseSummary[]> {
 	const params = new URLSearchParams();
 	if (term) {
 		params.set("q", term);
@@ -106,7 +100,7 @@ async function searchExercises(
 	}
 	params.set("limit", String(limit));
 	const response = await fetch(`/api/exercises/search?${params}`, { signal });
-	return fetchJson<Exercise[]>(response, "Failed to search exercises");
+	return fetchJson<ExerciseSummary[]>(response, "Failed to search exercises");
 }
 // Search similar exercises
 async function searchSimilarExercises(
@@ -117,7 +111,7 @@ async function searchSimilarExercises(
 		excludeExerciseId?: string;
 		limit?: number;
 	} = {},
-): Promise<Exercise[]> {
+): Promise<ExerciseSummary[]> {
 	const params = new URLSearchParams();
 	if (options.search) {
 		params.set("q", options.search);
@@ -137,27 +131,30 @@ async function searchSimilarExercises(
 		params.set("limit", String(options.limit));
 	}
 	const response = await fetch(`/api/exercises/similar?${params}`);
-	return fetchJson<Exercise[]>(response, "Failed to search similar exercises");
+	return fetchJson<ExerciseSummary[]>(
+		response,
+		"Failed to search similar exercises",
+	);
 }
 // Hook for paginated exercise list
 export function useExercises(
 	filters: ExerciseFilters = {},
 ): UseInfiniteQueryResult<
-	InfiniteData<PaginatedResponse<Exercise>, string | undefined>
+	InfiniteData<CursorPage<ExerciseSummary>, string | undefined>
 > {
 	return useInfiniteQuery({
 		queryKey: queryKeys.exercises.list(filters),
 		queryFn: async ({ pageParam, signal }) =>
 			fetchExercises(filters, pageParam, 20, signal),
 		getNextPageParam: (lastPage) =>
-			lastPage.isDone ? undefined : lastPage.continueCursor,
+			lastPage.isDone ? undefined : (lastPage.continueCursor ?? undefined),
 		initialPageParam: undefined as string | undefined,
 	});
 }
 // Hook for single exercise
 export function useExercise(
 	id: string | undefined,
-): UseQueryResult<Exercise | undefined> {
+): UseQueryResult<ExerciseDetail | undefined> {
 	return useQuery({
 		queryKey: queryKeys.exercises.detail(id ?? ""),
 		queryFn: async () => {
@@ -175,7 +172,7 @@ export function useExerciseSearch(
 	term: string,
 	equipmentIds?: string[],
 	limit = 20,
-): UseQueryResult<Exercise[]> {
+): UseQueryResult<ExerciseSummary[]> {
 	return useQuery({
 		queryKey: queryKeys.exercises.search(term, { equipmentIds, limit }),
 		queryFn: async ({ signal }) =>
@@ -193,7 +190,7 @@ export function useSimilarExercises(
 		excludeExerciseId?: string;
 		limit?: number;
 	} = {},
-): UseQueryResult<Exercise[]> {
+): UseQueryResult<ExerciseSummary[]> {
 	const muscleIds = primaryMuscleIds ?? [];
 	return useQuery({
 		queryKey: queryKeys.exercises.similar({

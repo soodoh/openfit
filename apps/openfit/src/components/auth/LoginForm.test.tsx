@@ -508,9 +508,9 @@ describe("login presentation with the real login-flow module", () => {
 		const screen = await render(<LoginForm />);
 		const alert = screen.getByRole("alert");
 		await expect.element(alert).toBeVisible();
-		expect(alert.element().textContent).toContain(
-			"You can still sign in with email and password.",
-		);
+		await expect
+			.element(alert)
+			.toMatchTextContent("You can still sign in with email and password.");
 		expectInDocumentOrder([
 			screen.getByRole("button", { name: "Sign in", exact: true }).element(),
 			alert.element(),

@@ -12,6 +12,7 @@ import type { Exercise } from "@/db/schema/exercises";
 import type { RepetitionUnit, WeightUnit } from "@/db/schema/reference";
 import { SetGroupTypeEnum, SetTypeEnum } from "@/db/schema/workout-types";
 import type { WorkoutSet as WorkoutSetRow } from "@/db/schema/workouts";
+import { serializeExerciseFields } from "@/lib/contracts/exercise";
 import {
 	nonEmptyString,
 	nonNegativeInteger,
@@ -114,23 +115,7 @@ export type LoadedSet = WorkoutSetRow & {
 };
 
 function serializeSetExercise(exercise: LoadedSetExercise) {
-	return {
-		id: exercise.id,
-		name: exercise.name,
-		equipmentId: exercise.equipmentId,
-		force: exercise.force,
-		level: exercise.level,
-		mechanic: exercise.mechanic,
-		loadType: exercise.loadType,
-		categoryId: exercise.categoryId,
-		createdByUserId: exercise.createdByUserId,
-		archivedAt: exercise.archivedAt
-			? serializeTimestamp(exercise.archivedAt)
-			: null,
-		createdAt: serializeTimestamp(exercise.createdAt),
-		updatedAt: serializeTimestamp(exercise.updatedAt),
-		imageUrl: exercise.imageUrl,
-	};
+	return { ...serializeExerciseFields(exercise), imageUrl: exercise.imageUrl };
 }
 
 function serializeSetUnit(unit: RepetitionUnit | WeightUnit) {

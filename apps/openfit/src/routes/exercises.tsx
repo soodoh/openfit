@@ -39,7 +39,7 @@ import {
 	useMuscleGroups,
 	useUserProfile,
 } from "@/hooks";
-import type { ExerciseWithImageUrl } from "@/lib/types";
+import type { ExerciseSummary } from "@/lib/types";
 
 function isLevel(value: string | undefined): value is ExerciseLevel {
 	return value === "beginner" || value === "intermediate" || value === "expert";
@@ -139,7 +139,7 @@ function ExercisesContent(): JSX.Element {
 	const [searchQuery, setSearchQuery] = useState("");
 	const [filters, setFilters] = useState<ExerciseFilterValues>({});
 	const [detail, setDetail] = useState<{
-		exercise: ExerciseWithImageUrl;
+		exercise: ExerciseSummary;
 		view: ExerciseView;
 		key: number;
 	}>();
@@ -240,7 +240,7 @@ function ExercisesContent(): JSX.Element {
 		focusSearch();
 	};
 
-	const openDetail = (exercise: ExerciseWithImageUrl, view: ExerciseView) => {
+	const openDetail = (exercise: ExerciseSummary, view: ExerciseView) => {
 		deletedFocusRef.current = null;
 		setDetail((current) => ({
 			exercise,
@@ -373,7 +373,7 @@ function ExercisesContent(): JSX.Element {
 							showHistory={isAuthenticated}
 							summary={(exercise) =>
 								exerciseSummary(exercise.level, {
-									muscle: nameOf(muscleOptions, exercise.primaryMuscleIds?.[0]),
+									muscle: nameOf(muscleOptions, exercise.primaryMuscleIds[0]),
 									equipment: nameOf(equipmentOptions, exercise.equipmentId),
 								})
 							}
@@ -434,15 +434,15 @@ function ExercisesBody({
 	onClearFilters,
 }: {
 	isLoading: boolean;
-	exercises: ExerciseWithImageUrl[];
+	exercises: ExerciseSummary[];
 	search: string;
 	hasFilters: boolean;
 	hasNextPage: boolean;
 	isFetchingNextPage: boolean;
 	sentinelRef: RefCallback<HTMLElement>;
 	showHistory: boolean;
-	summary: (exercise: ExerciseWithImageUrl) => string;
-	onOpen: (exercise: ExerciseWithImageUrl, view: ExerciseView) => void;
+	summary: (exercise: ExerciseSummary) => string;
+	onOpen: (exercise: ExerciseSummary, view: ExerciseView) => void;
 	onClearSearch: () => void;
 	onClearFilters: () => void;
 }): JSX.Element {

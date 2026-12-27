@@ -6,12 +6,7 @@ import {
 	string,
 	union,
 } from "zod";
-import {
-	ExerciseForceEnum,
-	ExerciseLevelEnum,
-	ExerciseLoadTypeEnum,
-	ExerciseMechanicEnum,
-} from "@/db/schema/exercises";
+import { ExerciseLevelEnum } from "@/db/schema/exercise-types";
 import { RoleEnum, ThemeEnum } from "@/db/schema/user-data";
 import {
 	integerQueryParam,
@@ -34,30 +29,6 @@ const lookupTypeSchema = string()
 			literal("weightUnits"),
 		]),
 	);
-const exerciseLevelSchema = string()
-	.trim()
-	.refine(
-		(value) =>
-			value === ExerciseLevelEnum.beginner ||
-			value === ExerciseLevelEnum.intermediate ||
-			value === ExerciseLevelEnum.expert,
-	);
-const exerciseForceSchema = string()
-	.trim()
-	.refine(
-		(value) =>
-			value === ExerciseForceEnum.push ||
-			value === ExerciseForceEnum.pull ||
-			value === ExerciseForceEnum.static,
-	);
-const exerciseMechanicSchema = string()
-	.trim()
-	.refine(
-		(value) =>
-			value === ExerciseMechanicEnum.compound ||
-			value === ExerciseMechanicEnum.isolation,
-	);
-const exerciseLoadTypeSchema = trimmedEnum(ExerciseLoadTypeEnum);
 const optionalNonEmptyStringQueryParam = preprocess((value) => {
 	const normalized = normalizeParamString(value);
 	return normalized === "" ? undefined : normalized;
@@ -84,7 +55,7 @@ const commaSeparatedIdListQueryParam = preprocess((value) => {
 const optionalExerciseLevelQueryParam = preprocess((value) => {
 	const normalized = normalizeParamString(value);
 	return normalized === "" ? undefined : normalized;
-}, exerciseLevelSchema.optional());
+}, trimmedEnum(ExerciseLevelEnum).optional());
 const lookupTypeQueryParam = preprocess(
 	(value) => {
 		const normalized = normalizeParamString(value);
@@ -95,7 +66,6 @@ const lookupTypeQueryParam = preprocess(
 			issue.input === undefined ? "Type is required" : undefined,
 	}).pipe(lookupTypeSchema),
 );
-const trimmedStringArraySchema = nonEmptyString.array();
 
 export const adminUserRoleUpdateSchema = object({
 	role: string()
@@ -219,68 +189,6 @@ export const updateGymSchema = object({
 	message: "At least one field must be provided",
 });
 export type UpdateGymInput = Infer<typeof updateGymSchema>;
-
-const baseExerciseMutationShape = {
-	name: nonEmptyString,
-	equipmentId: nonEmptyString.nullable().optional(),
-	force: exerciseForceSchema.nullable().optional(),
-	level: exerciseLevelSchema.optional(),
-	mechanic: exerciseMechanicSchema.nullable().optional(),
-	loadType: exerciseLoadTypeSchema.optional(),
-	categoryId: nonEmptyString,
-	primaryMuscleIds: trimmedStringArraySchema.optional(),
-	secondaryMuscleIds: trimmedStringArraySchema.optional(),
-	instructions: trimmedStringArraySchema.optional(),
-};
-
-export const createUserExerciseSchema = object({
-	name: nonEmptyString,
-	equipmentId: nonEmptyString.nullable().optional(),
-	force: exerciseForceSchema.nullable().optional(),
-	level: exerciseLevelSchema,
-	mechanic: exerciseMechanicSchema.nullable().optional(),
-	loadType: exerciseLoadTypeSchema.optional(),
-	categoryId: nonEmptyString,
-	primaryMuscleIds: trimmedStringArraySchema.min(1),
-	secondaryMuscleIds: trimmedStringArraySchema.optional(),
-	instructions: trimmedStringArraySchema.optional(),
-});
-
-export const updateUserExerciseSchema = object({
-	name: nonEmptyString.optional(),
-	equipmentId: nonEmptyString.nullable().optional(),
-	force: exerciseForceSchema.nullable().optional(),
-	level: exerciseLevelSchema.optional(),
-	mechanic: exerciseMechanicSchema.nullable().optional(),
-	loadType: exerciseLoadTypeSchema.optional(),
-	categoryId: nonEmptyString.optional(),
-	primaryMuscleIds: trimmedStringArraySchema.min(1).optional(),
-	secondaryMuscleIds: trimmedStringArraySchema.optional(),
-	instructions: trimmedStringArraySchema.optional(),
-}).refine(requireAtLeastOneField, {
-	message: "At least one field must be provided",
-});
-
-export const createAdminExerciseSchema = object({
-	...baseExerciseMutationShape,
-	imageUrls: trimmedStringArraySchema.optional(),
-});
-
-export const updateAdminExerciseSchema = object({
-	name: nonEmptyString.optional(),
-	equipmentId: nonEmptyString.nullable().optional(),
-	force: exerciseForceSchema.nullable().optional(),
-	level: exerciseLevelSchema.optional(),
-	mechanic: exerciseMechanicSchema.nullable().optional(),
-	loadType: exerciseLoadTypeSchema.optional(),
-	categoryId: nonEmptyString.optional(),
-	primaryMuscleIds: trimmedStringArraySchema.optional(),
-	secondaryMuscleIds: trimmedStringArraySchema.optional(),
-	instructions: trimmedStringArraySchema.optional(),
-	imageUrls: trimmedStringArraySchema.optional(),
-}).refine(requireAtLeastOneField, {
-	message: "At least one field must be provided",
-});
 
 export const todayWorkoutsQuerySchema = object({
 	weekday: optionalIntegerQueryParam({

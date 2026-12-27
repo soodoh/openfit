@@ -1,8 +1,15 @@
+import type { Exercise as ExerciseRow } from "@/db/schema/exercises";
 import type {
 	RoutineDay as RoutineDayRow,
 	Routine as RoutineRow,
 } from "@/db/schema/routines";
 import type { WorkoutSession as WorkoutSessionRow } from "@/db/schema/workouts";
+import {
+	type LoadedAdminExercise,
+	serializeAdminExercise,
+	serializeExerciseDetail,
+	serializeExerciseSummary,
+} from "@/lib/contracts/exercise";
 import { serializeRoutine } from "@/lib/contracts/routine";
 import {
 	serializeNestedRoutineDay,
@@ -19,8 +26,9 @@ import {
 	serializeSetGroup,
 } from "@/lib/contracts/set-group";
 import type {
-	AdminExerciseWithRelations,
-	ExerciseWithImageUrl,
+	AdminExercise,
+	ExerciseDetail,
+	ExerciseSummary,
 	Gym,
 	Routine,
 	RoutineDay,
@@ -55,19 +63,17 @@ export function createGym(overrides: Partial<Gym> = {}): Gym {
 	};
 }
 
-export function createExercise(
-	overrides: Partial<ExerciseWithImageUrl> = {},
-): ExerciseWithImageUrl {
+function createExerciseRow(overrides: Partial<ExerciseRow> = {}): ExerciseRow {
 	return {
 		id: "exercise-1",
 		name: "Bench Press",
-		categoryId: "category-1",
 		equipmentId: null,
-		level: "beginner",
 		force: null,
+		level: "beginner",
 		mechanic: null,
 		loadType: "external",
-		imageUrl: null,
+		categoryId: "category-1",
+		createdByUserId: null,
 		archivedAt: null,
 		createdAt: FIXTURE_DATE,
 		updatedAt: FIXTURE_DATE,
@@ -75,26 +81,61 @@ export function createExercise(
 	};
 }
 
-export function createAdminExercise(
-	overrides: Partial<AdminExerciseWithRelations> = {},
-): AdminExerciseWithRelations {
+/** Database row fields of an exercise, with its muscles and instructions. */
+type ExerciseOverrides = Partial<ExerciseRow> & {
+	primaryMuscleIds?: string[];
+	secondaryMuscleIds?: string[];
+	instructions?: string[];
+};
+
+/** Its category, equipment and muscles are named after their ids. */
+function createLoadedExercise({
+	primaryMuscleIds = [],
+	secondaryMuscleIds = [],
+	instructions = [],
+	imageUrls = [],
+	...overrides
+}: ExerciseOverrides & { imageUrls?: string[] }): LoadedAdminExercise {
+	const row = createExerciseRow(overrides);
+	const named = (id: string) => ({ id, name: id });
+	const toMuscle = (id: string) => ({
+		muscleGroupId: id,
+		muscleGroup: named(id),
+	});
 	return {
-		id: "exercise-1",
-		name: "Bench Press",
-		level: "beginner",
-		loadType: "external",
-		categoryId: "category-1",
-		primaryMuscleIds: [],
-		secondaryMuscleIds: [],
-		instructions: [],
-		imageUrls: [],
-		archived: false,
-		equipment: null,
-		category: null,
-		primaryMuscles: [],
-		secondaryMuscles: [],
-		...overrides,
+		...row,
+		equipment: row.equipmentId ? named(row.equipmentId) : null,
+		category: named(row.categoryId),
+		primaryMuscles: primaryMuscleIds.map(toMuscle),
+		secondaryMuscles: secondaryMuscleIds.map(toMuscle),
+		instructions: instructions.map((instruction) => ({ instruction })),
+		imageUrls,
 	};
+}
+
+/** An exercise as the server sends it in a list. */
+export function createExerciseSummary({
+	imageUrl = null,
+	...overrides
+}: ExerciseOverrides & { imageUrl?: string | null } = {}): ExerciseSummary {
+	return serializeExerciseSummary({
+		...createLoadedExercise(overrides),
+		imageUrl,
+	});
+}
+
+/** A single exercise as the server sends it, in full. */
+export function createExerciseDetail(
+	overrides: ExerciseOverrides & { imageUrls?: string[] } = {},
+): ExerciseDetail {
+	return serializeExerciseDetail(createLoadedExercise(overrides));
+}
+
+/** A shared exercise as the server sends it in the admin list. */
+export function createAdminExercise(
+	overrides: ExerciseOverrides & { imageUrls?: string[] } = {},
+): AdminExercise {
+	return serializeAdminExercise(createLoadedExercise(overrides));
 }
 
 function createSessionRow(
@@ -196,17 +237,7 @@ function createLoadedSet({
 			exercise === null
 				? null
 				: {
-						name: "Bench Press",
-						equipmentId: null,
-						force: null,
-						level: "beginner",
-						mechanic: null,
-						loadType: "external",
-						categoryId: "category-1",
-						createdByUserId: null,
-						archivedAt: null,
-						createdAt: FIXTURE_DATE,
-						updatedAt: FIXTURE_DATE,
+						...createExerciseRow(),
 						imageUrl: null,
 						...exercise,
 						id: exerciseId,
