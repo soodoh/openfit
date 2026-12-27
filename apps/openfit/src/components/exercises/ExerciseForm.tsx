@@ -33,7 +33,7 @@ import {
 	useMuscleGroups,
 	useUpdateUserExercise,
 } from "@/hooks";
-import type { Exercise } from "@/lib/types";
+import type { ExerciseDetail } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { LEVEL_OPTIONS } from "./ExerciseFilters";
 import {
@@ -79,7 +79,7 @@ function step(text = ""): Step {
 	return { id: nextStepId, text };
 }
 
-function initialDraft(exercise?: Exercise): Draft {
+function initialDraft(exercise?: ExerciseDetail): Draft {
 	return {
 		name: exercise?.name ?? "",
 		categoryId: exercise?.categoryId ?? "",
@@ -90,7 +90,7 @@ function initialDraft(exercise?: Exercise): Draft {
 		loadType: exercise?.loadType ?? "external",
 		primaryMuscleIds: exercise?.primaryMuscleIds ?? [],
 		secondaryMuscleIds: exercise?.secondaryMuscleIds ?? [],
-		steps: exercise?.instructions?.length
+		steps: exercise?.instructions.length
 			? exercise.instructions.map((text) => step(text))
 			: [step()],
 	};
@@ -215,7 +215,7 @@ export function ExerciseForm({
 	onSaved,
 	onDirtyChange,
 }: {
-	exercise?: Exercise;
+	exercise?: ExerciseDetail;
 	onCancel: () => void;
 	onSaved: (saved: { id: string; name: string }) => void;
 	onDirtyChange: (dirty: boolean) => void;

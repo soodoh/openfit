@@ -21,7 +21,7 @@ import {
 	PopoverContent,
 } from "@/components/ui/Popover";
 import { useExerciseSearch, useGym, useGyms, useUserProfile } from "@/hooks";
-import type { Exercise } from "@/lib/types";
+import type { ExerciseSummary } from "@/lib/types";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
 import { ExerciseImage } from "./ExerciseImage";
 
@@ -45,10 +45,10 @@ function getGymDisplayName(
 }
 function handleAutocompleteKeyDown(args: {
 	event: React.KeyboardEvent<HTMLInputElement>;
-	value: Exercise | undefined;
-	options: Exercise[] | undefined;
-	onChange: (exercise: Exercise | undefined) => void;
-	onSelect: (exercise: Exercise) => void;
+	value: ExerciseSummary | undefined;
+	options: ExerciseSummary[] | undefined;
+	onChange: (exercise: ExerciseSummary | undefined) => void;
+	onSelect: (exercise: ExerciseSummary) => void;
 	setSearchTerm: (term: string) => void;
 	setOpen: (open: boolean) => void;
 }): void {
@@ -86,8 +86,8 @@ export const AutocompleteExercise = ({
 	value,
 	onChange,
 }: {
-	value: Exercise | undefined;
-	onChange: (exercise: Exercise | undefined) => void;
+	value: ExerciseSummary | undefined;
+	onChange: (exercise: ExerciseSummary | undefined) => void;
 }): ReactNode => {
 	const [searchTerm, setSearchTerm] = useState("");
 	const [open, setOpen] = useState(false);
@@ -117,7 +117,7 @@ export const AutocompleteExercise = ({
 		searchTerm || "",
 		equipmentIdsForFilter,
 	);
-	const handleSelect = (exercise: Exercise) => {
+	const handleSelect = (exercise: ExerciseSummary) => {
 		onChange(exercise);
 		setSearchTerm("");
 		setOpen(false);
@@ -257,14 +257,13 @@ export const AutocompleteExercise = ({
 										</div>
 										<div className="flex flex-col">
 											<span className="font-medium">{option.name}</span>
-											{option.primaryMuscleIds &&
-												option.primaryMuscleIds.length > 0 && (
-													<span className="text-sm text-muted-foreground">
-														{getMuscleGroupNames(option.primaryMuscleIds).join(
-															", ",
-														)}
-													</span>
-												)}
+											{option.primaryMuscleIds.length > 0 && (
+												<span className="text-sm text-muted-foreground">
+													{getMuscleGroupNames(option.primaryMuscleIds).join(
+														", ",
+													)}
+												</span>
+											)}
 										</div>
 									</CommandItem>
 								))}

@@ -106,6 +106,8 @@ describe("GET /api/exercises", () => {
 				categoryId: "strength",
 				equipmentId: "barbell",
 				level: "beginner",
+				createdAt: new Date("2026-04-12T09:59:00.000Z"),
+				updatedAt: new Date("2026-04-12T11:01:00.000Z"),
 			},
 			{
 				id: "ex_pushup",
@@ -152,20 +154,29 @@ describe("GET /api/exercises", () => {
 		});
 
 		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({
+		await expect(response.json()).resolves.toStrictEqual({
 			page: [
-				expect.objectContaining({
+				{
 					id: "ex_bench",
 					name: "Bench Press",
-					imageUrl: "/api/uploads/bench.jpg",
+					equipmentId: "barbell",
+					force: null,
+					level: "beginner",
+					mechanic: null,
+					loadType: "external",
+					categoryId: "strength",
+					createdByUserId: null,
+					archivedAt: null,
+					createdAt: "2026-04-12T09:59:00.000Z",
+					updatedAt: "2026-04-12T11:01:00.000Z",
 					primaryMuscleIds: ["chest"],
-					secondaryMuscleIds: [],
-				}),
+					imageUrl: "/api/uploads/bench.jpg",
+				},
 				expect.objectContaining({
 					id: "ex_custom_u1",
 					name: "My Press",
 					primaryMuscleIds: ["chest"],
-					secondaryMuscleIds: [],
+					imageUrl: null,
 				}),
 			],
 			isDone: false,

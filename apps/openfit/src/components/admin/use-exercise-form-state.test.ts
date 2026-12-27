@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderHook } from "vitest-browser-react";
-import type { ExerciseWithRelations } from "@/hooks";
+import type { AdminExercise } from "@/hooks";
 import { createAdminExercise } from "@/test/fixtures";
 import { useExerciseFormState } from "./use-exercise-form-state";
 
@@ -19,7 +19,7 @@ const mockExercise = createAdminExercise({
 
 type FormStateProps = {
 	open: boolean;
-	exercise: ExerciseWithRelations | undefined;
+	exercise: AdminExercise | undefined;
 };
 
 function renderFormState(initialProps: FormStateProps) {

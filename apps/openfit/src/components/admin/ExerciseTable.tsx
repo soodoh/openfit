@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { badgeVariants } from "@/components/ui/Badge";
-import type { ExerciseWithRelations } from "@/hooks";
+import type { AdminExercise } from "@/hooks";
 import { useAdminDeleteExercise, useAdminExercisesPaginated } from "@/hooks";
 import { cn } from "@/lib/utils";
 import { AdminCollection, type AdminColumn } from "./AdminCollection";
@@ -15,7 +15,7 @@ const levelStyles = {
 	expert: "bg-secondary text-secondary-foreground",
 };
 
-const columns: Array<AdminColumn<ExerciseWithRelations>> = [
+const columns: Array<AdminColumn<AdminExercise>> = [
 	{
 		header: "Level",
 		cell: (exercise) => (
@@ -46,11 +46,11 @@ export function ExerciseTable() {
 	const headingRef = useRef<HTMLHeadingElement>(null);
 	const triggerRef = useRef<HTMLElement | null>(null);
 	const [formModalOpen, setFormModalOpen] = useState(false);
-	const [editExercise, setEditExercise] = useState<
-		ExerciseWithRelations | undefined
-	>(undefined);
+	const [editExercise, setEditExercise] = useState<AdminExercise | undefined>(
+		undefined,
+	);
 	const [deleteExercise, setDeleteExercise] = useState<
-		ExerciseWithRelations | undefined
+		AdminExercise | undefined
 	>(undefined);
 	const query = useAdminExercisesPaginated(paging.params);
 	const deleteExerciseMutation = useAdminDeleteExercise();
