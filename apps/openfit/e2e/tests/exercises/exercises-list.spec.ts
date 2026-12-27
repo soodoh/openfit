@@ -46,6 +46,47 @@ test.describe("Exercises as a guest", () => {
 		await expect(detail).toBeHidden();
 		await expect(row).toBeFocused();
 	});
+
+	test("stops asking for a further page that fails until it is retried", async ({
+		page,
+		exercisesPage,
+	}) => {
+		let requests = 0;
+		const nextPage = (url: URL) =>
+			url.pathname === "/api/exercises" && url.searchParams.has("cursor");
+		await page.route(nextPage, (route) => {
+			requests += 1;
+			return route.fulfill({ status: 500 });
+		});
+		await exercisesPage.goto();
+		const rows = exercisesPage.results.getByRole("listitem");
+		await expect(rows).toHaveCount(20);
+
+		await rows.last().scrollIntoViewIfNeeded();
+		const failed = page.getByText("Could not load more exercises.");
+		await expect(failed).toBeVisible({ timeout: 15_000 });
+		// The first request and its three retries
+		expect(requests).toBe(4);
+
+		// Takes the end of the list out of view and back
+		await exercisesPage.pageHeading.scrollIntoViewIfNeeded();
+		await expect(failed).not.toBeInViewport();
+		await failed.scrollIntoViewIfNeeded();
+		await expect(failed).toBeInViewport();
+		await expect(rows).toHaveCount(20);
+
+		await page.unroute(nextPage);
+		const retried = page.waitForResponse((response) =>
+			nextPage(new URL(response.url())),
+		);
+		await page
+			.getByRole("button", { name: "Retry loading more exercises" })
+			.click();
+		expect((await retried).ok()).toBe(true);
+		expect(requests).toBe(4);
+		await expect(failed).toBeHidden();
+		await expect(rows.nth(20)).toBeVisible();
+	});
 });
 
 test.describe("Exercises when signed in", () => {
