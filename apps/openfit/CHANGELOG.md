@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.3
+
+### Patch Changes
+
+- 0c1d7cb: Fix the exercise search picker and the Exercises page listing exercises a gym can't support while its equipment was still loading or after it failed to load. Both now wait for the equipment and offer a retry if loading fails.
+
 ## 0.12.2
 
 ### Patch Changes
