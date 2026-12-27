@@ -10,23 +10,36 @@ export function formatRepsRecord(
 	return addedWeight > 0 ? `${label} (+${addedWeight} ${unit})` : label;
 }
 
-/** What a weight input is called. A hidden exercise has no load type. */
+/** How each load type words a logged weight and names its input. */
+const LOAD_WORDING = {
+	external: { label: "Weight", word: (weight) => weight },
+	assisted: { label: "Assistance", word: (weight) => `${weight} assist` },
+	bodyweight: { label: "Added weight", word: (weight) => `+${weight}` },
+} as const satisfies Record<
+	ExerciseLoadType,
+	{ label: string; word: (weight: string) => string }
+>;
+
+/**
+ * Whether a set's weight is the load being lifted. A hidden exercise has no load
+ * type, and its sets are taken to be.
+ */
+export function isExternalLoad(
+	loadType: ExerciseLoadType | undefined,
+): boolean {
+	return loadType === undefined || loadType === "external";
+}
+
+/** What a weight input is called. */
 export function weightLabel(
 	loadType: ExerciseLoadType | undefined,
 ): "Weight" | "Added weight" | "Assistance" {
-	switch (loadType) {
-		case "bodyweight":
-			return "Added weight";
-		case "assisted":
-			return "Assistance";
-		default:
-			return "Weight";
-	}
+	return LOAD_WORDING[loadType ?? "external"].label;
 }
 
 /**
  * A logged, previous or planned set in words, saying what its weight means for
- * the exercise's load type. A hidden exercise has none, and reads as external.
+ * the exercise's load type.
  */
 export function formatSetText(
 	set: {
@@ -52,12 +65,7 @@ export function formatSetText(
 	}
 
 	const weight = weightUnit ? `${set.weight} ${weightUnit}` : `${set.weight}`;
-	const weightPart =
-		loadType === "bodyweight"
-			? `+${weight}`
-			: loadType === "assisted"
-				? `${weight} assist`
-				: weight;
+	const weightPart = LOAD_WORDING[loadType ?? "external"].word(weight);
 	const repPart = isDefaultRepUnit
 		? `${set.reps}`
 		: `${set.reps} ${rawRepUnit}`;

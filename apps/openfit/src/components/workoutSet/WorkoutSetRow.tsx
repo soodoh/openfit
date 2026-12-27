@@ -10,7 +10,7 @@ import {
 	PopoverTrigger,
 } from "@/components/ui/Popover";
 import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
-import { weightLabel } from "@/lib/exercise-metrics";
+import { isExternalLoad, weightLabel } from "@/lib/exercise-metrics";
 import { formatRestSeconds } from "@/lib/rest-timer-storage";
 import type { LastPerformanceSetDto, Units, WorkoutSet } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
@@ -102,7 +102,7 @@ export const WorkoutSetRow = ({
 	const weightName = weightLabel(set.exercise?.loadType);
 	// These rows have no visible labels, but a weight that isn't the load lifted
 	// has to say what it is.
-	const captioned = weightName !== "Weight";
+	const captioned = !isExternalLoad(set.exercise?.loadType);
 	const [detailsOpen, setDetailsOpen] = useState(false);
 	const [restPopoverOpen, setRestPopoverOpen] = useState(false);
 	const [rpePopoverOpen, setRpePopoverOpen] = useState(false);

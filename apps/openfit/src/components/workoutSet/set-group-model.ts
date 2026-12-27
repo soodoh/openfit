@@ -1,4 +1,4 @@
-import { formatSetText } from "@/lib/exercise-metrics";
+import { formatSetText, isExternalLoad } from "@/lib/exercise-metrics";
 import type {
 	ExerciseLastPerformance,
 	LastPerformanceResponse,
@@ -143,17 +143,16 @@ export function formatSetSummary(
 ): string {
 	const loadType = set.exercise?.loadType;
 	// External loads keep the shorter wording, which names no repetition unit.
-	const load =
-		loadType === "assisted" || loadType === "bodyweight"
-			? formatSetText(
-					{
-						weight: set.weight,
-						reps: set.reps,
-						weightUnit: set.weightUnit.name,
-						repetitionUnit: set.repetitionUnit.name,
-					},
-					loadType,
-				)
-			: `${set.weight} ${set.weightUnit.name} × ${set.reps}`;
+	const load = isExternalLoad(loadType)
+		? `${set.weight} ${set.weightUnit.name} × ${set.reps}`
+		: formatSetText(
+				{
+					weight: set.weight,
+					reps: set.reps,
+					weightUnit: set.weightUnit.name,
+					repetitionUnit: set.repetitionUnit.name,
+				},
+				loadType,
+			);
 	return exerciseName ? `${exerciseName} · ${load}` : load;
 }
