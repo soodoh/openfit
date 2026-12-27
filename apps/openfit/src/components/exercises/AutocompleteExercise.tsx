@@ -25,7 +25,7 @@ import { useExerciseSearch } from "@/hooks";
 import { useDefaultGym } from "@/hooks/use-default-gym";
 import { useGymEquipmentFilter } from "@/hooks/use-gym-equipment-filter";
 import { useGymList } from "@/hooks/use-gym-list";
-import { useInlineRetry } from "@/hooks/use-inline-retry";
+import { useQueryRetry } from "@/hooks/use-inline-retry";
 import { tabbable } from "@/lib/tabbable";
 import type { ExerciseSummary } from "@/lib/types";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
@@ -148,33 +148,24 @@ export const AutocompleteExercise = ({
 		equipmentFilter.equipmentIds,
 		{ enabled: !awaitingFilter },
 	);
-	// Not `isError`: a refetch of a failed search resets it to pending, under the
-	// previous term's results. Results that loaded outlive a failed refetch
-	const searchRetry = useInlineRetry({
-		failed:
-			!awaitingFilter &&
-			search.dataUpdatedAt === 0 &&
-			search.errorUpdateCount > 0,
-		ready: search.dataUpdatedAt > 0,
-		isFetching: search.isFetching,
-		refetch: search.refetch,
+	const searchRetry = useQueryRetry(search, {
 		focusRef: inputRef,
+		// Until the filter is known, this is the unfiltered search, not the one to ask for
+		needed: !awaitingFilter,
 		resetKey: JSON.stringify([
 			effectiveGymId,
 			equipmentFilter.equipmentIds,
 			searchTerm,
 		]),
 	});
-	const recoveringSearch = searchRetry.failed || searchRetry.retrying;
 	const showFeedback =
 		awaitingFilter ||
 		defaultGym.retrying ||
 		equipmentFilter.retrying ||
-		gymList.failed ||
-		gymList.retrying ||
-		recoveringSearch;
+		gymList.shown ||
+		searchRetry.shown;
 	// Nothing can be chosen until the gym, its equipment and the search have loaded
-	const options = awaitingFilter || recoveringSearch ? undefined : search.data;
+	const options = awaitingFilter || searchRetry.shown ? undefined : search.data;
 	// Enter chooses the highlighted result: the first, until the arrows or the
 	// pointer move it. It returns there whenever the results listed change.
 	const resultsKey = JSON.stringify([
@@ -422,7 +413,7 @@ export const AutocompleteExercise = ({
 							onTouchMove={(e) => e.stopPropagation()}
 						>
 							<ReportOwnerId role="listbox" onId={setListId} />
-							{!awaitingFilter && !recoveringSearch && (
+							{!awaitingFilter && !searchRetry.shown && (
 								<CommandEmpty>
 									{search.isPending
 										? "Loading exercises..."

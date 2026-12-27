@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import { useGym } from "@/hooks";
-import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
+import { useQueryRetry } from "@/hooks/use-inline-retry";
 
 /**
  * The equipment to filter exercises by for a chosen gym. While `awaitingEquipment`
@@ -13,13 +13,10 @@ export function useGymEquipmentFilter(
 	const gym = useGym(gymId);
 	const equipmentIds = gymId ? gym.data?.equipmentIds : undefined;
 	const awaitingEquipment = Boolean(gymId) && !equipmentIds;
-	const gymRetry = useInlineRetry({
-		failed: awaitingEquipment && hasFailedWithoutData(gym),
-		// Removing the gym filter leaves no gym to wait for
-		ready: !awaitingEquipment,
-		isFetching: gym.isFetching,
-		refetch: gym.refetch,
+	const gymRetry = useQueryRetry(gym, {
 		focusRef,
+		// Removing the gym filter leaves no gym to wait for
+		needed: Boolean(gymId),
 		resetKey: gymId,
 	});
 	return {

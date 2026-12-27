@@ -42,11 +42,7 @@ import {
 	useUserProfile,
 } from "@/hooks";
 import { useGymEquipmentFilter } from "@/hooks/use-gym-equipment-filter";
-import {
-	hasFailedWithoutData,
-	type InlineRetryState,
-	useInlineRetry,
-} from "@/hooks/use-inline-retry";
+import { type InlineRetryState, useQueryRetry } from "@/hooks/use-inline-retry";
 import { useNextPage } from "@/hooks/use-next-page";
 import type { ExerciseSummary } from "@/lib/types";
 
@@ -167,8 +163,7 @@ function ExercisesContent(): JSX.Element {
 	const equipmentFilter = useGymEquipmentFilter(gymId, searchRef);
 	const { equipmentIds, awaitingEquipment } = equipmentFilter;
 	// Shown in place of the results, until a retry has settled
-	const recoveringEquipment =
-		equipmentFilter.failed || equipmentFilter.retrying;
+	const recoveringEquipment = equipmentFilter.shown;
 	// biome-ignore lint/plugin: the Equipment filter has no choices and rows leave out the equipment name
 	const { data: equipmentOptions = [] } = useEquipment();
 	// biome-ignore lint/plugin: the Category filter has no choices
@@ -222,17 +217,14 @@ function ExercisesContent(): JSX.Element {
 	// filter args unchanged
 	const listKey = JSON.stringify([gymId, filterArgs]);
 	// A list that has loaded stays on screen when a later request fails
-	const listRetry = useInlineRetry({
-		// Until the equipment is known, the list is not the one to ask for
-		failed: !awaitingEquipment && hasFailedWithoutData(exerciseList),
-		ready: exercisesData !== undefined,
-		isFetching: exerciseList.isFetching,
-		refetch: exerciseList.refetch,
+	const listRetry = useQueryRetry(exerciseList, {
 		focusRef: searchRef,
+		// Until the equipment is known, the list is not the one to ask for
+		needed: !awaitingEquipment,
 		resetKey: listKey,
 	});
 	// Shown in place of the results, until a retry has settled
-	const recoveringList = listRetry.failed || listRetry.retrying;
+	const recoveringList = listRetry.shown;
 
 	// Without the gym's equipment, anything cached for these filters is unfiltered
 	const exercises = useMemo(

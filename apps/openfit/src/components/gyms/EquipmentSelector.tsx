@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import { useEquipment } from "@/hooks";
-import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
+import { useQueryRetry } from "@/hooks/use-inline-retry";
 import { AutocompleteEquipment } from "./AutocompleteEquipment";
 
 type EquipmentSelectorProps = {
@@ -18,16 +18,10 @@ export function EquipmentSelector({
 	error,
 }: EquipmentSelectorProps) {
 	const equipmentQuery = useEquipment();
-	const { data: equipment, isFetching, isPending, refetch } = equipmentQuery;
+	const { data: equipment, isPending } = equipmentQuery;
 	const searchRef = useRef<HTMLInputElement>(null);
 	const errorId = useId();
-	const equipmentRetry = useInlineRetry({
-		failed: hasFailedWithoutData(equipmentQuery),
-		ready: Boolean(equipment),
-		isFetching,
-		refetch,
-		focusRef: searchRef,
-	});
+	const equipmentRetry = useQueryRetry(equipmentQuery, { focusRef: searchRef });
 	// Get selected equipment details sorted alphabetically
 	const selectedEquipment = useMemo(() => {
 		if (!equipment) {

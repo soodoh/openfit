@@ -15,6 +15,7 @@ import {
 } from "@/hooks/queries/use-dashboard";
 import { useUnits } from "@/hooks/queries/use-lookups";
 import { useCurrentSession } from "@/hooks/queries/use-sessions";
+import type { ViewQuery } from "@/hooks/use-inline-retry";
 import { queryKeys } from "@/lib/query-keys";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { WorkoutSession } from "@/lib/types";
@@ -86,23 +87,19 @@ vi.mock("@/components/sessions/CreateSession", () => ({
 
 vi.mock("@/components/dashboard/ProgressAnalytics", () => ({
 	ProgressAnalytics: ({
-		analytics,
-		isLoading,
-		recovery,
+		query,
 	}: {
-		analytics: { totalVolume30d?: number } | undefined;
-		isLoading?: boolean;
-		recovery?: { failedWithoutData: boolean; refetch: () => void };
+		query: ViewQuery<{ totalVolume30d?: number }>;
 	}) => (
 		<div>
 			<div data-testid="progress-analytics">
-				{isLoading
+				{query.isPending
 					? "loading"
-					: recovery?.failedWithoutData
+					: query.isError && query.data === undefined
 						? "error"
-						: `volume:${analytics?.totalVolume30d ?? 0}`}
+						: `volume:${query.data?.totalVolume30d ?? 0}`}
 			</div>
-			<button type="button" onClick={() => recovery?.refetch()}>
+			<button type="button" onClick={() => void query.refetch()}>
 				Retry analytics
 			</button>
 		</div>

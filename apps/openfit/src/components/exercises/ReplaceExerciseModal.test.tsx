@@ -184,6 +184,7 @@ describe("ReplaceExerciseModal", () => {
 		await expect.element(retry).toHaveFocus();
 		mockUseSimilarExercises.mockReturnValue({
 			data: [{ id: "exercise-2", name: "Dumbbell Press" }],
+			dataUpdatedAt: 1,
 			isError: false,
 		});
 		request.resolve({ isSuccess: true });

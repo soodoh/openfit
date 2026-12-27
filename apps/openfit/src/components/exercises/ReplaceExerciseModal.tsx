@@ -28,7 +28,11 @@ import {
 } from "@/hooks";
 import { useDefaultGym } from "@/hooks/use-default-gym";
 import { useGymList } from "@/hooks/use-gym-list";
-import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
+import {
+	hasFailedWithoutData,
+	useInlineRetry,
+	useQueryRetry,
+} from "@/hooks/use-inline-retry";
 import type { ExerciseSummary } from "@/lib/contracts/exercise";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
 import { cn } from "@/lib/utils";
@@ -108,11 +112,12 @@ export const ReplaceExerciseModal = ({
 	// when a later refetch fails
 	const detailFailed =
 		hasFailedWithoutData(detail) || (!detail.data && detail.dataUpdatedAt > 0);
-	const gymFailed = awaitingEquipment && hasFailedWithoutData(filterGym);
-	// A list that loaded before can fail too, and keeps its options
-	const listFailed = similar.isError || hasFailedWithoutData(similar);
-	const hasFailed =
-		detailFailed || defaultGym.failed || gymFailed || listFailed;
+	const gymRetry = useQueryRetry(filterGym, {
+		focusRef: searchRef,
+		// Choosing All Equipment leaves no gym to wait for
+		needed: awaitingEquipment,
+		resetKey: filterGymId,
+	});
 	const detailRetry = useInlineRetry({
 		failed: detailFailed,
 		ready: detail.data !== undefined,
@@ -122,32 +127,22 @@ export const ReplaceExerciseModal = ({
 			return { isSuccess: data !== undefined };
 		},
 		focusRef: searchRef,
-		sharedRetryNeeded: defaultGym.failed || gymFailed,
+		// Once the equipment is here, its retry leaves with this one
+		sharedRetryNeeded:
+			defaultGym.failed || (awaitingEquipment && gymRetry.shown),
 	});
-	const gymRetry = useInlineRetry({
-		failed: gymFailed,
-		// Choosing All Equipment leaves no gym to wait for
-		ready: !awaitingEquipment,
-		isFetching: filterGym.isFetching,
-		refetch: filterGym.refetch,
+	const listRetry = useQueryRetry(similar, {
 		focusRef: searchRef,
-		resetKey: filterGymId,
-	});
-	const listRetry = useInlineRetry({
-		failed: listFailed,
-		ready: !listFailed && options !== undefined,
-		isFetching: similar.isFetching,
-		refetch: similar.refetch,
-		focusRef: searchRef,
+		// A list that loaded before keeps its options beside the error
+		reportFailedRefetch: true,
 		resetKey: JSON.stringify([filterKey, searchTerm]),
 	});
 	// Pending also covers a query paused offline. The list's query stays pending
 	// while there are no muscles to search for, so only wait on it when there are
 	const isLoading =
-		!hasFailed &&
-		(detail.isPending ||
-			awaitingFilter ||
-			(Boolean(primaryMuscleIds?.length) && similar.isPending));
+		detail.isPending ||
+		awaitingFilter ||
+		(Boolean(primaryMuscleIds?.length) && similar.isPending);
 	// The list can only be retried once the muscles, default gym and equipment it
 	// depends on have loaded
 	const recovery =
@@ -157,13 +152,13 @@ export const ReplaceExerciseModal = ({
 					error: "Could not load similar exercises.",
 					label: "Retry loading exercises",
 				}
-			: defaultGym.failed || defaultGym.retrying
+			: defaultGym.shown
 				? {
 						...defaultGym,
 						error: "Could not load your default gym.",
 						label: "Retry loading default gym",
 					}
-				: gymFailed || gymRetry.retrying
+				: gymRetry.shown
 					? {
 							...gymRetry,
 							error: "Could not load the gym's equipment.",
@@ -270,7 +265,7 @@ export const ReplaceExerciseModal = ({
 						</DropdownMenu>
 					</div>
 
-					<div className={cn((gymList.failed || gymList.retrying) && "mb-3")}>
+					<div className={cn(gymList.shown && "mb-3")}>
 						<GymListFeedback list={gymList} />
 					</div>
 

@@ -6,6 +6,9 @@ import { type RefObject, useEffect, useRef, useState } from "react";
  * this holds while such a query is refetched, which resets it to pending. A
  * successful response that `select` turns into `undefined` is not "nothing":
  * only `dataUpdatedAt` tells it apart from a query that never loaded.
+ *
+ * For the detail retry in `ReplaceExerciseModal`. Other views pass the query to
+ * `useQueryRetry`, which also holds while placeholder data is shown.
  */
 export function hasFailedWithoutData({
 	data,
@@ -22,6 +25,12 @@ export type InlineRetryState = ReturnType<typeof useInlineRetry>;
 /**
  * Keep the Retry button mounted while a view recovers, from a press or from a
  * refetch nobody asked for. Recovery moves focus only if Retry has it.
+ *
+ * For one query use `useQueryRetry`, and for several `useQueriesRetry`. Called
+ * directly only where the failure isn't simply a query that didn't load:
+ * `useNextPage`, the detail retry in `ReplaceExerciseModal` (a missing exercise
+ * counts as a failure, and it needs `sharedRetryNeeded`) and
+ * `SessionCheckFeedback` (the auth state is no query result).
  */
 export function useInlineRetry({
 	failed,
@@ -89,59 +98,74 @@ export function useInlineRetry({
 
 export type RetryableQuery = Pick<
 	UseQueryResult,
-	| "dataUpdatedAt"
-	| "errorUpdateCount"
-	| "isError"
-	| "isFetching"
-	| "isPlaceholderData"
-	| "isSuccess"
-	| "refetch"
+	"dataUpdatedAt" | "errorUpdateCount" | "isError" | "isFetching" | "refetch"
 >;
 
 /** What a view that shows a query's data, loading and failure reads from it. */
 export type ViewQuery<T> = RetryableQuery &
-	Pick<UseQueryResult<T>, "data" | "isPending">;
+	Pick<UseQueryResult<T>, "data" | "isPending" | "isSuccess">;
 
 /**
- * `useInlineRetry` for a view whose error replaces its content, even content
- * loaded earlier. A refetch resets a query that never loaded to pending, or to
- * its placeholder, so `isError` alone would drop the error. `data` can't tell
- * either: a `select` may leave it undefined after a successful response.
+ * Whether a query has ever succeeded. Not `data`, which a `select` may leave
+ * undefined after a success, and which may be a placeholder before one.
+ */
+const hasLoaded = (query: RetryableQuery) => query.dataUpdatedAt > 0;
+
+/** Never loaded, and has failed. Holds while the failed load is repeated. */
+const hasFailedToLoad = (query: RetryableQuery) =>
+	!hasLoaded(query) && query.errorUpdateCount > 0;
+
+/**
+ * The error and Retry for a view that waits for one query. A failed first load
+ * stays shown while it is refetched, even over placeholder data, and a pressed
+ * retry stays covered until the query passed in has loaded.
  */
 export function useQueryRetry(
 	query: RetryableQuery,
 	{
 		focusRef,
 		resetKey,
-	}: { focusRef: RefObject<HTMLElement | null>; resetKey?: string },
-) {
-	const { retryRef, failed, retrying, retry } = useInlineRetry({
-		failed:
-			query.isError ||
-			(query.dataUpdatedAt === 0 && query.errorUpdateCount > 0),
-		ready: query.isSuccess && !query.isPlaceholderData,
+		needed = true,
+		reportFailedRefetch = false,
+	}: {
+		/** Takes focus once the query has loaded, if Retry has it. */
+		focusRef: RefObject<HTMLElement | null>;
+		/** Changes when the retry would be for something else, which drops one in flight. */
+		resetKey?: string;
+		/** False while the view doesn't wait for this query, so its failure isn't shown. */
+		needed?: boolean;
+		/** Also report a failed refetch of a query that has loaded. By default, loaded content outlives it. */
+		reportFailedRefetch?: boolean;
+	},
+): InlineRetryState & {
+	/** Whether to show the error and its Retry, including while it recovers. */
+	shown: boolean;
+	/** Whether Retry can't be pressed. */
+	busy: boolean;
+} {
+	const failed =
+		hasFailedToLoad(query) || (reportFailedRefetch && query.isError);
+	const state = useInlineRetry({
+		failed: needed && failed,
+		ready: hasLoaded(query) && !failed,
 		isFetching: query.isFetching,
 		refetch: query.refetch,
 		focusRef,
 		resetKey,
 	});
 	return {
-		/** Whether to show the error and its Retry, including while it recovers. */
-		shown: failed || retrying,
-		busy: query.isFetching || retrying,
-		retryRef,
-		retry,
+		...state,
+		shown: state.failed || state.retrying,
+		busy: state.isFetching || state.retrying,
 	};
 }
-
-const hasLoaded = (query: RetryableQuery) => query.dataUpdatedAt > 0;
 
 /**
  * One error and Retry for a view that needs several queries. Pass every query
  * it needs: Retry stays from the first failure until all of them have loaded.
  * A query that has ever succeeded has loaded, even if its `data` is undefined
  * or it is refetched, and one on its first load doesn't hold up the others'
- * retry. Unlike `useQueryRetry`, content loaded earlier outlives a failed refetch.
+ * retry. Content loaded earlier outlives a failed refetch.
  */
 export function useQueriesRetry(
 	queries: readonly RetryableQuery[],
@@ -163,9 +187,7 @@ export function useQueriesRetry(
 	const [offered, setOffered] = useState(false);
 	const [offeredKey, setOfferedKey] = useState(resetKey);
 
-	const failedQueries = queries.filter(
-		(query) => !hasLoaded(query) && query.errorUpdateCount > 0,
-	);
+	const failedQueries = queries.filter(hasFailedToLoad);
 	const anyFailed = failedQueries.length > 0;
 	const ready = queries.every(hasLoaded);
 	if (offeredKey !== resetKey) {

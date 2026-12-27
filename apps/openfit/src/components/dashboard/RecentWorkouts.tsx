@@ -79,6 +79,7 @@ export function RecentWorkouts({
 	const headingRef = useRef<HTMLHeadingElement>(null);
 	const { shown, busy, retryRef, retry } = useQueryRetry(query, {
 		focusRef: headingRef,
+		reportFailedRefetch: true,
 	});
 	// Pending also covers a first load paused offline, which isLoading does not
 	const { data: sessions, isPending } = query;

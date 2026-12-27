@@ -10,7 +10,7 @@ import {
 import { Input } from "@/components/ui/Input";
 import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import { useCurrentSession, useInView, useRoutines } from "@/hooks";
-import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
+import { useQueryRetry } from "@/hooks/use-inline-retry";
 import { useNextPage } from "@/hooks/use-next-page";
 
 function RoutinesSkeleton() {
@@ -92,16 +92,12 @@ function RoutinesPage() {
 		}),
 		[],
 	);
-	const routinesRetry = useInlineRetry({
-		failed: hasFailedWithoutData(routinesQuery),
-		ready: routinesData !== undefined,
-		isFetching: routinesQuery.isFetching,
-		refetch: routinesQuery.refetch,
+	const routinesRetry = useQueryRetry(routinesQuery, {
 		focusRef: recoveryFocus,
 		resetKey: search,
 	});
 	// Shown in place of the routines, until a retry has settled
-	const recovering = routinesRetry.failed || routinesRetry.retrying;
+	const recovering = routinesRetry.shown;
 	// Pending also covers a load paused offline, which isLoading does not
 	const hasNoRoutines =
 		!routinesPending && !recovering && routines.length === 0;

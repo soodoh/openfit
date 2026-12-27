@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import dayjs from "dayjs";
 import { CalendarDays, List, Loader2, Search, X } from "lucide-react";
-import { type RefObject, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
 	LogsCalendar,
 	workoutCountLabel,
@@ -26,7 +26,7 @@ import {
 	useSessions,
 	useSessionsByDateRange,
 } from "@/hooks";
-import { type RetryableQuery, useInlineRetry } from "@/hooks/use-inline-retry";
+import { useQueryRetry } from "@/hooks/use-inline-retry";
 import {
 	calendarDays,
 	filterWorkouts,
@@ -73,26 +73,6 @@ function FilteredEmptyState({ onClear }: { onClear: () => void }) {
 	);
 }
 
-/** The error and Retry that stand in for workouts that never loaded. */
-function useWorkoutsRetry(
-	query: RetryableQuery,
-	{
-		focusRef,
-		resetKey,
-	}: { focusRef: RefObject<HTMLElement | null>; resetKey?: string },
-) {
-	const state = useInlineRetry({
-		// Not `data`, which is the previous month while a failed one is refetched
-		failed: query.dataUpdatedAt === 0 && query.errorUpdateCount > 0,
-		ready: query.dataUpdatedAt > 0,
-		isFetching: query.isFetching,
-		refetch: query.refetch,
-		focusRef,
-		resetKey,
-	});
-	return { state, unavailable: state.failed || state.retrying };
-}
-
 const RETRY_TEXT = {
 	errorText: "Could not load your workouts.",
 	loadingText: "Loading workouts…",
@@ -125,11 +105,11 @@ function LogsPage() {
 	// biome-ignore lint/plugin: no Resume button, and the workout in progress is not marked "In Progress" or offered to continue
 	const { data: currentSession } = useCurrentSession();
 
-	const calendarRetry = useWorkoutsRetry(calendarQuery, {
+	const calendarRetry = useQueryRetry(calendarQuery, {
 		focusRef: dayHeading,
 		resetKey: month.format("YYYY-MM"),
 	});
-	const listRetry = useWorkoutsRetry(listQuery, { focusRef: listHeading });
+	const listRetry = useQueryRetry(listQuery, { focusRef: listHeading });
 
 	const hasActiveFilters =
 		searchQuery.trim().length > 0 || ratingFilter !== "all";
@@ -289,10 +269,10 @@ function LogsPage() {
 				{view === "calendar" && (
 					<>
 						<div className="px-3 has-[button]:mb-3 sm:px-0">
-							<RetryFeedback state={calendarRetry.state} {...RETRY_TEXT} />
+							<RetryFeedback state={calendarRetry} {...RETRY_TEXT} />
 						</div>
 						<LogsCalendar
-							unavailable={calendarRetry.unavailable}
+							unavailable={calendarRetry.shown}
 							month={month}
 							today={today}
 							selectedDay={selectedDay}
@@ -335,9 +315,9 @@ function LogsPage() {
 							)}
 						</h2>
 						<div className="has-[button]:mb-4">
-							<RetryFeedback state={listRetry.state} {...RETRY_TEXT} />
+							<RetryFeedback state={listRetry} {...RETRY_TEXT} />
 						</div>
-						{listQuery.isPending && !listRetry.unavailable && (
+						{listQuery.isPending && !listRetry.shown && (
 							<div className="flex flex-col items-center justify-center py-16">
 								<Loader2 className="h-8 w-8 animate-spin text-muted-foreground mb-4" />
 								<p className="text-muted-foreground">Loading sessions...</p>
