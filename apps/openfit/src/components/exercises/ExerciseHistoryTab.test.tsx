@@ -211,10 +211,9 @@ describe("ExerciseHistoryTab estimates", () => {
 			.element(region.getByText("Est. 1RM PR 221.7 lbs · Mar 27, 2026"))
 			.toBeVisible();
 		const list = screen.getByRole("region", { name: "Recent sessions" });
-		expect(
-			list.getByRole("listitem").filter({ hasText: "Workout f" }).element()
-				.textContent,
-		).toContain("Est. 1RM PR");
+		await expect
+			.element(list.getByRole("listitem").filter({ hasText: "Workout f" }))
+			.toMatchTextContent("Est. 1RM PR");
 		await expect
 			.element(list.getByText("Est. 1RM PR", { exact: true }))
 			.toBeVisible();

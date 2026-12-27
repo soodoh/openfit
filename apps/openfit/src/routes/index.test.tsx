@@ -382,9 +382,9 @@ describe("home route", () => {
 			const launch = screen.getByRole("region", { name: "Today's workouts" });
 			const current = launch.getByRole("region", { name: "In progress" });
 			await expect.element(current).toBeInTheDocument();
-			expect(current.element().textContent).toContain("Push Day");
+			await expect.element(current).toMatchTextContent("Push Day");
 			const [push, core] = launch.getByRole("listitem").all();
-			expect(push.element().textContent).toContain("In progress");
+			await expect.element(push).toMatchTextContent("In progress");
 			await expect.element(push.getByRole("button")).not.toBeInTheDocument();
 			await expect
 				.element(core.getByRole("button", { name: "Start Core Finisher" }))
@@ -423,10 +423,9 @@ describe("home route", () => {
 			const link = resume.element();
 			await page.viewport(390, 844);
 			await vi.waitFor(() => expect(link.checkVisibility()).toBe(false));
-			expect(
-				screen.getByRole("region", { name: "In progress" }).element()
-					.textContent,
-			).toContain("Evening lift");
+			await expect
+				.element(screen.getByRole("region", { name: "In progress" }))
+				.toMatchTextContent("Evening lift");
 		});
 
 		it("keeps starts unavailable until the active-workout check resolves", async () => {
