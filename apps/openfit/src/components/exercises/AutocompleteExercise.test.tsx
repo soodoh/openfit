@@ -1550,6 +1550,24 @@ describe("AutocompleteExercise choosing among results by keyboard", () => {
 		await expect.element(input).toHaveValue("Back Squat");
 	});
 
+	it("chooses nothing with Enter after Escape closes the list", async () => {
+		const onChange = vi.fn();
+		const screen = await render(
+			<AutocompleteExercise value={undefined} onChange={onChange} />,
+		);
+		const input = screen.getByRole("combobox");
+		await userEvent.click(input);
+		await userEvent.keyboard("squat");
+		await expect
+			.element(screen.getByRole("option", { name: /Back Squat/ }))
+			.toBeVisible();
+
+		await userEvent.keyboard("{Escape}{Enter}");
+
+		expect(onChange).not.toHaveBeenCalled();
+		await expect.element(input).toHaveValue("squat");
+	});
+
 	it("chooses with Enter the result the pointer highlights", async () => {
 		const { input, option } = await typeSearch();
 		// Without styles the list could open under the input
