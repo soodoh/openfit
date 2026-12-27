@@ -39,15 +39,13 @@ export function SettingsSection({
 	});
 	// A null profile is a successful load, so it isn't among the failures above
 	const unavailableRetry = useInlineRetry({
-		failed: form.profileUnavailable,
+		...form.profileRetry,
 		ready: Boolean(values),
-		isFetching: form.profileFetching,
-		refetch: form.refetchProfile,
 		focusRef: firstFieldRef,
 	});
-	const loadFailed = loadRetry.failed || loadRetry.retrying;
+	const loadShown = loadRetry.failed || loadRetry.retrying;
 	// One message and button for both, so Retry keeps focus if one follows the other
-	const retryState = loadFailed ? loadRetry : unavailableRetry;
+	const retryState = loadShown ? loadRetry : unavailableRetry;
 	return (
 		<form
 			onSubmit={(event) => void form.save(event)}
@@ -58,7 +56,7 @@ export function SettingsSection({
 				<RetryFeedback
 					state={retryState}
 					errorText={
-						loadFailed
+						loadShown
 							? "Could not load your settings."
 							: "Your profile is unavailable. Retry, or sign out and sign in again."
 					}

@@ -877,6 +877,29 @@ describe("ProfileModal", () => {
 				.toBeDisabled();
 		});
 
+		it("keeps loading until the units have loaded too", async () => {
+			const held = holdAnswer();
+			api.answer(UNITS, held);
+			const client = createTestQueryClient();
+			const { dialog } = await openProfile(undefined, client);
+			await expect
+				.poll(() => client.getQueryData(queryKeys.userProfile.current()))
+				.toBeNull();
+			const retry = dialog.getByRole("button", {
+				name: "Retry loading settings",
+			});
+
+			await expect.element(dialog.getByText("Loading settings…")).toBeVisible();
+			await expect.element(retry).not.toBeInTheDocument();
+
+			held.release(succeedWith(units));
+
+			await expect.element(retry).toBeVisible();
+			await expect
+				.element(dialog.getByText("Loading settings…"))
+				.not.toBeInTheDocument();
+		});
+
 		it("keeps the focused retry, which can be pressed again, when the profile is still null", async () => {
 			const { dialog, message, retry } = await openUnavailableSettings();
 			const held = holdAnswer();

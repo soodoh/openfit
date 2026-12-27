@@ -104,13 +104,16 @@ export function useProfileSettingsForm({ onSaved }: { onSaved: () => void }) {
 		error,
 		/** What the draft needs, so one retry covers whichever failed. */
 		queries: [profileQuery, unitsQuery],
-		/** The profile loaded as null: there is no session, or no profile. */
-		profileUnavailable: profile === null,
-		profileFetching: profileQuery.isFetching,
-		/** Succeeds only once there is a profile, so a null answer can be retried. */
-		refetchProfile: async () => {
-			const { isSuccess, data } = await profileQuery.refetch();
-			return { isSuccess: isSuccess && data !== null };
+		/** For a profile that loaded as null: there is no session, or no profile. */
+		profileRetry: {
+			// Waits for the units, so a retry that finds the profile can show the form
+			failed: profile === null && units !== undefined,
+			isFetching: profileQuery.isFetching,
+			/** Succeeds only once there is a profile, so a null answer can be retried. */
+			refetch: async () => {
+				const { isSuccess, data } = await profileQuery.refetch();
+				return { isSuccess: isSuccess && data !== null };
+			},
 		},
 		change,
 		save,
