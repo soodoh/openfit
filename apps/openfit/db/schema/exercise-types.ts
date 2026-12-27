@@ -33,6 +33,8 @@ export const ExerciseLoadTypeEnum = {
 	external: "external",
 	/** Assistance that makes the movement easier, so less is better. */
 	assisted: "assisted",
+	/** Load added to the user's body, which is lifted whole; 0 for a plain set. */
+	bodyweight: "bodyweight",
 } as const;
 export type ExerciseLoadType =
 	(typeof ExerciseLoadTypeEnum)[keyof typeof ExerciseLoadTypeEnum];

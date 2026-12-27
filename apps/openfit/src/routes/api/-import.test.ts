@@ -46,6 +46,56 @@ describe("POST /api/import", () => {
 
 	afterAll(() => database.close());
 
+	it("imports a pretty-printed JSON export of 15,000 sets, over 5 MiB", async () => {
+		// Exports were indented like this, so users have files of this shape.
+		const set = {
+			exerciseName: "Barbell Bench Press - Medium Grip",
+			type: "NORMAL",
+			reps: 10,
+			repetitionUnit: "Repetitions",
+			weight: 102.5,
+			weightUnit: "lb",
+			restTime: 120,
+			rpe: 8.5,
+			completed: true,
+		};
+		const content = JSON.stringify(
+			{
+				version: 1,
+				sessions: Array.from({ length: 750 }, (_, index) => ({
+					name: `Workout ${index}`,
+					startTime: new Date(Date.UTC(2024, 0, 1, index)).toISOString(),
+					setGroups: [{ sets: Array.from({ length: 20 }, () => set) }],
+				})),
+			},
+			null,
+			2,
+		);
+		expect(content.length).toBeGreaterThan(5 * 1024 * 1024);
+
+		await expect(postImport({ format: "json", content })).resolves.toEqual({
+			status: 200,
+			body: { importedSessions: 750, importedRoutines: 0, createdExercises: 1 },
+		});
+		await expect(database.db.$count(schema.workoutSets)).resolves.toBe(15_000);
+	});
+
+	it("returns 400 naming the limit when the content is over it", async () => {
+		const content = "a".repeat(50 * 1024 * 1024 + 1);
+
+		await expect(postImport({ format: "csv", content })).resolves.toMatchObject(
+			{
+				status: 400,
+				body: {
+					issues: [
+						{ message: "Import content exceeds maximum allowed size of 50MB" },
+					],
+				},
+			},
+		);
+		expect(savedSessions()).toEqual([]);
+	});
+
 	it("returns 401 when signed out", async () => {
 		mocks.requireAuth.mockRejectedValueOnce(
 			Response.json({ error: "Unauthorized" }, { status: 401 }),

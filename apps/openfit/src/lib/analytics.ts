@@ -3,12 +3,15 @@ import type {
 	MuscleGroupDistributionItem,
 	PersonalRecordItem,
 	PersonalRecordMetric,
+	SetWeightRecordMetric,
 	WeeklyVolumeBucket,
 } from "@/lib/api-types";
 import type { PerformanceSetRow } from "@/lib/performance-set-rows";
 import {
 	buildPersonalRecordLedger,
+	type ExerciseRecords,
 	type RecordHolder,
+	type SetWeightRecordHolder,
 	setVolumeInUnit,
 	type WeightUnitName,
 } from "@/lib/personal-records";
@@ -79,20 +82,97 @@ function toMetric(holder: RecordHolder): PersonalRecordMetric {
 	};
 }
 
-function latestRecordTime(record: PersonalRecordItem): number {
-	if (record.loadType === "assisted") {
-		return Date.parse(record.leastAssistance.date);
-	}
-	return Math.max(
-		Date.parse(record.heaviestWeight.date),
-		Date.parse(record.estimated1RM.date),
-		Date.parse(record.setVolume.date),
-	);
+function toSetWeightMetric(
+	holder: SetWeightRecordHolder,
+): SetWeightRecordMetric {
+	return { ...toMetric(holder), reps: holder.reps };
 }
 
-/** Orders records of the same date. Assisted exercises have no estimate, so they come last. */
+/** Lists an exercise's records, or null when it has none. */
+function toPersonalRecordItem(
+	exercise: Pick<PersonalRecordItem, "exerciseId" | "exerciseName" | "unit">,
+	records: ExerciseRecords,
+): PersonalRecordItem | null {
+	const { loadType } = records;
+	switch (loadType) {
+		case "external": {
+			const { heaviestWeight, estimated1RM, setVolume } = records;
+			// One qualifying set gives all three.
+			if (!heaviestWeight || !estimated1RM || !setVolume) {
+				return null;
+			}
+			return {
+				...exercise,
+				loadType,
+				heaviestWeight: toMetric(heaviestWeight),
+				estimated1RM: toMetric(estimated1RM),
+				setVolume: toMetric(setVolume),
+			};
+		}
+		case "assisted": {
+			const { leastAssistance } = records;
+			return (
+				leastAssistance && {
+					...exercise,
+					loadType,
+					leastAssistance: toSetWeightMetric(leastAssistance),
+				}
+			);
+		}
+		case "bodyweight": {
+			const { heaviestAddedWeight, mostReps } = records;
+			if (!heaviestAddedWeight && !mostReps) {
+				return null;
+			}
+			return {
+				...exercise,
+				loadType,
+				heaviestAddedWeight:
+					heaviestAddedWeight && toSetWeightMetric(heaviestAddedWeight),
+				mostReps: mostReps && {
+					reps: mostReps.reps,
+					addedWeight: mostReps.addedWeight,
+					date: mostReps.sessionStartTime.toISOString(),
+					sessionId: mostReps.sessionId,
+				},
+			};
+		}
+	}
+}
+
+function recordDates(record: PersonalRecordItem): string[] {
+	switch (record.loadType) {
+		case "external":
+			return [
+				record.heaviestWeight.date,
+				record.estimated1RM.date,
+				record.setVolume.date,
+			];
+		case "assisted":
+			return [record.leastAssistance.date];
+		case "bodyweight":
+			return [record.heaviestAddedWeight, record.mostReps].flatMap((metric) =>
+				metric ? [metric.date] : [],
+			);
+	}
+}
+
+function latestRecordTime(record: PersonalRecordItem): number {
+	return Math.max(...recordDates(record).map((date) => Date.parse(date)));
+}
+
+/**
+ * Orders records of the same date. Assisted and bodyweight exercises have no
+ * estimate, so they come last.
+ */
 function estimateRank(record: PersonalRecordItem): number {
-	return record.loadType === "assisted" ? 0 : record.estimated1RM.value;
+	switch (record.loadType) {
+		case "external":
+			return record.estimated1RM.value;
+		case "assisted":
+		case "bodyweight":
+			return 0;
+	}
 }
 
 export function computeDashboardAnalytics(
@@ -207,39 +287,17 @@ export function computeDashboardAnalytics(
 
 	const personalRecords: PersonalRecordItem[] = [];
 	for (const exerciseId of exerciseIds) {
-		const records = ledger.records(exerciseId);
-		const exercise = {
-			exerciseId,
-			exerciseName: exercises?.get(exerciseId)?.name ?? "Unknown Exercise",
-			unit,
-		};
-		if (records.loadType === "assisted") {
-			if (records.leastAssistance) {
-				personalRecords.push({
-					...exercise,
-					loadType: records.loadType,
-					leastAssistance: {
-						...toMetric(records.leastAssistance),
-						reps: records.leastAssistance.reps,
-					},
-				});
-			}
-			continue;
+		const item = toPersonalRecordItem(
+			{
+				exerciseId,
+				exerciseName: exercises?.get(exerciseId)?.name ?? "Unknown Exercise",
+				unit,
+			},
+			ledger.records(exerciseId),
+		);
+		if (item) {
+			personalRecords.push(item);
 		}
-		if (
-			!records.heaviestWeight ||
-			!records.estimated1RM ||
-			!records.setVolume
-		) {
-			continue;
-		}
-		personalRecords.push({
-			...exercise,
-			loadType: records.loadType,
-			heaviestWeight: toMetric(records.heaviestWeight),
-			estimated1RM: toMetric(records.estimated1RM),
-			setVolume: toMetric(records.setVolume),
-		});
 	}
 
 	personalRecords.sort((a, b) => {

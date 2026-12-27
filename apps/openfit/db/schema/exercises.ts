@@ -15,7 +15,9 @@ export const exercises = sqliteTable(
 			.notNull()
 			.default("beginner"),
 		mechanic: text("mechanic", { enum: ["compound", "isolation"] }),
-		loadType: text("load_type", { enum: ["external", "assisted"] })
+		loadType: text("load_type", {
+			enum: ["external", "assisted", "bodyweight"],
+		})
 			.notNull()
 			.default("external"),
 		categoryId: text("category_id")

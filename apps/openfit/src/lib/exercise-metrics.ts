@@ -1,5 +1,14 @@
 import { isDefaultRepetitionUnit } from "@/lib/units";
 
+/** The reps of a most reps record, with the weight added for them if any. */
+export function formatRepsRecord(
+	{ reps, addedWeight }: { reps: number; addedWeight: number },
+	unit: string,
+): string {
+	const label = `${reps} ${reps === 1 ? "rep" : "reps"}`;
+	return addedWeight > 0 ? `${label} (+${addedWeight} ${unit})` : label;
+}
+
 export function formatLastSetHint(set: {
 	weight: number;
 	reps: number;

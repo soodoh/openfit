@@ -270,6 +270,44 @@ describe("seedDatabase", () => {
 		]);
 	});
 
+	it("gives exactly the pull-ups, chin-ups, dips and muscle-ups the bodyweight load type, and leaves one the instance has as it is", async () => {
+		await seedDatabase();
+
+		const bodyweight = await database.db
+			.select({ name: schema.exercises.name })
+			.from(schema.exercises)
+			.where(eq(schema.exercises.loadType, "bodyweight"));
+		expect(bodyweight.map(({ name }) => name).sort()).toEqual([
+			"Chin-Up",
+			"Dips - Chest Version",
+			"Dips - Triceps Version",
+			"Gironda Sternum Chins",
+			"Gorilla Chin/Crunch",
+			"Kipping Muscle Up",
+			"Mixed Grip Chin",
+			"Muscle Up",
+			"One Arm Chin-Up",
+			"Parallel Bar Dip",
+			"Pullups",
+			"Ring Dips",
+			"Rocky Pull-Ups/Pulldowns",
+			"Side To Side Chins",
+			"V-Bar Pullup",
+			"Weighted Pull Ups",
+			"Wide-Grip Rear Pull-Up",
+		]);
+
+		await database.db
+			.update(schema.exercises)
+			.set({ loadType: "external" })
+			.where(eq(schema.exercises.name, "Pullups"));
+		await seedDatabase();
+
+		await expect(findExercisesByName("Pullups")).resolves.toMatchObject([
+			{ loadType: "external" },
+		]);
+	});
+
 	async function findSharedExerciseId(name: string): Promise<string> {
 		const [exercise] = await findExercisesByName(name);
 		if (!exercise) {

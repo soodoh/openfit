@@ -485,22 +485,103 @@ describe("computeDashboardAnalytics", () => {
 		expect(result.personalRecords).toEqual([]);
 	});
 
-	it("lists assisted exercises by date with the rest, and on the same date after them by name", () => {
+	it("gives a bodyweight exercise the records it has, and the volume of its added weight", () => {
+		const on = (
+			date: string,
+			exerciseId: string,
+			weight: number,
+			reps: number,
+			overrides: Partial<PerformanceSetRow> = {},
+		) =>
+			makeRow({
+				sessionId: `s-${date}`,
+				sessionStartTime: new Date(`2026-04-${date}T10:00:00.000Z`),
+				exerciseId,
+				loadType: "bodyweight",
+				weight,
+				reps,
+				...overrides,
+			});
+		const result = computeDashboardAnalytics(
+			[
+				on("06", "ex-pull-up", 0, 12),
+				on("07", "ex-pull-up", 25, 5),
+				on("06", "ex-muscle-up", 0, 3),
+				on("07", "ex-dip", 25, 8, { type: "WARMUP" }),
+			],
+			{
+				unit: "lb",
+				exercises: makeExercises(
+					[
+						["ex-pull-up", "Pull-Up"],
+						["ex-muscle-up", "Muscle Up"],
+						["ex-dip", "Dip"],
+					].map(([id, name]) => [id, { name, primaryMuscles: [] }]),
+				),
+				now,
+			},
+		);
+
+		expect(result.personalRecords).toEqual([
+			{
+				exerciseId: "ex-pull-up",
+				exerciseName: "Pull-Up",
+				unit: "lb",
+				loadType: "bodyweight",
+				heaviestAddedWeight: {
+					value: 25,
+					reps: 5,
+					date: "2026-04-07T10:00:00.000Z",
+					sessionId: "s-07",
+				},
+				mostReps: {
+					reps: 12,
+					addedWeight: 0,
+					date: "2026-04-06T10:00:00.000Z",
+					sessionId: "s-06",
+				},
+			},
+			{
+				exerciseId: "ex-muscle-up",
+				exerciseName: "Muscle Up",
+				unit: "lb",
+				loadType: "bodyweight",
+				heaviestAddedWeight: null,
+				mostReps: {
+					reps: 3,
+					addedWeight: 0,
+					date: "2026-04-06T10:00:00.000Z",
+					sessionId: "s-06",
+				},
+			},
+		]);
+		expect(result.sessionPrCounts).toEqual({ "s-07": 1 });
+		// Added weight only: 25 × 5, and the 25 × 8 warmup.
+		expect(result.totalVolume30d).toBe(325);
+	});
+
+	it("lists assisted and bodyweight exercises by date with the rest, and on the same date after them by name", () => {
 		const names = {
 			"ex-dip": "Assisted Dip",
 			"ex-pull-up": "Assisted Pull-Up",
 			"ex-chin-up": "Assisted Chin-Up",
 			"ex-bench": "Bench Press",
 			"ex-squat": "Squat",
+			"ex-ring-dip": "Ring Dips",
+			"ex-muscle-up": "Bar Muscle Up",
+		};
+		const loadTypes: Record<string, PerformanceSetRow["loadType"]> = {
+			"ex-bench": "external",
+			"ex-squat": "external",
+			"ex-ring-dip": "bodyweight",
+			"ex-muscle-up": "bodyweight",
 		};
 		const on = (date: string, exerciseId: string, weight: number) =>
 			makeRow({
 				sessionId: `s-${date}`,
 				sessionStartTime: new Date(`2026-04-${date}T10:00:00.000Z`),
 				exerciseId,
-				loadType: names[exerciseId as keyof typeof names].startsWith("Assisted")
-					? "assisted"
-					: "external",
+				loadType: loadTypes[exerciseId] ?? "assisted",
 				weight,
 			});
 		const rows = [
@@ -508,6 +589,8 @@ describe("computeDashboardAnalytics", () => {
 			on("07", "ex-bench", 100),
 			on("07", "ex-chin-up", 20),
 			on("07", "ex-squat", 200),
+			on("07", "ex-ring-dip", 500),
+			on("07", "ex-muscle-up", 0),
 			on("08", "ex-dip", 60),
 		];
 		const exercises = makeExercises(
@@ -524,7 +607,15 @@ describe("computeDashboardAnalytics", () => {
 					exercises,
 					now,
 				}).personalRecords.map((record) => record.exerciseId),
-			).toEqual(["ex-dip", "ex-squat", "ex-bench", "ex-chin-up", "ex-pull-up"]);
+			).toEqual([
+				"ex-dip",
+				"ex-squat",
+				"ex-bench",
+				"ex-chin-up",
+				"ex-pull-up",
+				"ex-muscle-up",
+				"ex-ring-dip",
+			]);
 		}
 	});
 
