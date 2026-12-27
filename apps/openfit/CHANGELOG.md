@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.29
+
+### Patch Changes
+
+- 7818483: Say that exercises could not be loaded, with a retry, when a search in the exercise picker fails, instead of "No exercises found".
+
 ## 0.12.28
 
 ### Patch Changes
