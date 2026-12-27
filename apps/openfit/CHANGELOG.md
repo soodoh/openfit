@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.42
+
+### Patch Changes
+
+- df51c54: Say why an empty file can't be imported, instead of "Invalid request body".
+
 ## 0.12.41
 
 ### Patch Changes

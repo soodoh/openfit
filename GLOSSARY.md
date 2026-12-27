@@ -47,6 +47,10 @@ _Avoid_: Soft-deleted exercise, hidden exercise
 A private exercise created by an individual user for their own training, separate from the **Exercise catalog**.
 _Avoid_: User exercise, personal workout
 
+**Training type**:
+A built-in exercise that is a particular way of doing another one, such as Tempo Run for Running. It shares that exercise's illustration.
+_Avoid_: Session type, workout type, variation
+
 **Load type**:
 What the weight logged for an exercise means: external load being lifted, assistance that makes the movement easier, or weight added to the user's body.
 _Avoid_: Weight type, exercise type
