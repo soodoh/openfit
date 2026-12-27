@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.13
+
+### Patch Changes
+
+- 51b58db: Keep the error and Retry button on screen, with keyboard focus, while a failed dashboard section or admin collection is loaded again, such as on returning to the window. Starting a workout stays disabled until the check for a workout in progress has succeeded.
+
 ## 0.12.12
 
 ### Patch Changes

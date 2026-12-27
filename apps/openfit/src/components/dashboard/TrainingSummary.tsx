@@ -1,4 +1,5 @@
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useRef } from "react";
+import { useQueryRetry, type ViewQuery } from "@/hooks/use-inline-retry";
 import type { DashboardStats } from "@/lib/types";
 import { SectionError } from "./SectionError";
 
@@ -11,19 +12,19 @@ const metrics = [
 
 /** The summary metrics; unknown values stay unknown rather than reading as zero. */
 export function TrainingSummary({
-	stats,
-	isLoading,
-	isError,
-	onRetry,
+	query,
 }: {
-	stats: DashboardStats | undefined;
-	isLoading: boolean;
-	isError: boolean;
-	onRetry: () => void;
+	query: ViewQuery<DashboardStats>;
 }): ReactNode {
 	const headingId = useId();
+	// The heading is for screen readers only, so focus lands on the visible card
+	const sectionRef = useRef<HTMLElement>(null);
+	const { shown, busy, retryRef, retry } = useQueryRetry(query, {
+		focusRef: sectionRef,
+	});
+	const { data: stats, isLoading } = query;
 	let content: ReactNode;
-	if (isLoading) {
+	if (isLoading && !shown) {
 		content = (
 			<div
 				role="status"
@@ -38,11 +39,13 @@ export function TrainingSummary({
 				))}
 			</div>
 		);
-	} else if (isError || !stats) {
+	} else if (shown || !stats) {
 		content = (
 			<SectionError
 				message="Couldn't load your training summary."
-				onRetry={onRetry}
+				retryRef={retryRef}
+				busy={busy}
+				onRetry={() => void retry()}
 			/>
 		);
 	} else {
@@ -61,8 +64,10 @@ export function TrainingSummary({
 	}
 	return (
 		<section
+			ref={sectionRef}
 			aria-labelledby={headingId}
-			className="rounded-card border bg-card p-4"
+			tabIndex={-1}
+			className="tempo-focus rounded-card border bg-card p-4"
 		>
 			<h2 id={headingId} className="sr-only">
 				Training summary

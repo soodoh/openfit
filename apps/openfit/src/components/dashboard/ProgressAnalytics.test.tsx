@@ -1,7 +1,16 @@
-import { describe, expect, it, vi } from "vitest";
+import { focusManager, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { useDashboardAnalytics } from "@/hooks/queries/use-dashboard";
+import { hasFailedWithoutData } from "@/hooks/use-inline-retry";
 import type { DashboardAnalytics } from "@/lib/types";
+import {
+	createJsonErrorResponse,
+	createJsonSuccessResponse,
+} from "@/test/fetch";
+import { createTestQueryClient } from "@/test/query-client";
+import { regainWindowFocus } from "@/test/window-focus";
 import { ProgressAnalytics } from "./ProgressAnalytics";
 import "@/styles/globals.css";
 
@@ -530,9 +539,12 @@ describe("ProgressAnalytics", () => {
 	});
 
 	it("shows a load failure with retry instead of empty progress", async () => {
-		const onRetry = vi.fn();
+		const refetch = vi.fn(async () => ({ isSuccess: false }));
 		const screen = await render(
-			<ProgressAnalytics analytics={undefined} isError onRetry={onRetry} />,
+			<ProgressAnalytics
+				analytics={undefined}
+				recovery={{ failedWithoutData: true, isFetching: false, refetch }}
+			/>,
 		);
 		await expect
 			.element(screen.getByText("Couldn't load progress"))
@@ -541,7 +553,7 @@ describe("ProgressAnalytics", () => {
 			.element(screen.getByText("No progress data yet"))
 			.not.toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-		expect(onRetry).toHaveBeenCalledOnce();
+		expect(refetch).toHaveBeenCalledOnce();
 	});
 
 	it("renders section-level empty states when muscle groups or PRs are missing individually", async () => {
@@ -617,5 +629,72 @@ describe("ProgressAnalytics", () => {
 		).toEqual([
 			["leastAssistance", "s-2", "Least assistance40 lb × 8 · Apr 8, 2026"],
 		]);
+	});
+});
+
+function Analytics() {
+	const query = useDashboardAnalytics();
+	return (
+		<ProgressAnalytics
+			analytics={query.data}
+			isLoading={query.isLoading}
+			recovery={{
+				failedWithoutData: hasFailedWithoutData(query),
+				isFetching: query.isFetching,
+				refetch: query.refetch,
+			}}
+		/>
+	);
+}
+
+describe("ProgressAnalytics after analytics failed to load", () => {
+	const failure = () => createJsonErrorResponse("Failed", { status: 500 });
+	const success = () => createJsonSuccessResponse(sampleAnalytics);
+
+	afterEach(() => {
+		focusManager.setFocused(undefined);
+		vi.unstubAllGlobals();
+	});
+
+	it("keeps the focused retry while refetched on window focus, then moves focus to the heading", async () => {
+		let respond: () => Response | Promise<Response> = failure;
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async () => respond()),
+		);
+		const screen = await render(
+			<QueryClientProvider client={createTestQueryClient()}>
+				<Analytics />
+			</QueryClientProvider>,
+		);
+		const error = screen.getByText("Couldn't load progress");
+		const retry = screen.getByRole("button", { name: "Try again" });
+		await expect.element(error).toBeVisible();
+		(retry.element() as HTMLElement).focus();
+
+		const pending = Promise.withResolvers<Response>();
+		respond = () => pending.promise;
+		regainWindowFocus();
+
+		await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+		await expect.element(error).toBeVisible();
+		await expect.element(retry).toHaveFocus();
+		await expect
+			.element(screen.getByLabelText("Loading analytics"))
+			.not.toBeInTheDocument();
+		pending.resolve(failure());
+		await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+		await expect.element(retry).toHaveFocus();
+
+		respond = success;
+		regainWindowFocus();
+
+		await expect
+			.element(screen.getByRole("region", { name: "Weekly volume" }))
+			.toBeVisible();
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole("heading", { name: "Progress & Analytics" }))
+			.toHaveFocus();
 	});
 });
