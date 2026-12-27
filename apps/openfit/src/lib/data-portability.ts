@@ -415,7 +415,7 @@ export function importUserData(
 					impression: session.impression,
 					startTime: parseDate(session.startTime) ?? new Date(),
 					endTime: parseDate(session.endTime),
-					// Blank stays blank: the profile's current weight isn't the session's.
+					// Blank stays blank: the profile's body weight isn't this session's.
 					bodyWeight: session.bodyWeight,
 					bodyWeightUnit: session.bodyWeightUnit,
 				})
