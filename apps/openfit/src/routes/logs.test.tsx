@@ -162,9 +162,9 @@ describe("Logs", () => {
 			["Push day", "Lunch mobility", "Lower body", "Recovery walk"],
 		);
 		const mobility = panel.getByRole("button", { name: /Lunch mobility/ });
-		expect(mobility.element().textContent).toContain(
-			"12:15 PM · 17 min · Unrated",
-		);
+		await expect
+			.element(mobility)
+			.toMatchTextContent("12:15 PM · 17 min · Unrated");
 		await expect
 			.element(
 				screen.getByRole("button", { name: "Tuesday, May 19, 4 workouts" }),
