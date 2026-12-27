@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.31
+
+### Patch Changes
+
+- bb92bac: Keep keyboard focus on **Try again** when a retry of a failed session check fails again on the home and admin pages.
+
 ## 0.12.30
 
 ### Patch Changes
