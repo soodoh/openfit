@@ -100,7 +100,7 @@ export type RetryableQuery = Pick<
 
 /** What a view that shows a query's data, loading and failure reads from it. */
 export type ViewQuery<T> = RetryableQuery &
-	Pick<UseQueryResult<T>, "data" | "isLoading" | "isPending">;
+	Pick<UseQueryResult<T>, "data" | "isPending">;
 
 /**
  * `useInlineRetry` for a view whose error replaces its content, even content

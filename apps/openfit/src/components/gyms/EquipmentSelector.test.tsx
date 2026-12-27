@@ -1,4 +1,8 @@
-import { focusManager, QueryClientProvider } from "@tanstack/react-query";
+import {
+	focusManager,
+	onlineManager,
+	QueryClientProvider,
+} from "@tanstack/react-query";
 import type { ReactNode, RefObject } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
@@ -7,6 +11,7 @@ import { useEquipment } from "@/hooks/queries/use-lookups";
 import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
+	stubFetch,
 } from "@/test/fetch";
 import { createTestQueryClient } from "@/test/query-client";
 import { regainWindowFocus } from "@/test/window-focus";
@@ -62,12 +67,12 @@ describe("EquipmentSelector", () => {
 				{ id: "equipment-1", name: "Barbell" },
 				{ id: "equipment-2", name: "Cable Machine" },
 			],
-			isLoading: false,
+			isPending: false,
 		});
 	});
 
 	it("shows loading state while equipment is still being fetched", async () => {
-		mockUseEquipment.mockReturnValueOnce({ data: undefined, isLoading: true });
+		mockUseEquipment.mockReturnValueOnce({ data: undefined, isPending: true });
 
 		const screen = await render(
 			<EquipmentSelector selectedIds={[]} onSelectionChange={vi.fn()} />,
@@ -113,7 +118,7 @@ describe("EquipmentSelector", () => {
 	});
 });
 
-describe("EquipmentSelector after equipment failed to load", () => {
+describe("EquipmentSelector requesting equipment", () => {
 	const failure = async () =>
 		createJsonErrorResponse("Failed", { status: 500 });
 	const success = async () =>
@@ -131,7 +136,28 @@ describe("EquipmentSelector after equipment failed to load", () => {
 
 	afterEach(() => {
 		focusManager.setFocused(undefined);
+		onlineManager.setOnline(true);
 		vi.unstubAllGlobals();
+	});
+
+	it("shows a first load paused offline as loading", async () => {
+		const api = stubFetch({ "/api/lookups/equipment": success });
+		onlineManager.setOnline(false);
+		const screen = await render(
+			<QueryClientProvider client={createTestQueryClient()}>
+				<EquipmentSelector selectedIds={[]} onSelectionChange={vi.fn()} />
+			</QueryClientProvider>,
+		);
+		const loading = screen.getByText("Loading equipment…");
+
+		await expect.element(loading).toBeVisible();
+		expect(api.calls()).toEqual([]);
+
+		onlineManager.setOnline(true);
+		await expect
+			.element(screen.getByRole("textbox", { name: "Search equipment" }))
+			.toBeVisible();
+		await expect.element(loading).not.toBeInTheDocument();
 	});
 
 	it("keeps the focused retry while equipment is refetched on window focus, then moves to search", async () => {

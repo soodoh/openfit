@@ -1,5 +1,6 @@
 import {
 	focusManager,
+	onlineManager,
 	QueryClient,
 	QueryClientProvider,
 } from "@tanstack/react-query";
@@ -50,7 +51,7 @@ vi.mock("@/hooks", () => ({
 			{ id: "bench", name: "Bench" },
 		],
 		isFetching: false,
-		isLoading: false,
+		isPending: false,
 		isError: false,
 		refetch: vi.fn(),
 	}),
@@ -139,10 +140,10 @@ describe("ProfileModal", () => {
 		];
 		hooks.profile.mockImplementation(() => ({
 			data: profile,
-			isLoading: false,
+			isPending: false,
 		}));
-		hooks.gyms.mockImplementation(() => ({ data: gyms, isLoading: false }));
-		hooks.units.mockReturnValue({ data: units, isLoading: false });
+		hooks.gyms.mockImplementation(() => ({ data: gyms, isPending: false }));
+		hooks.units.mockReturnValue({ data: units, isPending: false });
 		hooks.updateProfile.mockResolvedValue({});
 		hooks.createGym.mockResolvedValue({});
 		hooks.updateGym.mockResolvedValue({});
@@ -255,7 +256,7 @@ describe("ProfileModal", () => {
 		await userEvent.click(dialog.getByRole("tab", { name: /^Equipment$/ }));
 		hooks.profile.mockImplementation(() => ({
 			data: { ...profile, defaultGymId: "garage" },
-			isLoading: false,
+			isPending: false,
 		}));
 		await screen.rerender(
 			<QueryClientProvider client={new QueryClient()}>
@@ -595,8 +596,8 @@ describe("ProfileModal", () => {
 	});
 
 	it("shows loading states for settings and gyms", async () => {
-		hooks.profile.mockReturnValue({ data: undefined, isLoading: true });
-		hooks.gyms.mockReturnValue({ data: undefined, isLoading: true });
+		hooks.profile.mockReturnValue({ data: undefined, isPending: true });
+		hooks.gyms.mockReturnValue({ data: undefined, isPending: true });
 		const { dialog } = await openProfile();
 		await expect.element(dialog.getByText("Loading settings…")).toBeVisible();
 		await expect
@@ -840,6 +841,29 @@ describe("ProfileModal", () => {
 			held.release(profileLoaded);
 			await refetch;
 		});
+	});
+
+	it("shows the gym list as loading while its first load is paused offline", async () => {
+		const api = stubFetch({ "/api/gyms": succeedWith([]) });
+		hooks.gyms.mockImplementation(useGyms);
+		onlineManager.setOnline(false);
+		try {
+			const { dialog } = await openProfile(undefined, createTestQueryClient());
+			await userEvent.click(dialog.getByRole("tab", { name: "Equipment" }));
+
+			const loading = dialog.getByText("Loading gyms…");
+			const empty = dialog.getByText(/^No gyms yet\./);
+			await expect.element(loading).toBeVisible();
+			await expect.element(empty).not.toBeInTheDocument();
+			expect(api.calls()).toEqual([]);
+
+			onlineManager.setOnline(true);
+			await expect.element(empty).toBeVisible();
+			await expect.element(loading).not.toBeInTheDocument();
+		} finally {
+			onlineManager.setOnline(true);
+			vi.unstubAllGlobals();
+		}
 	});
 
 	describe("when the gym list request fails", () => {

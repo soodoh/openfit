@@ -337,7 +337,7 @@ function LogsPage() {
 						<div className="has-[button]:mb-4">
 							<RetryFeedback state={listRetry.state} {...RETRY_TEXT} />
 						</div>
-						{listQuery.isLoading && !listRetry.unavailable && (
+						{listQuery.isPending && !listRetry.unavailable && (
 							<div className="flex flex-col items-center justify-center py-16">
 								<Loader2 className="h-8 w-8 animate-spin text-muted-foreground mb-4" />
 								<p className="text-muted-foreground">Loading sessions...</p>

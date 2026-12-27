@@ -1,11 +1,16 @@
 import "@/styles/globals.css";
-import { focusManager, QueryClientProvider } from "@tanstack/react-query";
+import {
+	focusManager,
+	onlineManager,
+	QueryClientProvider,
+} from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
+	stubFetch,
 } from "@/test/fetch";
 import { createTestQueryClient } from "@/test/query-client";
 import { regainWindowFocus } from "@/test/window-focus";
@@ -20,7 +25,7 @@ const rows = (name: string) =>
 		pageSize: 10,
 	});
 
-describe("Admin collection that failed to load", () => {
+describe("Admin collection requesting its rows", () => {
 	let respond: (search: string | null) => Response | Promise<Response>;
 
 	beforeEach(async () => {
@@ -37,6 +42,7 @@ describe("Admin collection that failed to load", () => {
 
 	afterEach(() => {
 		focusManager.setFocused(undefined);
+		onlineManager.setOnline(true);
 		vi.unstubAllGlobals();
 	});
 
@@ -62,6 +68,22 @@ describe("Admin collection that failed to load", () => {
 			table: screen.getByRole("table", { name: "Equipment" }),
 		};
 	}
+
+	it("shows a first load paused offline as loading", async () => {
+		const api = stubFetch({ "/api/admin/lookups": () => rows("Barbell") });
+		onlineManager.setOnline(false);
+		const { screen, loading, table } = await renderEquipment();
+
+		await expect.element(loading).toBeVisible();
+		await expect
+			.element(screen.getByText("No equipment yet."))
+			.not.toBeInTheDocument();
+		expect(api.calls()).toEqual([]);
+
+		onlineManager.setOnline(true);
+		await expect.element(table.getByText("Barbell")).toBeVisible();
+		await expect.element(loading).not.toBeInTheDocument();
+	});
 
 	it("keeps the focused retry while refetched on window focus, then moves focus to search", async () => {
 		respond = failure;
