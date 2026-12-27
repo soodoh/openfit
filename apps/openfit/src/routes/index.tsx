@@ -89,7 +89,14 @@ function Dashboard() {
 }
 
 function Home() {
-	const { isAuthenticated, isLoading, sessionCheckFailed } = useAuth();
+	const {
+		isAuthenticated,
+		isLoading,
+		sessionCheckFailed,
+		sessionCheckRetrying,
+	} = useAuth();
+	// Before the spinner, which a retry would otherwise show in its place
+	if (sessionCheckFailed || sessionCheckRetrying) return <SessionCheckError />;
 	if (isLoading) {
 		// Neither home: the session decides which one to show.
 		return (
@@ -105,7 +112,6 @@ function Home() {
 			</div>
 		);
 	}
-	if (sessionCheckFailed) return <SessionCheckError />;
 	return isAuthenticated ? <Dashboard /> : <GuestLanding />;
 }
 

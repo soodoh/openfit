@@ -11,6 +11,7 @@ function AdminRoute() {
 		isAuthenticated,
 		isLoading: authLoading,
 		sessionCheckFailed,
+		sessionCheckRetrying,
 	} = useAuth();
 	const navigate = useNavigate();
 	const [isAdmin, setIsAdmin] = useState<boolean | undefined>(undefined);
@@ -45,7 +46,8 @@ function AdminRoute() {
 		};
 		void checkAdmin();
 	}, [authLoading, isAuthenticated, sessionCheckFailed, navigate]);
-	if (sessionCheckFailed) return <SessionCheckError />;
+	// Before the spinner, which a retry would otherwise show in its place
+	if (sessionCheckFailed || sessionCheckRetrying) return <SessionCheckError />;
 	if (authLoading || isAdmin === undefined) {
 		return (
 			<div className="flex items-center justify-center min-h-[calc(100vh-4rem)]">
