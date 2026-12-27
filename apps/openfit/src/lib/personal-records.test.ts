@@ -29,6 +29,8 @@ function row(input: RowInput): PerformanceSetRow {
 		weightUnitName: "lb",
 		repetitionUnitName: "Repetitions",
 		loadType: "external",
+		bodyWeight: null,
+		bodyWeightUnit: null,
 		sessionName: input.sessionId,
 		...input,
 	};
@@ -798,11 +800,12 @@ describe("buildPersonalRecordLedger for an assisted exercise", () => {
 		});
 	});
 
-	it("gives its sessions no volume and no bests of lifted weight", () => {
+	it("gives its sessions the volume of the body weight left to lift, and no bests of lifted weight", () => {
+		const at180 = { bodyWeight: 180, bodyWeightUnit: "lb" } as const;
 		const ledger = buildPersonalRecordLedger(
 			[
-				assisted("sess", "01", 80, 10, { type: "WARMUP" }),
-				assisted("sess", "01", 60, 8, { order: 1 }),
+				assisted("sess", "01", 80, 10, { ...at180, type: "WARMUP" }),
+				assisted("sess", "01", 60, 8, { ...at180, order: 1 }),
 			],
 			"lb",
 		);
@@ -811,7 +814,8 @@ describe("buildPersonalRecordLedger for an assisted exercise", () => {
 			heaviestWeight: null,
 			estimated1RM: null,
 			setVolume: null,
-			totalVolume: 0,
+			// (180 − 80) × 10 and (180 − 60) × 8.
+			totalVolume: 1960,
 		});
 	});
 });
@@ -1025,27 +1029,77 @@ describe("buildPersonalRecordLedger for a bodyweight exercise", () => {
 		});
 	});
 
-	it("gives its sessions the volume of the added weight and no bests of lifted weight", () => {
-		const ledger = buildPersonalRecordLedger(
-			[
-				pullUp("sess", "01", 10, 5, { type: "WARMUP" }),
-				pullUp("sess", "01", 25, 8, { order: 1 }),
-				pullUp("sess", "01", 0, 12, { order: 2 }),
-				pullUp("sess", "01", 180, 12, {
-					order: 3,
-					weightUnitName: "Body Weight",
-				}),
-			],
-			"lb",
-		);
-
-		expect(ledger.sessionBests("sess", "pull_up")).toEqual({
-			heaviestWeight: null,
-			estimated1RM: null,
-			setVolume: null,
+	it.each([
+		{
+			known: "with a session body weight",
+			bodyWeight: { bodyWeight: 180, bodyWeightUnit: "lb" } as const,
+			// 190 × 5, 205 × 8, and 180 × 12 twice.
+			totalVolume: 6910,
+		},
+		{
+			known: "without one, from added weight only",
+			bodyWeight: {},
+			// 10 × 5 and 25 × 8.
 			totalVolume: 250,
-		});
-	});
+		},
+	])(
+		"gives its sessions volume and no bests of lifted weight, $known",
+		({ bodyWeight, totalVolume }) => {
+			const ledger = buildPersonalRecordLedger(
+				[
+					pullUp("sess", "01", 10, 5, { ...bodyWeight, type: "WARMUP" }),
+					pullUp("sess", "01", 25, 8, { ...bodyWeight, order: 1 }),
+					pullUp("sess", "01", 0, 12, { ...bodyWeight, order: 2 }),
+					pullUp("sess", "01", 500, 12, {
+						...bodyWeight,
+						order: 3,
+						weightUnitName: "Body Weight",
+					}),
+				],
+				"lb",
+			);
+
+			expect(ledger.sessionBests("sess", "pull_up")).toEqual({
+				heaviestWeight: null,
+				estimated1RM: null,
+				setVolume: null,
+				totalVolume,
+			});
+		},
+	);
+});
+
+describe("buildPersonalRecordLedger with session body weights", () => {
+	it.each(["external", "assisted", "bodyweight"] as const)(
+		"keeps every record of an exercise with the %s load type when body weights change",
+		(loadType) => {
+			const recordsAt = (bodyWeights: Array<number | null>) => {
+				const ledger = buildPersonalRecordLedger(
+					[
+						{ weight: 0, reps: 12 },
+						{ weight: 25, reps: 8 },
+						{ weight: 20, reps: 10 },
+						{ weight: 25, reps: 9 },
+					].map((set, index) =>
+						row({
+							...set,
+							loadType,
+							sessionId: `s${index}`,
+							sessionStartTime: day(`0${index + 1}`),
+							bodyWeight: bodyWeights[index],
+							bodyWeightUnit: bodyWeights[index] === null ? null : "kg",
+						}),
+					),
+					"lb",
+				);
+				return [ledger.records("bench"), ledger.personalRecordCounts];
+			};
+
+			const unknown = recordsAt([null, null, null, null]);
+			expect(recordsAt([80, 70, 120, 60])).toEqual(unknown);
+			expect(recordsAt([10, 5, null, 200])).toEqual(unknown);
+		},
+	);
 });
 
 describe("calculateEstimated1RM", () => {
@@ -1146,16 +1200,83 @@ describe("setVolumeInUnit", () => {
 		).toBe(600);
 	});
 
-	it("returns 0 for a set of an assisted exercise", () => {
+	type VolumeSet = Parameters<typeof setVolumeInUnit>[0];
+	const at180lb = { bodyWeight: 180, bodyWeightUnit: "lb" } as const;
+	const at80kg = { bodyWeight: 80, bodyWeightUnit: "kg" } as const;
+	const volumeInLb = (
+		loadType: VolumeSet["loadType"],
+		set: Partial<VolumeSet>,
+	) =>
+		setVolumeInUnit(
+			row({ sessionId: "s1", sessionStartTime: day("01"), loadType, ...set }),
+			"lb",
+		);
+
+	it.each<[string, Partial<VolumeSet>, number]>([
+		["a plain set", { ...at180lb, weight: 0, reps: 12 }, 2160],
+		["added weight", { ...at180lb, weight: 25, reps: 5 }, 1025],
+		[
+			"a number entered in Body Weight",
+			{ ...at180lb, weight: 500, weightUnitName: "Body Weight", reps: 12 },
+			2160,
+		],
+		["lb added to kg", { ...at80kg, weight: 25, reps: 8 }, 1610.958],
+		[
+			"kg added to lb",
+			{ ...at180lb, weight: 10, weightUnitName: "kg", reps: 5 },
+			1010.231,
+		],
+		["added weight without a body weight", { weight: 25, reps: 5 }, 125],
+		["a plain set without a body weight", { weight: 0, reps: 12 }, 0],
+		[
+			"a Body Weight set without a body weight",
+			{ weight: 180, weightUnitName: "Body Weight" },
+			0,
+		],
+		["no reps", { ...at180lb, weight: 25, reps: 0 }, 0],
+		[
+			"a timed set",
+			{ ...at180lb, weight: 25, repetitionUnitName: "Seconds" },
+			0,
+		],
+	])(
+		"counts a bodyweight exercise's body weight and added weight: %s",
+		(_, set, volume) => {
+			expect(volumeInLb("bodyweight", set)).toBeCloseTo(volume, 3);
+		},
+	);
+
+	it.each<[string, Partial<VolumeSet>, number]>([
+		["60 lb assistance", { ...at180lb, weight: 60, reps: 8 }, 960],
+		["zero assistance", { ...at180lb, weight: 0, reps: 8 }, 1440],
+		[
+			"lb assistance at a kg weight",
+			{ ...at80kg, weight: 60, reps: 8 },
+			930.958,
+		],
+		["all of the body weight", { ...at180lb, weight: 180 }, 0],
+		["more than the body weight", { ...at180lb, weight: 200 }, 0],
+		["the Body Weight unit", { ...at180lb, weightUnitName: "Body Weight" }, 0],
+		["no body weight", { weight: 60, reps: 8 }, 0],
+		["neither body weight nor assistance", { weight: 0, reps: 8 }, 0],
+		["no reps", { ...at180lb, weight: 60, reps: 0 }, 0],
+		[
+			"a timed set",
+			{ ...at180lb, weight: 60, repetitionUnitName: "Seconds" },
+			0,
+		],
+	])(
+		"counts an assisted exercise's body weight less its assistance: %s",
+		(_, set, volume) => {
+			expect(volumeInLb("assisted", set)).toBeCloseTo(volume, 3);
+		},
+	);
+
+	it("ignores the body weight for an external load", () => {
+		expect(volumeInLb("external", { ...at180lb, weight: 100 })).toBe(500);
+		expect(volumeInLb("external", { ...at180lb, weight: 0 })).toBe(0);
 		expect(
-			setVolumeInUnit(
-				row({
-					sessionId: "s1",
-					sessionStartTime: day("01"),
-					loadType: "assisted",
-				}),
-				"lb",
-			),
+			volumeInLb("external", { ...at180lb, weightUnitName: "Body Weight" }),
 		).toBe(0);
 	});
 

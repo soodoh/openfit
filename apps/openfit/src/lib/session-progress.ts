@@ -1,56 +1,63 @@
 import { setVolumeInUnit } from "@/lib/personal-records";
-import type { WorkoutSet, WorkoutSetGroup } from "@/lib/types";
-import { WEIGHT_UNIT, type WeightUnitName } from "@/lib/units";
+import type { WorkoutSession, WorkoutSetGroup } from "@/lib/types";
+import { isMassUnit, type WeightUnitName } from "@/lib/units";
 
 export type SessionProgress = {
 	completedSets: number;
 	totalSets: number;
 	/** The first unlogged set in workout order; undefined when there is none. */
 	nextSetId: string | undefined;
-	/**
-	 * Exact volume of the completed sets, warmups included, each unit summed on
-	 * its own. A unit without volume is left out.
-	 */
-	volumeByUnit: Partial<Record<WeightUnitName, number>>;
 };
+
+/** Exact volume, each unit summed on its own. A unit without volume is left out. */
+export type VolumeByUnit = Partial<Record<WeightUnitName, number>>;
 
 /** A workout's progress, taking its set groups in the order they are given. */
 export function getSessionProgress(
 	setGroups: readonly WorkoutSetGroup[],
 ): SessionProgress {
 	const sets = setGroups.flatMap((group) => group.sets);
-	const completed = sets.filter((set) => set.completed);
-	const volumeByUnit: SessionProgress["volumeByUnit"] = {};
-	for (const set of completed) {
-		addVolume(volumeByUnit, set);
-	}
 	return {
-		completedSets: completed.length,
+		completedSets: sets.filter((set) => set.completed).length,
 		totalSets: sets.length,
 		nextSetId: sets.find((set) => !set.completed)?.id,
-		volumeByUnit,
 	};
 }
 
-function addVolume(
-	volumeByUnit: SessionProgress["volumeByUnit"],
-	set: WorkoutSet,
-): void {
-	const unit = set.weightUnit.name;
-	if (unit !== WEIGHT_UNIT.lb && unit !== WEIGHT_UNIT.kg) {
-		return;
+/**
+ * The volume of a session's completed sets, warmups included. Each set counts
+ * under its own unit, or under the body weight's when it is in "Body Weight".
+ */
+export function getSessionVolume({
+	setGroups,
+	bodyWeight,
+	bodyWeightUnit,
+}: Pick<
+	WorkoutSession,
+	"setGroups" | "bodyWeight" | "bodyWeightUnit"
+>): VolumeByUnit {
+	const volumeByUnit: VolumeByUnit = {};
+	for (const set of setGroups.flatMap((group) => group.sets)) {
+		const weightUnitName = set.weightUnit.name;
+		const unit = isMassUnit(weightUnitName) ? weightUnitName : bodyWeightUnit;
+		if (!set.completed || unit === null) {
+			continue;
+		}
+		const volume = setVolumeInUnit(
+			{
+				reps: set.reps,
+				weight: set.weight,
+				weightUnitName,
+				repetitionUnitName: set.repetitionUnit.name,
+				loadType: set.exercise?.loadType ?? "external",
+				bodyWeight,
+				bodyWeightUnit,
+			},
+			unit,
+		);
+		if (volume > 0) {
+			volumeByUnit[unit] = (volumeByUnit[unit] ?? 0) + volume;
+		}
 	}
-	const volume = setVolumeInUnit(
-		{
-			reps: set.reps,
-			weight: set.weight,
-			weightUnitName: unit,
-			repetitionUnitName: set.repetitionUnit.name,
-			loadType: set.exercise?.loadType ?? "external",
-		},
-		unit,
-	);
-	if (volume > 0) {
-		volumeByUnit[unit] = (volumeByUnit[unit] ?? 0) + volume;
-	}
+	return volumeByUnit;
 }

@@ -16,6 +16,7 @@ vi.mock("@/lib/auth", () => ({
 
 import { schema } from "@/db/schema";
 import type { ExerciseHistoryResponse } from "@/lib/api-types";
+import type { BodyWeight } from "@/lib/body-weight";
 import ExerciseHistoryRoute from "@/routes/api/exercises.$id.history";
 import {
 	addProfile,
@@ -53,13 +54,18 @@ function addLbSession(
 	id: string,
 	startTime: Date,
 	sets: Omit<SeedSet, "exerciseId" | "order">[],
-	overrides: { userId?: string; endTime?: Date | null } = {},
+	overrides: {
+		userId?: string;
+		endTime?: Date | null;
+		bodyWeight?: BodyWeight;
+	} = {},
 ) {
 	return addSession(database.db, {
 		id,
 		userId: overrides.userId ?? "user_1",
 		startTime,
 		endTime: overrides.endTime,
+		...overrides.bodyWeight,
 		groups: [
 			sets.map((set, order) => ({
 				exerciseId: "ex_1",
@@ -439,7 +445,7 @@ describe("GET /api/exercises/$id/history", () => {
 			await addLbSession("sess_easier", day("03"), [{ reps: 8, weight: 80 }]);
 		});
 
-		it("returns only the least assistance record and no volume", async () => {
+		it("returns only the least assistance record, and no volume without a body weight", async () => {
 			await setLoadType("assisted");
 
 			const history = await getHistory();
@@ -479,12 +485,14 @@ describe("GET /api/exercises/$id/history", () => {
 		});
 	});
 
-	it("returns only the added weight and reps records of a bodyweight exercise, and its added volume", async () => {
+	it("returns only the added weight and reps records of a bodyweight exercise, and its volume with each session's body weight", async () => {
 		await database.db
 			.update(schema.exercises)
 			.set({ loadType: "bodyweight" })
 			.where(eq(schema.exercises.id, "ex_1"));
-		await addLbSession("sess_plain", day("01"), [{ reps: 12, weight: 0 }]);
+		await addLbSession("sess_plain", day("01"), [{ reps: 12, weight: 0 }], {
+			bodyWeight: { bodyWeight: 180, bodyWeightUnit: "lb" },
+		});
 
 		expect((await getHistory()).personalBests).toEqual({
 			loadType: "bodyweight",
@@ -499,6 +507,7 @@ describe("GET /api/exercises/$id/history", () => {
 			totalSessions: 1,
 		});
 
+		// Without a body weight, only the added weight counts.
 		await addLbSession("sess_weighted", day("02"), [{ reps: 5, weight: 25 }]);
 		const history = await getHistory();
 
@@ -514,7 +523,7 @@ describe("GET /api/exercises/$id/history", () => {
 		});
 		expect(history.sessions).toMatchObject([
 			{ sessionId: "sess_weighted", totalVolume: 125 },
-			{ sessionId: "sess_plain", totalVolume: 0 },
+			{ sessionId: "sess_plain", totalVolume: 2160 },
 		]);
 		for (const session of history.sessions) {
 			expect(session).toMatchObject({
