@@ -24,7 +24,6 @@ import {
 	useCurrentSession,
 	useSessions,
 	useSessionsByDateRange,
-	useUnits,
 } from "@/hooks";
 import {
 	calendarDays,
@@ -96,7 +95,6 @@ function LogsPage() {
 	);
 	const listQuery = useSessions({ enabled: view === "list" });
 	const { data: currentSession } = useCurrentSession();
-	const { data: units } = useUnits();
 
 	const hasActiveFilters =
 		searchQuery.trim().length > 0 || ratingFilter !== "all";
@@ -313,16 +311,13 @@ function LogsPage() {
 				)}
 			</div>
 
-			{units && (
-				<WorkoutDetailDialog
-					sessionId={detailId}
-					units={units}
-					open={Boolean(detailId)}
-					onClose={() => setDetailId(undefined)}
-					isActive={detailId !== undefined && detailId === currentSession?.id}
-					onCloseAutoFocus={restoreFocus}
-				/>
-			)}
+			<WorkoutDetailDialog
+				sessionId={detailId}
+				open={Boolean(detailId)}
+				onClose={() => setDetailId(undefined)}
+				isActive={detailId !== undefined && detailId === currentSession?.id}
+				onCloseAutoFocus={restoreFocus}
+			/>
 
 			<EditSessionModal
 				workoutOrigin="/logs"
