@@ -62,9 +62,9 @@ export function useSetLogger({
 	// A weight typed before the exercise changed load type means something else
 	// now, and would hide the reset weight.
 	const loadType = set.exercise?.loadType;
-	const [draftLoadType, setDraftLoadType] = useState(loadType);
-	if (draftLoadType !== loadType) {
-		setDraftLoadType(loadType);
+	const [typedUnder, setTypedUnder] = useState(loadType);
+	if (typedUnder !== loadType) {
+		setTypedUnder(loadType);
 		setDrafts(({ weight, ...others }) => others);
 		setProblem((current) => (current === "weight" ? undefined : current));
 	}
