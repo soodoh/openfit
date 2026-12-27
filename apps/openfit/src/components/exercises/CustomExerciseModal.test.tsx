@@ -5,10 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
-import {
-	createJsonErrorResponse,
-	createJsonSuccessResponse,
-} from "@/test/fetch";
+import { failWith, holdAnswer, stubFetch, succeedWith } from "@/test/fetch";
 import { createExerciseDetail } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
 import { CustomExerciseModal } from "./CustomExerciseModal";
@@ -33,10 +30,7 @@ vi.mock("@/lib/toast", () => ({
 
 type LookupList = "categories" | "equipment" | "muscle-groups";
 
-const defaultOptions = (): Record<
-	LookupList,
-	Array<{ id: string; name: string }>
-> => ({
+const options: Record<LookupList, Array<{ id: string; name: string }>> = {
 	categories: [
 		{ id: "strength", name: "strength" },
 		{ id: "stretching", name: "stretching" },
@@ -46,25 +40,24 @@ const defaultOptions = (): Record<
 		{ id: "shoulders", name: "shoulders" },
 		{ id: "triceps", name: "triceps" },
 	],
-});
+};
 
-let options = defaultOptions();
-/** The option lists whose requests currently fail. */
-const failing = new Set<LookupList>();
-/** The option lists whose requests wait for the test to answer them. */
-const held = new Map<LookupList, PromiseWithResolvers<Response>>();
+const listPath = (list: LookupList) => `/api/lookups/${list}`;
+
+let api: ReturnType<typeof stubFetch>;
 let client: QueryClient;
 
-const fetchOptions = vi.fn((input: RequestInfo | URL) => {
-	const list = String(input).replace("/api/lookups/", "") as LookupList;
-	const request = held.get(list);
-	if (request) return request.promise;
-	return Promise.resolve(
-		failing.has(list)
-			? createJsonErrorResponse("Failed", { status: 500 })
-			: createJsonSuccessResponse(options[list]),
-	);
-});
+/** Has later requests for these option lists succeed. */
+function serve(...lists: LookupList[]) {
+	for (const list of lists) {
+		api.answer(listPath(list), succeedWith(options[list]));
+	}
+}
+
+/** Has later requests for these option lists fail. */
+function fail(...lists: LookupList[]) {
+	for (const list of lists) api.answer(listPath(list), failWith());
+}
 
 function Harness() {
 	const [open, setOpen] = useState(false);
@@ -95,11 +88,9 @@ async function openForm() {
 describe("CustomExerciseModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		options = defaultOptions();
-		failing.clear();
-		held.clear();
+		api = stubFetch();
+		serve("categories", "equipment", "muscle-groups");
 		client = createTestQueryClient();
-		vi.stubGlobal("fetch", fetchOptions);
 		hooks.create.mockResolvedValue({ id: "new-1" });
 	});
 
@@ -350,10 +341,11 @@ describe("CustomExerciseModal", () => {
 
 	it("keeps the header and footer fixed while only the form body scrolls", async () => {
 		// A full catalog of muscles makes the form taller than the sheet.
-		options["muscle-groups"] = Array.from({ length: 24 }, (_, index) => ({
+		const manyMuscles = Array.from({ length: 24 }, (_, index) => ({
 			id: `muscle-${index}`,
 			name: `muscle group ${index}`,
 		}));
+		api.answer(listPath("muscle-groups"), succeedWith(manyMuscles));
 		await page.viewport(390, 664);
 		await renderWithClient(<Harness />);
 		await userEvent.click(page.getByRole("button", { name: "New exercise" }));
@@ -403,14 +395,14 @@ describe("CustomExerciseModal", () => {
 	});
 
 	it("says that categories failed to load and offers them after a retry", async () => {
-		failing.add("categories");
+		fail("categories");
 		const { dialog } = await openForm();
 		const name = dialog.getByRole("textbox", { name: "Name (required)" });
 		await name.fill("Landmine press");
 		const error = dialog.getByText("Could not load categories.");
 		await expect.element(error).toBeVisible();
 
-		failing.clear();
+		serve("categories");
 		await userEvent.click(
 			dialog.getByRole("button", { name: "Retry loading options" }),
 		);
@@ -434,7 +426,7 @@ describe("CustomExerciseModal", () => {
 	});
 
 	it("says that the optional equipment failed to load and focuses it once it has", async () => {
-		failing.add("equipment");
+		fail("equipment");
 		const { dialog } = await openForm();
 		const error = dialog.getByText("Could not load equipment.");
 		await expect.element(error).toBeVisible();
@@ -444,12 +436,12 @@ describe("CustomExerciseModal", () => {
 
 		// Failing again brings the error back and leaves focus on the button.
 		await userEvent.click(retry);
-		await expect.poll(() => fetchOptions.mock.calls.length).toBe(4);
+		await expect.poll(() => api.calls()).toHaveLength(4);
 		await expect.element(error).toBeVisible();
 		await expect.element(retry).toHaveAttribute("aria-disabled", "false");
 		await expect.element(retry).toHaveFocus();
 
-		failing.clear();
+		serve("equipment");
 		await userEvent.click(retry);
 
 		const equipment = dialog.getByRole("combobox", { name: "Equipment" });
@@ -462,13 +454,13 @@ describe("CustomExerciseModal", () => {
 	});
 
 	it("focuses the first primary muscle once the muscles have loaded", async () => {
-		failing.add("muscle-groups");
+		fail("muscle-groups");
 		const { dialog } = await openForm();
 		await expect
 			.element(dialog.getByText("Could not load muscles."))
 			.toBeVisible();
 
-		failing.clear();
+		serve("muscle-groups");
 		await userEvent.click(
 			dialog.getByRole("button", { name: "Retry loading options" }),
 		);
@@ -483,7 +475,7 @@ describe("CustomExerciseModal", () => {
 	});
 
 	it("retries every failed list at once and names those still missing", async () => {
-		failing.add("categories").add("equipment").add("muscle-groups");
+		fail("categories", "equipment", "muscle-groups");
 		const { dialog } = await openForm();
 		await expect
 			.element(
@@ -494,7 +486,7 @@ describe("CustomExerciseModal", () => {
 			name: "Retry loading options",
 		});
 
-		failing.delete("categories");
+		serve("categories");
 		await userEvent.click(retry);
 
 		await expect
@@ -502,7 +494,7 @@ describe("CustomExerciseModal", () => {
 			.toBeVisible();
 		await expect.element(retry).toHaveFocus();
 
-		failing.clear();
+		serve("categories", "equipment", "muscle-groups");
 		await userEvent.click(retry);
 
 		await expect
@@ -512,12 +504,12 @@ describe("CustomExerciseModal", () => {
 	});
 
 	it("stays clean through a failure and its retry", async () => {
-		failing.add("categories");
+		fail("categories");
 		const { dialog } = await openForm();
 		const retry = dialog.getByRole("button", {
 			name: "Retry loading options",
 		});
-		failing.clear();
+		serve("categories");
 		await userEvent.click(retry);
 		await expect.element(retry).not.toBeInTheDocument();
 
@@ -527,7 +519,7 @@ describe("CustomExerciseModal", () => {
 	});
 
 	it("keeps choices, and stays dirty, through a failure and its retry", async () => {
-		failing.add("equipment");
+		fail("equipment");
 		const { dialog } = await openForm();
 		const category = dialog.getByRole("combobox", {
 			name: "Category (required)",
@@ -542,7 +534,7 @@ describe("CustomExerciseModal", () => {
 			name: "Retry loading options",
 		});
 
-		failing.clear();
+		serve("equipment");
 		await userEvent.click(retry);
 		await expect.element(retry).not.toBeInTheDocument();
 
@@ -553,8 +545,8 @@ describe("CustomExerciseModal", () => {
 	});
 
 	it("moves focus off Retry when a list recovers by itself while another still loads", async () => {
-		failing.add("categories");
-		held.set("muscle-groups", Promise.withResolvers());
+		fail("categories");
+		api.answer(listPath("muscle-groups"), holdAnswer());
 		const { dialog } = await openForm();
 		const retry = dialog.getByRole("button", {
 			name: "Retry loading options",
@@ -562,7 +554,7 @@ describe("CustomExerciseModal", () => {
 		await expect.element(retry).toBeVisible();
 		(retry.element() as HTMLButtonElement).focus();
 
-		failing.clear();
+		serve("categories");
 		await client.refetchQueries({ queryKey: queryKeys.lookups.categories() });
 
 		await expect
@@ -574,27 +566,31 @@ describe("CustomExerciseModal", () => {
 	it.each(["before", "as"])(
 		"names a list that fails %s a pressed retry succeeds, and retries it",
 		async (order) => {
-			const muscles = Promise.withResolvers<Response>();
-			held.set("muscle-groups", muscles);
-			failing.add("categories");
+			// The first request for the muscles is held, and later ones succeed
+			const muscles = holdAnswer();
+			api.answer(
+				listPath("muscle-groups"),
+				muscles,
+				succeedWith(options["muscle-groups"]),
+			);
+			fail("categories");
 			const { dialog } = await openForm();
 			const retry = dialog.getByRole("button", {
 				name: "Retry loading options",
 			});
 			await expect.element(retry).toBeVisible();
 
-			const categories = Promise.withResolvers<Response>();
-			held.set("categories", categories);
+			const categories = holdAnswer();
+			api.answer(listPath("categories"), categories);
 			await userEvent.click(retry);
 			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
-			held.clear();
-			muscles.resolve(createJsonErrorResponse("Failed", { status: 500 }));
+			muscles.release(failWith());
 			if (order === "before") {
 				await expect
 					.element(dialog.getByText("Could not load categories and muscles."))
 					.toBeVisible();
 			}
-			categories.resolve(createJsonSuccessResponse(options.categories));
+			categories.release(succeedWith(options.categories));
 
 			await expect
 				.element(dialog.getByText("Could not load muscles."))
@@ -616,7 +612,7 @@ describe("CustomExerciseModal", () => {
 		const triceps = dialog.getByRole("button", { name: "Triceps" });
 		await expect.element(triceps).toBeVisible();
 
-		failing.add("categories").add("equipment").add("muscle-groups");
+		fail("categories", "equipment", "muscle-groups");
 		await client.refetchQueries();
 
 		expect(
@@ -638,7 +634,7 @@ describe("CustomExerciseModal", () => {
 	});
 
 	it("shows an edited exercise's saved choices after a retry, without changing it", async () => {
-		failing.add("categories").add("equipment").add("muscle-groups");
+		fail("categories", "equipment", "muscle-groups");
 		const onDirtyChange = vi.fn();
 		await page.viewport(1280, 800);
 		await renderWithClient(
@@ -661,7 +657,7 @@ describe("CustomExerciseModal", () => {
 			)
 			.toBeVisible();
 
-		failing.clear();
+		serve("categories", "equipment", "muscle-groups");
 		await userEvent.click(retry);
 
 		const category = page.getByRole("combobox", {

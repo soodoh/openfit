@@ -3,8 +3,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
 import {
-	createJsonErrorResponse,
-	createJsonSuccessResponse,
+	type FetchAnswer,
+	failWith,
+	holdAnswer,
+	stubFetch,
+	succeedWith,
 } from "@/test/fetch";
 import { createRoutineDayDetail } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
@@ -20,28 +23,21 @@ vi.mock("@/components/workoutSet/WorkoutList", () => ({
 
 const day = { id: "upper", description: "Upper body", weekdays: [1] };
 
-type Load = () => Promise<Response>;
+const DAY = "/api/routine-days/upper";
+const UNITS = "/api/lookups/units";
 
-const loadDay: Load = async () =>
-	createJsonSuccessResponse(createRoutineDayDetail({ id: day.id }));
-const loadUnits: Load = async () =>
-	createJsonSuccessResponse({ repetitionUnits: [], weightUnits: [] });
-const failure: Load = async () => createJsonErrorResponse("Failed");
+const loadDay = succeedWith(createRoutineDayDetail({ id: day.id }));
+const loadUnits = succeedWith({ repetitionUnits: [], weightUnits: [] });
+const failure = failWith(400);
 
 async function renderEditor({
 	routineDay = loadDay,
 	units = loadUnits,
 }: {
-	routineDay?: Load;
-	units?: Load;
+	routineDay?: FetchAnswer;
+	units?: FetchAnswer;
 } = {}) {
-	const loads = {
-		routineDay: vi.fn(routineDay),
-		units: vi.fn(units),
-	};
-	vi.stubGlobal("fetch", (input: RequestInfo | URL) =>
-		String(input) === "/api/lookups/units" ? loads.units() : loads.routineDay(),
-	);
+	const api = stubFetch({ [DAY]: routineDay, [UNITS]: units });
 	const queryClient = createTestQueryClient();
 	const screen = await render(
 		<QueryClientProvider client={queryClient}>
@@ -49,7 +45,7 @@ async function renderEditor({
 		</QueryClientProvider>,
 	);
 	return {
-		loads,
+		api,
 		queryClient,
 		status: screen.getByText("Could not load the day's exercises."),
 		retry: screen.getByRole("button", { name: "Retry loading exercises" }),
@@ -69,7 +65,7 @@ afterEach(() => {
 describe("RoutineDayEditor", () => {
 	it("shows a spinner while the exercises first load", async () => {
 		const editor = await renderEditor({
-			routineDay: () => new Promise(() => {}),
+			routineDay: holdAnswer(),
 		});
 
 		await expect.element(editor.spinner).toBeVisible();
@@ -96,24 +92,22 @@ describe("RoutineDayEditor", () => {
 	);
 
 	it.each([
-		["day", ["routineDay"]],
-		["units", ["units"]],
-		["both", ["routineDay", "units"]],
-	] as const)(
+		["day", [DAY]],
+		["units", [UNITS]],
+		["both", [DAY, UNITS]],
+	])(
 		"recovers on retry after the %s request fails, moving focus to the day name",
 		async (_, failing) => {
-			const succeeding = { routineDay: loadDay, units: loadUnits };
-			const editor = await renderEditor(
-				Object.fromEntries(failing.map((request) => [request, failure])),
-			);
+			const editor = await renderEditor({
+				routineDay: failing.includes(DAY) ? failure : loadDay,
+				units: failing.includes(UNITS) ? failure : loadUnits,
+			});
 			await expect.element(editor.retry).toBeVisible();
-			const requested = Promise.withResolvers<void>();
-			for (const request of failing) {
-				editor.loads[request].mockImplementation(async () => {
-					await requested.promise;
-					return succeeding[request]();
-				});
-			}
+			const requested = failing.map((path) => {
+				const held = holdAnswer();
+				editor.api.answer(path, held);
+				return { held, answer: path === DAY ? loadDay : loadUnits };
+			});
 
 			await editor.retry.click();
 
@@ -121,7 +115,7 @@ describe("RoutineDayEditor", () => {
 				.element(editor.retry)
 				.toHaveAttribute("aria-disabled", "true");
 			await expect.element(editor.retry).toHaveFocus();
-			requested.resolve();
+			for (const { held, answer } of requested) held.release(answer);
 			await expect.element(editor.exercises).toBeVisible();
 			await expect.element(editor.name).toHaveFocus();
 			await expect.element(editor.retry).not.toBeInTheDocument();
@@ -132,7 +126,7 @@ describe("RoutineDayEditor", () => {
 	it("retries a failed request while the other is still on its first load", async () => {
 		const editor = await renderEditor({
 			routineDay: failure,
-			units: () => new Promise(() => {}),
+			units: holdAnswer(),
 		});
 		await expect.element(editor.retry).toBeVisible();
 		await expect
@@ -141,39 +135,35 @@ describe("RoutineDayEditor", () => {
 
 		await editor.retry.click();
 
-		await vi.waitFor(() =>
-			expect(editor.loads.routineDay).toHaveBeenCalledTimes(2),
-		);
+		await vi.waitFor(() => expect(editor.api.calls(DAY)).toHaveLength(2));
 	});
 
 	it("keeps the error when a retry fails again while the other request is still on its first load", async () => {
 		const editor = await renderEditor({
 			routineDay: failure,
-			units: () => new Promise(() => {}),
+			units: holdAnswer(),
 		});
 		await expect.element(editor.retry).toBeVisible();
 
 		await editor.retry.click();
 
-		await vi.waitFor(() =>
-			expect(editor.loads.routineDay).toHaveBeenCalledTimes(2),
-		);
+		await vi.waitFor(() => expect(editor.api.calls(DAY)).toHaveLength(2));
 		await expect.element(editor.status).toBeVisible();
 		await expect
 			.element(editor.retry)
 			.toHaveAttribute("aria-disabled", "false");
-		expect(editor.loads.units).toHaveBeenCalledTimes(1);
+		expect(editor.api.calls(UNITS)).toHaveLength(1);
 	});
 
 	it("keeps the focused retry when one request recovers by itself during the other's first load", async () => {
-		const firstUnits = Promise.withResolvers<Response>();
+		const firstUnits = holdAnswer();
 		const editor = await renderEditor({
 			routineDay: failure,
-			units: () => firstUnits.promise,
+			units: firstUnits,
 		});
 		await expect.element(editor.retry).toBeVisible();
 		(editor.retry.element() as HTMLElement).focus();
-		editor.loads.routineDay.mockImplementation(loadDay);
+		editor.api.answer(DAY, loadDay);
 
 		await editor.queryClient.refetchQueries({
 			queryKey: queryKeys.routineDays.detail("upper"),
@@ -181,7 +171,7 @@ describe("RoutineDayEditor", () => {
 
 		await expect.element(editor.status).not.toBeInTheDocument();
 		await expect.element(editor.retry).toHaveFocus();
-		firstUnits.resolve(await loadUnits());
+		firstUnits.release(loadUnits);
 		await expect.element(editor.exercises).toBeVisible();
 		await expect.element(editor.name).toHaveFocus();
 		await expect.element(editor.retry).not.toBeInTheDocument();
@@ -190,7 +180,7 @@ describe("RoutineDayEditor", () => {
 	it("leaves focus alone when the retry didn't have it", async () => {
 		const editor = await renderEditor({ routineDay: failure });
 		await expect.element(editor.retry).toBeVisible();
-		editor.loads.routineDay.mockImplementation(loadDay);
+		editor.api.answer(DAY, loadDay);
 		(editor.monday.element() as HTMLElement).focus();
 
 		regainWindowFocus();
@@ -206,7 +196,7 @@ describe("RoutineDayEditor", () => {
 
 		await editor.retry.click();
 
-		await vi.waitFor(() => expect(editor.loads.units).toHaveBeenCalledTimes(2));
+		await vi.waitFor(() => expect(editor.api.calls(UNITS)).toHaveLength(2));
 		await expect.element(editor.status).toBeVisible();
 		await expect
 			.element(editor.retry)
@@ -218,8 +208,8 @@ describe("RoutineDayEditor", () => {
 	it("keeps the exercises on screen when a background refetch fails", async () => {
 		const editor = await renderEditor();
 		await expect.element(editor.exercises).toBeVisible();
-		editor.loads.routineDay.mockImplementation(failure);
-		editor.loads.units.mockImplementation(failure);
+		editor.api.answer(DAY, failure);
+		editor.api.answer(UNITS, failure);
 
 		await editor.queryClient.refetchQueries();
 

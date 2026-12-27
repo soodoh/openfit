@@ -15,8 +15,11 @@ import { useGym, useGyms } from "@/hooks/queries/use-gyms";
 import { useUserProfile } from "@/hooks/queries/use-user-profile";
 import { queryKeys } from "@/lib/query-keys";
 import {
-	createJsonErrorResponse,
-	createJsonSuccessResponse,
+	type FetchAnswer,
+	failWith,
+	holdAnswer,
+	stubFetch,
+	succeedWith,
 } from "@/test/fetch";
 import {
 	createExerciseDetail,
@@ -492,32 +495,26 @@ if (!exercise) throw new Error("The set fixture has no exercise");
 const benchPress = exercise;
 
 describe("ReplaceExerciseModal with a set's exercise", () => {
-	const fetchMock = vi.fn<(input: string) => Promise<Response>>();
-	/** Responses still to be given, per endpoint. The last one repeats. */
-	let detailResponses: (() => Promise<Response>)[];
-	let similarResponses: (() => Promise<Response>)[];
-	let gymResponses: (() => Promise<Response>)[];
-	let profileResponses: (() => Promise<Response>)[];
+	let api: ReturnType<typeof stubFetch>;
 
-	const json = (body: unknown) => async () => createJsonSuccessResponse(body);
-	const failure = (status: number) => async () =>
-		createJsonErrorResponse("Failed", { status });
+	const DETAIL = "/api/exercises/bench-press";
+	const SIMILAR = "/api/exercises/similar";
+	const GYM = "/api/gyms/gym-1";
+	const PROFILE = "/api/user-profile";
+
 	const detailWith = (primaryMuscleIds: string[]) =>
-		json(createExerciseDetail({ id: benchPress.id, primaryMuscleIds }));
+		succeedWith(createExerciseDetail({ id: benchPress.id, primaryMuscleIds }));
 	const detail = detailWith(["chest"]);
-	const similar = json([
+	const similar = succeedWith([
 		createExerciseSummary({
 			id: "exercise-2",
 			name: "Incline Press",
 			primaryMuscleIds: ["chest"],
 		}),
 	]);
-	const gym = json(createGym({ equipmentIds: ["equipment-1"] }));
-	const profile = json({ defaultGymId: "gym-1" });
-	const requests = (path: string) =>
-		fetchMock.mock.calls
-			.map(([input]) => new URL(input, "http://openfit.test"))
-			.filter((url) => url.pathname === path);
+	const gym = succeedWith(createGym({ equipmentIds: ["equipment-1"] }));
+	const profile = succeedWith({ defaultGymId: "gym-1" });
+	const requests = (path: string) => api.calls(path);
 
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -534,23 +531,12 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 			data: { defaultGymId: "gym-1" },
 		});
 		mockReplaceExercise.mockResolvedValue(undefined);
-		detailResponses = [detail];
-		similarResponses = [similar];
-		gymResponses = [gym];
-		profileResponses = [profile];
-		fetchMock.mockImplementation(async (input) => {
-			const queue = input.startsWith("/api/exercises/similar")
-				? similarResponses
-				: input.startsWith("/api/gyms/")
-					? gymResponses
-					: input === "/api/user-profile"
-						? profileResponses
-						: detailResponses;
-			const respond = queue.length > 1 ? queue.shift() : queue[0];
-			if (!respond) throw new Error(`Unexpected request: ${input}`);
-			return respond();
+		api = stubFetch({
+			[DETAIL]: detail,
+			[SIMILAR]: similar,
+			[GYM]: gym,
+			[PROFILE]: profile,
 		});
-		vi.stubGlobal("fetch", fetchMock);
 	});
 
 	afterEach(() => {
@@ -609,20 +595,20 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 	});
 
 	it("shows a loading message while the muscles and then the list load", async () => {
-		const muscles = Promise.withResolvers<Response>();
-		const list = Promise.withResolvers<Response>();
-		detailResponses = [() => muscles.promise];
-		similarResponses = [() => list.promise];
+		const muscles = holdAnswer();
+		const list = holdAnswer();
+		api.answer(DETAIL, muscles);
+		api.answer(SIMILAR, list);
 		const { screen } = await renderModal();
 		const loading = screen.getByText("Loading exercises…");
 
 		await expect.element(loading).toBeVisible();
-		muscles.resolve(await detail());
+		muscles.release(detail);
 		await expect
 			.element(screen.getByText("Showing exercises that target: CHEST"))
 			.toBeVisible();
 		await expect.element(loading).toBeVisible();
-		list.resolve(await similar());
+		list.release(similar);
 		await expect
 			.element(screen.getByRole("button", { name: /Incline Press/ }))
 			.toBeVisible();
@@ -650,7 +636,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		["the request fails", 500],
 		["the exercise is not found", 404],
 	])("offers a retry when %s while loading the muscles", async (_, status) => {
-		detailResponses = [failure(status), detail];
+		api.answer(DETAIL, failWith(status), detail);
 		const { screen } = await renderModal();
 
 		await expect
@@ -669,7 +655,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 	});
 
 	it("keeps the retry for a missing exercise when refetching it fails", async () => {
-		detailResponses = [failure(404), failure(500)];
+		api.answer(DETAIL, failWith(404), failWith());
 		const { screen } = await renderModal(
 			createTestQueryClient({
 				defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
@@ -691,8 +677,8 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 	});
 
 	it("offers a working retry when the list fails after the muscles were retried", async () => {
-		detailResponses = [failure(500), detail];
-		similarResponses = [failure(500), similar];
+		api.answer(DETAIL, failWith(), detail);
+		api.answer(SIMILAR, failWith(), similar);
 		const { screen } = await renderModal();
 		const retry = screen.getByRole("button", {
 			name: "Retry loading exercises",
@@ -713,7 +699,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 	});
 
 	it("says there is nothing to match when the exercise has no primary muscles", async () => {
-		detailResponses = [detailWith([])];
+		api.answer(DETAIL, detailWith([]));
 		const { screen } = await renderModal();
 
 		await expect
@@ -726,8 +712,8 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 	});
 
 	it("waits for the gym's equipment before listing exercises", async () => {
-		const equipment = Promise.withResolvers<Response>();
-		gymResponses = [() => equipment.promise];
+		const equipment = holdAnswer();
+		api.answer(GYM, equipment);
 		const { screen } = await renderModal();
 
 		await expect
@@ -736,7 +722,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		await expect.element(screen.getByText("Loading exercises…")).toBeVisible();
 		expect(requests("/api/exercises/similar")).toHaveLength(0);
 
-		equipment.resolve(await gym());
+		equipment.release(gym);
 
 		await expect
 			.element(screen.getByRole("button", { name: /Incline Press/ }))
@@ -746,7 +732,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 	});
 
 	it("offers a working retry when the gym's equipment cannot be loaded", async () => {
-		gymResponses = [failure(500), gym];
+		api.answer(GYM, failWith(), gym);
 		const { screen } = await renderModal();
 
 		await expect
@@ -768,7 +754,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 	});
 
 	it("lists all equipment when the gym cannot be loaded and All Equipment is chosen", async () => {
-		gymResponses = [failure(500)];
+		api.answer(GYM, failWith());
 		const { screen } = await renderModal();
 		const gymError = screen.getByText("Could not load the gym's equipment.");
 		await expect.element(gymError).toBeVisible();
@@ -784,8 +770,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 	});
 
 	it("stops waiting on a gym retry once All Equipment is chosen", async () => {
-		const retried = Promise.withResolvers<Response>();
-		gymResponses = [failure(500), () => retried.promise];
+		api.answer(GYM, failWith(), holdAnswer());
 		const { screen } = await renderModal();
 		const retry = screen.getByRole("button", {
 			name: "Retry loading equipment",
@@ -839,10 +824,10 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 	}: {
 		errorText: string;
 		retryName: string;
-		respondWith: (respond: () => Promise<Response>) => void;
-		success: () => Promise<Response>;
+		respondWith: (answer: FetchAnswer) => void;
+		success: FetchAnswer;
 	}) {
-		respondWith(failure(500));
+		respondWith(failWith());
 		const { screen } = await renderModal();
 		const error = screen.getByText(errorText);
 		const retry = screen.getByRole("button", { name: retryName });
@@ -850,16 +835,16 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		(retry.element() as HTMLElement).focus();
 		const button = retry.element();
 
-		for (const outcome of [failure(500), success]) {
-			const refetch = Promise.withResolvers<Response>();
-			respondWith(() => refetch.promise);
+		for (const outcome of [failWith(), success]) {
+			const refetch = holdAnswer();
+			respondWith(refetch);
 			regainWindowFocus();
 
 			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
 			await expect.element(error).toBeVisible();
 			await expect.element(retry).toHaveFocus();
 			expect(retry.element()).toBe(button);
-			refetch.resolve(await outcome());
+			refetch.release(outcome);
 			if (outcome !== success) {
 				await expect.element(retry).toHaveAttribute("aria-disabled", "false");
 				await expect.element(error).toBeVisible();
@@ -880,8 +865,8 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 			what: "the exercise's muscles",
 			errorText: "Could not load similar exercises.",
 			retryName: "Retry loading exercises",
-			respondWith: (respond: () => Promise<Response>) => {
-				detailResponses = [respond];
+			respondWith: (answer: FetchAnswer) => {
+				api.answer(DETAIL, answer);
 			},
 			success: detail,
 		},
@@ -889,8 +874,8 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 			what: "the gym's equipment",
 			errorText: "Could not load the gym's equipment.",
 			retryName: "Retry loading equipment",
-			respondWith: (respond: () => Promise<Response>) => {
-				gymResponses = [respond];
+			respondWith: (answer: FetchAnswer) => {
+				api.answer(GYM, answer);
 			},
 			success: gym,
 		},
@@ -898,8 +883,8 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 			what: "the similar list",
 			errorText: "Could not load similar exercises.",
 			retryName: "Retry loading exercises",
-			respondWith: (respond: () => Promise<Response>) => {
-				similarResponses = [respond];
+			respondWith: (answer: FetchAnswer) => {
+				api.answer(SIMILAR, answer);
 			},
 			success: similar,
 		},
@@ -921,8 +906,8 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 				{ id: "gym-2", name: "Club" },
 			],
 		});
-		const retried = Promise.withResolvers<Response>();
-		gymResponses = [failure(500), () => retried.promise, failure(500)];
+		api.answer(GYM, failWith(), holdAnswer());
+		api.answer("/api/gyms/gym-2", failWith());
 		const { screen } = await renderModal();
 		const retry = screen.getByRole("button", {
 			name: "Retry loading equipment",
@@ -946,14 +931,14 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		const option = screen.getByRole("button", { name: /Incline Press/ });
 		const search = screen.getByRole("textbox", { name: "Search exercises" });
 		await expect.element(option).toBeVisible();
-		similarResponses = [failure(500)];
+		api.answer(SIMILAR, failWith());
 		await search.fill("zz");
 		const retry = screen.getByRole("button", {
 			name: "Retry loading exercises",
 		});
 		await expect.element(retry).toBeVisible();
 
-		similarResponses = [() => new Promise<Response>(() => {})];
+		api.answer(SIMILAR, holdAnswer());
 		await search.fill("");
 
 		await expect.element(option).toBeVisible();
@@ -976,7 +961,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 			</QueryClientProvider>,
 		);
 
-		expect(fetchMock).not.toHaveBeenCalled();
+		expect(api.calls()).toHaveLength(0);
 	});
 
 	describe("with the profile still to be fetched", () => {
@@ -988,8 +973,8 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		const profileRetry = "Retry loading default gym";
 
 		it("lists nothing, not even cached results, until the profile loads", async () => {
-			const request = Promise.withResolvers<Response>();
-			profileResponses = [() => request.promise];
+			const request = holdAnswer();
+			api.answer(PROFILE, request);
 			const queryClient = createTestQueryClient();
 			queryClient.setQueryData(
 				queryKeys.exercises.similar({
@@ -1016,7 +1001,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 				.not.toBeInTheDocument();
 			expect(requests("/api/exercises/similar")).toHaveLength(0);
 
-			request.resolve(await profile());
+			request.release(profile);
 
 			await expect
 				.element(screen.getByRole("button", { name: /Incline Press/ }))
@@ -1027,8 +1012,8 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		});
 
 		it("says the default gym could not be loaded and applies it after a retry", async () => {
-			const retried = Promise.withResolvers<Response>();
-			profileResponses = [failure(500), () => retried.promise];
+			const retried = holdAnswer();
+			api.answer(PROFILE, failWith(), retried);
 			const { screen } = await renderModal();
 			const error = screen.getByText(profileError);
 			const retry = screen.getByRole("button", { name: profileRetry });
@@ -1040,7 +1025,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 				.element(screen.getByText("Loading exercises…"))
 				.toBeVisible();
 			await expect.element(retry).toHaveFocus();
-			retried.resolve(await profile());
+			retried.release(profile);
 
 			await expect
 				.element(screen.getByRole("button", { name: /Incline Press/ }))
@@ -1058,8 +1043,8 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 			const screen = await refetchOnWindowFocus({
 				errorText: profileError,
 				retryName: profileRetry,
-				respondWith: (respond) => {
-					profileResponses = [respond];
+				respondWith: (answer) => {
+					api.answer(PROFILE, answer);
 				},
 				success: profile,
 			});
@@ -1070,17 +1055,17 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		});
 
 		it("leaves focus on a retry that stays for the default gym once the muscles recover", async () => {
-			detailResponses = [failure(500)];
-			profileResponses = [failure(500)];
+			api.answer(DETAIL, failWith());
+			api.answer(PROFILE, failWith());
 			const { screen } = await renderModal();
 			const retry = screen.getByRole("button", { name: /^Retry loading/ });
 			await expect.element(retry).toHaveTextContent("Retry loading exercises");
 			await expect.poll(() => requests("/api/user-profile")).toHaveLength(1);
 			(retry.element() as HTMLElement).focus();
 
-			const profileRefetch = Promise.withResolvers<Response>();
-			detailResponses = [detail];
-			profileResponses = [() => profileRefetch.promise];
+			const profileRefetch = holdAnswer();
+			api.answer(DETAIL, detail);
+			api.answer(PROFILE, profileRefetch);
 			regainWindowFocus();
 
 			await expect
@@ -1088,7 +1073,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 				.toHaveTextContent("Retry loading default gym");
 			await expect.element(retry).toHaveFocus();
 
-			profileRefetch.resolve(await profile());
+			profileRefetch.release(profile);
 
 			await expect.element(retry).not.toBeInTheDocument();
 			await expect
@@ -1097,12 +1082,12 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		});
 
 		it.each([
-			["is pending", () => new Promise<Response>(() => {})],
-			["has failed", failure(500)],
+			["is pending", holdAnswer()],
+			["has failed", failWith()],
 		])(
 			"lists every exercise when All Equipment is chosen while the profile %s",
-			async (_, respond) => {
-				profileResponses = [respond];
+			async (_, answer) => {
+				api.answer(PROFILE, answer);
 				const { screen } = await renderModal();
 
 				await screen.getByRole("button", { name: "All Equipment" }).click();
@@ -1122,7 +1107,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		);
 
 		it("applies a chosen gym while a profile retry is still pending", async () => {
-			profileResponses = [failure(500), () => new Promise<Response>(() => {})];
+			api.answer(PROFILE, failWith(), holdAnswer());
 			const { screen } = await renderModal();
 			const retry = screen.getByRole("button", { name: profileRetry });
 			await retry.click();
@@ -1141,32 +1126,21 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 
 	describe("with the gym list still to be fetched", () => {
 		const listError = "Could not load your gyms.";
-		const gymList = json([createGym({ id: "gym-1", name: "Home Gym" })]);
-		let gymListResponses: (() => Promise<Response>)[];
+		const LIST = "/api/gyms";
+		const gymList = succeedWith([createGym({ id: "gym-1", name: "Home Gym" })]);
 
 		beforeEach(() => {
 			mockUseGyms.mockImplementation(useGyms);
-			gymListResponses = [gymList];
-			const others = fetchMock.getMockImplementation();
-			if (!others) throw new Error("The other endpoints are not stubbed");
-			fetchMock.mockImplementation(async (input) => {
-				if (input !== "/api/gyms") return others(input);
-				const respond =
-					gymListResponses.length > 1
-						? gymListResponses.shift()
-						: gymListResponses[0];
-				if (!respond) throw new Error(`Unexpected request: ${input}`);
-				return respond();
-			});
+			api.answer(LIST, gymList);
 		});
 
 		it.each([
-			["is pending", () => new Promise<Response>(() => {})],
-			["has failed", failure(500)],
+			["is pending", holdAnswer()],
+			["has failed", failWith()],
 		])(
 			"does not read All while the gym list %s, and still offers All Equipment",
-			async (_, respond) => {
-				gymListResponses = [respond];
+			async (_, answer) => {
+				api.answer(LIST, answer);
 				const { screen } = await renderModal();
 				const all = screen.getByRole("button", { name: "All", exact: true });
 
@@ -1196,8 +1170,8 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 			const screen = await refetchOnWindowFocus({
 				errorText: listError,
 				retryName: "Retry loading gyms",
-				respondWith: (respond) => {
-					gymListResponses = [respond];
+				respondWith: (answer) => {
+					api.answer(LIST, answer);
 				},
 				success: gymList,
 			});
@@ -1209,8 +1183,8 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		});
 
 		it("says the gym list could not be loaded and restores it after a retry", async () => {
-			const retried = Promise.withResolvers<Response>();
-			gymListResponses = [failure(500), () => retried.promise];
+			const retried = holdAnswer();
+			api.answer(LIST, failWith(), retried);
 			const { screen } = await renderModal();
 			const error = screen.getByText(listError);
 			const retry = screen.getByRole("button", {
@@ -1221,7 +1195,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 			await retry.click();
 			await expect.element(screen.getByText("Loading gyms…")).toBeVisible();
 			await expect.element(retry).toHaveFocus();
-			retried.resolve(await gymList());
+			retried.release(gymList);
 
 			// The filter's trigger and its menu item
 			await expect

@@ -8,10 +8,7 @@ import { useExercise } from "@/hooks/queries/use-exercises";
 import type { UpdateCustomExerciseInput } from "@/lib/contracts/exercise";
 import { queryKeys } from "@/lib/query-keys";
 import type { ExerciseDetail, ExerciseSummary } from "@/lib/types";
-import {
-	createJsonErrorResponse,
-	createJsonSuccessResponse,
-} from "@/test/fetch";
+import { failWith, holdAnswer, stubFetch, succeedWith } from "@/test/fetch";
 import { createExerciseDetail } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import { regainWindowFocus } from "@/test/window-focus";
@@ -626,23 +623,15 @@ describe("ExerciseDetailModal", () => {
 
 	describe("when the exercise request fails", () => {
 		const errorText = "Could not load the exercise details.";
-		const failure = async () =>
-			createJsonErrorResponse("Failed", { status: 500 });
-		const notFound = async () =>
-			createJsonErrorResponse("Not found", { status: 404 });
-		const found = async () => createJsonSuccessResponse(landmine);
-		/** Answered in order; the last one repeats. */
-		let responses: Array<() => Promise<Response>>;
-		const fetchMock = vi.fn(async (input: string) => {
-			const respond = responses.length > 1 ? responses.shift() : responses[0];
-			if (!respond) throw new Error(`Unexpected request: ${input}`);
-			return respond();
-		});
+		const DETAIL = "/api/exercises/landmine";
+		const failure = failWith();
+		const notFound = failWith(404);
+		const found = succeedWith(landmine);
+		let api: ReturnType<typeof stubFetch>;
 
 		beforeEach(() => {
 			hooks.exercise.mockImplementation(useExercise);
-			responses = [failure];
-			vi.stubGlobal("fetch", fetchMock);
+			api = stubFetch({ [DETAIL]: failure });
 		});
 
 		afterEach(() => {
@@ -694,8 +683,8 @@ describe("ExerciseDetailModal", () => {
 		])(
 			"shows %s the details after a retry and keeps focus in the dialog",
 			async (_, signedIn) => {
-				const refetch = Promise.withResolvers<Response>();
-				responses = [failure, () => refetch.promise];
+				const refetch = holdAnswer();
+				api.answer(DETAIL, failure, refetch);
 				const { dialog } = await openDetail(landmineRow, { signedIn });
 				const retry = dialog.getByRole("button", {
 					name: "Retry loading details",
@@ -708,7 +697,7 @@ describe("ExerciseDetailModal", () => {
 				await expect
 					.element(dialog.getByText("Loading exercise details…"))
 					.toBeVisible();
-				refetch.resolve(await found());
+				refetch.release(found);
 
 				await expect.element(dialog.getByText("Brace")).toBeVisible();
 				await expect.element(retry).not.toBeInTheDocument();
@@ -734,14 +723,14 @@ describe("ExerciseDetailModal", () => {
 
 			await userEvent.click(retry);
 
-			await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+			await vi.waitFor(() => expect(api.calls()).toHaveLength(2));
 			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
 			await expect.element(dialog.getByText(errorText)).toBeVisible();
 			await expect.element(retry).toHaveFocus();
 		});
 
 		it("drops the error when a retry finds that the exercise no longer exists", async () => {
-			responses = [failure, notFound];
+			api.answer(DETAIL, failure, notFound);
 			const { dialog } = await openDetail(landmineRow);
 			const retry = dialog.getByRole("button", {
 				name: "Retry loading details",
@@ -758,8 +747,8 @@ describe("ExerciseDetailModal", () => {
 		});
 
 		it("shows no error while the first load is under way", async () => {
-			const load = Promise.withResolvers<Response>();
-			responses = [() => load.promise];
+			const load = holdAnswer();
+			api.answer(DETAIL, load);
 			const { dialog } = await openDetail(landmineRow);
 
 			await expect.element(dialog).toBeVisible();
@@ -767,7 +756,7 @@ describe("ExerciseDetailModal", () => {
 			await expect
 				.element(dialog.getByRole("button", { name: "Retry loading details" }))
 				.not.toBeInTheDocument();
-			load.resolve(await found());
+			load.release(found);
 			await expect.element(dialog.getByText("Brace")).toBeVisible();
 		});
 
@@ -777,7 +766,7 @@ describe("ExerciseDetailModal", () => {
 				dialog: ReturnType<typeof page.getByRole>,
 			) => Promise<void> = async () => undefined,
 		) {
-			responses = [found, failure];
+			api.answer(DETAIL, found, failure);
 			const { queryClient, wrapper } = createTestQueryWrapper({
 				defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
 			});
