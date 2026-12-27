@@ -137,8 +137,8 @@ export function LogsCalendar({
 		[focus.key, selectedKey].find((key) => keys.includes(key)) ??
 		month.startOf("month").format(DAY_KEY);
 	// Until the visible weeks have loaded, `workouts` may hold the month before them
-	const unknown = pending || unavailable;
-	const knownWorkouts = unknown ? [] : workouts;
+	const countsUnknown = pending || unavailable;
+	const knownWorkouts = countsUnknown ? [] : workouts;
 	const countByDay = new Map<string, number>();
 	for (const workout of knownWorkouts) {
 		const key = dayjs(workout.startTime).format(DAY_KEY);
@@ -225,7 +225,7 @@ export function LogsCalendar({
 							aria-live="polite"
 							className="tempo-numeric min-h-5 text-sm text-muted-foreground"
 						>
-							{!unknown &&
+							{!countsUnknown &&
 								`${workoutCountLabel(monthCount)} this month${hasActiveFilters ? " (filtered)" : ""}`}
 						</p>
 					</div>
@@ -283,7 +283,7 @@ export function LogsCalendar({
 								data-day={key}
 								tabIndex={key === tabStop ? 0 : -1}
 								aria-label={
-									unknown
+									countsUnknown
 										? dayLabel(day)
 										: `${dayLabel(day)}, ${workoutCountLabel(count)}`
 								}
