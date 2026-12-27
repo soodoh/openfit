@@ -279,7 +279,7 @@ describe("use-exercises queries", () => {
 		const { queryClient, wrapper } = createTestQueryWrapper();
 
 		const { result } = await renderHook(
-			() => useExerciseSearch("bench", ["equipment-1"], 5),
+			() => useExerciseSearch("bench", ["equipment-1"], { limit: 5 }),
 			{ wrapper },
 		);
 
@@ -312,7 +312,7 @@ describe("use-exercises queries", () => {
 		const { wrapper } = createTestQueryWrapper();
 
 		const { result } = await renderHook(
-			() => useExerciseSearch("", undefined, 20),
+			() => useExerciseSearch("", undefined),
 			{
 				wrapper,
 			},
@@ -341,7 +341,9 @@ describe("use-exercises queries", () => {
 
 		const { result, rerender } = await renderHook(
 			(props?: { term: string }) =>
-				useExerciseSearch(props?.term ?? "bench", ["equipment-1"], 5),
+				useExerciseSearch(props?.term ?? "bench", ["equipment-1"], {
+					limit: 5,
+				}),
 			{
 				initialProps: { term: "bench" },
 				wrapper,
@@ -375,6 +377,32 @@ describe("use-exercises queries", () => {
 			expect(result.current.isPlaceholderData).toBe(false);
 			expect(result.current.data).toEqual([exercise]);
 		});
+	});
+
+	it("drops previous search results while another equipment filter is loading", async () => {
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValueOnce(Response.json([exercise]))
+			.mockReturnValueOnce(createDeferred<Response>().promise);
+		vi.stubGlobal("fetch", fetchMock);
+		const { wrapper } = createTestQueryWrapper();
+
+		const { result, rerender } = await renderHook(
+			(props?: { equipmentIds: string[] }) =>
+				useExerciseSearch("", props?.equipmentIds),
+			{ wrapper },
+		);
+
+		await vi.waitFor(() => {
+			expect(result.current.isSuccess).toBe(true);
+		});
+
+		await rerender({ equipmentIds: ["equipment-1"] });
+
+		await vi.waitFor(() => {
+			expect(fetchMock).toHaveBeenCalledTimes(2);
+		});
+		expect(result.current.data).toBeUndefined();
 	});
 
 	it("does not fetch similar exercises without primary muscle ids", async () => {

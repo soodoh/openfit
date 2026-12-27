@@ -3,11 +3,7 @@ import type {
 	UseInfiniteQueryResult,
 	UseQueryResult,
 } from "@tanstack/react-query";
-import {
-	keepPreviousData,
-	useInfiniteQuery,
-	useQuery,
-} from "@tanstack/react-query";
+import { hashKey, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { CursorPage } from "@/lib/api-types";
 import type { ExerciseDetail, ExerciseSummary } from "@/lib/contracts/exercise";
 import { queryKeys } from "@/lib/query-keys";
@@ -139,6 +135,7 @@ async function searchSimilarExercises(
 // Hook for paginated exercise list
 export function useExercises(
 	filters: ExerciseFilters = {},
+	options?: { enabled?: boolean },
 ): UseInfiniteQueryResult<
 	InfiniteData<CursorPage<ExerciseSummary>, string | undefined>
 > {
@@ -149,6 +146,7 @@ export function useExercises(
 		getNextPageParam: (lastPage) =>
 			lastPage.isDone ? undefined : (lastPage.continueCursor ?? undefined),
 		initialPageParam: undefined as string | undefined,
+		enabled: options?.enabled ?? true,
 	});
 }
 // Hook for single exercise
@@ -172,14 +170,22 @@ export function useExercise(
 export function useExerciseSearch(
 	term: string,
 	equipmentIds?: string[],
-	limit = 20,
+	options?: { enabled?: boolean; limit?: number },
 ): UseQueryResult<ExerciseSummary[]> {
+	const limit = options?.limit ?? 20;
+	const queryKey = queryKeys.exercises.search(term, { equipmentIds, limit });
 	return useQuery({
-		queryKey: queryKeys.exercises.search(term, { equipmentIds, limit }),
+		queryKey,
 		queryFn: async ({ signal }) =>
 			searchExercises(term, equipmentIds, limit, signal),
-		enabled: true,
-		placeholderData: keepPreviousData,
+		enabled: options?.enabled ?? true,
+		// Hold the results while the term changes, but never across equipment
+		// filters: they could include exercises the new filter rules out
+		placeholderData: (previousData, previousQuery) =>
+			hashKey(previousQuery?.queryKey.slice(-1) ?? []) ===
+			hashKey(queryKey.slice(-1))
+				? previousData
+				: undefined,
 	});
 }
 // Hook for similar exercises

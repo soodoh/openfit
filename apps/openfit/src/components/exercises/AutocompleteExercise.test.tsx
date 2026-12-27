@@ -1,9 +1,17 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { type ReactEventHandler, type ReactNode, useState } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { useExerciseSearch } from "@/hooks/queries/use-exercises";
+import { useGym } from "@/hooks/queries/use-gyms";
 import type { ExerciseSummary } from "@/lib/types";
-import { createExerciseSummary } from "@/test/fixtures";
+import {
+	createJsonErrorResponse,
+	createJsonSuccessResponse,
+} from "@/test/fetch";
+import { createExerciseSummary, createGym } from "@/test/fixtures";
+import { createTestQueryClient } from "@/test/query-client";
 import { AutocompleteExercise } from "./AutocompleteExercise";
 
 const mockUseExerciseSearch = vi.fn();
@@ -88,7 +96,8 @@ vi.mock("@/components/ui/Popover", () => ({
 		}) => void;
 		onPointerDownOutside?: (event: { preventDefault: () => void }) => void;
 	}) => (
-		<div>
+		// The input's blur handler looks for Radix's wrapper to stay open
+		<div data-radix-popper-content-wrapper="">
 			<button
 				type="button"
 				onClick={() =>
@@ -119,8 +128,10 @@ vi.mock("@/components/ui/Input", () => ({
 		onFocus,
 		onKeyDown,
 		placeholder,
-	}: React.InputHTMLAttributes<HTMLInputElement>) => (
+		ref,
+	}: React.ComponentProps<"input">) => (
 		<input
+			ref={ref}
 			placeholder={placeholder}
 			value={value}
 			onBlur={onBlur}
@@ -205,9 +216,11 @@ describe("AutocompleteExercise", () => {
 		await userEvent.click(input);
 		await input.fill("b");
 
-		expect(mockUseExerciseSearch).toHaveBeenLastCalledWith("b", [
-			"equipment-1",
-		]);
+		expect(mockUseExerciseSearch).toHaveBeenLastCalledWith(
+			"b",
+			["equipment-1"],
+			{ enabled: true },
+		);
 
 		await userEvent.keyboard("{Enter}");
 
@@ -248,7 +261,9 @@ describe("AutocompleteExercise", () => {
 		await expect
 			.element(screen.getByRole("button", { name: "All", exact: true }))
 			.toBeInTheDocument();
-		expect(mockUseExerciseSearch).toHaveBeenCalledWith("", undefined);
+		expect(mockUseExerciseSearch).toHaveBeenCalledWith("", undefined, {
+			enabled: true,
+		});
 	});
 
 	it("opens when typing from a closed state and keeps the list from hijacking scroll", async () => {
@@ -335,9 +350,11 @@ describe("AutocompleteExercise", () => {
 		await expect
 			.element(screen.getByPlaceholder("Search exercises..."))
 			.toHaveValue("b");
-		expect(mockUseExerciseSearch).toHaveBeenLastCalledWith("b", [
-			"equipment-1",
-		]);
+		expect(mockUseExerciseSearch).toHaveBeenLastCalledWith(
+			"b",
+			["equipment-1"],
+			{ enabled: true },
+		);
 	});
 
 	it("clears the selected exercise when Backspace is pressed", async () => {
@@ -395,7 +412,9 @@ describe("AutocompleteExercise", () => {
 		await expect
 			.element(screen.getByRole("button", { name: "All", exact: true }))
 			.toBeInTheDocument();
-		expect(mockUseExerciseSearch).toHaveBeenLastCalledWith("", undefined);
+		expect(mockUseExerciseSearch).toHaveBeenLastCalledWith("", undefined, {
+			enabled: true,
+		});
 	});
 
 	it("shows the empty state when no exercises match the search term", async () => {
@@ -473,5 +492,155 @@ describe("AutocompleteExercise", () => {
 		await expect
 			.element(screen.getByRole("img", { name: "Bench Press thumbnail" }))
 			.toHaveAttribute("data-src", "/bench-v3.jpg");
+	});
+});
+
+describe("AutocompleteExercise while the gym's equipment is not loaded", () => {
+	const fetchMock = vi.fn<(input: string) => Promise<Response>>();
+	/** Responses still to be given for the gym. The last one repeats. */
+	let gymResponses: (() => Promise<Response>)[];
+	const gym = async () =>
+		createJsonSuccessResponse(createGym({ equipmentIds: ["equipment-1"] }));
+	const failure = async () =>
+		createJsonErrorResponse("Failed", { status: 500 });
+	const searches = () =>
+		fetchMock.mock.calls
+			.map(([input]) => new URL(input, "http://openfit.test"))
+			.filter((url) => url.pathname === "/api/exercises/search");
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		mockUseGym.mockImplementation(useGym);
+		mockUseExerciseSearch.mockImplementation(useExerciseSearch);
+		mockUseGyms.mockReturnValue({
+			data: [{ id: "gym-1", name: "Home Gym" }],
+		});
+		mockUseUserProfile.mockReturnValue({
+			data: { defaultGymId: "gym-1" },
+		});
+		gymResponses = [gym];
+		fetchMock.mockImplementation(async (input) => {
+			if (input.startsWith("/api/gyms/")) {
+				const respond =
+					gymResponses.length > 1 ? gymResponses.shift() : gymResponses[0];
+				if (!respond) throw new Error(`Unexpected request: ${input}`);
+				return respond();
+			}
+			const filtered = input.includes("equipmentIds=");
+			return createJsonSuccessResponse([
+				createExerciseSummary(
+					filtered
+						? { id: "push-up", name: "Push Up" }
+						: { id: "leg-press", name: "Leg Press" },
+				),
+			]);
+		});
+		vi.stubGlobal("fetch", fetchMock);
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	async function renderPicker() {
+		const screen = await render(
+			<QueryClientProvider client={createTestQueryClient()}>
+				<ExerciseHarness />
+			</QueryClientProvider>,
+		);
+		const input = screen.getByPlaceholder("Search exercises...");
+		await userEvent.click(input);
+		return {
+			screen,
+			input,
+			filtered: screen.getByRole("button", { name: /Push Up/ }),
+			unfiltered: screen.getByRole("button", { name: /Leg Press/ }),
+			loading: screen.getByText("Loading exercises…"),
+			failed: screen.getByText("Could not load the gym's equipment."),
+			retry: screen.getByRole("button", { name: "Retry loading equipment" }),
+			allEquipment: screen.getByRole("button", { name: "All Equipment" }),
+		};
+	}
+
+	it("shows a loading message and nothing to choose until the equipment loads", async () => {
+		const request = Promise.withResolvers<Response>();
+		gymResponses = [() => request.promise];
+		const { input, loading, filtered } = await renderPicker();
+
+		await expect.element(loading).toBeVisible();
+		await userEvent.keyboard("{Enter}");
+		await expect.element(input).toHaveValue("");
+		expect(searches()).toEqual([]);
+
+		request.resolve(await gym());
+		await expect.element(filtered).toBeVisible();
+		await expect.element(loading).not.toBeInTheDocument();
+		expect(
+			searches().map((url) => url.searchParams.getAll("equipmentIds")),
+		).toEqual([["equipment-1"]]);
+	});
+
+	it("hides the unfiltered list when a gym is chosen whose equipment is still loading", async () => {
+		mockUseUserProfile.mockReturnValue({ data: { defaultGymId: null } });
+		const request = Promise.withResolvers<Response>();
+		gymResponses = [() => request.promise];
+		const { screen, input, unfiltered, filtered, loading } =
+			await renderPicker();
+		await expect.element(unfiltered).toBeVisible();
+
+		await screen.getByRole("button", { name: "Home Gym" }).click();
+
+		await expect.element(loading).toBeVisible();
+		await expect.element(unfiltered).not.toBeInTheDocument();
+		await userEvent.click(input);
+		await userEvent.keyboard("{Enter}");
+		await expect.element(input).toHaveValue("");
+
+		request.resolve(await gym());
+		await expect.element(filtered).toBeVisible();
+	});
+
+	it("says the equipment could not be loaded and lists the filtered exercises after a retry", async () => {
+		gymResponses = [failure, gym];
+		const { input, failed, retry, filtered, unfiltered } = await renderPicker();
+
+		await expect.element(failed).toBeVisible();
+		await expect.element(unfiltered).not.toBeInTheDocument();
+		await userEvent.keyboard("{Enter}");
+		await expect.element(input).toHaveValue("");
+
+		await retry.click();
+
+		await expect.element(filtered).toBeVisible();
+		await expect.element(failed).not.toBeInTheDocument();
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect.element(input).toHaveFocus();
+	});
+
+	it("reaches the retry from the input with Tab", async () => {
+		gymResponses = [failure, gym];
+		const { screen, input, retry, filtered } = await renderPicker();
+		await expect.element(retry).toBeVisible();
+
+		await userEvent.tab();
+		await expect.element(retry).toHaveFocus();
+		await expect
+			.element(screen.getByTestId("popover"))
+			.toHaveAttribute("data-open", "true");
+		await userEvent.keyboard("{Enter}");
+
+		await expect.element(filtered).toBeVisible();
+		await expect.element(input).toHaveFocus();
+	});
+
+	it("lists every exercise when All Equipment is chosen after a failure", async () => {
+		gymResponses = [failure];
+		const { failed, allEquipment, unfiltered } = await renderPicker();
+		await expect.element(failed).toBeVisible();
+
+		await allEquipment.click();
+
+		await expect.element(unfiltered).toBeVisible();
+		await expect.element(failed).not.toBeInTheDocument();
 	});
 });

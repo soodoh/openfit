@@ -20,10 +20,13 @@ import {
 	PopoverAnchor,
 	PopoverContent,
 } from "@/components/ui/Popover";
-import { useExerciseSearch, useGym, useGyms, useUserProfile } from "@/hooks";
+import { useExerciseSearch, useGyms, useUserProfile } from "@/hooks";
+import { useGymEquipmentFilter } from "@/hooks/use-gym-equipment-filter";
 import type { ExerciseSummary } from "@/lib/types";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
+import { cn } from "@/lib/utils";
 import { ExerciseImage } from "./ExerciseImage";
+import { GymEquipmentFeedback } from "./GymEquipmentFeedback";
 
 function resolveEffectiveGymId(
 	selectedGymId: string | undefined,
@@ -102,27 +105,37 @@ export const AutocompleteExercise = ({
 		selectedGymId,
 		profile?.defaultGymId ?? undefined,
 	);
-	// Fetch selected gym's equipment (skip if "all" or null/not yet initialized)
-	const { data: selectedGym } = useGym(
-		effectiveGymId && effectiveGymId !== "all" ? effectiveGymId : undefined,
+	const equipmentFilter = useGymEquipmentFilter(
+		effectiveGymId === "all" ? undefined : effectiveGymId,
+		inputRef,
 	);
-	// Determine equipment IDs for filtering
-	// - null: not initialized yet, don't filter
-	// - "all": user selected all equipment, don't filter
-	// - gym ID: filter by that gym's equipment
-	const equipmentIdsForFilter =
-		effectiveGymId === "all" ? undefined : selectedGym?.equipmentIds;
+	const { awaitingEquipment } = equipmentFilter;
+	const showEquipmentFeedback = awaitingEquipment || equipmentFilter.retrying;
 	// Search with gym equipment filter (always query, even without search term)
-	const { data: options, isLoading } = useExerciseSearch(
+	const search = useExerciseSearch(
 		searchTerm || "",
-		equipmentIdsForFilter,
+		equipmentFilter.equipmentIds,
+		{ enabled: !awaitingEquipment },
 	);
+	// Nothing can be chosen until the gym's equipment has loaded
+	const options = awaitingEquipment ? undefined : search.data;
 	const handleSelect = (exercise: ExerciseSummary) => {
 		onChange(exercise);
 		setSearchTerm("");
 		setOpen(false);
 	};
 	const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+		// The popover is portalled away from the input, so Tab has to be sent there
+		if (
+			event.key === "Tab" &&
+			!event.shiftKey &&
+			open &&
+			equipmentFilter.retryRef.current
+		) {
+			event.preventDefault();
+			equipmentFilter.retryRef.current.focus();
+			return;
+		}
 		handleAutocompleteKeyDown({
 			event,
 			value,
@@ -226,14 +239,22 @@ export const AutocompleteExercise = ({
 						</DropdownMenu>
 					</div>
 
+					<div className={cn("px-3", showEquipmentFeedback && "py-2")}>
+						<GymEquipmentFeedback filter={equipmentFilter} keepFocus />
+					</div>
+
 					<Command shouldFilter={false}>
 						<CommandList
 							onWheel={(e) => e.stopPropagation()}
 							onTouchMove={(e) => e.stopPropagation()}
 						>
-							<CommandEmpty>
-								{isLoading ? "Loading exercises..." : "No exercises found"}
-							</CommandEmpty>
+							{!awaitingEquipment && (
+								<CommandEmpty>
+									{search.isLoading
+										? "Loading exercises..."
+										: "No exercises found"}
+								</CommandEmpty>
+							)}
 							<CommandGroup>
 								{options?.map((option, index) => (
 									<CommandItem
