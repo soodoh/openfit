@@ -9,6 +9,7 @@ import {
 	vi,
 } from "vitest";
 import { schema } from "@/db/schema";
+import { ExerciseLoadTypeEnum } from "@/db/schema/exercises";
 import { database } from "@/test/db-mock";
 import {
 	addExercise,
@@ -40,6 +41,12 @@ const importJson = (userId: string, data: object) =>
 		format: "json",
 		content: JSON.stringify({ version: 1, ...data }),
 	});
+const sessionUsing = (exerciseName: string) => ({
+	name: "Session",
+	startTime: START.toISOString(),
+	setGroups: [{ sets: [{ exerciseName }] }],
+});
+const LOAD_TYPES = Object.values(ExerciseLoadTypeEnum);
 
 /** A user's saved sessions with their set groups and sets. Seeded units have their name as id. */
 function savedSessions(userId: string) {
@@ -126,6 +133,11 @@ const FULL_EXPORT = {
 			secondaryMuscles: ["Triceps"],
 			instructions: ["Brace", "Press up at an angle"],
 		},
+	],
+	exerciseLoadTypes: [
+		{ name: "ex_1", loadType: "external" },
+		{ name: "ex_2", loadType: "external" },
+		{ name: "Landmine Press", loadType: "assisted" },
 	],
 	routines: [
 		{
@@ -359,6 +371,7 @@ describe("JSON", () => {
 			},
 			gyms: [],
 			customExercises: [],
+			exerciseLoadTypes: [],
 			routines: [],
 			sessions: [],
 		});
@@ -379,6 +392,7 @@ describe("JSON", () => {
 		});
 		const restored = JSON.parse(exportUserData("user_2", "json"));
 		expect(restored.customExercises).toEqual(FULL_EXPORT.customExercises);
+		expect(restored.exerciseLoadTypes).toEqual(FULL_EXPORT.exerciseLoadTypes);
 		expect(restored.sessions).toEqual(FULL_EXPORT.sessions);
 		const [routine] = FULL_EXPORT.routines;
 		const [push, pull] = routine.days;
@@ -448,6 +462,148 @@ describe("JSON", () => {
 		expect(customExercises("user_1")).toMatchObject([
 			{ name: "Assisted Dip", loadType: "external" },
 		]);
+	});
+
+	it.each(
+		LOAD_TYPES.flatMap((loadType) =>
+			(["session", "routine"] as const).map((usedBy) => ({ loadType, usedBy })),
+		),
+	)(
+		"creates a missing shared exercise that only a $usedBy uses as $loadType",
+		async ({ loadType, usedBy }) => {
+			const { db } = database;
+			await addExercise(db, { id: "shared", name: "Shared Dip", loadType });
+			const owner = { userId: "user_1" };
+			const groups = [[{ exerciseId: "shared", order: 0 }]];
+			if (usedBy === "session") {
+				await addSession(db, {
+					...owner,
+					id: "session",
+					startTime: START,
+					groups,
+				});
+			} else {
+				await addRoutineDay(db, { ...owner, id: "day" });
+				await addPlan(db, { ...owner, routineDayId: "day" }, [
+					{ order: 0, sets: groups[0] },
+				]);
+			}
+			const content = exportUserData("user_1", "json");
+			// The destination is an instance without the shared exercise.
+			database.reset();
+			await seedReferenceData(database.db);
+
+			importUserData("user_1", { format: "json", content });
+
+			expect(customExercises("user_1")).toMatchObject([
+				{ name: "Shared Dip", loadType },
+			]);
+		},
+	);
+
+	it.each(LOAD_TYPES)(
+		"leaves an existing %s exercise as it is when the file says otherwise",
+		async (loadType) => {
+			await addExercise(database.db, {
+				id: "shared",
+				name: "Shared Dip",
+				loadType,
+			});
+
+			for (const other of LOAD_TYPES) {
+				importJson("user_1", {
+					customExercises: [{ name: "Shared Dip", loadType: other }],
+					exerciseLoadTypes: [{ name: "Shared Dip", loadType: other }],
+					sessions: [sessionUsing("Shared Dip")],
+				});
+			}
+
+			expect(customExercises("user_1")).toEqual([]);
+			expect(savedSets("user_1")[0].exercise).toMatchObject({
+				id: "shared",
+				loadType,
+			});
+		},
+	);
+
+	it("creates an exercise from a file without load types as external, whatever its name", () => {
+		importJson("user_1", {
+			routines: [
+				{
+					name: "Plan",
+					days: [
+						{
+							description: "Day",
+							setGroups: [{ sets: [{ exerciseName: "Assisted Pull-Up" }] }],
+						},
+					],
+				},
+			],
+			sessions: [
+				{
+					name: "Session",
+					startTime: START.toISOString(),
+					setGroups: [{ sets: [{ exerciseName: "Assisted Dip" }] }],
+				},
+			],
+		});
+
+		expect(customExercises("user_1")).toMatchObject([
+			{ name: "Assisted Pull-Up", loadType: "external" },
+			{ name: "Assisted Dip", loadType: "external" },
+		]);
+	});
+
+	it.each(LOAD_TYPES)(
+		"creates a Custom exercise from its own details over the load type list (%s)",
+		(loadType) => {
+			for (const [index, other] of LOAD_TYPES.entries()) {
+				const name = `Dip ${index}`;
+				importJson("user_1", {
+					customExercises: [{ name, loadType }],
+					exerciseLoadTypes: [{ name, loadType: other }],
+					sessions: [sessionUsing(name)],
+				});
+			}
+
+			expect(customExercises("user_1")).toEqual(
+				LOAD_TYPES.map(() => expect.objectContaining({ loadType })),
+			);
+		},
+	);
+
+	it("finds a set's load type whatever the case and spaces of its name", () => {
+		importJson("user_1", {
+			exerciseLoadTypes: [{ name: "Shared Dip", loadType: "assisted" }],
+			sessions: [sessionUsing(" shared dip ")],
+		});
+
+		expect(customExercises("user_1")).toMatchObject([{ loadType: "assisted" }]);
+	});
+
+	it("leaves out another user's Custom exercise that a set of the user names", async () => {
+		const { db } = database;
+		await addExercise(db, {
+			id: "theirs",
+			name: "Their Secret Dip",
+			createdByUserId: "user_2",
+			loadType: "assisted",
+		});
+		await addSession(db, {
+			id: "session",
+			userId: "user_1",
+			startTime: START,
+			groups: [[{ exerciseId: "theirs", order: 0 }]],
+		});
+
+		const exported = exportUserData("user_1", "json");
+
+		expect(exported).not.toContain("Their Secret Dip");
+		expect(exported).not.toContain("assisted");
+		expect(JSON.parse(exported)).toMatchObject({
+			exerciseLoadTypes: [],
+			sessions: [{ setGroups: [] }],
+		});
 	});
 
 	it("fills in what a minimal file leaves out", () => {
