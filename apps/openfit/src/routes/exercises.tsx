@@ -29,6 +29,7 @@ import { GymEquipmentFeedback } from "@/components/exercises/GymEquipmentFeedbac
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import type { ExerciseLevel } from "@/db/schema/exercises";
 import {
 	useCategories,
@@ -40,6 +41,7 @@ import {
 	useUserProfile,
 } from "@/hooks";
 import { useGymEquipmentFilter } from "@/hooks/use-gym-equipment-filter";
+import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
 import type { ExerciseSummary } from "@/lib/types";
 
 function isLevel(value: string | undefined): value is ExerciseLevel {
@@ -191,13 +193,29 @@ function ExercisesContent(): JSX.Element {
 		],
 	);
 
+	const exerciseList = useExercises(filterArgs, {
+		enabled: !awaitingEquipment,
+	});
 	const {
 		data: exercisesData,
 		isLoading: isLoadingExercises,
 		fetchNextPage,
 		hasNextPage: queryHasNextPage,
 		isFetchingNextPage,
-	} = useExercises(filterArgs, { enabled: !awaitingEquipment });
+	} = exerciseList;
+	// A list that has loaded stays on screen when a later request fails
+	const listRetry = useInlineRetry({
+		// Until the equipment is known, the list is not the one to ask for
+		failed: !awaitingEquipment && hasFailedWithoutData(exerciseList),
+		ready: exercisesData !== undefined,
+		isFetching: exerciseList.isFetching,
+		refetch: exerciseList.refetch,
+		focusRef: searchRef,
+		// A gym whose equipment is loading leaves the filter args unchanged
+		resetKey: JSON.stringify([gymId, filterArgs]),
+	});
+	// Shown in place of the results, until a retry has settled
+	const recoveringList = listRetry.failed || listRetry.retrying;
 
 	// Without the gym's equipment, anything cached for these filters is unfiltered
 	const exercises = useMemo(
@@ -207,6 +225,7 @@ function ExercisesContent(): JSX.Element {
 				: (exercisesData?.pages.flatMap((page) => page.page) ?? []),
 		[awaitingEquipment, exercisesData],
 	);
+	const notListed = recoveringEquipment || recoveringList;
 	const hasNextPage = !awaitingEquipment && Boolean(queryHasNextPage);
 	const isLoading = awaitingEquipment || isLoadingExercises;
 
@@ -362,12 +381,12 @@ function ExercisesContent(): JSX.Element {
 								aria-live="polite"
 								// Without rows, the empty or no-match state carries the visible message.
 								className={
-									recoveringEquipment || (!isLoading && exercises.length === 0)
+									notListed || (!isLoading && exercises.length === 0)
 										? "sr-only"
 										: "text-sm font-semibold text-muted-foreground"
 								}
 							>
-								{recoveringEquipment
+								{notListed
 									? "Exercises not listed"
 									: isLoading
 										? "Loading exercises"
@@ -377,25 +396,41 @@ function ExercisesContent(): JSX.Element {
 						{recoveringEquipment ? (
 							<GymEquipmentFeedback filter={equipmentFilter} />
 						) : (
-							<ExercisesBody
-								isLoading={isLoading}
-								exercises={exercises}
-								search={trimmedSearch}
-								hasFilters={hasFilters}
-								hasNextPage={hasNextPage}
-								isFetchingNextPage={isFetchingNextPage}
-								sentinelRef={sentinelRef}
-								showHistory={isAuthenticated}
-								summary={(exercise) =>
-									exerciseSummary(exercise.level, {
-										muscle: nameOf(muscleOptions, exercise.primaryMuscleIds[0]),
-										equipment: nameOf(equipmentOptions, exercise.equipmentId),
-									})
-								}
-								onOpen={openDetail}
-								onClearSearch={clearSearch}
-								onClearFilters={clearFilters}
-							/>
+							<>
+								<RetryFeedback
+									state={listRetry}
+									errorText="Could not load exercises."
+									loadingText="Loading exercises…"
+									label="Retry loading exercises"
+								/>
+								{recoveringList ? null : (
+									<ExercisesBody
+										isLoading={isLoading}
+										exercises={exercises}
+										search={trimmedSearch}
+										hasFilters={hasFilters}
+										hasNextPage={hasNextPage}
+										isFetchingNextPage={isFetchingNextPage}
+										sentinelRef={sentinelRef}
+										showHistory={isAuthenticated}
+										summary={(exercise) =>
+											exerciseSummary(exercise.level, {
+												muscle: nameOf(
+													muscleOptions,
+													exercise.primaryMuscleIds[0],
+												),
+												equipment: nameOf(
+													equipmentOptions,
+													exercise.equipmentId,
+												),
+											})
+										}
+										onOpen={openDetail}
+										onClearSearch={clearSearch}
+										onClearFilters={clearFilters}
+									/>
+								)}
+							</>
 						)}
 					</section>
 				</div>
