@@ -60,7 +60,7 @@ describe("DataPortabilityPanel", () => {
 		await expect
 			.element(choose)
 			.toHaveAccessibleDescription(
-				/Files can be up to 50 MB\..*Imports add records\. Nothing you already have is replaced\..*Unmatched exercises become custom exercises\..*Gyms in a JSON export aren’t restored/,
+				/Files can be up to 50 MB\..*Imports add records\. Nothing you already have is replaced\..*Unmatched exercises become custom exercises\..*Gyms in a JSON export aren’t restored.*Profile settings in a JSON export, including body weight, aren’t restored\. Enter them again under Settings\./,
 			);
 	});
 

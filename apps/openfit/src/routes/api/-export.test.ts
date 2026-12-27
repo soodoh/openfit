@@ -97,8 +97,8 @@ describe("GET /api/export", () => {
 		);
 		await expect(response.text()).resolves.toBe(
 			[
-				"Date,Workout Name,Duration (min),Exercise,Set Order,Set Type,Weight,Weight Unit,Reps,Rep Unit,RPE,Rest (s),Notes",
-				"2026-04-01T10:00:00.000Z,user_1_session,60,ex_1,1,NORMAL,100,kg,5,Repetitions,,0,",
+				"Date,Workout Name,Duration (min),Exercise,Set Order,Set Type,Weight,Weight Unit,Reps,Rep Unit,RPE,Rest (s),Notes,Body Weight,Body Weight Unit",
+				"2026-04-01T10:00:00.000Z,user_1_session,60,ex_1,1,NORMAL,100,kg,5,Repetitions,,0,,,",
 			].join("\n"),
 		);
 	});

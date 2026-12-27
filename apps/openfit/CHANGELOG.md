@@ -1,5 +1,17 @@
 # openfit
 
+## 0.12.40
+
+### Patch Changes
+
+- 2198a00: Export and import body weights. JSON and CSV exports include each session's body weight, and import restores it. JSON exports also include the profile's body weight, which import doesn't restore.
+
+## 0.12.39
+
+### Patch Changes
+
+- 3e3f369: The Edit Session form keeps what you typed when the workout is refreshed while the form is open. Fields you haven't changed show the latest saved values.
+
 ## 0.12.38
 
 ### Patch Changes

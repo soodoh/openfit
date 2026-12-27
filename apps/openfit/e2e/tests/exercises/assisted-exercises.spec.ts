@@ -57,7 +57,9 @@ test("sets a record for less assistance, never for more, once the exercise is as
 	await detail.getByRole("tab", { name: "History" }).click();
 	await expect(session("Harder dips")).toContainText("Least Assistance PR");
 	await expect(session("Easier dips")).not.toContainText("PR");
-	await expect(detail.getByText("40 lb × 8")).toHaveCount(2);
+	// The record reads as a record; the set says its weight is assistance.
+	await expect(detail.getByText("40 lb × 8")).toHaveCount(1);
+	await expect(session("Harder dips")).toContainText("40 lb assist × 8");
 	await expect(detail.getByText(/1RM|Max Weight|Set Volume/)).toHaveCount(0);
 
 	await dashboardPage.goto();

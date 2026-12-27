@@ -32,7 +32,7 @@ import {
 const NOW = new Date("2026-05-01T12:00:00.000Z");
 const START = new Date("2026-04-01T10:00:00.000Z");
 const CSV_HEADER =
-	"Date,Workout Name,Duration (min),Exercise,Set Order,Set Type,Weight,Weight Unit,Reps,Rep Unit,RPE,Rest (s),Notes";
+	"Date,Workout Name,Duration (min),Exercise,Set Order,Set Type,Weight,Weight Unit,Reps,Rep Unit,RPE,Rest (s),Notes,Body Weight,Body Weight Unit";
 
 const importCsv = (userId: string, ...lines: string[]) =>
 	importUserData(userId, { format: "csv", content: lines.join("\n") });
@@ -118,6 +118,8 @@ const FULL_EXPORT = {
 		theme: "system",
 		defaultWeightUnit: "kg",
 		defaultRepetitionUnit: null,
+		bodyWeight: 80,
+		bodyWeightUnit: "kg",
 	},
 	gyms: [{ name: "Home Gym", equipment: ["Landmine"] }],
 	customExercises: [
@@ -178,6 +180,8 @@ const FULL_EXPORT = {
 			impression: null,
 			startTime: "2026-04-02T10:00:00.000Z",
 			endTime: null,
+			bodyWeight: null,
+			bodyWeightUnit: null,
 			setGroups: [],
 		},
 		{
@@ -186,6 +190,8 @@ const FULL_EXPORT = {
 			impression: 4,
 			startTime: "2026-04-01T10:00:00.000Z",
 			endTime: "2026-04-01T11:00:00.000Z",
+			bodyWeight: 180.5,
+			bodyWeightUnit: "lb",
 			setGroups: [
 				{
 					type: "SUPERSET",
@@ -240,7 +246,10 @@ const FULL_EXPORT = {
 /** Rows are added out of order where the export has to sort them. */
 async function seedFullUser(userId: string) {
 	const { db } = database;
-	await addProfile(db, userId, "kg");
+	await addProfile(db, userId, "kg", null, {
+		bodyWeight: 80,
+		bodyWeightUnit: "kg",
+	});
 	await addExercise(db, {
 		id: "custom",
 		name: "Landmine Press",
@@ -304,6 +313,8 @@ async function seedFullUser(userId: string) {
 		notes: "Felt strong",
 		impression: 4,
 		startTime: START,
+		bodyWeight: 180.5,
+		bodyWeightUnit: "lb",
 		groups: [],
 	});
 	await addSession(db, {
@@ -367,6 +378,8 @@ describe("JSON", () => {
 				theme: "system",
 				defaultWeightUnit: null,
 				defaultRepetitionUnit: null,
+				bodyWeight: null,
+				bodyWeightUnit: null,
 			},
 			gyms: [],
 			customExercises: [],
@@ -413,7 +426,64 @@ describe("JSON", () => {
 		// Gyms and profile settings in the file are ignored.
 		expect(restored.gyms).toEqual([]);
 		expect(restored.profile.defaultWeightUnit).toBeNull();
+		expect(restored.profile.bodyWeight).toBeNull();
 	});
+
+	it("leaves the importing user's profile unchanged", async () => {
+		await seedFullUser("user_1");
+		await addProfile(database.db, "user_2", "lb", null, {
+			bodyWeight: 150,
+			bodyWeightUnit: "lb",
+		});
+		const profile = () => JSON.parse(exportUserData("user_2", "json")).profile;
+		const before = profile();
+
+		importUserData("user_2", {
+			format: "json",
+			content: exportUserData("user_1", "json"),
+		});
+
+		expect(profile()).toEqual(before);
+	});
+
+	it.each([
+		{
+			problem: "a value of 0",
+			fields: { bodyWeight: 0, bodyWeightUnit: "kg" },
+		},
+		{
+			problem: "a negative value",
+			fields: { bodyWeight: -80, bodyWeightUnit: "kg" },
+		},
+		{
+			problem: "a value as text",
+			fields: { bodyWeight: "80", bodyWeightUnit: "kg" },
+		},
+		{
+			problem: "an unknown unit",
+			fields: { bodyWeight: 80, bodyWeightUnit: "stone" },
+		},
+		{ problem: "a value without a unit", fields: { bodyWeight: 80 } },
+		{
+			problem: "a value with a null unit",
+			fields: { bodyWeight: 80, bodyWeightUnit: null },
+		},
+		{ problem: "a unit without a value", fields: { bodyWeightUnit: "kg" } },
+	])(
+		"rejects a file whose session or profile body weight has $problem",
+		({ fields }) => {
+			for (const data of [
+				{ sessions: [{ ...sessionUsing("ex_1"), ...fields }] },
+				{ profile: fields },
+			]) {
+				const attempt = () => importJson("user_1", data);
+
+				expect(attempt).toThrow(DataImportError);
+				expect(attempt).toThrow(/bodyWeight/);
+			}
+			expect(savedSessions("user_1")).toEqual([]);
+		},
+	);
 
 	it("exports only the user's own data", async () => {
 		await seedFullUser("user_1");
@@ -658,6 +728,8 @@ describe("CSV", () => {
 			notes: "Felt strong\nPR day",
 			startTime: START,
 			endTime: new Date("2026-04-01T10:45:00.000Z"),
+			bodyWeight: 82.5,
+			bodyWeightUnit: "kg",
 			groups: [
 				[
 					{
@@ -695,11 +767,11 @@ describe("CSV", () => {
 		expect(exportUserData("user_1", "csv")).toBe(
 			[
 				CSV_HEADER,
-				'2026-04-03T10:00:00.000Z,Ends early,,ex_2,1,NORMAL,100,kg,5,Repetitions,,0,"\'=HYPERLINK(""a"",""b"")"',
-				"2026-04-02T10:00:00.000Z,'+10 lbs,,ex_2,1,NORMAL,100,kg,5,Repetitions,,0,'@home",
-				'2026-04-01T10:00:00.000Z,"Push, ""Heavy""",45,ex_1,1,WARMUP,100,kg,10,Repetitions,,0,"Felt strong\nPR day"',
-				'2026-04-01T10:00:00.000Z,"Push, ""Heavy""",45,ex_1,2,NORMAL,185.5,lb,5,Repetitions,8.5,120,"Felt strong\nPR day"',
-				`2026-04-01T10:00:00.000Z,"Push, ""Heavy""",45,'=SUM(A1:A5),1,NORMAL,100,kg,5,Seconds,,0,"Felt strong\nPR day"`,
+				'2026-04-03T10:00:00.000Z,Ends early,,ex_2,1,NORMAL,100,kg,5,Repetitions,,0,"\'=HYPERLINK(""a"",""b"")",,',
+				"2026-04-02T10:00:00.000Z,'+10 lbs,,ex_2,1,NORMAL,100,kg,5,Repetitions,,0,'@home,,",
+				'2026-04-01T10:00:00.000Z,"Push, ""Heavy""",45,ex_1,1,WARMUP,100,kg,10,Repetitions,,0,"Felt strong\nPR day",82.5,kg',
+				'2026-04-01T10:00:00.000Z,"Push, ""Heavy""",45,ex_1,2,NORMAL,185.5,lb,5,Repetitions,8.5,120,"Felt strong\nPR day",82.5,kg',
+				`2026-04-01T10:00:00.000Z,"Push, ""Heavy""",45,'=SUM(A1:A5),1,NORMAL,100,kg,5,Seconds,,0,"Felt strong\nPR day",82.5,kg`,
 			].join("\n"),
 		);
 	});
@@ -716,6 +788,8 @@ describe("CSV", () => {
 			name: 'Upper "A", heavy',
 			notes: "Great session,\nnew PR\r\ntoday",
 			startTime: START,
+			bodyWeight: 181.25,
+			bodyWeightUnit: "lb",
 			groups: [
 				[
 					{ exerciseId: "ex_1", order: 0, type: "WARMUP", rpe: 6 },
@@ -755,6 +829,44 @@ describe("CSV", () => {
 			createdExercises: 0,
 		});
 		expect(exportUserData("user_2", "csv")).toBe(exported);
+		// The export lists the newest session first, and the import keeps that order.
+		expect(savedSessions("user_2")).toMatchObject([
+			{ name: "Quick", bodyWeight: null, bodyWeightUnit: null },
+			{ name: 'Upper "A", heavy', bodyWeight: 181.25, bodyWeightUnit: "lb" },
+		]);
+	});
+
+	it.each([
+		{ problem: "a value of 0", value: "0", unit: "kg" },
+		{ problem: "a negative value", value: "-80", unit: "kg" },
+		{ problem: "a value that isn't a number", value: "heavy", unit: "kg" },
+		{ problem: "no value", value: "", unit: "kg" },
+		{ problem: "no unit", value: "80", unit: "" },
+		{ problem: "another unit", value: "80", unit: "Body Weight" },
+	])("reads a body weight with $problem as blank", ({ value, unit }) => {
+		importCsv(
+			"user_1",
+			"Exercise,Body Weight,Body Weight Unit",
+			`ex_1,${value},${unit}`,
+		);
+
+		expect(savedSessions("user_1")).toMatchObject([
+			{ bodyWeight: null, bodyWeightUnit: null },
+		]);
+	});
+
+	it("takes a session's body weight from its first row that has one", () => {
+		importCsv(
+			"user_1",
+			"Exercise,Body Weight,Body Weight Unit",
+			"ex_1,,",
+			"ex_1,80,kg",
+			"ex_1,90,kg",
+		);
+
+		expect(savedSessions("user_1")).toMatchObject([
+			{ bodyWeight: 80, bodyWeightUnit: "kg" },
+		]);
 	});
 
 	it("reads back text that starts like a formula or with apostrophes unchanged", async () => {
@@ -950,6 +1062,52 @@ describe("CSV", () => {
 
 			expect(savedSessions("user_1")).toMatchObject([
 				{ startTime: START, endTime },
+			]);
+		},
+	);
+});
+
+describe("a file without body weights", () => {
+	it.each([
+		{
+			source: "an older OpenFit JSON",
+			format: "json",
+			content: JSON.stringify({
+				version: 1,
+				profile: { theme: "system", defaultWeightUnit: "kg" },
+				sessions: [sessionUsing("ex_1")],
+			}),
+		},
+		{
+			source: "an older OpenFit CSV",
+			format: "csv",
+			content:
+				"Date,Workout Name,Duration (min),Exercise,Set Order,Set Type,Weight,Weight Unit,Reps,Rep Unit,RPE,Rest (s),Notes\n2026-04-01T10:00:00.000Z,Push,60,ex_1,1,NORMAL,100,kg,5,Repetitions,,0,",
+		},
+		{
+			source: "a Strong",
+			format: "csv",
+			content:
+				"Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Notes\n2026-03-15 08:30:00,Leg Day,1h 15m,ex_1,1,60,10,",
+		},
+		{
+			source: "a Hevy",
+			format: "csv",
+			content:
+				"title,start_time,exercise_title,set_type,weight_lbs,reps,rpe\nPush,2026-03-15T08:30:00Z,ex_1,normal,95,8,",
+		},
+	] as const)(
+		"imports $source file with a blank body weight, whatever the profile's",
+		async ({ format, content }) => {
+			await addProfile(database.db, "user_1", "kg", null, {
+				bodyWeight: 80,
+				bodyWeightUnit: "kg",
+			});
+
+			importUserData("user_1", { format, content });
+
+			expect(savedSessions("user_1")).toMatchObject([
+				{ bodyWeight: null, bodyWeightUnit: null },
 			]);
 		},
 	);
