@@ -2,6 +2,7 @@ import {
 	type InfiniteData,
 	InfiniteQueryObserver,
 	QueryClient,
+	type QueryKey,
 	QueryObserver,
 	type QueryState,
 	type UseInfiniteQueryResult,
@@ -63,17 +64,39 @@ function seed<TData>(state: keyof typeof STATES, data?: TData) {
 
 type QueryFunctions<TData> = Partial<Pick<UseQueryResult<TData>, "refetch">>;
 
-function buildQuery<TData>(
-	state: keyof typeof STATES,
-	data: TData | undefined,
+function withRefetch<TData>(
+	state: UseQueryResult<TData>,
 	{ refetch }: QueryFunctions<TData> = {},
 ): UseQueryResult<TData> {
-	const { client, options } = seed(state, data);
 	const result: UseQueryResult<TData> = {
-		...new QueryObserver<TData>(client, options).getCurrentResult(),
+		...state,
 		refetch: refetch ?? vi.fn(async () => result),
 	};
 	return result;
+}
+
+function buildQuery<TData>(
+	state: keyof typeof STATES,
+	data: TData | undefined,
+	functions?: QueryFunctions<TData>,
+) {
+	const { client, options } = seed(state, data);
+	const observer = new QueryObserver<TData>(client, options);
+	return withRefetch(observer.getCurrentResult(), functions);
+}
+
+function buildPlaceholder<TData>(
+	data: TData,
+	functions?: QueryFunctions<TData>,
+) {
+	const { client, options } = seed("loading");
+	// Placeholder data belongs to the observer: the query itself has none yet
+	const observer = new QueryObserver<true, Error, TData>(client, {
+		...options,
+		placeholderData: true,
+		select: () => data,
+	});
+	return withRefetch(observer.getCurrentResult(), functions);
 }
 
 /**
@@ -90,6 +113,9 @@ export const queryResult = {
 	/** Never fetched, because the query is disabled. */
 	disabled: <TData = never>(functions?: QueryFunctions<TData>) =>
 		buildQuery<TData>("disabled", undefined, functions),
+	/** The first load, under way, while another query's data stands in. */
+	placeholder: <TData>(data: TData, functions?: QueryFunctions<TData>) =>
+		buildPlaceholder<TData>(data, functions),
 	/** A successful load, which may have left `data` undefined. */
 	loaded: <TData>(data: TData, functions?: QueryFunctions<TData>) =>
 		buildQuery<TData>("loaded", data, functions),
@@ -104,8 +130,13 @@ export const queryResult = {
 		buildQuery<TData>("refetchFailed", data, functions),
 };
 
+// The app's paged hooks ask for the first page without a cursor
+type Cursor = string | undefined;
+type InfiniteResult<TPage> = UseInfiniteQueryResult<
+	InfiniteData<TPage, Cursor>
+>;
 type InfiniteFunctions<TPage> = Partial<
-	Pick<UseInfiniteQueryResult<InfiniteData<TPage>>, "fetchNextPage" | "refetch">
+	Pick<InfiniteResult<TPage>, "fetchNextPage" | "refetch">
 >;
 type ListOptions<TPage> = InfiniteFunctions<TPage> & { hasNextPage?: boolean };
 
@@ -113,16 +144,27 @@ function buildInfiniteQuery<TPage>(
 	state: keyof typeof STATES,
 	pages: TPage[] | undefined,
 	{ hasNextPage = false, fetchNextPage, refetch }: ListOptions<TPage> = {},
-): UseInfiniteQueryResult<InfiniteData<TPage>> {
-	const data = pages && { pages, pageParams: pages.map((_, index) => index) };
-	const { client, options } = seed<InfiniteData<TPage>>(state, data);
-	const observer = new InfiniteQueryObserver<TPage>(client, {
+): InfiniteResult<TPage> {
+	const cursor = (index: number): Cursor =>
+		index === 0 ? undefined : `cursor-${index}`;
+	const data = pages && {
+		pages,
+		pageParams: pages.map((_, index) => cursor(index)),
+	};
+	const { client, options } = seed<InfiniteData<TPage, Cursor>>(state, data);
+	const observer = new InfiniteQueryObserver<
+		TPage,
+		Error,
+		InfiniteData<TPage, Cursor>,
+		QueryKey,
+		Cursor
+	>(client, {
 		...options,
-		initialPageParam: 0,
+		initialPageParam: undefined,
 		getNextPageParam: (_, allPages) =>
-			hasNextPage ? allPages.length : undefined,
+			hasNextPage ? cursor(allPages.length) : undefined,
 	});
-	const result: UseInfiniteQueryResult<InfiniteData<TPage>> = {
+	const result: InfiniteResult<TPage> = {
 		...observer.getCurrentResult(),
 		fetchNextPage: fetchNextPage ?? vi.fn(async () => result),
 		refetch: refetch ?? vi.fn(async () => result),

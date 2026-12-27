@@ -9,11 +9,26 @@ import {
 } from "@/test/fetch";
 import { AuthProvider, useAuth } from "./AuthProvider";
 
-const mockUseSession = vi.fn();
+type UseSession =
+	typeof import("@/lib/auth-client")["authClient"]["useSession"];
+
+const mockUseSession = vi.fn<UseSession>();
+
+/** What the auth client's `useSession` gives a guest once it has answered. */
+const sessionResult = (
+	overrides: Partial<ReturnType<UseSession>> = {},
+): ReturnType<UseSession> => ({
+	data: null,
+	error: null,
+	isPending: false,
+	isRefetching: false,
+	refetch: async () => {},
+	...overrides,
+});
 
 vi.mock("@/lib/auth-client", () => ({
 	authClient: {
-		useSession: (...args: unknown[]) => mockUseSession(...args),
+		useSession: () => mockUseSession(),
 		signIn: vi.fn(),
 		signUp: vi.fn(),
 		signOut: vi.fn(),
@@ -44,10 +59,29 @@ describe("AuthProvider", () => {
 	});
 
 	it("provides authenticated state when a session is present", async () => {
-		mockUseSession.mockReturnValue({
-			data: { id: "session-1" },
-			isPending: false,
-		});
+		const now = new Date();
+		mockUseSession.mockReturnValue(
+			sessionResult({
+				data: {
+					session: {
+						id: "session-1",
+						userId: "user-1",
+						token: "token",
+						createdAt: now,
+						updatedAt: now,
+						expiresAt: now,
+					},
+					user: {
+						id: "user-1",
+						name: "User",
+						email: "user@example.com",
+						emailVerified: true,
+						createdAt: now,
+						updatedAt: now,
+					},
+				},
+			}),
+		);
 
 		const screen = await render(
 			<AuthProvider>
@@ -62,10 +96,7 @@ describe("AuthProvider", () => {
 	});
 
 	it("exposes a loading state while the session query is pending", async () => {
-		mockUseSession.mockReturnValue({
-			data: undefined,
-			isPending: true,
-		});
+		mockUseSession.mockReturnValue(sessionResult({ isPending: true }));
 
 		const screen = await render(
 			<AuthProvider>

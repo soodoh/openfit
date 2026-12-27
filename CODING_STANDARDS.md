@@ -14,7 +14,7 @@ API route tests run against migrated in-memory SQLite. Replace `@/db` with the s
 
 Tests of a view's loading, failed or refetching states run the real query hooks over `stubFetch` (`apps/openfit/src/test/fetch.ts`), because a mocked result can describe a state that React Query never produces.
 
-When a test does mock a query hook, build its result with `queryResult` or `infiniteQueryResult` (`apps/openfit/src/test/query-result.ts`), so it has every field a component may read.
+When a test does mock a query hook, name the mock after the hook (`useGym` or `mockUseGym`, not `gym`): `scripts/biome/no-untyped-query-mock.grit` only knows a hook's mock by its name. A typed mock makes typecheck reject a partial result; still build the result with `queryResult` or `infiniteQueryResult` (`apps/openfit/src/test/query-result.ts`), because a complete hand-written one can be in an impossible state. Neither check sees a result returned straight from a `vi.mock` factory (`useUnits: () => …`), so use the builders there too.
 
 ## Database transactions
 

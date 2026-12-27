@@ -19,28 +19,30 @@ import {
 	createWorkoutSessionSummary,
 } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
+import { queryResult } from "@/test/query-result";
 import { getRouteComponent } from "@/test/route";
 import LogsRoute from "./logs";
 
 const LogsPage = getRouteComponent(LogsRoute);
 
+type Hooks = typeof import("@/hooks");
+
 const hooks = vi.hoisted(() => ({
-	useCurrentSession: vi.fn(),
-	useSessions: vi.fn(),
-	useSessionsByDateRange: vi.fn(),
-	useUnits: vi.fn(),
-	useSession: vi.fn(),
+	useCurrentSession: vi.fn<Hooks["useCurrentSession"]>(),
+	useSessions: vi.fn<Hooks["useSessions"]>(),
+	useSessionsByDateRange: vi.fn<Hooks["useSessionsByDateRange"]>(),
+	useUnits: vi.fn<Hooks["useUnits"]>(),
+	useSession: vi.fn<Hooks["useSession"]>(),
 	updateSession: vi.fn(),
 	deleteSession: vi.fn(),
 }));
 
 vi.mock("@/hooks", () => ({
-	useCurrentSession: () => hooks.useCurrentSession(),
-	useSessions: (options?: unknown) => hooks.useSessions(options),
-	useSessionsByDateRange: (...args: unknown[]) =>
-		hooks.useSessionsByDateRange(...args),
-	useUnits: () => hooks.useUnits(),
-	useSession: (id: string | undefined) => hooks.useSession(id),
+	useCurrentSession: hooks.useCurrentSession,
+	useSessions: hooks.useSessions,
+	useSessionsByDateRange: hooks.useSessionsByDateRange,
+	useUnits: hooks.useUnits,
+	useSession: hooks.useSession,
 	useUpdateSession: () => ({ mutateAsync: hooks.updateSession }),
 	useDeleteSession: () => ({ mutateAsync: hooks.deleteSession }),
 }));
@@ -146,17 +148,13 @@ describe("Logs", () => {
 			shouldAdvanceTime: true,
 			now: new Date("2026-05-19T10:00:00"),
 		});
-		hooks.useCurrentSession.mockReturnValue({ data: undefined });
-		hooks.useSessionsByDateRange.mockReturnValue({
-			data: busyMonth,
-			isPending: false,
-		});
-		hooks.useSessions.mockReturnValue({ data: [], isPending: false });
-		hooks.useUnits.mockReturnValue({
-			data: { repetitionUnits: [], weightUnits: [] },
-			isPending: false,
-		});
-		hooks.useSession.mockReturnValue({ data: undefined });
+		hooks.useCurrentSession.mockReturnValue(queryResult.loaded(undefined));
+		hooks.useSessionsByDateRange.mockReturnValue(queryResult.loaded(busyMonth));
+		hooks.useSessions.mockReturnValue(queryResult.loaded([]));
+		hooks.useUnits.mockReturnValue(
+			queryResult.loaded({ repetitionUnits: [], weightUnits: [] }),
+		);
+		hooks.useSession.mockReturnValue(queryResult.disabled());
 	});
 
 	afterEach(() => {
@@ -309,11 +307,9 @@ describe("Logs", () => {
 			.element(screen.getByText("2 workouts this month (filtered)"))
 			.toBeVisible();
 
-		hooks.useSessionsByDateRange.mockReturnValue({
-			data: busyMonth,
-			isPending: false,
-			isPlaceholderData: true,
-		});
+		hooks.useSessionsByDateRange.mockReturnValue(
+			queryResult.placeholder(busyMonth),
+		);
 		await screen.getByRole("button", { name: "Next month" }).click();
 		await expect
 			.element(
@@ -377,10 +373,9 @@ describe("Logs", () => {
 	});
 
 	it("matches search text against notes in List", async () => {
-		hooks.useSessions.mockReturnValue({
-			data: busyMonth.map(sessionFromSummary),
-			isPending: false,
-		});
+		hooks.useSessions.mockReturnValue(
+			queryResult.loaded(busyMonth.map(sessionFromSummary)),
+		);
 		const screen = await render(<LogsPage />);
 		await screen.getByRole("button", { name: "List" }).click();
 		await screen
@@ -398,19 +393,18 @@ describe("Logs", () => {
 	});
 
 	it("shows List's loading, empty and filtered states", async () => {
-		hooks.useSessions.mockReturnValue({ data: undefined, isPending: true });
+		hooks.useSessions.mockReturnValue(queryResult.loading());
 		const screen = await render(<LogsPage />);
 		await screen.getByRole("button", { name: "List" }).click();
 		await expect.element(screen.getByText("Loading sessions...")).toBeVisible();
 
-		hooks.useSessions.mockReturnValue({ data: [], isPending: false });
+		hooks.useSessions.mockReturnValue(queryResult.loaded([]));
 		await screen.rerender(<LogsPage />);
 		await expect.element(screen.getByText("No workout logs yet")).toBeVisible();
 
-		hooks.useSessions.mockReturnValue({
-			data: busyMonth.map(sessionFromSummary),
-			isPending: false,
-		});
+		hooks.useSessions.mockReturnValue(
+			queryResult.loaded(busyMonth.map(sessionFromSummary)),
+		);
 		await screen.rerender(<LogsPage />);
 		await screen
 			.getByRole("searchbox", { name: "Search sessions" })
@@ -741,16 +735,17 @@ describe("Logs", () => {
 		const annotated = (workout: WorkoutSessionSummary) =>
 			sessionFromSummary({ ...workout, notes: "Calves felt tight" });
 		beforeEach(() => {
-			hooks.useSession.mockImplementation((id: string | undefined) => ({
-				data: busyMonth
-					.filter((workout) => workout.id === id)
-					.map(annotated)
-					.at(0),
-			}));
-			hooks.useSessions.mockReturnValue({
-				data: busyMonth.map(annotated),
-				isPending: false,
-			});
+			hooks.useSession.mockImplementation((id) =>
+				queryResult.loaded(
+					busyMonth
+						.filter((workout) => workout.id === id)
+						.map(annotated)
+						.at(0),
+				),
+			);
+			hooks.useSessions.mockReturnValue(
+				queryResult.loaded(busyMonth.map(annotated)),
+			);
 			hooks.updateSession.mockResolvedValue(createWorkoutSession());
 		});
 
@@ -881,17 +876,18 @@ describe("Logs", () => {
 			await form.getByLabelText("Start date").fill("2026-05-20");
 			await form.getByLabelText("End date").fill("2026-05-20");
 			hooks.updateSession.mockImplementation(async () => {
-				hooks.useSessionsByDateRange.mockReturnValue({
-					data: busyMonth.map((workout) =>
-						workout.id === "walk"
-							? {
-									...workout,
-									startTime: new Date("2026-05-20T19:30").toISOString(),
-								}
-							: workout,
+				hooks.useSessionsByDateRange.mockReturnValue(
+					queryResult.loaded(
+						busyMonth.map((workout) =>
+							workout.id === "walk"
+								? {
+										...workout,
+										startTime: new Date("2026-05-20T19:30").toISOString(),
+									}
+								: workout,
+						),
 					),
-					isPending: false,
-				});
+				);
 				return createWorkoutSession();
 			});
 			await form.getByRole("button", { name: "Save workout" }).click();

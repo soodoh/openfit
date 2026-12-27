@@ -19,7 +19,8 @@ import { EditSessionModal } from "./EditSessionModal";
 
 const mockCreateSession = vi.fn();
 const mockUpdateSession = vi.fn();
-const mockUseCurrentSession = vi.fn();
+const mockUseCurrentSession =
+	vi.fn<typeof import("@/hooks").useCurrentSession>();
 const mockNavigate = vi.fn();
 
 vi.mock("@tanstack/react-router", () => ({

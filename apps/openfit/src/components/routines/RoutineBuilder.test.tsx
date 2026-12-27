@@ -10,6 +10,7 @@ import {
 	createRoutineDay,
 	createRoutineDayDetail,
 } from "@/test/fixtures";
+import { queryResult } from "@/test/query-result";
 import { RoutineBuilder } from "./RoutineBuilder";
 
 const hooks = vi.hoisted(() => ({
@@ -21,10 +22,9 @@ const hooks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks", () => ({
-	useRoutineDay: (id: string) => ({
-		data: createRoutineDayDetail({ id }),
-	}),
-	useUnits: () => ({ data: { repetitionUnits: [], weightUnits: [] } }),
+	useRoutineDay: (id: string) =>
+		queryResult.loaded(createRoutineDayDetail({ id })),
+	useUnits: () => queryResult.loaded({ repetitionUnits: [], weightUnits: [] }),
 	useUpdateRoutine: () => ({ mutateAsync: hooks.updateRoutine }),
 	useDeleteRoutine: () => ({ mutateAsync: hooks.deleteRoutine }),
 	useCreateRoutineDay: () => ({ mutateAsync: hooks.createDay }),

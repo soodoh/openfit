@@ -66,6 +66,21 @@ describe("use-user-profile query", () => {
 		);
 	});
 
+	it("gives null for a user with no profile", async () => {
+		vi.stubGlobal("fetch", mockJsonSuccess(null));
+		const { wrapper } = createTestQueryWrapper();
+
+		const { result } = await renderHook(() => useUserProfileNamed(), {
+			wrapper,
+		});
+
+		await vi.waitFor(() => {
+			expect(result.current.isSuccess).toBe(true);
+		});
+
+		expect(result.current.data).toBeNull();
+	});
+
 	it("surfaces fetch errors for the default-exported user profile hook", async () => {
 		const fetchMock = mockJsonError("User profile request failed", {
 			status: 500,

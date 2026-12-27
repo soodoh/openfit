@@ -27,16 +27,23 @@ import {
 import {
 	createExerciseSummary,
 	createGym,
+	createUserProfile,
 	createWorkoutSetGroup,
 } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
+import { queryResult } from "@/test/query-result";
 import { regainWindowFocus } from "@/test/window-focus";
 import { AutocompleteExercise } from "./AutocompleteExercise";
 
-const mockUseExerciseSearch = vi.fn();
-const mockUseGym = vi.fn();
-const mockUseGyms = vi.fn();
-const mockUseUserProfile = vi.fn();
+type Hooks = typeof import("@/hooks");
+
+const { mockUseExerciseSearch, mockUseGym, mockUseGyms, mockUseUserProfile } =
+	vi.hoisted(() => ({
+		mockUseExerciseSearch: vi.fn<Hooks["useExerciseSearch"]>(),
+		mockUseGym: vi.fn<Hooks["useGym"]>(),
+		mockUseGyms: vi.fn<Hooks["useGyms"]>(),
+		mockUseUserProfile: vi.fn<Hooks["useUserProfile"]>(),
+	}));
 
 /** Keyboard focus depends on the real Radix and cmdk parts, not these stand-ins. */
 const parts = vi.hoisted(() => ({ real: false }));
@@ -187,10 +194,10 @@ vi.mock("@/components/ui/Input", (importOriginal) =>
 vi.mock("@/hooks", () => ({
 	useCreateSet: () => ({ mutateAsync: vi.fn() }),
 	useCreateSetGroup: () => ({ mutateAsync: vi.fn() }),
-	useExerciseSearch: (...args: unknown[]) => mockUseExerciseSearch(...args),
-	useGym: (...args: unknown[]) => mockUseGym(...args),
-	useGyms: (...args: unknown[]) => mockUseGyms(...args),
-	useUserProfile: (...args: unknown[]) => mockUseUserProfile(...args),
+	useExerciseSearch: mockUseExerciseSearch,
+	useGym: mockUseGym,
+	useGyms: mockUseGyms,
+	useUserProfile: mockUseUserProfile,
 }));
 
 vi.mock("@/lib/use-exercise-lookups", () => ({
@@ -222,17 +229,17 @@ function ExerciseHarness({ initialValue }: { initialValue?: ExerciseSummary }) {
 describe("AutocompleteExercise", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mockUseGym.mockReturnValue({
-			data: { equipmentIds: ["equipment-1"] },
-		});
-		mockUseGyms.mockReturnValue({
-			data: [{ id: "gym-1", name: "Home Gym" }],
-		});
-		mockUseUserProfile.mockReturnValue({
-			data: { defaultGymId: "gym-1" },
-		});
-		mockUseExerciseSearch.mockReturnValue({
-			data: [
+		mockUseGym.mockReturnValue(
+			queryResult.loaded(createGym({ equipmentIds: ["equipment-1"] })),
+		);
+		mockUseGyms.mockReturnValue(
+			queryResult.loaded([createGym({ id: "gym-1", name: "Home Gym" })]),
+		);
+		mockUseUserProfile.mockReturnValue(
+			queryResult.loaded(createUserProfile({ defaultGymId: "gym-1" })),
+		);
+		mockUseExerciseSearch.mockReturnValue(
+			queryResult.loaded([
 				createExerciseSummary({
 					id: "exercise-1",
 					name: "Bench Press",
@@ -244,9 +251,8 @@ describe("AutocompleteExercise", () => {
 					name: "Deadlift",
 					primaryMuscleIds: ["back"],
 				}),
-			],
-			isPending: false,
-		});
+			]),
+		);
 	});
 
 	it("uses the default gym filter and selects the first result with Enter", async () => {
@@ -296,9 +302,9 @@ describe("AutocompleteExercise", () => {
 	});
 
 	it("falls back to All when no default gym is configured", async () => {
-		mockUseUserProfile.mockReturnValue({ data: { defaultGymId: undefined } });
-		mockUseGyms.mockReturnValue({ data: [] });
-		mockUseGym.mockReturnValue({ data: undefined });
+		mockUseUserProfile.mockReturnValue(queryResult.loaded(createUserProfile()));
+		mockUseGyms.mockReturnValue(queryResult.loaded([]));
+		mockUseGym.mockReturnValue(queryResult.disabled());
 
 		const screen = await render(<ExerciseHarness />);
 
@@ -446,10 +452,7 @@ describe("AutocompleteExercise", () => {
 	});
 
 	it("shows the empty state when no exercises match the search term", async () => {
-		mockUseExerciseSearch.mockReturnValue({
-			data: [],
-			isPending: false,
-		});
+		mockUseExerciseSearch.mockReturnValue(queryResult.loaded([]));
 
 		const screen = await render(<ExerciseHarness />);
 
@@ -476,17 +479,16 @@ describe("AutocompleteExercise", () => {
 			.element();
 		expect(benchOption.querySelector("svg.lucide-dumbbell")).not.toBeNull();
 
-		mockUseExerciseSearch.mockReturnValue({
-			data: [
+		mockUseExerciseSearch.mockReturnValue(
+			queryResult.loaded([
 				createExerciseSummary({
 					id: "exercise-1",
 					name: "Bench Press",
 					primaryMuscleIds: ["chest"],
 					imageUrl: "/bench-v2.jpg",
 				}),
-			],
-			isPending: false,
-		});
+			]),
+		);
 		await screen.rerender(<ExerciseHarness />);
 
 		const recovered = screen.getByRole("img", {
@@ -497,17 +499,16 @@ describe("AutocompleteExercise", () => {
 			.toHaveAttribute("data-src", "/bench-v2.jpg");
 		const secondImgEl = recovered.element();
 
-		mockUseExerciseSearch.mockReturnValue({
-			data: [
+		mockUseExerciseSearch.mockReturnValue(
+			queryResult.loaded([
 				createExerciseSummary({
 					id: "exercise-1",
 					name: "Bench Press",
 					primaryMuscleIds: ["chest"],
 					imageUrl: "/bench-v3.jpg",
 				}),
-			],
-			isPending: false,
-		});
+			]),
+		);
 		await screen.rerender(<ExerciseHarness />);
 
 		await expect
@@ -553,12 +554,12 @@ describe("AutocompleteExercise while the gym filter or the search is not loaded"
 		vi.clearAllMocks();
 		mockUseGym.mockImplementation(useGym);
 		mockUseExerciseSearch.mockImplementation(useExerciseSearch);
-		mockUseGyms.mockReturnValue({
-			data: [{ id: "gym-1", name: "Home Gym" }],
-		});
-		mockUseUserProfile.mockReturnValue({
-			data: { defaultGymId: "gym-1" },
-		});
+		mockUseGyms.mockReturnValue(
+			queryResult.loaded([createGym({ id: "gym-1", name: "Home Gym" })]),
+		);
+		mockUseUserProfile.mockReturnValue(
+			queryResult.loaded(createUserProfile({ defaultGymId: "gym-1" })),
+		);
 		api = stubFetch({
 			[GYM]: gym,
 			[OTHER_GYM]: gym,
@@ -594,7 +595,7 @@ describe("AutocompleteExercise while the gym filter or the search is not loaded"
 	}
 
 	it("shows a first search paused offline as loading", async () => {
-		mockUseUserProfile.mockReturnValue({ data: { defaultGymId: null } });
+		mockUseUserProfile.mockReturnValue(queryResult.loaded(createUserProfile()));
 		onlineManager.setOnline(false);
 		const { screen, unfiltered } = await renderPicker();
 		const searching = screen.getByText("Loading exercises...");
@@ -632,7 +633,7 @@ describe("AutocompleteExercise while the gym filter or the search is not loaded"
 	});
 
 	it("hides the unfiltered list when a gym is chosen whose equipment is still loading", async () => {
-		mockUseUserProfile.mockReturnValue({ data: { defaultGymId: null } });
+		mockUseUserProfile.mockReturnValue(queryResult.loaded(createUserProfile()));
 		const request = holdAnswer();
 		api.answer(GYM, request);
 		const { screen, input, unfiltered, filtered, loading } =
@@ -711,12 +712,12 @@ describe("AutocompleteExercise while the gym filter or the search is not loaded"
 	});
 
 	it("shows another gym's failure while a retry for the first is still pending", async () => {
-		mockUseGyms.mockReturnValue({
-			data: [
-				{ id: "gym-1", name: "Home Gym" },
-				{ id: "gym-2", name: "Club" },
-			],
-		});
+		mockUseGyms.mockReturnValue(
+			queryResult.loaded([
+				createGym({ id: "gym-1", name: "Home Gym" }),
+				createGym({ id: "gym-2", name: "Club" }),
+			]),
+		);
 		api.answer(GYM, failure, holdAnswer());
 		api.answer(OTHER_GYM, failure);
 		const { screen, failed, retry } = await renderPicker();
@@ -1067,12 +1068,12 @@ describe("AutocompleteExercise while the gym filter or the search is not loaded"
 		});
 
 		it("switches gym from the menu with the keyboard", async () => {
-			mockUseGyms.mockReturnValue({
-				data: [
-					{ id: "gym-1", name: "Home Gym" },
-					{ id: "gym-2", name: "Club" },
-				],
-			});
+			mockUseGyms.mockReturnValue(
+				queryResult.loaded([
+					createGym({ id: "gym-1", name: "Home Gym" }),
+					createGym({ id: "gym-2", name: "Club" }),
+				]),
+			);
 			const { screen } = await focusPicker();
 			await userEvent.tab();
 
@@ -1320,7 +1321,9 @@ describe("AutocompleteExercise while the gym filter or the search is not loaded"
 		);
 
 		it("says nothing of an unfiltered failure while a gym's equipment loads", async () => {
-			mockUseUserProfile.mockReturnValue({ data: { defaultGymId: null } });
+			mockUseUserProfile.mockReturnValue(
+				queryResult.loaded(createUserProfile()),
+			);
 			api.answer(SEARCH, failure);
 			const request = holdAnswer();
 			api.answer(GYM, request);
@@ -1562,15 +1565,18 @@ describe("AutocompleteExercise choosing among results by keyboard", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		parts.real = true;
-		mockUseGym.mockReturnValue({ data: { equipmentIds: ["equipment-1"] } });
-		mockUseGyms.mockReturnValue({
-			data: [{ id: "gym-1", name: "Home Gym" }],
-		});
-		mockUseUserProfile.mockReturnValue({ data: { defaultGymId: "gym-1" } });
-		mockUseExerciseSearch.mockReturnValue({
-			data: named("Back Squat", "Front Squat", "Hack Squat"),
-			isPending: false,
-		});
+		mockUseGym.mockReturnValue(
+			queryResult.loaded(createGym({ equipmentIds: ["equipment-1"] })),
+		);
+		mockUseGyms.mockReturnValue(
+			queryResult.loaded([createGym({ id: "gym-1", name: "Home Gym" })]),
+		);
+		mockUseUserProfile.mockReturnValue(
+			queryResult.loaded(createUserProfile({ defaultGymId: "gym-1" })),
+		);
+		mockUseExerciseSearch.mockReturnValue(
+			queryResult.loaded(named("Back Squat", "Front Squat", "Hack Squat")),
+		);
 	});
 
 	afterEach(() => {
@@ -1660,10 +1666,11 @@ describe("AutocompleteExercise choosing among results by keyboard", () => {
 
 	/** Renders four results in a list too short to show them all. */
 	async function typeSearchInShortList() {
-		mockUseExerciseSearch.mockReturnValue({
-			data: named("Back Squat", "Box Squat", "Front Squat", "Hack Squat"),
-			isPending: false,
-		});
+		mockUseExerciseSearch.mockReturnValue(
+			queryResult.loaded(
+				named("Back Squat", "Box Squat", "Front Squat", "Hack Squat"),
+			),
+		);
 		const picker = await typeSearch();
 		const list = picker.screen.getByRole("listbox").element() as HTMLElement;
 		// Unit tests load no styles, so nothing would scroll
@@ -1692,10 +1699,11 @@ describe("AutocompleteExercise choosing among results by keyboard", () => {
 	it("returns to the first result, in view, when other results arrive", async () => {
 		const { screen, input, option, inView } = await typeSearchInShortList();
 
-		mockUseExerciseSearch.mockReturnValue({
-			data: named("Box Squat", "Front Squat", "Hack Squat", "Split Squat"),
-			isPending: false,
-		});
+		mockUseExerciseSearch.mockReturnValue(
+			queryResult.loaded(
+				named("Box Squat", "Front Squat", "Hack Squat", "Split Squat"),
+			),
+		);
 		await screen.rerender(<ExerciseHarness />);
 
 		await expect
