@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.21
+
+### Patch Changes
+
+- cc7076b: Wait for the check for a workout in progress to succeed before a workout can be started from Routines or New Session, so a slow or offline check can no longer lead to a second active workout.
+
 ## 0.12.20
 
 ### Patch Changes
