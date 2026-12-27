@@ -648,12 +648,13 @@ describe("EditSessionModal body weight", () => {
 
 	async function renderModal(session?: WorkoutSession) {
 		const onClose = vi.fn();
+		const queryClient = createTestQueryClient();
 		await render(
-			<QueryClientProvider client={createTestQueryClient()}>
+			<QueryClientProvider client={queryClient}>
 				<EditSessionModal open onClose={onClose} session={session} />
 			</QueryClientProvider>,
 		);
-		return { onClose };
+		return { onClose, queryClient };
 	}
 
 	/** What the one request says about the body weight: no keys when left out. */
@@ -791,6 +792,27 @@ describe("EditSessionModal body weight", () => {
 		await expect.element(input).toHaveValue("80.5");
 		await expect.element(unit).toHaveTextContent("kg");
 		await expect.element(page.getByText(NOT_LOADED)).not.toBeInTheDocument();
+	});
+
+	it("doesn't clear a body weight the profile got after the form showed none", async () => {
+		api.answer(PROFILE, succeedWith(createUserProfile()));
+		const { queryClient } = await renderModal();
+		await expect.element(page.getByText(NOT_LOADED)).not.toBeInTheDocument();
+		await input.fill("8");
+		await input.clear();
+		await chooseUnit("kg");
+		await expect.element(unit).toHaveTextContent("kg");
+
+		api.answer(
+			PROFILE,
+			succeedWith(createUserProfile({ bodyWeight: 180, bodyWeightUnit: "lb" })),
+		);
+		await queryClient.refetchQueries();
+
+		await expect.element(input).toHaveValue("180");
+		await expect.element(unit).toHaveTextContent("lb");
+		await create.click();
+		await expect(sent(mockCreateSession)).resolves.toEqual(LEFT_OUT);
 	});
 
 	it("keeps what was typed, and its unit, when the profile loads late", async () => {

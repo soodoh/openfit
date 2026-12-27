@@ -23,12 +23,12 @@ export function useSessionBodyWeight(
 	/** Called when the user changes the entry, with whether it differs from what is saved. */
 	onChange?: (changed: boolean) => void,
 ) {
-	// biome-ignore lint/plugin: without a profile a new session's hint says it hasn't loaded, and an existing session only loses its preselected unit
+	// biome-ignore lint/plugin: without a profile a new session's hint says it hasn't loaded, and an existing session without one only preselects lb, which the field shows
 	const { data: profile } = useUserProfile();
 	// Unknown for a new session until the profile has loaded. Null means there is none.
 	const saved = session ?? (profile === null ? NO_BODY_WEIGHT : profile);
 	const [draft, setDraft] = useState<BodyWeightEntry>();
-	// A unit chosen while it was unknown what the profile holds
+	// The unit chosen or typed in, kept while the entry is blank
 	const [chosenUnit, setChosenUnit] = useState<WeightUnitName>();
 	const [error, setError] = useState<string>();
 	const inputRef = useRef<HTMLInputElement>(null);
@@ -46,12 +46,13 @@ export function useSessionBodyWeight(
 	const changed = isChanged(entry);
 
 	const change = (next: BodyWeightEntry) => {
-		// Nothing was shown that a blank entry could have cleared
-		const undecided = saved === undefined && next.value === "";
-		setDraft(undecided ? undefined : next);
+		const differs = isChanged(next);
+		// An entry that matches what is saved keeps following it. So a blank one
+		// can't clear a body weight that loads later, which the user never saw.
+		setDraft(differs ? next : undefined);
 		setChosenUnit(next.unit);
 		setError(undefined);
-		onChange?.(isChanged(next));
+		onChange?.(differs);
 	};
 
 	return {
