@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { database } from "@/test/db-mock";
 import {
+	addExercise,
 	addPlan,
 	addRoutineDay,
 	addSession,
@@ -251,6 +252,55 @@ describe.each([
 			database.sqlite.exec("drop trigger fail_workout_set_groups");
 		}
 	});
+});
+
+describe("POST /api/set-groups/:id/replace-exercise with another load type", () => {
+	beforeEach(async () => {
+		await addExercise(database.db, {
+			id: "assisted",
+			name: "assisted",
+			loadType: "assisted",
+		});
+		database.sqlite.exec(
+			"update workout_sets set completed = 0 where id = 'mine_group_0_set_1'",
+		);
+	});
+
+	const replace = (workout: string) =>
+		send(ReplaceExerciseRoute, "POST", `${workout}_group_0`, {
+			exerciseId: "assisted",
+		});
+
+	it.each([
+		{ ...WORKOUTS[0], weights: [62.5, 0] },
+		{ ...WORKOUTS[1], weights: [0, 0] },
+	])("returns the $owner with its weights reset", async ({ id, weights }) => {
+		const { status, body } = await replace(id as string);
+
+		expect(status).toBe(200);
+		expect(body).toMatchObject({
+			setGroups: [{ sets: weights.map((weight) => ({ weight })) }],
+		});
+	});
+
+	it.each(["weight", "exercise_id"])(
+		"saves neither change when the %s can't be saved",
+		async (column) => {
+			const storedSets = () =>
+				database.sqlite.prepare("select * from workout_sets order by id").all();
+			const before = storedSets();
+			database.sqlite.exec(
+				`create temp trigger fail_replace before update of ${column} on workout_sets begin select raise(abort, 'boom'); end`,
+			);
+			try {
+				await expect(replace("mine")).resolves.toMatchObject({ status: 500 });
+			} finally {
+				database.sqlite.exec("drop trigger fail_replace");
+			}
+
+			expect(storedSets()).toEqual(before);
+		},
+	);
 });
 
 describe("POST /api/sets/restore", () => {

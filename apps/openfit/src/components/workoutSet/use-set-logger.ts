@@ -59,6 +59,15 @@ export function useSetLogger({
 	const [saving, setSaving] = useState(false);
 	// A ref, because a second press can come before the next render.
 	const toggling = useRef(false);
+	// A weight typed before the exercise changed load type means something else
+	// now, and would hide the reset weight.
+	const loadType = set.exercise?.loadType;
+	const [draftLoadType, setDraftLoadType] = useState(loadType);
+	if (draftLoadType !== loadType) {
+		setDraftLoadType(loadType);
+		setDrafts(({ weight, ...others }) => others);
+		setProblem((current) => (current === "weight" ? undefined : current));
+	}
 
 	const entry = (field: SetInputField) =>
 		(set.completed ? undefined : drafts[field]) ?? String(set[field]);
