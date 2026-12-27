@@ -806,7 +806,9 @@ e2eTest.describe("Create Session", () => {
 				await e2eExpect(
 					dialog.getByRole("button", { name: "Create Session" }),
 				).toBeEnabled({ timeout: 5_000 });
-				await dialog.getByRole("combobox").click();
+				await dialog
+					.getByRole("combobox", { name: "Start from a Routine" })
+					.click();
 				await page.getByPlaceholder("Search workouts...").fill(templateName);
 				await page
 					.getByRole("option", { name: new RegExp(templateName) })
