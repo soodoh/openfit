@@ -99,4 +99,42 @@ describe("DateTimePicker", () => {
 		// Verify by checking onChange wasn't called after render.
 		expect(onChange).not.toHaveBeenCalled();
 	});
+
+	it("shows a value that changes after it was mounted", async () => {
+		const picker = (value: Date | undefined) => (
+			<DateTimePicker value={value} onChange={vi.fn()} />
+		);
+		const screen = await render(picker(new Date(2026, 3, 1, 8, 30)));
+		const time = screen.container.querySelector(
+			'input[type="time"]',
+		) as HTMLInputElement;
+
+		await screen.rerender(picker(new Date(2026, 3, 3, 17, 5)));
+
+		await expect
+			.element(screen.getByRole("button", { name: /Apr 3, 5:05 PM/i }))
+			.toBeInTheDocument();
+		await expect.element(time).toHaveValue("17:05");
+
+		await screen.rerender(picker(undefined));
+
+		await expect
+			.element(screen.getByRole("button", { name: "Pick a date" }))
+			.toBeInTheDocument();
+	});
+
+	it("gives the next date the time chosen while there was none", async () => {
+		const onChange = vi.fn();
+		const screen = await render(<DateTimePicker onChange={onChange} />);
+		const time = screen.container.querySelector(
+			'input[type="time"]',
+		) as HTMLInputElement;
+
+		await page.elementLocator(time).fill("07:15");
+		await userEvent.click(screen.getByRole("button", { name: "Pick date" }));
+
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(
+			new Date(2026, 3, 2, 7, 15),
+		);
+	});
 });

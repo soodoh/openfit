@@ -53,13 +53,16 @@ vi.mock("@/hooks", () => ({
 vi.mock("@/components/ui/DateTimePicker", () => ({
 	DateTimePicker: ({
 		label,
+		value,
 		onChange,
 	}: {
 		label: string;
+		value?: Date;
 		onChange?: (newDate: Date | undefined) => void;
 	}) => (
 		<div>
 			<span>{label}</span>
+			<output aria-label={`${label} value`}>{value?.toJSON()}</output>
 			<button
 				type="button"
 				onClick={() => onChange?.(new Date("invalid-date"))}
@@ -887,5 +890,211 @@ describe("EditSessionModal body weight", () => {
 		await save.click();
 
 		await expect(sent(mockUpdateSession)).resolves.toEqual(LEFT_OUT);
+	});
+});
+
+describe("EditSessionModal when the session changes while the form is open", () => {
+	const START = "2026-03-10T09:00:00.000Z";
+	const END = "2026-03-10T10:30:00.000Z";
+	const name = page.getByLabelText("Session Name");
+	const notes = page.getByRole("textbox", { name: "Notes (optional)" });
+	const startTime = page.getByRole("status", { name: "Start Time value" });
+	const endTime = page.getByRole("status", { name: "End Time value" });
+	const weight = page.getByRole("textbox", { name: "Body weight" });
+	const weightUnit = page.getByRole("combobox", { name: "Body weight unit" });
+	const rating = (value: number) =>
+		page.getByRole("button", { name: `Set rating ${value}` });
+	const save = page.getByRole("button", { name: "Save Changes" });
+
+	const session = createWorkoutSession({
+		id: "session-1",
+		name: "Legs",
+		notes: "Easy",
+		impression: 2,
+		startTime: new Date("2026-03-09T09:00:00.000Z"),
+		endTime: null,
+		bodyWeight: 180,
+		bodyWeightUnit: "lb",
+	});
+	/** The same session as a refetch brings it after a change made elsewhere. */
+	const changedElsewhere = createWorkoutSession({
+		id: "session-1",
+		name: "Push day",
+		notes: "Hard",
+		impression: 5,
+		startTime: new Date("2026-03-08T08:00:00.000Z"),
+		endTime: new Date("2026-03-08T09:00:00.000Z"),
+		bodyWeight: 170,
+		bodyWeightUnit: "lb",
+	});
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		mockUseUserProfile.mockReturnValue(queryResult.loaded(createUserProfile()));
+		mockUseCurrentSession.mockReturnValue(queryResult.loaded(undefined));
+		mockUpdateSession.mockResolvedValue(createWorkoutSession());
+	});
+
+	async function renderModal(onClose = vi.fn()) {
+		const modal = (shown: WorkoutSession, open = true) => (
+			<EditSessionModal open={open} onClose={onClose} session={shown} />
+		);
+		const screen = await render(modal(session));
+		return {
+			onClose,
+			show: (shown: WorkoutSession, open?: boolean) =>
+				screen.rerender(modal(shown, open)),
+		};
+	}
+
+	const sent = async () => {
+		await save.click();
+		await vi.waitFor(() => expect(mockUpdateSession).toHaveBeenCalledOnce());
+		return mockUpdateSession.mock.calls[0][0];
+	};
+
+	it("keeps every value the user changed", async () => {
+		const { show } = await renderModal();
+		await name.fill("My name");
+		await notes.fill("My notes");
+		await rating(4).click();
+		await page
+			.getByRole("button", { name: "Set Start Time valid", exact: true })
+			.click();
+		await page
+			.getByRole("button", { name: "Set End Time valid", exact: true })
+			.click();
+		await weight.fill("82");
+		await weightUnit.click();
+		await page.getByRole("option", { name: "kg", exact: true }).click();
+
+		await show(changedElsewhere);
+
+		await expect.element(name).toHaveValue("My name");
+		await expect.element(notes).toHaveValue("My notes");
+		await expect.element(startTime).toHaveTextContent(START);
+		await expect.element(endTime).toHaveTextContent(END);
+		await expect.element(weight).toHaveValue("82");
+		await expect.element(weightUnit).toHaveTextContent("kg");
+		await expect(sent()).resolves.toEqual({
+			id: "session-1",
+			name: "My name",
+			notes: "My notes",
+			impression: 4,
+			startTime: Date.parse(START),
+			endTime: Date.parse(END),
+			bodyWeight: 82,
+			bodyWeightUnit: "kg",
+		});
+	});
+
+	it("follows the newly saved value in every field the user didn't change", async () => {
+		const { show } = await renderModal();
+		await expect.element(name).toHaveValue("Legs");
+
+		await show(changedElsewhere);
+
+		await expect.element(name).toHaveValue("Push day");
+		await expect.element(notes).toHaveValue("Hard");
+		await expect
+			.element(startTime)
+			.toHaveTextContent("2026-03-08T08:00:00.000Z");
+		await expect.element(endTime).toHaveTextContent("2026-03-08T09:00:00.000Z");
+		await expect.element(weight).toHaveValue("170");
+		await expect(sent()).resolves.toEqual({
+			id: "session-1",
+			name: "Push day",
+			notes: "Hard",
+			impression: 5,
+			startTime: Date.parse("2026-03-08T08:00:00.000Z"),
+			endTime: Date.parse("2026-03-08T09:00:00.000Z"),
+		});
+	});
+
+	it("keeps a cleared rating cleared", async () => {
+		const { show } = await renderModal();
+		await page.getByRole("button", { name: "Clear rating" }).click();
+
+		await show(changedElsewhere);
+
+		await expect(sent()).resolves.toMatchObject({ impression: undefined });
+	});
+
+	it("has nothing to discard after a change made elsewhere", async () => {
+		const { show, onClose } = await renderModal();
+
+		await show(changedElsewhere);
+		await expect.element(name).toHaveValue("Push day");
+		await userEvent.keyboard("{Escape}");
+
+		expect(onClose).toHaveBeenCalledOnce();
+	});
+
+	it("has nothing to discard once the saved value is what the user typed", async () => {
+		const { show, onClose } = await renderModal();
+		await name.fill("Push day");
+		await userEvent.keyboard("{Escape}");
+		expect(onClose).not.toHaveBeenCalled();
+
+		await show(changedElsewhere);
+		await userEvent.keyboard("{Escape}");
+
+		expect(onClose).toHaveBeenCalledOnce();
+	});
+
+	it("follows the saved value again after the user puts a field back", async () => {
+		const { show } = await renderModal();
+		await name.fill("My name");
+		await name.fill("Legs");
+
+		await show(changedElsewhere);
+
+		await expect.element(name).toHaveValue("Push day");
+	});
+
+	it("shows the saved values after closing and reopening", async () => {
+		mockUpdateSession.mockRejectedValueOnce(new Error("save failed"));
+		const { show } = await renderModal();
+		await name.fill("My name");
+		await weight.fill("82");
+		await save.click();
+		const error = page.getByText("Failed to save session. Please try again.");
+		await expect.element(error).toBeVisible();
+
+		await show(session, false);
+		await show(changedElsewhere);
+
+		await expect.element(name).toHaveValue("Push day");
+		await expect.element(weight).toHaveValue("170");
+		await expect.element(error).not.toBeInTheDocument();
+	});
+
+	it("drops the draft and error for a different session", async () => {
+		mockUpdateSession.mockRejectedValueOnce(new Error("save failed"));
+		const { show } = await renderModal();
+		await name.fill("My name");
+		await weight.fill("82");
+		await save.click();
+		const error = page.getByText("Failed to save session. Please try again.");
+		await expect.element(error).toBeVisible();
+
+		await show({ ...changedElsewhere, id: "session-2" });
+
+		await expect.element(name).toHaveValue("Push day");
+		await expect.element(weight).toHaveValue("170");
+		await expect.element(error).not.toBeInTheDocument();
+	});
+
+	it("keeps a save error that is showing", async () => {
+		mockUpdateSession.mockRejectedValueOnce(new Error("save failed"));
+		const { show } = await renderModal();
+		await save.click();
+		const error = page.getByText("Failed to save session. Please try again.");
+		await expect.element(error).toBeVisible();
+
+		await show(changedElsewhere);
+
+		await expect.element(name).toHaveValue("Push day");
+		await expect.element(error).toBeVisible();
 	});
 });
