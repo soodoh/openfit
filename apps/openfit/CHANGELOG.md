@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.2
+
+### Patch Changes
+
+- 2fac584: Fix "Replace with similar exercise" listing exercises your gym can't support while its equipment was still loading or after it failed to load. The list now waits for the equipment, offers a retry if loading fails, and clears your selection when the equipment filter changes.
+
 ## 0.12.1
 
 ### Patch Changes
