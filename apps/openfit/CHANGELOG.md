@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.12
+
+### Patch Changes
+
+- 9b2c9ce: Stop Enter from choosing an exercise after Escape has closed the search results in a routine day or the superset dialog.
+
 ## 0.12.11
 
 ### Patch Changes
