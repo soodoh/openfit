@@ -1,0 +1,152 @@
+import "@/styles/globals.css";
+import { focusManager, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
+import {
+	createJsonErrorResponse,
+	createJsonSuccessResponse,
+} from "@/test/fetch";
+import { createTestQueryClient } from "@/test/query-client";
+import { regainWindowFocus } from "@/test/window-focus";
+import { LookupTable } from "./LookupTable";
+
+const failure = () => createJsonErrorResponse("Failed", { status: 500 });
+const rows = (name: string) =>
+	createJsonSuccessResponse({
+		items: [{ id: name, name }],
+		total: 1,
+		page: 1,
+		pageSize: 10,
+	});
+
+describe("Admin collection that failed to load", () => {
+	let respond: (search: string | null) => Response | Promise<Response>;
+
+	beforeEach(async () => {
+		await page.viewport(1280, 800);
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (input: RequestInfo | URL) =>
+				respond(
+					new URL(String(input), location.origin).searchParams.get("search"),
+				),
+			),
+		);
+	});
+
+	afterEach(() => {
+		focusManager.setFocused(undefined);
+		vi.unstubAllGlobals();
+	});
+
+	async function renderEquipment() {
+		const screen = await render(
+			<QueryClientProvider client={createTestQueryClient()}>
+				<LookupTable
+					title="Equipment"
+					singularTitle="Equipment"
+					description="Shared equipment."
+					lookupType="equipment"
+				/>
+			</QueryClientProvider>,
+		);
+		return {
+			screen,
+			search: screen.getByRole("searchbox", { name: "Search equipment" }),
+			error: screen.getByText(
+				"Couldn’t load equipment. Your search is unchanged.",
+			),
+			retry: screen.getByRole("button", { name: "Retry" }),
+			loading: screen.getByText("Loading equipment…"),
+			table: screen.getByRole("table", { name: "Equipment" }),
+		};
+	}
+
+	it("keeps the focused retry while refetched on window focus, then moves focus to search", async () => {
+		respond = failure;
+		const { search, error, retry, loading, table } = await renderEquipment();
+		await expect.element(error).toBeVisible();
+		(retry.element() as HTMLElement).focus();
+
+		const pending = Promise.withResolvers<Response>();
+		respond = () => pending.promise;
+		regainWindowFocus();
+
+		await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+		await expect.element(error).toBeVisible();
+		await expect.element(retry).toHaveFocus();
+		await expect.element(loading).not.toBeInTheDocument();
+		pending.resolve(failure());
+		await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+		await expect.element(retry).toHaveFocus();
+
+		respond = () => rows("Barbell");
+		regainWindowFocus();
+
+		await expect.element(table).toBeVisible();
+		await expect.element(search).toHaveFocus();
+		await expect.element(error).not.toBeInTheDocument();
+		await expect.element(retry).not.toBeInTheDocument();
+	});
+
+	it("keeps a failed search's error while earlier rows stand in during its refetch", async () => {
+		respond = (term) => (term ? failure() : rows("Barbell"));
+		const { screen, search, error, retry, table } = await renderEquipment();
+		await expect.element(table).toBeVisible();
+		await userEvent.fill(search, "rope");
+		await expect.element(error).toBeVisible();
+		(retry.element() as HTMLElement).focus();
+
+		const pending = Promise.withResolvers<Response>();
+		respond = () => pending.promise;
+		regainWindowFocus();
+
+		await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+		await expect.element(error).toBeVisible();
+		await expect.element(retry).toHaveFocus();
+		await expect.element(table).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole("navigation", { name: "Equipment pages" }))
+			.not.toBeInTheDocument();
+
+		pending.resolve(rows("Jump Rope"));
+
+		await expect.element(table.getByText("Jump Rope")).toBeVisible();
+		await expect.element(search).toHaveFocus();
+		await expect.element(error).not.toBeInTheDocument();
+	});
+
+	it("keeps a pressed retry focused until it succeeds", async () => {
+		respond = failure;
+		const { search, error, retry, table } = await renderEquipment();
+		await expect.element(error).toBeVisible();
+
+		const pending = Promise.withResolvers<Response>();
+		respond = () => pending.promise;
+		await userEvent.click(retry);
+
+		await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+		await expect.element(error).toBeVisible();
+		await expect.element(retry).toHaveFocus();
+		pending.resolve(rows("Barbell"));
+
+		await expect.element(table).toBeVisible();
+		await expect.element(search).toHaveFocus();
+	});
+
+	it("drops a pressed retry when the search changes", async () => {
+		respond = failure;
+		const { search, error, retry, loading } = await renderEquipment();
+		await expect.element(error).toBeVisible();
+
+		respond = () => new Promise<Response>(() => {});
+		await userEvent.click(retry);
+		await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+		await userEvent.fill(search, "rope");
+
+		await expect.element(loading).toBeVisible();
+		await expect.element(error).not.toBeInTheDocument();
+		await expect.element(search).toHaveFocus();
+	});
+});

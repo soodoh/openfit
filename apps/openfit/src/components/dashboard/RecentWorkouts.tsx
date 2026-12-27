@@ -1,9 +1,11 @@
+import type { UseQueryResult } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import dayjs from "dayjs";
 import { CalendarDays, ChevronRight, Dumbbell } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useRef } from "react";
 import { PersonalRecordBadge } from "@/components/progress/PersonalRecordBadge";
 import { Button } from "@/components/ui/Button";
+import { type RetryableQuery, useQueryRetry } from "@/hooks/use-inline-retry";
 import { focusOpener } from "@/lib/focus-opener";
 import type { DashboardRecentSession } from "@/lib/types";
 import { formatWorkoutDuration } from "@/lib/workout-logs";
@@ -66,25 +68,34 @@ function RecentWorkoutRow({
 
 /** A short list of finished workouts; each opens the shared workout detail. */
 export function RecentWorkouts({
-	sessions,
-	isLoading,
-	isError,
-	onRetry,
+	query,
 	prCounts,
 	onOpen,
 }: {
-	sessions: DashboardRecentSession[] | undefined;
-	isLoading: boolean;
-	isError: boolean;
-	onRetry: () => void;
+	query: RetryableQuery &
+		Pick<UseQueryResult<DashboardRecentSession[]>, "data" | "isLoading">;
 	prCounts: Record<string, number> | undefined;
 	onOpen: (sessionId: string) => void;
 }): ReactNode {
 	const headingId = useId();
-	const hasHistory = !isLoading && !isError && (sessions?.length ?? 0) > 0;
+	const headingRef = useRef<HTMLHeadingElement>(null);
+	const { shown, busy, retryRef, retry } = useQueryRetry(query, {
+		focusRef: headingRef,
+	});
+	const { data: sessions, isLoading } = query;
+	const hasHistory = !isLoading && !shown && (sessions?.length ?? 0) > 0;
 
 	let content: ReactNode;
-	if (isLoading) {
+	if (shown) {
+		content = (
+			<SectionError
+				message="Couldn't load recent workouts."
+				retryRef={retryRef}
+				busy={busy}
+				onRetry={() => void retry()}
+			/>
+		);
+	} else if (isLoading) {
 		content = (
 			<div
 				role="status"
@@ -98,13 +109,6 @@ export function RecentWorkouts({
 					/>
 				))}
 			</div>
-		);
-	} else if (isError) {
-		content = (
-			<SectionError
-				message="Couldn't load recent workouts."
-				onRetry={onRetry}
-			/>
 		);
 	} else if (!sessions?.length) {
 		content = (
@@ -138,7 +142,12 @@ export function RecentWorkouts({
 	return (
 		<section aria-labelledby={headingId}>
 			<div className="mb-2 flex min-h-11 items-center justify-between gap-2">
-				<h2 id={headingId} className="text-tempo-section">
+				<h2
+					ref={headingRef}
+					id={headingId}
+					tabIndex={-1}
+					className="tempo-focus text-tempo-section"
+				>
 					Recent workouts
 				</h2>
 				{hasHistory && (

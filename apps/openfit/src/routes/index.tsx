@@ -17,6 +17,7 @@ import {
 	useTodayWorkouts,
 	useUnits,
 } from "@/hooks";
+import { hasFailedWithoutData } from "@/hooks/use-inline-retry";
 import { toast } from "@/lib/toast";
 import type { TodayWorkout } from "@/lib/types";
 
@@ -70,26 +71,19 @@ function Dashboard() {
 			<div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
 				<div className="grid gap-4">
 					<RecentWorkouts
-						sessions={recent.data}
-						isLoading={recent.isLoading}
-						isError={recent.isError}
-						onRetry={() => void recent.refetch()}
+						query={recent}
 						prCounts={prCounts}
 						onOpen={setSelectedSessionId}
 					/>
-					<TrainingSummary
-						stats={stats.data}
-						isLoading={stats.isLoading}
-						isError={stats.isError}
-						onRetry={() => void stats.refetch()}
-					/>
+					<TrainingSummary query={stats} />
 				</div>
 				<section aria-label="Progress & analytics">
 					<ProgressAnalytics
 						analytics={analytics.data}
 						isLoading={analytics.isLoading}
-						isError={analytics.isError}
-						onRetry={() => void analytics.refetch()}
+						failed={hasFailedWithoutData(analytics)}
+						isFetching={analytics.isFetching}
+						refetch={analytics.refetch}
 					/>
 				</section>
 			</div>

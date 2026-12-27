@@ -71,3 +71,46 @@ export function useInlineRetry({
 
 	return { retryRef, failed: failed && !retrying, retrying, retry };
 }
+
+export type RetryableQuery = Pick<
+	UseQueryResult,
+	| "dataUpdatedAt"
+	| "errorUpdateCount"
+	| "isError"
+	| "isFetching"
+	| "isPlaceholderData"
+	| "isSuccess"
+	| "refetch"
+>;
+
+/**
+ * `useInlineRetry` for a view whose error replaces its content, even content
+ * loaded earlier. A refetch resets a query that never loaded to pending, or to
+ * its placeholder, so `isError` alone would drop the error. `data` can't tell
+ * either: a `select` may leave it undefined after a successful response.
+ */
+export function useQueryRetry(
+	query: RetryableQuery,
+	{
+		focusRef,
+		resetKey,
+	}: { focusRef: RefObject<HTMLElement | null>; resetKey?: string },
+) {
+	const { retryRef, failed, retrying, retry } = useInlineRetry({
+		failed:
+			query.isError ||
+			(query.dataUpdatedAt === 0 && query.errorUpdateCount > 0),
+		ready: query.isSuccess && !query.isPlaceholderData,
+		isFetching: query.isFetching,
+		refetch: query.refetch,
+		focusRef,
+		resetKey,
+	});
+	return {
+		/** Whether to show the error and its Retry, including while it recovers. */
+		shown: failed || retrying,
+		busy: query.isFetching || retrying,
+		retryRef,
+		retry,
+	};
+}
