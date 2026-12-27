@@ -1,8 +1,14 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import type { BodyWeight } from "@/lib/body-weight";
 import { database } from "@/test/db-mock";
-import { addGym, addProfile, seedReferenceData } from "@/test/workout-seed";
+import {
+	addGym,
+	addProfile,
+	addSession,
+	seedReferenceData,
+} from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
 	getSession: vi.fn(),
@@ -291,5 +297,137 @@ describe("PATCH /api/user-profile", () => {
 			body: { error: "Invalid request body" },
 		});
 		await expect(saved()).resolves.toEqual(SEEDED);
+	});
+});
+
+describe("PATCH /api/user-profile with a workout in progress", () => {
+	const START = new Date("2026-04-12T10:00:00.000Z");
+	const NONE: BodyWeight = { bodyWeight: null, bodyWeightUnit: null };
+	const KG_80: BodyWeight = { bodyWeight: 80, bodyWeightUnit: "kg" };
+	const LB_180: BodyWeight = { bodyWeight: 180, bodyWeightUnit: "lb" };
+
+	/** Every session's body weight, by session id. */
+	const sessionWeights = () =>
+		Object.fromEntries(
+			database.db
+				.select()
+				.from(schema.workoutSessions)
+				.all()
+				.map(({ id, bodyWeight, bodyWeightUnit }) => [
+					id,
+					{ bodyWeight, bodyWeightUnit },
+				]),
+		);
+	const addActive = (bodyWeight: BodyWeight, id = "active", at = START) =>
+		addSession(database.db, {
+			id,
+			userId: "user_1",
+			startTime: at,
+			endTime: null,
+			groups: [],
+			...bodyWeight,
+		});
+
+	beforeEach(async () => {
+		await addSession(database.db, {
+			id: "finished",
+			userId: "user_1",
+			startTime: new Date(START.getTime() + 86_400_000),
+			groups: [],
+		});
+		await addSession(database.db, {
+			id: "theirs",
+			userId: "user_2",
+			startTime: START,
+			endTime: null,
+			groups: [],
+		});
+	});
+
+	it("fills the active session that has no body weight, and no other", async () => {
+		await addActive(NONE);
+
+		await expect(update(LB_180)).resolves.toMatchObject({
+			status: 200,
+			body: LB_180,
+		});
+
+		expect(sessionWeights()).toEqual({
+			active: LB_180,
+			finished: NONE,
+			theirs: NONE,
+		});
+	});
+
+	it("keeps the active session's own body weight", async () => {
+		await addActive(KG_80);
+
+		await update(LB_180);
+
+		expect(sessionWeights()).toMatchObject({ active: KG_80 });
+	});
+
+	it("fills one that was cleared, once the profile's value or unit changes", async () => {
+		await update(KG_80);
+		await addActive(NONE);
+
+		await update({ bodyWeight: 80, bodyWeightUnit: "lb" });
+
+		expect(sessionWeights()).toMatchObject({
+			active: { bodyWeight: 80, bodyWeightUnit: "lb" },
+		});
+	});
+
+	it.each([
+		{ request: "another setting is saved", body: { theme: "dark" } },
+		{
+			request: "the same body weight is sent again",
+			body: { theme: "dark", ...KG_80 },
+		},
+		{ request: "the profile's is cleared", body: NONE },
+	])("fills nothing when $request", async ({ body }) => {
+		await update(KG_80);
+		await addActive(NONE);
+
+		await expect(update(body)).resolves.toMatchObject({ status: 200 });
+
+		expect(sessionWeights()).toMatchObject({ active: NONE });
+	});
+
+	it("leaves the active session's value when the profile's is cleared", async () => {
+		await update(KG_80);
+		await addActive(KG_80);
+
+		await update(NONE);
+
+		expect(sessionWeights()).toMatchObject({ active: KG_80 });
+	});
+
+	// Two workouts in progress were possible before a second one was rejected.
+	it("fills only the workout shown as the current one", async () => {
+		await addActive(NONE, "older");
+		await addActive(KG_80, "current", new Date(START.getTime() + 1000));
+
+		await update(LB_180);
+
+		expect(sessionWeights()).toMatchObject({ older: NONE, current: KG_80 });
+	});
+
+	it("saves neither the profile nor the session when filling fails", async () => {
+		await addActive(NONE);
+		database.sqlite.exec(
+			"create temp trigger fail_fill before update on workout_sessions begin select raise(abort, 'boom'); end",
+		);
+		try {
+			await expect(update({ theme: "dark", ...KG_80 })).resolves.toEqual({
+				status: 500,
+				body: { error: "Failed to update profile" },
+			});
+		} finally {
+			database.sqlite.exec("drop trigger fail_fill");
+		}
+
+		await expect(saved()).resolves.toEqual(SEEDED);
+		expect(sessionWeights()).toMatchObject({ active: NONE });
 	});
 });

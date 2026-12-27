@@ -19,6 +19,7 @@ import type {
 	WorkoutSetGroup,
 } from "@/db/schema/workouts";
 import { runTransaction, type Transaction } from "@/db/transaction";
+import type { BodyWeight } from "@/lib/body-weight";
 import type {
 	CreateSessionInput,
 	FinishSessionInput,
@@ -816,11 +817,24 @@ function requireNoWorkoutInProgress(tx: Transaction, userId: string): void {
 	}
 }
 
+/** The body weight on the user's profile now, which a new session copies. */
+function profileBodyWeight(
+	tx: Transaction,
+	userId: string,
+): BodyWeight | undefined {
+	return tx.query.userProfiles
+		.findFirst({
+			columns: { bodyWeight: true, bodyWeightUnit: true },
+			where: eq(schema.userProfiles.userId, userId),
+		})
+		.sync();
+}
+
 /**
  * Operation: starts a session, copying the plan of the routine day
  * `input.templateId` when there is one. The session's name falls back to that
- * routine day's description. A session without an end time is rejected while
- * the user has one in progress.
+ * routine day's description, and its body weight to the profile's. A session
+ * without an end time is rejected while the user has one in progress.
  */
 export async function createSession(userId: string, input: CreateSessionInput) {
 	const id = nanoid();
@@ -844,6 +858,11 @@ export async function createSession(userId: string, input: CreateSessionInput) {
 		if (!endTime) {
 			requireNoWorkoutInProgress(tx, userId);
 		}
+		// `null` is a given body weight: none.
+		const { bodyWeight, bodyWeightUnit } =
+			input.bodyWeight === undefined
+				? (profileBodyWeight(tx, userId) ?? {})
+				: input;
 		tx.insert(schema.workoutSessions)
 			.values({
 				id,
@@ -854,6 +873,8 @@ export async function createSession(userId: string, input: CreateSessionInput) {
 				endTime,
 				impression: input.impression,
 				templateId: template?.id,
+				bodyWeight,
+				bodyWeightUnit,
 			})
 			.run();
 		if (template) {
@@ -874,7 +895,15 @@ export async function createSession(userId: string, input: CreateSessionInput) {
 export async function updateSession(
 	userId: string,
 	id: string,
-	{ name, notes, impression, startTime, endTime }: UpdateSessionInput,
+	{
+		name,
+		notes,
+		impression,
+		startTime,
+		endTime,
+		bodyWeight,
+		bodyWeightUnit,
+	}: UpdateSessionInput,
 ) {
 	runTransaction((tx) => {
 		const session = requireOwnedSession(tx, userId, id);
@@ -892,12 +921,41 @@ export async function updateSession(
 				impression,
 				startTime: startTime === undefined ? undefined : new Date(startTime),
 				endTime: storedEndTime,
+				bodyWeight,
+				bodyWeightUnit,
 				updatedAt: new Date(),
 			})
 			.where(eq(schema.workoutSessions.id, id))
 			.run();
 	});
 	return getSessionWithData(id);
+}
+
+/**
+ * Step: gives the user's active session this body weight if it has none. With
+ * several unfinished sessions, the active one is the last started, as in
+ * `GET /api/sessions/current`.
+ */
+export function fillActiveSessionBodyWeight(
+	tx: Transaction,
+	userId: string,
+	{ bodyWeight, bodyWeightUnit }: BodyWeight,
+): void {
+	const active = tx.query.workoutSessions
+		.findFirst({
+			columns: { id: true, bodyWeight: true },
+			where: and(
+				eq(schema.workoutSessions.userId, userId),
+				isNull(schema.workoutSessions.endTime),
+			),
+			orderBy: desc(schema.workoutSessions.startTime),
+		})
+		.sync();
+	if (active?.bodyWeight !== null) return;
+	tx.update(schema.workoutSessions)
+		.set({ bodyWeight, bodyWeightUnit, updatedAt: new Date() })
+		.where(eq(schema.workoutSessions.id, active.id))
+		.run();
 }
 
 /** Step: replaces a routine day's plan with the session's. */

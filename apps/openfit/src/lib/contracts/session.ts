@@ -8,6 +8,11 @@ import {
 } from "zod";
 import type { WorkoutSession as WorkoutSessionRow } from "@/db/schema/workouts";
 import {
+	bodyWeightPairRule,
+	bodyWeightRequestFields,
+	isBodyWeightPair,
+} from "@/lib/body-weight";
+import {
 	type LoadedSetGroup,
 	serializeSetGroup,
 } from "@/lib/contracts/set-group";
@@ -29,7 +34,9 @@ export const createSessionSchema = object({
 	endTime: sessionTimestampSchema.optional(),
 	impression: sessionImpressionSchema.optional(),
 	templateId: nonEmptyString.optional(),
-});
+	/** Left out, the profile's is copied; `null` saves none. */
+	...bodyWeightRequestFields,
+}).refine(isBodyWeightPair, bodyWeightPairRule);
 export type CreateSessionInput = Input<typeof createSessionSchema>;
 
 export const updateSessionSchema = object({
@@ -38,9 +45,13 @@ export const updateSessionSchema = object({
 	impression: sessionImpressionSchema.optional(),
 	startTime: sessionTimestampSchema.optional(),
 	endTime: sessionTimestampSchema.optional(),
-}).refine(requireAtLeastOneField, {
-	message: "At least one field must be provided",
-});
+	/** Left out, it stays as it was; `null` clears it. */
+	...bodyWeightRequestFields,
+})
+	.refine(requireAtLeastOneField, {
+		message: "At least one field must be provided",
+	})
+	.refine(isBodyWeightPair, bodyWeightPairRule);
 export type UpdateSessionInput = Input<typeof updateSessionSchema>;
 
 /** The latest time a JavaScript `Date` can hold, in milliseconds. */
@@ -91,6 +102,8 @@ export function serializeSession(session: LoadedSession) {
 		startTime: serializeTimestamp(session.startTime),
 		endTime: session.endTime ? serializeTimestamp(session.endTime) : null,
 		templateId: session.templateId,
+		bodyWeight: session.bodyWeight,
+		bodyWeightUnit: session.bodyWeightUnit,
 		createdAt: serializeTimestamp(session.createdAt),
 		updatedAt: serializeTimestamp(session.updatedAt),
 		setGroups: session.setGroups.map(serializeSetGroup),

@@ -6,6 +6,7 @@ import type {
 	ExerciseMechanic,
 } from "@/db/schema/exercises";
 import type { Role } from "@/db/schema/user-data";
+import type { BodyWeight } from "@/lib/body-weight";
 import {
 	REPETITION_UNIT,
 	REPETITION_UNITS,
@@ -55,7 +56,8 @@ export type SeedPlanOwner = { userId: string } & (
 	| { routineDayId: string }
 );
 
-export type SeedSession = {
+/** Without a body weight unless one is given. */
+export type SeedSession = Partial<BodyWeight> & {
 	id: string;
 	userId: string;
 	startTime: Date;
@@ -190,6 +192,8 @@ export async function addSession(db: Db, session: SeedSession): Promise<void> {
 		notes: session.notes,
 		impression: session.impression,
 		templateId: session.templateId,
+		bodyWeight: session.bodyWeight,
+		bodyWeightUnit: session.bodyWeightUnit,
 		startTime: session.startTime,
 		endTime:
 			session.endTime === undefined
@@ -302,17 +306,19 @@ export async function addGym(
 	}
 }
 
-/** A profile for `userId` with the given default units. */
+/** A profile for `userId` with the given default units, and body weight if any. */
 export async function addProfile(
 	db: Db,
 	userId: string,
 	defaultWeightUnit: SeedWeightUnit | null,
 	defaultRepetitionUnit: SeedRepetitionUnit | null = null,
+	bodyWeight?: BodyWeight,
 ): Promise<void> {
 	await db.insert(schema.userProfiles).values({
 		id: `${userId}_profile`,
 		userId,
 		defaultWeightUnitId: defaultWeightUnit,
 		defaultRepetitionUnitId: defaultRepetitionUnit,
+		...bodyWeight,
 	});
 }
