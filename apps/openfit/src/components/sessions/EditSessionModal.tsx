@@ -31,6 +31,7 @@ import {
 } from "./ActiveWorkoutCheckFeedback";
 import { SelectTemplate } from "./SelectTemplate";
 import { useSessionBodyWeight } from "./use-session-body-weight";
+import { useSessionDetails } from "./use-session-details";
 
 function isEditingDescription(session: WorkoutSession | undefined): string {
 	return session
@@ -51,17 +52,17 @@ export const EditSessionModal = ({
 	defaultStartDate?: Date;
 	workoutOrigin?: WorkoutOrigin;
 }): ReactNode => {
-	const [name, setName] = useState<string>(session?.name ?? "");
-	const [notes, setNotes] = useState<string>(session?.notes ?? "");
-	const [impression, setImpression] = useState<number | undefined>(
-		session?.impression ?? undefined,
+	// A new session's start time until changed: the given date, or when it was opened
+	const [newStartTime, setNewStartTime] = useState(
+		() => defaultStartDate ?? new Date(),
 	);
-	const [startTime, setStartTime] = useState<Date | undefined>(
-		session ? new Date(session.startTime) : new Date(),
-	);
-	const [endTime, setEndTime] = useState<Date | undefined>(
-		session?.endTime ? new Date(session.endTime) : undefined,
-	);
+	const {
+		details,
+		changed,
+		change,
+		reset: resetDetails,
+	} = useSessionDetails(session, newStartTime);
+	const { name, notes, impression, startTime, endTime } = details;
 	const [workoutTemplate, setWorkoutTemplate] = useState<
 		RoutineDay | undefined
 	>(undefined);
@@ -86,25 +87,19 @@ export const EditSessionModal = ({
 	const checkNoteId = useId();
 	const dialogDescription = isEditingDescription(session);
 	const submitLabel = session ? "Save Changes" : "Create Session";
-	const initialStartTime = useRef(startTime);
-	// Reset form when modal opens/closes or session changes
+	// Reset the form when it opens or shows another session. A refetch of the same
+	// session must not, as that would drop what the user entered.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the session's id is what resets the form, though the effect doesn't read it
 	useEffect(() => {
 		if (open) {
-			setName(session?.name ?? "");
-			setNotes(session?.notes ?? "");
-			setImpression(session?.impression ?? undefined);
-			const initial = session
-				? new Date(session.startTime)
-				: (defaultStartDate ?? new Date());
-			initialStartTime.current = initial;
-			setStartTime(initial);
-			setEndTime(session?.endTime ? new Date(session.endTime) : undefined);
+			setNewStartTime(defaultStartDate ?? new Date());
+			resetDetails();
 			setWorkoutTemplate(undefined);
 			resetBodyWeight();
 			setHoveredStar(undefined);
 			setError(undefined);
 		}
-	}, [open, session, defaultStartDate, resetBodyWeight]);
+	}, [open, session?.id, defaultStartDate, resetDetails, resetBodyWeight]);
 	const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		setError(undefined);
@@ -177,17 +172,7 @@ export const EditSessionModal = ({
 			<DialogContent
 				mobile="tall"
 				dirty={
-					isPending ||
-					name !== (session?.name ?? "") ||
-					notes !== (session?.notes ?? "") ||
-					impression !== (session?.impression ?? undefined) ||
-					startTime?.getTime() !== initialStartTime.current?.getTime() ||
-					endTime?.getTime() !==
-						(session?.endTime
-							? new Date(session.endTime).getTime()
-							: undefined) ||
-					Boolean(workoutTemplate) ||
-					bodyWeight.changed
+					isPending || changed || Boolean(workoutTemplate) || bodyWeight.changed
 				}
 				className="sm:max-w-[480px] p-0"
 			>
@@ -225,7 +210,7 @@ export const EditSessionModal = ({
 									onChange={(selectedTemplate) => {
 										setWorkoutTemplate(selectedTemplate);
 										if (selectedTemplate?.description) {
-											setName(selectedTemplate.description);
+											change("name", selectedTemplate.description);
 										}
 									}}
 								/>
@@ -246,22 +231,22 @@ export const EditSessionModal = ({
 								name="name"
 								placeholder="e.g., Morning Workout, Leg Day"
 								value={name}
-								onChange={(event) => setName(event.target.value)}
+								onChange={(event) => change("name", event.target.value)}
 								className="h-11"
 							/>
 						</div>
 
-						{/* Time Pickers */}
-						<div className="grid grid-cols-2 gap-3">
+						{/* Time Pickers, which keep a time chosen without a date until remounted */}
+						<div key={session?.id} className="grid grid-cols-2 gap-3">
 							<DateTimePicker
 								label="Start Time"
 								value={startTime}
-								onChange={(newTime) => setStartTime(newTime)}
+								onChange={(newTime) => change("startTime", newTime)}
 							/>
 							<DateTimePicker
 								label="End Time"
 								value={endTime}
-								onChange={(newTime) => setEndTime(newTime)}
+								onChange={(newTime) => change("endTime", newTime)}
 							/>
 						</div>
 
@@ -283,7 +268,7 @@ export const EditSessionModal = ({
 											key={`rating-star-${starValue}`}
 											type="button"
 											aria-label={`Set rating ${starValue}`}
-											onClick={() => setImpression(starValue)}
+											onClick={() => change("impression", starValue)}
 											onMouseEnter={() => setHoveredStar(starValue)}
 											onMouseLeave={() => setHoveredStar(undefined)}
 											className="p-1 rounded-md transition-all duration-150 hover:scale-110 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-1"
@@ -302,7 +287,7 @@ export const EditSessionModal = ({
 									<button
 										type="button"
 										aria-label="Clear rating"
-										onClick={() => setImpression(undefined)}
+										onClick={() => change("impression", undefined)}
 										className="ml-2 p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
 									>
 										<X className="h-4 w-4" />
@@ -325,7 +310,7 @@ export const EditSessionModal = ({
 								placeholder="How did the workout go? Any PRs or things to remember?"
 								rows={3}
 								value={notes}
-								onChange={(event) => setNotes(event.target.value)}
+								onChange={(event) => change("notes", event.target.value)}
 								className="flex min-h-[80px] w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 resize-none"
 							/>
 						</div>

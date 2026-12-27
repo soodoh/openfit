@@ -25,31 +25,28 @@ export function DateTimePicker({
 	disabled,
 	className,
 }: DateTimePickerProps) {
-	const [date, setDate] = React.useState<Date | undefined>(value ?? undefined);
-	const [timeValue, setTimeValue] = React.useState<string>(
-		value ? format(value, "HH:mm") : "00:00",
-	);
+	// The time to show, and to give the next date, while there is no value
+	const [timeWithoutDate, setTimeWithoutDate] = React.useState("00:00");
+	const timeValue = value ? format(value, "HH:mm") : timeWithoutDate;
 	const handleDateSelect = (selectedDate: Date | undefined) => {
 		if (!selectedDate) {
-			setDate(undefined);
+			setTimeWithoutDate(timeValue);
 			onChange?.(undefined);
 			return;
 		}
 		const [hours, minutes] = timeValue.split(":").map(Number);
 		selectedDate.setHours(hours, minutes, 0, 0);
-		setDate(selectedDate);
 		onChange?.(selectedDate);
 	};
 	const handleTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-		const newTimeValue = e.target.value;
-		setTimeValue(newTimeValue);
-		if (date) {
-			const [hours, minutes] = newTimeValue.split(":").map(Number);
-			const newDate = new Date(date);
-			newDate.setHours(hours, minutes, 0, 0);
-			setDate(newDate);
-			onChange?.(newDate);
+		if (!value) {
+			setTimeWithoutDate(e.target.value);
+			return;
 		}
+		const [hours, minutes] = e.target.value.split(":").map(Number);
+		const newDate = new Date(value);
+		newDate.setHours(hours, minutes, 0, 0);
+		onChange?.(newDate);
 	};
 	return (
 		<div className={cn("flex flex-col gap-2", className)}>
@@ -63,12 +60,12 @@ export function DateTimePicker({
 						disabled={disabled}
 						className={cn(
 							"w-full justify-start text-left font-normal",
-							!date && "text-muted-foreground",
+							!value && "text-muted-foreground",
 						)}
 					>
 						<CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
 						<span className="truncate">
-							{date ? format(date, "MMM d, h:mm a") : "Pick a date"}
+							{value ? format(value, "MMM d, h:mm a") : "Pick a date"}
 						</span>
 					</Button>
 				</PopoverTrigger>
@@ -81,7 +78,11 @@ export function DateTimePicker({
 							disabled={disabled}
 						/>
 					</div>
-					<Calendar mode="single" selected={date} onSelect={handleDateSelect} />
+					<Calendar
+						mode="single"
+						selected={value}
+						onSelect={handleDateSelect}
+					/>
 				</PopoverContent>
 			</Popover>
 		</div>

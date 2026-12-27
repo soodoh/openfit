@@ -301,7 +301,7 @@ describe("exercise schemas", () => {
 				force: ["push", "pull", "static"],
 				level: ["beginner", "intermediate", "expert"],
 				mechanic: ["compound", "isolation"],
-				loadType: ["external", "assisted"],
+				loadType: ["external", "assisted", "bodyweight"],
 			})) {
 				for (const value of values) {
 					expect(schema.parse({ ...full, [field]: ` ${value} ` })).toEqual({

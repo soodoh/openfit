@@ -195,7 +195,7 @@ describe("ProgressAnalytics", () => {
 		);
 	});
 
-	it("renders the empty state when there is no completed weighted workout data", async () => {
+	it("renders the empty state when there is no completed workout data", async () => {
 		const emptyAnalytics: DashboardAnalytics = {
 			weeklyVolume: [
 				{
@@ -218,6 +218,9 @@ describe("ProgressAnalytics", () => {
 		await expect
 			.element(screen.getByText("No progress data yet"))
 			.toBeInTheDocument();
+		await expect
+			.element(screen.getByText(/^Complete workouts to see your weekly volume/))
+			.toBeVisible();
 		await expect.element(screen.getByRole("img")).not.toBeInTheDocument();
 	});
 
@@ -581,9 +584,7 @@ describe("ProgressAnalytics", () => {
 			.toBeInTheDocument();
 		await expect
 			.element(
-				screen.getByText(
-					"Log weighted sets to start tracking personal records.",
-				),
+				screen.getByText("Complete sets to start tracking personal records."),
 			)
 			.toBeInTheDocument();
 	});
@@ -619,6 +620,67 @@ describe("ProgressAnalytics", () => {
 			]),
 		).toEqual([
 			["leastAssistance", "s-2", "Least assistance40 lb × 8 · Apr 8, 2026"],
+		]);
+	});
+});
+
+describe("ProgressAnalytics records of bodyweight exercises", () => {
+	it("lists whichever of heaviest added weight and most reps each one has", async () => {
+		const bodyweight = { unit: "lb", loadType: "bodyweight" } as const;
+		const plain = {
+			reps: 12,
+			addedWeight: 0,
+			date: "2026-04-01T10:00:00.000Z",
+			sessionId: "s-1",
+		};
+		const screen = await renderLoaded({
+			...sampleAnalytics,
+			personalRecords: [
+				{
+					...bodyweight,
+					exerciseId: "ex-pull-up",
+					exerciseName: "Pull-Up",
+					heaviestAddedWeight: {
+						value: 25,
+						reps: 8,
+						date: "2026-04-08T10:00:00.000Z",
+						sessionId: "s-2",
+					},
+					mostReps: { ...plain, addedWeight: 10 },
+				},
+				{
+					...bodyweight,
+					exerciseId: "ex-dip",
+					exerciseName: "Dip",
+					heaviestAddedWeight: null,
+					mostReps: plain,
+				},
+			],
+		});
+		const records = screen.getByRole("region", { name: "Personal records" });
+		const metrics = (name: string) =>
+			[
+				...records
+					.getByRole("button", { name: new RegExp(name) })
+					.element()
+					.querySelectorAll("dl > div"),
+			].map((metric) => [
+				metric.getAttribute("data-record-metric"),
+				metric.getAttribute("data-session-id"),
+				metric.textContent,
+			]);
+
+		await expect.element(records).toBeVisible();
+		expect(metrics("Pull-Up")).toEqual([
+			[
+				"heaviestAddedWeight",
+				"s-2",
+				"Heaviest added weight25 lb × 8 · Apr 8, 2026",
+			],
+			["mostReps", "s-1", "Most reps12 reps (+10 lb) · Apr 1, 2026"],
+		]);
+		expect(metrics("Dip")).toEqual([
+			["mostReps", "s-1", "Most reps12 reps · Apr 1, 2026"],
 		]);
 	});
 });

@@ -816,6 +816,238 @@ describe("buildPersonalRecordLedger for an assisted exercise", () => {
 	});
 });
 
+describe("buildPersonalRecordLedger for a bodyweight exercise", () => {
+	const pullUp = (
+		sessionId: string,
+		date: string,
+		weight: number,
+		reps: number,
+		overrides: Partial<PerformanceSetRow> = {},
+	) =>
+		row({
+			exerciseId: "pull_up",
+			loadType: "bodyweight",
+			sessionId,
+			sessionStartTime: day(date),
+			weight,
+			reps,
+			...overrides,
+		});
+
+	it("sets a record for more plain reps, a first added weight and more reps at that weight, then both at once", () => {
+		const rows = [
+			pullUp("baseline", "01", 0, 8),
+			pullUp("more_reps", "02", 0, 12),
+			pullUp("weighted", "03", 25, 5),
+			pullUp("weighted_more_reps", "04", 25, 8),
+		];
+		const ledger = buildPersonalRecordLedger(rows, "lb");
+
+		expect(ledger.records("pull_up")).toEqual({
+			loadType: "bodyweight",
+			heaviestAddedWeight: {
+				value: 25,
+				reps: 8,
+				sessionId: "weighted_more_reps",
+				sessionStartTime: day("04"),
+			},
+			mostReps: {
+				reps: 12,
+				addedWeight: 0,
+				sessionId: "more_reps",
+				sessionStartTime: day("02"),
+			},
+		});
+		expect(ledger.personalRecordCounts).toEqual({
+			more_reps: 1,
+			weighted: 1,
+			weighted_more_reps: 1,
+		});
+
+		const withBoth = buildPersonalRecordLedger(
+			[...rows, pullUp("both", "05", 25, 12)],
+			"lb",
+		);
+		expect(withBoth.records("pull_up")).toMatchObject({
+			heaviestAddedWeight: { value: 25, reps: 12, sessionId: "both" },
+			mostReps: { reps: 12, addedWeight: 25, sessionId: "both" },
+		});
+		expect(withBoth.personalRecordCounts).toMatchObject({ both: 1 });
+	});
+
+	it.each<
+		[string, PerformanceSetRow[], string | null, string, Record<string, number>]
+	>([
+		[
+			"more added weight beats more reps for heaviest added weight only (25 × 8, then 30 × 1)",
+			[pullUp("s1", "01", 25, 8), pullUp("s2", "02", 30, 1)],
+			"s2",
+			"s1",
+			{ s2: 1 },
+		],
+		[
+			"more reps beat more added weight for most reps only (25 × 8, then 10 × 9)",
+			[pullUp("s1", "01", 25, 8), pullUp("s2", "02", 10, 9)],
+			"s1",
+			"s2",
+			{ s2: 1 },
+		],
+		[
+			"more reps win at equal added weight (25 × 5, then 25 × 6)",
+			[
+				pullUp("s1", "01", 0, 20),
+				pullUp("s1", "01", 25, 5, { order: 1 }),
+				pullUp("s2", "02", 25, 6),
+			],
+			"s2",
+			"s1",
+			{ s2: 1 },
+		],
+		[
+			"more added weight wins at equal reps (0 × 8, then 10 × 8)",
+			[
+				pullUp("s1", "01", 50, 1),
+				pullUp("s1", "01", 0, 8, { order: 1 }),
+				pullUp("s2", "02", 10, 8),
+			],
+			"s1",
+			"s2",
+			{ s2: 1 },
+		],
+		[
+			"less added weight loses at equal reps (10 × 8, then 0 × 8)",
+			[pullUp("s1", "01", 10, 8), pullUp("s2", "02", 0, 8)],
+			"s1",
+			"s1",
+			{},
+		],
+		[
+			"an exact weighted tie stays with the earlier session",
+			[pullUp("a_later", "02", 25, 8), pullUp("z_earlier", "01", 25, 8)],
+			"z_earlier",
+			"z_earlier",
+			{},
+		],
+		[
+			"an exact plain tie stays with the earlier session",
+			[pullUp("a_later", "02", 0, 8), pullUp("z_earlier", "01", 0, 8)],
+			null,
+			"z_earlier",
+			{},
+		],
+		[
+			"20 kg is less added weight than 50 lb",
+			[
+				pullUp("s1", "01", 50, 8),
+				pullUp("s2", "02", 20, 8, { weightUnitName: "kg" }),
+			],
+			"s1",
+			"s1",
+			{},
+		],
+		[
+			"25 kg is more added weight than 50 lb, also between equal reps",
+			[
+				pullUp("s1", "01", 50, 8),
+				pullUp("s2", "02", 25, 8, { weightUnitName: "kg" }),
+			],
+			"s2",
+			"s2",
+			{ s2: 1 },
+		],
+		[
+			"a Body Weight set has no added weight, whatever its number",
+			[
+				pullUp("s1", "01", 5, 8),
+				pullUp("s2", "02", 180, 8, { weightUnitName: "Body Weight" }),
+				pullUp("s3", "03", 180, 9, { weightUnitName: "Body Weight" }),
+				pullUp("s4", "04", 0, 9),
+			],
+			"s1",
+			"s3",
+			{ s3: 1 },
+		],
+		[
+			"a set without a weight unit is plain",
+			[
+				pullUp("s1", "01", 5, 8),
+				pullUp("s2", "02", 0, 9, { weightUnitName: null }),
+			],
+			"s1",
+			"s2",
+			{ s2: 1 },
+		],
+	])("ranks sets: %s", (_label, rows, heaviest, most, counts) => {
+		const ledger = buildPersonalRecordLedger(rows, "lb");
+		const records = ledger.records("pull_up");
+		if (records.loadType !== "bodyweight") {
+			throw new Error(`Unexpected ${records.loadType} records`);
+		}
+
+		expect(records.heaviestAddedWeight?.sessionId ?? null).toBe(heaviest);
+		expect(records.mostReps?.sessionId).toBe(most);
+		expect(ledger.personalRecordCounts).toEqual(counts);
+	});
+
+	it.each<[string, Partial<PerformanceSetRow>]>([
+		["a warmup set", { type: "WARMUP" }],
+		["a timed set", { repetitionUnitName: "Seconds" }],
+		["a set with zero reps", { reps: 0 }],
+		["a set with non-finite reps", { reps: Number.POSITIVE_INFINITY }],
+	])("never gives either record to %s", (_label, overrides) => {
+		const rows = [pullUp("later", "02", 90, 60, overrides)];
+		expect(buildPersonalRecordLedger(rows, "lb").records("pull_up")).toEqual({
+			loadType: "bodyweight",
+			heaviestAddedWeight: null,
+			mostReps: null,
+		});
+
+		const ledger = buildPersonalRecordLedger(
+			[pullUp("first", "01", 25, 8), ...rows],
+			"lb",
+		);
+		expect(ledger.records("pull_up")).toMatchObject({
+			heaviestAddedWeight: { sessionId: "first" },
+			mostReps: { sessionId: "first" },
+		});
+		expect(ledger.personalRecordCounts).toEqual({});
+	});
+
+	it("reports added weight in the ledger's unit", () => {
+		const ledger = buildPersonalRecordLedger(
+			[pullUp("sess", "01", 25, 8)],
+			"kg",
+		);
+
+		expect(ledger.records("pull_up")).toMatchObject({
+			heaviestAddedWeight: { value: 11.3, reps: 8 },
+			mostReps: { reps: 8, addedWeight: 11.3 },
+		});
+	});
+
+	it("gives its sessions the volume of the added weight and no bests of lifted weight", () => {
+		const ledger = buildPersonalRecordLedger(
+			[
+				pullUp("sess", "01", 10, 5, { type: "WARMUP" }),
+				pullUp("sess", "01", 25, 8, { order: 1 }),
+				pullUp("sess", "01", 0, 12, { order: 2 }),
+				pullUp("sess", "01", 180, 12, {
+					order: 3,
+					weightUnitName: "Body Weight",
+				}),
+			],
+			"lb",
+		);
+
+		expect(ledger.sessionBests("sess", "pull_up")).toEqual({
+			heaviestWeight: null,
+			estimated1RM: null,
+			setVolume: null,
+			totalVolume: 250,
+		});
+	});
+});
+
 describe("calculateEstimated1RM", () => {
 	it("returns 0 when weight or reps are non-positive or non-finite", () => {
 		expect(calculateEstimated1RM(0, 8)).toBe(0);

@@ -5,6 +5,7 @@ import type {
 	ExerciseHistoryResponse,
 	ExerciseHistorySessionDto,
 	ExercisePersonalBestRecord,
+	ExercisePersonalBests,
 } from "@/lib/types";
 import { ExerciseHistoryTab } from "./ExerciseHistoryTab";
 import "@/styles/globals.css";
@@ -154,6 +155,127 @@ describe("ExerciseHistoryTab for an assisted exercise", () => {
 		await expect
 			.element(screen.getByText("Least Assistance PR"))
 			.not.toBeInTheDocument();
+	});
+});
+
+describe("ExerciseHistoryTab for a bodyweight exercise", () => {
+	type BodyweightBests = Extract<
+		ExercisePersonalBests,
+		{ loadType: "bodyweight" }
+	>;
+
+	const bodyweightHistory = (
+		records: Pick<BodyweightBests, "heaviestAddedWeight" | "mostReps">,
+	): ExerciseHistoryResponse => ({
+		exerciseId: "pull-up",
+		personalBests: { loadType: "bodyweight", ...records, totalSessions: 2 },
+		sessions: [
+			session("b", "2026-04-08", 0, 25),
+			session("a", "2026-04-01", 0, 0),
+		],
+	});
+	const mostReps = (
+		sessionId: string,
+		addedWeight: number,
+	): BodyweightBests["mostReps"] => ({
+		reps: 12,
+		addedWeight,
+		unit: "lb",
+		date: "2026-04-01T12:00:00.000Z",
+		sessionId,
+	});
+	const heaviest = {
+		value: 25,
+		reps: 8,
+		unit: "lb",
+		date: "2026-04-08T12:00:00.000Z",
+		sessionId: "b",
+	};
+
+	type Screen = Awaited<ReturnType<typeof renderHistory>>;
+	const cardText = (screen: Screen, label: string) =>
+		screen.getByText(label, { exact: true }).element().closest(".rounded-lg")
+			?.textContent;
+	/** The record badges of each session listed, by its name. */
+	const badges = (screen: Screen) =>
+		screen
+			.getByRole("region", { name: "Recent sessions" })
+			.getByText(/^Workout /)
+			.elements()
+			.map((name) => [
+				name.textContent,
+				[...(name.closest("li")?.querySelectorAll("span") ?? [])]
+					.map((span) => span.textContent)
+					.filter((text, index, all) => {
+						return text?.endsWith(" PR") && all.indexOf(text) === index;
+					}),
+			]);
+
+	it("shows both record cards and badges each holder, without other records or a chart", async () => {
+		const screen = await renderHistory(
+			bodyweightHistory({
+				heaviestAddedWeight: heaviest,
+				mostReps: mostReps("a", 0),
+			}),
+		);
+
+		await expect
+			.element(screen.getByText("Most Reps", { exact: true }))
+			.toBeVisible();
+		expect(cardText(screen, "Heaviest Added Weight")).toBe(
+			"Heaviest Added Weight25 lb × 8Apr 8, 2026",
+		);
+		expect(cardText(screen, "Most Reps")).toBe("Most Reps12 repsApr 1, 2026");
+		for (const label of ["Max Weight", "Best Set Volume", /1RM/]) {
+			await expect.element(screen.getByText(label)).not.toBeInTheDocument();
+		}
+		await expect
+			.element(screen.getByRole("region", { name: "Est. 1RM progression" }))
+			.not.toBeInTheDocument();
+		expect(badges(screen)).toEqual([
+			["Workout b", ["Heaviest Added Weight PR"]],
+			["Workout a", ["Most Reps PR"]],
+		]);
+	});
+
+	it("gives one session both badges, and names the weight added to its most reps", async () => {
+		const screen = await renderHistory(
+			bodyweightHistory({
+				heaviestAddedWeight: heaviest,
+				mostReps: mostReps("b", 25),
+			}),
+		);
+
+		await expect
+			.element(screen.getByText("Most Reps", { exact: true }))
+			.toBeVisible();
+		expect(cardText(screen, "Most Reps")).toBe(
+			"Most Reps12 reps (+25 lb)Apr 1, 2026",
+		);
+		expect(badges(screen)).toEqual([
+			["Workout b", ["Heaviest Added Weight PR", "Most Reps PR"]],
+			["Workout a", []],
+		]);
+	});
+
+	it("shows an empty heaviest added weight card when every set was plain", async () => {
+		const screen = await renderHistory(
+			bodyweightHistory({
+				heaviestAddedWeight: null,
+				mostReps: mostReps("a", 0),
+			}),
+		);
+
+		await expect
+			.element(screen.getByText("Most Reps", { exact: true }))
+			.toBeVisible();
+		expect(cardText(screen, "Heaviest Added Weight")).toBe(
+			"Heaviest Added Weight—",
+		);
+		expect(badges(screen)).toEqual([
+			["Workout b", []],
+			["Workout a", ["Most Reps PR"]],
+		]);
 	});
 });
 

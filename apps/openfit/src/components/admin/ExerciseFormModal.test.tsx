@@ -823,28 +823,44 @@ describe("ExerciseFormModal", () => {
 		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 
-	it("saves a changed load type and explains what an assisted exercise logs", async () => {
-		imageSeed = [];
-		const screen = await render(
-			<ExerciseFormModal open onClose={vi.fn()} exercise={benchPress} />,
-		);
-		const hint = screen.getByText(
-			"Log the assistance as the weight. Less is better, and it adds no volume.",
-		);
-		await expect.element(hint).not.toBeInTheDocument();
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Assisted", exact: true }),
-		);
-		await expect.element(hint).toBeVisible();
-		await userEvent.click(screen.getByRole("button", { name: "Save Changes" }));
-
-		await vi.waitFor(() => {
-			expect(mockUpdateExercise).toHaveBeenCalledWith(
-				expect.objectContaining({ id: "exercise-1", loadType: "assisted" }),
+	it.each([
+		{
+			option: "Assisted",
+			loadType: "assisted",
+			hintText:
+				"Log the assistance as the weight. Less is better, and it adds no volume.",
+		},
+		{
+			option: "Bodyweight",
+			loadType: "bodyweight",
+			hintText:
+				"Log only the weight you add, or 0 for none. Suits exercises that lift your whole body, such as pull-ups and dips.",
+		},
+	])(
+		"saves a load type changed to $loadType and explains what to log",
+		async ({ option, loadType, hintText }) => {
+			imageSeed = [];
+			const screen = await render(
+				<ExerciseFormModal open onClose={vi.fn()} exercise={benchPress} />,
 			);
-		});
-	});
+			const hint = screen.getByText(hintText);
+			await expect.element(hint).not.toBeInTheDocument();
+
+			await userEvent.click(
+				screen.getByRole("button", { name: option, exact: true }),
+			);
+			await expect.element(hint).toBeVisible();
+			await userEvent.click(
+				screen.getByRole("button", { name: "Save Changes" }),
+			);
+
+			await vi.waitFor(() => {
+				expect(mockUpdateExercise).toHaveBeenCalledWith(
+					expect.objectContaining({ id: "exercise-1", loadType }),
+				);
+			});
+		},
+	);
 
 	it("marks the dialog dirty while an edit differs from the exercise", async () => {
 		imageSeed = [];
