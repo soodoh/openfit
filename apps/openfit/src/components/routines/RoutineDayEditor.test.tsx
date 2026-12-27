@@ -146,6 +146,47 @@ describe("RoutineDayEditor", () => {
 		);
 	});
 
+	it("keeps the error when a retry fails again while the other request is still on its first load", async () => {
+		const editor = await renderEditor({
+			routineDay: failure,
+			units: () => new Promise(() => {}),
+		});
+		await expect.element(editor.retry).toBeVisible();
+
+		await editor.retry.click();
+
+		await vi.waitFor(() =>
+			expect(editor.loads.routineDay).toHaveBeenCalledTimes(2),
+		);
+		await expect.element(editor.status).toBeVisible();
+		await expect
+			.element(editor.retry)
+			.toHaveAttribute("aria-disabled", "false");
+		expect(editor.loads.units).toHaveBeenCalledTimes(1);
+	});
+
+	it("keeps the focused retry when one request recovers by itself during the other's first load", async () => {
+		const firstUnits = Promise.withResolvers<Response>();
+		const editor = await renderEditor({
+			routineDay: failure,
+			units: () => firstUnits.promise,
+		});
+		await expect.element(editor.retry).toBeVisible();
+		(editor.retry.element() as HTMLElement).focus();
+		editor.loads.routineDay.mockImplementation(loadDay);
+
+		await editor.queryClient.refetchQueries({
+			queryKey: queryKeys.routineDays.detail("upper"),
+		});
+
+		await expect.element(editor.status).not.toBeInTheDocument();
+		await expect.element(editor.retry).toHaveFocus();
+		firstUnits.resolve(await loadUnits());
+		await expect.element(editor.exercises).toBeVisible();
+		await expect.element(editor.name).toHaveFocus();
+		await expect.element(editor.retry).not.toBeInTheDocument();
+	});
+
 	it("leaves focus alone when the retry didn't have it", async () => {
 		const editor = await renderEditor({ routineDay: failure });
 		await expect.element(editor.retry).toBeVisible();

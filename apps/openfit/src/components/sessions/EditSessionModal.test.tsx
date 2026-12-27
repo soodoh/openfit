@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -100,7 +100,11 @@ vi.mock("./SelectTemplate", () => ({
 describe("EditSessionModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mockUseCurrentSession.mockReturnValue({ data: undefined });
+		// The check succeeded and found no workout in progress
+		mockUseCurrentSession.mockReturnValue({
+			data: undefined,
+			dataUpdatedAt: 1,
+		});
 		mockCreateSession.mockResolvedValue(createWorkoutSession());
 		mockUpdateSession.mockResolvedValue(createWorkoutSession());
 	});
@@ -264,6 +268,7 @@ describe("EditSessionModal", () => {
 				id: "active-session-1",
 				name: "Current Workout",
 			}),
+			dataUpdatedAt: 1,
 		});
 		const onClose = vi.fn();
 
@@ -353,7 +358,7 @@ describe("EditSessionModal", () => {
 	});
 });
 
-describe("EditSessionModal when the check for a workout in progress fails", () => {
+describe("EditSessionModal when the check for a workout in progress fails or is pending", () => {
 	const fetchCurrent = vi.fn<() => Promise<Response>>();
 	const retry = page.getByRole("button", { name: "Retry workout check" });
 	const error = page.getByText("Could not check for a workout in progress.");
@@ -395,7 +400,91 @@ describe("EditSessionModal when the check for a workout in progress fails", () =
 	});
 
 	afterEach(() => {
+		onlineManager.setOnline(true);
 		vi.unstubAllGlobals();
+	});
+
+	const checking = page.getByText("Checking for a workout in progress…");
+	const pendingCheck = (online: boolean) => {
+		fetchCurrent.mockImplementation(() => new Promise<Response>(() => {}));
+		onlineManager.setOnline(online);
+	};
+	const pendingCases = [
+		["is still loading", true],
+		["is paused offline", false],
+	] as const;
+
+	it.each(pendingCases)(
+		"creates no open-ended session while the first check %s",
+		async (_, online) => {
+			pendingCheck(online);
+			await renderModal();
+
+			await expect.element(checking).toBeVisible();
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect.element(create).toBeDisabled();
+			await expect
+				.element(create)
+				.toHaveAccessibleDescription("Checking for a workout in progress…");
+			submitForm();
+			expect(mockCreateSession).not.toHaveBeenCalled();
+		},
+	);
+
+	it.each(pendingCases)(
+		"logs a past workout while the first check %s",
+		async (_, online) => {
+			pendingCheck(online);
+			await renderModal();
+			await expect.element(checking).toBeVisible();
+
+			await userEvent.click(
+				page.getByRole("button", { name: "Set End Time valid", exact: true }),
+			);
+			await expect.element(checking).not.toBeInTheDocument();
+			await expect.element(create).not.toHaveAccessibleDescription();
+			await userEvent.click(
+				page.getByRole("button", { name: "Set Start Time valid", exact: true }),
+			);
+			await userEvent.click(create);
+
+			await vi.waitFor(() =>
+				expect(mockCreateSession).toHaveBeenCalledTimes(1),
+			);
+		},
+	);
+
+	it.each(pendingCases)(
+		"saves an existing session while the first check %s",
+		async (_, online) => {
+			pendingCheck(online);
+			await renderModal(
+				createWorkoutSession({
+					startTime: new Date("2026-03-10T09:00:00.000Z"),
+					endTime: null,
+				}),
+			);
+
+			await expect.element(checking).not.toBeInTheDocument();
+			await userEvent.click(page.getByRole("button", { name: "Save Changes" }));
+
+			await vi.waitFor(() =>
+				expect(mockUpdateSession).toHaveBeenCalledTimes(1),
+			);
+		},
+	);
+
+	it("allows a start once the first check finds no workout", async () => {
+		const response = Promise.withResolvers<Response>();
+		fetchCurrent.mockImplementation(() => response.promise);
+		await renderModal();
+		await expect.element(create).toBeDisabled();
+
+		response.resolve(await success(null));
+
+		await expect.element(create).toBeEnabled();
+		await expect.element(create).not.toHaveAccessibleDescription();
+		await expect.element(checking).not.toBeInTheDocument();
 	});
 
 	it("shows an error with a retry and creates no open-ended session", async () => {
@@ -404,6 +493,11 @@ describe("EditSessionModal when the check for a workout in progress fails", () =
 		await expect.element(error).toBeVisible();
 		await expect.element(retry).toBeVisible();
 		await expect.element(create).toBeDisabled();
+		await expect
+			.element(create)
+			.toHaveAccessibleDescription(
+				"Could not check for a workout in progress.",
+			);
 		submitForm();
 		expect(mockCreateSession).not.toHaveBeenCalled();
 	});

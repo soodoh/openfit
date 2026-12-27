@@ -1,5 +1,19 @@
 # openfit
 
+## 0.12.21
+
+### Patch Changes
+
+- cc7076b: Wait for the check for a workout in progress to succeed before a workout can be started from Routines or New Session, so a slow or offline check can no longer lead to a second active workout.
+
+## 0.12.20
+
+### Patch Changes
+
+- 2e55b26: The exercise list no longer labels every exercise "Bodyweight" while equipment names are loading or when they fail to load. The equipment name is left out instead. Replace exercise also no longer shows "Showing exercises that target:" with no muscle named.
+- 7a11516: Keep the Routines page in its loading state while a first load or a new search waits for a network connection, instead of saying there are no routines.
+- 4292ff2: Say that a workout no longer exists, instead of loading forever, when the workout detail dialog opens or refreshes a workout that was deleted elsewhere.
+
 ## 0.12.19
 
 ### Patch Changes

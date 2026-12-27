@@ -5,9 +5,21 @@ import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
 import type { WorkoutSession } from "@/lib/types";
 
 /**
- * Says that the check for a workout in progress failed, and offers a retry. Only
- * a check that never succeeded counts, so a failed background refetch says
- * nothing. A caller must not start a workout while `hasFailedWithoutData` holds.
+ * Whether the check for a workout in progress has ever succeeded. Not
+ * `isSuccess`, which a failed background refetch turns off, nor `data`, which
+ * stays undefined when there is no workout in progress.
+ */
+export function hasCheckedForActiveWorkout({
+	dataUpdatedAt,
+}: Pick<UseQueryResult, "dataUpdatedAt">) {
+	return dataUpdatedAt > 0;
+}
+
+/**
+ * Says that the check for a workout in progress is under way, or that it failed,
+ * and offers a retry. Only a check that never succeeded counts, so a background
+ * refetch says nothing. A caller must not start a workout until
+ * `hasCheckedForActiveWorkout` holds.
  */
 export function ActiveWorkoutCheckFeedback({
 	check,
@@ -24,8 +36,7 @@ export function ActiveWorkoutCheckFeedback({
 }): ReactNode {
 	const retry = useInlineRetry({
 		failed: needed && hasFailedWithoutData(check),
-		// Not `data`, which stays undefined when there is no workout in progress
-		ready: check.dataUpdatedAt > 0,
+		ready: hasCheckedForActiveWorkout(check),
 		isFetching: check.isFetching,
 		refetch: check.refetch,
 		focusRef,
@@ -37,6 +48,8 @@ export function ActiveWorkoutCheckFeedback({
 			errorText="Could not check for a workout in progress."
 			loadingText="Checking for a workout in progress…"
 			label="Retry workout check"
+			// Loading, being retried, or paused offline
+			pending={needed && !hasCheckedForActiveWorkout(check)}
 		/>
 	);
 }

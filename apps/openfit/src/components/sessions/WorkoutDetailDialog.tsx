@@ -23,7 +23,7 @@ import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import { WorkoutList } from "@/components/workoutSet/WorkoutList";
 import { WorkoutRestProvider } from "@/components/workoutSet/WorkoutRestContext";
 import { useDeleteSession, useSession, useUnits } from "@/hooks";
-import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
+import { type RetryableQuery, useQueriesRetry } from "@/hooks/use-inline-retry";
 import { useWorkoutRest } from "@/hooks/use-workout-rest";
 import type { Units, WorkoutSession } from "@/lib/types";
 import { ListView } from "@/lib/types";
@@ -152,27 +152,12 @@ export const WorkoutDetailDialog = ({
 			: undefined);
 
 	const titleRef = useRef<HTMLHeadingElement>(null);
-	const workoutFailed = !session && hasFailedWithoutData(workoutQuery);
+	const neededQueries: RetryableQuery[] = [];
+	// A workout still on screen needs no record: a deletion here empties it.
+	if (!session) neededQueries.push(workoutQuery);
 	// A workout that was not found needs no units.
-	const unitsFailed = !notFound && hasFailedWithoutData(unitsQuery);
-	const loadRetry = useInlineRetry({
-		failed: workoutFailed || unitsFailed,
-		// A workout that was not found has loaded too: there is nothing to retry.
-		ready: notFound || (units !== undefined && session !== undefined),
-		isFetching:
-			(workoutFailed && workoutQuery.isFetching) ||
-			(unitsFailed && unitsQuery.isFetching),
-		refetch: async () => {
-			// Joins a first load still under way, so that its failure brings Retry back.
-			const join = { cancelRefetch: false };
-			const results = await Promise.all([
-				session ? undefined : workoutQuery.refetch(join),
-				units ? undefined : unitsQuery.refetch(join),
-			]);
-			return {
-				isSuccess: results.every((result) => result?.isSuccess ?? true),
-			};
-		},
+	if (!notFound) neededQueries.push(unitsQuery);
+	const loadRetry = useQueriesRetry(neededQueries, {
 		focusRef: titleRef,
 		resetKey: sessionId,
 	});
