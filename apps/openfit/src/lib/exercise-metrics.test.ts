@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatLastSetHint } from "./exercise-metrics";
+import { formatLastSetHint, formatRepsRecord } from "./exercise-metrics";
 
 describe("exercise-metrics", () => {
 	describe("formatLastSetHint", () => {
@@ -61,5 +61,15 @@ describe("exercise-metrics", () => {
 				}),
 			).toBe("45 Seconds");
 		});
+	});
+});
+
+describe("formatRepsRecord", () => {
+	it.each([
+		[{ reps: 12, addedWeight: 0 }, "12 reps"],
+		[{ reps: 12, addedWeight: 22.5 }, "12 reps (+22.5 kg)"],
+		[{ reps: 1, addedWeight: 40 }, "1 rep (+40 kg)"],
+	])("words %o as %s", (record, wording) => {
+		expect(formatRepsRecord(record, "kg")).toBe(wording);
 	});
 });

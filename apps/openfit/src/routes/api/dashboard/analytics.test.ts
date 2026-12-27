@@ -335,6 +335,43 @@ describe("GET /api/dashboard/analytics", () => {
 		]);
 	});
 
+	it("returns only most reps for a bodyweight exercise with only plain sets", async () => {
+		await addExercise(database.db, {
+			id: "ex_pull_up",
+			name: "Pull-Up",
+			loadType: "bodyweight",
+		});
+		await addLbSession("sess_first", day("06"), [{ reps: 8, weight: 0 }], {
+			exerciseId: "ex_pull_up",
+		});
+		await addLbSession(
+			"sess_more",
+			day("07"),
+			[{ reps: 12, weight: 180, weightUnit: "Body Weight" }],
+			{ exerciseId: "ex_pull_up" },
+		);
+
+		const analytics = await getAnalytics();
+
+		expect(analytics.personalRecords).toEqual([
+			{
+				exerciseId: "ex_pull_up",
+				exerciseName: "Pull-Up",
+				unit: "lb",
+				loadType: "bodyweight",
+				heaviestAddedWeight: null,
+				mostReps: {
+					reps: 12,
+					addedWeight: 0,
+					date: "2026-04-07T10:00:00.000Z",
+					sessionId: "sess_more",
+				},
+			},
+		]);
+		expect(analytics.sessionPrCounts).toEqual({ sess_more: 1 });
+		expect(analytics.totalVolume30d).toBe(0);
+	});
+
 	it("isolates users so other users' sessions never affect records, counts, volume, or muscles", async () => {
 		await addLbSession("sess_mine", day("07"), [{ reps: 5, weight: 100 }]);
 		await addLbSession("sess_theirs", day("08"), [{ reps: 5, weight: 500 }], {

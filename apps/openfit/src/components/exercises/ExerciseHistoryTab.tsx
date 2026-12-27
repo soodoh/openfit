@@ -5,27 +5,28 @@ import {
 	Layers,
 	Loader2,
 	type LucideIcon,
+	Repeat,
 	Trophy,
 } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type ReactElement, type ReactNode, useId } from "react";
 import { EstimateProgressionCard } from "@/components/progress/EstimateProgressionCard";
 import { PersonalRecordBadge } from "@/components/progress/PersonalRecordBadge";
-import { formatLastSetHint } from "@/lib/exercise-metrics";
+import { formatLastSetHint, formatRepsRecord } from "@/lib/exercise-metrics";
 import { estimateSeries } from "@/lib/signal-charts";
 import type {
 	ExerciseHistoryResponse,
+	ExerciseHistorySessionDto,
 	ExercisePersonalBestRecord,
+	ExercisePersonalBests,
 } from "@/lib/types";
 import { SetType } from "@/lib/types";
 
 function formatPersonalBestValue(
-	record: ExercisePersonalBestRecord | null,
+	record: ExercisePersonalBestRecord & { reps?: number },
 ): string {
-	if (!record) {
-		return "—";
-	}
-	const formattedValue = record.value.toLocaleString();
-	return record.unit ? `${formattedValue} ${record.unit}` : formattedValue;
+	const value = record.value.toLocaleString();
+	const weight = record.unit ? `${value} ${record.unit}` : value;
+	return record.reps === undefined ? weight : `${weight} × ${record.reps}`;
 }
 
 function getSetBadgeLabel(type: string, normalIndex: number): string {
@@ -41,17 +42,16 @@ function getSetBadgeLabel(type: string, normalIndex: number): string {
 	}
 }
 
-function PersonalBestCard({
+function PersonalBestCard<T extends { date: string }>({
 	icon: Icon,
 	label,
 	record,
-	reps,
+	format,
 }: {
 	icon: LucideIcon;
 	label: string;
-	record: ExercisePersonalBestRecord | null;
-	/** Shown after the value when the record includes its reps. */
-	reps?: number;
+	record: T | null;
+	format: (record: T) => string;
 }): ReactNode {
 	return (
 		<div className="rounded-lg bg-muted/50 p-3 space-y-1">
@@ -60,8 +60,7 @@ function PersonalBestCard({
 				<span className="truncate">{label}</span>
 			</div>
 			<p className="text-sm font-semibold tempo-numeric truncate">
-				{formatPersonalBestValue(record)}
-				{reps === undefined ? null : ` × ${reps}`}
+				{record ? format(record) : "—"}
 			</p>
 			{record && (
 				<p className="text-[11px] text-muted-foreground">
@@ -70,6 +69,99 @@ function PersonalBestCard({
 			)}
 		</div>
 	);
+}
+
+/** The records an exercise's load type has, and the chart of its estimates. */
+function PersonalBests({
+	personalBests,
+	sessions,
+}: Pick<ExerciseHistoryResponse, "personalBests" | "sessions">): ReactElement {
+	switch (personalBests.loadType) {
+		case "external":
+			return (
+				<>
+					<div className="grid grid-cols-3 gap-2">
+						<PersonalBestCard
+							icon={Trophy}
+							label="Max Weight"
+							record={personalBests.maxWeight}
+							format={formatPersonalBestValue}
+						/>
+						<PersonalBestCard
+							icon={Award}
+							label="Est. 1RM"
+							record={personalBests.bestE1rm}
+							format={formatPersonalBestValue}
+						/>
+						<PersonalBestCard
+							icon={Layers}
+							label="Best Set Volume"
+							record={personalBests.bestSetVolume}
+							format={formatPersonalBestValue}
+						/>
+					</div>
+					<EstimateProgressionCard
+						series={estimateSeries(sessions)}
+						record={personalBests.bestE1rm}
+						unit={
+							personalBests.bestE1rm?.unit ??
+							personalBests.maxWeight?.unit ??
+							""
+						}
+					/>
+				</>
+			);
+		case "assisted":
+			return (
+				<PersonalBestCard
+					icon={Trophy}
+					label="Least Assistance"
+					record={personalBests.leastAssistance}
+					format={formatPersonalBestValue}
+				/>
+			);
+		case "bodyweight":
+			return (
+				<div className="grid grid-cols-2 gap-2">
+					<PersonalBestCard
+						icon={Trophy}
+						label="Heaviest Added Weight"
+						record={personalBests.heaviestAddedWeight}
+						format={formatPersonalBestValue}
+					/>
+					<PersonalBestCard
+						icon={Repeat}
+						label="Most Reps"
+						record={personalBests.mostReps}
+						format={(record) => formatRepsRecord(record, record.unit)}
+					/>
+				</div>
+			);
+	}
+}
+
+/** The badge of each record that a session holds. */
+function recordBadges(
+	personalBests: ExercisePersonalBests,
+	{ sessionId, holdsE1rmRecord }: ExerciseHistorySessionDto,
+): string[] {
+	switch (personalBests.loadType) {
+		case "external":
+			return holdsE1rmRecord ? ["Est. 1RM PR"] : [];
+		case "assisted":
+			return personalBests.leastAssistance?.sessionId === sessionId
+				? ["Least Assistance PR"]
+				: [];
+		case "bodyweight":
+			return [
+				...(personalBests.heaviestAddedWeight?.sessionId === sessionId
+					? ["Heaviest Added Weight PR"]
+					: []),
+				...(personalBests.mostReps?.sessionId === sessionId
+					? ["Most Reps PR"]
+					: []),
+			];
+	}
 }
 
 export function ExerciseHistoryTab({
@@ -126,50 +218,10 @@ export function ExerciseHistoryTab({
 	}
 
 	const { personalBests, sessions } = history;
-	const leastAssistanceSessionId =
-		personalBests.loadType === "assisted"
-			? personalBests.leastAssistance?.sessionId
-			: undefined;
 
 	return (
 		<div className="space-y-5">
-			{personalBests.loadType === "assisted" ? (
-				<PersonalBestCard
-					icon={Trophy}
-					label="Least Assistance"
-					record={personalBests.leastAssistance}
-					reps={personalBests.leastAssistance?.reps}
-				/>
-			) : (
-				<>
-					<div className="grid grid-cols-3 gap-2">
-						<PersonalBestCard
-							icon={Trophy}
-							label="Max Weight"
-							record={personalBests.maxWeight}
-						/>
-						<PersonalBestCard
-							icon={Award}
-							label="Est. 1RM"
-							record={personalBests.bestE1rm}
-						/>
-						<PersonalBestCard
-							icon={Layers}
-							label="Best Set Volume"
-							record={personalBests.bestSetVolume}
-						/>
-					</div>
-					<EstimateProgressionCard
-						series={estimateSeries(sessions)}
-						record={personalBests.bestE1rm}
-						unit={
-							personalBests.bestE1rm?.unit ??
-							personalBests.maxWeight?.unit ??
-							""
-						}
-					/>
-				</>
-			)}
+			<PersonalBests personalBests={personalBests} sessions={sessions} />
 
 			<section aria-labelledby={sessionsHeadingId} className="space-y-3">
 				<div className="flex items-center justify-between">
@@ -185,6 +237,7 @@ export function ExerciseHistoryTab({
 				<ol className="space-y-2.5">
 					{sessions.map((session) => {
 						let normalSetCount = 0;
+						const badges = recordBadges(personalBests, session);
 						return (
 							<li
 								key={session.sessionId}
@@ -198,11 +251,14 @@ export function ExerciseHistoryTab({
 										{dayjs(session.date).format("MMM D, YYYY")}
 									</span>
 								</div>
-								{session.holdsE1rmRecord ? (
-									<PersonalRecordBadge>Est. 1RM PR</PersonalRecordBadge>
-								) : null}
-								{session.sessionId === leastAssistanceSessionId ? (
-									<PersonalRecordBadge>Least Assistance PR</PersonalRecordBadge>
+								{badges.length > 0 ? (
+									<div className="flex flex-wrap gap-1">
+										{badges.map((badge) => (
+											<PersonalRecordBadge key={badge}>
+												{badge}
+											</PersonalRecordBadge>
+										))}
+									</div>
 								) : null}
 								<ul className="space-y-1">
 									{session.sets.map((set) => {
