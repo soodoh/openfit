@@ -15,7 +15,6 @@ import {
 	useDashboardStats,
 	useRecentSessions,
 	useTodayWorkouts,
-	useUnits,
 } from "@/hooks";
 import { hasFailedWithoutData } from "@/hooks/use-inline-retry";
 import { toast } from "@/lib/toast";
@@ -30,7 +29,6 @@ function Dashboard() {
 	const recent = useRecentSessions();
 	const today = useTodayWorkouts(new Date().getDay());
 	const current = useCurrentSession();
-	const { data: units } = useUnits();
 	const createSession = useCreateSession();
 	const prCounts = analytics.data?.sessionPrCounts;
 
@@ -90,17 +88,12 @@ function Dashboard() {
 				</section>
 			</div>
 
-			{units && (
-				<WorkoutDetailDialog
-					sessionId={selectedSessionId}
-					units={units}
-					open={Boolean(selectedSessionId)}
-					onClose={() => setSelectedSessionId(undefined)}
-					prCount={
-						selectedSessionId ? prCounts?.[selectedSessionId] : undefined
-					}
-				/>
-			)}
+			<WorkoutDetailDialog
+				sessionId={selectedSessionId}
+				open={Boolean(selectedSessionId)}
+				onClose={() => setSelectedSessionId(undefined)}
+				prCount={selectedSessionId ? prCounts?.[selectedSessionId] : undefined}
+			/>
 		</main>
 	);
 }

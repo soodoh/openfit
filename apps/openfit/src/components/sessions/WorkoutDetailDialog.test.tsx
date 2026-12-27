@@ -1,21 +1,32 @@
+import { focusManager, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { useUnits } from "@/hooks/queries/use-lookups";
+import { useSession } from "@/hooks/queries/use-sessions";
+import {
+	createJsonErrorResponse,
+	createJsonSuccessResponse,
+} from "@/test/fetch";
 import {
 	createWorkoutSession,
 	type WorkoutSessionOverrides,
 } from "@/test/fixtures";
+import { createTestQueryClient } from "@/test/query-client";
+import { regainWindowFocus } from "@/test/window-focus";
 import { WorkoutDetailDialog } from "./WorkoutDetailDialog";
 
 const hooks = vi.hoisted(() => ({
 	useSession: vi.fn(),
+	useUnits: vi.fn(),
 	updateSession: vi.fn(),
 	deleteSession: vi.fn(),
 }));
 
 vi.mock("@/hooks", () => ({
 	useSession: (id: string | undefined) => hooks.useSession(id),
+	useUnits: () => hooks.useUnits(),
 	useUpdateSession: () => ({ mutateAsync: hooks.updateSession }),
 	useDeleteSession: () => ({ mutateAsync: hooks.deleteSession }),
 }));
@@ -59,8 +70,6 @@ const workout = (overrides: WorkoutSessionOverrides = {}) =>
 		...overrides,
 	});
 
-const units = { repetitionUnits: [], weightUnits: [] };
-
 function renderDetail(
 	props: Partial<Parameters<typeof WorkoutDetailDialog>[0]> = {},
 ) {
@@ -70,7 +79,6 @@ function renderDetail(
 		screen: render(
 			<WorkoutDetailDialog
 				sessionId="push"
-				units={units}
 				open
 				onClose={onClose}
 				{...props}
@@ -82,6 +90,9 @@ function renderDetail(
 describe("WorkoutDetailDialog", () => {
 	beforeEach(() => {
 		hooks.useSession.mockReturnValue({ data: workout() });
+		hooks.useUnits.mockReturnValue({
+			data: { repetitionUnits: [], weightUnits: [] },
+		});
 	});
 
 	afterEach(() => {
@@ -310,5 +321,159 @@ describe("WorkoutDetailDialog", () => {
 
 		finish();
 		await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+	});
+
+	describe("when a request fails", () => {
+		const failure = () => createJsonErrorResponse("Failed", { status: 500 });
+		const payloads: Record<string, () => Response> = {
+			"/api/sessions/push": () => createJsonSuccessResponse(workout()),
+			"/api/lookups/units": () =>
+				createJsonSuccessResponse({ repetitionUnits: [], weightUnits: [] }),
+		};
+		let respond: Record<string, () => Response | Promise<Response>>;
+		let requests: string[];
+
+		beforeEach(() => {
+			respond = {};
+			requests = [];
+			vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+				const path = String(input);
+				requests.push(path);
+				return (await respond[path]?.()) ?? payloads[path]?.() ?? failure();
+			});
+			hooks.useSession.mockImplementation(useSession);
+			hooks.useUnits.mockImplementation(useUnits);
+		});
+
+		afterEach(() => {
+			focusManager.setFocused(undefined);
+			vi.unstubAllGlobals();
+		});
+
+		const renderWithQueries = () =>
+			render(
+				<QueryClientProvider client={createTestQueryClient()}>
+					<WorkoutDetailDialog sessionId="push" open onClose={() => {}} />
+				</QueryClientProvider>,
+			);
+
+		it.each([
+			["the workout", ["/api/sessions/push"]],
+			["units", ["/api/lookups/units"]],
+			["both", ["/api/sessions/push", "/api/lookups/units"]],
+		])(
+			"shows an error and a retry when %s cannot be loaded, then the workout",
+			async (_, paths) => {
+				for (const path of paths) respond[path] = failure;
+				const screen = await renderWithQueries();
+				const dialog = screen.getByRole("dialog", {
+					name: "Workout unavailable",
+				});
+				const error = dialog.getByText("Couldn't load this workout.");
+				await expect.element(error).toBeVisible();
+				await expect
+					.element(dialog.getByText("Loading workout…"))
+					.not.toBeInTheDocument();
+
+				const retry = dialog.getByRole("button", { name: "Try again" });
+				await retry.click();
+				await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+				await expect.element(error).toBeVisible();
+
+				respond = {};
+				// What a screen reader is told when focus moves.
+				const focused: (string | null)[] = [];
+				const record = (event: FocusEvent) =>
+					focused.push((event.target as HTMLElement).textContent);
+				// The retry still has focus, so this press moves it only on success.
+				document.addEventListener("focusin", record);
+				await retry.click();
+
+				const loaded = screen.getByRole("dialog", { name: "Push day" });
+				await expect
+					.element(loaded.getByText("ViewSession: 1 exercises listed"))
+					.toBeVisible();
+				await expect
+					.element(loaded.getByRole("heading", { name: "Push day" }))
+					.toHaveFocus();
+				document.removeEventListener("focusin", record);
+				expect(focused).toEqual(["Push day"]);
+			},
+		);
+
+		it("asks again only for what has not loaded, and keeps the focused retry until it has", async () => {
+			respond["/api/lookups/units"] = failure;
+			const workoutRequest = Promise.withResolvers<Response>();
+			respond["/api/sessions/push"] = () => workoutRequest.promise;
+			const screen = await renderWithQueries();
+			const retry = screen.getByRole("button", { name: "Try again" });
+			await expect.element(retry).toBeVisible();
+
+			delete respond["/api/lookups/units"];
+			await retry.click();
+
+			await expect
+				.element(screen.getByRole("status"))
+				.toHaveTextContent("Loading workout…");
+			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+			await expect.element(retry).toHaveFocus();
+
+			workoutRequest.resolve(createJsonSuccessResponse(workout()));
+
+			await expect
+				.element(screen.getByRole("heading", { name: "Push day" }))
+				.toHaveFocus();
+			expect(
+				requests.filter((path) => path === "/api/sessions/push"),
+			).toHaveLength(1);
+		});
+
+		it("offers the retry again when what was still loading then fails", async () => {
+			respond["/api/lookups/units"] = failure;
+			const workoutRequest = Promise.withResolvers<Response>();
+			respond["/api/sessions/push"] = () => workoutRequest.promise;
+			const screen = await renderWithQueries();
+			const retry = screen.getByRole("button", { name: "Try again" });
+			await expect.element(retry).toBeVisible();
+
+			delete respond["/api/lookups/units"];
+			await retry.click();
+			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+			workoutRequest.resolve(failure());
+
+			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+			await expect
+				.element(screen.getByText("Couldn't load this workout."))
+				.toBeVisible();
+		});
+
+		it("shows the loading state while units are loading for the first time", async () => {
+			respond["/api/lookups/units"] = () => new Promise(() => {});
+			const screen = await renderWithQueries();
+			const dialog = screen.getByRole("dialog", { name: "Loading workout" });
+
+			await expect
+				.element(dialog.getByRole("status"))
+				.toHaveTextContent("Loading workout…");
+			await expect
+				.element(dialog.getByRole("button", { name: "Try again" }))
+				.not.toBeInTheDocument();
+		});
+
+		it("keeps the workout on screen when a background refetch fails", async () => {
+			const screen = await renderWithQueries();
+			const dialog = screen.getByRole("dialog", { name: "Push day" });
+			await expect.element(dialog).toBeVisible();
+
+			respond["/api/sessions/push"] = failure;
+			const before = requests.length;
+			regainWindowFocus();
+			await vi.waitFor(() => expect(requests.length).toBeGreaterThan(before));
+
+			await expect.element(dialog.getByText("46 min")).toBeVisible();
+			await expect
+				.element(dialog.getByRole("button", { name: "Try again" }))
+				.not.toBeInTheDocument();
+		});
 	});
 });
