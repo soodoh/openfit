@@ -23,6 +23,7 @@ export const AccountNavItem = (): ReactNode => {
 	const queryClient = useQueryClient();
 	const accountRef = useRef<HTMLButtonElement>(null);
 	const [profileModalOpen, setProfileModalOpen] = useState(false);
+	// biome-ignore lint/plugin: the account menu has no Admin item and its appearance options are disabled
 	const { data: profile } = useUserProfile();
 	const updateProfile = useUpdateUserProfile();
 	const handleSignOut = async () => {
