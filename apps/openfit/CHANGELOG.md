@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.5
+
+### Patch Changes
+
+- 36f9957: Make the exercise search picker's "Available equipment" menu reachable with the keyboard. Tab now goes from the search field to the menu, then to the retry button when a request has failed, and Shift+Tab goes back the same way. Escape keeps focus in the picker instead of losing it.
+
 ## 0.12.4
 
 ### Patch Changes
