@@ -4,10 +4,12 @@ import {
 	QueryClient,
 	QueryClientProvider,
 } from "@tanstack/react-query";
+import { createAuthClient } from "better-auth/react";
 import type { ReactEventHandler } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { AuthProvider } from "@/components/providers/AuthProvider";
 import { useExercises } from "@/hooks/queries/use-exercises";
 import { useGym } from "@/hooks/queries/use-gyms";
 import type { ExerciseSummary } from "@/lib/types";
@@ -34,6 +36,7 @@ const ExercisesPage = getRouteComponent(ExercisesRoute);
 
 const hooks = vi.hoisted(() => ({
 	auth: vi.fn(),
+	authSession: vi.fn(),
 	exercises: vi.fn(),
 	exercise: vi.fn(),
 	history: vi.fn(),
@@ -60,8 +63,13 @@ vi.mock("@unpic/react", () => ({
 	}) => <img alt={alt} data-src={src} onError={onError} />,
 }));
 
-vi.mock("@/components/providers/AuthProvider", () => ({
+vi.mock("@/components/providers/AuthProvider", async (importOriginal) => ({
+	...(await importOriginal<object>()),
 	useAuth: () => hooks.auth(),
+}));
+
+vi.mock("@/lib/auth-client", () => ({
+	authClient: { useSession: () => hooks.authSession() },
 }));
 
 vi.mock("@/hooks", () => ({
@@ -1201,5 +1209,126 @@ describe("Exercises browser when a further page cannot be loaded", () => {
 		await expect.element(results.getByText("Landmine Press")).toBeVisible();
 		await expect.element(error).not.toBeInTheDocument();
 		await expect.element(retry).not.toBeInTheDocument();
+	});
+});
+
+describe("Exercises browser when the session check fails", () => {
+	const session = { session: { id: "session-1" }, user: { id: "user-1" } };
+
+	beforeEach(async () => {
+		vi.clearAllMocks();
+		const { useAuth } = await vi.importActual<
+			typeof import("@/components/providers/AuthProvider")
+		>("@/components/providers/AuthProvider");
+		hooks.auth.mockImplementation(useAuth);
+		hooks.exercises.mockImplementation(() => listResult([bench]));
+		hooks.exercise.mockReturnValue({ data: bench });
+		hooks.history.mockReturnValue({
+			data: undefined,
+			isPending: true,
+			fetchStatus: "idle",
+			isError: false,
+		});
+		hooks.gyms.mockReturnValue({ data: [createGym({ name: "Club" })] });
+		hooks.gym.mockReturnValue({ data: undefined });
+		hooks.equipment.mockReturnValue(equipmentResult);
+		hooks.profile.mockReturnValue({ data: undefined });
+		hooks.inView.mockReturnValue({ ref: vi.fn(), inView: false });
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	/** The real provider and auth client, so a retry looks as it does in the app. */
+	async function renderWithSession(answer: FetchAnswer) {
+		const api = stubFetch({ "/api/auth/get-session": answer });
+		const client = createAuthClient({ baseURL: window.location.origin });
+		hooks.authSession.mockImplementation(client.useSession);
+		await page.viewport(1280, 800);
+		await render(
+			<AuthProvider>
+				<QueryClientProvider client={new QueryClient()}>
+					<ExercisesPage />
+				</QueryClientProvider>
+			</AuthProvider>,
+		);
+		return { api, client };
+	}
+
+	const message = () => page.getByText("Could not check your session.");
+	const retry = () => page.getByRole("button", { name: "Retry session check" });
+	const newExercise = () => page.getByRole("button", { name: "New exercise" });
+	const gymFilter = () => page.getByRole("combobox", { name: "Gym" });
+	const search = () =>
+		page.getByRole("searchbox", { name: "Search exercises" });
+
+	it("says so with a retry and keeps the public catalog usable", async () => {
+		await renderWithSession(failWith());
+
+		await expect.element(message()).toBeVisible();
+		await expect.element(retry()).toBeVisible();
+		await expect
+			.element(page.getByRole("list", { name: "Exercises" }))
+			.toBeVisible();
+		await userEvent.fill(search(), "bench");
+		expect(lastFilters()).toMatchObject({ search: "bench" });
+		await expect
+			.element(page.getByRole("combobox", { name: "Level" }))
+			.toBeEnabled();
+		await expect.element(newExercise()).not.toBeInTheDocument();
+	});
+
+	it("shows the signed-in controls after a retry and moves focus to search", async () => {
+		const { api } = await renderWithSession(failWith());
+		await expect.element(retry()).toBeVisible();
+
+		const held = holdAnswer();
+		api.answer("/api/auth/get-session", held);
+		await userEvent.click(retry());
+
+		// The button stays, with focus, while the check is made again
+		await expect
+			.element(page.getByText("Checking your session…"))
+			.toBeVisible();
+		await expect.element(retry()).toHaveFocus();
+		await expect.element(retry()).toHaveAttribute("aria-disabled", "true");
+
+		held.release(succeedWith(session));
+
+		await expect.element(newExercise()).toBeVisible();
+		await expect.element(gymFilter()).toBeVisible();
+		await expect.element(retry()).not.toBeInTheDocument();
+		await expect.element(message()).not.toBeInTheDocument();
+		await expect.element(search()).toHaveFocus();
+	});
+
+	it("keeps focus on Retry when the check fails again", async () => {
+		const { api } = await renderWithSession(failWith());
+		await expect.element(retry()).toBeVisible();
+
+		await userEvent.click(retry());
+
+		await vi.waitFor(() =>
+			expect(api.calls("/api/auth/get-session")).toHaveLength(2),
+		);
+		await expect.element(message()).toBeVisible();
+		await expect.element(retry()).toHaveFocus();
+		await expect.element(retry()).toHaveAttribute("aria-disabled", "false");
+	});
+
+	it.each([
+		["a null session", succeedWith(null)],
+		["a 401", failWith(401)],
+	])("says nothing to a guest with %s", async (_, answer) => {
+		const { client } = await renderWithSession(answer);
+		await vi.waitFor(() =>
+			expect(client.$store.atoms.session?.get().isPending).toBe(false),
+		);
+
+		await expect.element(search()).toBeVisible();
+		await expect.element(message()).not.toBeInTheDocument();
+		await expect.element(retry()).not.toBeInTheDocument();
+		await expect.element(newExercise()).not.toBeInTheDocument();
 	});
 });

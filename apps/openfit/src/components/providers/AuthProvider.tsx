@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 // Re-export the session hook and other auth utilities
 export const useSession = authClient.useSession;
@@ -11,13 +11,17 @@ type AuthContextType = {
 	isLoading: boolean;
 	/** The session could not be read, so the visitor is neither signed in nor a guest. */
 	sessionCheckFailed: boolean;
-	retrySessionCheck: () => void;
+	/** A failed check is being made again, which reads as loading until it answers. */
+	sessionCheckRetrying: boolean;
+	/** Settles with the request, before the state above has necessarily rendered. */
+	retrySessionCheck: () => Promise<void>;
 };
 const AuthContext = createContext<AuthContextType>({
 	isAuthenticated: false,
 	isLoading: true,
 	sessionCheckFailed: false,
-	retrySessionCheck: () => {},
+	sessionCheckRetrying: false,
+	retrySessionCheck: async () => {},
 });
 export function useAuth(): AuthContextType {
 	return useContext(AuthContext);
@@ -26,16 +30,34 @@ type AuthProviderProps = {
 	children: ReactNode;
 };
 export function AuthProvider({ children }: AuthProviderProps) {
-	const { data: session, error, isPending, refetch } = useSession();
+	const {
+		data: session,
+		error,
+		isPending,
+		isRefetching,
+		refetch,
+	} = useSession();
+	// A failed refetch keeps a loaded session, and a 401 means signed out.
+	const sessionCheckFailed =
+		!session && Boolean(error) && error?.status !== 401;
+	// The client drops the error when it checks again, so keep it until the answer
+	const isChecking = isPending || isRefetching;
+	const [lastCheckFailed, setLastCheckFailed] = useState(sessionCheckFailed);
+	if (!isChecking && lastCheckFailed !== sessionCheckFailed) {
+		setLastCheckFailed(sessionCheckFailed);
+	}
+	const sessionCheckRetrying = !session && isChecking && lastCheckFailed;
 	const value = useMemo(
 		() => ({
 			isAuthenticated: Boolean(session),
 			isLoading: isPending,
-			// A failed refetch keeps a loaded session, and a 401 means signed out.
-			sessionCheckFailed: !session && Boolean(error) && error?.status !== 401,
-			retrySessionCheck: () => void refetch(),
+			sessionCheckFailed,
+			sessionCheckRetrying,
+			retrySessionCheck: async () => {
+				await refetch();
+			},
 		}),
-		[session, error, isPending, refetch],
+		[session, isPending, sessionCheckFailed, sessionCheckRetrying, refetch],
 	);
 	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
