@@ -118,7 +118,7 @@ function toDraft(state: DraftState, baseline: string): ExerciseDraft {
 		request: missing.length === 0 ? toRequest(state) : undefined,
 		set: (changes) => change({ fields: { ...fields, ...changes } }),
 		toggleMuscle: (role, muscleId) =>
-			change({ muscleIds: toggled(muscleIds, role, muscleId) }),
+			change({ muscleIds: withMuscleToggled(muscleIds, role, muscleId) }),
 		setStep: (stepId, text) =>
 			change({
 				steps: steps.map((step) =>
@@ -142,7 +142,7 @@ function toDraft(state: DraftState, baseline: string): ExerciseDraft {
  * Some built-in exercises list a muscle in both roles, so turning it off in one
  * role must leave the other alone.
  */
-function toggled(
+function withMuscleToggled(
 	muscleIds: ExerciseDraft["muscleIds"],
 	role: ExerciseMuscleRole,
 	muscleId: string,

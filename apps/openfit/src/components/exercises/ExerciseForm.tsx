@@ -31,6 +31,7 @@ import {
 import {
 	createExerciseDraft,
 	type ExerciseDraft,
+	type ExerciseDraftFields,
 	type RequiredExerciseField,
 } from "@/lib/exercise-draft";
 import type { ExerciseDetail } from "@/lib/types";
@@ -218,6 +219,9 @@ export function ExerciseForm({
 		setErrors((shown) => shown.filter((field) => next.missing.includes(field)));
 	};
 
+	const setFields = (fields: Partial<ExerciseDraftFields>) =>
+		update((current) => current.set(fields));
+
 	const submit = async (event: React.SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		if (pending) return;
@@ -276,10 +280,7 @@ export function ExerciseForm({
 						placeholder="e.g. Landmine press"
 						aria-invalid={errorFor("name") ? true : undefined}
 						aria-describedby={errorFor("name") ? errorId("name") : undefined}
-						onChange={(event) => {
-							const name = event.target.value;
-							update((current) => current.set({ name }));
-						}}
+						onChange={(event) => setFields({ name: event.target.value })}
 						className="h-11"
 					/>
 					<InlineFeedback
@@ -300,9 +301,7 @@ export function ExerciseForm({
 							describedBy={
 								errorFor("category") ? errorId("category") : undefined
 							}
-							onChange={(categoryId) =>
-								update((current) => current.set({ categoryId }))
-							}
+							onChange={(categoryId) => setFields({ categoryId })}
 						/>
 						<InlineFeedback
 							id={errorId("category")}
@@ -318,7 +317,7 @@ export function ExerciseForm({
 							options={LEVEL_OPTIONS}
 							onChange={(level) => {
 								if (isOneOf(LEVEL_OPTIONS, level)) {
-									update((current) => current.set({ level }));
+									setFields({ level });
 								}
 							}}
 						/>
@@ -330,9 +329,7 @@ export function ExerciseForm({
 							value={draft.equipmentId}
 							none="None / Bodyweight"
 							options={equipment}
-							onChange={(equipmentId) =>
-								update((current) => current.set({ equipmentId }))
-							}
+							onChange={(equipmentId) => setFields({ equipmentId })}
 						/>
 					</div>
 					<div className="space-y-2">
@@ -344,7 +341,7 @@ export function ExerciseForm({
 							describedBy={loadHint ? loadHintId : undefined}
 							onChange={(loadType) => {
 								if (isOneOf(LOAD_TYPE_OPTIONS, loadType)) {
-									update((current) => current.set({ loadType }));
+									setFields({ loadType });
 								}
 							}}
 						/>
@@ -383,11 +380,9 @@ export function ExerciseForm({
 									none="None"
 									options={FORCE_OPTIONS}
 									onChange={(force) =>
-										update((current) =>
-											current.set({
-												force: isOneOf(FORCE_OPTIONS, force) ? force : "",
-											}),
-										)
+										setFields({
+											force: isOneOf(FORCE_OPTIONS, force) ? force : "",
+										})
 									}
 								/>
 							</div>
@@ -399,13 +394,11 @@ export function ExerciseForm({
 									none="None"
 									options={MECHANIC_OPTIONS}
 									onChange={(mechanic) =>
-										update((current) =>
-											current.set({
-												mechanic: isOneOf(MECHANIC_OPTIONS, mechanic)
-													? mechanic
-													: "",
-											}),
-										)
+										setFields({
+											mechanic: isOneOf(MECHANIC_OPTIONS, mechanic)
+												? mechanic
+												: "",
+										})
 									}
 								/>
 							</div>

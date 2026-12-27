@@ -373,16 +373,15 @@ describe("ExerciseFormModal", () => {
 
 		expect(steps(screen)).toHaveLength(2);
 
-		const removeButtons = screen.container.querySelectorAll("button.shrink-0");
-		expect(removeButtons).toHaveLength(2);
+		const removeButtons = () =>
+			screen.container.querySelectorAll("button.shrink-0");
+		expect(removeButtons()).toHaveLength(2);
 
-		await userEvent.click(removeButtons[0] as HTMLButtonElement);
+		await userEvent.click(removeButtons()[0]);
 
 		expect(steps(screen)).toHaveLength(1);
 		await expect.element(steps(screen)).toHaveValue("Drive up");
-		expect(screen.container.querySelectorAll("button.shrink-0")).toHaveLength(
-			0,
-		);
+		await expect.poll(() => removeButtons().length).toBe(0);
 	});
 
 	it("updates instruction text and opens the file picker", async () => {
@@ -642,17 +641,22 @@ describe("ExerciseFormModal", () => {
 			<ExerciseFormModal open onClose={vi.fn()} exercise={benchPress} />,
 		);
 
-		// Each list comes before its own chips, and primary before secondary.
-		await button(screen, "Delts").first().click();
+		// In page order: primary list, primary chips, secondary list, secondary chips.
+		const primaryOption = (name: string) => button(screen, name).first();
+		const primaryChip = (name: string) => button(screen, name).nth(1);
+		const secondaryOption = (name: string) => button(screen, name).last();
+		const secondaryChip = (name: string) => button(screen, name).last();
+
+		await primaryOption("Delts").click();
 		await expect.element(screen.getByText("2 selected")).toBeVisible();
 		await expect
 			.element(screen.getByText("Select secondary muscles"))
 			.toBeVisible();
-		await button(screen, "Pectorals").nth(1).click();
+		await primaryChip("Pectorals").click();
 		await expect.element(screen.getByText("1 selected")).toBeVisible();
-		await button(screen, "Pectorals").last().click();
+		await secondaryOption("Pectorals").click();
 		await expect.element(screen.getByText("1 selected")).toHaveLength(2);
-		await button(screen, "Pectorals").last().click();
+		await secondaryChip("Pectorals").click();
 		await expect
 			.element(screen.getByText("Select secondary muscles"))
 			.toBeVisible();
