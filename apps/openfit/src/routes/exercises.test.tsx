@@ -29,6 +29,7 @@ import {
 } from "@/test/fetch";
 import { createExerciseSummary, createGym } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
+import { infiniteQueryResult, queryResult } from "@/test/query-result";
 import { getRouteComponent } from "@/test/route";
 import ExercisesRoute from "./exercises";
 
@@ -73,19 +74,17 @@ vi.mock("@/lib/auth-client", () => ({
 }));
 
 vi.mock("@/hooks", () => ({
-	useCategories: () => ({
-		data: [
+	useCategories: () =>
+		queryResult.loaded([
 			{ id: "strength", name: "strength" },
 			{ id: "stretching", name: "stretching" },
-		],
-	}),
+		]),
 	useEquipment: () => hooks.equipment(),
-	useMuscleGroups: () => ({
-		data: [
+	useMuscleGroups: () =>
+		queryResult.loaded([
 			{ id: "chest", name: "chest" },
 			{ id: "lats", name: "lats" },
-		],
-	}),
+		]),
 	useExercises: (...args: unknown[]) => hooks.exercises(...args),
 	useExercise: (id: string | undefined) => hooks.exercise(id),
 	useExerciseHistory: (...args: unknown[]) => hooks.history(...args),
@@ -119,25 +118,26 @@ const press = createExerciseSummary({
 	createdByUserId: "user-1",
 });
 
-const equipmentResult = {
-	data: [
-		{ id: "barbell", name: "barbell" },
-		{ id: "dumbbell", name: "dumbbell" },
-	],
-};
+const equipmentResult = queryResult.loaded([
+	{ id: "barbell", name: "barbell" },
+	{ id: "dumbbell", name: "dumbbell" },
+]);
 
 let catalog: ExerciseSummary[];
 
-function listResult(items: ExerciseSummary[], overrides: object = {}) {
-	return {
-		data: { pages: [{ page: items }] },
-		isPending: false,
+/** A loaded list with one page of exercises. */
+function listResult(items: ExerciseSummary[], { hasNextPage = false } = {}) {
+	return infiniteQueryResult.loaded([{ page: items }], {
 		fetchNextPage: hooks.fetchNextPage,
-		fetchStatus: "idle",
-		hasNextPage: false,
-		isFetchingNextPage: false,
-		...overrides,
-	};
+		hasNextPage,
+	});
+}
+
+/** History is fetched only for a chosen exercise, once its tab is open. */
+function historyResult(id?: string, options?: { enabled?: boolean }) {
+	return id && options?.enabled !== false
+		? queryResult.loading()
+		: queryResult.disabled();
 }
 
 async function renderPage({ signedIn = true, width = 1280 } = {}) {
@@ -159,19 +159,18 @@ describe("Exercises browser", () => {
 		vi.clearAllMocks();
 		catalog = [bench, press];
 		hooks.exercises.mockImplementation(() => listResult(catalog));
-		hooks.exercise.mockImplementation((id: string | undefined) => ({
-			data: catalog.find((item) => item.id === id),
-		}));
-		hooks.history.mockReturnValue({
-			data: undefined,
-			isPending: true,
-			fetchStatus: "idle",
-			isError: false,
-		});
-		hooks.gyms.mockReturnValue({ data: [] });
-		hooks.gym.mockReturnValue({ data: undefined });
+		hooks.exercise.mockImplementation((id: string | undefined) =>
+			id
+				? queryResult.loaded(catalog.find((item) => item.id === id))
+				: queryResult.disabled(),
+		);
+		hooks.history.mockImplementation(historyResult);
+		hooks.gyms.mockReturnValue(queryResult.loaded([]));
+		hooks.gym.mockImplementation((id: string | undefined) =>
+			id ? queryResult.loading() : queryResult.disabled(),
+		);
 		hooks.equipment.mockReturnValue(equipmentResult);
-		hooks.profile.mockReturnValue({ data: undefined });
+		hooks.profile.mockReturnValue(queryResult.loaded(undefined));
 		hooks.inView.mockReturnValue({ ref: vi.fn(), inView: false });
 	});
 
@@ -195,7 +194,7 @@ describe("Exercises browser", () => {
 	});
 
 	it("does not call an exercise bodyweight when the equipment names fail to load", async () => {
-		hooks.equipment.mockReturnValue({ data: undefined, isError: true });
+		hooks.equipment.mockReturnValue(queryResult.failed());
 		await renderPage();
 		const rows = page.getByRole("list", { name: "Exercises" });
 		await expect
@@ -354,11 +353,7 @@ describe("Exercises browser", () => {
 	});
 
 	it("keeps loading, empty-library and no-match states distinct", async () => {
-		hooks.exercises.mockReturnValue({
-			...listResult([]),
-			data: undefined,
-			isPending: true,
-		});
+		hooks.exercises.mockReturnValue(infiniteQueryResult.loading());
 		const screen = await renderPage();
 		await expect
 			.element(page.getByRole("status", { name: "Loading exercises" }))
@@ -406,9 +401,7 @@ describe("Exercises browser", () => {
 	});
 
 	it("labels loaded rows as shown rather than a catalog total and loads more on scroll", async () => {
-		hooks.exercises.mockReturnValue(
-			listResult(catalog, { hasNextPage: true, isFetchingNextPage: false }),
-		);
+		hooks.exercises.mockReturnValue(listResult(catalog, { hasNextPage: true }));
 		hooks.inView.mockReturnValue({ ref: vi.fn(), inView: true });
 		await renderPage();
 		await expect
@@ -422,16 +415,18 @@ describe("Exercises browser", () => {
 	});
 
 	it("offers signed-in users their gyms, marking the default, and filters by its equipment", async () => {
-		hooks.gyms.mockReturnValue({
-			data: [
+		hooks.gyms.mockReturnValue(
+			queryResult.loaded([
 				{ id: "home", name: "Home Gym" },
 				{ id: "club", name: "Club" },
-			],
-		});
-		hooks.profile.mockReturnValue({ data: { defaultGymId: "home" } });
-		hooks.gym.mockImplementation((id: string | undefined) => ({
-			data: id === "club" ? { id, equipmentIds: ["dumbbell"] } : undefined,
-		}));
+			]),
+		);
+		hooks.profile.mockReturnValue(queryResult.loaded({ defaultGymId: "home" }));
+		hooks.gym.mockImplementation((id: string | undefined) =>
+			id
+				? queryResult.loaded({ id, equipmentIds: ["dumbbell"] })
+				: queryResult.disabled(),
+		);
 		await renderPage();
 		const rail = page.getByRole("complementary", { name: "Filters" });
 		await userEvent.click(rail.getByRole("combobox", { name: "Gym" }));
@@ -589,8 +584,10 @@ describe("Exercises browser while a chosen gym's equipment is not loaded", () =>
 		vi.clearAllMocks();
 		hooks.exercises.mockImplementation(useExercises);
 		hooks.gym.mockImplementation(useGym);
-		hooks.gyms.mockReturnValue({ data: [{ id: "club", name: "Club" }] });
-		hooks.profile.mockReturnValue({ data: undefined });
+		hooks.gyms.mockReturnValue(
+			queryResult.loaded([{ id: "club", name: "Club" }]),
+		);
+		hooks.profile.mockReturnValue(queryResult.loaded(undefined));
 		hooks.inView.mockReturnValue({ ref: vi.fn(), inView: false });
 		api = stubFetch({
 			"/api/gyms/club": gym,
@@ -703,8 +700,10 @@ describe("Exercises browser while the exercise list is not loaded", () => {
 		vi.clearAllMocks();
 		hooks.exercises.mockImplementation(useExercises);
 		hooks.gym.mockImplementation(useGym);
-		hooks.gyms.mockReturnValue({ data: [{ id: "club", name: "Club" }] });
-		hooks.profile.mockReturnValue({ data: undefined });
+		hooks.gyms.mockReturnValue(
+			queryResult.loaded([{ id: "club", name: "Club" }]),
+		);
+		hooks.profile.mockReturnValue(queryResult.loaded(undefined));
 		hooks.inView.mockReturnValue({ ref: vi.fn(), inView: false });
 		api = stubFetch({ "/api/exercises": failure });
 	});
@@ -893,7 +892,7 @@ describe("Exercises browser while the exercise list is not loaded", () => {
 	});
 
 	it("leaves a pending retry behind when a gym's equipment has to load first", async () => {
-		hooks.gym.mockReturnValue({ data: undefined, errorUpdateCount: 0 });
+		hooks.gym.mockReturnValue(queryResult.loading());
 		await renderWithQueries();
 		await expect.element(failed).toBeVisible();
 		answerList(holdAnswer());
@@ -990,10 +989,10 @@ describe("Exercises browser when a further page cannot be loaded", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		hooks.exercises.mockImplementation(useExercises);
-		hooks.gyms.mockReturnValue({ data: [] });
-		hooks.gym.mockReturnValue({ data: undefined });
+		hooks.gyms.mockReturnValue(queryResult.loaded([]));
+		hooks.gym.mockReturnValue(queryResult.disabled());
 		hooks.equipment.mockReturnValue(equipmentResult);
-		hooks.profile.mockReturnValue({ data: undefined });
+		hooks.profile.mockReturnValue(queryResult.loaded(undefined));
 		hooks.inView.mockImplementation(useEndOfList);
 		nextPage = failure;
 		api = stubFetch({ "/api/exercises": list });
@@ -1222,17 +1221,14 @@ describe("Exercises browser when the session check fails", () => {
 		>("@/components/providers/AuthProvider");
 		hooks.auth.mockImplementation(useAuth);
 		hooks.exercises.mockImplementation(() => listResult([bench]));
-		hooks.exercise.mockReturnValue({ data: bench });
-		hooks.history.mockReturnValue({
-			data: undefined,
-			isPending: true,
-			fetchStatus: "idle",
-			isError: false,
-		});
-		hooks.gyms.mockReturnValue({ data: [createGym({ name: "Club" })] });
-		hooks.gym.mockReturnValue({ data: undefined });
+		hooks.exercise.mockReturnValue(queryResult.loaded(bench));
+		hooks.history.mockImplementation(historyResult);
+		hooks.gyms.mockReturnValue(
+			queryResult.loaded([createGym({ name: "Club" })]),
+		);
+		hooks.gym.mockReturnValue(queryResult.disabled());
 		hooks.equipment.mockReturnValue(equipmentResult);
-		hooks.profile.mockReturnValue({ data: undefined });
+		hooks.profile.mockReturnValue(queryResult.loaded(undefined));
 		hooks.inView.mockReturnValue({ ref: vi.fn(), inView: false });
 	});
 
