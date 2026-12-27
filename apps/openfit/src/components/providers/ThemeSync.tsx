@@ -10,6 +10,7 @@ import { useUserProfile } from "@/hooks";
  */
 export function ThemeSync() {
 	const { isAuthenticated } = useAuth();
+	// biome-ignore lint/plugin: the saved theme is not applied, so this device keeps the theme it has
 	const { data: profile } = useUserProfile({ enabled: isAuthenticated });
 	const { setTheme } = useTheme();
 	// next-themes gives `setTheme` a new identity on every theme change.

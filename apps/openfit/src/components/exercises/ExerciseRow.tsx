@@ -8,12 +8,12 @@ import { formatDisplayName } from "./exercise-format";
 
 export type ExerciseView = "overview" | "history";
 
-/** Primary muscle · equipment · level, with bodyweight named instead of omitted. */
+/** Primary muscle · equipment · level. Parts without a name are omitted. */
 export function exerciseSummary(
 	level: string | undefined,
 	names: { muscle?: string; equipment?: string },
 ): string {
-	return [names.muscle, names.equipment ?? "bodyweight", level]
+	return [names.muscle, names.equipment, level]
 		.filter((part): part is string => Boolean(part))
 		.map(formatDisplayName)
 		.join(" · ");

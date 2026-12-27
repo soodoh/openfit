@@ -148,7 +148,9 @@ function ExercisesContent(): JSX.Element {
 	}>();
 	const [detailOpen, setDetailOpen] = useState(false);
 
+	// biome-ignore lint/plugin: the Gym filter is not offered
 	const { data: userGyms = [] } = useGyms({ enabled: isAuthenticated });
+	// biome-ignore lint/plugin: the default gym is not marked "(Default)" in the Gym filter
 	const { data: profile } = useUserProfile({ enabled: isAuthenticated });
 	const gymId = isAuthenticated ? filters.gymId : undefined;
 	const equipmentFilter = useGymEquipmentFilter(gymId, searchRef);
@@ -156,8 +158,11 @@ function ExercisesContent(): JSX.Element {
 	// Shown in place of the results, until a retry has settled
 	const recoveringEquipment =
 		equipmentFilter.failed || equipmentFilter.retrying;
+	// biome-ignore lint/plugin: the Equipment filter has no choices and rows leave out the equipment name
 	const { data: equipmentOptions = [] } = useEquipment();
+	// biome-ignore lint/plugin: the Category filter has no choices
 	const { data: categoryOptions = [] } = useCategories();
+	// biome-ignore lint/plugin: the Muscle filter has no choices and rows leave out the muscle name
 	const { data: muscleOptions = [] } = useMuscleGroups();
 
 	const filterOptions: ExerciseFilterOptions = {
@@ -419,10 +424,9 @@ function ExercisesContent(): JSX.Element {
 													muscleOptions,
 													exercise.primaryMuscleIds[0],
 												),
-												equipment: nameOf(
-													equipmentOptions,
-													exercise.equipmentId,
-												),
+												equipment: exercise.equipmentId
+													? nameOf(equipmentOptions, exercise.equipmentId)
+													: "bodyweight",
 											})
 										}
 										onOpen={openDetail}

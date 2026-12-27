@@ -20,3 +20,9 @@ Run multi-statement writes through `runTransaction` (`apps/openfit/db/transactio
 - A query that isn't a statement of its own, such as the concise body of a `forEach` arrow, escapes lint and still never runs without `.run()`, `.all()`, `.get()` or `.sync()`.
 
 CI's `Unit Tests` job runs `bun run test:transactions`, which checks rollback against the real Bun driver that Vitest doesn't load.
+
+## Failed queries
+
+A query that failed must not look like one that found nothing. `scripts/biome/no-silent-query.grit` reports a hook's `data` destructured without `isError`, `error` or `status`. Taking one of those only satisfies the rule: it has to change what the screen shows. Suppress the rule only when the failure just drops an optional detail, and say in the comment what the user sees.
+
+The rule can't see a query kept whole. After `const gym = useGym(id)`, don't read `gym.data` without also reading `gym.isError` (directly or through `hasFailedWithoutData`), including in a component the query is passed to.

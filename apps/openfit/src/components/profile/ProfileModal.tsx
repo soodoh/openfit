@@ -55,6 +55,7 @@ function ProfileDialog({
 	const [gymFocus, setGymFocus] = useState<GymListFocus>();
 	const [gymStatus, setGymStatus] = useState<string>();
 	const settings = useProfileSettingsForm({ onSaved: onClose });
+	// biome-ignore lint/plugin: no gym is marked as default, and deleting the default gym gives no warning that it is
 	const { data: profile } = useUserProfile();
 	const gymsQuery = useGyms();
 	const gyms = gymsQuery.data;
