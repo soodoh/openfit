@@ -7,19 +7,13 @@ import {
 	Loader2,
 	Play,
 } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useRef } from "react";
 import { ResumeWorkoutLink } from "@/components/layout/Header";
 import { CreateSessionButton } from "@/components/sessions/CreateSession";
 import { Button } from "@/components/ui/Button";
+import { useQueryRetry, type ViewQuery } from "@/hooks/use-inline-retry";
 import type { TodayWorkout, WorkoutSession } from "@/lib/types";
 import { SectionError } from "./SectionError";
-
-type QueryState<T> = {
-	data: T | undefined;
-	isLoading: boolean;
-	isError: boolean;
-	refetch: () => unknown;
-};
 
 function plural(count: number, noun: string): string {
 	return `${count} ${noun}${count === 1 ? "" : "s"}`;
@@ -89,16 +83,20 @@ export function LaunchArea({
 	startingDayId,
 	onStart,
 }: {
-	today: QueryState<TodayWorkout[]>;
-	current: QueryState<Pick<WorkoutSession, "name" | "templateId">>;
+	today: ViewQuery<TodayWorkout[]>;
+	current: ViewQuery<Pick<WorkoutSession, "name" | "templateId">>;
 	firstWorkout: boolean;
 	startingDayId: string | null;
 	onStart: (day: TodayWorkout) => void;
 }): ReactNode {
 	const headingId = useId();
 	const progressId = useId();
+	const headingRef = useRef<HTMLHeadingElement>(null);
+	const todayRetry = useQueryRetry(today, { focusRef: headingRef });
+	const currentRetry = useQueryRetry(current, { focusRef: headingRef });
 	const activeSession = current.data;
-	const activeResolved = !current.isLoading && !current.isError;
+	// Not `!isError`: a check that never succeeded is pending while refetched
+	const activeResolved = current.isSuccess;
 	const canStart = activeResolved && !activeSession && startingDayId === null;
 	const scheduled = today.data ?? [];
 	const hasOtherScheduled = scheduled.some(
@@ -106,7 +104,16 @@ export function LaunchArea({
 	);
 
 	let schedule: ReactNode;
-	if (today.isLoading) {
+	if (todayRetry.shown) {
+		schedule = (
+			<SectionError
+				message="Couldn't load today's workouts."
+				retryRef={todayRetry.retryRef}
+				busy={todayRetry.busy}
+				onRetry={() => void todayRetry.retry()}
+			/>
+		);
+	} else if (today.isLoading) {
 		schedule = (
 			<div
 				role="status"
@@ -120,13 +127,6 @@ export function LaunchArea({
 					/>
 				))}
 			</div>
-		);
-	} else if (today.isError) {
-		schedule = (
-			<SectionError
-				message="Couldn't load today's workouts."
-				onRetry={() => void today.refetch()}
-			/>
 		);
 	} else if (scheduled.length === 0) {
 		schedule = activeSession ? null : firstWorkout ? (
@@ -167,7 +167,12 @@ export function LaunchArea({
 			<p className="text-tempo-caption text-muted-foreground">
 				{dayjs().format("dddd, MMMM D")}
 			</p>
-			<h2 id={headingId} className="text-tempo-section">
+			<h2
+				ref={headingRef}
+				id={headingId}
+				tabIndex={-1}
+				className="tempo-focus text-tempo-section"
+			>
 				Today&apos;s workouts
 			</h2>
 
@@ -189,10 +194,12 @@ export function LaunchArea({
 					<ResumeWorkoutLink />
 				</section>
 			)}
-			{current.isError && (
+			{currentRetry.shown && (
 				<SectionError
 					message="Couldn't check for a workout in progress."
-					onRetry={() => void current.refetch()}
+					retryRef={currentRetry.retryRef}
+					busy={currentRetry.busy}
+					onRetry={() => void currentRetry.retry()}
 				/>
 			)}
 
