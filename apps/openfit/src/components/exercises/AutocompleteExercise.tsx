@@ -193,13 +193,14 @@ export const AutocompleteExercise = ({
 					className="w-(--radix-popover-trigger-width) p-0"
 					align="start"
 					onOpenAutoFocus={(e) => e.preventDefault()}
+					// A click anywhere else outside closes the list. The input's blur
+					// can't when a button in here has focus, such as the equipment menu's.
 					onInteractOutside={(e) => {
 						// Don't close if interacting with the input
 						if (e.target === inputRef.current) {
 							e.preventDefault();
 						}
 					}}
-					onPointerDownOutside={(e) => e.preventDefault()}
 					// Closing removes a focused button in here, so focus the input first.
 					// That reopens the list, and the dismissal that follows closes it.
 					// Escape is heard document-wide: leave focus elsewhere where it is.
