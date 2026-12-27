@@ -20,24 +20,16 @@ import {
 	PopoverAnchor,
 	PopoverContent,
 } from "@/components/ui/Popover";
-import { useExerciseSearch, useGyms } from "@/hooks";
+import { useExerciseSearch } from "@/hooks";
 import { useDefaultGym } from "@/hooks/use-default-gym";
 import { useGymEquipmentFilter } from "@/hooks/use-gym-equipment-filter";
+import { useGymList } from "@/hooks/use-gym-list";
 import type { ExerciseSummary } from "@/lib/types";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
 import { cn } from "@/lib/utils";
 import { ExerciseImage } from "./ExerciseImage";
-import { GymEquipmentFeedback } from "./GymEquipmentFeedback";
+import { GymEquipmentFeedback, GymListFeedback } from "./GymEquipmentFeedback";
 
-function getGymDisplayName(
-	effectiveGymId: string | undefined,
-	userGyms: Array<{ id: string; name: string }> | undefined,
-): string {
-	if (!effectiveGymId || effectiveGymId === "all") {
-		return "All";
-	}
-	return userGyms?.find((gym) => gym.id === effectiveGymId)?.name ?? "All";
-}
 function handleAutocompleteKeyDown(args: {
 	event: React.KeyboardEvent<HTMLInputElement>;
 	value: ExerciseSummary | undefined;
@@ -90,17 +82,27 @@ export const AutocompleteExercise = ({
 	const inputRef = useRef<HTMLInputElement>(null);
 	const menuRef = useRef<HTMLButtonElement>(null);
 	const { getMuscleGroupNames } = useExerciseLookups();
-	const { data: userGyms } = useGyms();
 	const defaultGym = useDefaultGym(selectedGymId, inputRef);
 	const { awaitingDefaultGym, gymId: effectiveGymId } = defaultGym;
 	const equipmentFilter = useGymEquipmentFilter(
 		effectiveGymId === "all" ? undefined : effectiveGymId,
 		inputRef,
 	);
+	const gymList = useGymList({
+		gymId: effectiveGymId,
+		chosenGymId: selectedGymId,
+		awaitingDefaultGym,
+		focusRef: inputRef,
+	});
+	const userGyms = gymList.gyms;
 	const awaitingFilter =
 		awaitingDefaultGym || equipmentFilter.awaitingEquipment;
 	const showFilterFeedback =
-		awaitingFilter || defaultGym.retrying || equipmentFilter.retrying;
+		awaitingFilter ||
+		defaultGym.retrying ||
+		equipmentFilter.retrying ||
+		gymList.failed ||
+		gymList.retrying;
 	// Search with gym equipment filter (always query, even without search term)
 	const search = useExerciseSearch(
 		searchTerm || "",
@@ -115,7 +117,7 @@ export const AutocompleteExercise = ({
 		setOpen(false);
 	};
 	// The popover is portalled away from the input, so Tab is routed by hand:
-	// input, equipment menu, retry when one shows, then whatever follows the input
+	// input, equipment menu, any retries showing, then whatever follows the input
 	const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
 		if (event.key === "Tab" && !event.shiftKey && open && menuRef.current) {
 			event.preventDefault();
@@ -132,15 +134,21 @@ export const AutocompleteExercise = ({
 			setOpen,
 		});
 	};
-	const handleMenuTab = (event: React.KeyboardEvent) => {
+	const handlePopoverTab = (event: React.KeyboardEvent) => {
 		if (event.key !== "Tab") return;
 		// The popover would keep Tab cycling inside itself
 		event.stopPropagation();
-		const retryButton =
-			defaultGym.retryRef.current ?? equipmentFilter.retryRef.current;
-		if (!event.shiftKey && retryButton) {
+		// In the order they show
+		const stops = [
+			menuRef.current,
+			gymList.retryRef.current,
+			defaultGym.retryRef.current ?? equipmentFilter.retryRef.current,
+		].filter((stop) => stop !== null);
+		const from = stops.findIndex((stop) => stop === event.currentTarget);
+		const next = stops[from + (event.shiftKey ? -1 : 1)];
+		if (next) {
 			event.preventDefault();
-			retryButton.focus();
+			next.focus();
 			return;
 		}
 		// Shift+Tab stops at the input; Tab moves on to whatever follows it
@@ -150,9 +158,6 @@ export const AutocompleteExercise = ({
 	const handleGymChange = (gymId: string) => {
 		setSelectedGymId(gymId);
 	};
-	const gymDisplayName = awaitingDefaultGym
-		? "Default gym"
-		: getGymDisplayName(effectiveGymId, userGyms);
 	return (
 		<div className="w-full">
 			<Popover open={open} onOpenChange={setOpen} modal={false}>
@@ -218,10 +223,10 @@ export const AutocompleteExercise = ({
 								<button
 									ref={menuRef}
 									type="button"
-									onKeyDown={handleMenuTab}
+									onKeyDown={handlePopoverTab}
 									className="tempo-focus flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium rounded hover:bg-accent transition-colors"
 								>
-									<span>{gymDisplayName}</span>
+									<span>{gymList.label}</span>
 									<ChevronDown className="h-3 w-3" />
 								</button>
 							</DropdownMenuTrigger>
@@ -256,11 +261,20 @@ export const AutocompleteExercise = ({
 						</DropdownMenu>
 					</div>
 
-					<div className={cn("px-3", showFilterFeedback && "py-2")}>
+					<div
+						className={cn(
+							"flex flex-col gap-2 px-3",
+							showFilterFeedback && "py-2",
+						)}
+					>
+						<GymListFeedback
+							list={gymList}
+							onPopoverKeyDown={handlePopoverTab}
+						/>
 						<GymEquipmentFeedback
 							filter={equipmentFilter}
 							defaultGym={defaultGym}
-							popover={{ inputRef, menuRef }}
+							onPopoverKeyDown={handlePopoverTab}
 						/>
 					</div>
 

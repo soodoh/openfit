@@ -7,7 +7,7 @@ import {
 	useExercise,
 	useSimilarExercises,
 } from "@/hooks/queries/use-exercises";
-import { useGym } from "@/hooks/queries/use-gyms";
+import { useGym, useGyms } from "@/hooks/queries/use-gyms";
 import { useUserProfile } from "@/hooks/queries/use-user-profile";
 import { queryKeys } from "@/lib/query-keys";
 import {
@@ -904,6 +904,86 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 				.element(screen.getByText("Loading exercises…"))
 				.not.toBeInTheDocument();
 			await expect.element(retry).not.toBeInTheDocument();
+		});
+	});
+
+	describe("with the gym list still to be fetched", () => {
+		const listError = "Could not load your gyms.";
+		const gymList = json([createGym({ id: "gym-1", name: "Home Gym" })]);
+		let gymListResponses: (() => Promise<Response>)[];
+
+		beforeEach(() => {
+			mockUseGyms.mockImplementation(useGyms);
+			gymListResponses = [gymList];
+			const others = fetchMock.getMockImplementation();
+			if (!others) throw new Error("The other endpoints are not stubbed");
+			fetchMock.mockImplementation(async (input) => {
+				if (input !== "/api/gyms") return others(input);
+				const respond =
+					gymListResponses.length > 1
+						? gymListResponses.shift()
+						: gymListResponses[0];
+				if (!respond) throw new Error(`Unexpected request: ${input}`);
+				return respond();
+			});
+		});
+
+		it.each([
+			["is pending", () => new Promise<Response>(() => {})],
+			["has failed", failure(500)],
+		])(
+			"does not read All while the gym list %s, and still offers All Equipment",
+			async (_, respond) => {
+				gymListResponses = [respond];
+				const { screen } = await renderModal();
+				const all = screen.getByRole("button", { name: "All", exact: true });
+
+				await expect
+					.element(screen.getByRole("button", { name: /Incline Press/ }))
+					.toBeVisible();
+				await expect
+					.element(screen.getByRole("button", { name: "Default gym" }))
+					.toBeVisible();
+				await expect.element(all).not.toBeInTheDocument();
+				const [url] = requests("/api/exercises/similar");
+				expect(url?.searchParams.getAll("equipmentIds")).toEqual([
+					"equipment-1",
+				]);
+
+				await screen.getByRole("button", { name: "All Equipment" }).click();
+
+				await expect.element(all).toBeVisible();
+				await vi.waitFor(() => {
+					const last = requests("/api/exercises/similar").at(-1);
+					expect(last?.searchParams.getAll("equipmentIds")).toEqual([]);
+				});
+			},
+		);
+
+		it("says the gym list could not be loaded and restores it after a retry", async () => {
+			const retried = Promise.withResolvers<Response>();
+			gymListResponses = [failure(500), () => retried.promise];
+			const { screen } = await renderModal();
+			const error = screen.getByText(listError);
+			const retry = screen.getByRole("button", {
+				name: "Retry loading gyms",
+			});
+			await expect.element(error).toBeVisible();
+
+			await retry.click();
+			await expect.element(screen.getByText("Loading gyms…")).toBeVisible();
+			await expect.element(retry).toHaveFocus();
+			retried.resolve(await gymList());
+
+			// The filter's trigger and its menu item
+			await expect
+				.poll(() => screen.getByRole("button", { name: "Home Gym" }).all())
+				.toHaveLength(2);
+			await expect.element(error).not.toBeInTheDocument();
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect
+				.element(screen.getByRole("textbox", { name: "Search exercises" }))
+				.toHaveFocus();
 		});
 	});
 });

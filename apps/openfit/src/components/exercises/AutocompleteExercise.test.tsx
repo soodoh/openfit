@@ -6,7 +6,7 @@ import { render } from "vitest-browser-react";
 import { AddExerciseRow } from "@/components/routines/AddExerciseRow";
 import { AddSupersetExerciseModal } from "@/components/workoutSet/AddSupersetExerciseModal";
 import { useExerciseSearch } from "@/hooks/queries/use-exercises";
-import { useGym } from "@/hooks/queries/use-gyms";
+import { useGym, useGyms } from "@/hooks/queries/use-gyms";
 import { useUserProfile } from "@/hooks/queries/use-user-profile";
 import { queryKeys } from "@/lib/query-keys";
 import type { ExerciseSummary } from "@/lib/types";
@@ -533,6 +533,13 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 		createJsonErrorResponse("Failed", { status: 500 });
 	/** Responses still to be given for the profile. The last one repeats. */
 	let profileResponses: (() => Promise<Response>)[];
+	/** Responses still to be given for the gym list. The last one repeats. */
+	let gymListResponses: (() => Promise<Response>)[];
+	const gymList = async () =>
+		createJsonSuccessResponse([
+			createGym({ id: "gym-1", name: "Home Gym" }),
+			createGym({ id: "gym-2", name: "Club" }),
+		]);
 	const profile = async () =>
 		createJsonSuccessResponse({ defaultGymId: "gym-1" });
 	const searches = () =>
@@ -552,12 +559,15 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 		});
 		gymResponses = [gym];
 		profileResponses = [profile];
+		gymListResponses = [gymList];
 		fetchMock.mockImplementation(async (input) => {
 			const queue = input.startsWith("/api/gyms/")
 				? gymResponses
-				: input === "/api/user-profile"
-					? profileResponses
-					: undefined;
+				: input === "/api/gyms"
+					? gymListResponses
+					: input === "/api/user-profile"
+						? profileResponses
+						: undefined;
 			if (queue) {
 				const respond = queue.length > 1 ? queue.shift() : queue[0];
 				if (!respond) throw new Error(`Unexpected request: ${input}`);
@@ -804,6 +814,39 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 			await expect.element(menu).not.toBeInTheDocument();
 		});
 
+		it("tabs through the gym list retry and the equipment retry, and back", async () => {
+			mockUseGyms.mockImplementation(useGyms);
+			gymListResponses = [failure];
+			gymResponses = [failure];
+			const { screen, input, retry, sets } = await focusPicker();
+			const menu = screen.getByRole("button", { name: "Default gym" });
+			const listRetry = screen.getByRole("button", {
+				name: "Retry loading gyms",
+			});
+			await expect.element(listRetry).toBeVisible();
+			await expect.element(retry).toBeVisible();
+
+			await userEvent.tab();
+			await expect.element(menu).toHaveFocus();
+			await userEvent.tab();
+			await expect.element(listRetry).toHaveFocus();
+			await userEvent.tab();
+			await expect.element(retry).toHaveFocus();
+			await userEvent.tab({ shift: true });
+			await expect.element(listRetry).toHaveFocus();
+			await userEvent.tab({ shift: true });
+			await expect.element(menu).toHaveFocus();
+			await userEvent.tab({ shift: true });
+			await expect.element(input).toHaveFocus();
+			await userEvent.tab();
+			await userEvent.tab();
+			await userEvent.tab();
+			await userEvent.tab();
+
+			await expect.element(sets).toHaveFocus();
+			await expect.element(menu).not.toBeInTheDocument();
+		});
+
 		it("picks an exercise after choosing All Equipment while the equipment fails", async () => {
 			gymResponses = [failure];
 			const { screen, input, menu, retry } = await focusPicker();
@@ -1018,6 +1061,79 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 			await expect
 				.element(screen.getByRole("button", { name: "All", exact: true }))
 				.toBeVisible();
+		});
+	});
+
+	describe("with the gym list still to be fetched", () => {
+		beforeEach(() => {
+			mockUseGyms.mockImplementation(useGyms);
+		});
+
+		const listError = "Could not load your gyms.";
+		const listRetry = "Retry loading gyms";
+
+		it.each([
+			["is pending", () => new Promise<Response>(() => {})],
+			["has failed", failure],
+		])(
+			"does not read All while the gym list %s, and still offers All Equipment",
+			async (_, respond) => {
+				gymListResponses = [respond];
+				const { screen, filtered, unfiltered, allEquipment } =
+					await renderPicker();
+				const all = screen.getByRole("button", { name: "All", exact: true });
+
+				await expect.element(filtered).toBeVisible();
+				await expect
+					.element(screen.getByRole("button", { name: "Default gym" }))
+					.toBeVisible();
+				await expect.element(all).not.toBeInTheDocument();
+
+				await allEquipment.click();
+
+				await expect.element(unfiltered).toBeVisible();
+				await expect.element(all).toBeVisible();
+			},
+		);
+
+		it("says the gym list could not be loaded and restores it after a retry reached with Tab", async () => {
+			const retried = Promise.withResolvers<Response>();
+			gymListResponses = [failure, () => retried.promise];
+			const { screen, input, filtered } = await renderPicker();
+			const error = screen.getByText(listError);
+			const retry = screen.getByRole("button", { name: listRetry });
+			await expect.element(error).toBeVisible();
+			await expect.element(filtered).toBeVisible();
+
+			await userEvent.tab();
+			await userEvent.tab();
+			await expect.element(retry).toHaveFocus();
+			await userEvent.keyboard("{Enter}");
+			await expect.element(screen.getByText("Loading gyms…")).toBeVisible();
+			await expect.element(retry).toHaveFocus();
+			retried.resolve(await gymList());
+
+			// The filter's trigger and its menu item
+			await expect
+				.poll(() => screen.getByRole("button", { name: "Home Gym" }).all())
+				.toHaveLength(2);
+			await expect
+				.element(screen.getByRole("button", { name: "Club" }))
+				.toBeVisible();
+			await expect.element(error).not.toBeInTheDocument();
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect.element(input).toHaveFocus();
+		});
+
+		it("keeps the retry when the gym list fails again", async () => {
+			gymListResponses = [failure];
+			const { screen } = await renderPicker();
+			const retry = screen.getByRole("button", { name: listRetry });
+
+			await retry.click();
+
+			await expect.element(screen.getByText(listError)).toBeVisible();
+			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
 		});
 	});
 });
