@@ -215,6 +215,7 @@ describe("use-dashboard queries", () => {
 					exerciseId: "ex-1",
 					exerciseName: "Bench Press",
 					unit: "lb",
+					loadType: "external",
 					heaviestWeight: {
 						value: 225,
 						date: "2026-04-07T10:00:00.000Z",

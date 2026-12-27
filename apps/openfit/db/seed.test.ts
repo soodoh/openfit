@@ -248,6 +248,28 @@ describe("seedDatabase", () => {
 		]);
 	});
 
+	it("marks Band Assisted Pull-Up as assisted on a fresh seed, and leaves one the instance has as it is", async () => {
+		const name = "Band Assisted Pull-Up";
+		await seedDatabase();
+
+		await expect(findExercisesByName(name)).resolves.toMatchObject([
+			{ loadType: "assisted" },
+		]);
+		await expect(findExercisesByName("Barbell Squat")).resolves.toMatchObject([
+			{ loadType: "external" },
+		]);
+
+		await database.db
+			.update(schema.exercises)
+			.set({ loadType: "external" })
+			.where(eq(schema.exercises.name, name));
+		await seedDatabase();
+
+		await expect(findExercisesByName(name)).resolves.toMatchObject([
+			{ loadType: "external" },
+		]);
+	});
+
 	async function findSharedExerciseId(name: string): Promise<string> {
 		const [exercise] = await findExercisesByName(name);
 		if (!exercise) {

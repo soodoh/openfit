@@ -3,9 +3,11 @@ import { REPETITION_UNIT, WEIGHT_UNIT, type WeightUnitName } from "@/lib/units";
 
 export type { WeightUnitName };
 
-export type RecordMetric = "heaviestWeight" | "estimated1RM" | "setVolume";
+/** The record metrics of an exercise with an external load, where more is better. */
+export type LiftedRecordMetric =
+	"heaviestWeight" | "estimated1RM" | "setVolume";
 
-export const RECORD_METRICS: readonly RecordMetric[] = [
+const LIFTED_RECORD_METRICS: readonly LiftedRecordMetric[] = [
 	"heaviestWeight",
 	"estimated1RM",
 	"setVolume",
@@ -18,16 +20,30 @@ export type RecordHolder = {
 	sessionStartTime: Date;
 };
 
-export type ExerciseRecords = Record<RecordMetric, RecordHolder | null>;
+export type AssistanceRecordHolder = RecordHolder & {
+	/** The reps done with that assistance. */
+	reps: number;
+};
 
-/** One session's performance of one exercise, in the ledger's weight unit. */
-export type SessionBests = Record<RecordMetric, number | null> & {
+/** The holder of each record metric that the exercise's load type has. */
+export type ExerciseRecords =
+	| ({ loadType: "external" } & Record<LiftedRecordMetric, RecordHolder | null>)
+	| { loadType: "assisted"; leastAssistance: AssistanceRecordHolder | null };
+
+/**
+ * One session's performance of one exercise, in the ledger's weight unit. An
+ * assisted exercise has no lifted weight, so it has no bests and no volume.
+ */
+export type SessionBests = Record<LiftedRecordMetric, number | null> & {
 	/** Volume of every lb or kg set counted in Repetitions, warmups included. */
 	totalVolume: number;
 };
 
 export type PersonalRecordLedger = {
-	/** The holder of each record metric for one exercise. */
+	/**
+	 * The records of one exercise. Without any set of it, its load type is
+	 * unknown and it reads as external, with no holders.
+	 */
 	records: (exerciseId: string) => ExerciseRecords;
 	/** A session's bests for one exercise, or null when it has no sets of it. */
 	sessionBests: (sessionId: string, exerciseId: string) => SessionBests | null;
@@ -59,7 +75,9 @@ type TrackedHolder = MeasuredValue & {
 	sessionStartTime: Date;
 };
 
-type TrackedSessionBests = Record<RecordMetric, MeasuredValue | null> & {
+type TrackedAssistance = TrackedHolder & { reps: number };
+
+type TrackedSessionBests = Record<LiftedRecordMetric, MeasuredValue | null> & {
 	totalVolume: number;
 };
 
@@ -122,14 +140,14 @@ function measure(
 	};
 }
 
-/** The fields of a set that decide its lifted weight and volume. */
-type LiftedSet = Pick<
+/** The fields of a set that decide its load and volume. */
+type LoadedSet = Pick<
 	PerformanceSetRow,
-	"reps" | "weight" | "weightUnitName" | "repetitionUnitName"
+	"reps" | "weight" | "weightUnitName" | "repetitionUnitName" | "loadType"
 >;
 
-/** The set's weight unit when it moves a positive lb or kg load for positive repetitions. */
-function liftedUnit(row: LiftedSet): WeightUnitName | null {
+/** The set's weight unit when it has a positive lb or kg load or assistance for positive repetitions. */
+function loadedUnit(row: LoadedSet): WeightUnitName | null {
 	if (
 		row.repetitionUnitName !== REPETITION_UNIT.repetitions ||
 		!Number.isFinite(row.reps) ||
@@ -148,10 +166,13 @@ function liftedUnit(row: LiftedSet): WeightUnitName | null {
 	return null;
 }
 
-/** Exact volume of one set in `unit` (warmups included), or 0 when not a weighted repetition set. */
-export function setVolumeInUnit(row: LiftedSet, unit: WeightUnitName): number {
-	const rowUnit = liftedUnit(row);
-	if (rowUnit === null) {
+/**
+ * Exact volume of one set in `unit` (warmups included), or 0 when not a
+ * weighted repetition set. Assistance is not weight moved, so it adds none.
+ */
+export function setVolumeInUnit(row: LoadedSet, unit: WeightUnitName): number {
+	const rowUnit = loadedUnit(row);
+	if (rowUnit === null || row.loadType === "assisted") {
 		return 0;
 	}
 	return convertWeight(calculateSetVolume(row.weight, row.reps), rowUnit, unit);
@@ -166,16 +187,12 @@ function getOrCreate<K, V>(map: Map<K, V>, key: K, create: () => V): V {
 	return value;
 }
 
-function toRecordHolder(
-	holder: TrackedHolder | undefined,
-): RecordHolder | null {
-	return holder
-		? {
-				value: roundToTenth(holder.display),
-				sessionId: holder.sessionId,
-				sessionStartTime: holder.sessionStartTime,
-			}
-		: null;
+function toRecordHolder(holder: TrackedHolder): RecordHolder {
+	return {
+		value: roundToTenth(holder.display),
+		sessionId: holder.sessionId,
+		sessionStartTime: holder.sessionStartTime,
+	};
 }
 
 function toSessionBests(bests: TrackedSessionBests): SessionBests {
@@ -208,7 +225,11 @@ function chronological(
  * the read adapter loads them), with every value in `unit`.
  *
  * Only qualifying sets count toward records: not warmups, reps counted in
- * Repetitions, and a positive number of reps and a positive load in lb or kg.
+ * Repetitions, and a positive number of reps and a positive load or assistance
+ * in lb or kg.
+ * An assisted exercise has one record metric, least assistance: the lowest
+ * weight, then the most reps at that weight. Every other exercise has the
+ * lifted record metrics, where the highest value is best.
  * Each record metric is held by the earliest session to reach its best value:
  * earliest start time, then session id, then the first set within a session
  * (sets within a session are taken in the order the rows give them).
@@ -222,8 +243,10 @@ export function buildPersonalRecordLedger(
 ): PersonalRecordLedger {
 	const trackedRecords = new Map<
 		string,
-		Partial<Record<RecordMetric, TrackedHolder>>
+		Partial<Record<LiftedRecordMetric, TrackedHolder>>
 	>();
+	/** Every assisted exercise with a set, and the holder of its record. */
+	const trackedAssistance = new Map<string, TrackedAssistance | null>();
 	const trackedBests = new Map<string, Map<string, TrackedSessionBests>>();
 	const baselineSessions = new Map<string, string>();
 	const recordTakers = new Map<string, Set<string>>();
@@ -243,65 +266,100 @@ export function buildPersonalRecordLedger(
 			}),
 		);
 
-		const rowUnit = liftedUnit(row);
+		const isAssisted = row.loadType === "assisted";
+		if (isAssisted && !trackedAssistance.has(row.exerciseId)) {
+			trackedAssistance.set(row.exerciseId, null);
+		}
+
+		const rowUnit = loadedUnit(row);
 		if (rowUnit === null) {
 			continue;
 		}
-		const setVolume = measure(
-			calculateSetVolume(row.weight, row.reps),
-			rowUnit,
-			unit,
-		);
-		bests.totalVolume += setVolume.display;
+		bests.totalVolume += setVolumeInUnit(row, unit);
 		if (row.type === "WARMUP") {
 			continue;
 		}
 
-		const values: Record<RecordMetric, MeasuredValue> = {
-			heaviestWeight: measure(row.weight, rowUnit, unit),
-			estimated1RM: measure(
-				exactEstimated1RM(row.weight, row.reps),
-				rowUnit,
-				unit,
-			),
-			setVolume,
+		const session = {
+			sessionId: row.sessionId,
+			sessionStartTime: row.sessionStartTime,
 		};
-		const records = getOrCreate(
-			trackedRecords,
-			row.exerciseId,
-			(): Partial<Record<RecordMetric, TrackedHolder>> => ({}),
-		);
-		const isBaseline = baselineSessions.get(row.exerciseId) === row.sessionId;
-		for (const metric of RECORD_METRICS) {
-			const value = values[metric];
-			const best = bests[metric];
-			if (best === null || value.kg > best.kg) {
-				bests[metric] = value;
+		let takesRecord = false;
+		if (isAssisted) {
+			const assistance = measure(row.weight, rowUnit, unit);
+			const holder = trackedAssistance.get(row.exerciseId);
+			if (
+				!holder ||
+				assistance.kg < holder.kg ||
+				(assistance.kg === holder.kg && row.reps > holder.reps)
+			) {
+				trackedAssistance.set(row.exerciseId, {
+					...assistance,
+					...session,
+					reps: row.reps,
+				});
+				takesRecord = true;
 			}
-			const holder = records[metric];
-			if (holder && value.kg <= holder.kg) {
-				continue;
-			}
-			records[metric] = {
-				...value,
-				sessionId: row.sessionId,
-				sessionStartTime: row.sessionStartTime,
+		} else {
+			const values: Record<LiftedRecordMetric, MeasuredValue> = {
+				heaviestWeight: measure(row.weight, rowUnit, unit),
+				estimated1RM: measure(
+					exactEstimated1RM(row.weight, row.reps),
+					rowUnit,
+					unit,
+				),
+				setVolume: measure(
+					calculateSetVolume(row.weight, row.reps),
+					rowUnit,
+					unit,
+				),
 			};
-			if (!isBaseline) {
-				getOrCreate(recordTakers, row.sessionId, () => new Set<string>()).add(
-					row.exerciseId,
-				);
+			const records = getOrCreate(
+				trackedRecords,
+				row.exerciseId,
+				(): Partial<Record<LiftedRecordMetric, TrackedHolder>> => ({}),
+			);
+			for (const metric of LIFTED_RECORD_METRICS) {
+				const value = values[metric];
+				const best = bests[metric];
+				if (best === null || value.kg > best.kg) {
+					bests[metric] = value;
+				}
+				const holder = records[metric];
+				if (!holder || value.kg > holder.kg) {
+					records[metric] = { ...value, ...session };
+					takesRecord = true;
+				}
 			}
+		}
+		if (takesRecord && baselineSessions.get(row.exerciseId) !== row.sessionId) {
+			getOrCreate(recordTakers, row.sessionId, () => new Set<string>()).add(
+				row.exerciseId,
+			);
 		}
 	}
 
 	return {
 		records: (exerciseId) => {
-			const records = trackedRecords.get(exerciseId);
+			const assistance = trackedAssistance.get(exerciseId);
+			if (assistance !== undefined) {
+				return {
+					loadType: "assisted",
+					leastAssistance: assistance && {
+						...toRecordHolder(assistance),
+						reps: assistance.reps,
+					},
+				};
+			}
+			const holderOf = (metric: LiftedRecordMetric) => {
+				const holder = trackedRecords.get(exerciseId)?.[metric];
+				return holder ? toRecordHolder(holder) : null;
+			};
 			return {
-				heaviestWeight: toRecordHolder(records?.heaviestWeight),
-				estimated1RM: toRecordHolder(records?.estimated1RM),
-				setVolume: toRecordHolder(records?.setVolume),
+				loadType: "external",
+				heaviestWeight: holderOf("heaviestWeight"),
+				estimated1RM: holderOf("estimated1RM"),
+				setVolume: holderOf("setVolume"),
 			};
 		},
 		sessionBests: (sessionId, exerciseId) => {

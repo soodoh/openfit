@@ -121,6 +121,7 @@ function serializeSetExercise(exercise: LoadedSetExercise) {
 		force: exercise.force,
 		level: exercise.level,
 		mechanic: exercise.mechanic,
+		loadType: exercise.loadType,
 		categoryId: exercise.categoryId,
 		createdByUserId: exercise.createdByUserId,
 		archivedAt: exercise.archivedAt

@@ -97,6 +97,7 @@ const sampleAnalytics: DashboardAnalytics = {
 			exerciseId: "ex-bench",
 			exerciseName: "Bench Press",
 			unit: "lb",
+			loadType: "external",
 			heaviestWeight: {
 				value: 160,
 				date: "2026-04-08T10:00:00.000Z",
@@ -117,6 +118,7 @@ const sampleAnalytics: DashboardAnalytics = {
 			exerciseId: "ex-squat",
 			exerciseName: "Back Squat",
 			unit: "",
+			loadType: "external",
 			heaviestWeight: {
 				value: 315,
 				date: "2026-04-04T10:00:00.000Z",
@@ -577,5 +579,43 @@ describe("ProgressAnalytics", () => {
 				),
 			)
 			.toBeInTheDocument();
+	});
+
+	it("lists only least assistance for an assisted exercise", async () => {
+		const screen = await render(
+			<ProgressAnalytics
+				analytics={{
+					...sampleAnalytics,
+					personalRecords: [
+						{
+							exerciseId: "ex-pull-up",
+							exerciseName: "Assisted Pull-Up",
+							unit: "lb",
+							loadType: "assisted",
+							leastAssistance: {
+								value: 40,
+								reps: 8,
+								date: "2026-04-08T10:00:00.000Z",
+								sessionId: "s-2",
+							},
+						},
+					],
+				}}
+			/>,
+		);
+		const item = screen
+			.getByRole("region", { name: "Personal records" })
+			.getByRole("button", { name: /Assisted Pull-Up/ });
+
+		await expect.element(item).toBeVisible();
+		expect(
+			[...item.element().querySelectorAll("dl > div")].map((metric) => [
+				metric.getAttribute("data-record-metric"),
+				metric.getAttribute("data-session-id"),
+				metric.textContent,
+			]),
+		).toEqual([
+			["leastAssistance", "s-2", "Least assistance40 lb × 8 · Apr 8, 2026"],
+		]);
 	});
 });

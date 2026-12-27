@@ -1,12 +1,15 @@
 import { and, asc, desc, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
+import type { ExerciseLoadType } from "@/db/schema/exercises";
 
 export type PerformanceSetRow = {
 	setId: string;
 	exerciseId: string;
 	order: number;
 	type: (typeof schema.workoutSets.$inferSelect)["type"];
+	/** What the exercise's weights mean now, whenever the set was logged. */
+	loadType: ExerciseLoadType;
 	reps: number;
 	weight: number;
 	weightUnitName: string | null;
@@ -57,6 +60,7 @@ export async function loadPerformanceSetRows(
 			exerciseId: schema.workoutSets.exerciseId,
 			order: schema.workoutSets.order,
 			type: schema.workoutSets.type,
+			loadType: schema.exercises.loadType,
 			reps: schema.workoutSets.reps,
 			weight: schema.workoutSets.weight,
 			weightUnitName: schema.weightUnits.name,
@@ -73,6 +77,10 @@ export async function loadPerformanceSetRows(
 		.innerJoin(
 			schema.workoutSessions,
 			eq(schema.workoutSetGroups.sessionId, schema.workoutSessions.id),
+		)
+		.innerJoin(
+			schema.exercises,
+			eq(schema.workoutSets.exerciseId, schema.exercises.id),
 		)
 		.leftJoin(
 			schema.weightUnits,

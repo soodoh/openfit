@@ -520,6 +520,7 @@ describe("exercise catalog visibility and reads", () => {
 					level: "beginner",
 					force: null,
 					mechanic: null,
+					loadType: "external",
 					equipmentId: "barbell",
 					categoryId: "strength",
 					primaryMuscleIds: ["chest"],
@@ -608,6 +609,34 @@ describe("exercise catalog transactional writes and upload cleanup", () => {
 			imageUrls: [],
 		});
 	});
+
+	it.each([
+		{ actor: { role: "admin" } as const, viewer: { userId: null } },
+		{
+			actor: { role: "user", userId: "user_1" } as const,
+			viewer: { userId: "user_1" },
+		},
+	])(
+		"sets and changes the load type for a $actor.role, external by default",
+		async ({ actor, viewer }) => {
+			const loadTypeOf = async (id: string) =>
+				(await getExerciseDetail(viewer, id))?.loadType;
+			const input = { name: "Assisted Dip", categoryId: "strength" };
+
+			const plain = await createExercise(actor, input);
+			expect(await loadTypeOf(plain.id)).toBe("external");
+
+			const { id } = await createExercise(actor, {
+				...input,
+				loadType: "assisted",
+			});
+			expect(await loadTypeOf(id)).toBe("assisted");
+			await updateExercise(actor, id, { name: "Machine Dip" });
+			expect(await loadTypeOf(id)).toBe("assisted");
+			await updateExercise(actor, id, { loadType: "external" });
+			expect(await loadTypeOf(id)).toBe("external");
+		},
+	);
 
 	it("enforces admin shared-scope and user ownership on update and delete", async () => {
 		await seedExercise({

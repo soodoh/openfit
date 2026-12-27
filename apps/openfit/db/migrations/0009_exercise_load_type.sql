@@ -1,0 +1,1 @@
+ALTER TABLE `exercises` ADD `load_type` text DEFAULT 'external' NOT NULL;

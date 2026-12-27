@@ -66,6 +66,7 @@ describe("use-admin queries", () => {
 					level: "beginner",
 					force: "push",
 					mechanic: "compound",
+					loadType: "external",
 					equipmentId: "equipment-1",
 					categoryId: "category-1",
 					primaryMuscleIds: ["muscle-1"],

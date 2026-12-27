@@ -1,5 +1,12 @@
 import dayjs from "dayjs";
-import { Award, History, Layers, Loader2, Trophy } from "lucide-react";
+import {
+	Award,
+	History,
+	Layers,
+	Loader2,
+	type LucideIcon,
+	Trophy,
+} from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { EstimateProgressionCard } from "@/components/progress/EstimateProgressionCard";
 import { PersonalRecordBadge } from "@/components/progress/PersonalRecordBadge";
@@ -32,6 +39,37 @@ function getSetBadgeLabel(type: string, normalIndex: number): string {
 		default:
 			return String(normalIndex);
 	}
+}
+
+function PersonalBestCard({
+	icon: Icon,
+	label,
+	record,
+	reps,
+}: {
+	icon: LucideIcon;
+	label: string;
+	record: ExercisePersonalBestRecord | null;
+	/** Shown after the value when the record includes its reps. */
+	reps?: number;
+}): ReactNode {
+	return (
+		<div className="rounded-lg bg-muted/50 p-3 space-y-1">
+			<div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+				<Icon className="h-3 w-3 shrink-0" />
+				<span className="truncate">{label}</span>
+			</div>
+			<p className="text-sm font-semibold tempo-numeric truncate">
+				{formatPersonalBestValue(record)}
+				{reps === undefined ? null : ` × ${reps}`}
+			</p>
+			{record && (
+				<p className="text-[11px] text-muted-foreground">
+					{dayjs(record.date).format("MMM D, YYYY")}
+				</p>
+			)}
+		</div>
+	);
 }
 
 export function ExerciseHistoryTab({
@@ -88,65 +126,50 @@ export function ExerciseHistoryTab({
 	}
 
 	const { personalBests, sessions } = history;
-	const chartUnit =
-		personalBests.bestE1rm?.unit ?? personalBests.maxWeight?.unit ?? "";
-	const series = estimateSeries(sessions);
+	const leastAssistanceSessionId =
+		personalBests.loadType === "assisted"
+			? personalBests.leastAssistance?.sessionId
+			: undefined;
 
 	return (
 		<div className="space-y-5">
-			{/* Personal Best Cards */}
-			<div className="grid grid-cols-3 gap-2">
-				<div className="rounded-lg bg-muted/50 p-3 space-y-1">
-					<div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-						<Trophy className="h-3 w-3 shrink-0" />
-						<span className="truncate">Max Weight</span>
+			{personalBests.loadType === "assisted" ? (
+				<PersonalBestCard
+					icon={Trophy}
+					label="Least Assistance"
+					record={personalBests.leastAssistance}
+					reps={personalBests.leastAssistance?.reps}
+				/>
+			) : (
+				<>
+					<div className="grid grid-cols-3 gap-2">
+						<PersonalBestCard
+							icon={Trophy}
+							label="Max Weight"
+							record={personalBests.maxWeight}
+						/>
+						<PersonalBestCard
+							icon={Award}
+							label="Est. 1RM"
+							record={personalBests.bestE1rm}
+						/>
+						<PersonalBestCard
+							icon={Layers}
+							label="Best Set Volume"
+							record={personalBests.bestSetVolume}
+						/>
 					</div>
-					<p className="text-sm font-semibold tempo-numeric truncate">
-						{formatPersonalBestValue(personalBests.maxWeight)}
-					</p>
-					{personalBests.maxWeight && (
-						<p className="text-[11px] text-muted-foreground">
-							{dayjs(personalBests.maxWeight.date).format("MMM D, YYYY")}
-						</p>
-					)}
-				</div>
-
-				<div className="rounded-lg bg-muted/50 p-3 space-y-1">
-					<div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-						<Award className="h-3 w-3 shrink-0" />
-						<span className="truncate">Est. 1RM</span>
-					</div>
-					<p className="text-sm font-semibold tempo-numeric truncate">
-						{formatPersonalBestValue(personalBests.bestE1rm)}
-					</p>
-					{personalBests.bestE1rm && (
-						<p className="text-[11px] text-muted-foreground">
-							{dayjs(personalBests.bestE1rm.date).format("MMM D, YYYY")}
-						</p>
-					)}
-				</div>
-
-				<div className="rounded-lg bg-muted/50 p-3 space-y-1">
-					<div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-						<Layers className="h-3 w-3 shrink-0" />
-						<span className="truncate">Best Set Volume</span>
-					</div>
-					<p className="text-sm font-semibold tempo-numeric truncate">
-						{formatPersonalBestValue(personalBests.bestSetVolume)}
-					</p>
-					{personalBests.bestSetVolume && (
-						<p className="text-[11px] text-muted-foreground">
-							{dayjs(personalBests.bestSetVolume.date).format("MMM D, YYYY")}
-						</p>
-					)}
-				</div>
-			</div>
-
-			<EstimateProgressionCard
-				series={series}
-				record={personalBests.bestE1rm}
-				unit={chartUnit}
-			/>
+					<EstimateProgressionCard
+						series={estimateSeries(sessions)}
+						record={personalBests.bestE1rm}
+						unit={
+							personalBests.bestE1rm?.unit ??
+							personalBests.maxWeight?.unit ??
+							""
+						}
+					/>
+				</>
+			)}
 
 			<section aria-labelledby={sessionsHeadingId} className="space-y-3">
 				<div className="flex items-center justify-between">
@@ -177,6 +200,9 @@ export function ExerciseHistoryTab({
 								</div>
 								{session.holdsE1rmRecord ? (
 									<PersonalRecordBadge>Est. 1RM PR</PersonalRecordBadge>
+								) : null}
+								{session.sessionId === leastAssistanceSessionId ? (
+									<PersonalRecordBadge>Least Assistance PR</PersonalRecordBadge>
 								) : null}
 								<ul className="space-y-1">
 									{session.sets.map((set) => {

@@ -7,7 +7,11 @@ import { PersonalRecordBadge } from "@/components/progress/PersonalRecordBadge";
 import { WeeklyVolumeCard } from "@/components/progress/WeeklyVolumeCard";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import type { DashboardAnalytics, PersonalRecordItem } from "@/lib/types";
+import type {
+	DashboardAnalytics,
+	PersonalRecordItem,
+	PersonalRecordMetric,
+} from "@/lib/types";
 
 const numberFormat = new Intl.NumberFormat("en-US", {
 	maximumFractionDigits: 1,
@@ -61,6 +65,34 @@ function ProgressAnalyticsSkeleton(): ReactNode {
 	);
 }
 
+/** The metrics to list for a record. Only an exercise's own kind of metric is there. */
+function recordMetrics(record: PersonalRecordItem): Array<{
+	key: string;
+	label: string;
+	metric: PersonalRecordMetric;
+	reps?: number;
+}> {
+	if (record.loadType === "assisted") {
+		return [
+			{
+				key: "leastAssistance",
+				label: "Least assistance",
+				metric: record.leastAssistance,
+				reps: record.leastAssistance.reps,
+			},
+		];
+	}
+	return [
+		{
+			key: "heaviestWeight",
+			label: "Heaviest weight",
+			metric: record.heaviestWeight,
+		},
+		{ key: "estimated1RM", label: "Est. 1RM", metric: record.estimated1RM },
+		{ key: "setVolume", label: "Set volume", metric: record.setVolume },
+	];
+}
+
 function PersonalRecordsCard({
 	personalRecords,
 	onSelectExercise,
@@ -112,25 +144,7 @@ function PersonalRecordsCard({
 								</p>
 							</div>
 							<dl className="grid gap-1 border-t border-border/60 pt-2 text-tempo-caption">
-								{(
-									[
-										{
-											key: "heaviestWeight",
-											label: "Heaviest weight",
-											metric: record.heaviestWeight,
-										},
-										{
-											key: "estimated1RM",
-											label: "Est. 1RM",
-											metric: record.estimated1RM,
-										},
-										{
-											key: "setVolume",
-											label: "Set volume",
-											metric: record.setVolume,
-										},
-									] as const
-								).map(({ key, label, metric }) => (
+								{recordMetrics(record).map(({ key, label, metric, reps }) => (
 									<div
 										key={key}
 										data-record-metric={key}
@@ -141,6 +155,7 @@ function PersonalRecordsCard({
 										<dd className="tempo-numeric text-right">
 											<span className="font-semibold text-foreground">
 												{formatWeight(metric.value, record.unit)}
+												{reps === undefined ? null : ` × ${reps}`}
 											</span>{" "}
 											<span className="text-muted-foreground">
 												· {dayjs(metric.date).format("MMM D, YYYY")}

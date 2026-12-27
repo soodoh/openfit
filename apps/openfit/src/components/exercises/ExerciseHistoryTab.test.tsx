@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type {
 	ExerciseHistoryResponse,
@@ -60,6 +60,7 @@ function history(
 	return {
 		exerciseId: "bench",
 		personalBests: {
+			loadType: "external",
 			maxWeight: {
 				value: 205,
 				unit: "lbs",
@@ -96,6 +97,65 @@ function estimateRows(table: Element) {
 		[...row.querySelectorAll("th, td")].map((cell) => cell.textContent),
 	);
 }
+
+describe("ExerciseHistoryTab for an assisted exercise", () => {
+	const assistedHistory = (
+		leastAssistance: (ExercisePersonalBestRecord & { reps: number }) | null,
+	): ExerciseHistoryResponse => ({
+		exerciseId: "pull-up",
+		personalBests: { loadType: "assisted", leastAssistance, totalSessions: 2 },
+		sessions: [
+			session("b", "2026-04-08", 0, 80),
+			session("a", "2026-04-01", 0, 40),
+		],
+	});
+
+	const leastAssistanceLabel = (
+		screen: Awaited<ReturnType<typeof renderHistory>>,
+	) => screen.getByText("Least Assistance", { exact: true });
+	const cardText = (label: Locator) =>
+		label.element().closest(".rounded-lg")?.textContent;
+
+	it("shows one Least Assistance card and badges its session, without lifted records or a chart", async () => {
+		const screen = await renderHistory(
+			assistedHistory({ ...record(40, "2026-04-01", "a"), reps: 8 }),
+		);
+
+		await expect.element(leastAssistanceLabel(screen)).toBeVisible();
+		expect(cardText(leastAssistanceLabel(screen))).toBe(
+			"Least Assistance40 lbs × 8Apr 1, 2026",
+		);
+		for (const label of ["Max Weight", "Best Set Volume", /1RM/]) {
+			await expect.element(screen.getByText(label)).not.toBeInTheDocument();
+		}
+		await expect
+			.element(screen.getByRole("region", { name: "Est. 1RM progression" }))
+			.not.toBeInTheDocument();
+
+		const items = screen
+			.getByRole("region", { name: "Recent sessions" })
+			.getByRole("listitem");
+		const badge = "Least Assistance PR";
+		await expect
+			.element(items.filter({ hasText: "Workout a" }).getByText(badge))
+			.toBeVisible();
+		await expect.element(screen.getByText("Workout b")).toBeVisible();
+		await expect
+			.element(items.filter({ hasText: "Workout b" }).getByText(badge))
+			.not.toBeInTheDocument();
+	});
+
+	it("shows an empty card when no set qualifies", async () => {
+		const screen = await renderHistory(assistedHistory(null));
+
+		await expect.element(leastAssistanceLabel(screen)).toBeVisible();
+		expect(cardText(leastAssistanceLabel(screen))).toBe("Least Assistance—");
+		await expect.element(screen.getByText("Workout b")).toBeVisible();
+		await expect
+			.element(screen.getByText("Least Assistance PR"))
+			.not.toBeInTheDocument();
+	});
+});
 
 describe("ExerciseHistoryTab estimates", () => {
 	it("plots dated estimates spaced by time with a gap for a session without one", async () => {
@@ -235,7 +295,13 @@ describe("ExerciseHistoryTab estimates", () => {
 			[session("b", "2026-04-08", 112.5), session("a", "2026-04-08", 100)],
 			null,
 		);
-		data.personalBests.maxWeight = null;
+		data.personalBests = {
+			loadType: "external",
+			maxWeight: null,
+			bestE1rm: null,
+			bestSetVolume: null,
+			totalSessions: 2,
+		};
 		const screen = await renderHistory(data);
 		const region = screen.getByRole("region", {
 			name: "Est. 1RM progression",

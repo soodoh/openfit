@@ -121,6 +121,7 @@ const FULL_EXPORT = {
 			equipment: "Landmine",
 			force: "push",
 			mechanic: "compound",
+			loadType: "assisted",
 			primaryMuscles: ["Shoulders", "Chest"],
 			secondaryMuscles: ["Triceps"],
 			instructions: ["Brace", "Press up at an angle"],
@@ -235,6 +236,7 @@ async function seedFullUser(userId: string) {
 		level: "intermediate",
 		force: "push",
 		mechanic: "compound",
+		loadType: "assisted",
 		equipment: "Landmine",
 		primaryMuscles: ["Shoulders", "Chest"],
 		secondaryMuscles: ["Triceps"],
@@ -436,6 +438,16 @@ describe("JSON", () => {
 		expect(JSON.parse(exportUserData("user_1", "json")).routines).toMatchObject(
 			[{ days: [{ description: "Day", weekdays: [4, 1] }] }],
 		);
+	});
+
+	it("imports a Custom exercise from a file without load types as external", () => {
+		importJson("user_1", {
+			customExercises: [{ name: "Assisted Dip", category: "Strength" }],
+		});
+
+		expect(customExercises("user_1")).toMatchObject([
+			{ name: "Assisted Dip", loadType: "external" },
+		]);
 	});
 
 	it("fills in what a minimal file leaves out", () => {

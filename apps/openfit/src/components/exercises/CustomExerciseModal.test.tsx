@@ -146,6 +146,7 @@ describe("CustomExerciseModal", () => {
 			equipmentId: "landmine",
 			force: "push",
 			mechanic: null,
+			loadType: "external",
 			primaryMuscleIds: ["shoulders"],
 			secondaryMuscleIds: ["triceps"],
 			instructions: ["Brace", "Press"],
@@ -200,6 +201,38 @@ describe("CustomExerciseModal", () => {
 				equipmentId: null,
 				instructions: ["Keep me"],
 			}),
+		);
+	});
+
+	it("creates an assisted exercise and explains what to log", async () => {
+		const { dialog } = await openForm();
+		await dialog
+			.getByRole("textbox", { name: "Name (required)" })
+			.fill("Assisted dip");
+		await userEvent.click(
+			dialog.getByRole("combobox", { name: "Category (required)" }),
+		);
+		await userEvent.click(page.getByRole("option", { name: "Strength" }));
+		await userEvent.click(
+			dialog
+				.getByRole("group", { name: "Primary muscles (required)" })
+				.getByRole("button", { name: "Triceps" }),
+		);
+		const loadType = dialog.getByRole("combobox", { name: "Load type" });
+		await expect.element(loadType).toHaveTextContent("External Load");
+		await expect.element(loadType).not.toHaveAccessibleDescription();
+		await userEvent.click(loadType);
+		await userEvent.click(page.getByRole("option", { name: "Assisted" }));
+		await expect
+			.element(loadType)
+			.toHaveAccessibleDescription(
+				"Log the assistance as the weight. Less is better, and it adds no volume.",
+			);
+		await userEvent.click(
+			dialog.getByRole("button", { name: "Create exercise" }),
+		);
+		expect(hooks.create).toHaveBeenCalledWith(
+			expect.objectContaining({ name: "Assisted dip", loadType: "assisted" }),
 		);
 	});
 
