@@ -20,12 +20,7 @@ import {
 	SelectValue,
 } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
-import type {
-	ExerciseForce,
-	ExerciseLevel,
-	ExerciseLoadType,
-	ExerciseMechanic,
-} from "@/db/schema/exercises";
+import type { ExerciseForce, ExerciseMechanic } from "@/db/schema/exercises";
 import {
 	useCategories,
 	useCreateUserExercise,
@@ -33,6 +28,12 @@ import {
 	useMuscleGroups,
 	useUpdateUserExercise,
 } from "@/hooks";
+import {
+	createExerciseDraft,
+	type ExerciseDraft,
+	type ExerciseDraftFields,
+	type RequiredExerciseField,
+} from "@/lib/exercise-draft";
 import type { ExerciseDetail } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { LEVEL_OPTIONS } from "./ExerciseFilters";
@@ -53,55 +54,11 @@ const MECHANIC_OPTIONS: Array<{ id: ExerciseMechanic; name: string }> = [
 	{ id: "isolation", name: "Isolation" },
 ];
 
-type Step = { id: number; text: string };
-type Draft = {
-	name: string;
-	categoryId: string;
-	level: ExerciseLevel;
-	equipmentId: string;
-	force: ExerciseForce | "";
-	mechanic: ExerciseMechanic | "";
-	loadType: ExerciseLoadType;
-	primaryMuscleIds: string[];
-	secondaryMuscleIds: string[];
-	steps: Step[];
-};
-type FieldError = "name" | "category" | "primary";
-const FIELD_ERRORS: Record<FieldError, string> = {
+const FIELD_ERRORS: Record<RequiredExerciseField, string> = {
 	name: "Enter a name.",
 	category: "Select a category.",
 	primary: "Select at least one primary muscle.",
 };
-
-let nextStepId = 0;
-function step(text = ""): Step {
-	nextStepId += 1;
-	return { id: nextStepId, text };
-}
-
-function initialDraft(exercise?: ExerciseDetail): Draft {
-	return {
-		name: exercise?.name ?? "",
-		categoryId: exercise?.categoryId ?? "",
-		level: exercise?.level ?? "beginner",
-		equipmentId: exercise?.equipmentId ?? "",
-		force: exercise?.force ?? "",
-		mechanic: exercise?.mechanic ?? "",
-		loadType: exercise?.loadType ?? "external",
-		primaryMuscleIds: exercise?.primaryMuscleIds ?? [],
-		secondaryMuscleIds: exercise?.secondaryMuscleIds ?? [],
-		steps: exercise?.instructions.length
-			? exercise.instructions.map((text) => step(text))
-			: [step()],
-	};
-}
-
-function comparable(draft: Draft): string {
-	return JSON.stringify({
-		...draft,
-		steps: draft.steps.map((item) => item.text),
-	});
-}
 
 function isOneOf<T extends string>(
 	options: Array<{ id: T }>,
@@ -165,7 +122,7 @@ function MuscleGroup({
 	onToggle,
 }: {
 	legend: string;
-	selected: string[];
+	selected: readonly string[];
 	options: Array<{ id: string; name: string }>;
 	errorId?: string;
 	error?: string;
@@ -230,13 +187,13 @@ export function ExerciseForm({
 	const categoryRef = useRef<HTMLButtonElement>(null);
 	const primaryRef = useRef<HTMLButtonElement>(null);
 	const focusStep = useRef<number | undefined>(undefined);
-	const [initial] = useState(() => initialDraft(exercise));
-	const [draft, setDraft] = useState(initial);
+	// Made once: `exercise` is a live query result, and a refetch must not discard edits.
+	const [draft, setDraft] = useState(() => createExerciseDraft(exercise));
 	const latest = useRef(draft);
-	const [errors, setErrors] = useState<FieldError[]>([]);
+	const [errors, setErrors] = useState<RequiredExerciseField[]>([]);
 	const [saveError, setSaveError] = useState<string>();
 	const [pending, setPending] = useState(false);
-	const dirty = pending || comparable(draft) !== comparable(initial);
+	const dirty = pending || draft.dirty;
 
 	useEffect(() => {
 		if (exercise) nameRef.current?.focus();
@@ -251,85 +208,46 @@ export function ExerciseForm({
 		focusStep.current = undefined;
 	});
 
-	const missing = (next: Draft): FieldError[] =>
-		[
-			!next.name.trim() && "name",
-			!next.categoryId && "category",
-			next.primaryMuscleIds.length === 0 && "primary",
-		].filter((field): field is FieldError => Boolean(field));
-
-	const update = (
-		patch: Partial<Draft> | ((current: Draft) => Partial<Draft>),
-	) => {
+	const update = (change: (current: ExerciseDraft) => ExerciseDraft) => {
 		// Build on the latest draft, not this render's: two inputs can land before a re-render.
-		const current = latest.current;
-		const next = {
-			...current,
-			...(typeof patch === "function" ? patch(current) : patch),
-		};
+		const next = change(latest.current);
 		latest.current = next;
 		setDraft(next);
 		// Report in the same event, so an immediate Escape already meets a dirty dialog.
-		onDirtyChange(comparable(next) !== comparable(initial));
+		onDirtyChange(next.dirty);
 		// Once shown, an error clears as soon as its field becomes valid.
-		const still = missing(next);
-		setErrors((shown) => shown.filter((field) => still.includes(field)));
+		setErrors((shown) => shown.filter((field) => next.missing.includes(field)));
 	};
 
-	const toggle = (
-		key: "primaryMuscleIds" | "secondaryMuscleIds",
-		id: string,
-	) => {
-		const other =
-			key === "primaryMuscleIds" ? "secondaryMuscleIds" : "primaryMuscleIds";
-		update((current) => ({
-			[key]: current[key].includes(id)
-				? current[key].filter((item) => item !== id)
-				: [...current[key], id],
-			[other]: current[other].filter((item) => item !== id),
-		}));
-	};
+	const setFields = (fields: Partial<ExerciseDraftFields>) =>
+		update((current) => current.set(fields));
 
 	const submit = async (event: React.SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		if (pending) return;
-		const invalid = missing(draft);
-		setErrors(invalid);
+		const { missing, request } = draft;
+		setErrors([...missing]);
 		setSaveError(undefined);
-		if (invalid.length) {
+		if (!request) {
 			const first = {
 				name: nameRef,
 				category: categoryRef,
 				primary: primaryRef,
-			}[invalid[0]];
+			}[missing[0]];
 			first.current?.focus();
 			return;
 		}
-		const payload = {
-			name: draft.name.trim(),
-			categoryId: draft.categoryId,
-			level: draft.level,
-			equipmentId: draft.equipmentId || null,
-			force: draft.force || null,
-			mechanic: draft.mechanic || null,
-			loadType: draft.loadType,
-			primaryMuscleIds: draft.primaryMuscleIds,
-			secondaryMuscleIds: draft.secondaryMuscleIds,
-			instructions: draft.steps
-				.map((item) => item.text.trim())
-				.filter((text) => text.length > 0),
-		};
 		setPending(true);
 		try {
 			let savedId: string;
 			if (exercise) {
-				await updateExercise.mutateAsync({ id: exercise.id, ...payload });
+				await updateExercise.mutateAsync({ id: exercise.id, ...request });
 				savedId = exercise.id;
 			} else {
-				savedId = (await createExercise.mutateAsync(payload)).id;
+				savedId = (await createExercise.mutateAsync(request)).id;
 			}
 			setPending(false);
-			onSaved({ id: savedId, name: payload.name });
+			onSaved({ id: savedId, name: request.name });
 		} catch (caughtError) {
 			setPending(false);
 			const reason =
@@ -340,11 +258,11 @@ export function ExerciseForm({
 		}
 	};
 
-	const errorFor = (field: FieldError) =>
+	const errorFor = (field: RequiredExerciseField) =>
 		errors.includes(field) ? FIELD_ERRORS[field] : undefined;
 	const loadHint = loadTypeHint(draft.loadType);
 	const loadHintId = `${ids}-load-type-hint`;
-	const errorId = (field: FieldError) => `${ids}-${field}-error`;
+	const errorId = (field: RequiredExerciseField) => `${ids}-${field}-error`;
 
 	return (
 		<form
@@ -362,7 +280,7 @@ export function ExerciseForm({
 						placeholder="e.g. Landmine press"
 						aria-invalid={errorFor("name") ? true : undefined}
 						aria-describedby={errorFor("name") ? errorId("name") : undefined}
-						onChange={(event) => update({ name: event.target.value })}
+						onChange={(event) => setFields({ name: event.target.value })}
 						className="h-11"
 					/>
 					<InlineFeedback
@@ -383,7 +301,7 @@ export function ExerciseForm({
 							describedBy={
 								errorFor("category") ? errorId("category") : undefined
 							}
-							onChange={(categoryId) => update({ categoryId })}
+							onChange={(categoryId) => setFields({ categoryId })}
 						/>
 						<InlineFeedback
 							id={errorId("category")}
@@ -398,7 +316,9 @@ export function ExerciseForm({
 							value={draft.level}
 							options={LEVEL_OPTIONS}
 							onChange={(level) => {
-								if (isOneOf(LEVEL_OPTIONS, level)) update({ level });
+								if (isOneOf(LEVEL_OPTIONS, level)) {
+									setFields({ level });
+								}
 							}}
 						/>
 					</div>
@@ -409,7 +329,7 @@ export function ExerciseForm({
 							value={draft.equipmentId}
 							none="None / Bodyweight"
 							options={equipment}
-							onChange={(equipmentId) => update({ equipmentId })}
+							onChange={(equipmentId) => setFields({ equipmentId })}
 						/>
 					</div>
 					<div className="space-y-2">
@@ -420,7 +340,9 @@ export function ExerciseForm({
 							options={LOAD_TYPE_OPTIONS}
 							describedBy={loadHint ? loadHintId : undefined}
 							onChange={(loadType) => {
-								if (isOneOf(LOAD_TYPE_OPTIONS, loadType)) update({ loadType });
+								if (isOneOf(LOAD_TYPE_OPTIONS, loadType)) {
+									setFields({ loadType });
+								}
 							}}
 						/>
 						{loadHint ? (
@@ -432,12 +354,14 @@ export function ExerciseForm({
 				</div>
 				<MuscleGroup
 					legend="Primary muscles (required)"
-					selected={draft.primaryMuscleIds}
+					selected={draft.muscleIds.primary}
 					options={muscles}
 					errorId={errorId("primary")}
 					error={errorFor("primary")}
 					firstRef={primaryRef}
-					onToggle={(id) => toggle("primaryMuscleIds", id)}
+					onToggle={(id) =>
+						update((current) => current.toggleMuscle("primary", id))
+					}
 				/>
 				<details
 					open={Boolean(exercise) || undefined}
@@ -456,7 +380,7 @@ export function ExerciseForm({
 									none="None"
 									options={FORCE_OPTIONS}
 									onChange={(force) =>
-										update({
+										setFields({
 											force: isOneOf(FORCE_OPTIONS, force) ? force : "",
 										})
 									}
@@ -470,7 +394,7 @@ export function ExerciseForm({
 									none="None"
 									options={MECHANIC_OPTIONS}
 									onChange={(mechanic) =>
-										update({
+										setFields({
 											mechanic: isOneOf(MECHANIC_OPTIONS, mechanic)
 												? mechanic
 												: "",
@@ -481,9 +405,11 @@ export function ExerciseForm({
 						</div>
 						<MuscleGroup
 							legend="Secondary muscles"
-							selected={draft.secondaryMuscleIds}
+							selected={draft.muscleIds.secondary}
 							options={muscles}
-							onToggle={(id) => toggle("secondaryMuscleIds", id)}
+							onToggle={(id) =>
+								update((current) => current.toggleMuscle("secondary", id))
+							}
 						/>
 						<fieldset className="m-0 min-w-0 space-y-2 border-0 p-0">
 							<legend className="mb-2 text-sm font-medium">Instructions</legend>
@@ -503,13 +429,7 @@ export function ExerciseForm({
 										value={item.text}
 										onChange={(event) => {
 											const text = event.target.value;
-											update(({ steps }) => ({
-												steps: steps.map((current) =>
-													current.id === item.id
-														? { ...current, text }
-														: current,
-												),
-											}));
+											update((current) => current.setStep(item.id, text));
 										}}
 									/>
 									{draft.steps.length > 1 ? (
@@ -523,11 +443,7 @@ export function ExerciseForm({
 													index,
 													draft.steps.length - 2,
 												);
-												update(({ steps }) => ({
-													steps: steps.filter(
-														(current) => current.id !== item.id,
-													),
-												}));
+												update((current) => current.removeStep(item.id));
 											}}
 											className="shrink-0"
 										>
@@ -541,9 +457,8 @@ export function ExerciseForm({
 								variant="ghost"
 								size="sm"
 								onClick={() => {
-									const added = step();
 									focusStep.current = draft.steps.length;
-									update(({ steps }) => ({ steps: [...steps, added] }));
+									update((current) => current.addStep());
 								}}
 							>
 								<Plus aria-hidden="true" />

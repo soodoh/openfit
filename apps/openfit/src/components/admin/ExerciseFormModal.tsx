@@ -8,7 +8,7 @@ import {
 	Plus,
 	X,
 } from "lucide-react";
-import { type RefObject, useRef } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { ExerciseImage } from "@/components/exercises/ExerciseImage";
 import {
 	LOAD_TYPE_OPTIONS,
@@ -49,7 +49,12 @@ import {
 	SelectValue,
 } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
-import type { ExerciseLoadType } from "@/db/schema/exercises";
+import type {
+	ExerciseForce,
+	ExerciseLevel,
+	ExerciseLoadType,
+	ExerciseMechanic,
+} from "@/db/schema/exercises";
 import type { AdminExercise } from "@/hooks";
 import {
 	useAdminCategories,
@@ -59,7 +64,12 @@ import {
 	useAdminUpdateExercise,
 	useUploadFile,
 } from "@/hooks";
-import { useExerciseFormState } from "./use-exercise-form-state";
+import {
+	createExerciseDraft,
+	type ExerciseDraftFields,
+	type ExerciseMuscleRole,
+	type RequiredExerciseField,
+} from "@/lib/exercise-draft";
 import { useExerciseImageQueue } from "./use-exercise-image-queue";
 
 type ExerciseFormModalProps = {
@@ -67,6 +77,11 @@ type ExerciseFormModalProps = {
 	onClose: () => void;
 	exercise: AdminExercise | undefined;
 	returnFocusRef?: RefObject<HTMLElement | null>;
+};
+const MISSING_FIELD_ERRORS: Record<RequiredExerciseField, string> = {
+	name: "Exercise name is required",
+	category: "Category is required",
+	primary: "At least one primary muscle is required",
 };
 function getExerciseFormText(isEditMode: boolean): {
 	title: string;
@@ -103,39 +118,20 @@ export function ExerciseFormModal({
 	const categories = categoriesQuery.data;
 	const muscleGroups = muscleGroupsQuery.data;
 	const fileInputRef = useRef<HTMLInputElement>(null);
-	const {
-		dirty,
-		name,
-		setName,
-		equipmentId,
-		setEquipmentId,
-		categoryId,
-		setCategoryId,
-		level,
-		setLevel,
-		force,
-		setForce,
-		mechanic,
-		setMechanic,
-		loadType,
-		setLoadType,
-		primaryMuscleIds,
-		secondaryMuscleIds,
-		instructions,
-		error,
-		setError,
-		isPending,
-		setIsPending,
-		uploadProgress,
-		setUploadProgress,
-		handleInstructionChange,
-		addInstruction,
-		removeInstruction,
-		toggleMuscle,
-	} = useExerciseFormState({
-		open,
-		exercise,
-	});
+	const [draft, setDraft] = useState(() => createExerciseDraft(exercise));
+	const [error, setError] = useState<string>();
+	const [isPending, setIsPending] = useState(false);
+	const [uploadProgress, setUploadProgress] = useState<string>();
+	useEffect(() => {
+		if (!open) return;
+		setDraft(createExerciseDraft(exercise));
+		setError(undefined);
+		setUploadProgress(undefined);
+	}, [open, exercise]);
+	const setFields = (fields: Partial<ExerciseDraftFields>) =>
+		setDraft((current) => current.set(fields));
+	const toggleMuscle = (role: ExerciseMuscleRole, muscleId: string) =>
+		setDraft((current) => current.toggleMuscle(role, muscleId));
 	const { images, addFiles, removeImage } = useExerciseImageQueue({
 		open,
 		imageUrls: exercise?.imageUrls,
@@ -152,20 +148,13 @@ export function ExerciseFormModal({
 	const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		setError(undefined);
-		if (!name.trim()) {
-			setError("Exercise name is required");
-			return;
-		}
-		if (!categoryId) {
-			setError("Category is required");
-			return;
-		}
-		if (primaryMuscleIds.length === 0) {
-			setError("At least one primary muscle is required");
+		// Taken before the uploads: edits made meanwhile must not change what is sent.
+		const { missing, request } = draft;
+		if (!request) {
+			setError(MISSING_FIELD_ERRORS[missing[0]]);
 			return;
 		}
 		setIsPending(true);
-		const cleanedInstructions = instructions.filter((i) => i.trim());
 		try {
 			// Upload new images first
 			const imageUrls: string[] = [];
@@ -188,19 +177,7 @@ export function ExerciseFormModal({
 				}
 			}
 			setUploadProgress(undefined);
-			const args = {
-				name: name.trim(),
-				equipmentId: equipmentId || null,
-				categoryId,
-				level,
-				force: force || null,
-				mechanic: mechanic || null,
-				loadType,
-				primaryMuscleIds,
-				secondaryMuscleIds,
-				instructions: cleanedInstructions,
-				imageUrls,
-			};
+			const args = { ...request, imageUrls };
 			await (exercise
 				? updateExerciseMutation.mutateAsync({
 						id: exercise.id,
@@ -230,7 +207,7 @@ export function ExerciseFormModal({
 			fileInputRef.current.value = "";
 		}
 	};
-	const loadHint = loadTypeHint(loadType);
+	const loadHint = loadTypeHint(draft.loadType);
 	const isLoading = !equipment || !categories || !muscleGroups;
 	const lookupsFailed = lookupQueries.some((query) => query.isError);
 	return (
@@ -238,7 +215,7 @@ export function ExerciseFormModal({
 			<DialogContent
 				mobile="tall"
 				returnFocusRef={returnFocusRef}
-				dirty={dirty || imagesDirty || isPending}
+				dirty={draft.dirty || imagesDirty || isPending}
 				scroll="body"
 				className="gap-4 p-6 sm:max-w-[600px]"
 			>
@@ -290,8 +267,8 @@ export function ExerciseFormModal({
 								<Label htmlFor="name">Name *</Label>
 								<Input
 									id="name"
-									value={name}
-									onChange={(e) => setName(e.target.value)}
+									value={draft.name}
+									onChange={(e) => setFields({ name: e.target.value })}
 									placeholder="Exercise name"
 								/>
 							</div>
@@ -300,7 +277,10 @@ export function ExerciseFormModal({
 							<div className="grid grid-cols-2 gap-4">
 								<div className="space-y-2">
 									<Label>Category *</Label>
-									<Select value={categoryId} onValueChange={setCategoryId}>
+									<Select
+										value={draft.categoryId}
+										onValueChange={(categoryId) => setFields({ categoryId })}
+									>
 										<SelectTrigger>
 											<SelectValue placeholder="Select category" />
 										</SelectTrigger>
@@ -316,9 +296,9 @@ export function ExerciseFormModal({
 								<div className="space-y-2">
 									<Label>Equipment</Label>
 									<Select
-										value={equipmentId || "__none__"}
+										value={draft.equipmentId || "__none__"}
 										onValueChange={(v) =>
-											setEquipmentId(v === "__none__" ? "" : v)
+											setFields({ equipmentId: v === "__none__" ? "" : v })
 										}
 									>
 										<SelectTrigger>
@@ -341,9 +321,9 @@ export function ExerciseFormModal({
 								<div className="space-y-2">
 									<Label>Level *</Label>
 									<Select
-										value={level}
+										value={draft.level}
 										onValueChange={(v) =>
-											setLevel(v as "beginner" | "intermediate" | "expert")
+											setFields({ level: v as ExerciseLevel })
 										}
 									>
 										<SelectTrigger>
@@ -359,13 +339,11 @@ export function ExerciseFormModal({
 								<div className="space-y-2">
 									<Label>Force</Label>
 									<Select
-										value={force || "__none__"}
+										value={draft.force || "__none__"}
 										onValueChange={(v) =>
-											setForce(
-												v === "__none__"
-													? ""
-													: (v as "push" | "pull" | "static"),
-											)
+											setFields({
+												force: v === "__none__" ? "" : (v as ExerciseForce),
+											})
 										}
 									>
 										<SelectTrigger>
@@ -382,11 +360,12 @@ export function ExerciseFormModal({
 								<div className="space-y-2">
 									<Label>Mechanic</Label>
 									<Select
-										value={mechanic || "__none__"}
+										value={draft.mechanic || "__none__"}
 										onValueChange={(v) =>
-											setMechanic(
-												v === "__none__" ? "" : (v as "compound" | "isolation"),
-											)
+											setFields({
+												mechanic:
+													v === "__none__" ? "" : (v as ExerciseMechanic),
+											})
 										}
 									>
 										<SelectTrigger>
@@ -405,8 +384,10 @@ export function ExerciseFormModal({
 							<div className="space-y-2">
 								<Label htmlFor="load-type">Load Type</Label>
 								<Select
-									value={loadType}
-									onValueChange={(v) => setLoadType(v as ExerciseLoadType)}
+									value={draft.loadType}
+									onValueChange={(v) =>
+										setFields({ loadType: v as ExerciseLoadType })
+									}
 								>
 									<SelectTrigger
 										id="load-type"
@@ -441,8 +422,8 @@ export function ExerciseFormModal({
 											variant="outline"
 											className="w-full justify-between font-normal"
 										>
-											{primaryMuscleIds.length > 0
-												? `${primaryMuscleIds.length} selected`
+											{draft.muscleIds.primary.length > 0
+												? `${draft.muscleIds.primary.length} selected`
 												: "Select primary muscles"}
 											<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
 										</Button>
@@ -458,16 +439,12 @@ export function ExerciseFormModal({
 															key={muscle.id}
 															value={muscle.name}
 															onSelect={() =>
-																toggleMuscle(
-																	muscle.id,
-																	true,
-																	!primaryMuscleIds.includes(muscle.id),
-																)
+																toggleMuscle("primary", muscle.id)
 															}
 														>
 															<Check
 																className={`mr-2 h-4 w-4 ${
-																	primaryMuscleIds.includes(muscle.id)
+																	draft.muscleIds.primary.includes(muscle.id)
 																		? "opacity-100"
 																		: "opacity-0"
 																}`}
@@ -480,16 +457,16 @@ export function ExerciseFormModal({
 										</Command>
 									</PopoverContent>
 								</Popover>
-								{primaryMuscleIds.length > 0 && (
+								{draft.muscleIds.primary.length > 0 && (
 									<div className="flex flex-wrap gap-1">
-										{primaryMuscleIds.map((id) => {
+										{draft.muscleIds.primary.map((id) => {
 											const muscle = muscleGroups?.find((m) => m.id === id);
 											return (
 												<Badge
 													key={id}
 													variant="secondary"
 													className="cursor-pointer"
-													onClick={() => toggleMuscle(id, true, false)}
+													onClick={() => toggleMuscle("primary", id)}
 												>
 													{muscle?.name}
 													<X className="ml-1 h-3 w-3" />
@@ -509,8 +486,8 @@ export function ExerciseFormModal({
 											variant="outline"
 											className="w-full justify-between font-normal"
 										>
-											{secondaryMuscleIds.length > 0
-												? `${secondaryMuscleIds.length} selected`
+											{draft.muscleIds.secondary.length > 0
+												? `${draft.muscleIds.secondary.length} selected`
 												: "Select secondary muscles"}
 											<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
 										</Button>
@@ -526,16 +503,12 @@ export function ExerciseFormModal({
 															key={muscle.id}
 															value={muscle.name}
 															onSelect={() =>
-																toggleMuscle(
-																	muscle.id,
-																	false,
-																	!secondaryMuscleIds.includes(muscle.id),
-																)
+																toggleMuscle("secondary", muscle.id)
 															}
 														>
 															<Check
 																className={`mr-2 h-4 w-4 ${
-																	secondaryMuscleIds.includes(muscle.id)
+																	draft.muscleIds.secondary.includes(muscle.id)
 																		? "opacity-100"
 																		: "opacity-0"
 																}`}
@@ -548,16 +521,16 @@ export function ExerciseFormModal({
 										</Command>
 									</PopoverContent>
 								</Popover>
-								{secondaryMuscleIds.length > 0 && (
+								{draft.muscleIds.secondary.length > 0 && (
 									<div className="flex flex-wrap gap-1">
-										{secondaryMuscleIds.map((id) => {
+										{draft.muscleIds.secondary.map((id) => {
 											const muscle = muscleGroups?.find((m) => m.id === id);
 											return (
 												<Badge
 													key={id}
 													variant="secondary"
 													className="cursor-pointer"
-													onClick={() => toggleMuscle(id, false, false)}
+													onClick={() => toggleMuscle("secondary", id)}
 												>
 													{muscle?.name}
 													<X className="ml-1 h-3 w-3" />
@@ -576,33 +549,35 @@ export function ExerciseFormModal({
 										type="button"
 										variant="ghost"
 										size="sm"
-										onClick={addInstruction}
+										onClick={() => setDraft((current) => current.addStep())}
 									>
 										<Plus className="h-4 w-4 mr-1" />
 										Add Step
 									</Button>
 								</div>
 								<div className="space-y-2">
-									{instructions.map((instruction, index) => (
-										// biome-ignore lint/suspicious/noArrayIndexKey: instruction rows can contain duplicate blank values
-										<div key={index} className="flex items-start gap-2">
+									{draft.steps.map((step, index) => (
+										<div key={step.id} className="flex items-start gap-2">
 											<span className="text-sm text-muted-foreground mt-2 w-6">
 												{index + 1}.
 											</span>
 											<Textarea
-												value={instruction}
-												onChange={(e) =>
-													handleInstructionChange(index, e.target.value)
-												}
+												value={step.text}
+												onChange={(e) => {
+													const text = e.target.value;
+													setDraft((current) => current.setStep(step.id, text));
+												}}
 												placeholder="Enter instruction step"
 												className="flex-1 min-h-[60px]"
 											/>
-											{instructions.length > 1 && (
+											{draft.steps.length > 1 && (
 												<Button
 													type="button"
 													variant="ghost"
 													size="icon"
-													onClick={() => removeInstruction(index)}
+													onClick={() =>
+														setDraft((current) => current.removeStep(step.id))
+													}
 													className="shrink-0"
 												>
 													<X className="h-4 w-4" />
