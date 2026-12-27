@@ -9,6 +9,7 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/Popover";
+import { tabbable } from "@/lib/tabbable";
 import { cn } from "@/lib/utils";
 
 type DateTimePickerProps = {
@@ -35,16 +36,11 @@ function TimeInput({ value, onChange, disabled }: TimeInputProps) {
 	const handleGuardFocus = (e: React.FocusEvent<HTMLSpanElement>) => {
 		if (e.relatedTarget !== inputRef.current) {
 			// The popover opened, or Tab wrapped round from its end
-			inputRef.current?.focus();
+			inputRef.current?.focus({ preventScroll: true });
 			return;
 		}
-		const buttons = e.currentTarget
-			.closest('[role="dialog"]')
-			?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)");
-		Array.from(buttons ?? [])
-			.filter((button) => button.tabIndex >= 0)
-			.at(-1)
-			?.focus();
+		const popover = e.currentTarget.closest<HTMLElement>('[role="dialog"]');
+		if (popover) tabbable(popover).at(-1)?.focus();
 	};
 	return (
 		<>

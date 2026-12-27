@@ -85,6 +85,38 @@ e2eTest.describe("Create Session", () => {
 		await dialog.getByLabel("Session Name").fill(name);
 		await createAndVerifySession(page, dialog, name, null);
 	});
+	// The picker's popover has its own focus loop inside the form's dialog
+	e2eTest(
+		"moves back through the start time by keyboard",
+		async ({ dashboardPage, page }) => {
+			await page.clock.setFixedTime(new Date("2026-04-15T08:30:00Z"));
+			await dashboardPage.goto();
+			await dashboardPage.clickNewWorkout();
+			await page
+				.getByRole("dialog", { name: "New Session" })
+				.getByRole("button", { name: "Apr 15, 8:30 AM" })
+				.click();
+			const time = page.locator('input[type="time"]');
+			const popover = page.getByRole("dialog").filter({ has: time });
+			await e2eExpect(time).toBeFocused();
+
+			// The digits typed show which segment has the caret
+			await page.keyboard.press("Tab");
+			await page.keyboard.press("Shift+Tab");
+			await page.keyboard.type("11");
+			await e2eExpect(time).toHaveValue("11:30");
+
+			// Typing the hour moved on to the minute
+			await page.keyboard.press("Shift+Tab");
+			await page.keyboard.press("Shift+Tab");
+			await e2eExpect(
+				popover.getByRole("button", { name: /April 15th, 2026/ }),
+			).toBeFocused();
+
+			await page.keyboard.press("Tab");
+			await e2eExpect(time).toBeFocused();
+		},
+	);
 	e2eTest(
 		"keeps failed Finish recovery visible in the workout review",
 		async ({ page }) => {
