@@ -44,8 +44,6 @@ const exportSetSchema = object({
 	restTime: number().int().min(0).optional().default(0),
 	rpe: number().finite().min(1).max(10).nullable().optional(),
 	completed: boolean().optional().default(true),
-	// The exercise's load type, used only if the import creates the exercise.
-	loadType: zodEnum(ExerciseLoadTypeEnum).optional(),
 });
 
 const exportSetGroupSchema = object({
@@ -99,6 +97,11 @@ const exportCustomExerciseSchema = object({
 	instructions: array(string().trim().min(1)).optional().default([]),
 });
 
+const exportExerciseLoadTypeSchema = object({
+	name: string().trim().min(1),
+	loadType: zodEnum(ExerciseLoadTypeEnum),
+});
+
 const exportGymSchema = object({
 	name: string().trim().min(1),
 	equipment: array(string().trim().min(1)).optional().default([]),
@@ -114,6 +117,8 @@ const openFitJsonExportSchema = object({
 	}).optional(),
 	gyms: array(exportGymSchema).optional().default([]),
 	customExercises: array(exportCustomExerciseSchema).optional().default([]),
+	// Every exercise the sessions and routines use, shared ones too.
+	exerciseLoadTypes: array(exportExerciseLoadTypeSchema).optional().default([]),
 	routines: array(exportRoutineSchema).optional().default([]),
 	sessions: array(exportSessionSchema).optional().default([]),
 });
@@ -504,6 +509,7 @@ export function parseCsv(csvText: string): OpenFitExport {
 		version: 1,
 		gyms: [],
 		customExercises: [],
+		exerciseLoadTypes: [],
 		routines: [],
 		sessions: [...sessions.values()],
 	};
