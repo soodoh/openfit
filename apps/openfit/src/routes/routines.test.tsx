@@ -17,8 +17,11 @@ import {
 	useUnreachedEndOfList,
 } from "@/test/end-of-list";
 import {
-	createJsonErrorResponse,
-	createJsonSuccessResponse,
+	type FetchAnswer,
+	failWith,
+	holdAnswer,
+	stubFetch,
+	succeedWith,
 } from "@/test/fetch";
 import { createRoutine, createWorkoutSession } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
@@ -332,19 +335,15 @@ describe("routines route", () => {
 });
 
 describe("routines route when routines fail to load", () => {
-	const fetchRoutines = vi.fn<(url: string) => Promise<Response>>();
+	let api: ReturnType<typeof stubFetch>;
+	const answerList = (answer: FetchAnswer) =>
+		api.answer("/api/routines", answer);
 	const retry = page.getByRole("button", { name: "Retry loading routines" });
 	const error = page.getByText("Could not load your routines.");
 
-	const failure = () => Promise.resolve(createJsonErrorResponse("Unavailable"));
-	const success = (routines: Routine[], continueCursor: string | null = null) =>
-		Promise.resolve(
-			createJsonSuccessResponse({
-				page: routines,
-				isDone: continueCursor === null,
-				continueCursor,
-			}),
-		);
+	const failure = failWith(400);
+	const success = (routines: Routine[]) =>
+		succeedWith({ page: routines, isDone: true, continueCursor: null });
 
 	async function renderPage() {
 		const queryClient = createTestQueryClient();
@@ -362,8 +361,7 @@ describe("routines route when routines fail to load", () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
-		vi.stubGlobal("fetch", fetchRoutines);
-		fetchRoutines.mockReset().mockImplementation(failure);
+		api = stubFetch({ "/api/routines": failure });
 		hooks.useCurrentSession.mockReturnValue(noWorkout);
 		hooks.useInView.mockReturnValue({ ref: vi.fn(), inView: false });
 		hooks.useRoutines.mockImplementation(useRoutines);
@@ -392,8 +390,8 @@ describe("routines route when routines fail to load", () => {
 		await renderPage();
 		await expect.element(retry).toBeVisible();
 
-		const response = Promise.withResolvers<Response>();
-		fetchRoutines.mockImplementation(() => response.promise);
+		const response = holdAnswer();
+		answerList(response);
 		await userEvent.click(retry);
 
 		await expect.element(retry).toHaveAttribute("aria-disabled", "true");
@@ -401,7 +399,7 @@ describe("routines route when routines fail to load", () => {
 		await expect.element(page.getByText("Loading routines…")).toBeVisible();
 		expect(document.querySelector(".animate-pulse")).not.toBeInTheDocument();
 
-		response.resolve(await success([strength]));
+		response.release(success([strength]));
 
 		await expect.element(listed).toBeVisible();
 		await expect.element(searchField).toHaveFocus();
@@ -413,7 +411,7 @@ describe("routines route when routines fail to load", () => {
 		await renderPage();
 		await expect.element(retry).toBeVisible();
 
-		fetchRoutines.mockImplementation(() => success([]));
+		answerList(success([]));
 		await userEvent.click(retry);
 
 		await expect.element(page.getByText("No routines yet")).toBeVisible();
@@ -423,8 +421,8 @@ describe("routines route when routines fail to load", () => {
 
 	/** Lists the routines, then searches for "leg" while the request fails. */
 	async function searchAndFail() {
-		fetchRoutines.mockImplementation((url) =>
-			url.includes("search=") ? failure() : success([strength]),
+		answerList((url) =>
+			url.searchParams.has("search") ? failure(url) : success([strength])(url),
 		);
 		const queryClient = await renderPage();
 		await searchField.fill("leg");
@@ -444,7 +442,7 @@ describe("routines route when routines fail to load", () => {
 	it("shows no matches after a retried search and moves focus to the search field", async () => {
 		await searchAndFail();
 
-		fetchRoutines.mockImplementation(() => success([]));
+		answerList(success([]));
 		await userEvent.click(retry);
 
 		await expect.element(noMatches).toBeVisible();
@@ -455,7 +453,7 @@ describe("routines route when routines fail to load", () => {
 	it("drops a failed search's error when the search changes", async () => {
 		await searchAndFail();
 
-		fetchRoutines.mockImplementation(() => new Promise<Response>(() => {}));
+		answerList(holdAnswer());
 		await searchField.fill("legs");
 
 		await expect.element(retry).not.toBeInTheDocument();
@@ -466,13 +464,13 @@ describe("routines route when routines fail to load", () => {
 
 	it("drops a pending retry when the search changes", async () => {
 		await searchAndFail();
-		const retried = Promise.withResolvers<Response>();
-		fetchRoutines.mockImplementation(() => retried.promise);
+		const retried = holdAnswer();
+		answerList(retried);
 		await userEvent.click(retry);
 		await expect.element(page.getByText("Loading routines…")).toBeVisible();
 
-		const next = Promise.withResolvers<Response>();
-		fetchRoutines.mockImplementation(() => next.promise);
+		const next = holdAnswer();
+		answerList(next);
 		await searchField.fill("legs");
 
 		await expect.element(retry).not.toBeInTheDocument();
@@ -481,8 +479,8 @@ describe("routines route when routines fail to load", () => {
 			.not.toBeInTheDocument();
 		expect(document.querySelector(".animate-pulse")).toBeInTheDocument();
 
-		retried.resolve(await failure());
-		next.resolve(await success([]));
+		retried.release(failure);
+		next.release(success([]));
 
 		await expect.element(noMatches).toBeVisible();
 		await expect.element(error).not.toBeInTheDocument();
@@ -490,11 +488,11 @@ describe("routines route when routines fail to load", () => {
 	});
 
 	it("keeps the listed routines when a background refetch fails", async () => {
-		fetchRoutines.mockImplementation(() => success([strength]));
+		answerList(success([strength]));
 		const queryClient = await renderPage();
 		await expect.element(listed).toBeVisible();
 
-		fetchRoutines.mockImplementation(failure);
+		answerList(failure);
 		await queryClient.refetchQueries();
 
 		expect(routinesState(queryClient)?.status).toBe("error");
@@ -504,7 +502,7 @@ describe("routines route when routines fail to load", () => {
 });
 
 describe("routines route when a further page cannot be loaded", () => {
-	const fetchRoutines = vi.fn<(url: string) => Promise<Response>>();
+	let api: ReturnType<typeof stubFetch>;
 	const error = page.getByText("Could not load more routines.");
 	const loading = page.getByText("Loading more routines…");
 	const retry = page.getByRole("button", {
@@ -515,17 +513,22 @@ describe("routines route when a further page cannot be loaded", () => {
 	const appended = page.getByRole("article", { name: "Next block draft" });
 
 	const success = (routines: Routine[], continueCursor: string | null = null) =>
-		createJsonSuccessResponse({
+		succeedWith({
 			page: routines,
 			isDone: continueCursor === null,
 			continueCursor,
 		});
-	const failure = () => createJsonErrorResponse("Unavailable");
+	const failure = failWith(400);
 
 	/** Answers the requests for a further page. The first page always loads. */
-	let nextPageResponse: (cursor: string) => Response | Promise<Response>;
+	let nextPage: FetchAnswer;
+	const list: FetchAnswer = (url) =>
+		url.searchParams.has("cursor")
+			? nextPage(url)
+			: success([strength], "second")(url);
 	const nextPageRequests = () =>
-		fetchRoutines.mock.calls.filter(([url]) => url.includes("cursor=")).length;
+		api.calls("/api/routines").filter((url) => url.searchParams.has("cursor"))
+			.length;
 	async function renderPage() {
 		const queryClient = createTestQueryClient({
 			defaultOptions: { queries: { gcTime: 60_000 } },
@@ -546,18 +549,8 @@ describe("routines route when a further page cannot be loaded", () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
-		vi.stubGlobal("fetch", fetchRoutines);
-		nextPageResponse = failure;
-		fetchRoutines
-			.mockReset()
-			.mockImplementation(async (url) =>
-				url.includes("cursor=")
-					? nextPageResponse(
-							new URL(url, "http://openfit.test").searchParams.get("cursor") ??
-								"",
-						)
-					: success([strength], "second"),
-			);
+		nextPage = failure;
+		api = stubFetch({ "/api/routines": list });
 		hooks.useCurrentSession.mockReturnValue(noWorkout);
 		hooks.useInView.mockImplementation(useEndOfList);
 		hooks.useRoutines.mockImplementation(useRoutines);
@@ -586,10 +579,10 @@ describe("routines route when a further page cannot be loaded", () => {
 
 	it("appends the retried page, moves focus to it and resumes loading on scroll", async () => {
 		await renderFailedNextPage();
-		const response = Promise.withResolvers<Response>();
-		const third = Promise.withResolvers<Response>();
-		nextPageResponse = (cursor) =>
-			cursor === "second" ? response.promise : third.promise;
+		const response = holdAnswer();
+		const third = holdAnswer();
+		nextPage = (url) =>
+			url.searchParams.get("cursor") === "second" ? response(url) : third(url);
 
 		await retry.click();
 
@@ -597,7 +590,7 @@ describe("routines route when a further page cannot be loaded", () => {
 		await expect.element(retry).toHaveFocus();
 		await expect.element(retry).toHaveAttribute("aria-disabled", "true");
 
-		response.resolve(success([draft], "third"));
+		response.release(success([draft], "third"));
 
 		await expect.element(appended).toBeVisible();
 		await expect.element(listed).toBeVisible();
@@ -611,7 +604,7 @@ describe("routines route when a further page cannot be loaded", () => {
 		await expect.element(retry).not.toBeInTheDocument();
 		await expect.element(error).not.toBeInTheDocument();
 		await vi.waitFor(() => expect(nextPageRequests()).toBe(3));
-		third.resolve(success([]));
+		third.release(success([]));
 	});
 
 	it("shows the error again, without asking again, when the retry fails", async () => {
@@ -637,7 +630,7 @@ describe("routines route when a further page cannot be loaded", () => {
 		await expect.element(error).toBeVisible();
 		await expect.element(retry).toBeVisible();
 
-		fetchRoutines.mockImplementation(async () => failure());
+		api.answer("/api/routines", failure);
 		await queryClient.refetchQueries();
 		await settle();
 
@@ -648,7 +641,7 @@ describe("routines route when a further page cannot be loaded", () => {
 
 	it("offers Retry again when a refetch cancels the retried request", async () => {
 		const queryClient = await renderFailedNextPage();
-		nextPageResponse = () => Promise.withResolvers<Response>().promise;
+		nextPage = holdAnswer();
 		await retry.click();
 		await expect.element(loading).toBeVisible();
 
@@ -665,7 +658,7 @@ describe("routines route when a further page cannot be loaded", () => {
 		const queryClient = await renderPage();
 		await expect.element(error).toBeVisible();
 		(retry.element() as HTMLElement).focus();
-		fetchRoutines.mockImplementation(async () => success([strength, draft]));
+		api.answer("/api/routines", success([strength, draft]));
 
 		await queryClient.refetchQueries();
 
@@ -688,13 +681,12 @@ describe("routines route when a further page cannot be loaded", () => {
 		hooks.useInView.mockImplementation(useUnreachedEndOfList);
 		const queryClient = await renderPage();
 		await expect.element(listed).toBeVisible();
-		const answer = fetchRoutines.getMockImplementation();
-		fetchRoutines.mockImplementation(async () => failure());
+		api.answer("/api/routines", failure);
 		await queryClient.refetchQueries();
 		expect(queryClient.getQueryCache().getAll()[0]?.state.status).toBe("error");
-		if (answer) fetchRoutines.mockImplementation(answer);
-		const response = Promise.withResolvers<Response>();
-		nextPageResponse = () => response.promise;
+		api.answer("/api/routines", list);
+		const response = holdAnswer();
+		nextPage = response;
 		return { queryClient, response };
 	}
 
@@ -713,7 +705,7 @@ describe("routines route when a further page cannot be loaded", () => {
 		await expectNoNextPageFailure();
 		expect(document.querySelector(".animate-spin")).toBeInTheDocument();
 
-		response.resolve(success([draft]));
+		response.release(success([draft]));
 
 		await expect.element(appended).toBeVisible();
 	});
@@ -744,7 +736,7 @@ describe("routines route when a further page cannot be loaded", () => {
 
 	it("leaves the error behind when the search changes", async () => {
 		await renderFailedNextPage();
-		fetchRoutines.mockImplementation(async () => success([draft]));
+		api.answer("/api/routines", success([draft]));
 
 		await searchField.fill("draft");
 
@@ -755,7 +747,9 @@ describe("routines route when a further page cannot be loaded", () => {
 });
 
 describe("routines route while the browser is offline", () => {
-	const fetchRoutines = vi.fn<(url: string) => Promise<Response>>();
+	let api: ReturnType<typeof stubFetch>;
+	const answerList = (answer: FetchAnswer) =>
+		api.answer("/api/routines", answer);
 	const heading = page.getByRole("heading", { name: "Routines", level: 1 });
 	const searchField = page.getByRole("searchbox", { name: "Search routines" });
 	const noRoutines = page.getByText("No routines yet");
@@ -764,13 +758,7 @@ describe("routines route while the browser is offline", () => {
 	const skeleton = () => document.querySelector(".animate-pulse");
 
 	const success = (routines: Routine[]) =>
-		Promise.resolve(
-			createJsonSuccessResponse({
-				page: routines,
-				isDone: true,
-				continueCursor: null,
-			}),
-		);
+		succeedWith({ page: routines, isDone: true, continueCursor: null });
 
 	const renderPage = (queryClient = createTestQueryClient()) =>
 		render(
@@ -781,8 +769,7 @@ describe("routines route while the browser is offline", () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
-		vi.stubGlobal("fetch", fetchRoutines);
-		fetchRoutines.mockReset();
+		api = stubFetch();
 		hooks.useCurrentSession.mockReturnValue(noWorkout);
 		hooks.useInView.mockReturnValue({ ref: vi.fn(), inView: false });
 		hooks.useRoutines.mockImplementation(useRoutines);
@@ -799,14 +786,14 @@ describe("routines route while the browser is offline", () => {
 	])(
 		"keeps the first load as loading until the connection returns and shows %s",
 		async (_, routines, loaded) => {
-			fetchRoutines.mockImplementation(() => success(routines));
+			answerList(success(routines));
 			onlineManager.setOnline(false);
 			await renderPage();
 
 			await expect.element(heading).toBeVisible();
 			expect(skeleton()).toBeInTheDocument();
 			await expect.element(noRoutines).not.toBeInTheDocument();
-			expect(fetchRoutines).not.toHaveBeenCalled();
+			expect(api.calls()).toHaveLength(0);
 
 			onlineManager.setOnline(true);
 
@@ -821,8 +808,8 @@ describe("routines route while the browser is offline", () => {
 	])(
 		"keeps a new search as loading until the connection returns and shows %s",
 		async (_, matches, loaded) => {
-			fetchRoutines.mockImplementation((url) =>
-				success(url.includes("search=") ? matches : [strength]),
+			answerList((url) =>
+				success(url.searchParams.has("search") ? matches : [strength])(url),
 			);
 			await renderPage();
 			await expect.element(listed).toBeVisible();
@@ -834,7 +821,7 @@ describe("routines route while the browser is offline", () => {
 			expect(skeleton()).toBeInTheDocument();
 			await expect.element(noMatches).not.toBeInTheDocument();
 			await expect.element(noRoutines).not.toBeInTheDocument();
-			expect(fetchRoutines).toHaveBeenCalledTimes(1);
+			expect(api.calls()).toHaveLength(1);
 
 			onlineManager.setOnline(true);
 
@@ -847,7 +834,7 @@ describe("routines route while the browser is offline", () => {
 		["routines", [strength], listed],
 		["an empty result", [], noRoutines],
 	])("still shows %s loaded earlier", async (_, routines, loaded) => {
-		fetchRoutines.mockImplementation(() => success(routines));
+		answerList(success(routines));
 		const queryClient = createTestQueryClient({
 			defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
 		});
@@ -861,13 +848,15 @@ describe("routines route while the browser is offline", () => {
 
 		await expect.element(loaded).toBeVisible();
 		expect(skeleton()).not.toBeInTheDocument();
-		expect(fetchRoutines).toHaveBeenCalledTimes(1);
+		expect(api.calls()).toHaveLength(1);
 		queryClient.clear();
 	});
 });
 
 describe("routines route when the check for a workout in progress fails or is pending", () => {
-	const fetchCurrent = vi.fn<() => Promise<Response>>();
+	const CURRENT = "/api/sessions/current";
+	let api: ReturnType<typeof stubFetch>;
+	const answerCheck = (answer: FetchAnswer) => api.answer(CURRENT, answer);
 	const retry = page.getByRole("button", { name: "Retry workout check" });
 	const error = page.getByText("Could not check for a workout in progress.");
 	const checking = page.getByText("Checking for a workout in progress…");
@@ -880,9 +869,7 @@ describe("routines route when the check for a workout in progress fails or is pe
 		page.getByRole("button", { name: "Start Lower body · Squat focus" }),
 	];
 
-	const failure = () => Promise.resolve(createJsonErrorResponse("Unavailable"));
-	const success = (session: ReturnType<typeof createWorkoutSession> | null) =>
-		Promise.resolve(createJsonSuccessResponse(session));
+	const failure = failWith(400);
 
 	async function renderPage() {
 		const queryClient = createTestQueryClient();
@@ -899,8 +886,7 @@ describe("routines route when the check for a workout in progress fails or is pe
 
 	beforeEach(() => {
 		vi.clearAllMocks();
-		vi.stubGlobal("fetch", fetchCurrent);
-		fetchCurrent.mockReset().mockImplementation(failure);
+		api = stubFetch({ [CURRENT]: failure });
 		hooks.useCurrentSession.mockImplementation(useCurrentSession);
 		hooks.useInView.mockReturnValue({ ref: vi.fn(), inView: false });
 		listRoutines([strength]);
@@ -915,7 +901,7 @@ describe("routines route when the check for a workout in progress fails or is pe
 		["is still loading", true],
 		["is paused offline", false],
 	])("lets no day start while the first check %s", async (_, online) => {
-		fetchCurrent.mockImplementation(() => new Promise<Response>(() => {}));
+		answerCheck(holdAnswer());
 		onlineManager.setOnline(online);
 		await renderPage();
 
@@ -932,12 +918,12 @@ describe("routines route when the check for a workout in progress fails or is pe
 	});
 
 	it("allows a start once the first check finds no workout", async () => {
-		const response = Promise.withResolvers<Response>();
-		fetchCurrent.mockImplementation(() => response.promise);
+		const response = holdAnswer();
+		answerCheck(response);
 		await renderPage();
 		await expect.element(starts[0]).toBeDisabled();
 
-		response.resolve(await success(null));
+		response.release(succeedWith(null));
 
 		await expect.element(starts[0]).toBeEnabled();
 		await expect.element(starts[0]).not.toHaveAccessibleDescription();
@@ -966,7 +952,7 @@ describe("routines route when the check for a workout in progress fails or is pe
 		const queryClient = await renderPage();
 		await expect.element(retry).toBeVisible();
 
-		fetchCurrent.mockImplementation(() => new Promise<Response>(() => {}));
+		answerCheck(holdAnswer());
 		void queryClient.refetchQueries();
 
 		await expect.element(retry).toHaveAttribute("aria-disabled", "true");
@@ -978,15 +964,15 @@ describe("routines route when the check for a workout in progress fails or is pe
 		await renderPage();
 		await expect.element(retry).toBeVisible();
 
-		const response = Promise.withResolvers<Response>();
-		fetchCurrent.mockImplementation(() => response.promise);
+		const response = holdAnswer();
+		answerCheck(response);
 		await userEvent.click(retry);
 
 		await expect.element(checking).toBeVisible();
 		await expect.element(retry).toHaveFocus();
 		await expect.element(starts[0]).toBeDisabled();
 
-		response.resolve(await success(null));
+		response.release(succeedWith(null));
 
 		await expect.element(starts[0]).toBeEnabled();
 		await expect.element(starts[0]).not.toHaveAccessibleDescription();
@@ -999,7 +985,7 @@ describe("routines route when the check for a workout in progress fails or is pe
 		await renderPage();
 		await expect.element(retry).toBeVisible();
 
-		fetchCurrent.mockImplementation(() => success(createWorkoutSession()));
+		answerCheck(succeedWith(createWorkoutSession()));
 		await userEvent.click(retry);
 
 		await expect.element(activeNote).toBeVisible();
@@ -1019,11 +1005,11 @@ describe("routines route when the check for a workout in progress fails or is pe
 	])(
 		"changes nothing when a refetch fails after finding %s",
 		async (_, session, startable) => {
-			fetchCurrent.mockImplementation(() => success(session));
+			answerCheck(succeedWith(session));
 			const queryClient = await renderPage();
 			await vi.waitFor(() => expect(checkStatus(queryClient)).toBe("success"));
 
-			fetchCurrent.mockImplementation(failure);
+			answerCheck(failure);
 			await queryClient.refetchQueries();
 
 			expect(checkStatus(queryClient)).toBe("error");

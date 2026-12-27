@@ -95,6 +95,7 @@ export default defineConfig({
 						"src/lib/**/*.test.ts",
 						"src/routes/api/**/*.test.ts",
 						"scripts/**/*.test.ts",
+						"src/test/**/*.test.ts",
 					],
 					exclude: ["node_modules", ".output", "src/lib/use-*.test.ts"],
 				},

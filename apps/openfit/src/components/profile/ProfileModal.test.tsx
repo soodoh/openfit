@@ -12,7 +12,14 @@ import { useUnits } from "@/hooks/queries/use-lookups";
 import { useUserProfile } from "@/hooks/queries/use-user-profile";
 import { queryKeys } from "@/lib/query-keys";
 import type { Gym, Units, UserProfile } from "@/lib/types";
-import { createJsonErrorResponse } from "@/test/fetch";
+import {
+	createJsonSuccessResponse,
+	type FetchAnswer,
+	failWith,
+	holdAnswer,
+	stubFetch,
+	succeedWith,
+} from "@/test/fetch";
 import { createTestQueryClient } from "@/test/query-client";
 import { regainWindowFocus } from "@/test/window-focus";
 import { ProfileModal } from "./ProfileModal";
@@ -610,21 +617,23 @@ describe("ProfileModal", () => {
 			"/api/user-profile": profile,
 			"/api/lookups/units": units,
 		};
-		let broken: boolean;
-		let held: Promise<void> | undefined;
-		const request = vi.fn(async (url: string) => {
-			const fails =
-				broken && failing.some((name) => String(url).endsWith(name));
-			await held;
-			return fails
-				? createJsonErrorResponse("Load failed", { status: 500 })
-				: Response.json(bodies[url]);
-		});
+		const paths = Object.keys(bodies);
+		const failingPaths = paths.filter((path) =>
+			failing.some((name) => path.endsWith(name)),
+		);
+		const loaded: FetchAnswer = (url) =>
+			createJsonSuccessResponse(bodies[url.pathname]);
+		let api: ReturnType<typeof stubFetch>;
+
+		/** Has later requests succeed. */
+		function repair() {
+			for (const path of paths) api.answer(path, loaded);
+		}
 
 		beforeEach(() => {
-			broken = true;
-			held = undefined;
-			vi.stubGlobal("fetch", request);
+			api = stubFetch();
+			repair();
+			for (const path of failingPaths) api.answer(path, failWith());
 			hooks.profile.mockImplementation(useUserProfile);
 			hooks.units.mockImplementation(useUnits);
 		});
@@ -661,9 +670,8 @@ describe("ProfileModal", () => {
 
 		it("shows the settings after a retry, keeping focus in the dialog and saving nothing", async () => {
 			const { dialog, error, retry, onClose } = await openFailedSettings();
-			const release = Promise.withResolvers<void>();
-			held = release.promise;
-			broken = false;
+			const held = holdAnswer();
+			for (const path of paths) api.answer(path, held);
 
 			await retry.click();
 
@@ -672,7 +680,7 @@ describe("ProfileModal", () => {
 			await expect.element(retry).toHaveFocus();
 			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
 
-			release.resolve();
+			held.release(loaded);
 
 			await expect.element(defaults()).toBeVisible();
 			await expect.element(retry).not.toBeInTheDocument();
@@ -688,13 +696,13 @@ describe("ProfileModal", () => {
 
 		it("keeps the focused retry when the retry fails", async () => {
 			const { error, retry } = await openFailedSettings();
-			const requests = request.mock.calls.length;
+			const requests = api.calls().length;
 
 			await retry.click();
 
 			await expect
-				.poll(() => request.mock.calls.length)
-				.toBe(requests + failing.length);
+				.poll(() => api.calls())
+				.toHaveLength(requests + failing.length);
 			await expect.element(error).toBeVisible();
 			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
 			await expect.element(retry).toHaveFocus();
@@ -703,7 +711,7 @@ describe("ProfileModal", () => {
 		it("moves focus from the retry into the settings when a refetch on window focus succeeds", async () => {
 			const { dialog, retry } = await openFailedSettings();
 			retry.element().focus();
-			broken = false;
+			repair();
 
 			regainWindowFocus();
 
@@ -718,18 +726,25 @@ describe("ProfileModal", () => {
 	});
 
 	describe("when the settings requests are refetched", () => {
-		let respond: (url: string) => Promise<Response>;
-		const success = async (url: string) =>
-			Response.json(url === "/api/user-profile" ? profile : units);
-		const failure = async () =>
-			createJsonErrorResponse("Load failed", { status: 500 });
+		const PROFILE = "/api/user-profile";
+		const UNITS = "/api/lookups/units";
+		const profileLoaded = succeedWith(profile);
+		const unitsLoaded = succeedWith(units);
+		const failure = failWith();
+		let api: ReturnType<typeof stubFetch>;
+
+		/** Replaces the answers to the two settings requests. */
+		function answerSettings(
+			profileAnswer: FetchAnswer,
+			unitsAnswer: FetchAnswer,
+		) {
+			api.answer(PROFILE, profileAnswer);
+			api.answer(UNITS, unitsAnswer);
+		}
 
 		beforeEach(() => {
-			respond = success;
-			vi.stubGlobal(
-				"fetch",
-				vi.fn((url: string) => respond(url)),
-			);
+			api = stubFetch();
+			answerSettings(profileLoaded, unitsLoaded);
 			hooks.profile.mockImplementation(useUserProfile);
 			hooks.units.mockImplementation(useUnits);
 		});
@@ -749,7 +764,7 @@ describe("ProfileModal", () => {
 		it("keeps the form and unsaved changes when a background refetch fails", async () => {
 			const { client, dialog } = await openWithClient();
 			await userEvent.click(dialog.getByRole("radio", { name: "Dark" }));
-			respond = failure;
+			answerSettings(failure, failure);
 
 			await client.refetchQueries();
 
@@ -771,16 +786,15 @@ describe("ProfileModal", () => {
 		});
 
 		it("keeps the focused retry when one request recovers by itself while the other still loads", async () => {
-			const firstUnits = Promise.withResolvers<Response>();
-			respond = async (url) =>
-				url === "/api/user-profile" ? failure() : firstUnits.promise;
+			const firstUnits = holdAnswer();
+			answerSettings(failure, firstUnits);
 			const { client, dialog } = await openWithClient();
 			const retry = dialog.getByRole("button", {
 				name: "Retry loading settings",
 			});
 			await expect.element(retry).toBeVisible();
 			(retry.element() as HTMLButtonElement).focus();
-			respond = success;
+			api.answer(PROFILE, profileLoaded);
 
 			await client.refetchQueries({
 				queryKey: queryKeys.userProfile.current(),
@@ -789,7 +803,7 @@ describe("ProfileModal", () => {
 			await expect.element(dialog.getByText("Loading settings…")).toBeVisible();
 			await expect.element(retry).toHaveFocus();
 
-			firstUnits.resolve(Response.json(units));
+			firstUnits.release(unitsLoaded);
 
 			await expect
 				.element(
@@ -800,16 +814,14 @@ describe("ProfileModal", () => {
 		});
 
 		it("does not wait for a loaded request's refetch to show the settings after a retry", async () => {
-			respond = async (url) =>
-				url === "/api/user-profile" ? success(url) : failure();
+			answerSettings(profileLoaded, failure);
 			const { client, dialog } = await openWithClient();
 			const retry = dialog.getByRole("button", {
 				name: "Retry loading settings",
 			});
 			await expect.element(retry).toBeVisible();
-			const held = Promise.withResolvers<Response>();
-			respond = async (url) =>
-				url === "/api/user-profile" ? held.promise : success(url);
+			const held = holdAnswer();
+			answerSettings(held, unitsLoaded);
 			const refetch = client.refetchQueries({
 				queryKey: queryKeys.userProfile.current(),
 			});
@@ -825,7 +837,7 @@ describe("ProfileModal", () => {
 				.element(dialog.getByText("Loading settings…"))
 				.not.toBeInTheDocument();
 
-			held.resolve(Response.json(profile));
+			held.release(profileLoaded);
 			await refetch;
 		});
 	});
@@ -833,17 +845,14 @@ describe("ProfileModal", () => {
 	describe("when the gym list request fails", () => {
 		const listError = "Could not load your gyms.";
 		const listRetry = "Retry loading gyms";
-		const failure = async () =>
-			createJsonErrorResponse("Gym list failed", { status: 500 });
-		const success = async () => Response.json(gyms);
-		let respond: () => Promise<Response>;
+		const GYM_LIST = "/api/gyms";
+		const failure = failWith();
+		// Reads `gyms` when asked, as a test may empty it
+		const success: FetchAnswer = () => createJsonSuccessResponse(gyms);
+		let api: ReturnType<typeof stubFetch>;
 
 		beforeEach(() => {
-			respond = failure;
-			vi.stubGlobal(
-				"fetch",
-				vi.fn(() => respond()),
-			);
+			api = stubFetch({ [GYM_LIST]: failure });
 			hooks.gyms.mockImplementation(useGyms);
 		});
 
@@ -875,9 +884,9 @@ describe("ProfileModal", () => {
 
 		it("shows loading during a retry, then the gyms with focus on Add gym", async () => {
 			const { dialog, error, retry } = await openFailedEquipment();
-			const retried = Promise.withResolvers<Response>();
-			const request = vi.fn(() => retried.promise);
-			respond = request;
+			const retried = holdAnswer();
+			api.answer(GYM_LIST, retried);
+			const requests = api.calls().length;
 
 			await retry.click();
 
@@ -886,9 +895,9 @@ describe("ProfileModal", () => {
 			await expect.element(retry).toHaveFocus();
 			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
 			await userEvent.keyboard("{Enter}");
-			expect(request).toHaveBeenCalledTimes(1);
+			expect(api.calls()).toHaveLength(requests + 1);
 
-			retried.resolve(await success());
+			retried.release(success);
 
 			await expect
 				.element(dialog.getByRole("list", { name: "Gyms" }))
@@ -905,7 +914,7 @@ describe("ProfileModal", () => {
 		it("shows the empty message when a retry finds no gyms", async () => {
 			const { dialog, retry } = await openFailedEquipment();
 			gyms = [];
-			respond = success;
+			api.answer(GYM_LIST, success);
 
 			await retry.click();
 
@@ -929,8 +938,8 @@ describe("ProfileModal", () => {
 		it("keeps the focused retry while the list is refetched on window focus", async () => {
 			const { dialog, error, retry } = await openFailedEquipment();
 			retry.element().focus();
-			const refetched = Promise.withResolvers<Response>();
-			respond = () => refetched.promise;
+			const refetched = holdAnswer();
+			api.answer(GYM_LIST, refetched);
 
 			regainWindowFocus();
 
@@ -941,7 +950,7 @@ describe("ProfileModal", () => {
 				.element(dialog.getByText("Loading gyms…"))
 				.not.toBeInTheDocument();
 
-			refetched.resolve(await failure());
+			refetched.release(failure);
 
 			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
 			await expect.element(retry).toHaveFocus();
@@ -950,7 +959,7 @@ describe("ProfileModal", () => {
 		it("moves focus from the retry to Add gym when a refetch on window focus succeeds", async () => {
 			const { dialog, retry } = await openFailedEquipment();
 			retry.element().focus();
-			respond = success;
+			api.answer(GYM_LIST, success);
 
 			regainWindowFocus();
 
@@ -964,7 +973,7 @@ describe("ProfileModal", () => {
 		});
 
 		it("keeps showing cached gyms when a refetch fails", async () => {
-			respond = success;
+			api.answer(GYM_LIST, success);
 			const client = createTestQueryClient({
 				defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
 			});
@@ -972,7 +981,7 @@ describe("ProfileModal", () => {
 			await userEvent.click(dialog.getByRole("tab", { name: /^Equipment$/ }));
 			const list = dialog.getByRole("list", { name: "Gyms" });
 			await expect.element(list).toBeVisible();
-			respond = failure;
+			api.answer(GYM_LIST, failure);
 
 			await client.refetchQueries({ queryKey: queryKeys.gyms.list() });
 

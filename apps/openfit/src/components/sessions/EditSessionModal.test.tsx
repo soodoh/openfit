@@ -6,8 +6,11 @@ import { useCurrentSession } from "@/hooks/queries/use-sessions";
 import { RequestError } from "@/lib/request-helpers";
 import type { RoutineDay } from "@/lib/types";
 import {
-	createJsonErrorResponse,
-	createJsonSuccessResponse,
+	type FetchAnswer,
+	failWith,
+	holdAnswer,
+	stubFetch,
+	succeedWith,
 } from "@/test/fetch";
 import { createRoutineDay, createWorkoutSession } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
@@ -379,7 +382,9 @@ describe("EditSessionModal", () => {
 });
 
 describe("EditSessionModal when the check for a workout in progress fails or is pending", () => {
-	const fetchCurrent = vi.fn<() => Promise<Response>>();
+	const CURRENT = "/api/sessions/current";
+	let api: ReturnType<typeof stubFetch>;
+	const answerCheck = (answer: FetchAnswer) => api.answer(CURRENT, answer);
 	const retry = page.getByRole("button", { name: "Retry workout check" });
 	const error = page.getByText("Could not check for a workout in progress.");
 	const conflict = page.getByText(
@@ -388,9 +393,7 @@ describe("EditSessionModal when the check for a workout in progress fails or is 
 	);
 	const create = page.getByRole("button", { name: "Create Session" });
 
-	const failure = () => Promise.resolve(createJsonErrorResponse("Unavailable"));
-	const success = (session: ReturnType<typeof createWorkoutSession> | null) =>
-		Promise.resolve(createJsonSuccessResponse(session));
+	const failure = failWith(400);
 	const submitForm = () =>
 		document
 			.querySelector("form")
@@ -412,8 +415,7 @@ describe("EditSessionModal when the check for a workout in progress fails or is 
 
 	beforeEach(() => {
 		vi.clearAllMocks();
-		vi.stubGlobal("fetch", fetchCurrent);
-		fetchCurrent.mockReset().mockImplementation(failure);
+		api = stubFetch({ [CURRENT]: failure });
 		mockUseCurrentSession.mockImplementation(useCurrentSession);
 		mockCreateSession.mockResolvedValue(createWorkoutSession());
 		mockUpdateSession.mockResolvedValue(createWorkoutSession());
@@ -426,7 +428,7 @@ describe("EditSessionModal when the check for a workout in progress fails or is 
 
 	const checking = page.getByText("Checking for a workout in progress…");
 	const pendingCheck = (online: boolean) => {
-		fetchCurrent.mockImplementation(() => new Promise<Response>(() => {}));
+		answerCheck(holdAnswer());
 		onlineManager.setOnline(online);
 	};
 	const pendingCases = [
@@ -495,12 +497,12 @@ describe("EditSessionModal when the check for a workout in progress fails or is 
 	);
 
 	it("allows a start once the first check finds no workout", async () => {
-		const response = Promise.withResolvers<Response>();
-		fetchCurrent.mockImplementation(() => response.promise);
+		const response = holdAnswer();
+		answerCheck(response);
 		await renderModal();
 		await expect.element(create).toBeDisabled();
 
-		response.resolve(await success(null));
+		response.release(succeedWith(null));
 
 		await expect.element(create).toBeEnabled();
 		await expect.element(create).not.toHaveAccessibleDescription();
@@ -558,8 +560,8 @@ describe("EditSessionModal when the check for a workout in progress fails or is 
 		await renderModal();
 		await expect.element(retry).toBeVisible();
 
-		const response = Promise.withResolvers<Response>();
-		fetchCurrent.mockImplementation(() => response.promise);
+		const response = holdAnswer();
+		answerCheck(response);
 		await userEvent.click(retry);
 
 		await expect
@@ -568,7 +570,7 @@ describe("EditSessionModal when the check for a workout in progress fails or is 
 		await expect.element(retry).toHaveFocus();
 		await expect.element(create).toBeDisabled();
 
-		response.resolve(await success(null));
+		response.release(succeedWith(null));
 
 		await expect.element(create).toBeEnabled();
 		await expect.element(retry).not.toBeInTheDocument();
@@ -581,7 +583,7 @@ describe("EditSessionModal when the check for a workout in progress fails or is 
 		await renderModal();
 		await expect.element(retry).toBeVisible();
 
-		fetchCurrent.mockImplementation(() => success(createWorkoutSession()));
+		answerCheck(succeedWith(createWorkoutSession()));
 		await userEvent.click(retry);
 
 		await expect.element(conflict).toBeVisible();
@@ -591,11 +593,11 @@ describe("EditSessionModal when the check for a workout in progress fails or is 
 	});
 
 	it("changes nothing when a refetch fails after finding no workout", async () => {
-		fetchCurrent.mockImplementation(() => success(null));
+		answerCheck(succeedWith(null));
 		const queryClient = await renderModal();
 		await vi.waitFor(() => expect(checkStatus(queryClient)).toBe("success"));
 
-		fetchCurrent.mockImplementation(failure);
+		answerCheck(failure);
 		await queryClient.refetchQueries();
 
 		expect(checkStatus(queryClient)).toBe("error");

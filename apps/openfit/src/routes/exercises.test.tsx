@@ -14,8 +14,12 @@ import {
 	useUnreachedEndOfList,
 } from "@/test/end-of-list";
 import {
-	createJsonErrorResponse,
 	createJsonSuccessResponse,
+	type FetchAnswer,
+	failWith,
+	holdAnswer,
+	stubFetch,
+	succeedWith,
 } from "@/test/fetch";
 import { createExerciseSummary, createGym } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
@@ -546,19 +550,14 @@ describe("Exercises browser", () => {
 });
 
 describe("Exercises browser while a chosen gym's equipment is not loaded", () => {
-	const fetchMock = vi.fn<(input: string) => Promise<Response>>();
-	/** Responses still to be given for the gym. The last one repeats. */
-	let gymResponses: (() => Promise<Response>)[];
-	const gym = async () =>
-		createJsonSuccessResponse(
-			createGym({ id: "club", equipmentIds: ["dumbbell"] }),
-		);
-	const failure = async () =>
-		createJsonErrorResponse("Failed", { status: 500 });
+	let api: ReturnType<typeof stubFetch>;
+	const gym = succeedWith(
+		createGym({ id: "club", equipmentIds: ["dumbbell"] }),
+	);
+	const failure = failWith();
 	const listRequests = () =>
-		fetchMock.mock.calls
-			.map(([input]) => new URL(input, "http://openfit.test"))
-			.filter((url) => url.pathname === "/api/exercises")
+		api
+			.calls("/api/exercises")
 			.map((url) => url.searchParams.getAll("equipmentIds"));
 
 	const filtered = page.getByRole("button", {
@@ -580,21 +579,15 @@ describe("Exercises browser while a chosen gym's equipment is not loaded", () =>
 		hooks.gyms.mockReturnValue({ data: [{ id: "club", name: "Club" }] });
 		hooks.profile.mockReturnValue({ data: undefined });
 		hooks.inView.mockReturnValue({ ref: vi.fn(), inView: false });
-		gymResponses = [gym];
-		fetchMock.mockImplementation(async (input) => {
-			if (input.startsWith("/api/gyms/")) {
-				const respond =
-					gymResponses.length > 1 ? gymResponses.shift() : gymResponses[0];
-				if (!respond) throw new Error(`Unexpected request: ${input}`);
-				return respond();
-			}
-			return createJsonSuccessResponse({
-				page: input.includes("equipmentIds=") ? [press] : [bench],
-				isDone: true,
-				continueCursor: null,
-			});
+		api = stubFetch({
+			"/api/gyms/club": gym,
+			"/api/exercises": (url) =>
+				createJsonSuccessResponse({
+					page: url.searchParams.has("equipmentIds") ? [press] : [bench],
+					isDone: true,
+					continueCursor: null,
+				}),
 		});
-		vi.stubGlobal("fetch", fetchMock);
 	});
 
 	afterEach(() => {
@@ -619,8 +612,8 @@ describe("Exercises browser while a chosen gym's equipment is not loaded", () =>
 	}
 
 	it("shows loading rows and no exercises until the equipment loads", async () => {
-		const request = Promise.withResolvers<Response>();
-		gymResponses = [() => request.promise];
+		const request = holdAnswer();
+		api.answer("/api/gyms/club", request);
 		await chooseClub();
 
 		await expect.element(loading).toBeVisible();
@@ -630,7 +623,7 @@ describe("Exercises browser while a chosen gym's equipment is not loaded", () =>
 			.toBeVisible();
 		expect(listRequests()).toEqual([[]]);
 
-		request.resolve(await gym());
+		request.release(gym);
 
 		await expect.element(filtered).toBeVisible();
 		await expect.element(loading).not.toBeInTheDocument();
@@ -638,7 +631,7 @@ describe("Exercises browser while a chosen gym's equipment is not loaded", () =>
 	});
 
 	it("says the equipment could not be loaded and lists the filtered exercises after a retry", async () => {
-		gymResponses = [failure, gym];
+		api.answer("/api/gyms/club", failure, gym);
 		await chooseClub();
 
 		await expect.element(failed).toBeVisible();
@@ -659,7 +652,7 @@ describe("Exercises browser while a chosen gym's equipment is not loaded", () =>
 	});
 
 	it("lists every exercise when the gym filter is removed after a failure", async () => {
-		gymResponses = [failure];
+		api.answer("/api/gyms/club", failure);
 		await chooseClub();
 		await expect.element(failed).toBeVisible();
 
@@ -671,19 +664,13 @@ describe("Exercises browser while a chosen gym's equipment is not loaded", () =>
 });
 
 describe("Exercises browser when the exercise list cannot be loaded", () => {
-	const fetchMock = vi.fn<(input: string) => Promise<Response>>();
-	/** Answers the list requests. Each test replaces it as the server recovers. */
-	let listResponse: (url: URL) => Promise<Response>;
-	const listOf =
-		(items: ExerciseSummary[], continueCursor: string | null = null) =>
-		async () =>
-			createJsonSuccessResponse({
-				page: items,
-				isDone: continueCursor === null,
-				continueCursor,
-			});
-	const failure = async () =>
-		createJsonErrorResponse("Failed", { status: 500 });
+	let api: ReturnType<typeof stubFetch>;
+	const listOf = (items: ExerciseSummary[]) =>
+		succeedWith({ page: items, isDone: true, continueCursor: null });
+	const failure = failWith();
+	/** Replaces the answer to list requests, as the server recovers or breaks. */
+	const answerList = (answer: FetchAnswer) =>
+		api.answer("/api/exercises", answer);
 
 	const failed = page.getByText("Could not load exercises.");
 	const retry = page.getByRole("button", { name: "Retry loading exercises" });
@@ -706,11 +693,7 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 		hooks.gyms.mockReturnValue({ data: [{ id: "club", name: "Club" }] });
 		hooks.profile.mockReturnValue({ data: undefined });
 		hooks.inView.mockReturnValue({ ref: vi.fn(), inView: false });
-		listResponse = failure;
-		fetchMock.mockImplementation(async (input) =>
-			listResponse(new URL(input, "http://openfit.test")),
-		);
-		vi.stubGlobal("fetch", fetchMock);
+		api = stubFetch({ "/api/exercises": failure });
 	});
 
 	afterEach(() => {
@@ -767,8 +750,8 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 	it("lists the exercises after a retry and moves focus from Retry to search", async () => {
 		await renderWithQueries();
 		await expect.element(failed).toBeVisible();
-		const request = Promise.withResolvers<Response>();
-		listResponse = () => request.promise;
+		const request = holdAnswer();
+		answerList(request);
 
 		await retry.click();
 
@@ -777,7 +760,7 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 		await expect.element(retry).toHaveAttribute("aria-disabled", "true");
 		await expectNoFalseState();
 
-		request.resolve(await listOf([bench])());
+		request.release(listOf([bench]));
 
 		await expect
 			.element(results.getByText("Barbell Bench Press"))
@@ -790,7 +773,7 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 	it("shows the empty library once a retry finds no exercises", async () => {
 		await renderWithQueries();
 		await expect.element(failed).toBeVisible();
-		listResponse = listOf([]);
+		answerList(listOf([]));
 
 		await retry.click();
 
@@ -803,7 +786,7 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 		await renderWithQueries();
 		await search.fill("zzz");
 		await expect.element(failed).toBeVisible();
-		listResponse = listOf([]);
+		answerList(listOf([]));
 
 		await retry.click();
 
@@ -814,13 +797,12 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 	it("does not carry a failure or its pending retry over to another search or filter", async () => {
 		await renderWithQueries();
 		await expect.element(failed).toBeVisible();
-		const retried = Promise.withResolvers<Response>();
-		listResponse = () => retried.promise;
+		answerList(holdAnswer());
 		await retry.click();
 		await expect.element(loading).toBeVisible();
 
-		const searched = Promise.withResolvers<Response>();
-		listResponse = () => searched.promise;
+		const searched = holdAnswer();
+		answerList(searched);
 		await search.fill("press");
 
 		await expect
@@ -830,14 +812,14 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 		await expect.element(failed).not.toBeInTheDocument();
 		await expect.element(retry).not.toBeInTheDocument();
 
-		searched.resolve(await listOf([press])());
+		searched.release(listOf([press]));
 		await expect.element(results.getByText("Landmine Press")).toBeVisible();
 
-		listResponse = failure;
+		answerList(failure);
 		await chooseFilter("Level", "Expert");
 		await expect.element(failed).toBeVisible();
 
-		listResponse = listOf([bench]);
+		answerList(listOf([bench]));
 		await chooseFilter("Level", "Beginner");
 		await expect
 			.element(results.getByText("Barbell Bench Press"))
@@ -847,16 +829,16 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 	});
 
 	it("shows a list it already has as soon as the failed search is cleared", async () => {
-		listResponse = listOf([bench]);
+		answerList(listOf([bench]));
 		await renderWithQueries();
 		await expect
 			.element(results.getByText("Barbell Bench Press"))
 			.toBeVisible();
-		listResponse = failure;
+		answerList(failure);
 		await search.fill("zzz");
 		await expect.element(failed).toBeVisible();
 
-		listResponse = () => Promise.withResolvers<Response>().promise;
+		answerList(holdAnswer());
 		await search.fill("");
 
 		await expect
@@ -870,7 +852,7 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 		hooks.gym.mockReturnValue({ data: undefined, errorUpdateCount: 0 });
 		await renderWithQueries();
 		await expect.element(failed).toBeVisible();
-		listResponse = () => Promise.withResolvers<Response>().promise;
+		answerList(holdAnswer());
 		await retry.click();
 		await expect.element(loading).toBeVisible();
 
@@ -885,12 +867,12 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 	});
 
 	it("keeps the listed exercises when a background refetch fails", async () => {
-		listResponse = listOf([bench]);
+		answerList(listOf([bench]));
 		const queryClient = await renderWithQueries();
 		await expect
 			.element(results.getByText("Barbell Bench Press"))
 			.toBeVisible();
-		listResponse = failure;
+		answerList(failure);
 
 		await queryClient.refetchQueries();
 
@@ -905,12 +887,7 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 	});
 
 	it("reports the gym's equipment before the list, then the filtered list", async () => {
-		let equipmentResponse = failure;
-		fetchMock.mockImplementation(async (input) =>
-			input.startsWith("/api/gyms/")
-				? equipmentResponse()
-				: listResponse(new URL(input, "http://openfit.test")),
-		);
+		api.answer("/api/gyms/club", failure);
 		await renderWithQueries();
 		await expect.element(failed).toBeVisible();
 		await chooseFilter("Gym", "Club");
@@ -922,10 +899,10 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 		await expect.element(failed).not.toBeInTheDocument();
 		await expect.element(retry).not.toBeInTheDocument();
 
-		equipmentResponse = async () =>
-			createJsonSuccessResponse(
-				createGym({ id: "club", equipmentIds: ["dumbbell"] }),
-			);
+		api.answer(
+			"/api/gyms/club",
+			succeedWith(createGym({ id: "club", equipmentIds: ["dumbbell"] })),
+		);
 		await page.getByRole("button", { name: "Retry loading equipment" }).click();
 
 		await expect.element(failed).toBeVisible();
@@ -937,7 +914,7 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 });
 
 describe("Exercises browser when a further page cannot be loaded", () => {
-	const fetchMock = vi.fn<(input: string) => Promise<Response>>();
+	let api: ReturnType<typeof stubFetch>;
 	const error = page.getByText("Could not load more exercises.");
 	const loading = page.getByText("Loading more exercises…");
 	const retry = page.getByRole("button", {
@@ -950,17 +927,22 @@ describe("Exercises browser when a further page cannot be loaded", () => {
 		items: ExerciseSummary[],
 		continueCursor: string | null = null,
 	) =>
-		createJsonSuccessResponse({
+		succeedWith({
 			page: items,
 			isDone: continueCursor === null,
 			continueCursor,
 		});
-	const failure = () => createJsonErrorResponse("Failed", { status: 500 });
+	const failure = failWith();
 
 	/** Answers the requests for a further page. The first page always loads. */
-	let nextPageResponse: (cursor: string) => Response | Promise<Response>;
+	let nextPage: FetchAnswer;
+	const list: FetchAnswer = (url) =>
+		url.searchParams.has("cursor")
+			? nextPage(url)
+			: success([bench], "second")(url);
 	const nextPageRequests = () =>
-		fetchMock.mock.calls.filter(([url]) => url.includes("cursor=")).length;
+		api.calls("/api/exercises").filter((url) => url.searchParams.has("cursor"))
+			.length;
 	beforeEach(() => {
 		vi.clearAllMocks();
 		hooks.exercises.mockImplementation(useExercises);
@@ -969,14 +951,8 @@ describe("Exercises browser when a further page cannot be loaded", () => {
 		hooks.equipment.mockReturnValue(equipmentResult);
 		hooks.profile.mockReturnValue({ data: undefined });
 		hooks.inView.mockImplementation(useEndOfList);
-		nextPageResponse = failure;
-		fetchMock.mockImplementation(async (input) => {
-			const cursor = new URL(input, "http://openfit.test").searchParams.get(
-				"cursor",
-			);
-			return cursor ? nextPageResponse(cursor) : success([bench], "second");
-		});
-		vi.stubGlobal("fetch", fetchMock);
+		nextPage = failure;
+		api = stubFetch({ "/api/exercises": list });
 	});
 
 	afterEach(() => {
@@ -1013,13 +989,12 @@ describe("Exercises browser when a further page cannot be loaded", () => {
 		await expect
 			.element(results.getByText("Barbell Bench Press"))
 			.toBeVisible();
-		const answer = fetchMock.getMockImplementation();
-		fetchMock.mockImplementation(async () => failure());
+		api.answer("/api/exercises", failure);
 		await queryClient.refetchQueries();
 		expect(queryClient.getQueryCache().getAll()[0]?.state.status).toBe("error");
-		if (answer) fetchMock.mockImplementation(answer);
-		const response = Promise.withResolvers<Response>();
-		nextPageResponse = () => response.promise;
+		api.answer("/api/exercises", list);
+		const response = holdAnswer();
+		nextPage = response;
 		return { queryClient, response };
 	}
 
@@ -1047,7 +1022,7 @@ describe("Exercises browser when a further page cannot be loaded", () => {
 			)
 			.toBeVisible();
 
-		response.resolve(success([press]));
+		response.release(success([press]));
 
 		await expect.element(results.getByText("Landmine Press")).toBeVisible();
 	});
@@ -1090,10 +1065,10 @@ describe("Exercises browser when a further page cannot be loaded", () => {
 
 	it("appends the retried page, moves focus to it and resumes loading on scroll", async () => {
 		await renderFailedNextPage();
-		const response = Promise.withResolvers<Response>();
-		const third = Promise.withResolvers<Response>();
-		nextPageResponse = (cursor) =>
-			cursor === "second" ? response.promise : third.promise;
+		const response = holdAnswer();
+		const third = holdAnswer();
+		nextPage = (url) =>
+			url.searchParams.get("cursor") === "second" ? response(url) : third(url);
 
 		await retry.click();
 
@@ -1110,7 +1085,7 @@ describe("Exercises browser when a further page cannot be loaded", () => {
 			.element(page.getByRole("status", { name: "Loading more exercises" }))
 			.not.toBeInTheDocument();
 
-		response.resolve(success([press], "third"));
+		response.release(success([press], "third"));
 
 		await expect.element(results.getByText("Landmine Press")).toBeVisible();
 		await expect
@@ -1124,12 +1099,12 @@ describe("Exercises browser when a further page cannot be loaded", () => {
 		await expect.element(retry).not.toBeInTheDocument();
 		await expect.element(error).not.toBeInTheDocument();
 		await vi.waitFor(() => expect(nextPageRequests()).toBe(3));
-		third.resolve(success([]));
+		third.release(success([]));
 	});
 
 	it("moves focus to the last exercise when the retried page is empty", async () => {
 		await renderFailedNextPage();
-		nextPageResponse = () => success([]);
+		nextPage = success([]);
 
 		await retry.click();
 
@@ -1172,7 +1147,7 @@ describe("Exercises browser when a further page cannot be loaded", () => {
 
 	it("leaves the error behind when the search or a filter changes", async () => {
 		await renderFailedNextPage();
-		fetchMock.mockImplementation(async () => success([press]));
+		api.answer("/api/exercises", success([press]));
 
 		await search.fill("press");
 
