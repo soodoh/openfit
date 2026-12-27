@@ -98,7 +98,7 @@ const draft = createRoutine({
 });
 
 /** A check that succeeded and found no workout in progress. */
-const noWorkout = queryResult.loaded(null);
+const noWorkout = queryResult.loaded(undefined);
 
 /** A loaded list with one page of routines. */
 function routineList(page: Routine[], { hasNextPage = false } = {}) {

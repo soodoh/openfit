@@ -222,7 +222,7 @@ describe("home route", () => {
 			createWorkoutSession({ id: "new-session-1" }),
 		);
 		mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: false });
-		mockUseCurrentSession.mockReturnValue(queryResult.loaded(null));
+		mockUseCurrentSession.mockReturnValue(queryResult.loaded(undefined));
 		mockUseDashboardAnalytics.mockReturnValue(queryResult.loaded(undefined));
 		mockUseDashboardStats.mockReturnValue(
 			queryResult.loaded({

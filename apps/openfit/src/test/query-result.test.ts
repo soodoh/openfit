@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { infiniteQueryResult, queryResult } from "./query-result";
 
-const flags = (result: ReturnType<typeof queryResult.loading>) => ({
+type Result =
+	| ReturnType<typeof queryResult.loading>
+	| ReturnType<typeof infiniteQueryResult.loading>;
+
+const flags = (result: Result) => ({
 	status: result.status,
 	fetchStatus: result.fetchStatus,
 	isPending: result.isPending,
@@ -113,15 +117,7 @@ describe("infiniteQueryResult", () => {
 			pages,
 		],
 	])("describes a %s list", (_, result, expected, loadedPages) => {
-		expect({
-			status: result.status,
-			fetchStatus: result.fetchStatus,
-			isPending: result.isPending,
-			isLoading: result.isLoading,
-			isError: result.isError,
-			dataUpdatedAt: result.dataUpdatedAt,
-			errorUpdateCount: result.errorUpdateCount,
-		}).toEqual(expected);
+		expect(flags(result)).toEqual(expected);
 		expect(result.data?.pages).toBe(loadedPages);
 		expect(result.hasNextPage).toBe(false);
 		expect(result.isFetchingNextPage).toBe(false);

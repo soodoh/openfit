@@ -106,7 +106,7 @@ describe("EditSessionModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		// The check succeeded and found no workout in progress
-		mockUseCurrentSession.mockReturnValue(queryResult.loaded(null));
+		mockUseCurrentSession.mockReturnValue(queryResult.loaded(undefined));
 		mockCreateSession.mockResolvedValue(createWorkoutSession());
 		mockUpdateSession.mockResolvedValue(createWorkoutSession());
 	});
