@@ -1,5 +1,17 @@
 # openfit
 
+## 0.12.43
+
+### Patch Changes
+
+- 9f305dd: Clearing part of the time in the date and time picker no longer crashes it. The last complete time is kept.
+
+## 0.12.42
+
+### Patch Changes
+
+- df51c54: Say why an empty file can't be imported, instead of "Invalid request body".
+
 ## 0.12.41
 
 ### Patch Changes

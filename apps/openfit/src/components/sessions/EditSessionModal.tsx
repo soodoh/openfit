@@ -115,6 +115,11 @@ export const EditSessionModal = ({
 			setError("Please enter valid dates");
 			return;
 		}
+		// Left out of an update, the saved start time would be kept.
+		if (session && !startTime) {
+			setError("Enter a start date and time.");
+			return;
+		}
 		// Saving a finished session without its end would reopen the workout.
 		if (session?.endTime && !endTime) {
 			setError("Enter an end date and time.");

@@ -1,6 +1,7 @@
+import "@/styles/globals.css";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { Toaster } from "@/components/ui/Toaster";
 import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
@@ -18,6 +19,8 @@ import { WorkoutSetRow } from "./WorkoutSetRow";
 const mockUpdateSet = vi.fn();
 const mockDeleteSet = vi.fn();
 const mockPositionsChanging = vi.fn();
+/** Layout tests close the mocked menus, whose items would take up room. */
+const menuMock = vi.hoisted(() => ({ inline: true }));
 
 vi.mock("@dnd-kit/sortable", () => ({
 	useSortable: () => ({
@@ -59,9 +62,8 @@ vi.mock("@/hooks", () => ({
 
 vi.mock("@/components/ui/DropdownMenu", () => ({
 	DropdownMenu: ({ children }: { children: ReactNode }) => <>{children}</>,
-	DropdownMenuContent: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
+	DropdownMenuContent: ({ children }: { children: ReactNode }) =>
+		menuMock.inline ? <div>{children}</div> : null,
 	DropdownMenuItem: ({
 		children,
 		onClick,
@@ -979,5 +981,138 @@ describe("WorkoutSetRow", () => {
 			.getByRole("button", { name: "View Incline Bench Press" })
 			.click();
 		expect(onExerciseInfoClick).toHaveBeenCalledOnce();
+	});
+
+	describe("on a narrow screen", () => {
+		const controlName = (control: Element) =>
+			control.getAttribute("aria-label") ?? control.textContent;
+
+		beforeEach(() => {
+			menuMock.inline = false;
+		});
+
+		afterEach(async () => {
+			menuMock.inline = true;
+			await page.viewport(414, 896);
+		});
+
+		/** No two controls overlap, all of Body Weight shows and nothing scrolls. */
+		const expectRoomForEveryControl = (
+			screen: Awaited<ReturnType<typeof render>>,
+			{ width, gutter }: { width: number; gutter: number },
+		) => {
+			const unit = screen
+				.getByRole("button", { name: "Body Weight" })
+				.element();
+			const controls = screen
+				.getByRole("button")
+				.elements()
+				.concat(screen.getByRole("textbox").elements());
+			const overlaps = controls.flatMap((control, index) =>
+				controls.slice(index + 1).flatMap((other) => {
+					const a = control.getBoundingClientRect();
+					const b = other.getBoundingClientRect();
+					return a.left < b.right &&
+						b.left < a.right &&
+						a.top < b.bottom &&
+						b.top < a.bottom
+						? [[control, other].map(controlName).join(" / ")]
+						: [];
+				}),
+			);
+
+			expect(overlaps).toEqual([]);
+			expect(unit.scrollWidth).toBeLessThanOrEqual(unit.clientWidth);
+			expect(unit.getBoundingClientRect().right).toBeLessThanOrEqual(
+				width - gutter,
+			);
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+		};
+
+		// The gutter is the room a page or dialog takes on each side of the row.
+		it.each(
+			[
+				{ width: 320, gutter: 0 },
+				// A finished workout's page, and its dialog.
+				{ width: 320, gutter: 16 },
+				{ width: 320, gutter: 24 },
+				{ width: 375, gutter: 16 },
+				{ width: 390, gutter: 16 },
+				// A routine day beside the day list, where the row can't wrap.
+				{ width: 768, gutter: 144 },
+			].flatMap((size) =>
+				[
+					{ loadType: "external" as const, restTime: 75, rpe: 8.5 },
+					{ loadType: "external" as const, restTime: 0, rpe: null },
+					{ loadType: "bodyweight" as const, restTime: 75, rpe: null },
+					{ loadType: "assisted" as const, restTime: 0, rpe: 8.5 },
+				].map((set) => ({ ...size, ...set })),
+			),
+		)(
+			"shows all of Body Weight at $width px (gutter $gutter) for a set with load type $loadType resting $restTime s with RPE $rpe",
+			async ({ width, gutter, loadType, restTime, rpe }) => {
+				await page.viewport(width, 800);
+				const screen = await render(
+					<div style={{ paddingInline: gutter }}>
+						<WorkoutSetRow
+							view={ListView.ViewSession}
+							set={buildSet({
+								restTime,
+								rpe,
+								exercise: { loadType },
+								weightUnit: { id: "bw", name: "Body Weight" },
+							})}
+							setNum={1}
+							units={mockUnits}
+							origin={origin}
+						/>
+					</div>,
+				);
+				expectRoomForEveryControl(screen, { width, gutter });
+			},
+		);
+
+		// Wide enough for both columns side by side, unless the reps column also
+		// asks for room.
+		it.each(
+			[
+				{
+					place: "a routine day",
+					view: ListView.EditTemplate,
+					width: 440,
+					gutter: 18,
+				},
+				{
+					place: "a finished workout's dialog",
+					view: ListView.ViewSession,
+					width: 448,
+					gutter: 26,
+				},
+			].flatMap((size) =>
+				["Seconds", "Repetitions"].map((repUnit) => ({ ...size, repUnit })),
+			),
+		)(
+			"keeps the $repUnit unit clear of a Body Weight column in $place at $width px",
+			async ({ view, width, gutter, repUnit }) => {
+				await page.viewport(width, 800);
+				const screen = await render(
+					<div style={{ paddingInline: gutter }}>
+						<WorkoutSetRow
+							view={view}
+							set={buildSet({
+								rpe: null,
+								repetitionUnit: { id: "unit", name: repUnit },
+								weightUnit: { id: "bw", name: "Body Weight" },
+							})}
+							setNum={1}
+							units={mockUnits}
+							origin={origin}
+						/>
+					</div>,
+				);
+
+				expectRoomForEveryControl(screen, { width, gutter });
+			},
+		);
 	});
 });
