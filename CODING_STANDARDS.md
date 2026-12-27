@@ -30,3 +30,5 @@ CI's `Unit Tests` job runs `bun run test:transactions`, which checks rollback ag
 A query that failed must not look like one that found nothing. `scripts/biome/no-silent-query.grit` reports a hook's `data` destructured without `isError`, `error` or `status`. Taking one of those only satisfies the rule: it has to change what the screen shows. Suppress the rule only when a failure shows nothing untrue and hides nothing the user needs, and say in the comment what the user sees.
 
 The rule can't see a query kept whole. After `const gym = useGym(id)`, don't read `gym.data` without also reading `gym.isError` (directly or through `hasFailedWithoutData`), including in a component the query is passed to.
+
+Neither fits a query with `keepPreviousData`, which shows the previous key's data as a success while a failed key is refetched. Read `dataUpdatedAt === 0 && errorUpdateCount > 0`, as `useWorkoutsRetry` in `routes/logs.tsx` does. [React Query states](apps/openfit/docs/query-states.md) lists the other cases where the flags mislead.
