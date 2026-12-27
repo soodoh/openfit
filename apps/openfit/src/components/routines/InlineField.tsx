@@ -1,4 +1,10 @@
-import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import {
+	type KeyboardEvent,
+	type ReactNode,
+	type Ref,
+	useId,
+	useState,
+} from "react";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { useOverlappingSaves } from "@/hooks/use-overlapping-saves";
@@ -25,6 +31,7 @@ export function InlineField({
 	required = false,
 	placeholder,
 	className,
+	ref,
 }: {
 	label: string;
 	value: string;
@@ -34,6 +41,8 @@ export function InlineField({
 	required?: boolean;
 	placeholder?: string;
 	className?: string;
+	/** The input of a single-line field. */
+	ref?: Ref<HTMLInputElement>;
 }): ReactNode {
 	const id = useId();
 	const { latest, isSaving, submit } = useOverlappingSaves({
@@ -104,6 +113,7 @@ export function InlineField({
 			) : (
 				<Input
 					{...field}
+					ref={ref}
 					maxLength={200}
 					enterKeyHint="done"
 					onChange={(event) => setDraft(event.target.value)}

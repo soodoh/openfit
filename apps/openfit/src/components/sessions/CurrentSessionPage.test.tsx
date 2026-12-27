@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { createRef, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -94,6 +94,23 @@ describe("CurrentSessionPage end session confirmation", () => {
 		expect(payload.id).toBe(mockSession.id);
 		expect(typeof payload.endTime).toBe("number");
 		expect(mockNavigate).toHaveBeenCalledWith({ to: "/logs" });
+	});
+
+	it("lets its page move focus to the workout's heading", async () => {
+		const headingRef = createRef<HTMLHeadingElement>();
+		const screen = await render(
+			<CurrentSessionPage
+				session={mockSession}
+				units={mockUnits}
+				headingRef={headingRef}
+			/>,
+		);
+
+		headingRef.current?.focus();
+
+		await expect
+			.element(screen.getByRole("heading", { name: "Leg Day" }))
+			.toHaveFocus();
 	});
 
 	it("renders fallback title, notes, and computed progress stats", async () => {

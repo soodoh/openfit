@@ -1,5 +1,26 @@
 # openfit
 
+## 0.12.16
+
+### Patch Changes
+
+- bd0b85d: Show an error with a Retry button in the routine builder when a workout day's exercises fail to load, instead of a spinner that never stops.
+- b59cd45: Show an error with a retry, instead of "No workouts found.", when the workout search in the New Session form fails.
+
+## 0.12.15
+
+### Patch Changes
+
+- 827fdc1: Show an error with a Retry button in exercise details when the exercise fails to load, instead of showing only its name as if it had no details.
+
+## 0.12.14
+
+### Patch Changes
+
+- 3b3f135: The exercises page now shows an error with a retry when the exercise list fails to load, instead of saying the library is empty or that nothing matches.
+- 2074bbd: Show an error with a Retry button on the Routines page when routines or a search fail to load, instead of saying there are no routines.
+- 585789e: Show an error with a Retry button on the workout page when the workout in progress or the weight and repetition units fail to load. The page no longer says "No Active Workout" when it could not check, or stays on "Loading..." after a failure.
+
 ## 0.12.13
 
 ### Patch Changes

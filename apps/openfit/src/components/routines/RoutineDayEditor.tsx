@@ -4,6 +4,7 @@ import { InlineField } from "@/components/routines/InlineField";
 import { WeekdaySelector } from "@/components/routines/WeekdaySelector";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDeletion } from "@/components/ui/ConfirmDeletion";
+import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import { WorkoutList } from "@/components/workoutSet/WorkoutList";
 import {
 	useDeleteRoutineDay,
@@ -11,6 +12,7 @@ import {
 	useUnits,
 	useUpdateRoutineDay,
 } from "@/hooks";
+import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
 import { useOverlappingSaves } from "@/hooks/use-overlapping-saves";
 import { focusOpener } from "@/lib/focus-opener";
 import { toast } from "@/lib/toast";
@@ -28,8 +30,30 @@ export function RoutineDayEditor({
 	/** Runs before the confirmation closes, so it can choose where focus returns. */
 	onDeleted: (returnFocus: { current: HTMLElement | null }) => void;
 }): ReactNode {
-	const { data: routineDay } = useRoutineDay(day.id);
-	const { data: units } = useUnits();
+	const dayQuery = useRoutineDay(day.id);
+	const unitsQuery = useUnits();
+	const routineDay = dayQuery.data;
+	const units = unitsQuery.data;
+	// The exercises need both, so one error and Retry stand for either request
+	const queries = [dayQuery, unitsQuery];
+	const nameRef = useRef<HTMLInputElement>(null);
+	const exercisesRetry = useInlineRetry({
+		failed: queries.some(hasFailedWithoutData),
+		ready: Boolean(routineDay && units),
+		// A request still on its first load doesn't hold back the other's retry
+		isFetching: queries.some(
+			(query) => hasFailedWithoutData(query) && query.isFetching,
+		),
+		refetch: async () => {
+			const results = await Promise.all(
+				queries
+					.filter((query) => query.data === undefined)
+					.map((query) => query.refetch()),
+			);
+			return { isSuccess: results.every((result) => result.isSuccess) };
+		},
+		focusRef: nameRef,
+	});
 	const updateDay = useUpdateRoutineDay();
 	const deleteDay = useDeleteRoutineDay();
 	const { latest: weekdays, submit: changeWeekdays } = useOverlappingSaves({
@@ -48,6 +72,7 @@ export function RoutineDayEditor({
 		<div className="grid gap-5">
 			<div className="flex flex-wrap items-end gap-2">
 				<InlineField
+					ref={nameRef}
 					label="Day name"
 					required
 					value={day.description}
@@ -82,6 +107,12 @@ export function RoutineDayEditor({
 					onChange={changeWeekdays}
 				/>
 			</fieldset>
+			<RetryFeedback
+				state={exercisesRetry}
+				errorText="Could not load the day's exercises."
+				loadingText="Loading exercises…"
+				label="Retry loading exercises"
+			/>
 			{routineDay && units ? (
 				<WorkoutList
 					view={ListView.EditTemplate}
@@ -89,7 +120,7 @@ export function RoutineDayEditor({
 					setGroups={routineDay.setGroups}
 					units={units}
 				/>
-			) : (
+			) : exercisesRetry.failed || exercisesRetry.retrying ? null : (
 				<div className="flex justify-center py-12">
 					<Loader2
 						aria-label="Loading exercises"
