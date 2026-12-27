@@ -20,6 +20,7 @@ import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import {
+	useExercise,
 	useGym,
 	useGyms,
 	useReplaceExercise,
@@ -27,15 +28,10 @@ import {
 	useUserProfile,
 } from "@/hooks";
 import { useInlineRetry } from "@/hooks/use-inline-retry";
+import type { ExerciseSummary } from "@/lib/contracts/exercise";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
 import { ExerciseImage } from "./ExerciseImage";
 
-type Exercise = {
-	id: string;
-	name: string;
-	imageUrl?: string | null | undefined;
-	primaryMuscleIds?: string[];
-};
 export const ReplaceExerciseModal = ({
 	open,
 	onClose,
@@ -44,7 +40,7 @@ export const ReplaceExerciseModal = ({
 }: {
 	open: boolean;
 	onClose: () => void;
-	currentExercise: Exercise;
+	currentExercise: { id: string; name: string };
 	setGroupId: string;
 }): ReactNode => {
 	const searchId = useId();
@@ -55,7 +51,7 @@ export const ReplaceExerciseModal = ({
 		undefined,
 	);
 	const [selectedExercise, setSelectedExercise] = useState<
-		Exercise | undefined
+		ExerciseSummary | undefined
 	>(undefined);
 	const [isPending, setIsPending] = useState(false);
 	const { getMuscleGroupNames } = useExerciseLookups();
@@ -85,25 +81,40 @@ export const ReplaceExerciseModal = ({
 	// Determine equipment IDs for filtering
 	const equipmentIdsForFilter =
 		selectedGymId === "all" ? undefined : selectedGym?.equipmentIds;
+	// A set's exercise doesn't say which muscles it works, so load its detail
+	const detail = useExercise(currentExercise.id, { enabled: open });
+	const primaryMuscleIds = detail.data?.primaryMuscleIds;
 	// Search for similar exercises (same primary muscles, filtered by equipment)
-	const {
-		data: options,
-		isLoading,
-		isError,
-		isFetching,
-		refetch,
-	} = useSimilarExercises(currentExercise.primaryMuscleIds, {
+	const similar = useSimilarExercises(primaryMuscleIds, {
 		search: searchTerm || undefined,
 		equipmentIds: equipmentIdsForFilter,
 		excludeExerciseId: currentExercise.id,
 	});
-	const { retryRef, retrying, retry } = useInlineRetry({
-		ready: !isError && options !== undefined,
-		isFetching,
-		refetch,
+	const options = similar.data;
+	// A missing exercise loads successfully, with no data
+	const detailFailed = !detail.data && (detail.isError || detail.isSuccess);
+	const hasFailed = detailFailed || similar.isError;
+	const detailRetry = useInlineRetry({
+		ready: detail.data !== undefined,
+		isFetching: detail.isFetching,
+		refetch: async () => {
+			const { data } = await detail.refetch();
+			return { isSuccess: data !== undefined };
+		},
 		focusRef: searchRef,
 	});
-	const handleSelect = (exercise: Exercise) => {
+	const listRetry = useInlineRetry({
+		ready: !similar.isError && options !== undefined,
+		isFetching: similar.isFetching,
+		refetch: similar.refetch,
+		focusRef: searchRef,
+	});
+	// The list can only be retried once the muscles it depends on have loaded
+	const recovery =
+		detailFailed || detailRetry.retrying
+			? { ...detailRetry, isFetching: detail.isFetching }
+			: { ...listRetry, isFetching: similar.isFetching };
+	const handleSelect = (exercise: ExerciseSummary) => {
 		setSelectedExercise(exercise);
 	};
 	const handleConfirm = async () => {
@@ -205,35 +216,37 @@ export const ReplaceExerciseModal = ({
 					</div>
 
 					{/* Primary Muscles Info */}
-					<div className="text-xs text-muted-foreground mb-3">
-						Showing exercises that target:{" "}
-						{getMuscleGroupNames(currentExercise.primaryMuscleIds).join(", ")}
-					</div>
+					{Boolean(primaryMuscleIds?.length) && (
+						<div className="text-xs text-muted-foreground mb-3">
+							Showing exercises that target:{" "}
+							{getMuscleGroupNames(primaryMuscleIds).join(", ")}
+						</div>
+					)}
 
 					{/* Exercise List */}
 					<InlineFeedback
 						message={
-							retrying || isLoading
+							recovery.retrying || detail.isLoading || similar.isLoading
 								? "Loading exercises…"
-								: isError
+								: hasFailed
 									? "Could not load similar exercises."
-									: options?.length === 0
-										? searchTerm.trim()
-											? "No exercises match your search."
-											: "No similar exercises are available."
-										: undefined
+									: options?.length === 0 && searchTerm.trim()
+										? "No exercises match your search."
+										: options?.length === 0 || primaryMuscleIds?.length === 0
+											? "No similar exercises are available."
+											: undefined
 						}
-						error={isError && !retrying}
+						error={hasFailed && !recovery.retrying}
 						action={
-							(isError || retrying) && (
+							(hasFailed || recovery.retrying) && (
 								<Button
-									ref={retryRef}
+									ref={recovery.retryRef}
 									type="button"
 									variant="outline"
 									size="sm"
 									className="mt-2"
-									aria-disabled={isFetching || retrying}
-									onClick={() => void retry()}
+									aria-disabled={recovery.isFetching || recovery.retrying}
+									onClick={() => void recovery.retry()}
 								>
 									Retry loading exercises
 								</Button>
