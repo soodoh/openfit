@@ -22,15 +22,17 @@ import { Label } from "@/components/ui/Label";
 import {
 	useExercise,
 	useGym,
-	useGyms,
 	useReplaceExercise,
 	useSimilarExercises,
 } from "@/hooks";
 import { useDefaultGym } from "@/hooks/use-default-gym";
+import { useGymList } from "@/hooks/use-gym-list";
 import { useInlineRetry } from "@/hooks/use-inline-retry";
 import type { ExerciseSummary } from "@/lib/contracts/exercise";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
+import { cn } from "@/lib/utils";
 import { ExerciseImage } from "./ExerciseImage";
+import { GymListFeedback } from "./GymEquipmentFeedback";
 
 export const ReplaceExerciseModal = ({
 	open,
@@ -56,9 +58,15 @@ export const ReplaceExerciseModal = ({
 	const [isPending, setIsPending] = useState(false);
 	const { getMuscleGroupNames } = useExerciseLookups();
 	const replaceExerciseMutation = useReplaceExercise();
-	const { data: userGyms } = useGyms();
 	const defaultGym = useDefaultGym(selectedGymId, searchRef);
 	const { awaitingDefaultGym, gymId: effectiveGymId } = defaultGym;
+	const gymList = useGymList({
+		gymId: effectiveGymId,
+		chosenGymId: selectedGymId,
+		awaitingDefaultGym,
+		focusRef: searchRef,
+	});
+	const userGyms = gymList.gyms;
 	const filterGymId = effectiveGymId === "all" ? undefined : effectiveGymId;
 	const filterGym = useGym(filterGymId, { enabled: open });
 	const equipmentIds = filterGymId ? filterGym.data?.equipmentIds : undefined;
@@ -181,12 +189,6 @@ export const ReplaceExerciseModal = ({
 	const handleGymChange = (gymId: string) => {
 		setSelectedGymId(gymId);
 	};
-	const selectedGymName = filterGymId
-		? userGyms?.find((g) => g.id === filterGymId)?.name
-		: null;
-	const gymDisplayName = awaitingDefaultGym
-		? "Default gym"
-		: (selectedGymName ?? "All");
 	return (
 		<Dialog open={open} onOpenChange={() => onClose()}>
 			<DialogContent
@@ -224,7 +226,7 @@ export const ReplaceExerciseModal = ({
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
 								<Button type="button" variant="ghost" size="sm">
-									<span>{gymDisplayName}</span>
+									<span>{gymList.label}</span>
 									<ChevronDown />
 								</Button>
 							</DropdownMenuTrigger>
@@ -257,6 +259,10 @@ export const ReplaceExerciseModal = ({
 								</DropdownMenuItem>
 							</DropdownMenuContent>
 						</DropdownMenu>
+					</div>
+
+					<div className={cn((gymList.failed || gymList.retrying) && "mb-3")}>
+						<GymListFeedback list={gymList} />
 					</div>
 
 					{/* Primary Muscles Info */}

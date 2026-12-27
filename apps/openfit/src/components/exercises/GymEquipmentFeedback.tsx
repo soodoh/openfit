@@ -3,6 +3,45 @@ import { Button } from "@/components/ui/Button";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import type { useDefaultGym } from "@/hooks/use-default-gym";
 import type { useGymEquipmentFilter } from "@/hooks/use-gym-equipment-filter";
+import type { useGymList } from "@/hooks/use-gym-list";
+
+/**
+ * For a retry inside a popover list that closes when its input blurs. Focus stays
+ * on the input through a press, and the popover routes Tab by hand.
+ */
+type Popover = {
+	onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
+};
+
+function RetryButton({
+	ref,
+	label,
+	busy,
+	retry,
+	popover,
+}: {
+	ref: RefObject<HTMLButtonElement | null>;
+	label: string;
+	busy: boolean;
+	retry: () => Promise<void>;
+	popover?: Popover;
+}): ReactNode {
+	return (
+		<Button
+			ref={ref}
+			type="button"
+			variant="outline"
+			size="sm"
+			className="mt-2"
+			aria-disabled={busy}
+			onMouseDown={popover ? (event) => event.preventDefault() : undefined}
+			onKeyDown={popover?.onKeyDown}
+			onClick={() => void retry()}
+		>
+			{label}
+		</Button>
+	);
+}
 
 /** Says why a gym's exercises aren't listed yet, and offers a retry after a failure. */
 export function GymEquipmentFeedback({
@@ -13,15 +52,7 @@ export function GymEquipmentFeedback({
 	filter: ReturnType<typeof useGymEquipmentFilter>;
 	/** For a list that applies the default gym, which has to be loaded first. */
 	defaultGym?: ReturnType<typeof useDefaultGym>;
-	/**
-	 * For a popover list that closes when its input blurs. Focus stays on the
-	 * input through a press. Tab from the retry carries on from the input, and
-	 * Shift+Tab goes back to the menu button before the retry.
-	 */
-	popover?: {
-		inputRef: RefObject<HTMLInputElement | null>;
-		menuRef: RefObject<HTMLButtonElement | null>;
-	};
+	popover?: Popover;
 }): ReactNode {
 	// Stays with the default gym through its retry, so that focus can move on
 	const recoveringDefaultGym = Boolean(
@@ -30,18 +61,6 @@ export function GymEquipmentFeedback({
 	const { failed, isFetching, retryRef, retrying, retry } =
 		defaultGym && recoveringDefaultGym ? defaultGym : filter;
 	const loading = recoveringDefaultGym || filter.awaitingEquipment || retrying;
-	// The popover would keep Tab cycling inside itself
-	const handleTab = (event: KeyboardEvent) => {
-		if (event.key !== "Tab") return;
-		event.stopPropagation();
-		if (event.shiftKey) {
-			event.preventDefault();
-			popover?.menuRef.current?.focus();
-			return;
-		}
-		// Focus the input first, so this Tab carries on from there
-		popover?.inputRef.current?.focus();
-	};
 	return (
 		<InlineFeedback
 			message={
@@ -56,23 +75,51 @@ export function GymEquipmentFeedback({
 			error={failed}
 			action={
 				(failed || retrying) && (
-					<Button
+					<RetryButton
 						ref={retryRef}
-						type="button"
-						variant="outline"
-						size="sm"
-						className="mt-2"
-						aria-disabled={isFetching || retrying}
-						onMouseDown={
-							popover ? (event) => event.preventDefault() : undefined
+						label={
+							recoveringDefaultGym
+								? "Retry loading default gym"
+								: "Retry loading equipment"
 						}
-						onKeyDown={popover ? handleTab : undefined}
-						onClick={() => void retry()}
-					>
-						{recoveringDefaultGym
-							? "Retry loading default gym"
-							: "Retry loading equipment"}
-					</Button>
+						busy={isFetching || retrying}
+						retry={retry}
+						popover={popover}
+					/>
+				)
+			}
+		/>
+	);
+}
+
+/** Says that the gyms in an equipment menu could not be loaded, and offers a retry. */
+export function GymListFeedback({
+	list,
+	popover,
+}: {
+	list: ReturnType<typeof useGymList>;
+	popover?: Popover;
+}): ReactNode {
+	const { failed, isFetching, retryRef, retrying, retry } = list;
+	return (
+		<InlineFeedback
+			message={
+				failed
+					? "Could not load your gyms."
+					: retrying
+						? "Loading gyms…"
+						: undefined
+			}
+			error={failed}
+			action={
+				(failed || retrying) && (
+					<RetryButton
+						ref={retryRef}
+						label="Retry loading gyms"
+						busy={isFetching || retrying}
+						retry={retry}
+						popover={popover}
+					/>
 				)
 			}
 		/>
