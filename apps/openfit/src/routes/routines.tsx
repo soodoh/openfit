@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Dumbbell, Loader2, Search } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { CreateRoutine } from "@/components/routines/CreateRoutine";
 import { RoutinePanel } from "@/components/routines/RoutinePanel";
 import {
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/Input";
 import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import { useCurrentSession, useInView, useRoutines } from "@/hooks";
 import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
+import { useNextPage } from "@/hooks/use-next-page";
 
 function RoutinesSkeleton() {
 	return (
@@ -49,7 +50,6 @@ function RoutinesPage() {
 	const {
 		data: routinesData,
 		isPending: routinesPending,
-		fetchNextPage,
 		hasNextPage,
 		isFetchingNextPage,
 	} = routinesQuery;
@@ -70,6 +70,7 @@ function RoutinesPage() {
 			: checkNoteId;
 	const heading = useRef<HTMLHeadingElement>(null);
 	const searchField = useRef<HTMLInputElement>(null);
+	const list = useRef<HTMLDivElement>(null);
 	// The search field, or the heading when there is nothing to search
 	const recoveryFocus = useMemo(
 		() => ({
@@ -93,11 +94,14 @@ function RoutinesPage() {
 	const hasNoRoutines =
 		!routinesPending && !recovering && routines.length === 0;
 	const { ref: sentinelRef, inView } = useInView();
-	useEffect(() => {
-		if (inView && hasNextPage && !isFetchingNextPage) {
-			void fetchNextPage();
-		}
-	}, [inView, hasNextPage, isFetchingNextPage, fetchNextPage]);
+	const nextPageRetry = useNextPage({
+		query: routinesQuery,
+		hasNextPage: Boolean(hasNextPage),
+		inView,
+		listKey: search ?? "",
+		listRef: list,
+		fallbackFocusRef: recoveryFocus,
+	});
 	return (
 		<div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
 			<div className="flex flex-wrap items-end justify-between gap-4">
@@ -182,7 +186,7 @@ function RoutinesPage() {
 							{totalCount} {totalCount === 1 ? "routine" : "routines"}{" "}
 							{isSearching ? "found" : "total"}
 						</p>
-						<div className="grid gap-4">
+						<div ref={list} className="grid gap-4">
 							{routines.map((routine) => (
 								<RoutinePanel
 									key={routine.id}
@@ -195,11 +199,20 @@ function RoutinesPage() {
 
 						{hasNextPage && (
 							<div ref={sentinelRef} className="flex justify-center mt-8">
-								{isFetchingNextPage && (
+								{isFetchingNextPage && !nextPageRetry.retrying && (
 									<Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
 								)}
 							</div>
 						)}
+						{/* Outside the sentinel, so Retry outlasts the last page arriving */}
+						<div className="has-[p:not(:empty)]:mt-4">
+							<RetryFeedback
+								state={nextPageRetry}
+								errorText="Could not load more routines."
+								loadingText="Loading more routines…"
+								label="Retry loading more routines"
+							/>
+						</div>
 					</>
 				)}
 			</div>

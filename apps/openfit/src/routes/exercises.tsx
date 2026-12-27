@@ -3,7 +3,7 @@ import { Dumbbell, Loader2, Plus, Search, X } from "lucide-react";
 import {
 	type JSX,
 	type RefCallback,
-	useEffect,
+	type RefObject,
 	useMemo,
 	useRef,
 	useState,
@@ -41,7 +41,12 @@ import {
 	useUserProfile,
 } from "@/hooks";
 import { useGymEquipmentFilter } from "@/hooks/use-gym-equipment-filter";
-import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
+import {
+	hasFailedWithoutData,
+	type InlineRetryState,
+	useInlineRetry,
+} from "@/hooks/use-inline-retry";
+import { useNextPage } from "@/hooks/use-next-page";
 import type { ExerciseSummary } from "@/lib/types";
 
 function isLevel(value: string | undefined): value is ExerciseLevel {
@@ -126,11 +131,16 @@ function NoMatches({
 }
 
 /** Loaded rows are a page of the catalog, so never present them as its total. */
-function resultHeading(count: number, hasMore: boolean): string {
+function resultHeading(
+	count: number,
+	hasMore: boolean,
+	moreFailed: boolean,
+): string {
 	const noun = count === 1 ? "exercise" : "exercises";
-	return hasMore
-		? `${count} ${noun} shown, more load as you scroll`
-		: `${count} ${noun}`;
+	if (!hasMore) return `${count} ${noun}`;
+	return moreFailed
+		? `${count} ${noun} shown`
+		: `${count} ${noun} shown, more load as you scroll`;
 }
 
 function ExercisesContent(): JSX.Element {
@@ -204,10 +214,12 @@ function ExercisesContent(): JSX.Element {
 	const {
 		data: exercisesData,
 		isLoading: isLoadingExercises,
-		fetchNextPage,
 		hasNextPage: queryHasNextPage,
 		isFetchingNextPage,
 	} = exerciseList;
+	// Changes with the list on show. A gym whose equipment is loading leaves the
+	// filter args unchanged
+	const listKey = JSON.stringify([gymId, filterArgs]);
 	// A list that has loaded stays on screen when a later request fails
 	const listRetry = useInlineRetry({
 		// Until the equipment is known, the list is not the one to ask for
@@ -216,8 +228,7 @@ function ExercisesContent(): JSX.Element {
 		isFetching: exerciseList.isFetching,
 		refetch: exerciseList.refetch,
 		focusRef: searchRef,
-		// A gym whose equipment is loading leaves the filter args unchanged
-		resetKey: JSON.stringify([gymId, filterArgs]),
+		resetKey: listKey,
 	});
 	// Shown in place of the results, until a retry has settled
 	const recoveringList = listRetry.failed || listRetry.retrying;
@@ -236,11 +247,15 @@ function ExercisesContent(): JSX.Element {
 
 	const { ref: sentinelRef, inView } = useInView();
 
-	useEffect(() => {
-		if (inView && hasNextPage && !isFetchingNextPage) {
-			void fetchNextPage();
-		}
-	}, [fetchNextPage, hasNextPage, inView, isFetchingNextPage]);
+	const listRef = useRef<HTMLUListElement>(null);
+	const nextPageRetry = useNextPage({
+		query: exerciseList,
+		hasNextPage,
+		inView,
+		listKey,
+		listRef,
+		fallbackFocusRef: searchRef,
+	});
 
 	const nameOf = (
 		options: { id: string; name: string }[],
@@ -395,7 +410,11 @@ function ExercisesContent(): JSX.Element {
 									? "Exercises not listed"
 									: isLoading
 										? "Loading exercises"
-										: resultHeading(exercises.length, hasNextPage)}
+										: resultHeading(
+												exercises.length,
+												hasNextPage,
+												nextPageRetry.failed || nextPageRetry.retrying,
+											)}
 							</h2>
 						</div>
 						{recoveringEquipment ? (
@@ -417,6 +436,8 @@ function ExercisesContent(): JSX.Element {
 										hasNextPage={hasNextPage}
 										isFetchingNextPage={isFetchingNextPage}
 										sentinelRef={sentinelRef}
+										listRef={listRef}
+										nextPageRetry={nextPageRetry}
 										showHistory={isAuthenticated}
 										summary={(exercise) =>
 											exerciseSummary(exercise, {
@@ -483,6 +504,8 @@ function ExercisesBody({
 	hasNextPage,
 	isFetchingNextPage,
 	sentinelRef,
+	listRef,
+	nextPageRetry,
 	showHistory,
 	summary,
 	onOpen,
@@ -496,6 +519,8 @@ function ExercisesBody({
 	hasNextPage: boolean;
 	isFetchingNextPage: boolean;
 	sentinelRef: RefCallback<HTMLElement>;
+	listRef: RefObject<HTMLUListElement | null>;
+	nextPageRetry: InlineRetryState;
 	showHistory: boolean;
 	summary: (exercise: ExerciseSummary) => string;
 	onOpen: (exercise: ExerciseSummary, view: ExerciseView) => void;
@@ -520,6 +545,7 @@ function ExercisesBody({
 	return (
 		<>
 			<ul
+				ref={listRef}
 				aria-label="Exercises"
 				className="divide-y rounded-raised border bg-card"
 			>
@@ -535,7 +561,7 @@ function ExercisesBody({
 			</ul>
 			{hasNextPage && (
 				<div ref={sentinelRef} className="mt-6 flex justify-center">
-					{isFetchingNextPage && (
+					{isFetchingNextPage && !nextPageRetry.retrying && (
 						<Loader2
 							role="status"
 							aria-label="Loading more exercises"
@@ -544,6 +570,15 @@ function ExercisesBody({
 					)}
 				</div>
 			)}
+			{/* Outside the sentinel, so Retry outlasts the last page arriving */}
+			<div className="has-[p:not(:empty)]:mt-4">
+				<RetryFeedback
+					state={nextPageRetry}
+					errorText="Could not load more exercises."
+					loadingText="Loading more exercises…"
+					label="Retry loading more exercises"
+				/>
+			</div>
 		</>
 	);
 }
