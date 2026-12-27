@@ -10,7 +10,7 @@ import { EditSessionModal } from "@/components/sessions/EditSessionModal";
 import { Button } from "@/components/ui/Button";
 import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import { useCurrentSession, useUnits } from "@/hooks";
-import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
+import { useQueriesRetry } from "@/hooks/use-inline-retry";
 import type { WorkoutSession } from "@/lib/types";
 
 function NoActiveWorkout({
@@ -76,32 +76,12 @@ function WorkoutPage() {
 	const [finishingSession, setFinishingSession] = useState<WorkoutSession>();
 	const currentSession = session.data ?? finishingSession;
 
-	// Not `data`: a successful "no workout" has none
-	const unloaded = [session, units].filter(
-		(query) => query.dataUpdatedAt === 0,
-	);
-	const ready = unloaded.length === 0;
-	const sessionFailed = hasFailedWithoutData(session);
-	const failed = sessionFailed || hasFailedWithoutData(units);
-	// If one load recovers by itself during the other's first, Retry stays, so that
-	// it keeps focus until there is a heading to move it to
-	const [offered, setOffered] = useState(failed);
-	const offerRetry = failed || (offered && !ready);
-	if (offered !== offerRetry) setOffered(offerRetry);
 	const headingRef = useRef<HTMLHeadingElement>(null);
 	// One retry for both, so that neither failure hides behind the other
-	const loadRetry = useInlineRetry({
-		failed: offerRetry,
-		ready,
-		isFetching: !ready && unloaded.every((query) => query.isFetching),
-		refetch: async () => {
-			const results = await Promise.all(
-				unloaded.map((query) => query.refetch()),
-			);
-			return { isSuccess: results.every((result) => result.isSuccess) };
-		},
+	const loadRetry = useQueriesRetry([session, units], {
 		focusRef: headingRef,
 	});
+	const { ready } = loadRetry;
 	return (
 		<>
 			<div
@@ -113,13 +93,9 @@ function WorkoutPage() {
 				}
 			>
 				<RetryFeedback
-					state={{
-						...loadRetry,
-						failed: failed && loadRetry.failed,
-						retrying: loadRetry.retrying || (offerRetry && !failed),
-					}}
+					state={loadRetry}
 					errorText={
-						sessionFailed
+						loadRetry.failedQueries.includes(session)
 							? "Could not check for a workout in progress."
 							: "Could not load weight and repetition units."
 					}

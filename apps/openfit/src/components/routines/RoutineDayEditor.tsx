@@ -12,7 +12,7 @@ import {
 	useUnits,
 	useUpdateRoutineDay,
 } from "@/hooks";
-import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
+import { useQueriesRetry } from "@/hooks/use-inline-retry";
 import { useOverlappingSaves } from "@/hooks/use-overlapping-saves";
 import { focusOpener } from "@/lib/focus-opener";
 import { toast } from "@/lib/toast";
@@ -34,24 +34,9 @@ export function RoutineDayEditor({
 	const unitsQuery = useUnits();
 	const routineDay = dayQuery.data;
 	const units = unitsQuery.data;
-	// The exercises need both, so one error and Retry stand for either request
-	const queries = [dayQuery, unitsQuery];
 	const nameRef = useRef<HTMLInputElement>(null);
-	const exercisesRetry = useInlineRetry({
-		failed: queries.some(hasFailedWithoutData),
-		ready: Boolean(routineDay && units),
-		// A request still on its first load doesn't hold back the other's retry
-		isFetching: queries.some(
-			(query) => hasFailedWithoutData(query) && query.isFetching,
-		),
-		refetch: async () => {
-			const results = await Promise.all(
-				queries
-					.filter((query) => query.data === undefined)
-					.map((query) => query.refetch()),
-			);
-			return { isSuccess: results.every((result) => result.isSuccess) };
-		},
+	// The exercises need both, so one error and Retry stand for either request
+	const exercisesRetry = useQueriesRetry([dayQuery, unitsQuery], {
 		focusRef: nameRef,
 	});
 	const updateDay = useUpdateRoutineDay();

@@ -33,7 +33,6 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/Dialog";
-import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import {
@@ -41,6 +40,7 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/Popover";
+import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import {
 	Select,
 	SelectContent,
@@ -64,6 +64,7 @@ import {
 	useAdminUpdateExercise,
 	useUploadFile,
 } from "@/hooks";
+import { useQueriesRetry } from "@/hooks/use-inline-retry";
 import {
 	createExerciseDraft,
 	type ExerciseDraftFields,
@@ -113,7 +114,11 @@ export function ExerciseFormModal({
 	const equipmentQuery = useAdminEquipment();
 	const categoriesQuery = useAdminCategories();
 	const muscleGroupsQuery = useAdminMuscleGroups();
-	const lookupQueries = [categoriesQuery, equipmentQuery, muscleGroupsQuery];
+	const nameRef = useRef<HTMLInputElement>(null);
+	const lookupRetry = useQueriesRetry(
+		[categoriesQuery, equipmentQuery, muscleGroupsQuery],
+		{ focusRef: nameRef },
+	);
 	const equipment = equipmentQuery.data;
 	const categories = categoriesQuery.data;
 	const muscleGroups = muscleGroupsQuery.data;
@@ -209,7 +214,6 @@ export function ExerciseFormModal({
 	};
 	const loadHint = loadTypeHint(draft.loadType);
 	const isLoading = !equipment || !categories || !muscleGroups;
-	const lookupsFailed = lookupQueries.some((query) => query.isError);
 	return (
 		<Dialog open={open} onOpenChange={() => onClose()}>
 			<DialogContent
@@ -234,38 +238,32 @@ export function ExerciseFormModal({
 						</div>
 					</DialogHeader>
 
-					{lookupsFailed && isLoading ? (
-						<div className="py-6">
-							<InlineFeedback
-								error
-								message="Couldn’t load the categories, equipment and muscle groups this form needs."
-								action={
-									<Button
-										type="button"
-										variant="outline"
-										size="sm"
-										className="mt-2"
-										onClick={() => {
-											for (const query of lookupQueries) {
-												if (query.isError) void query.refetch();
-											}
-										}}
-									>
-										Retry
-									</Button>
-								}
-							/>
-						</div>
-					) : isLoading ? (
-						<div className="flex items-center justify-center py-12">
-							<Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-						</div>
+					<div
+						className={
+							lookupRetry.failed || lookupRetry.retrying ? "py-6" : undefined
+						}
+					>
+						<RetryFeedback
+							state={lookupRetry}
+							errorText="Couldn’t load the categories, equipment and muscle groups this form needs."
+							loadingText="Loading categories, equipment and muscle groups…"
+							label="Retry"
+						/>
+					</div>
+					{isLoading ? (
+						!lookupRetry.failed &&
+						!lookupRetry.retrying && (
+							<div className="flex items-center justify-center py-12">
+								<Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+							</div>
+						)
 					) : (
 						<DialogBody className="space-y-4 py-4">
 							{/* Name */}
 							<div className="space-y-2">
 								<Label htmlFor="name">Name *</Label>
 								<Input
+									ref={nameRef}
 									id="name"
 									value={draft.name}
 									onChange={(e) => setFields({ name: e.target.value })}
