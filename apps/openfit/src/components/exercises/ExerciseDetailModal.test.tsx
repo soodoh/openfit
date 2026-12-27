@@ -1,11 +1,20 @@
 import "@/styles/globals.css";
+import { focusManager, QueryClientProvider } from "@tanstack/react-query";
 import { type ReactEventHandler, useRef, useState } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { useExercise } from "@/hooks/queries/use-exercises";
 import type { UpdateCustomExerciseInput } from "@/lib/contracts/exercise";
+import { queryKeys } from "@/lib/query-keys";
 import type { ExerciseDetail, ExerciseSummary } from "@/lib/types";
+import {
+	createJsonErrorResponse,
+	createJsonSuccessResponse,
+} from "@/test/fetch";
 import { createExerciseDetail } from "@/test/fixtures";
+import { createTestQueryClient } from "@/test/query-client";
+import { regainWindowFocus } from "@/test/window-focus";
 import { ExerciseDetailModal } from "./ExerciseDetailModal";
 
 const hooks = vi.hoisted(() => ({
@@ -138,16 +147,22 @@ async function openDetail(
 	exercise: OpenedExercise,
 	{
 		signedIn = true,
+		queryClient = createTestQueryClient(),
 		...props
 	}: {
 		signedIn?: boolean;
+		queryClient?: ReturnType<typeof createTestQueryClient>;
 		initialView?: "overview" | "history";
 		onDeleted?: () => void;
 	} = {},
 ) {
 	hooks.auth.mockReturnValue({ isAuthenticated: signedIn, isLoading: false });
 	await page.viewport(1280, 800);
-	const screen = await render(<Harness exercise={exercise} {...props} />);
+	const screen = await render(<Harness exercise={exercise} {...props} />, {
+		wrapper: ({ children }) => (
+			<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+		),
+	});
 	const opener = page.getByRole("button", { name: "Open details" });
 	await userEvent.click(opener);
 	const dialog = page.getByRole("dialog");
@@ -609,5 +624,214 @@ describe("ExerciseDetailModal", () => {
 			.toBeVisible();
 		finish();
 		await vi.waitFor(() => expect(onDeleted).toHaveBeenCalledOnce());
+	});
+
+	describe("when the exercise request fails", () => {
+		const errorText = "Could not load the exercise details.";
+		const failure = async () =>
+			createJsonErrorResponse("Failed", { status: 500 });
+		const notFound = async () =>
+			createJsonErrorResponse("Not found", { status: 404 });
+		const found = async () => createJsonSuccessResponse(landmine);
+		/** Answered in order; the last one repeats. */
+		let responses: Array<() => Promise<Response>>;
+		const fetchMock = vi.fn(async (input: string) => {
+			const respond = responses.length > 1 ? responses.shift() : responses[0];
+			if (!respond) throw new Error(`Unexpected request: ${input}`);
+			return respond();
+		});
+
+		beforeEach(() => {
+			hooks.exercise.mockImplementation(useExercise);
+			responses = [failure];
+			vi.stubGlobal("fetch", fetchMock);
+		});
+
+		afterEach(() => {
+			focusManager.setFocused(undefined);
+			vi.unstubAllGlobals();
+		});
+
+		it.each([
+			["a signed-in user", true],
+			["a guest", false],
+		])(
+			"shows %s an error with a retry under the exercise's name",
+			async (_, signedIn) => {
+				const { dialog } = await openDetail(landmineRow, { signedIn });
+
+				await expect.element(dialog.getByText(errorText)).toBeVisible();
+				await expect
+					.element(
+						dialog.getByRole("button", { name: "Retry loading details" }),
+					)
+					.toBeVisible();
+				await expect
+					.element(dialog.getByRole("heading", { name: "Landmine Press" }))
+					.toBeVisible();
+				await expect
+					.element(dialog.getByRole("button", { name: "Edit exercise" }))
+					.not.toBeInTheDocument();
+			},
+		);
+
+		it("keeps the History tab working", async () => {
+			const { dialog } = await openDetail(landmineRow);
+			await expect.element(dialog.getByText(errorText)).toBeVisible();
+
+			await userEvent.click(dialog.getByRole("tab", { name: "History" }));
+
+			expect(hooks.history).toHaveBeenLastCalledWith("landmine", {
+				enabled: true,
+			});
+			await expect
+				.element(dialog.getByRole("tabpanel", { name: "History" }))
+				.toBeVisible();
+			await expect.element(dialog.getByText(errorText)).not.toBeInTheDocument();
+		});
+
+		it.each([
+			["a signed-in user", true],
+			["a guest", false],
+		])(
+			"shows %s the details after a retry and keeps focus in the dialog",
+			async (_, signedIn) => {
+				const refetch = Promise.withResolvers<Response>();
+				responses = [failure, () => refetch.promise];
+				const { dialog } = await openDetail(landmineRow, { signedIn });
+				const retry = dialog.getByRole("button", {
+					name: "Retry loading details",
+				});
+
+				await userEvent.click(retry);
+
+				await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+				await expect.element(retry).toHaveFocus();
+				await expect
+					.element(dialog.getByText("Loading exercise details…"))
+					.toBeVisible();
+				refetch.resolve(await found());
+
+				await expect.element(dialog.getByText("Brace")).toBeVisible();
+				await expect.element(retry).not.toBeInTheDocument();
+				await expect
+					.element(dialog.getByText(errorText))
+					.not.toBeInTheDocument();
+				expect(dialog.element().contains(document.activeElement)).toBe(true);
+				expect(document.activeElement).not.toBe(dialog.element());
+				const actions = ["Edit exercise", "Delete"];
+				for (const name of actions) {
+					const action = dialog.getByRole("button", { name });
+					if (signedIn) await expect.element(action).toBeVisible();
+					else await expect.element(action).not.toBeInTheDocument();
+				}
+			},
+		);
+
+		it("keeps the error and the focused Retry when the retry fails too", async () => {
+			const { dialog } = await openDetail(landmineRow);
+			const retry = dialog.getByRole("button", {
+				name: "Retry loading details",
+			});
+
+			await userEvent.click(retry);
+
+			await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+			await expect.element(dialog.getByText(errorText)).toBeVisible();
+			await expect.element(retry).toHaveFocus();
+		});
+
+		it("drops the error when a retry finds that the exercise no longer exists", async () => {
+			responses = [failure, notFound];
+			const { dialog } = await openDetail(landmineRow);
+			const retry = dialog.getByRole("button", {
+				name: "Retry loading details",
+			});
+
+			await userEvent.click(retry);
+
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect.element(dialog.getByText(errorText)).not.toBeInTheDocument();
+			await expect
+				.element(dialog.getByText("Loading exercise details…"))
+				.not.toBeInTheDocument();
+			expect(dialog.element().contains(document.activeElement)).toBe(true);
+		});
+
+		it("shows no error while the first load is under way", async () => {
+			const load = Promise.withResolvers<Response>();
+			responses = [() => load.promise];
+			const { dialog } = await openDetail(landmineRow);
+
+			await expect.element(dialog).toBeVisible();
+			await expect.element(dialog.getByText(errorText)).not.toBeInTheDocument();
+			await expect
+				.element(dialog.getByRole("button", { name: "Retry loading details" }))
+				.not.toBeInTheDocument();
+			load.resolve(await found());
+			await expect.element(dialog.getByText("Brace")).toBeVisible();
+		});
+
+		/** Loads the exercise, then returns a refetch that fails in the background. */
+		async function openThenFailRefetch(
+			startTask: (
+				dialog: ReturnType<typeof page.getByRole>,
+			) => Promise<void> = async () => undefined,
+		) {
+			responses = [found, failure];
+			const queryClient = createTestQueryClient({
+				defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
+			});
+			const { dialog } = await openDetail(landmineRow, { queryClient });
+			await expect.element(dialog.getByText("Brace")).toBeVisible();
+			await startTask(dialog);
+
+			regainWindowFocus();
+
+			await vi.waitFor(() =>
+				expect(
+					queryClient.getQueryState(queryKeys.exercises.detail("landmine"))
+						?.errorUpdateCount,
+				).toBe(1),
+			);
+		}
+
+		it("keeps the details on screen when a background refetch fails", async () => {
+			await openThenFailRefetch();
+
+			await expect.element(page.getByText("Brace")).toBeVisible();
+			await expect.element(page.getByText(errorText)).not.toBeInTheDocument();
+			await expect
+				.element(page.getByRole("button", { name: "Edit exercise" }))
+				.toBeVisible();
+		});
+
+		it("does not interrupt an edit when a background refetch fails", async () => {
+			const name = page.getByRole("textbox", { name: "Name (required)" });
+			await openThenFailRefetch(async (dialog) => {
+				await userEvent.click(
+					dialog.getByRole("button", { name: "Edit exercise" }),
+				);
+				await name.fill("Changed");
+			});
+
+			await expect.element(name).toHaveValue("Changed");
+			await expect.element(name).toHaveFocus();
+		});
+
+		it("does not interrupt a deletion when a background refetch fails", async () => {
+			hooks.remove.mockReturnValueOnce(new Promise<void>(() => undefined));
+			await openThenFailRefetch(async (dialog) => {
+				await userEvent.click(dialog.getByRole("button", { name: "Delete" }));
+				await userEvent.click(
+					page.getByRole("button", { name: "Delete exercise" }),
+				);
+			});
+
+			await expect
+				.element(page.getByRole("button", { name: "Deleting…" }))
+				.toBeVisible();
+		});
 	});
 });
