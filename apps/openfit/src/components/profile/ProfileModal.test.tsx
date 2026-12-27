@@ -832,6 +832,132 @@ describe("ProfileModal", () => {
 		});
 	});
 
+	describe("when the profile loads as null", () => {
+		const PROFILE = "/api/user-profile";
+		const UNITS = "/api/lookups/units";
+		let api: ReturnType<typeof stubFetch>;
+
+		beforeEach(() => {
+			api = stubFetch({
+				[PROFILE]: succeedWith(null),
+				[UNITS]: succeedWith(units),
+			});
+			hooks.useUserProfile.mockImplementation(useUserProfile);
+			hooks.useUnits.mockImplementation(useUnits);
+		});
+
+		afterEach(() => {
+			vi.unstubAllGlobals();
+		});
+
+		async function openUnavailableSettings() {
+			const { dialog } = await openProfile(undefined, createTestQueryClient());
+			const message = dialog.getByText(
+				"Your profile is unavailable. Retry, or sign out and sign in again.",
+			);
+			const retry = dialog.getByRole("button", {
+				name: "Retry loading settings",
+			});
+			await expect.element(message).toBeVisible();
+			return { dialog, message, retry };
+		}
+
+		it("says the profile is unavailable and offers a retry instead of loading", async () => {
+			const { dialog, retry } = await openUnavailableSettings();
+
+			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+			await expect
+				.element(dialog.getByText("Loading settings…"))
+				.not.toBeInTheDocument();
+			await expect
+				.element(dialog.getByRole("group", { name: "Workout defaults" }))
+				.not.toBeInTheDocument();
+			await expect
+				.element(dialog.getByRole("button", { name: "Save settings" }))
+				.toBeDisabled();
+		});
+
+		it("keeps loading until the units have loaded too", async () => {
+			const held = holdAnswer();
+			api.answer(UNITS, held);
+			const client = createTestQueryClient();
+			const { dialog } = await openProfile(undefined, client);
+			await expect
+				.poll(() => client.getQueryData(queryKeys.userProfile.current()))
+				.toBeNull();
+			const retry = dialog.getByRole("button", {
+				name: "Retry loading settings",
+			});
+
+			await expect.element(dialog.getByText("Loading settings…")).toBeVisible();
+			await expect.element(retry).not.toBeInTheDocument();
+
+			held.release(succeedWith(units));
+
+			await expect.element(retry).toBeVisible();
+			await expect
+				.element(dialog.getByText("Loading settings…"))
+				.not.toBeInTheDocument();
+		});
+
+		it("keeps the focused retry, which can be pressed again, when the profile is still null", async () => {
+			const { dialog, message, retry } = await openUnavailableSettings();
+			const held = holdAnswer();
+			api.answer(PROFILE, held);
+
+			await retry.click();
+
+			await expect.element(dialog.getByText("Loading settings…")).toBeVisible();
+			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+			await expect.element(retry).toHaveFocus();
+
+			held.release(succeedWith(null));
+
+			await expect.element(message).toBeVisible();
+			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+			await expect.element(retry).toHaveFocus();
+
+			const requests = api.calls(PROFILE).length;
+			await retry.click();
+
+			await expect.poll(() => api.calls(PROFILE)).toHaveLength(requests + 1);
+		});
+
+		it("shows the settings with focus on the first field when a retry finds the profile", async () => {
+			const { dialog, message, retry } = await openUnavailableSettings();
+			api.answer(PROFILE, succeedWith(profile));
+
+			await retry.click();
+
+			await expect
+				.element(
+					dialog.getByRole("combobox", { name: "Default repetition unit" }),
+				)
+				.toHaveFocus();
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect.element(message).not.toBeInTheDocument();
+		});
+
+		it("keeps the focused retry when a failed first load is retried and finds null", async () => {
+			api.answer(PROFILE, failWith());
+			const { dialog } = await openProfile(undefined, createTestQueryClient());
+			const retry = dialog.getByRole("button", {
+				name: "Retry loading settings",
+			});
+			await expect
+				.element(dialog.getByText("Could not load your settings."))
+				.toBeVisible();
+			api.answer(PROFILE, succeedWith(null));
+
+			await retry.click();
+
+			await expect
+				.element(dialog.getByText(/^Your profile is unavailable\./))
+				.toBeVisible();
+			await expect.element(retry).toHaveFocus();
+		});
+	});
+
 	it("shows the gym list as loading while its first load is paused offline", async () => {
 		const api = stubFetch({ "/api/gyms": succeedWith([]) });
 		hooks.useGyms.mockImplementation(useGyms);

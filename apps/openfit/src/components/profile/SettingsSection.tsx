@@ -12,7 +12,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/Select";
-import { useQueriesRetry } from "@/hooks/use-inline-retry";
+import { useInlineRetry, useQueriesRetry } from "@/hooks/use-inline-retry";
 import {
 	isTheme,
 	type useProfileSettingsForm,
@@ -37,6 +37,15 @@ export function SettingsSection({
 	const loadRetry = useQueriesRetry(form.queries, {
 		focusRef: firstFieldRef,
 	});
+	// A null profile is a successful load, so it isn't among the failures above
+	const unavailableRetry = useInlineRetry({
+		...form.profileRetry,
+		ready: Boolean(values),
+		focusRef: firstFieldRef,
+	});
+	const loadShown = loadRetry.failed || loadRetry.retrying;
+	// One message and button for both, so Retry keeps focus if one follows the other
+	const retryState = loadShown ? loadRetry : unavailableRetry;
 	return (
 		<form
 			onSubmit={(event) => void form.save(event)}
@@ -45,12 +54,16 @@ export function SettingsSection({
 		>
 			<DialogBody className="space-y-6 px-6 py-5">
 				<RetryFeedback
-					state={loadRetry}
-					errorText="Could not load your settings."
+					state={retryState}
+					errorText={
+						loadShown
+							? "Could not load your settings."
+							: "Your profile is unavailable. Retry, or sign out and sign in again."
+					}
 					loadingText="Loading settings…"
 					label="Retry loading settings"
 				/>
-				{(!values || !units) && !loadRetry.failed && !loadRetry.retrying && (
+				{(!values || !units) && !retryState.failed && !retryState.retrying && (
 					<p className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
 						<Loader2 aria-hidden="true" className="size-5 animate-spin" />
 						Loading settings…

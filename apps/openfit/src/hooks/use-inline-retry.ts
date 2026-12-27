@@ -29,8 +29,9 @@ export type InlineRetryState = ReturnType<typeof useInlineRetry>;
  * For one query use `useQueryRetry`, and for several `useQueriesRetry`. Called
  * directly only where the failure isn't simply a query that didn't load:
  * `useNextPage`, the detail retry in `ReplaceExerciseModal` (a missing exercise
- * counts as a failure, and it needs `sharedRetryNeeded`) and
- * `SessionCheckFeedback` (the auth state is no query result).
+ * counts as a failure, and it needs `sharedRetryNeeded`), `SettingsSection` (a
+ * profile that loaded as null) and `SessionCheckFeedback` (the auth state is no
+ * query result).
  */
 export function useInlineRetry({
 	failed,
