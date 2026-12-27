@@ -1,7 +1,7 @@
 import type { Role, Theme } from "@/db/schema/user-data";
+import type { BodyWeight } from "@/lib/body-weight";
 import type { RoutineDayDetail } from "@/lib/contracts/routine-day";
 import type { WorkoutSession } from "@/lib/contracts/session";
-import type { WeightUnitName } from "@/lib/units";
 
 export type MutationSuccessResult = { success: true };
 export type MutationIdResult = { id: string };
@@ -51,7 +51,7 @@ export type GymResult = {
  */
 export type WorkoutResult = WorkoutSession | RoutineDayDetail;
 
-export type UserProfileBaseResult = {
+export type UserProfileBaseResult = BodyWeight & {
 	id: string;
 	userId: string;
 	role: Role;
@@ -59,8 +59,6 @@ export type UserProfileBaseResult = {
 	defaultRepetitionUnitId: string | null;
 	defaultWeightUnitId: string | null;
 	defaultGymId: string | null;
-	bodyWeight: number | null;
-	bodyWeightUnit: WeightUnitName | null;
 	createdAt: string;
 	updatedAt: string;
 };

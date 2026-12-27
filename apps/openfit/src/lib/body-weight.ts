@@ -8,6 +8,12 @@ import { WEIGHT_UNIT, type WeightUnitName } from "@/lib/units";
  */
 export const BODY_WEIGHT_UNITS = [WEIGHT_UNIT.lb, WEIGHT_UNIT.kg] as const;
 
+/** A body weight as it is saved: both `null` when unknown. */
+export type BodyWeight = {
+	bodyWeight: number | null;
+	bodyWeightUnit: WeightUnitName | null;
+};
+
 export function isBodyWeightUnit(value: string): value is WeightUnitName {
 	return value === WEIGHT_UNIT.lb || value === WEIGHT_UNIT.kg;
 }
@@ -36,10 +42,7 @@ export const bodyWeightRequestFields = {
 export function isBodyWeightPair({
 	bodyWeight,
 	bodyWeightUnit,
-}: {
-	bodyWeight?: number | null;
-	bodyWeightUnit?: WeightUnitName | null;
-}): boolean {
+}: Partial<BodyWeight>): boolean {
 	if (bodyWeight === undefined || bodyWeightUnit === undefined) {
 		return bodyWeight === bodyWeightUnit;
 	}

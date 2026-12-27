@@ -380,6 +380,19 @@ describe("ProfileModal", () => {
 			);
 		});
 
+		it("follows the default unit again once a typed weight is emptied", async () => {
+			const { dialog, input, unit } = await openBodyWeight();
+
+			await input.fill("8");
+			await input.clear();
+			await choose(
+				dialog.getByRole("combobox", { name: "Default weight unit" }),
+				"kg",
+			);
+
+			await expect.element(unit).toHaveTextContent("kg");
+		});
+
 		it("saves a change of only the unit", async () => {
 			const { unit, save } = await openBodyWeight({
 				bodyWeight: 80,

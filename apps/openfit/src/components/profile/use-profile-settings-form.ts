@@ -2,7 +2,7 @@ import { useTheme } from "next-themes";
 import { type SubmitEvent, useState } from "react";
 import { type Theme, ThemeEnum } from "@/db/schema/user-data";
 import { useUnits, useUpdateUserProfile, useUserProfile } from "@/hooks";
-import { parseBodyWeight } from "@/lib/body-weight";
+import { type BodyWeight, parseBodyWeight } from "@/lib/body-weight";
 import { displayWeightUnit } from "@/lib/personal-records";
 import { REPETITION_UNIT, WEIGHT_UNIT, type WeightUnitName } from "@/lib/units";
 
@@ -35,6 +35,8 @@ export function useProfileSettingsForm({ onSaved }: { onSaved: () => void }) {
 	const { data: units } = unitsQuery;
 	const updateProfile = useUpdateUserProfile();
 	const [draft, setDraft] = useState<Partial<ProfileSettings>>({});
+	// The unit a weight was typed in, kept while the field holds it
+	const [typedInUnit, setTypedInUnit] = useState<WeightUnitName>();
 	const [pending, setPending] = useState(false);
 	const [error, setError] = useState<string | undefined>(undefined);
 	const [bodyWeightError, setBodyWeightError] = useState<string | undefined>(
@@ -70,17 +72,18 @@ export function useProfileSettingsForm({ onSaved }: { onSaved: () => void }) {
 						preselectedUnit(profile.defaultWeightUnitId),
 				}
 			: undefined;
-	const values = saved
-		? {
-				...saved,
-				// Without a saved body weight, the unit follows the default being chosen
-				...(profile?.bodyWeight === null &&
-					draft.weightUnitId !== undefined && {
-						bodyWeightUnit: preselectedUnit(draft.weightUnitId),
-					}),
-				...draft,
-			}
-		: undefined;
+	const values =
+		profile && saved
+			? {
+					...saved,
+					// Until there's a saved or typed weight, follow the default being chosen
+					bodyWeightUnit:
+						typedInUnit ??
+						profile.bodyWeightUnit ??
+						preselectedUnit(draft.weightUnitId ?? profile.defaultWeightUnitId),
+					...draft,
+				}
+			: undefined;
 	// A blank body weight has no unit to save
 	const bodyWeightDirty = Boolean(
 		saved &&
@@ -93,8 +96,11 @@ export function useProfileSettingsForm({ onSaved }: { onSaved: () => void }) {
 		bodyWeightDirty ||
 			(saved &&
 				values &&
-				(["repetitionUnitId", "weightUnitId", "theme"] as const).some(
-					(key) => values[key] !== saved[key],
+				(Object.keys(saved) as (keyof ProfileSettings)[]).some(
+					(key) =>
+						key !== "bodyWeight" &&
+						key !== "bodyWeightUnit" &&
+						values[key] !== saved[key],
 				)),
 	);
 
@@ -102,16 +108,12 @@ export function useProfileSettingsForm({ onSaved }: { onSaved: () => void }) {
 		key: Key,
 		value: ProfileSettings[Key],
 	) => {
-		setDraft((current) => ({
-			...current,
-			// A typed weight keeps the unit it was typed in
-			...(key === "bodyWeight" && {
-				bodyWeightUnit: current.bodyWeightUnit ?? values?.bodyWeightUnit,
-			}),
-			[key]: value,
-		}));
+		setDraft((current) => ({ ...current, [key]: value }));
 		setError(undefined);
-		if (key === "bodyWeight") setBodyWeightError(undefined);
+		if (key === "bodyWeight") {
+			setTypedInUnit(value === "" ? undefined : values?.bodyWeightUnit);
+			setBodyWeightError(undefined);
+		}
 	};
 
 	const save = async (
@@ -125,9 +127,7 @@ export function useProfileSettingsForm({ onSaved }: { onSaved: () => void }) {
 			return;
 		}
 		// Sent only when changed, so saving other settings can't overwrite it
-		let bodyWeightChange:
-			| { bodyWeight: number | null; bodyWeightUnit: WeightUnitName | null }
-			| undefined;
+		let bodyWeightChange: BodyWeight | undefined;
 		if (bodyWeightDirty) {
 			const bodyWeight = parseBodyWeight(values.bodyWeight);
 			if (bodyWeight === undefined) {
@@ -151,6 +151,7 @@ export function useProfileSettingsForm({ onSaved }: { onSaved: () => void }) {
 			});
 			setTheme(values.theme);
 			setDraft({});
+			setTypedInUnit(undefined);
 			onSaved();
 		} catch {
 			setError(
