@@ -28,18 +28,44 @@ function TimeInput({ value, onChange, disabled }: TimeInputProps) {
 	// The time that was showing when the input became incomplete. Writing it back
 	// would drop the keys typed so far, such as the "0" of "01".
 	const [incompleteOver, setIncompleteOver] = React.useState<string>();
+	const inputRef = React.useRef<HTMLInputElement>(null);
+	// The popover wraps Shift+Tab to its end while its first tabbable element has
+	// focus, and the input has it in every segment. So this guard comes first, and
+	// Shift+Tab reaches it only from the hour.
+	const handleGuardFocus = (e: React.FocusEvent<HTMLSpanElement>) => {
+		if (e.relatedTarget !== inputRef.current) {
+			// The popover opened, or Tab wrapped round from its end
+			inputRef.current?.focus();
+			return;
+		}
+		const buttons = e.currentTarget
+			.closest('[role="dialog"]')
+			?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)");
+		Array.from(buttons ?? [])
+			.filter((button) => button.tabIndex >= 0)
+			.at(-1)
+			?.focus();
+	};
 	return (
-		<Input
-			type="time"
-			value={incompleteOver === value ? "" : value}
-			onChange={(e) => {
-				const time = e.target.value;
-				setIncompleteOver(time ? undefined : value);
-				if (time) onChange(time);
-			}}
-			onBlur={() => setIncompleteOver(undefined)}
-			disabled={disabled}
-		/>
+		<>
+			{!disabled && (
+				// biome-ignore lint/a11y/noNoninteractiveTabindex: focus guard, which passes focus straight on
+				// biome-ignore lint/a11y/noStaticElementInteractions: it only handles that focus
+				<span tabIndex={0} className="sr-only" onFocus={handleGuardFocus} />
+			)}
+			<Input
+				ref={inputRef}
+				type="time"
+				value={incompleteOver === value ? "" : value}
+				onChange={(e) => {
+					const time = e.target.value;
+					setIncompleteOver(time ? undefined : value);
+					if (time) onChange(time);
+				}}
+				onBlur={() => setIncompleteOver(undefined)}
+				disabled={disabled}
+			/>
+		</>
 	);
 }
 export function DateTimePicker({
