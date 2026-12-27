@@ -393,11 +393,21 @@ describe("exportQuerySchema and importDataSchema", () => {
 		expect(
 			importDataSchema.safeParse({ format: "csv", content: "" }).success,
 		).toBe(false);
+		expect(MAX_IMPORT_CONTENT_BYTES).toBe(50 * 1024 * 1024);
 		expect(
 			importDataSchema.safeParse({
 				format: "csv",
-				content: "a".repeat(MAX_IMPORT_CONTENT_BYTES + 1),
+				content: "a".repeat(MAX_IMPORT_CONTENT_BYTES),
 			}).success,
-		).toBe(false);
+		).toBe(true);
+		// Two bytes each, so the limit counts bytes and not characters.
+		expect(
+			importDataSchema.safeParse({
+				format: "csv",
+				content: "é".repeat(MAX_IMPORT_CONTENT_BYTES / 2 + 1),
+			}).error?.issues,
+		).toMatchObject([
+			{ message: "Import content exceeds maximum allowed size of 50MB" },
+		]);
 	});
 });

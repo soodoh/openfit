@@ -212,7 +212,7 @@ export const uploadDeleteQuerySchema = object({
 	path: ["filename"],
 });
 
-export const MAX_IMPORT_CONTENT_BYTES = 5 * 1024 * 1024;
+export const MAX_IMPORT_CONTENT_BYTES = 50 * 1024 * 1024;
 
 export const exportQuerySchema = object({
 	format: preprocess(
@@ -234,7 +234,7 @@ export const importDataSchema = object({
 			(value) =>
 				new TextEncoder().encode(value).byteLength <= MAX_IMPORT_CONTENT_BYTES,
 			{
-				message: "Import content exceeds maximum allowed size of 5MB",
+				message: "Import content exceeds maximum allowed size of 50MB",
 			},
 		),
 });
