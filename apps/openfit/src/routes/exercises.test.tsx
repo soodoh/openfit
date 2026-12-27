@@ -1,5 +1,9 @@
 import "@/styles/globals.css";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+	onlineManager,
+	QueryClient,
+	QueryClientProvider,
+} from "@tanstack/react-query";
 import type { ReactEventHandler } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -119,7 +123,7 @@ let catalog: ExerciseSummary[];
 function listResult(items: ExerciseSummary[], overrides: object = {}) {
 	return {
 		data: { pages: [{ page: items }] },
-		isLoading: false,
+		isPending: false,
 		fetchNextPage: hooks.fetchNextPage,
 		fetchStatus: "idle",
 		hasNextPage: false,
@@ -152,7 +156,7 @@ describe("Exercises browser", () => {
 		}));
 		hooks.history.mockReturnValue({
 			data: undefined,
-			isLoading: false,
+			isPending: false,
 			isError: false,
 		});
 		hooks.gyms.mockReturnValue({ data: [] });
@@ -344,7 +348,7 @@ describe("Exercises browser", () => {
 		hooks.exercises.mockReturnValue({
 			...listResult([]),
 			data: undefined,
-			isLoading: true,
+			isPending: true,
 		});
 		const screen = await renderPage();
 		await expect
@@ -697,6 +701,7 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 	});
 
 	afterEach(() => {
+		onlineManager.setOnline(true);
 		vi.unstubAllGlobals();
 	});
 
@@ -730,6 +735,36 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 		);
 		await userEvent.click(page.getByRole("option", { name: option }));
 	}
+
+	it("shows a first load paused offline as loading, with and without a search or filter", async () => {
+		answerList(listOf([bench]));
+		onlineManager.setOnline(false);
+		await renderWithQueries();
+		const expectLoading = async () => {
+			await expect
+				.element(page.getByRole("status", { name: "Loading exercises" }))
+				.toBeVisible();
+			await expect
+				.element(page.getByRole("heading", { name: "Loading exercises" }))
+				.toBeVisible();
+			await expect.element(emptyLibrary).not.toBeInTheDocument();
+			await expect.element(noMatches).not.toBeInTheDocument();
+			await expect.element(noneCounted).not.toBeInTheDocument();
+		};
+		await expectLoading();
+
+		await search.fill("press");
+		await expectLoading();
+
+		await chooseFilter("Level", "Expert");
+		await expectLoading();
+		expect(api.calls()).toEqual([]);
+
+		onlineManager.setOnline(true);
+		await expect
+			.element(results.getByText("Barbell Bench Press"))
+			.toBeVisible();
+	});
 
 	it("offers a retry instead of calling the library empty or unmatched", async () => {
 		await renderWithQueries();

@@ -8,7 +8,7 @@ import { AdminPage } from "./AdminPage";
 type Row = Record<string, unknown> & { id: string };
 type Result = {
 	data?: { items: Row[]; total: number; page: number; pageSize: number };
-	isLoading: boolean;
+	isPending: boolean;
 	isError: boolean;
 	isSuccess: boolean;
 	isFetching: boolean;
@@ -81,7 +81,7 @@ const exercises: Row[] = [
 function result(items: Row[], total = items.length): Result {
 	return {
 		data: { items, total, page: 1, pageSize: 10 },
-		isLoading: false,
+		isPending: false,
 		isError: false,
 		isSuccess: true,
 		isFetching: false,
@@ -442,7 +442,7 @@ describe("Admin ledger", () => {
 		const pending: Result = {
 			...result([]),
 			data: undefined,
-			isLoading: true,
+			isPending: true,
 			isSuccess: false,
 			dataUpdatedAt: 0,
 			refetch,
@@ -457,7 +457,7 @@ describe("Admin ledger", () => {
 
 		hooks.exercises.mockReturnValue({
 			...pending,
-			isLoading: false,
+			isPending: false,
 			isError: true,
 			errorUpdateCount: 1,
 		});

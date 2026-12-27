@@ -213,7 +213,7 @@ function ExercisesContent(): JSX.Element {
 	});
 	const {
 		data: exercisesData,
-		isLoading: isLoadingExercises,
+		isPending: isPendingExercises,
 		hasNextPage: queryHasNextPage,
 		isFetchingNextPage,
 	} = exerciseList;
@@ -243,7 +243,7 @@ function ExercisesContent(): JSX.Element {
 	);
 	const notListed = recoveringEquipment || recoveringList;
 	const hasNextPage = !awaitingEquipment && Boolean(queryHasNextPage);
-	const isLoading = awaitingEquipment || isLoadingExercises;
+	const isLoading = awaitingEquipment || isPendingExercises;
 
 	const { ref: sentinelRef, inView } = useInView();
 

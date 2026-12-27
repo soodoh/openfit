@@ -1,10 +1,10 @@
 import "@/styles/globals.css";
-import { focusManager } from "@tanstack/react-query";
+import { focusManager, onlineManager } from "@tanstack/react-query";
 import { type ReactEventHandler, useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { useExercise } from "@/hooks/queries/use-exercises";
+import { useExercise, useExerciseHistory } from "@/hooks/queries/use-exercises";
 import type { UpdateCustomExerciseInput } from "@/lib/contracts/exercise";
 import { queryKeys } from "@/lib/query-keys";
 import type { ExerciseDetail, ExerciseSummary } from "@/lib/types";
@@ -103,6 +103,17 @@ const landmineRow: OpenedExercise = {
 	imageUrl: null,
 };
 
+const noHistory = {
+	exerciseId: "bench",
+	personalBests: {
+		maxWeight: null,
+		bestE1rm: null,
+		bestSetVolume: null,
+		totalSessions: 0,
+	},
+	sessions: [],
+};
+
 let stored: Record<string, ExerciseDetail>;
 
 function Harness({
@@ -174,7 +185,7 @@ describe("ExerciseDetailModal", () => {
 		}));
 		hooks.history.mockReturnValue({
 			data: undefined,
-			isLoading: false,
+			isPending: false,
 			isError: false,
 		});
 		hooks.update.mockImplementation(
@@ -371,7 +382,8 @@ describe("ExerciseDetailModal", () => {
 	it("opens directly on History and loads history only while it is selected", async () => {
 		hooks.history.mockReturnValue({
 			data: undefined,
-			isLoading: true,
+			isPending: true,
+			fetchStatus: "fetching",
 			isError: false,
 		});
 		const { dialog } = await openDetail(benchRow, { initialView: "history" });
@@ -389,10 +401,54 @@ describe("ExerciseDetailModal", () => {
 		await expect.element(dialog.getByText("Set your shoulders")).toBeVisible();
 	});
 
+	describe("with the history request", () => {
+		const loading = page.getByRole("status", {
+			name: "Loading exercise history",
+		});
+		const empty = page.getByText("No workout history yet");
+
+		beforeEach(() => {
+			hooks.history.mockImplementation(useExerciseHistory);
+		});
+
+		afterEach(() => {
+			onlineManager.setOnline(true);
+			vi.unstubAllGlobals();
+		});
+
+		it("shows a first load paused offline as loading", async () => {
+			const api = stubFetch({
+				"/api/exercises/bench/history": succeedWith(noHistory),
+			});
+			onlineManager.setOnline(false);
+			await openDetail(benchRow, { initialView: "history" });
+
+			await expect.element(loading).toBeVisible();
+			await expect.element(empty).not.toBeInTheDocument();
+			expect(api.calls()).toEqual([]);
+
+			onlineManager.setOnline(true);
+			await expect.element(empty).toBeVisible();
+			await expect.element(loading).not.toBeInTheDocument();
+		});
+
+		it("does not load forever while the request is disabled", async () => {
+			hooks.history.mockImplementation((id: string | undefined) =>
+				useExerciseHistory(id, { enabled: false }),
+			);
+			const { dialog } = await openDetail(benchRow, { initialView: "history" });
+
+			await expect
+				.element(dialog.getByRole("tabpanel", { name: "History" }))
+				.toBeVisible();
+			await expect.element(loading).not.toBeInTheDocument();
+		});
+	});
+
 	it("keeps the history error and empty states", async () => {
 		hooks.history.mockReturnValue({
 			data: undefined,
-			isLoading: false,
+			isPending: false,
 			isError: true,
 		});
 		const { dialog } = await openDetail(benchRow, { initialView: "history" });
@@ -400,17 +456,8 @@ describe("ExerciseDetailModal", () => {
 			.element(dialog.getByText("Failed to load exercise history"))
 			.toBeVisible();
 		hooks.history.mockReturnValue({
-			data: {
-				exerciseId: "bench",
-				personalBests: {
-					maxWeight: null,
-					bestE1rm: null,
-					bestSetVolume: null,
-					totalSessions: 0,
-				},
-				sessions: [],
-			},
-			isLoading: false,
+			data: noHistory,
+			isPending: false,
 			isError: false,
 		});
 		await userEvent.click(dialog.getByRole("tab", { name: "Overview" }));

@@ -339,9 +339,13 @@ function ExerciseDialog({
 						<DialogBody asChild className="mt-0 px-6 py-5">
 							<TabsContent value="history">
 								<ExerciseHistoryTab
-									history={historyQuery?.data}
-									isLoading={Boolean(historyQuery?.isLoading)}
-									isError={Boolean(historyQuery?.isError)}
+									history={historyQuery.data}
+									// This query can be disabled, and a disabled query stays pending
+									isLoading={
+										historyQuery.isPending &&
+										historyQuery.fetchStatus !== "idle"
+									}
+									isError={historyQuery.isError}
 								/>
 							</TabsContent>
 						</DialogBody>
