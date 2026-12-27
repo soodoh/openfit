@@ -1,5 +1,6 @@
 import { useFocusScopeBranch } from "@radix-ui/react-focus-scope";
 import { type RefObject, useEffect, useSyncExternalStore } from "react";
+import { tabbable } from "@/lib/tabbable";
 
 let toasterRegion: HTMLElement | null = null;
 const listeners = new Set<() => void>();
@@ -16,15 +17,6 @@ function subscribe(listener: () => void) {
 	return () => {
 		listeners.delete(listener);
 	};
-}
-
-function tabbable(root: HTMLElement): HTMLElement[] {
-	return Array.from(root.querySelectorAll<HTMLElement>("*")).filter(
-		(element) =>
-			element.tabIndex >= 0 &&
-			!element.matches(":disabled") &&
-			element.checkVisibility({ visibilityProperty: true }),
-	);
 }
 
 function focus(element: HTMLElement) {

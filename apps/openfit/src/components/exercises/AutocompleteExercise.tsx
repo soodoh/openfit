@@ -24,6 +24,7 @@ import { useExerciseSearch } from "@/hooks";
 import { useDefaultGym } from "@/hooks/use-default-gym";
 import { useGymEquipmentFilter } from "@/hooks/use-gym-equipment-filter";
 import { useGymList } from "@/hooks/use-gym-list";
+import { tabbable } from "@/lib/tabbable";
 import type { ExerciseSummary } from "@/lib/types";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
 import { cn } from "@/lib/utils";
@@ -75,6 +76,16 @@ function handleAutocompleteKeyDown(args: {
 	if (event.key === "Escape") {
 		setOpen(false);
 	}
+}
+/**
+ * Where Shift+Tab goes from a dialog's first control: round to its last. The
+ * open list pauses the dialog's focus trap, which would otherwise do this.
+ */
+function dialogWrapTarget(control: HTMLElement): HTMLElement | undefined {
+	const dialog = control.closest<HTMLElement>('[role="dialog"]');
+	if (!dialog) return undefined;
+	const controls = tabbable(dialog);
+	return controls[0] === control ? controls.at(-1) : undefined;
 }
 /**
  * Rendered in cmdk's list or option. cmdk picks their ids, so the input's ARIA
@@ -178,6 +189,21 @@ export const AutocompleteExercise = ({
 		if (event.key === "Tab" && !event.shiftKey && open && menuRef.current) {
 			event.preventDefault();
 			menuRef.current.focus();
+			return;
+		}
+		// Ctrl and Cmd with Tab belong to the browser
+		if (
+			event.key === "Tab" &&
+			event.shiftKey &&
+			!event.ctrlKey &&
+			!event.metaKey
+		) {
+			const target = dialogWrapTarget(event.currentTarget);
+			if (target) {
+				event.preventDefault();
+				// The input's blur closes the list
+				target.focus();
+			}
 			return;
 		}
 		const arrow = event.key === "ArrowDown" || event.key === "ArrowUp";

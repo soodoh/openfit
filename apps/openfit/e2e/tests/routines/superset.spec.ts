@@ -209,6 +209,14 @@ e2eTest(
 		});
 		const input = dialog.getByPlaceholder("Search exercises...");
 		await input.focus();
+		// Back from the dialog's first control, the open list and all, to its last
+		await e2eExpect(menu).toBeVisible();
+		await page.keyboard.press("Shift+Tab");
+		await e2eExpect(
+			dialog.getByRole("button", { name: "Close" }),
+		).toBeFocused();
+		await e2eExpect(menu).toBeHidden();
+		await input.focus();
 		await page.keyboard.press("Tab");
 		await e2eExpect(menu).toBeFocused();
 		await page.keyboard.press("Enter");
