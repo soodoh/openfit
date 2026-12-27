@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import dayjs from "dayjs";
 import { CalendarDays, List, Loader2, Search, X } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { type RefObject, useMemo, useRef, useState } from "react";
 import {
 	LogsCalendar,
 	workoutCountLabel,
@@ -13,6 +13,7 @@ import { SessionSummaryCard } from "@/components/sessions/SessionSummaryCard";
 import { WorkoutDetailDialog } from "@/components/sessions/WorkoutDetailDialog";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import {
 	Select,
 	SelectContent,
@@ -25,6 +26,7 @@ import {
 	useSessions,
 	useSessionsByDateRange,
 } from "@/hooks";
+import { type RetryableQuery, useInlineRetry } from "@/hooks/use-inline-retry";
 import {
 	calendarDays,
 	filterWorkouts,
@@ -71,6 +73,32 @@ function FilteredEmptyState({ onClear }: { onClear: () => void }) {
 	);
 }
 
+/** The error and Retry that stand in for workouts that never loaded. */
+function useWorkoutsRetry(
+	query: RetryableQuery,
+	{
+		focusRef,
+		resetKey,
+	}: { focusRef: RefObject<HTMLElement | null>; resetKey?: string },
+) {
+	const state = useInlineRetry({
+		// Not `data`, which is the previous month while a failed one is refetched
+		failed: query.dataUpdatedAt === 0 && query.errorUpdateCount > 0,
+		ready: query.dataUpdatedAt > 0,
+		isFetching: query.isFetching,
+		refetch: query.refetch,
+		focusRef,
+		resetKey,
+	});
+	return { state, unavailable: state.failed || state.retrying };
+}
+
+const RETRY_TEXT = {
+	errorText: "Could not load your workouts.",
+	loadingText: "Loading workouts…",
+	label: "Retry loading workouts",
+};
+
 function LogsPage() {
 	const today = dayjs();
 	const [view, setView] = useState<LogsView>("calendar");
@@ -96,6 +124,12 @@ function LogsPage() {
 	const listQuery = useSessions({ enabled: view === "list" });
 	// biome-ignore lint/plugin: no Resume button, and the workout in progress is not marked "In Progress" or offered to continue
 	const { data: currentSession } = useCurrentSession();
+
+	const calendarRetry = useWorkoutsRetry(calendarQuery, {
+		focusRef: dayHeading,
+		resetKey: month.format("YYYY-MM"),
+	});
+	const listRetry = useWorkoutsRetry(listQuery, { focusRef: listHeading });
 
 	const hasActiveFilters =
 		searchQuery.trim().length > 0 || ratingFilter !== "all";
@@ -253,7 +287,14 @@ function LogsPage() {
 				)}
 
 				{view === "calendar" && (
+					<div className="px-3 has-[button]:mb-3 sm:px-0">
+						<RetryFeedback state={calendarRetry.state} {...RETRY_TEXT} />
+					</div>
+				)}
+
+				{view === "calendar" && (
 					<LogsCalendar
+						unavailable={calendarRetry.unavailable}
 						month={month}
 						today={today}
 						selectedDay={selectedDay}
@@ -280,11 +321,20 @@ function LogsPage() {
 							tabIndex={-1}
 							className="tempo-focus mb-4 text-sm font-normal text-muted-foreground"
 						>
-							<span className="sr-only">All workouts: </span>
-							{workoutCountLabel(listWorkouts.length)}{" "}
-							{hasActiveFilters ? "found" : "total"}
+							{listRetry.unavailable ? (
+								"All workouts"
+							) : (
+								<>
+									<span className="sr-only">All workouts: </span>
+									{workoutCountLabel(listWorkouts.length)}{" "}
+									{hasActiveFilters ? "found" : "total"}
+								</>
+							)}
 						</h2>
-						{listQuery.isLoading && (
+						<div className="has-[button]:mb-4">
+							<RetryFeedback state={listRetry.state} {...RETRY_TEXT} />
+						</div>
+						{listQuery.isLoading && !listRetry.unavailable && (
 							<div className="flex flex-col items-center justify-center py-16">
 								<Loader2 className="h-8 w-8 animate-spin text-muted-foreground mb-4" />
 								<p className="text-muted-foreground">Loading sessions...</p>
