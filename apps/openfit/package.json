@@ -1,6 +1,6 @@
 {
 	"name": "openfit",
-	"version": "0.12.37",
+	"version": "0.12.40",
 	"type": "module",
 	"private": true,
 	"author": "Paul DiLoreto <soodohh@pm.me>",
@@ -36,7 +36,7 @@
 		"test:e2e:headed": "playwright test --headed",
 		"test:e2e:debug": "playwright test --debug",
 		"test:smoke": "vitest run --config vitest.smoke.config.ts",
-		"db:generate": "drizzle-kit generate",
+		"db:generate": "sh -c 'drizzle-kit generate \"$@\" && biome check --write db/migrations/meta' --",
 		"db:studio": "drizzle-kit studio",
 		"db:init": "bun scripts/dev-secrets.ts sh scripts/init.sh",
 		"db:migrate": "bun run db/migrate.ts",
