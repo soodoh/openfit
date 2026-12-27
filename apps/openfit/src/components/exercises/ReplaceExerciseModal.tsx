@@ -119,6 +119,7 @@ export const ReplaceExerciseModal = ({
 			return { isSuccess: data !== undefined };
 		},
 		focusRef: searchRef,
+		sharedRetryNeeded: defaultGym.failed || gymFailed,
 	});
 	const gymRetry = useInlineRetry({
 		failed: gymFailed,
@@ -135,6 +136,7 @@ export const ReplaceExerciseModal = ({
 		isFetching: similar.isFetching,
 		refetch: similar.refetch,
 		focusRef: searchRef,
+		resetKey: JSON.stringify([filterKey, searchTerm]),
 	});
 	// Pending also covers a query paused offline. The list's query stays pending
 	// while there are no muscles to search for, so only wait on it when there are

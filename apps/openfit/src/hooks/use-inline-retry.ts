@@ -23,6 +23,7 @@ export function useInlineRetry({
 	refetch,
 	focusRef,
 	resetKey,
+	sharedRetryNeeded = false,
 }: {
 	/** Stays true while what failed is refetched. */
 	failed: boolean;
@@ -32,6 +33,8 @@ export function useInlineRetry({
 	focusRef: RefObject<HTMLElement | null>;
 	/** Changes when the retry would be for something else, which drops one in flight. */
 	resetKey?: string;
+	/** Another failure shows the same button next, so recovery alone leaves focus. */
+	sharedRetryNeeded?: boolean;
 }) {
 	const retryRef = useRef<HTMLButtonElement>(null);
 	const [pressed, setPressed] = useState(false);
@@ -50,10 +53,13 @@ export function useInlineRetry({
 
 	useEffect(() => {
 		if (!retrying || !ready || isFetching) return;
-		if (document.activeElement === retryRef.current) focusRef.current?.focus();
+		const leaveFocus = sharedRetryNeeded && !pressed;
+		if (!leaveFocus && document.activeElement === retryRef.current) {
+			focusRef.current?.focus();
+		}
 		setPressed(false);
 		setOffered(false);
-	}, [focusRef, isFetching, ready, retrying]);
+	}, [focusRef, isFetching, pressed, ready, retrying, sharedRetryNeeded]);
 
 	const retry = async () => {
 		if (isFetching || retrying) return;

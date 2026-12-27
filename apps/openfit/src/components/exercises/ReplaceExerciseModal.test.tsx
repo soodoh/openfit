@@ -889,6 +889,32 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		await expect.element(retry).toHaveAttribute("aria-disabled", "false");
 	});
 
+	it("offers no retry on returning from a failed search to a cached list", async () => {
+		const { screen } = await renderModal(
+			createTestQueryClient({
+				defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
+			}),
+		);
+		const option = screen.getByRole("button", { name: /Incline Press/ });
+		const search = screen.getByRole("textbox", { name: "Search exercises" });
+		await expect.element(option).toBeVisible();
+		similarResponses = [failure(500)];
+		await search.fill("zz");
+		const retry = screen.getByRole("button", {
+			name: "Retry loading exercises",
+		});
+		await expect.element(retry).toBeVisible();
+
+		similarResponses = [() => new Promise<Response>(() => {})];
+		await search.fill("");
+
+		await expect.element(option).toBeVisible();
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByText("Loading exercises…"))
+			.not.toBeInTheDocument();
+	});
+
 	it("loads nothing until it is opened", async () => {
 		const queryClient = createTestQueryClient();
 		await render(
@@ -993,6 +1019,33 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 			await expect
 				.element(screen.getByRole("button", { name: /Incline Press/ }))
 				.toBeVisible();
+		});
+
+		it("leaves focus on a retry that stays for the default gym once the muscles recover", async () => {
+			detailResponses = [failure(500)];
+			profileResponses = [failure(500)];
+			const { screen } = await renderModal();
+			const retry = screen.getByRole("button", { name: /^Retry loading/ });
+			await expect.element(retry).toHaveTextContent("Retry loading exercises");
+			await expect.poll(() => requests("/api/user-profile")).toHaveLength(1);
+			(retry.element() as HTMLElement).focus();
+
+			const profileRefetch = Promise.withResolvers<Response>();
+			detailResponses = [detail];
+			profileResponses = [() => profileRefetch.promise];
+			regainWindowFocus();
+
+			await expect
+				.element(retry)
+				.toHaveTextContent("Retry loading default gym");
+			await expect.element(retry).toHaveFocus();
+
+			profileRefetch.resolve(await profile());
+
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect
+				.element(screen.getByRole("textbox", { name: "Search exercises" }))
+				.toHaveFocus();
 		});
 
 		it.each([
