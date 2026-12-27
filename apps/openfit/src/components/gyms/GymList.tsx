@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/DropdownMenu";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { useSetDefaultGym } from "@/hooks";
-import { useInlineRetry } from "@/hooks/use-inline-retry";
+import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
 import type { Gym } from "@/lib/types";
 
 /** Where focus lands when the list returns from an Add, Edit or Delete task. */
@@ -129,14 +129,13 @@ export function GymList({
 	);
 
 	const { data: gyms, isLoading, isFetching } = gymsQuery;
-	const { retryRef, retrying, retry } = useInlineRetry({
+	const { retryRef, failed, retrying, retry } = useInlineRetry({
+		failed: hasFailedWithoutData(gymsQuery),
 		ready: gyms !== undefined,
 		isFetching,
 		refetch: gymsQuery.refetch,
 		focusRef: addRef,
 	});
-	// Refetching a list with no data clears `isError`, which would drop a focused Retry
-	const failed = gyms === undefined && gymsQuery.errorUpdateCount > 0;
 
 	useEffect(() => {
 		if (!focus) return;
@@ -174,13 +173,7 @@ export function GymList({
 			</div>
 			<InlineFeedback message={status?.message} error={status?.error} />
 			<GymListFeedback
-				list={{
-					failed: failed && !retrying,
-					isFetching,
-					retryRef,
-					retrying,
-					retry,
-				}}
+				list={{ failed, isFetching, retryRef, retrying, retry }}
 			/>
 			{isLoading && !failed && !retrying && (
 				<p className="py-6 text-center text-sm text-muted-foreground">

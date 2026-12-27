@@ -12,6 +12,7 @@ import { queryKeys } from "@/lib/query-keys";
 import type { Gym, Units, UserProfile } from "@/lib/types";
 import { createJsonErrorResponse } from "@/test/fetch";
 import { createTestQueryClient } from "@/test/query-client";
+import { regainWindowFocus } from "@/test/window-focus";
 import { ProfileModal } from "./ProfileModal";
 
 const hooks = vi.hoisted(() => ({
@@ -698,8 +699,7 @@ describe("ProfileModal", () => {
 			const refetched = Promise.withResolvers<Response>();
 			respond = () => refetched.promise;
 
-			focusManager.setFocused(false);
-			focusManager.setFocused(true);
+			regainWindowFocus();
 
 			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
 			await expect.element(error).toBeVisible();
@@ -712,6 +712,22 @@ describe("ProfileModal", () => {
 
 			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
 			await expect.element(retry).toHaveFocus();
+		});
+
+		it("moves focus from the retry to Add gym when a refetch on window focus succeeds", async () => {
+			const { dialog, retry } = await openFailedEquipment();
+			retry.element().focus();
+			respond = success;
+
+			regainWindowFocus();
+
+			await expect
+				.element(dialog.getByRole("list", { name: "Gyms" }))
+				.toBeVisible();
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect
+				.element(dialog.getByRole("button", { name: "Add gym" }))
+				.toHaveFocus();
 		});
 
 		it("keeps showing cached gyms when a refetch fails", async () => {

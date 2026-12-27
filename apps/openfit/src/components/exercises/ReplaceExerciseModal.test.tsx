@@ -1,4 +1,8 @@
-import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
+import {
+	focusManager,
+	onlineManager,
+	QueryClientProvider,
+} from "@tanstack/react-query";
 import type { ReactEventHandler, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
@@ -21,6 +25,7 @@ import {
 	createWorkoutSet,
 } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
+import { regainWindowFocus } from "@/test/window-focus";
 import { ReplaceExerciseModal } from "./ReplaceExerciseModal";
 
 const mockReplaceExercise = vi.fn();
@@ -523,6 +528,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 	});
 
 	afterEach(() => {
+		focusManager.setFocused(undefined);
 		onlineManager.setOnline(true);
 		vi.unstubAllGlobals();
 	});
@@ -773,6 +779,142 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		await expect.element(replace).toBeDisabled();
 	});
 
+	/**
+	 * Fails a focused Retry's refetch on window focus, then lets a second one
+	 * succeed.
+	 */
+	async function refetchOnWindowFocus({
+		errorText,
+		retryName,
+		respondWith,
+		success,
+	}: {
+		errorText: string;
+		retryName: string;
+		respondWith: (respond: () => Promise<Response>) => void;
+		success: () => Promise<Response>;
+	}) {
+		respondWith(failure(500));
+		const { screen } = await renderModal();
+		const error = screen.getByText(errorText);
+		const retry = screen.getByRole("button", { name: retryName });
+		await expect.element(error).toBeVisible();
+		(retry.element() as HTMLElement).focus();
+		const button = retry.element();
+
+		for (const outcome of [failure(500), success]) {
+			const refetch = Promise.withResolvers<Response>();
+			respondWith(() => refetch.promise);
+			regainWindowFocus();
+
+			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+			await expect.element(error).toBeVisible();
+			await expect.element(retry).toHaveFocus();
+			expect(retry.element()).toBe(button);
+			refetch.resolve(await outcome());
+			if (outcome !== success) {
+				await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+				await expect.element(error).toBeVisible();
+				await expect.element(retry).toHaveFocus();
+			}
+		}
+
+		await expect.element(error).not.toBeInTheDocument();
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole("textbox", { name: "Search exercises" }))
+			.toHaveFocus();
+		return screen;
+	}
+
+	it.each([
+		{
+			what: "the exercise's muscles",
+			errorText: "Could not load similar exercises.",
+			retryName: "Retry loading exercises",
+			respondWith: (respond: () => Promise<Response>) => {
+				detailResponses = [respond];
+			},
+			success: detail,
+		},
+		{
+			what: "the gym's equipment",
+			errorText: "Could not load the gym's equipment.",
+			retryName: "Retry loading equipment",
+			respondWith: (respond: () => Promise<Response>) => {
+				gymResponses = [respond];
+			},
+			success: gym,
+		},
+		{
+			what: "the similar list",
+			errorText: "Could not load similar exercises.",
+			retryName: "Retry loading exercises",
+			respondWith: (respond: () => Promise<Response>) => {
+				similarResponses = [respond];
+			},
+			success: similar,
+		},
+	])(
+		"keeps the focused retry while $what is refetched on window focus, and recovers",
+		async ({ what, ...scenario }) => {
+			const screen = await refetchOnWindowFocus(scenario);
+
+			await expect
+				.element(screen.getByRole("button", { name: /Incline Press/ }))
+				.toBeVisible();
+		},
+	);
+
+	it("drops a retry for one gym when another is chosen", async () => {
+		mockUseGyms.mockReturnValue({
+			data: [
+				{ id: "gym-1", name: "Home Gym" },
+				{ id: "gym-2", name: "Club" },
+			],
+		});
+		const retried = Promise.withResolvers<Response>();
+		gymResponses = [failure(500), () => retried.promise, failure(500)];
+		const { screen } = await renderModal();
+		const retry = screen.getByRole("button", {
+			name: "Retry loading equipment",
+		});
+		await retry.click();
+
+		await screen.getByRole("button", { name: "Club" }).click();
+
+		await expect
+			.element(screen.getByText("Could not load the gym's equipment."))
+			.toBeVisible();
+		await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+	});
+
+	it("offers no retry on returning from a failed search to a cached list", async () => {
+		const { screen } = await renderModal(
+			createTestQueryClient({
+				defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
+			}),
+		);
+		const option = screen.getByRole("button", { name: /Incline Press/ });
+		const search = screen.getByRole("textbox", { name: "Search exercises" });
+		await expect.element(option).toBeVisible();
+		similarResponses = [failure(500)];
+		await search.fill("zz");
+		const retry = screen.getByRole("button", {
+			name: "Retry loading exercises",
+		});
+		await expect.element(retry).toBeVisible();
+
+		similarResponses = [() => new Promise<Response>(() => {})];
+		await search.fill("");
+
+		await expect.element(option).toBeVisible();
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByText("Loading exercises…"))
+			.not.toBeInTheDocument();
+	});
+
 	it("loads nothing until it is opened", async () => {
 		const queryClient = createTestQueryClient();
 		await render(
@@ -862,6 +1004,48 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 				.toHaveFocus();
 			const [url] = requests("/api/exercises/similar");
 			expect(url?.searchParams.getAll("equipmentIds")).toEqual(["equipment-1"]);
+		});
+
+		it("keeps the focused retry while the profile is refetched on window focus, and recovers", async () => {
+			const screen = await refetchOnWindowFocus({
+				errorText: profileError,
+				retryName: profileRetry,
+				respondWith: (respond) => {
+					profileResponses = [respond];
+				},
+				success: profile,
+			});
+
+			await expect
+				.element(screen.getByRole("button", { name: /Incline Press/ }))
+				.toBeVisible();
+		});
+
+		it("leaves focus on a retry that stays for the default gym once the muscles recover", async () => {
+			detailResponses = [failure(500)];
+			profileResponses = [failure(500)];
+			const { screen } = await renderModal();
+			const retry = screen.getByRole("button", { name: /^Retry loading/ });
+			await expect.element(retry).toHaveTextContent("Retry loading exercises");
+			await expect.poll(() => requests("/api/user-profile")).toHaveLength(1);
+			(retry.element() as HTMLElement).focus();
+
+			const profileRefetch = Promise.withResolvers<Response>();
+			detailResponses = [detail];
+			profileResponses = [() => profileRefetch.promise];
+			regainWindowFocus();
+
+			await expect
+				.element(retry)
+				.toHaveTextContent("Retry loading default gym");
+			await expect.element(retry).toHaveFocus();
+
+			profileRefetch.resolve(await profile());
+
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect
+				.element(screen.getByRole("textbox", { name: "Search exercises" }))
+				.toHaveFocus();
 		});
 
 		it.each([
@@ -959,6 +1143,22 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 				});
 			},
 		);
+
+		it("keeps the focused retry while the gym list is refetched on window focus, and recovers", async () => {
+			const screen = await refetchOnWindowFocus({
+				errorText: listError,
+				retryName: "Retry loading gyms",
+				respondWith: (respond) => {
+					gymListResponses = [respond];
+				},
+				success: gymList,
+			});
+
+			// The filter's trigger and its menu item
+			await expect
+				.poll(() => screen.getByRole("button", { name: "Home Gym" }).all())
+				.toHaveLength(2);
+		});
 
 		it("says the gym list could not be loaded and restores it after a retry", async () => {
 			const retried = Promise.withResolvers<Response>();
