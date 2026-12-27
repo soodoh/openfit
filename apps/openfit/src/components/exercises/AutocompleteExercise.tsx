@@ -1,5 +1,5 @@
 import { Check, ChevronDown, Dumbbell } from "lucide-react";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import {
 	Command,
 	CommandEmpty,
@@ -33,14 +33,21 @@ import { GymEquipmentFeedback, GymListFeedback } from "./GymEquipmentFeedback";
 function handleAutocompleteKeyDown(args: {
 	event: React.KeyboardEvent<HTMLInputElement>;
 	value: ExerciseSummary | undefined;
-	options: ExerciseSummary[] | undefined;
+	highlighted: ExerciseSummary | undefined;
 	onChange: (exercise: ExerciseSummary | undefined) => void;
 	onSelect: (exercise: ExerciseSummary) => void;
 	setSearchTerm: (term: string) => void;
 	setOpen: (open: boolean) => void;
 }): void {
-	const { event, value, options, onChange, onSelect, setSearchTerm, setOpen } =
-		args;
+	const {
+		event,
+		value,
+		highlighted,
+		onChange,
+		onSelect,
+		setSearchTerm,
+		setOpen,
+	} = args;
 	if (value) {
 		if (event.key === "Backspace" || event.key === "Delete") {
 			event.preventDefault();
@@ -61,14 +68,33 @@ function handleAutocompleteKeyDown(args: {
 		}
 		return;
 	}
-	if (event.key === "Enter" && options && options.length > 0) {
+	if (event.key === "Enter" && highlighted) {
 		event.preventDefault();
-		onSelect(options[0]);
+		onSelect(highlighted);
 	}
 	if (event.key === "Escape") {
 		setOpen(false);
 	}
 }
+/**
+ * cmdk picks the ids of its list and options, so the input's ARIA reads them off
+ * whichever of those this is rendered in
+ */
+function ReportId({
+	role,
+	onId,
+}: {
+	role: "listbox" | "option";
+	onId: (id: string | undefined) => void;
+}): ReactNode {
+	const ref = useRef<HTMLSpanElement>(null);
+	useLayoutEffect(() => {
+		onId(ref.current?.closest(`[role="${role}"]`)?.id);
+		return () => onId(undefined);
+	}, [role, onId]);
+	return <span ref={ref} hidden />;
+}
+
 export const AutocompleteExercise = ({
 	value,
 	onChange,
@@ -111,6 +137,33 @@ export const AutocompleteExercise = ({
 	);
 	// Nothing can be chosen until the gym and its equipment have loaded
 	const options = awaitingFilter ? undefined : search.data;
+	// The result Enter chooses: the first, until the arrows or the pointer move it
+	const [highlightedId, setHighlightedId] = useState<string>();
+	const resultsKey = JSON.stringify([open, effectiveGymId, searchTerm]);
+	const [highlightedIn, setHighlightedIn] = useState(resultsKey);
+	if (highlightedIn !== resultsKey) {
+		setHighlightedIn(resultsKey);
+		setHighlightedId(undefined);
+	}
+	const highlighted =
+		options?.find((option) => option.id === highlightedId) ?? options?.[0];
+	const [listId, setListId] = useState<string>();
+	const [highlightedElementId, setHighlightedElementId] = useState<string>();
+	const scrollListToTop = () => {
+		if (listId) document.getElementById(listId)?.scrollTo({ top: 0 });
+	};
+	const moveHighlight = (step: 1 | -1) => {
+		if (!options || !highlighted) return;
+		const index = options.indexOf(highlighted) + step;
+		const next = options[index];
+		if (!next) return;
+		setHighlightedId(next.id);
+		if (!listId) return;
+		document
+			.getElementById(listId)
+			?.querySelectorAll('[role="option"]')
+			[index]?.scrollIntoView({ block: "nearest" });
+	};
 	const handleSelect = (exercise: ExerciseSummary) => {
 		onChange(exercise);
 		setSearchTerm("");
@@ -124,10 +177,20 @@ export const AutocompleteExercise = ({
 			menuRef.current.focus();
 			return;
 		}
+		if (
+			open &&
+			!value &&
+			(event.key === "ArrowDown" || event.key === "ArrowUp")
+		) {
+			// Or the caret would jump to an end of the search term
+			event.preventDefault();
+			moveHighlight(event.key === "ArrowDown" ? 1 : -1);
+			return;
+		}
 		handleAutocompleteKeyDown({
 			event,
 			value,
-			options,
+			highlighted,
 			onChange,
 			onSelect: handleSelect,
 			setSearchTerm,
@@ -156,6 +219,7 @@ export const AutocompleteExercise = ({
 		inputRef.current?.focus();
 	};
 	const handleGymChange = (gymId: string) => {
+		scrollListToTop();
 		setSelectedGymId(gymId);
 	};
 	return (
@@ -164,12 +228,18 @@ export const AutocompleteExercise = ({
 				<PopoverAnchor asChild>
 					<Input
 						ref={inputRef}
+						role="combobox"
+						aria-autocomplete="list"
+						aria-expanded={open}
+						aria-controls={listId}
+						aria-activedescendant={highlightedElementId}
 						placeholder="Search exercises..."
 						value={value?.name ?? searchTerm}
 						onChange={(e) => {
 							// If there's a selected value, keyDown handler takes care of clearing
 							// This onChange is only for when there's no selected value
 							if (!value) {
+								scrollListToTop();
 								setSearchTerm(e.target.value);
 								if (!open && e.target.value) {
 									setOpen(true);
@@ -279,11 +349,16 @@ export const AutocompleteExercise = ({
 						/>
 					</div>
 
-					<Command shouldFilter={false}>
+					<Command
+						shouldFilter={false}
+						value={highlighted?.id ?? ""}
+						onValueChange={setHighlightedId}
+					>
 						<CommandList
 							onWheel={(e) => e.stopPropagation()}
 							onTouchMove={(e) => e.stopPropagation()}
 						>
+							<ReportId role="listbox" onId={setListId} />
 							{!awaitingFilter && (
 								<CommandEmpty>
 									{search.isLoading
@@ -292,13 +367,16 @@ export const AutocompleteExercise = ({
 								</CommandEmpty>
 							)}
 							<CommandGroup>
-								{options?.map((option, index) => (
+								{options?.map((option) => (
 									<CommandItem
 										key={option.id}
 										value={option.id}
 										onSelect={() => handleSelect(option)}
-										className={`flex items-center gap-3 p-3 cursor-pointer ${index === 0 ? "bg-accent" : ""}`}
+										className="flex items-center gap-3 p-3 cursor-pointer"
 									>
+										{option === highlighted && (
+											<ReportId role="option" onId={setHighlightedElementId} />
+										)}
 										<div className="h-10 w-10 rounded-full overflow-hidden bg-muted flex items-center justify-center shrink-0">
 											<ExerciseImage
 												src={option.imageUrl}
