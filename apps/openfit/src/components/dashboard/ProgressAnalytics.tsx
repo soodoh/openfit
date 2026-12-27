@@ -1,12 +1,13 @@
 import dayjs from "dayjs";
 import { TrendingUp } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { ExerciseDetailModal } from "@/components/exercises/ExerciseDetailModal";
 import { MuscleGroupBalanceCard } from "@/components/progress/MuscleGroupBalanceCard";
 import { PersonalRecordBadge } from "@/components/progress/PersonalRecordBadge";
 import { WeeklyVolumeCard } from "@/components/progress/WeeklyVolumeCard";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { useInlineRetry } from "@/hooks/use-inline-retry";
 import type {
 	DashboardAnalytics,
 	PersonalRecordItem,
@@ -182,57 +183,49 @@ function ProgressMessage({
 	action?: ReactNode;
 }): ReactNode {
 	return (
-		<div className="mb-12">
-			<h2 className="text-xl font-semibold mb-4">Progress &amp; Analytics</h2>
-			<Card className="border-dashed p-8 flex flex-col items-center justify-center text-center">
-				<div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center mb-4">
-					<TrendingUp className="w-7 h-7 text-primary" aria-hidden="true" />
-				</div>
-				<h3 className="text-base font-semibold text-foreground mb-1">
-					{title}
-				</h3>
-				<p className="text-sm text-muted-foreground max-w-md">{children}</p>
-				{action}
-			</Card>
-		</div>
+		<Card className="border-dashed p-8 flex flex-col items-center justify-center text-center">
+			<div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center mb-4">
+				<TrendingUp className="w-7 h-7 text-primary" aria-hidden="true" />
+			</div>
+			<h3 className="text-base font-semibold text-foreground mb-1">{title}</h3>
+			<p className="text-sm text-muted-foreground max-w-md">{children}</p>
+			{action}
+		</Card>
 	);
 }
 
 export function ProgressAnalytics({
 	analytics,
 	isLoading = false,
-	isError = false,
-	onRetry,
+	recovery,
 }: {
 	analytics: DashboardAnalytics | undefined;
 	isLoading?: boolean;
-	isError?: boolean;
-	onRetry?: () => void;
+	recovery?: {
+		/** Failed with nothing to show. Stays true while that load is repeated. */
+		failedWithoutData: boolean;
+		isFetching: boolean;
+		refetch: () => Promise<{ isSuccess: boolean }>;
+	};
 }): ReactNode {
 	const [selectedExercise, setSelectedExercise] = useState<{
 		id: string;
 		name: string;
 	} | null>(null);
+	const headingRef = useRef<HTMLHeadingElement>(null);
+	const isFetching = recovery?.isFetching ?? false;
+	// Data from an earlier load stays on screen when a later one fails
+	const { retryRef, failed, retrying, retry } = useInlineRetry({
+		failed: recovery?.failedWithoutData ?? false,
+		ready: analytics !== undefined,
+		isFetching,
+		refetch: async () => (await recovery?.refetch()) ?? { isSuccess: false },
+		focusRef: headingRef,
+	});
+	const showError = failed || retrying;
 
-	if (isLoading) {
+	if (isLoading && !showError) {
 		return <ProgressAnalyticsSkeleton />;
-	}
-
-	if (isError && !analytics) {
-		return (
-			<ProgressMessage
-				title="Couldn't load progress"
-				action={
-					onRetry ? (
-						<Button variant="outline" className="mt-4" onClick={onRetry}>
-							Try again
-						</Button>
-					) : null
-				}
-			>
-				Your workouts are safe. Check your connection and try again.
-			</ProgressMessage>
-		);
 	}
 
 	const hasAnalyticsData =
@@ -241,19 +234,36 @@ export function ProgressAnalytics({
 			analytics.muscleGroupDistribution.length > 0 ||
 			analytics.personalRecords.length > 0);
 
-	if (!analytics || !hasAnalyticsData) {
-		return (
+	let content: ReactNode;
+	if (showError) {
+		content = (
+			<ProgressMessage
+				title="Couldn't load progress"
+				action={
+					<Button
+						ref={retryRef}
+						variant="outline"
+						className="mt-4"
+						aria-disabled={isFetching || retrying}
+						onClick={() => void retry()}
+					>
+						Try again
+					</Button>
+				}
+			>
+				Your workouts are safe. Check your connection and try again.
+			</ProgressMessage>
+		);
+	} else if (!analytics || !hasAnalyticsData) {
+		content = (
 			<ProgressMessage title="No progress data yet">
 				Complete weighted workouts to see your weekly volume trends, muscle
 				group balance, and personal records.
 			</ProgressMessage>
 		);
-	}
-
-	// Columns follow the space given, so the cards stack beside Recent workouts.
-	return (
-		<div className="@container mb-12">
-			<h2 className="text-xl font-semibold mb-4">Progress &amp; Analytics</h2>
+	} else {
+		// Columns follow the space given, so the cards stack beside Recent workouts.
+		content = (
 			<div className="grid grid-cols-1 @3xl:grid-cols-12 gap-4">
 				<WeeklyVolumeCard
 					weeklyVolume={analytics.weeklyVolume}
@@ -270,6 +280,20 @@ export function ProgressAnalytics({
 					onSelectExercise={setSelectedExercise}
 				/>
 			</div>
+		);
+	}
+
+	return (
+		<div className="@container mb-12">
+			{/* Stays through every state, so focus can rest on it after a retry. */}
+			<h2
+				ref={headingRef}
+				tabIndex={-1}
+				className="tempo-focus text-xl font-semibold mb-4"
+			>
+				Progress &amp; Analytics
+			</h2>
+			{content}
 
 			{selectedExercise && (
 				<ExerciseDetailModal

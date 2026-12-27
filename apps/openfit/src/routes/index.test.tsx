@@ -1,11 +1,24 @@
+import { focusManager, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import {
+	useDashboardStats,
+	useRecentSessions,
+	useTodayWorkouts,
+} from "@/hooks/queries/use-dashboard";
+import { useCurrentSession } from "@/hooks/queries/use-sessions";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { WorkoutSession } from "@/lib/types";
+import {
+	createJsonErrorResponse,
+	createJsonSuccessResponse,
+} from "@/test/fetch";
 import { createWorkoutSession } from "@/test/fixtures";
+import { createTestQueryClient } from "@/test/query-client";
 import { getRouteComponent } from "@/test/route";
+import { regainWindowFocus } from "@/test/window-focus";
 import HomeRoute from "./index";
 import "@/styles/globals.css";
 
@@ -66,27 +79,23 @@ vi.mock("@/components/dashboard/ProgressAnalytics", () => ({
 	ProgressAnalytics: ({
 		analytics,
 		isLoading,
-		isError,
-		onRetry,
+		recovery,
 	}: {
 		analytics: { totalVolume30d?: number } | undefined;
 		isLoading?: boolean;
-		isError?: boolean;
-		onRetry?: () => void;
+		recovery?: { failedWithoutData: boolean; refetch: () => void };
 	}) => (
 		<div>
 			<div data-testid="progress-analytics">
 				{isLoading
 					? "loading"
-					: isError
+					: recovery?.failedWithoutData
 						? "error"
 						: `volume:${analytics?.totalVolume30d ?? 0}`}
 			</div>
-			{onRetry ? (
-				<button type="button" onClick={onRetry}>
-					Retry analytics
-				</button>
-			) : null}
+			<button type="button" onClick={() => recovery?.refetch()}>
+				Retry analytics
+			</button>
 		</div>
 	),
 }));
@@ -123,11 +132,17 @@ vi.mock("@/hooks", () => ({
 }));
 
 function query<T>(data: T, overrides: Record<string, unknown> = {}) {
+	const { isLoading, isError } = overrides;
 	return {
 		data,
 		isLoading: false,
 		isError: false,
-		refetch: vi.fn(),
+		isSuccess: !isLoading && !isError,
+		isFetching: false,
+		isPlaceholderData: false,
+		dataUpdatedAt: isLoading || isError ? 0 : 1,
+		errorUpdateCount: isError ? 1 : 0,
+		refetch: vi.fn(async () => ({ isSuccess: false })),
 		...overrides,
 	};
 }
@@ -445,7 +460,7 @@ describe("home route", () => {
 		});
 
 		it("recovers inline when the active-workout check fails", async () => {
-			const refetch = vi.fn();
+			const refetch = vi.fn(async () => ({ isSuccess: false }));
 			mockUseCurrentSession.mockReturnValue(
 				query(undefined, { isError: true, refetch }),
 			);
@@ -479,7 +494,7 @@ describe("home route", () => {
 				.element(launch.getByText("No workouts scheduled for today."))
 				.not.toBeInTheDocument();
 
-			const refetch = vi.fn();
+			const refetch = vi.fn(async () => ({ isSuccess: false }));
 			mockUseTodayWorkouts.mockReturnValue(
 				query(undefined, { isError: true, refetch }),
 			);
@@ -600,7 +615,7 @@ describe("home route", () => {
 				.element(recent.getByText("No workouts yet"))
 				.not.toBeInTheDocument();
 
-			const refetch = vi.fn();
+			const refetch = vi.fn(async () => ({ isSuccess: false }));
 			mockUseRecentSessions.mockReturnValue(
 				query(undefined, { isError: true, refetch }),
 			);
@@ -645,7 +660,7 @@ describe("home route", () => {
 				.element(summary.getByRole("definition"))
 				.not.toBeInTheDocument();
 
-			const refetch = vi.fn();
+			const refetch = vi.fn(async () => ({ isSuccess: false }));
 			mockUseDashboardStats.mockReturnValue(
 				query(undefined, { isError: true, refetch }),
 			);
@@ -661,7 +676,7 @@ describe("home route", () => {
 		});
 
 		it("passes an analytics load failure and its retry to progress analytics", async () => {
-			const refetch = vi.fn();
+			const refetch = vi.fn(async () => ({ isSuccess: false }));
 			mockUseDashboardAnalytics.mockReturnValue(
 				query(undefined, { isError: true, refetch }),
 			);
@@ -719,6 +734,189 @@ describe("home route", () => {
 			expect(recent.top).toBeGreaterThanOrEqual(launch.bottom);
 			expect(progress.left).toBeGreaterThanOrEqual(recent.right);
 			expect(progress.top).toBe(recent.top);
+		});
+	});
+
+	describe("a section that failed to load", () => {
+		const failure = () => createJsonErrorResponse("Failed", { status: 500 });
+		const payloads: Record<string, unknown> = {
+			"/api/dashboard/today-workouts": [pushDay],
+			"/api/sessions/current": null,
+			"/api/dashboard/recent-sessions": [],
+			"/api/dashboard/stats": {
+				totalSessions: 12,
+				thisWeekSessions: 3,
+				currentStreak: 5,
+				totalRoutines: 4,
+			},
+		};
+		let respond: Record<string, () => Response | Promise<Response>>;
+
+		beforeEach(() => {
+			signedIn();
+			respond = {};
+			vi.stubGlobal(
+				"fetch",
+				vi.fn(async (input: RequestInfo | URL) => {
+					const path = String(input).split("?")[0] ?? "";
+					return (
+						(await respond[path]?.()) ??
+						createJsonSuccessResponse(payloads[path])
+					);
+				}),
+			);
+			mockUseTodayWorkouts.mockImplementation(useTodayWorkouts);
+			mockUseCurrentSession.mockImplementation(useCurrentSession);
+			mockUseRecentSessions.mockImplementation(useRecentSessions);
+			mockUseDashboardStats.mockImplementation(useDashboardStats);
+		});
+
+		afterEach(() => {
+			focusManager.setFocused(undefined);
+			vi.useRealTimers();
+			vi.unstubAllGlobals();
+		});
+
+		const renderHome = () =>
+			render(
+				<QueryClientProvider client={createTestQueryClient()}>
+					<HomePage />
+				</QueryClientProvider>,
+			);
+
+		type Screen = Awaited<ReturnType<typeof renderHome>>;
+
+		async function focusRetry(screen: Screen, region: string, message: string) {
+			const section = screen.getByRole("region", { name: region });
+			const error = section.getByText(message);
+			await expect.element(error).toBeVisible();
+			const retry = section.getByRole("button", { name: "Try again" });
+			(retry.element() as HTMLElement).focus();
+			return { section, error, retry };
+		}
+
+		it.each([
+			[
+				"/api/dashboard/today-workouts",
+				"Today's workouts",
+				"Couldn't load today's workouts.",
+				"heading",
+			],
+			[
+				"/api/sessions/current",
+				"Today's workouts",
+				"Couldn't check for a workout in progress.",
+				"heading",
+			],
+			[
+				"/api/dashboard/recent-sessions",
+				"Recent workouts",
+				"Couldn't load recent workouts.",
+				"heading",
+			],
+			[
+				"/api/dashboard/stats",
+				"Training summary",
+				"Couldn't load your training summary.",
+				"region",
+			],
+		] as const)(
+			"keeps the focused retry while %s is refetched on window focus, then moves focus to %s",
+			async (path, region, message, landing) => {
+				respond[path] = failure;
+				const screen = await renderHome();
+				const { section, error, retry } = await focusRetry(
+					screen,
+					region,
+					message,
+				);
+
+				const pending = Promise.withResolvers<Response>();
+				respond[path] = () => pending.promise;
+				regainWindowFocus();
+
+				await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+				await expect.element(error).toBeVisible();
+				await expect.element(retry).toHaveFocus();
+				await expect
+					.element(section.getByRole("status", { name: /^Loading/ }))
+					.not.toBeInTheDocument();
+				pending.resolve(failure());
+				await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+				await expect.element(retry).toHaveFocus();
+
+				delete respond[path];
+				regainWindowFocus();
+
+				await expect.element(error).not.toBeInTheDocument();
+				await expect.element(retry).not.toBeInTheDocument();
+				await expect
+					.element(
+						landing === "heading"
+							? screen.getByRole("heading", { name: region })
+							: section,
+					)
+					.toHaveFocus();
+			},
+		);
+
+		it("keeps starting disabled and the retry focused through the current-workout poll", async () => {
+			vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+			respond["/api/sessions/current"] = failure;
+			const screen = await renderHome();
+			const { error, retry } = await focusRetry(
+				screen,
+				"Today's workouts",
+				"Couldn't check for a workout in progress.",
+			);
+			const start = screen.getByRole("button", { name: "Start Push Day" });
+			await expect.element(start).toBeDisabled();
+
+			const pending = Promise.withResolvers<Response>();
+			respond["/api/sessions/current"] = () => pending.promise;
+			await vi.advanceTimersByTimeAsync(30_000);
+
+			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+			await expect.element(error).toBeVisible();
+			await expect.element(retry).toHaveFocus();
+			await expect.element(start).toBeDisabled();
+			await expect
+				.element(screen.getByRole("button", { name: "New workout" }))
+				.not.toBeInTheDocument();
+			pending.resolve(createJsonSuccessResponse(null));
+
+			await expect.element(start).toBeEnabled();
+			await expect
+				.element(screen.getByRole("heading", { name: "Today's workouts" }))
+				.toHaveFocus();
+		});
+
+		it("offers no start when the check fails after finding no workout, until it succeeds again", async () => {
+			const screen = await renderHome();
+			const start = screen.getByRole("button", { name: "Start Push Day" });
+			await expect.element(start).toBeEnabled();
+
+			respond["/api/sessions/current"] = failure;
+			regainWindowFocus();
+			const { error, retry } = await focusRetry(
+				screen,
+				"Today's workouts",
+				"Couldn't check for a workout in progress.",
+			);
+			await expect.element(start).toBeDisabled();
+
+			const pending = Promise.withResolvers<Response>();
+			respond["/api/sessions/current"] = () => pending.promise;
+			await userEvent.keyboard("{Enter}");
+
+			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+			await expect.element(error).toBeVisible();
+			await expect.element(retry).toHaveFocus();
+			await expect.element(start).toBeDisabled();
+			pending.resolve(createJsonSuccessResponse(null));
+
+			await expect.element(start).toBeEnabled();
+			await expect.element(error).not.toBeInTheDocument();
 		});
 	});
 });

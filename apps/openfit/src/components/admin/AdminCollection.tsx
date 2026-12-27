@@ -18,6 +18,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/Select";
+import { useQueryRetry, type ViewQuery } from "@/hooks/use-inline-retry";
 import type { PaginatedResponse } from "@/lib/types";
 import { type AdminPaging, PAGE_SIZE_OPTIONS } from "./use-admin-paging";
 
@@ -33,12 +34,7 @@ type AdminCollectionProps<T extends { id: string }> = {
 	description: string;
 	headingRef: RefObject<HTMLHeadingElement | null>;
 	add?: { label: string; onAdd: (trigger: HTMLElement) => void };
-	query: {
-		data?: PaginatedResponse<T>;
-		isLoading: boolean;
-		isError: boolean;
-		refetch: () => unknown;
-	};
+	query: ViewQuery<PaginatedResponse<T>>;
 	paging: AdminPaging;
 	nameHeader: "Name" | "Email";
 	getName: (item: T) => string;
@@ -77,9 +73,14 @@ export function AdminCollection<T extends { id: string }>({
 	useEffect(() => {
 		if (lastPage !== undefined && page > lastPage) setPage(lastPage);
 	}, [lastPage, page, setPage]);
+	const errorRetry = useQueryRetry(query, {
+		focusRef: searchRef,
+		// Another search or page is another request
+		resetKey: JSON.stringify(paging.params),
+	});
 
 	let body: ReactNode;
-	if (query.isError) {
+	if (errorRetry.shown) {
 		body = (
 			<Status>
 				<InlineFeedback
@@ -87,10 +88,12 @@ export function AdminCollection<T extends { id: string }>({
 					message={`Couldn’t load ${plural}. Your search is unchanged.`}
 					action={
 						<Button
+							ref={errorRetry.retryRef}
 							variant="outline"
 							size="sm"
 							className="mt-2"
-							onClick={() => void query.refetch()}
+							aria-disabled={errorRetry.busy}
+							onClick={() => void errorRetry.retry()}
 						>
 							Retry
 						</Button>
@@ -279,7 +282,7 @@ export function AdminCollection<T extends { id: string }>({
 				</div>
 			</div>
 			{body}
-			{!query.isError && total > 0 && (
+			{!errorRetry.shown && total > 0 && (
 				<div className="border-t px-4 py-3">
 					<Pagination
 						label={`${title} pages`}
