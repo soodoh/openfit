@@ -79,6 +79,7 @@ function loadSetGroups(userId: string): Map<string | null, ExportSetGroup[]> {
 				restTime: set.restTime,
 				rpe: set.rpe,
 				completed: set.completed,
+				loadType: set.exercise.loadType,
 			})),
 		});
 	}
@@ -292,7 +293,11 @@ function createResolver(tx: Transaction, userId: string) {
 
 	return {
 		createdExercises: () => createdExercises,
-		findOrCreateExercise(name: string, details?: ExportCustomExercise): string {
+		/** `details` describe a new exercise. An existing one keeps its own. */
+		findOrCreateExercise(
+			name: string,
+			details?: Partial<ExportCustomExercise>,
+		): string {
 			const key = normalizeName(name);
 			const existingId = exerciseIds.get(key);
 			if (existingId) {
@@ -351,7 +356,9 @@ export function importUserData(
 					type: group.type,
 					comment: group.comment ?? null,
 					sets: group.sets.map((set) => ({
-						exerciseId: resolver.findOrCreateExercise(set.exerciseName),
+						exerciseId: resolver.findOrCreateExercise(set.exerciseName, {
+							loadType: set.loadType,
+						}),
 						type: set.type,
 						reps: set.reps,
 						repetitionUnitId: resolver.repetitionUnitId(set.repetitionUnit),

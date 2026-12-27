@@ -44,6 +44,8 @@ const exportSetSchema = object({
 	restTime: number().int().min(0).optional().default(0),
 	rpe: number().finite().min(1).max(10).nullable().optional(),
 	completed: boolean().optional().default(true),
+	// The exercise's load type, used only if the import creates the exercise.
+	loadType: zodEnum(ExerciseLoadTypeEnum).optional(),
 });
 
 const exportSetGroupSchema = object({
