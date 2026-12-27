@@ -80,8 +80,9 @@ export function RecentWorkouts({
 	const { shown, busy, retryRef, retry } = useQueryRetry(query, {
 		focusRef: headingRef,
 	});
-	const { data: sessions, isLoading } = query;
-	const hasHistory = !isLoading && !shown && (sessions?.length ?? 0) > 0;
+	// Pending also covers a first load paused offline, which isLoading does not
+	const { data: sessions, isPending } = query;
+	const hasHistory = !shown && (sessions?.length ?? 0) > 0;
 
 	let content: ReactNode;
 	if (shown) {
@@ -93,7 +94,7 @@ export function RecentWorkouts({
 				onRetry={() => void retry()}
 			/>
 		);
-	} else if (isLoading) {
+	} else if (isPending) {
 		content = (
 			<div
 				role="status"
