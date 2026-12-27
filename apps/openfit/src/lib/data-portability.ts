@@ -112,6 +112,8 @@ export function exportUserData(userId: string, format: DataFormat): string {
 			impression: session.impression,
 			startTime: session.startTime.toISOString(),
 			endTime: session.endTime?.toISOString() ?? null,
+			bodyWeight: session.bodyWeight,
+			bodyWeightUnit: session.bodyWeightUnit,
 			setGroups: setGroups.get(session.id) ?? [],
 		}));
 	if (format === "csv") {
@@ -164,6 +166,8 @@ export function exportUserData(userId: string, format: DataFormat): string {
 			theme: profile?.theme ?? "system",
 			defaultWeightUnit: profile?.defaultWeightUnit?.name ?? null,
 			defaultRepetitionUnit: profile?.defaultRepetitionUnit?.name ?? null,
+			bodyWeight: profile?.bodyWeight ?? null,
+			bodyWeightUnit: profile?.bodyWeightUnit ?? null,
 		},
 		gyms: gyms.map((gym) => ({
 			name: gym.name,
@@ -411,6 +415,9 @@ export function importUserData(
 					impression: session.impression,
 					startTime: parseDate(session.startTime) ?? new Date(),
 					endTime: parseDate(session.endTime),
+					// Blank stays blank: the profile's current weight isn't the session's.
+					bodyWeight: session.bodyWeight,
+					bodyWeightUnit: session.bodyWeightUnit,
 				})
 				.run();
 			writeSetGroups({ type: "session", id }, session.setGroups);

@@ -300,6 +300,10 @@ export function DataPortabilityPanel(): ReactNode {
 							Gyms in a JSON export aren’t restored. Add them again under
 							Equipment.
 						</li>
+						<li>
+							Profile settings in a JSON export, including body weight, aren’t
+							restored. Enter them again under Settings.
+						</li>
 					</ul>
 					<input
 						ref={fileInputRef}
