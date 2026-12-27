@@ -10,7 +10,12 @@ type Result = {
 	data?: { items: Row[]; total: number; page: number; pageSize: number };
 	isLoading: boolean;
 	isError: boolean;
-	refetch: () => void;
+	isSuccess: boolean;
+	isFetching: boolean;
+	isPlaceholderData: boolean;
+	dataUpdatedAt: number;
+	errorUpdateCount: number;
+	refetch: () => Promise<{ isSuccess: boolean }>;
 };
 
 const hooks = vi.hoisted(() => ({
@@ -78,6 +83,11 @@ function result(items: Row[], total = items.length): Result {
 		data: { items, total, page: 1, pageSize: 10 },
 		isLoading: false,
 		isError: false,
+		isSuccess: true,
+		isFetching: false,
+		isPlaceholderData: false,
+		dataUpdatedAt: 1,
+		errorUpdateCount: 0,
 		refetch: vi.fn(),
 	};
 }
@@ -428,13 +438,16 @@ describe("Admin ledger", () => {
 	});
 
 	it("distinguishes loading, request failure, no matches and an empty collection", async () => {
-		const refetch = vi.fn();
-		hooks.exercises.mockReturnValue({
+		const refetch = vi.fn(async () => ({ isSuccess: false }));
+		const pending: Result = {
+			...result([]),
 			data: undefined,
 			isLoading: true,
-			isError: false,
+			isSuccess: false,
+			dataUpdatedAt: 0,
 			refetch,
-		});
+		};
+		hooks.exercises.mockReturnValue(pending);
 		const screen = await render(<AdminPage />);
 		await expect
 			.element(
@@ -443,10 +456,10 @@ describe("Admin ledger", () => {
 			.toBeVisible();
 
 		hooks.exercises.mockReturnValue({
-			data: undefined,
+			...pending,
 			isLoading: false,
 			isError: true,
-			refetch,
+			errorUpdateCount: 1,
 		});
 		await screen.rerender(<AdminPage />);
 		await expect
