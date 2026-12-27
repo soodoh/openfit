@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { AddExerciseRow } from "@/components/routines/AddExerciseRow";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/Dialog";
 import { AddSupersetExerciseModal } from "@/components/workoutSet/AddSupersetExerciseModal";
 import { useExerciseSearch } from "@/hooks/queries/use-exercises";
 import { useGym, useGyms } from "@/hooks/queries/use-gyms";
@@ -734,8 +735,8 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 				</>
 			),
 			// Where Shift+Tab from the input goes, before and after an edit
-			previousName: "Before",
-			previousNameOnceEdited: "Before",
+			shiftTabTarget: "Before",
+			shiftTabTargetOnceEdited: "Before",
 		},
 		{
 			host: "the superset dialog",
@@ -747,10 +748,10 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 				/>
 			),
 			// The input is the dialog's first control, so this wraps to its last
-			previousName: "Close",
-			previousNameOnceEdited: "Cancel edits",
+			shiftTabTarget: "Close",
+			shiftTabTargetOnceEdited: "Cancel edits",
 		},
-	])("by keyboard in $host", (picker) => {
+	])("by keyboard in $host", (hostCase) => {
 		beforeEach(() => {
 			parts.real = true;
 		});
@@ -762,7 +763,7 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 		async function focusPicker() {
 			const screen = await render(
 				<QueryClientProvider client={createTestQueryClient()}>
-					{picker.renderHost()}
+					{hostCase.renderHost()}
 				</QueryClientProvider>,
 			);
 			const input = screen.getByPlaceholder("Search exercises...");
@@ -805,11 +806,35 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 				await userEvent.tab({ shift: true });
 
 				await expect
-					.element(screen.getByRole("button", { name: picker.previousName }))
+					.element(
+						screen.getByRole("button", { name: hostCase.shiftTabTarget }),
+					)
 					.toHaveFocus();
 				await expect.element(input).toHaveAttribute("aria-expanded", "false");
 			},
 		);
+
+		it("goes back past the input with Shift+Tab while the equipment retries", async () => {
+			gymResponses = [failure, pending];
+			const { screen, input, retry } = await focusPicker();
+			await expect.element(retry).toBeVisible();
+			await userEvent.tab();
+			await userEvent.tab();
+			await userEvent.keyboard("{Enter}");
+			await expect
+				.element(screen.getByText("Loading exercises…"))
+				.toBeVisible();
+			await userEvent.tab({ shift: true });
+			await userEvent.tab({ shift: true });
+			await expect.element(input).toHaveFocus();
+
+			await userEvent.tab({ shift: true });
+
+			await expect
+				.element(screen.getByRole("button", { name: hostCase.shiftTabTarget }))
+				.toHaveFocus();
+			await expect.element(input).toHaveAttribute("aria-expanded", "false");
+		});
 
 		it("goes back past the input with Shift+Tab once there are edits", async () => {
 			const { screen, input, sets } = await focusPicker();
@@ -823,7 +848,9 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 
 			await expect
 				.element(
-					screen.getByRole("button", { name: picker.previousNameOnceEdited }),
+					screen.getByRole("button", {
+						name: hostCase.shiftTabTargetOnceEdited,
+					}),
 				)
 				.toHaveFocus();
 			await expect.element(input).toHaveAttribute("aria-expanded", "false");
@@ -1289,6 +1316,28 @@ describe("AutocompleteExercise choosing among results by keyboard", () => {
 		await userEvent.keyboard(`${keys}{Enter}`);
 
 		await expect.element(input).toHaveValue(chosen);
+	});
+
+	it("moves to the previous control with Shift+Tab when a dialog has one", async () => {
+		const screen = await render(
+			<Dialog open>
+				<DialogContent aria-describedby={undefined}>
+					<DialogTitle>Add exercise</DialogTitle>
+					<button type="button">Before</button>
+					<ExerciseHarness />
+				</DialogContent>
+			</Dialog>,
+		);
+		const input = screen.getByPlaceholder("Search exercises...");
+		await userEvent.click(input);
+		await expect.element(input).toHaveAttribute("aria-expanded", "true");
+
+		await userEvent.tab({ shift: true });
+
+		await expect
+			.element(screen.getByRole("button", { name: "Before" }))
+			.toHaveFocus();
+		await expect.element(input).toHaveAttribute("aria-expanded", "false");
 	});
 
 	it("names the highlighted result to the focused input", async () => {
