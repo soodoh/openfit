@@ -29,8 +29,10 @@ import {
 	DialogTitle,
 } from "@/components/ui/Dialog";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
+import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { useExercise, useExerciseHistory } from "@/hooks";
+import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
 import { toast } from "@/lib/toast";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
 import { DeleteExerciseConfirmation } from "./DeleteExerciseConfirmation";
@@ -194,12 +196,21 @@ function ExerciseDialog({
 	const [focusAfterTask, setFocusAfterTask] = useState<Task>();
 	const editRef = useRef<HTMLButtonElement>(null);
 	const deleteRef = useRef<HTMLButtonElement>(null);
+	const overviewRef = useRef<HTMLDivElement>(null);
 
-	const { data: fetched } = useExercise(open ? exerciseProp.id : undefined);
+	const detail = useExercise(open ? exerciseProp.id : undefined);
+	const detailRetry = useInlineRetry({
+		failed: hasFailedWithoutData(detail),
+		// A missing exercise loads successfully with no data
+		ready: detail.dataUpdatedAt > 0,
+		isFetching: detail.isFetching,
+		refetch: detail.refetch,
+		focusRef: overviewRef,
+	});
 	const historyQuery = useExerciseHistory(open ? exerciseProp.id : undefined, {
 		enabled: open && isAuthenticated && view === "history",
 	});
-	const exercise = fetched ?? undefined;
+	const exercise = detail.data;
 	const displayName = exercise?.name ?? exerciseProp.name;
 	const { hasFailed, markFailed } = useFailedImageUrls();
 	const imageUrls = useMemo(
@@ -235,7 +246,13 @@ function ExerciseDialog({
 	const handleBusy = useCallback((busy: boolean) => setTaskBusy(busy), []);
 
 	const overview = (
-		<div className="space-y-6">
+		<div ref={overviewRef} tabIndex={-1} className="tempo-focus space-y-6">
+			<RetryFeedback
+				state={detailRetry}
+				errorText="Could not load the exercise details."
+				loadingText="Loading exercise details…"
+				label="Retry loading details"
+			/>
 			<ExerciseGallery
 				imageUrls={imageUrls}
 				displayName={displayName}

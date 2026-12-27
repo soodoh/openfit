@@ -8,6 +8,7 @@ import {
 	useRecentSessions,
 	useTodayWorkouts,
 } from "@/hooks/queries/use-dashboard";
+import { useUnits } from "@/hooks/queries/use-lookups";
 import { useCurrentSession } from "@/hooks/queries/use-sessions";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { WorkoutSession } from "@/lib/types";
@@ -30,6 +31,7 @@ const mockUseCurrentSession = vi.fn();
 const mockUseDashboardAnalytics = vi.fn();
 const mockUseDashboardStats = vi.fn();
 const mockUseRecentSessions = vi.fn();
+const mockUseSession = vi.fn();
 const mockUseTodayWorkouts = vi.fn();
 const mockUseUnits = vi.fn();
 const mockCreateSession = vi.fn();
@@ -100,22 +102,10 @@ vi.mock("@/components/dashboard/ProgressAnalytics", () => ({
 	),
 }));
 
-vi.mock("@/components/sessions/WorkoutDetailDialog", () => ({
-	WorkoutDetailDialog: ({
-		sessionId,
-		open,
-		prCount,
-	}: {
-		sessionId: string | undefined;
-		open: boolean;
-		prCount?: number;
-	}) =>
-		open ? (
-			<div data-testid="session-detail-modal">
-				{sessionId ?? "empty"}
-				{prCount ? `:pr=${prCount}` : ""}
-			</div>
-		) : null,
+vi.mock("@/components/workoutSet/WorkoutList", () => ({
+	WorkoutList: ({ setGroups }: { setGroups: unknown[] }) => (
+		<p>{setGroups.length} exercises listed</p>
+	),
 }));
 
 vi.mock("@/hooks", () => ({
@@ -127,6 +117,7 @@ vi.mock("@/hooks", () => ({
 	useDashboardAnalytics: () => mockUseDashboardAnalytics(),
 	useDashboardStats: () => mockUseDashboardStats(),
 	useRecentSessions: () => mockUseRecentSessions(),
+	useSession: (id: string | undefined) => mockUseSession(id),
 	useTodayWorkouts: (weekday?: number) => mockUseTodayWorkouts(weekday),
 	useUnits: () => mockUseUnits(),
 }));
@@ -201,6 +192,13 @@ describe("home route", () => {
 		);
 		mockUseRecentSessions.mockReturnValue(query([]));
 		mockUseTodayWorkouts.mockReturnValue(query([]));
+		mockUseSession.mockImplementation((id: string | undefined) =>
+			query(
+				id
+					? createWorkoutSession({ id, name: "Leg Day", setGroups: [{}] })
+					: undefined,
+			),
+		);
 		mockUseUnits.mockReturnValue(
 			query({ repetitionUnits: [], weightUnits: [] }),
 		);
@@ -579,9 +577,10 @@ describe("home route", () => {
 
 			const leg = recent.getByRole("button", { name: /^Leg Day/ });
 			await userEvent.click(leg);
-			await expect
-				.element(screen.getByTestId("session-detail-modal"))
-				.toHaveTextContent("s1:pr=2");
+			const detail = screen.getByRole("dialog", { name: "Leg Day" });
+			await expect.element(detail.getByText("2 PRs")).toBeVisible();
+
+			await detail.getByRole("button", { name: "Close" }).click();
 			await expect.element(leg).toHaveFocus();
 		});
 
@@ -769,6 +768,7 @@ describe("home route", () => {
 			mockUseCurrentSession.mockImplementation(useCurrentSession);
 			mockUseRecentSessions.mockImplementation(useRecentSessions);
 			mockUseDashboardStats.mockImplementation(useDashboardStats);
+			mockUseUnits.mockImplementation(useUnits);
 		});
 
 		afterEach(() => {
@@ -859,6 +859,35 @@ describe("home route", () => {
 					.toHaveFocus();
 			},
 		);
+
+		it("opens a chosen workout with an error and a retry when units could not be loaded", async () => {
+			payloads["/api/lookups/units"] = {
+				repetitionUnits: [],
+				weightUnits: [],
+			};
+			respond["/api/lookups/units"] = failure;
+			mockUseRecentSessions.mockReturnValue(
+				query([recentSession("s1", "Leg Day", "2026-04-06T17:00:00Z")]),
+			);
+			const screen = await renderHome();
+
+			await screen.getByRole("button", { name: /^Leg Day/ }).click();
+
+			const failed = screen.getByRole("dialog", {
+				name: "Workout unavailable",
+			});
+			await expect
+				.element(failed.getByText("Couldn't load this workout."))
+				.toBeVisible();
+
+			delete respond["/api/lookups/units"];
+			await failed.getByRole("button", { name: "Try again" }).click();
+
+			const detail = screen.getByRole("dialog", { name: "Leg Day" });
+			await expect
+				.element(detail.getByText("1 exercises listed"))
+				.toBeVisible();
+		});
 
 		it("keeps starting disabled and the retry focused through the current-workout poll", async () => {
 			vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });

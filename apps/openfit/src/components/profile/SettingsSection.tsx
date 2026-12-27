@@ -1,9 +1,10 @@
 import { Loader2 } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { DialogBody } from "@/components/ui/Dialog";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Label } from "@/components/ui/Label";
+import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import {
 	Select,
 	SelectContent,
@@ -11,6 +12,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/Select";
+import { useInlineRetry } from "@/hooks/use-inline-retry";
 import {
 	isTheme,
 	type useProfileSettingsForm,
@@ -31,6 +33,12 @@ export function SettingsSection({
 }): ReactNode {
 	const id = useId();
 	const { values, units } = form;
+	const firstFieldRef = useRef<HTMLButtonElement>(null);
+	const loadRetry = useInlineRetry({
+		...form.load,
+		ready: Boolean(values && units),
+		focusRef: firstFieldRef,
+	});
 	return (
 		<form
 			onSubmit={(event) => void form.save(event)}
@@ -38,12 +46,19 @@ export function SettingsSection({
 			noValidate
 		>
 			<DialogBody className="space-y-6 px-6 py-5">
-				{form.isLoading || !values || !units ? (
+				<RetryFeedback
+					state={loadRetry}
+					errorText="Could not load your settings."
+					loadingText="Loading settings…"
+					label="Retry loading settings"
+				/>
+				{(!values || !units) && !loadRetry.failed && !loadRetry.retrying && (
 					<p className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
 						<Loader2 aria-hidden="true" className="size-5 animate-spin" />
 						Loading settings…
 					</p>
-				) : (
+				)}
+				{values && units && (
 					<>
 						<fieldset className="min-w-0 space-y-4">
 							<legend className="text-base font-semibold">
@@ -68,6 +83,7 @@ export function SettingsSection({
 										}
 									>
 										<SelectTrigger
+											ref={firstFieldRef}
 											id={`${id}-reps`}
 											aria-describedby={`${id}-reps-hint`}
 											className="h-11"

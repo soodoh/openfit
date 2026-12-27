@@ -3,8 +3,11 @@ import { Dumbbell, Loader2, Search } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CreateRoutine } from "@/components/routines/CreateRoutine";
 import { RoutinePanel } from "@/components/routines/RoutinePanel";
+import { ActiveWorkoutCheckFeedback } from "@/components/sessions/ActiveWorkoutCheckFeedback";
 import { Input } from "@/components/ui/Input";
+import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import { useCurrentSession, useInView, useRoutines } from "@/hooks";
+import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
 
 function RoutinesSkeleton() {
 	return (
@@ -38,21 +41,53 @@ function EmptyState() {
 function RoutinesPage() {
 	const [searchQuery, setSearchQuery] = useState("");
 	const isSearching = searchQuery.trim().length > 0;
+	const search = isSearching ? searchQuery : undefined;
+	const routinesQuery = useRoutines({ search });
 	const {
 		data: routinesData,
 		isLoading: routinesLoading,
 		fetchNextPage,
 		hasNextPage,
 		isFetchingNextPage,
-	} = useRoutines({ search: isSearching ? searchQuery : undefined });
+	} = routinesQuery;
 	const routines = useMemo(
 		() => routinesData?.pages.flatMap((page) => page.page) ?? [],
 		[routinesData],
 	);
 	const totalCount = routines.length;
-	const { data: currentSession } = useCurrentSession();
+	const currentCheck = useCurrentSession();
+	const currentSession = currentCheck.data;
 	const activeNoteId = useId();
+	const checkErrorId = useId();
+	// Only one workout runs at a time, so a failed check blocks every start
+	const startBlockedNoteId = hasFailedWithoutData(currentCheck)
+		? checkErrorId
+		: currentSession
+			? activeNoteId
+			: undefined;
 	const heading = useRef<HTMLHeadingElement>(null);
+	const searchField = useRef<HTMLInputElement>(null);
+	// The search field, or the heading when there is nothing to search
+	const recoveryFocus = useMemo(
+		() => ({
+			get current() {
+				return searchField.current ?? heading.current;
+			},
+		}),
+		[],
+	);
+	const routinesRetry = useInlineRetry({
+		failed: hasFailedWithoutData(routinesQuery),
+		ready: routinesData !== undefined,
+		isFetching: routinesQuery.isFetching,
+		refetch: routinesQuery.refetch,
+		focusRef: recoveryFocus,
+		resetKey: search,
+	});
+	// Shown in place of the routines, until a retry has settled
+	const recovering = routinesRetry.failed || routinesRetry.retrying;
+	const hasNoRoutines =
+		!routinesLoading && !recovering && routines.length === 0;
 	const { ref: sentinelRef, inView } = useInView();
 	useEffect(() => {
 		if (inView && hasNextPage && !isFetchingNextPage) {
@@ -84,6 +119,7 @@ function RoutinesPage() {
 						className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
 					/>
 					<Input
+						ref={searchField}
 						type="search"
 						aria-label="Search routines"
 						placeholder="Search routines..."
@@ -105,13 +141,26 @@ function RoutinesPage() {
 					</p>
 				)}
 
-				{routinesLoading && <RoutinesSkeleton />}
+				<div className="has-[button]:mb-4">
+					<ActiveWorkoutCheckFeedback
+						id={checkErrorId}
+						check={currentCheck}
+						focusRef={heading}
+					/>
+				</div>
 
-				{!routinesLoading && routines.length === 0 && !isSearching && (
-					<EmptyState />
-				)}
+				<RetryFeedback
+					state={routinesRetry}
+					errorText="Could not load your routines."
+					loadingText="Loading routines…"
+					label="Retry loading routines"
+				/>
 
-				{!routinesLoading && routines.length === 0 && isSearching && (
+				{routinesLoading && !recovering && <RoutinesSkeleton />}
+
+				{hasNoRoutines && !isSearching && <EmptyState />}
+
+				{hasNoRoutines && isSearching && (
 					<div className="flex flex-col items-center justify-center py-16 px-4">
 						<h2 className="text-lg font-medium text-foreground mb-1">
 							No routines found
@@ -133,9 +182,7 @@ function RoutinesPage() {
 								<RoutinePanel
 									key={routine.id}
 									routine={routine}
-									activeWorkoutNoteId={
-										currentSession ? activeNoteId : undefined
-									}
+									startBlockedNoteId={startBlockedNoteId}
 									onDeleted={() => heading.current?.focus()}
 								/>
 							))}

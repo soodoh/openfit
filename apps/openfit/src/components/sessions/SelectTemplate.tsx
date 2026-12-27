@@ -1,6 +1,6 @@
 import { Check, ChevronsUpDown } from "lucide-react";
 import type { ReactNode } from "react";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import {
 	Command,
@@ -16,7 +16,9 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/Popover";
+import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import { useRoutineDaySearch } from "@/hooks";
+import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
 import type { RoutineDay } from "@/lib/types";
 import { cn } from "@/lib/utils";
 export const SelectTemplate = ({
@@ -33,9 +35,24 @@ export const SelectTemplate = ({
 	const [open, setOpen] = useState(false);
 	const [searchTerm, setSearchTerm] = useState("");
 	const listId = useId();
-	const { data: options, isLoading } = useRoutineDaySearch(searchTerm);
+	const searchRef = useRef<HTMLInputElement>(null);
+	const search = useRoutineDaySearch(searchTerm);
+	const { data: options, isPending } = search;
+	const searchRetry = useInlineRetry({
+		failed: hasFailedWithoutData(search),
+		ready: options !== undefined,
+		isFetching: search.isFetching,
+		refetch: search.refetch,
+		focusRef: searchRef,
+		resetKey: searchTerm,
+	});
+	const recovering = searchRetry.failed || searchRetry.retrying;
 	let commandContent: ReactNode;
-	if (isLoading) {
+	if (recovering) {
+		// The feedback below the list speaks for it
+		commandContent = null;
+	} else if (isPending) {
+		// Pending also covers a search paused until there is a connection
 		commandContent = <CommandEmpty>Loading...</CommandEmpty>;
 	} else if (!options || options.length === 0) {
 		commandContent = <CommandEmpty>No workouts found.</CommandEmpty>;
@@ -95,12 +112,22 @@ export const SelectTemplate = ({
 				>
 					<Command shouldFilter={false}>
 						<CommandInput
+							ref={searchRef}
 							placeholder="Search workouts..."
 							value={searchTerm}
 							onValueChange={setSearchTerm}
 						/>
 						<CommandList id={listId}>{commandContent}</CommandList>
 					</Command>
+					{/* Outside Command, which would take Enter on Retry for itself */}
+					<div className={cn(recovering && "p-2")}>
+						<RetryFeedback
+							state={searchRetry}
+							errorText="Could not load workouts."
+							loadingText="Loading workouts…"
+							label="Retry loading workouts"
+						/>
+					</div>
 				</PopoverContent>
 			</Popover>
 		</div>
