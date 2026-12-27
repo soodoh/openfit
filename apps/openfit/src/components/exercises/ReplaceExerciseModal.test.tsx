@@ -7,6 +7,7 @@ import {
 	useExercise,
 	useSimilarExercises,
 } from "@/hooks/queries/use-exercises";
+import { useGym } from "@/hooks/queries/use-gyms";
 import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
@@ -14,6 +15,7 @@ import {
 import {
 	createExerciseDetail,
 	createExerciseSummary,
+	createGym,
 	createWorkoutSet,
 } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
@@ -322,9 +324,10 @@ describe("ReplaceExerciseModal", () => {
 		await expect
 			.element(screen.getByPlaceholder("Search exercises..."))
 			.toHaveValue("");
+		// The filter's trigger and its menu item
 		await expect
-			.element(screen.getByRole("button", { name: "Home Gym" }))
-			.toBeInTheDocument();
+			.poll(() => screen.getByRole("button", { name: "Home Gym" }).all())
+			.toHaveLength(2);
 		await expect
 			.element(screen.getByRole("button", { name: "Replace" }))
 			.toBeDisabled();
@@ -463,6 +466,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 	/** Responses still to be given, per endpoint. The last one repeats. */
 	let detailResponses: (() => Promise<Response>)[];
 	let similarResponses: (() => Promise<Response>)[];
+	let gymResponses: (() => Promise<Response>)[];
 
 	const json = (body: unknown) => async () => createJsonSuccessResponse(body);
 	const failure = (status: number) => async () =>
@@ -477,6 +481,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 			primaryMuscleIds: ["chest"],
 		}),
 	]);
+	const gym = json(createGym({ equipmentIds: ["equipment-1"] }));
 	const requests = (path: string) =>
 		fetchMock.mock.calls
 			.map(([input]) => new URL(input, "http://openfit.test"))
@@ -486,7 +491,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		vi.clearAllMocks();
 		mockUseExercise.mockImplementation(useExercise);
 		mockUseSimilarExercises.mockImplementation(useSimilarExercises);
-		mockUseGym.mockReturnValue({ data: { equipmentIds: ["equipment-1"] } });
+		mockUseGym.mockImplementation(useGym);
 		mockUseGyms.mockReturnValue({
 			data: [{ id: "gym-1", name: "Home Gym" }],
 		});
@@ -496,10 +501,13 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		mockReplaceExercise.mockResolvedValue(undefined);
 		detailResponses = [detail];
 		similarResponses = [similar];
+		gymResponses = [gym];
 		fetchMock.mockImplementation(async (input) => {
 			const queue = input.startsWith("/api/exercises/similar")
 				? similarResponses
-				: detailResponses;
+				: input.startsWith("/api/gyms/")
+					? gymResponses
+					: detailResponses;
 			const respond = queue.length > 1 ? queue.shift() : queue[0];
 			if (!respond) throw new Error(`Unexpected request: ${input}`);
 			return respond();
@@ -655,6 +663,127 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 			.element(screen.getByText(/Showing exercises that target/))
 			.not.toBeInTheDocument();
 		expect(requests("/api/exercises/similar")).toHaveLength(0);
+	});
+
+	it("waits for the gym's equipment before listing exercises", async () => {
+		const equipment = Promise.withResolvers<Response>();
+		gymResponses = [() => equipment.promise];
+		const { screen } = await renderModal();
+
+		await expect
+			.element(screen.getByText("Showing exercises that target: CHEST"))
+			.toBeVisible();
+		await expect.element(screen.getByText("Loading exercises…")).toBeVisible();
+		expect(requests("/api/exercises/similar")).toHaveLength(0);
+
+		equipment.resolve(await gym());
+
+		await expect
+			.element(screen.getByRole("button", { name: /Incline Press/ }))
+			.toBeVisible();
+		const [url] = requests("/api/exercises/similar");
+		expect(url?.searchParams.getAll("equipmentIds")).toEqual(["equipment-1"]);
+	});
+
+	it("offers a working retry when the gym's equipment cannot be loaded", async () => {
+		gymResponses = [failure(500), gym];
+		const { screen } = await renderModal();
+
+		await expect
+			.element(screen.getByText("Could not load the gym's equipment."))
+			.toBeVisible();
+		expect(requests("/api/exercises/similar")).toHaveLength(0);
+		await screen
+			.getByRole("button", { name: "Retry loading equipment" })
+			.click();
+
+		await expect
+			.element(screen.getByRole("button", { name: /Incline Press/ }))
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole("textbox", { name: "Search exercises" }))
+			.toHaveFocus();
+		const [url] = requests("/api/exercises/similar");
+		expect(url?.searchParams.getAll("equipmentIds")).toEqual(["equipment-1"]);
+	});
+
+	it("lists all equipment when the gym cannot be loaded and All Equipment is chosen", async () => {
+		gymResponses = [failure(500)];
+		const { screen } = await renderModal();
+		const gymError = screen.getByText("Could not load the gym's equipment.");
+		await expect.element(gymError).toBeVisible();
+
+		await screen.getByRole("button", { name: "All Equipment" }).click();
+
+		await expect
+			.element(screen.getByRole("button", { name: /Incline Press/ }))
+			.toBeVisible();
+		await expect.element(gymError).not.toBeInTheDocument();
+		const [url] = requests("/api/exercises/similar");
+		expect(url?.searchParams.getAll("equipmentIds")).toEqual([]);
+	});
+
+	it("stops waiting on a gym retry once All Equipment is chosen", async () => {
+		const retried = Promise.withResolvers<Response>();
+		gymResponses = [failure(500), () => retried.promise];
+		const { screen } = await renderModal();
+		const retry = screen.getByRole("button", {
+			name: "Retry loading equipment",
+		});
+		await retry.click();
+		await expect.element(screen.getByText("Loading exercises…")).toBeVisible();
+
+		await screen.getByRole("button", { name: "All Equipment" }).click();
+
+		await expect
+			.element(screen.getByRole("button", { name: /Incline Press/ }))
+			.toBeVisible();
+		await expect
+			.element(screen.getByText("Loading exercises…"))
+			.not.toBeInTheDocument();
+		await expect.element(retry).not.toBeInTheDocument();
+	});
+
+	it("clears the selection when the equipment filter changes", async () => {
+		const { screen } = await renderModal();
+		const option = screen.getByRole("button", { name: /Incline Press/ });
+		const replace = screen.getByRole("button", {
+			name: "Replace",
+			exact: true,
+		});
+		await screen.getByRole("button", { name: "All Equipment" }).click();
+		await option.click();
+		await expect.element(replace).toBeEnabled();
+
+		// The menu item: the filter's trigger now reads "All"
+		await screen.getByRole("button", { name: "Home Gym" }).click();
+
+		await expect.element(option).toHaveAttribute("aria-pressed", "false");
+		await expect.element(replace).toBeDisabled();
+
+		// Going back doesn't bring back the earlier selection
+		await screen.getByRole("button", { name: "All Equipment" }).click();
+		await expect.element(option).toHaveAttribute("aria-pressed", "false");
+		await expect.element(replace).toBeDisabled();
+	});
+
+	it("clears a selection made before the default gym was known", async () => {
+		mockUseUserProfile.mockReturnValue({ data: undefined });
+		const { screen, setOpen } = await renderModal();
+		const replace = screen.getByRole("button", {
+			name: "Replace",
+			exact: true,
+		});
+		await screen.getByRole("button", { name: /Incline Press/ }).click();
+		await expect.element(replace).toBeEnabled();
+
+		mockUseUserProfile.mockReturnValue({ data: { defaultGymId: "gym-1" } });
+		await setOpen(true);
+
+		await expect.element(replace).toBeDisabled();
+		await expect
+			.element(screen.getByRole("button", { name: /Incline Press/ }))
+			.toHaveAttribute("aria-pressed", "false");
 	});
 
 	it("loads nothing until it is opened", async () => {
