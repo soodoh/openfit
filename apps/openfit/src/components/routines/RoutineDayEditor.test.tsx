@@ -103,7 +103,7 @@ describe("RoutineDayEditor", () => {
 				units: failing.includes(UNITS) ? failure : loadUnits,
 			});
 			await expect.element(editor.retry).toBeVisible();
-			const requested = failing.map((path) => {
+			const pending = failing.map((path) => {
 				const held = holdAnswer();
 				editor.api.answer(path, held);
 				return { held, answer: path === DAY ? loadDay : loadUnits };
@@ -115,7 +115,7 @@ describe("RoutineDayEditor", () => {
 				.element(editor.retry)
 				.toHaveAttribute("aria-disabled", "true");
 			await expect.element(editor.retry).toHaveFocus();
-			for (const { held, answer } of requested) held.release(answer);
+			for (const { held, answer } of pending) held.release(answer);
 			await expect.element(editor.exercises).toBeVisible();
 			await expect.element(editor.name).toHaveFocus();
 			await expect.element(editor.retry).not.toBeInTheDocument();

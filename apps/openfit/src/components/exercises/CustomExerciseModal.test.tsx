@@ -581,7 +581,7 @@ describe("CustomExerciseModal", () => {
 			await expect.element(retry).toBeVisible();
 
 			const categories = holdAnswer();
-			api.answer(listPath("categories"), categories);
+			api.answer(listPath("categories"), categories, failWith());
 			await userEvent.click(retry);
 			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
 			muscles.release(failWith());

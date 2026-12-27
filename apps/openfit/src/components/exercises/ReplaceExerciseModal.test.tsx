@@ -514,7 +514,6 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 	]);
 	const gym = succeedWith(createGym({ equipmentIds: ["equipment-1"] }));
 	const profile = succeedWith({ defaultGymId: "gym-1" });
-	const requests = (path: string) => api.calls(path);
 
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -573,7 +572,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 			id: "set-group-1",
 			exerciseId: "exercise-2",
 		});
-		const [url] = requests("/api/exercises/similar");
+		const [url] = api.calls("/api/exercises/similar");
 		expect(url?.searchParams.getAll("primaryMuscleIds")).toEqual(["chest"]);
 		expect(url?.searchParams.getAll("equipmentIds")).toEqual(["equipment-1"]);
 		expect(url?.searchParams.get("exclude")).toBe("bench-press");
@@ -588,7 +587,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		await screen.getByRole("button", { name: "All Equipment" }).click();
 
 		await vi.waitFor(() => {
-			const url = requests("/api/exercises/similar").at(-1);
+			const url = api.calls("/api/exercises/similar").at(-1);
 			expect(url?.searchParams.get("q")).toBe("incline");
 			expect(url?.searchParams.getAll("equipmentIds")).toEqual([]);
 		});
@@ -670,7 +669,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		regainWindowFocus();
 
 		await vi.waitFor(() =>
-			expect(requests("/api/exercises/bench-press")).toHaveLength(2),
+			expect(api.calls("/api/exercises/bench-press")).toHaveLength(2),
 		);
 		await expect.element(retry).toHaveAttribute("aria-disabled", "false");
 		await expect.element(error).toBeVisible();
@@ -686,7 +685,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 
 		await retry.click();
 		await vi.waitFor(() =>
-			expect(requests("/api/exercises/similar")).toHaveLength(1),
+			expect(api.calls("/api/exercises/similar")).toHaveLength(1),
 		);
 		await expect
 			.element(screen.getByText("Could not load similar exercises."))
@@ -708,7 +707,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		await expect
 			.element(screen.getByText(/Showing exercises that target/))
 			.not.toBeInTheDocument();
-		expect(requests("/api/exercises/similar")).toHaveLength(0);
+		expect(api.calls("/api/exercises/similar")).toHaveLength(0);
 	});
 
 	it("waits for the gym's equipment before listing exercises", async () => {
@@ -720,14 +719,14 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 			.element(screen.getByText("Showing exercises that target: CHEST"))
 			.toBeVisible();
 		await expect.element(screen.getByText("Loading exercises…")).toBeVisible();
-		expect(requests("/api/exercises/similar")).toHaveLength(0);
+		expect(api.calls("/api/exercises/similar")).toHaveLength(0);
 
 		equipment.release(gym);
 
 		await expect
 			.element(screen.getByRole("button", { name: /Incline Press/ }))
 			.toBeVisible();
-		const [url] = requests("/api/exercises/similar");
+		const [url] = api.calls("/api/exercises/similar");
 		expect(url?.searchParams.getAll("equipmentIds")).toEqual(["equipment-1"]);
 	});
 
@@ -738,7 +737,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		await expect
 			.element(screen.getByText("Could not load the gym's equipment."))
 			.toBeVisible();
-		expect(requests("/api/exercises/similar")).toHaveLength(0);
+		expect(api.calls("/api/exercises/similar")).toHaveLength(0);
 		await screen
 			.getByRole("button", { name: "Retry loading equipment" })
 			.click();
@@ -749,7 +748,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		await expect
 			.element(screen.getByRole("textbox", { name: "Search exercises" }))
 			.toHaveFocus();
-		const [url] = requests("/api/exercises/similar");
+		const [url] = api.calls("/api/exercises/similar");
 		expect(url?.searchParams.getAll("equipmentIds")).toEqual(["equipment-1"]);
 	});
 
@@ -765,7 +764,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 			.element(screen.getByRole("button", { name: /Incline Press/ }))
 			.toBeVisible();
 		await expect.element(gymError).not.toBeInTheDocument();
-		const [url] = requests("/api/exercises/similar");
+		const [url] = api.calls("/api/exercises/similar");
 		expect(url?.searchParams.getAll("equipmentIds")).toEqual([]);
 	});
 
@@ -999,7 +998,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 			await expect
 				.element(screen.getByRole("button", { name: "All", exact: true }))
 				.not.toBeInTheDocument();
-			expect(requests("/api/exercises/similar")).toHaveLength(0);
+			expect(api.calls("/api/exercises/similar")).toHaveLength(0);
 
 			request.release(profile);
 
@@ -1007,7 +1006,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 				.element(screen.getByRole("button", { name: /Incline Press/ }))
 				.toBeVisible();
 			await expect.element(loading).not.toBeInTheDocument();
-			const [url] = requests("/api/exercises/similar");
+			const [url] = api.calls("/api/exercises/similar");
 			expect(url?.searchParams.getAll("equipmentIds")).toEqual(["equipment-1"]);
 		});
 
@@ -1019,7 +1018,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 			const retry = screen.getByRole("button", { name: profileRetry });
 
 			await expect.element(error).toBeVisible();
-			expect(requests("/api/exercises/similar")).toHaveLength(0);
+			expect(api.calls("/api/exercises/similar")).toHaveLength(0);
 			await retry.click();
 			await expect
 				.element(screen.getByText("Loading exercises…"))
@@ -1035,7 +1034,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 			await expect
 				.element(screen.getByRole("textbox", { name: "Search exercises" }))
 				.toHaveFocus();
-			const [url] = requests("/api/exercises/similar");
+			const [url] = api.calls("/api/exercises/similar");
 			expect(url?.searchParams.getAll("equipmentIds")).toEqual(["equipment-1"]);
 		});
 
@@ -1060,7 +1059,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 			const { screen } = await renderModal();
 			const retry = screen.getByRole("button", { name: /^Retry loading/ });
 			await expect.element(retry).toHaveTextContent("Retry loading exercises");
-			await expect.poll(() => requests("/api/user-profile")).toHaveLength(1);
+			await expect.poll(() => api.calls("/api/user-profile")).toHaveLength(1);
 			(retry.element() as HTMLElement).focus();
 
 			const profileRefetch = holdAnswer();
@@ -1101,7 +1100,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 				await expect
 					.element(screen.getByText("Loading exercises…"))
 					.not.toBeInTheDocument();
-				const [url] = requests("/api/exercises/similar");
+				const [url] = api.calls("/api/exercises/similar");
 				expect(url?.searchParams.getAll("equipmentIds")).toEqual([]);
 			},
 		);
@@ -1126,12 +1125,12 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 
 	describe("with the gym list still to be fetched", () => {
 		const listError = "Could not load your gyms.";
-		const LIST = "/api/gyms";
+		const GYM_LIST = "/api/gyms";
 		const gymList = succeedWith([createGym({ id: "gym-1", name: "Home Gym" })]);
 
 		beforeEach(() => {
 			mockUseGyms.mockImplementation(useGyms);
-			api.answer(LIST, gymList);
+			api.answer(GYM_LIST, gymList);
 		});
 
 		it.each([
@@ -1140,7 +1139,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		])(
 			"does not read All while the gym list %s, and still offers All Equipment",
 			async (_, answer) => {
-				api.answer(LIST, answer);
+				api.answer(GYM_LIST, answer);
 				const { screen } = await renderModal();
 				const all = screen.getByRole("button", { name: "All", exact: true });
 
@@ -1151,7 +1150,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 					.element(screen.getByRole("button", { name: "Default gym" }))
 					.toBeVisible();
 				await expect.element(all).not.toBeInTheDocument();
-				const [url] = requests("/api/exercises/similar");
+				const [url] = api.calls("/api/exercises/similar");
 				expect(url?.searchParams.getAll("equipmentIds")).toEqual([
 					"equipment-1",
 				]);
@@ -1160,7 +1159,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 
 				await expect.element(all).toBeVisible();
 				await vi.waitFor(() => {
-					const last = requests("/api/exercises/similar").at(-1);
+					const last = api.calls("/api/exercises/similar").at(-1);
 					expect(last?.searchParams.getAll("equipmentIds")).toEqual([]);
 				});
 			},
@@ -1171,7 +1170,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 				errorText: listError,
 				retryName: "Retry loading gyms",
 				respondWith: (answer) => {
-					api.answer(LIST, answer);
+					api.answer(GYM_LIST, answer);
 				},
 				success: gymList,
 			});
@@ -1184,7 +1183,7 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 
 		it("says the gym list could not be loaded and restores it after a retry", async () => {
 			const retried = holdAnswer();
-			api.answer(LIST, failWith(), retried);
+			api.answer(GYM_LIST, failWith(), retried);
 			const { screen } = await renderModal();
 			const error = screen.getByText(listError);
 			const retry = screen.getByRole("button", {

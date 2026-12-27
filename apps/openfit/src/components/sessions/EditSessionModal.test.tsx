@@ -393,9 +393,7 @@ describe("EditSessionModal when the check for a workout in progress fails or is 
 	);
 	const create = page.getByRole("button", { name: "Create Session" });
 
-	const failure = failWith();
-	const success = (session: ReturnType<typeof createWorkoutSession> | null) =>
-		succeedWith(session);
+	const failure = failWith(400);
 	const submitForm = () =>
 		document
 			.querySelector("form")
@@ -504,7 +502,7 @@ describe("EditSessionModal when the check for a workout in progress fails or is 
 		await renderModal();
 		await expect.element(create).toBeDisabled();
 
-		response.release(success(null));
+		response.release(succeedWith(null));
 
 		await expect.element(create).toBeEnabled();
 		await expect.element(create).not.toHaveAccessibleDescription();
@@ -572,7 +570,7 @@ describe("EditSessionModal when the check for a workout in progress fails or is 
 		await expect.element(retry).toHaveFocus();
 		await expect.element(create).toBeDisabled();
 
-		response.release(success(null));
+		response.release(succeedWith(null));
 
 		await expect.element(create).toBeEnabled();
 		await expect.element(retry).not.toBeInTheDocument();
@@ -585,7 +583,7 @@ describe("EditSessionModal when the check for a workout in progress fails or is 
 		await renderModal();
 		await expect.element(retry).toBeVisible();
 
-		answerCheck(success(createWorkoutSession()));
+		answerCheck(succeedWith(createWorkoutSession()));
 		await userEvent.click(retry);
 
 		await expect.element(conflict).toBeVisible();
@@ -595,7 +593,7 @@ describe("EditSessionModal when the check for a workout in progress fails or is 
 	});
 
 	it("changes nothing when a refetch fails after finding no workout", async () => {
-		answerCheck(success(null));
+		answerCheck(succeedWith(null));
 		const queryClient = await renderModal();
 		await vi.waitFor(() => expect(checkStatus(queryClient)).toBe("success"));
 

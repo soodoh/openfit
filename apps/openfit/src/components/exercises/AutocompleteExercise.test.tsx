@@ -527,7 +527,7 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 
 	const GYM = "/api/gyms/gym-1";
 	const OTHER_GYM = "/api/gyms/gym-2";
-	const LIST = "/api/gyms";
+	const GYM_LIST = "/api/gyms";
 	const PROFILE = "/api/user-profile";
 	const SEARCH = "/api/exercises/search";
 
@@ -561,7 +561,7 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 		api = stubFetch({
 			[GYM]: gym,
 			[OTHER_GYM]: gym,
-			[LIST]: gymList,
+			[GYM_LIST]: gymList,
 			[PROFILE]: profile,
 			[SEARCH]: search,
 		});
@@ -725,7 +725,8 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 			focusManager.setFocused(undefined);
 		});
 
-		const gymRequests = () => api.calls(GYM);
+		const gymRequests = () =>
+			api.calls().filter((url) => url.pathname.startsWith("/api/gyms/"));
 
 		async function tabToFailedRetry(queryClient?: QueryClient) {
 			api.answer(GYM, failure);
@@ -862,7 +863,7 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 				"the gym list has failed",
 				() => {
 					mockUseGyms.mockImplementation(useGyms);
-					api.answer(LIST, failure);
+					api.answer(GYM_LIST, failure);
 				},
 			],
 		])(
@@ -964,7 +965,7 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 
 		it("tabs through the gym list retry and the equipment retry, and back", async () => {
 			mockUseGyms.mockImplementation(useGyms);
-			api.answer(LIST, failure);
+			api.answer(GYM_LIST, failure);
 			api.answer(GYM, failure);
 			const { screen, input, retry, sets } = await focusPicker();
 			const menu = screen.getByRole("button", { name: "Default gym" });
@@ -1278,7 +1279,7 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 		])(
 			"does not read All while the gym list %s, and still offers All Equipment",
 			async (_, answer) => {
-				api.answer(LIST, answer);
+				api.answer(GYM_LIST, answer);
 				const { screen, filtered, unfiltered, allEquipment } =
 					await renderPicker();
 				const all = screen.getByRole("button", { name: "All", exact: true });
@@ -1298,7 +1299,7 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 
 		it("says the gym list could not be loaded and restores it after a retry reached with Tab", async () => {
 			const retried = holdAnswer();
-			api.answer(LIST, failure, retried);
+			api.answer(GYM_LIST, failure, retried);
 			const { screen, input, filtered } = await renderPicker();
 			const error = screen.getByText(listError);
 			const retry = screen.getByRole("button", { name: listRetry });
@@ -1326,7 +1327,7 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 		});
 
 		it("keeps the retry when the gym list fails again", async () => {
-			api.answer(LIST, failure);
+			api.answer(GYM_LIST, failure);
 			const { screen } = await renderPicker();
 			const retry = screen.getByRole("button", { name: listRetry });
 

@@ -341,7 +341,7 @@ describe("routines route when routines fail to load", () => {
 	const retry = page.getByRole("button", { name: "Retry loading routines" });
 	const error = page.getByText("Could not load your routines.");
 
-	const failure = failWith();
+	const failure = failWith(400);
 	const success = (routines: Routine[]) =>
 		succeedWith({ page: routines, isDone: true, continueCursor: null });
 
@@ -518,7 +518,7 @@ describe("routines route when a further page cannot be loaded", () => {
 			isDone: continueCursor === null,
 			continueCursor,
 		});
-	const failure = failWith();
+	const failure = failWith(400);
 
 	/** Answers the requests for a further page. The first page always loads. */
 	let nextPage: FetchAnswer;
@@ -869,9 +869,7 @@ describe("routines route when the check for a workout in progress fails or is pe
 		page.getByRole("button", { name: "Start Lower body · Squat focus" }),
 	];
 
-	const failure = failWith();
-	const success = (session: ReturnType<typeof createWorkoutSession> | null) =>
-		succeedWith(session);
+	const failure = failWith(400);
 
 	async function renderPage() {
 		const queryClient = createTestQueryClient();
@@ -925,7 +923,7 @@ describe("routines route when the check for a workout in progress fails or is pe
 		await renderPage();
 		await expect.element(starts[0]).toBeDisabled();
 
-		response.release(success(null));
+		response.release(succeedWith(null));
 
 		await expect.element(starts[0]).toBeEnabled();
 		await expect.element(starts[0]).not.toHaveAccessibleDescription();
@@ -974,7 +972,7 @@ describe("routines route when the check for a workout in progress fails or is pe
 		await expect.element(retry).toHaveFocus();
 		await expect.element(starts[0]).toBeDisabled();
 
-		response.release(success(null));
+		response.release(succeedWith(null));
 
 		await expect.element(starts[0]).toBeEnabled();
 		await expect.element(starts[0]).not.toHaveAccessibleDescription();
@@ -987,7 +985,7 @@ describe("routines route when the check for a workout in progress fails or is pe
 		await renderPage();
 		await expect.element(retry).toBeVisible();
 
-		answerCheck(success(createWorkoutSession()));
+		answerCheck(succeedWith(createWorkoutSession()));
 		await userEvent.click(retry);
 
 		await expect.element(activeNote).toBeVisible();
@@ -1007,7 +1005,7 @@ describe("routines route when the check for a workout in progress fails or is pe
 	])(
 		"changes nothing when a refetch fails after finding %s",
 		async (_, session, startable) => {
-			answerCheck(success(session));
+			answerCheck(succeedWith(session));
 			const queryClient = await renderPage();
 			await vi.waitFor(() => expect(checkStatus(queryClient)).toBe("success"));
 

@@ -845,14 +845,14 @@ describe("ProfileModal", () => {
 	describe("when the gym list request fails", () => {
 		const listError = "Could not load your gyms.";
 		const listRetry = "Retry loading gyms";
-		const LIST = "/api/gyms";
+		const GYM_LIST = "/api/gyms";
 		const failure = failWith();
 		// Reads `gyms` when asked, as a test may empty it
 		const success: FetchAnswer = () => createJsonSuccessResponse(gyms);
 		let api: ReturnType<typeof stubFetch>;
 
 		beforeEach(() => {
-			api = stubFetch({ [LIST]: failure });
+			api = stubFetch({ [GYM_LIST]: failure });
 			hooks.gyms.mockImplementation(useGyms);
 		});
 
@@ -885,8 +885,8 @@ describe("ProfileModal", () => {
 		it("shows loading during a retry, then the gyms with focus on Add gym", async () => {
 			const { dialog, error, retry } = await openFailedEquipment();
 			const retried = holdAnswer();
-			api.answer(LIST, retried);
-			const requests = api.calls(LIST).length;
+			api.answer(GYM_LIST, retried);
+			const requests = api.calls().length;
 
 			await retry.click();
 
@@ -895,7 +895,7 @@ describe("ProfileModal", () => {
 			await expect.element(retry).toHaveFocus();
 			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
 			await userEvent.keyboard("{Enter}");
-			expect(api.calls(LIST)).toHaveLength(requests + 1);
+			expect(api.calls()).toHaveLength(requests + 1);
 
 			retried.release(success);
 
@@ -914,7 +914,7 @@ describe("ProfileModal", () => {
 		it("shows the empty message when a retry finds no gyms", async () => {
 			const { dialog, retry } = await openFailedEquipment();
 			gyms = [];
-			api.answer(LIST, success);
+			api.answer(GYM_LIST, success);
 
 			await retry.click();
 
@@ -939,7 +939,7 @@ describe("ProfileModal", () => {
 			const { dialog, error, retry } = await openFailedEquipment();
 			retry.element().focus();
 			const refetched = holdAnswer();
-			api.answer(LIST, refetched);
+			api.answer(GYM_LIST, refetched);
 
 			regainWindowFocus();
 
@@ -959,7 +959,7 @@ describe("ProfileModal", () => {
 		it("moves focus from the retry to Add gym when a refetch on window focus succeeds", async () => {
 			const { dialog, retry } = await openFailedEquipment();
 			retry.element().focus();
-			api.answer(LIST, success);
+			api.answer(GYM_LIST, success);
 
 			regainWindowFocus();
 
@@ -973,7 +973,7 @@ describe("ProfileModal", () => {
 		});
 
 		it("keeps showing cached gyms when a refetch fails", async () => {
-			api.answer(LIST, success);
+			api.answer(GYM_LIST, success);
 			const client = createTestQueryClient({
 				defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
 			});
@@ -981,7 +981,7 @@ describe("ProfileModal", () => {
 			await userEvent.click(dialog.getByRole("tab", { name: /^Equipment$/ }));
 			const list = dialog.getByRole("list", { name: "Gyms" });
 			await expect.element(list).toBeVisible();
-			api.answer(LIST, failure);
+			api.answer(GYM_LIST, failure);
 
 			await client.refetchQueries({ queryKey: queryKeys.gyms.list() });
 

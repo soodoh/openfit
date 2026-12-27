@@ -40,8 +40,9 @@ export function failWith(status = 500): FetchAnswer {
 }
 
 /**
- * An answer that stays pending until `release` says what it is. Never release it
- * for a request that stays pending.
+ * An answer that stays pending until `release` says what it is. Leave it
+ * unreleased to keep requests pending. One release answers every request that is
+ * waiting, and any made later.
  */
 export function holdAnswer() {
 	const released = Promise.withResolvers<FetchAnswer>();
