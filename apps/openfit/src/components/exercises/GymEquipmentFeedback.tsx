@@ -9,6 +9,7 @@ export function GymEquipmentFeedback({
 	filter,
 	defaultGym,
 	inputRef,
+	previousRef,
 }: {
 	filter: ReturnType<typeof useGymEquipmentFilter>;
 	/** For a list that applies the default gym, which has to be loaded first. */
@@ -18,6 +19,8 @@ export function GymEquipmentFeedback({
 	 * through a press, and Tab from the retry carries on from it.
 	 */
 	inputRef?: RefObject<HTMLInputElement | null>;
+	/** The control before the retry in that popover, where Shift+Tab goes back. */
+	previousRef?: RefObject<HTMLElement | null>;
 }): ReactNode {
 	// Stays with the default gym through its retry, so that focus can move on
 	const recoveringDefaultGym = Boolean(
@@ -30,8 +33,12 @@ export function GymEquipmentFeedback({
 	const handleTab = (event: KeyboardEvent) => {
 		if (event.key !== "Tab") return;
 		event.stopPropagation();
-		// Shift+Tab stops at the input; Tab moves on to whatever follows it
-		if (event.shiftKey) event.preventDefault();
+		if (event.shiftKey) {
+			event.preventDefault();
+			previousRef?.current?.focus();
+			return;
+		}
+		// Focused from the input, Tab moves on to whatever follows it
 		inputRef?.current?.focus();
 	};
 	return (

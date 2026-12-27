@@ -182,3 +182,50 @@ e2eTest(
 		await expectSuperset(superset, 4);
 	},
 );
+
+e2eTest(
+	"reaches the exercise picker's equipment menu by keyboard",
+	async ({ page, baseURL, routinesPage }) => {
+		await registerFreshUser(page, baseURL, "superset-keyboard");
+		const { routineName, exerciseName } = await createSupersetDay(page);
+		const builder = await openDay(routinesPage, routineName, exerciseName);
+		// A new lifter has no gym, so the menu reads "All"
+		const menu = page.getByRole("button", { name: "All", exact: true });
+
+		await builder.getByPlaceholder("Search exercises...").focus();
+		await page.keyboard.press("Tab");
+		await e2eExpect(menu).toBeFocused();
+		await page.keyboard.press("Tab");
+		await e2eExpect(
+			builder.getByRole("spinbutton", { name: "Number of sets" }),
+		).toBeFocused();
+		await e2eExpect(menu).toBeHidden();
+
+		await builder
+			.getByRole("button", { name: "Add exercise to superset" })
+			.click();
+		const dialog = page.getByRole("dialog", {
+			name: "Add Exercise to Superset",
+		});
+		const input = dialog.getByPlaceholder("Search exercises...");
+		await input.focus();
+		await page.keyboard.press("Tab");
+		await e2eExpect(menu).toBeFocused();
+		await page.keyboard.press("Enter");
+		const allEquipment = page.getByRole("menuitem", { name: "All Equipment" });
+		await e2eExpect(allEquipment).toBeFocused();
+		await page.keyboard.press("Enter");
+		await e2eExpect(menu).toBeFocused();
+		await page.keyboard.press("Shift+Tab");
+		await e2eExpect(input).toBeFocused();
+		await page.keyboard.type(exerciseName);
+		await e2eExpect(page.getByRole("option").first()).toBeVisible();
+		await page.keyboard.press("Enter");
+
+		await e2eExpect(
+			dialog.getByRole("button", { name: "Add to Superset" }),
+		).toBeEnabled();
+		await page.keyboard.press("Tab");
+		await e2eExpect(dialog.getByLabel("Number of sets")).toBeFocused();
+	},
+);
