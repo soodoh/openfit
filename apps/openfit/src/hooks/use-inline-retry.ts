@@ -3,14 +3,17 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 
 /**
  * Whether a query has failed and still has nothing to show. Unlike `isError`,
- * this holds while such a query is refetched, which resets it to pending. Not
- * for a query whose `select` turns a successful response into `undefined`.
+ * this holds while such a query is refetched, which resets it to pending. A
+ * successful response that `select` turns into `undefined` is not "nothing":
+ * only `dataUpdatedAt` tells it apart from a query that never loaded.
  */
 export function hasFailedWithoutData({
 	data,
+	dataUpdatedAt,
 	errorUpdateCount,
-}: Pick<UseQueryResult, "data" | "errorUpdateCount">) {
-	return data === undefined && errorUpdateCount > 0;
+}: Pick<UseQueryResult, "data" | "dataUpdatedAt" | "errorUpdateCount">) {
+	// `data` still counts: placeholder data leaves `dataUpdatedAt` at 0
+	return data === undefined && dataUpdatedAt === 0 && errorUpdateCount > 0;
 }
 
 /**
@@ -69,5 +72,11 @@ export function useInlineRetry({
 		if (!result?.isSuccess) setPressed(false);
 	};
 
-	return { retryRef, failed: failed && !retrying, retrying, retry };
+	return {
+		retryRef,
+		failed: failed && !retrying,
+		retrying,
+		isFetching,
+		retry,
+	};
 }

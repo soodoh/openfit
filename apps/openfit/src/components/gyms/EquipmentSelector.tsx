@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { useId, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
+import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import { useEquipment } from "@/hooks";
 import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
 import { AutocompleteEquipment } from "./AutocompleteEquipment";
@@ -20,7 +21,7 @@ export function EquipmentSelector({
 	const { data: equipment, isFetching, isLoading, refetch } = equipmentQuery;
 	const searchRef = useRef<HTMLInputElement>(null);
 	const errorId = useId();
-	const { retryRef, failed, retrying, retry } = useInlineRetry({
+	const equipmentRetry = useInlineRetry({
 		failed: hasFailedWithoutData(equipmentQuery),
 		ready: Boolean(equipment),
 		isFetching,
@@ -51,30 +52,12 @@ export function EquipmentSelector({
 			<p className="text-xs text-muted-foreground">
 				Select the equipment available at this gym
 			</p>
-			<InlineFeedback
-				message={
-					failed
-						? "Could not load equipment."
-						: retrying || isLoading
-							? "Loading equipment…"
-							: undefined
-				}
-				error={failed}
-				action={
-					(failed || retrying) && (
-						<Button
-							ref={retryRef}
-							type="button"
-							variant="outline"
-							size="sm"
-							className="mt-2"
-							aria-disabled={isFetching || retrying}
-							onClick={() => void retry()}
-						>
-							Retry loading equipment
-						</Button>
-					)
-				}
+			<RetryFeedback
+				state={equipmentRetry}
+				error="Could not load equipment."
+				loading="Loading equipment…"
+				label="Retry loading equipment"
+				pending={isLoading}
 			/>
 			{equipment && (
 				<AutocompleteEquipment
