@@ -14,7 +14,7 @@ export function useDefaultGym(
 	const profile = useUserProfile();
 	const awaitingDefaultGym =
 		chosenGymId === undefined && profile.data === undefined;
-	const { retryRef, failed, retrying, retry } = useInlineRetry({
+	const profileRetry = useInlineRetry({
 		failed: awaitingDefaultGym && hasFailedWithoutData(profile),
 		// Choosing a gym or All Equipment leaves no profile to wait for
 		ready: !awaitingDefaultGym,
@@ -26,10 +26,6 @@ export function useDefaultGym(
 	return {
 		gymId: chosenGymId ?? profile.data?.defaultGymId ?? undefined,
 		awaitingDefaultGym,
-		failed,
-		isFetching: profile.isFetching,
-		retryRef,
-		retrying,
-		retry,
+		...profileRetry,
 	};
 }

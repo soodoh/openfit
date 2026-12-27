@@ -35,6 +35,7 @@ function handleAutocompleteKeyDown(args: {
 	event: React.KeyboardEvent<HTMLInputElement>;
 	value: ExerciseSummary | undefined;
 	highlighted: ExerciseSummary | undefined;
+	open: boolean;
 	onChange: (exercise: ExerciseSummary | undefined) => void;
 	onSelect: (exercise: ExerciseSummary) => void;
 	setSearchTerm: (term: string) => void;
@@ -44,6 +45,7 @@ function handleAutocompleteKeyDown(args: {
 		event,
 		value,
 		highlighted,
+		open,
 		onChange,
 		onSelect,
 		setSearchTerm,
@@ -69,7 +71,7 @@ function handleAutocompleteKeyDown(args: {
 		}
 		return;
 	}
-	if (event.key === "Enter" && highlighted) {
+	if (event.key === "Enter" && open && highlighted) {
 		event.preventDefault();
 		onSelect(highlighted);
 	}
@@ -226,6 +228,7 @@ export const AutocompleteExercise = ({
 			event,
 			value,
 			highlighted,
+			open,
 			onChange,
 			onSelect: handleSelect,
 			setSearchTerm,
