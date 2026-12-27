@@ -77,21 +77,25 @@ function handleAutocompleteKeyDown(args: {
 	}
 }
 /**
- * cmdk picks the ids of its list and options, so the input's ARIA reads them off
- * whichever of those this is rendered in
+ * Rendered in cmdk's list or option. cmdk picks their ids, so the input's ARIA
+ * reads them off the element, and it doesn't scroll to a highlight we control.
  */
-function ReportId({
+function ReportOwnerId({
 	role,
 	onId,
+	reveal = false,
 }: {
 	role: "listbox" | "option";
 	onId: (id: string | undefined) => void;
+	reveal?: boolean;
 }): ReactNode {
 	const ref = useRef<HTMLSpanElement>(null);
 	useLayoutEffect(() => {
-		onId(ref.current?.closest(`[role="${role}"]`)?.id);
+		const owner = ref.current?.closest(`[role="${role}"]`);
+		onId(owner?.id);
+		if (reveal) owner?.scrollIntoView({ block: "nearest" });
 		return () => onId(undefined);
-	}, [role, onId]);
+	}, [role, onId, reveal]);
 	return <span ref={ref} hidden />;
 }
 
@@ -137,32 +141,31 @@ export const AutocompleteExercise = ({
 	);
 	// Nothing can be chosen until the gym and its equipment have loaded
 	const options = awaitingFilter ? undefined : search.data;
-	// The result Enter chooses: the first, until the arrows or the pointer move it
-	const [highlightedId, setHighlightedId] = useState<string>();
-	const resultsKey = JSON.stringify([open, effectiveGymId, searchTerm]);
-	const [highlightedIn, setHighlightedIn] = useState(resultsKey);
-	if (highlightedIn !== resultsKey) {
-		setHighlightedIn(resultsKey);
-		setHighlightedId(undefined);
+	// Enter chooses the highlighted result: the first, until the arrows or the
+	// pointer move it. It returns there whenever the results listed change.
+	const resultsKey = JSON.stringify([
+		open,
+		effectiveGymId,
+		searchTerm,
+		options?.map((option) => option.id),
+	]);
+	const [highlight, setHighlight] = useState<{
+		id: string;
+		byPointer: boolean;
+	}>();
+	const [highlightResultsKey, setHighlightResultsKey] = useState(resultsKey);
+	if (highlightResultsKey !== resultsKey) {
+		setHighlightResultsKey(resultsKey);
+		setHighlight(undefined);
 	}
 	const highlighted =
-		options?.find((option) => option.id === highlightedId) ?? options?.[0];
+		options?.find((option) => option.id === highlight?.id) ?? options?.[0];
 	const [listId, setListId] = useState<string>();
 	const [highlightedElementId, setHighlightedElementId] = useState<string>();
-	const scrollListToTop = () => {
-		if (listId) document.getElementById(listId)?.scrollTo({ top: 0 });
-	};
 	const moveHighlight = (step: 1 | -1) => {
 		if (!options || !highlighted) return;
-		const index = options.indexOf(highlighted) + step;
-		const next = options[index];
-		if (!next) return;
-		setHighlightedId(next.id);
-		if (!listId) return;
-		document
-			.getElementById(listId)
-			?.querySelectorAll('[role="option"]')
-			[index]?.scrollIntoView({ block: "nearest" });
+		const next = options[options.indexOf(highlighted) + step];
+		if (next) setHighlight({ id: next.id, byPointer: false });
 	};
 	const handleSelect = (exercise: ExerciseSummary) => {
 		onChange(exercise);
@@ -177,10 +180,16 @@ export const AutocompleteExercise = ({
 			menuRef.current.focus();
 			return;
 		}
+		const arrow = event.key === "ArrowDown" || event.key === "ArrowUp";
+		const modified =
+			event.shiftKey || event.altKey || event.ctrlKey || event.metaKey;
+		// A modified arrow selects text, and an IME's arrows pick its candidates
 		if (
+			arrow &&
+			!modified &&
+			!event.nativeEvent.isComposing &&
 			open &&
-			!value &&
-			(event.key === "ArrowDown" || event.key === "ArrowUp")
+			!value
 		) {
 			// Or the caret would jump to an end of the search term
 			event.preventDefault();
@@ -219,7 +228,6 @@ export const AutocompleteExercise = ({
 		inputRef.current?.focus();
 	};
 	const handleGymChange = (gymId: string) => {
-		scrollListToTop();
 		setSelectedGymId(gymId);
 	};
 	return (
@@ -239,7 +247,6 @@ export const AutocompleteExercise = ({
 							// If there's a selected value, keyDown handler takes care of clearing
 							// This onChange is only for when there's no selected value
 							if (!value) {
-								scrollListToTop();
 								setSearchTerm(e.target.value);
 								if (!open && e.target.value) {
 									setOpen(true);
@@ -352,13 +359,14 @@ export const AutocompleteExercise = ({
 					<Command
 						shouldFilter={false}
 						value={highlighted?.id ?? ""}
-						onValueChange={setHighlightedId}
+						// The arrows are handled by the input, so this is the pointer
+						onValueChange={(id) => setHighlight({ id, byPointer: true })}
 					>
 						<CommandList
 							onWheel={(e) => e.stopPropagation()}
 							onTouchMove={(e) => e.stopPropagation()}
 						>
-							<ReportId role="listbox" onId={setListId} />
+							<ReportOwnerId role="listbox" onId={setListId} />
 							{!awaitingFilter && (
 								<CommandEmpty>
 									{search.isLoading
@@ -375,7 +383,14 @@ export const AutocompleteExercise = ({
 										className="flex items-center gap-3 p-3 cursor-pointer"
 									>
 										{option === highlighted && (
-											<ReportId role="option" onId={setHighlightedElementId} />
+											<ReportOwnerId
+												// Remounts, so scrolls again, for other results
+												key={resultsKey}
+												role="option"
+												onId={setHighlightedElementId}
+												// Scrolling under the pointer would move the row away
+												reveal={!highlight?.byPointer}
+											/>
 										)}
 										<div className="h-10 w-10 rounded-full overflow-hidden bg-muted flex items-center justify-center shrink-0">
 											<ExerciseImage

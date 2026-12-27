@@ -1219,6 +1219,8 @@ describe("AutocompleteExercise choosing among results by keyboard", () => {
 		["{ArrowDown}{ArrowDown}{ArrowUp}", "Front Squat"],
 		["{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}", "Hack Squat"],
 		["{ArrowUp}", "Back Squat"],
+		// Selects text in the input instead
+		["{Shift>}{ArrowDown}{/Shift}", "Back Squat"],
 	])("chooses with Enter the result reached by %s", async (keys, chosen) => {
 		const { input } = await typeSearch();
 
@@ -1260,31 +1262,67 @@ describe("AutocompleteExercise choosing among results by keyboard", () => {
 		await expect.element(input).not.toHaveAttribute("aria-activedescendant");
 	});
 
-	it("scrolls to the highlight, and back to the first result for a new term", async () => {
+	/** Renders four results in a list too short to show them all. */
+	async function typeSearchInShortList() {
 		mockUseExerciseSearch.mockReturnValue({
 			data: named("Back Squat", "Box Squat", "Front Squat", "Hack Squat"),
 			isLoading: false,
 		});
-		const { screen, input, option } = await typeSearch();
-		const list = screen.getByRole("listbox").element() as HTMLElement;
+		const picker = await typeSearch();
+		const list = picker.screen.getByRole("listbox").element() as HTMLElement;
 		// Unit tests load no styles, so nothing would scroll
 		list.style.cssText = "height: 80px; overflow-y: auto";
 		const inView = (name: string) => {
 			const box = list.getBoundingClientRect();
-			const row = option(name).element().getBoundingClientRect();
+			const row = picker.option(name).element().getBoundingClientRect();
 			return row.top >= box.top - 1 && row.bottom <= box.bottom + 1;
 		};
 		expect(inView("Hack Squat")).toBe(false);
-
 		await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
-
 		await expect.poll(() => inView("Hack Squat")).toBe(true);
+		return { ...picker, inView };
+	}
+
+	it("scrolls to the highlight, and back to the first result for a new term", async () => {
+		const { input, inView } = await typeSearchInShortList();
 
 		await userEvent.keyboard("s");
 
 		await expect.poll(() => inView("Back Squat")).toBe(true);
 		await userEvent.keyboard("{Enter}");
 		await expect.element(input).toHaveValue("Back Squat");
+	});
+
+	it("returns to the first result, in view, when other results arrive", async () => {
+		const { screen, input, option, inView } = await typeSearchInShortList();
+
+		mockUseExerciseSearch.mockReturnValue({
+			data: named("Box Squat", "Front Squat", "Hack Squat", "Split Squat"),
+			isLoading: false,
+		});
+		await screen.rerender(<ExerciseHarness />);
+
+		await expect
+			.element(option("Box Squat"))
+			.toHaveAttribute("aria-selected", "true");
+		await expect.poll(() => inView("Box Squat")).toBe(true);
+		await userEvent.keyboard("{Enter}");
+		await expect.element(input).toHaveValue("Box Squat");
+	});
+
+	it("keeps the highlight in view when the chosen gym is chosen again", async () => {
+		const { screen, option, inView } = await typeSearchInShortList();
+
+		await screen.getByRole("button", { name: "Home Gym" }).click();
+		await screen.getByRole("menuitem", { name: "Home Gym" }).click();
+		await expect
+			.element(screen.getByRole("button", { name: "Home Gym" }))
+			.toHaveFocus();
+
+		await expect
+			.element(option("Hack Squat"))
+			.toHaveAttribute("aria-selected", "true");
+		expect(inView("Hack Squat")).toBe(true);
 	});
 
 	it("returns to the first result when the gym filter changes", async () => {
