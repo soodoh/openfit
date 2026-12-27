@@ -642,6 +642,28 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 			.toHaveFocus();
 	});
 
+	it("keeps the retry for a missing exercise when refetching it fails", async () => {
+		detailResponses = [failure(404), failure(500)];
+		const { screen } = await renderModal(
+			createTestQueryClient({
+				defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
+			}),
+		);
+		const error = screen.getByText("Could not load similar exercises.");
+		const retry = screen.getByRole("button", {
+			name: "Retry loading exercises",
+		});
+		await expect.element(error).toBeVisible();
+
+		regainWindowFocus();
+
+		await vi.waitFor(() =>
+			expect(requests("/api/exercises/bench-press")).toHaveLength(2),
+		);
+		await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+		await expect.element(error).toBeVisible();
+	});
+
 	it("offers a working retry when the list fails after the muscles were retried", async () => {
 		detailResponses = [failure(500), detail];
 		similarResponses = [failure(500), similar];

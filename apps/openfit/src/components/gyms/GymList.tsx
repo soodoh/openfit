@@ -129,7 +129,7 @@ export function GymList({
 	);
 
 	const { data: gyms, isLoading, isFetching } = gymsQuery;
-	const { retryRef, failed, retrying, retry } = useInlineRetry({
+	const gymsRetry = useInlineRetry({
 		failed: hasFailedWithoutData(gymsQuery),
 		ready: gyms !== undefined,
 		isFetching,
@@ -172,10 +172,8 @@ export function GymList({
 				</Button>
 			</div>
 			<InlineFeedback message={status?.message} error={status?.error} />
-			<GymListFeedback
-				list={{ failed, isFetching, retryRef, retrying, retry }}
-			/>
-			{isLoading && !failed && !retrying && (
+			<GymListFeedback list={gymsRetry} />
+			{isLoading && !gymsRetry.failed && !gymsRetry.retrying && (
 				<p className="py-6 text-center text-sm text-muted-foreground">
 					Loading gyms…
 				</p>
