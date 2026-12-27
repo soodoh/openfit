@@ -25,6 +25,7 @@ import {
 } from "@/test/fetch";
 import { createRoutine, createWorkoutSession } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
+import { infiniteQueryResult, queryResult } from "@/test/query-result";
 import { getRouteComponent } from "@/test/route";
 import RoutinesRoute from "./routines";
 
@@ -97,16 +98,18 @@ const draft = createRoutine({
 });
 
 /** A check that succeeded and found no workout in progress. */
-const noWorkout = { data: undefined, dataUpdatedAt: 1 };
+const noWorkout = queryResult.loaded(null);
+
+/** A loaded list with one page of routines. */
+function routineList(page: Routine[], { hasNextPage = false } = {}) {
+	return infiniteQueryResult.loaded([{ page }], {
+		fetchNextPage: hooks.fetchNextPage,
+		hasNextPage,
+	});
+}
 
 function listRoutines(page: Routine[]) {
-	hooks.useRoutines.mockReturnValue({
-		data: { pages: [{ page }] },
-		isPending: false,
-		fetchNextPage: hooks.fetchNextPage,
-		hasNextPage: false,
-		isFetchingNextPage: false,
-	});
+	hooks.useRoutines.mockReturnValue(routineList(page));
 }
 
 describe("routines route", () => {
@@ -120,13 +123,9 @@ describe("routines route", () => {
 	});
 
 	it("shows a skeleton while routines are loading", async () => {
-		hooks.useRoutines.mockReturnValue({
-			data: undefined,
-			isPending: true,
-			fetchNextPage: hooks.fetchNextPage,
-			hasNextPage: false,
-			isFetchingNextPage: false,
-		});
+		hooks.useRoutines.mockReturnValue(
+			infiniteQueryResult.loading({ fetchNextPage: hooks.fetchNextPage }),
+		);
 
 		await render(<RoutinesPage />);
 
@@ -229,10 +228,11 @@ describe("routines route", () => {
 	});
 
 	it("explains why Start is disabled during a workout and leaves Resume to the shell", async () => {
-		hooks.useCurrentSession.mockReturnValue({
-			data: createWorkoutSession({ id: "active", name: "Push day" }),
-			dataUpdatedAt: 1,
-		});
+		hooks.useCurrentSession.mockReturnValue(
+			queryResult.loaded(
+				createWorkoutSession({ id: "active", name: "Push day" }),
+			),
+		);
 		listRoutines([strength]);
 		const screen = await render(<RoutinesPage />);
 
@@ -290,14 +290,9 @@ describe("routines route", () => {
 
 	it("fetches the next page when the sentinel enters view", async () => {
 		hooks.useInView.mockReturnValue({ ref: vi.fn(), inView: true });
-		hooks.useRoutines.mockReturnValue({
-			data: { pages: [{ page: [strength] }] },
-			isPending: false,
-			fetchNextPage: hooks.fetchNextPage,
-			fetchStatus: "idle",
-			hasNextPage: true,
-			isFetchingNextPage: false,
-		});
+		hooks.useRoutines.mockReturnValue(
+			routineList([strength], { hasNextPage: true }),
+		);
 
 		const screen = await render(<RoutinesPage />);
 
@@ -323,13 +318,9 @@ describe("routines route", () => {
 	});
 
 	it("shows the search empty state without paging when no routines match", async () => {
-		hooks.useRoutines.mockImplementation((args: { search?: string }) => ({
-			data: { pages: [{ page: args.search ? [] : [strength] }] },
-			isPending: false,
-			fetchNextPage: hooks.fetchNextPage,
-			hasNextPage: false,
-			isFetchingNextPage: false,
-		}));
+		hooks.useRoutines.mockImplementation((args: { search?: string }) =>
+			routineList(args.search ? [] : [strength]),
+		);
 
 		const screen = await render(<RoutinesPage />);
 

@@ -19,6 +19,7 @@ import {
 } from "@/test/fetch";
 import { createExerciseDetail } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
+import { queryResult } from "@/test/query-result";
 import { regainWindowFocus } from "@/test/window-focus";
 import { ExerciseDetailModal } from "./ExerciseDetailModal";
 
@@ -197,12 +198,13 @@ describe("ExerciseDetailModal", () => {
 		hooks.exercise.mockImplementation((id: string | undefined) => ({
 			data: id ? stored[id] : undefined,
 		}));
-		hooks.history.mockReturnValue({
-			data: undefined,
-			isPending: true,
-			fetchStatus: "idle",
-			isError: false,
-		});
+		// History is fetched only for a chosen exercise, once its tab is open
+		hooks.history.mockImplementation(
+			(id?: string, options?: { enabled?: boolean }) =>
+				id && options?.enabled !== false
+					? queryResult.loading()
+					: queryResult.disabled(),
+		);
 		hooks.update.mockImplementation(
 			async (input: { id: string } & UpdateCustomExerciseInput) => {
 				stored = { ...stored, [input.id]: { ...stored[input.id], ...input } };
@@ -395,12 +397,7 @@ describe("ExerciseDetailModal", () => {
 	});
 
 	it("opens directly on History and loads history only while it is selected", async () => {
-		hooks.history.mockReturnValue({
-			data: undefined,
-			isPending: true,
-			fetchStatus: "fetching",
-			isError: false,
-		});
+		hooks.history.mockReturnValue(queryResult.loading());
 		const { dialog } = await openDetail(benchRow, { initialView: "history" });
 		const history = dialog.getByRole("tab", { name: "History" });
 		await expect.element(history).toHaveAttribute("aria-selected", "true");
@@ -461,20 +458,12 @@ describe("ExerciseDetailModal", () => {
 	});
 
 	it("keeps the history error and empty states", async () => {
-		hooks.history.mockReturnValue({
-			data: undefined,
-			isPending: false,
-			isError: true,
-		});
+		hooks.history.mockReturnValue(queryResult.failed());
 		const { dialog } = await openDetail(benchRow, { initialView: "history" });
 		await expect
 			.element(dialog.getByText("Failed to load exercise history"))
 			.toBeVisible();
-		hooks.history.mockReturnValue({
-			data: noHistory,
-			isPending: false,
-			isError: false,
-		});
+		hooks.history.mockReturnValue(queryResult.loaded(noHistory));
 		await userEvent.click(dialog.getByRole("tab", { name: "Overview" }));
 		await userEvent.click(dialog.getByRole("tab", { name: "History" }));
 		await expect
@@ -895,12 +884,7 @@ describe("ExerciseDetailModal when the session check fails", () => {
 		>("@/components/providers/AuthProvider");
 		hooks.auth.mockImplementation(useAuth);
 		hooks.exercise.mockReturnValue({ data: bench });
-		hooks.history.mockReturnValue({
-			data: noHistory,
-			isPending: false,
-			fetchStatus: "idle",
-			isError: false,
-		});
+		hooks.history.mockReturnValue(queryResult.loaded(noHistory));
 	});
 
 	afterEach(() => {

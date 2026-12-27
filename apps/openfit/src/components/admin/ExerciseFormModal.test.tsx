@@ -18,6 +18,7 @@ import {
 } from "@/test/fetch";
 import { createAdminExercise } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
+import { queryResult } from "@/test/query-result";
 import { ExerciseFormModal } from "./ExerciseFormModal";
 
 const mockCreateExercise = vi.fn();
@@ -61,12 +62,11 @@ const lookups = vi.hoisted(() => ({
 	equipment: vi.fn(),
 	muscleGroups: vi.fn(),
 }));
-const seededLookup = (key: keyof typeof adminDataSeed) => ({
-	data: adminDataSeed[key],
-	dataUpdatedAt: adminDataSeed[key] ? 1 : 0,
-	errorUpdateCount: 0,
-	isFetching: !adminDataSeed[key],
-});
+/** A lookup that has loaded its seed, or is still loading if it has none. */
+const seededLookup = (key: keyof typeof adminDataSeed) =>
+	adminDataSeed[key]
+		? queryResult.loaded(adminDataSeed[key])
+		: queryResult.loading();
 
 type Screen = Awaited<ReturnType<typeof render>>;
 

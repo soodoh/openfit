@@ -14,6 +14,7 @@ import {
 } from "@/test/fetch";
 import { createRoutineDay, createWorkoutSession } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
+import { queryResult } from "@/test/query-result";
 import { EditSessionModal } from "./EditSessionModal";
 
 const mockCreateSession = vi.fn();
@@ -105,10 +106,7 @@ describe("EditSessionModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		// The check succeeded and found no workout in progress
-		mockUseCurrentSession.mockReturnValue({
-			data: undefined,
-			dataUpdatedAt: 1,
-		});
+		mockUseCurrentSession.mockReturnValue(queryResult.loaded(null));
 		mockCreateSession.mockResolvedValue(createWorkoutSession());
 		mockUpdateSession.mockResolvedValue(createWorkoutSession());
 	});
@@ -286,13 +284,14 @@ describe("EditSessionModal", () => {
 	});
 
 	it("blocks creating a duplicate active session but allows logging a completed past session", async () => {
-		mockUseCurrentSession.mockReturnValue({
-			data: createWorkoutSession({
-				id: "active-session-1",
-				name: "Current Workout",
-			}),
-			dataUpdatedAt: 1,
-		});
+		mockUseCurrentSession.mockReturnValue(
+			queryResult.loaded(
+				createWorkoutSession({
+					id: "active-session-1",
+					name: "Current Workout",
+				}),
+			),
+		);
 		const onClose = vi.fn();
 
 		const screen = await render(

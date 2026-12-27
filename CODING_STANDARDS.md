@@ -14,6 +14,8 @@ API route tests run against migrated in-memory SQLite. Replace `@/db` with the s
 
 Tests of a view's loading, failed or refetching states run the real query hooks over `stubFetch` (`apps/openfit/src/test/fetch.ts`), because a mocked result can describe a state that React Query never produces.
 
+When a test does mock a query hook, build its result with `queryResult` or `infiniteQueryResult` (`apps/openfit/src/test/query-result.ts`), so it has every field a component may read.
+
 ## Database transactions
 
 Run multi-statement writes through `runTransaction` (`apps/openfit/db/transaction.ts`). Its callback is synchronous because the production Bun SQLite driver commits as soon as the callback returns, which for an `async` callback is its first `await`: later statements run outside the transaction, and a failure leaves the earlier ones saved. All requests share one connection, so a transaction held open across an `await` would also take in other requests' statements.

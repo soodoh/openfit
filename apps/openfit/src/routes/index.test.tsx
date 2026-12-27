@@ -24,6 +24,7 @@ import {
 } from "@/test/fetch";
 import { createWorkoutSession } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
+import { queryResult } from "@/test/query-result";
 import { getRouteComponent } from "@/test/route";
 import { regainWindowFocus } from "@/test/window-focus";
 import HomeRoute from "./index";
@@ -128,23 +129,6 @@ vi.mock("@/hooks", () => ({
 	useUnits: () => mockUseUnits(),
 }));
 
-function query<T>(data: T, overrides: Record<string, unknown> = {}) {
-	const { isLoading, isError } = overrides;
-	return {
-		data,
-		isLoading: false,
-		isError: false,
-		isPending: Boolean(isLoading),
-		isSuccess: !isLoading && !isError,
-		isFetching: false,
-		isPlaceholderData: false,
-		dataUpdatedAt: isLoading || isError ? 0 : 1,
-		errorUpdateCount: isError ? 1 : 0,
-		refetch: vi.fn(async () => ({ isSuccess: false })),
-		...overrides,
-	};
-}
-
 const pushDay = {
 	id: "day-1",
 	routineId: "routine-1",
@@ -238,27 +222,27 @@ describe("home route", () => {
 			createWorkoutSession({ id: "new-session-1" }),
 		);
 		mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: false });
-		mockUseCurrentSession.mockReturnValue(query(undefined));
-		mockUseDashboardAnalytics.mockReturnValue(query(undefined));
+		mockUseCurrentSession.mockReturnValue(queryResult.loaded(null));
+		mockUseDashboardAnalytics.mockReturnValue(queryResult.loaded(undefined));
 		mockUseDashboardStats.mockReturnValue(
-			query({
+			queryResult.loaded({
 				totalSessions: 12,
 				thisWeekSessions: 3,
 				currentStreak: 5,
 				totalRoutines: 4,
 			}),
 		);
-		mockUseRecentSessions.mockReturnValue(query([]));
-		mockUseTodayWorkouts.mockReturnValue(query([]));
+		mockUseRecentSessions.mockReturnValue(queryResult.loaded([]));
+		mockUseTodayWorkouts.mockReturnValue(queryResult.loaded([]));
 		mockUseSession.mockImplementation((id: string | undefined) =>
-			query(
-				id
-					? createWorkoutSession({ id, name: "Leg Day", setGroups: [{}] })
-					: undefined,
-			),
+			id
+				? queryResult.loaded(
+						createWorkoutSession({ id, name: "Leg Day", setGroups: [{}] }),
+					)
+				: queryResult.disabled(),
 		);
 		mockUseUnits.mockReturnValue(
-			query({ repetitionUnits: [], weightUnits: [] }),
+			queryResult.loaded({ repetitionUnits: [], weightUnits: [] }),
 		);
 	});
 
@@ -376,7 +360,9 @@ describe("home route", () => {
 		beforeEach(signedIn);
 
 		it("leads with Today's workouts in their existing order, each with a labeled Start", async () => {
-			mockUseTodayWorkouts.mockReturnValue(query([pushDay, coreDay]));
+			mockUseTodayWorkouts.mockReturnValue(
+				queryResult.loaded([pushDay, coreDay]),
+			);
 
 			const screen = await render(<HomePage />);
 
@@ -410,7 +396,9 @@ describe("home route", () => {
 					finish = resolve;
 				}),
 			);
-			mockUseTodayWorkouts.mockReturnValue(query([pushDay, coreDay]));
+			mockUseTodayWorkouts.mockReturnValue(
+				queryResult.loaded([pushDay, coreDay]),
+			);
 
 			const screen = await render(<HomePage />);
 			await userEvent.click(
@@ -433,7 +421,7 @@ describe("home route", () => {
 			mockCreateSession.mockRejectedValueOnce(
 				new Error("Active session exists"),
 			);
-			mockUseTodayWorkouts.mockReturnValue(query([pushDay]));
+			mockUseTodayWorkouts.mockReturnValue(queryResult.loaded([pushDay]));
 
 			const screen = await render(<HomePage />);
 			await userEvent.click(
@@ -459,7 +447,7 @@ describe("home route", () => {
 
 		it("names the workout in progress, marks its scheduled entry and offers no concurrent start", async () => {
 			mockUseCurrentSession.mockReturnValue(
-				query(
+				queryResult.loaded(
 					createWorkoutSession({
 						id: "active-1",
 						name: "Push Day",
@@ -467,7 +455,9 @@ describe("home route", () => {
 					}),
 				),
 			);
-			mockUseTodayWorkouts.mockReturnValue(query([pushDay, coreDay]));
+			mockUseTodayWorkouts.mockReturnValue(
+				queryResult.loaded([pushDay, coreDay]),
+			);
 
 			const screen = await render(<HomePage />);
 
@@ -495,7 +485,7 @@ describe("home route", () => {
 
 		it("offers Resume in the launch area on desktop only; phones use the shell's Resume", async () => {
 			mockUseCurrentSession.mockReturnValue(
-				query(
+				queryResult.loaded(
 					createWorkoutSession({
 						id: "active-1",
 						name: "Evening lift",
@@ -521,10 +511,8 @@ describe("home route", () => {
 		});
 
 		it("keeps starts unavailable until the active-workout check resolves", async () => {
-			mockUseCurrentSession.mockReturnValue(
-				query(undefined, { isLoading: true }),
-			);
-			mockUseTodayWorkouts.mockReturnValue(query([pushDay]));
+			mockUseCurrentSession.mockReturnValue(queryResult.loading());
+			mockUseTodayWorkouts.mockReturnValue(queryResult.loaded([pushDay]));
 
 			const screen = await render(<HomePage />);
 
@@ -537,11 +525,9 @@ describe("home route", () => {
 		});
 
 		it("recovers inline when the active-workout check fails", async () => {
-			const refetch = vi.fn(async () => ({ isSuccess: false }));
-			mockUseCurrentSession.mockReturnValue(
-				query(undefined, { isError: true, refetch }),
-			);
-			mockUseTodayWorkouts.mockReturnValue(query([pushDay]));
+			const failed = queryResult.failed();
+			mockUseCurrentSession.mockReturnValue(failed);
+			mockUseTodayWorkouts.mockReturnValue(queryResult.loaded([pushDay]));
 
 			const screen = await render(<HomePage />);
 
@@ -553,13 +539,11 @@ describe("home route", () => {
 				.element(launch.getByRole("button", { name: "Start Push Day" }))
 				.toBeDisabled();
 			await userEvent.click(launch.getByRole("button", { name: "Try again" }));
-			expect(refetch).toHaveBeenCalledOnce();
+			expect(failed.refetch).toHaveBeenCalledOnce();
 		});
 
 		it("distinguishes loading and failed schedules from an empty one", async () => {
-			mockUseTodayWorkouts.mockReturnValue(
-				query(undefined, { isLoading: true }),
-			);
+			mockUseTodayWorkouts.mockReturnValue(queryResult.loading());
 			const screen = await render(<HomePage />);
 			const launch = screen.getByRole("region", { name: "Today's workouts" });
 			await expect
@@ -571,10 +555,8 @@ describe("home route", () => {
 				.element(launch.getByText("No workouts scheduled for today."))
 				.not.toBeInTheDocument();
 
-			const refetch = vi.fn(async () => ({ isSuccess: false }));
-			mockUseTodayWorkouts.mockReturnValue(
-				query(undefined, { isError: true, refetch }),
-			);
+			const failed = queryResult.failed();
+			mockUseTodayWorkouts.mockReturnValue(failed);
 			screen.rerender(<HomePage />);
 			await expect
 				.element(launch.getByText("Couldn't load today's workouts."))
@@ -586,12 +568,14 @@ describe("home route", () => {
 				.element(launch.getByRole("button", { name: "New workout" }))
 				.toBeInTheDocument();
 			await userEvent.click(launch.getByRole("button", { name: "Try again" }));
-			expect(refetch).toHaveBeenCalledOnce();
+			expect(failed.refetch).toHaveBeenCalledOnce();
 		});
 
 		it("separates nothing scheduled from a first workout", async () => {
 			mockUseRecentSessions.mockReturnValue(
-				query([recentSession("s1", "Leg Day", "2026-04-06T17:00:00Z")]),
+				queryResult.loaded([
+					recentSession("s1", "Leg Day", "2026-04-06T17:00:00Z"),
+				]),
 			);
 			const screen = await render(<HomePage />);
 			const launch = screen.getByRole("region", { name: "Today's workouts" });
@@ -602,9 +586,9 @@ describe("home route", () => {
 				.element(launch.getByRole("button", { name: "New workout" }))
 				.toBeInTheDocument();
 
-			mockUseRecentSessions.mockReturnValue(query([]));
+			mockUseRecentSessions.mockReturnValue(queryResult.loaded([]));
 			mockUseDashboardStats.mockReturnValue(
-				query({
+				queryResult.loaded({
 					totalSessions: 0,
 					thisWeekSessions: 0,
 					currentStreak: 0,
@@ -633,13 +617,13 @@ describe("home route", () => {
 
 		it("lists recent workouts with date, duration, sets and PR cue, opening the shared detail", async () => {
 			mockUseRecentSessions.mockReturnValue(
-				query([
+				queryResult.loaded([
 					recentSession("s1", "Leg Day", "2026-04-06T17:00:00Z", 3),
 					recentSession("s2", "Pull Day", "2026-04-04T17:00:00Z", 1),
 				]),
 			);
 			mockUseDashboardAnalytics.mockReturnValue(
-				query({ sessionPrCounts: { s1: 2 }, totalVolume30d: 100 }),
+				queryResult.loaded({ sessionPrCounts: { s1: 2 }, totalVolume30d: 100 }),
 			);
 
 			const screen = await render(<HomePage />);
@@ -679,9 +663,7 @@ describe("home route", () => {
 		});
 
 		it("never shows pending or failed history as empty", async () => {
-			mockUseRecentSessions.mockReturnValue(
-				query(undefined, { isLoading: true }),
-			);
+			mockUseRecentSessions.mockReturnValue(queryResult.loading());
 			const screen = await render(<HomePage />);
 			const recent = screen.getByRole("region", { name: "Recent workouts" });
 			await expect
@@ -693,10 +675,8 @@ describe("home route", () => {
 				.element(recent.getByText("No workouts yet"))
 				.not.toBeInTheDocument();
 
-			const refetch = vi.fn(async () => ({ isSuccess: false }));
-			mockUseRecentSessions.mockReturnValue(
-				query(undefined, { isError: true, refetch }),
-			);
+			const failed = queryResult.failed();
+			mockUseRecentSessions.mockReturnValue(failed);
 			screen.rerender(<HomePage />);
 			await expect
 				.element(recent.getByText("Couldn't load recent workouts."))
@@ -705,7 +685,7 @@ describe("home route", () => {
 				.element(recent.getByText("No workouts yet"))
 				.not.toBeInTheDocument();
 			await userEvent.click(recent.getByRole("button", { name: "Try again" }));
-			expect(refetch).toHaveBeenCalledOnce();
+			expect(failed.refetch).toHaveBeenCalledOnce();
 		});
 
 		it("keeps the summary metrics, without turning pending or failed data into zeros", async () => {
@@ -725,9 +705,7 @@ describe("home route", () => {
 				"Routines=4",
 			]);
 
-			mockUseDashboardStats.mockReturnValue(
-				query(undefined, { isLoading: true }),
-			);
+			mockUseDashboardStats.mockReturnValue(queryResult.loading());
 			screen.rerender(<HomePage />);
 			await expect
 				.element(
@@ -738,10 +716,8 @@ describe("home route", () => {
 				.element(summary.getByRole("definition"))
 				.not.toBeInTheDocument();
 
-			const refetch = vi.fn(async () => ({ isSuccess: false }));
-			mockUseDashboardStats.mockReturnValue(
-				query(undefined, { isError: true, refetch }),
-			);
+			const failed = queryResult.failed();
+			mockUseDashboardStats.mockReturnValue(failed);
 			screen.rerender(<HomePage />);
 			await expect
 				.element(summary.getByText("Couldn't load your training summary."))
@@ -750,14 +726,12 @@ describe("home route", () => {
 				.element(summary.getByRole("definition"))
 				.not.toBeInTheDocument();
 			await userEvent.click(summary.getByRole("button", { name: "Try again" }));
-			expect(refetch).toHaveBeenCalledOnce();
+			expect(failed.refetch).toHaveBeenCalledOnce();
 		});
 
 		it("passes an analytics load failure and its retry to progress analytics", async () => {
-			const refetch = vi.fn(async () => ({ isSuccess: false }));
-			mockUseDashboardAnalytics.mockReturnValue(
-				query(undefined, { isError: true, refetch }),
-			);
+			const failed = queryResult.failed();
+			mockUseDashboardAnalytics.mockReturnValue(failed);
 
 			const screen = await render(<HomePage />);
 
@@ -767,12 +741,14 @@ describe("home route", () => {
 			await userEvent.click(
 				screen.getByRole("button", { name: "Retry analytics" }),
 			);
-			expect(refetch).toHaveBeenCalledOnce();
+			expect(failed.refetch).toHaveBeenCalledOnce();
 		});
 
 		it("reads launch, recent workouts, summary, then progress on a phone", async () => {
 			mockUseRecentSessions.mockReturnValue(
-				query([recentSession("s1", "Leg Day", "2026-04-06T17:00:00Z")]),
+				queryResult.loaded([
+					recentSession("s1", "Leg Day", "2026-04-06T17:00:00Z"),
+				]),
 			);
 			await page.viewport(390, 844);
 			const screen = await render(<HomePage />);
@@ -792,7 +768,9 @@ describe("home route", () => {
 
 		it("places progress beside recent workouts on desktop", async () => {
 			mockUseRecentSessions.mockReturnValue(
-				query([recentSession("s1", "Leg Day", "2026-04-06T17:00:00Z")]),
+				queryResult.loaded([
+					recentSession("s1", "Leg Day", "2026-04-06T17:00:00Z"),
+				]),
 			);
 			await page.viewport(1280, 800);
 			const screen = await render(<HomePage />);
@@ -941,7 +919,9 @@ describe("home route", () => {
 			};
 			respond["/api/lookups/units"] = failure;
 			mockUseRecentSessions.mockReturnValue(
-				query([recentSession("s1", "Leg Day", "2026-04-06T17:00:00Z")]),
+				queryResult.loaded([
+					recentSession("s1", "Leg Day", "2026-04-06T17:00:00Z"),
+				]),
 			);
 			const screen = await renderHome();
 
