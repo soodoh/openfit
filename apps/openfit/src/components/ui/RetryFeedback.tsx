@@ -17,6 +17,7 @@ export type RetryPopover = {
  * announced.
  */
 export function RetryFeedback({
+	id,
 	state: { failed, retrying, isFetching, retryRef, retry },
 	errorText,
 	loadingText,
@@ -25,6 +26,8 @@ export function RetryFeedback({
 	message,
 	popover,
 }: {
+	/** Lets another control be described by the message. */
+	id?: string;
 	state: InlineRetryState;
 	/** What could not be loaded. */
 	errorText: string;
@@ -40,6 +43,7 @@ export function RetryFeedback({
 }): ReactNode {
 	return (
 		<InlineFeedback
+			id={id}
 			message={failed ? errorText : retrying || pending ? loadingText : message}
 			error={failed}
 			action={

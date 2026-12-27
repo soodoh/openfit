@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { useRoutines } from "@/hooks/queries/use-routines";
+import { useCurrentSession } from "@/hooks/queries/use-sessions";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { Routine } from "@/lib/types";
 import {
@@ -503,4 +504,144 @@ describe("routines route when routines fail to load", () => {
 		await expect.element(listed).toBeVisible();
 		await expect.element(retry).not.toBeInTheDocument();
 	});
+});
+
+describe("routines route when the check for a workout in progress fails", () => {
+	const fetchCurrent = vi.fn<() => Promise<Response>>();
+	const retry = page.getByRole("button", { name: "Retry workout check" });
+	const error = page.getByText("Could not check for a workout in progress.");
+	const checking = page.getByText("Checking for a workout in progress…");
+	const activeNote = page.getByText("A workout is in progress.", {
+		exact: false,
+	});
+	const heading = page.getByRole("heading", { name: "Routines", level: 1 });
+	const starts = [
+		page.getByRole("button", { name: "Start Upper body · Push + pull" }),
+		page.getByRole("button", { name: "Start Lower body · Squat focus" }),
+	];
+
+	const failure = () => Promise.resolve(createJsonErrorResponse("Unavailable"));
+	const success = (session: ReturnType<typeof createWorkoutSession> | null) =>
+		Promise.resolve(createJsonSuccessResponse(session));
+
+	async function renderPage() {
+		const queryClient = createTestQueryClient();
+		await render(
+			<QueryClientProvider client={queryClient}>
+				<RoutinesPage />
+			</QueryClientProvider>,
+		);
+		return queryClient;
+	}
+
+	const checkStatus = (queryClient: QueryClient) =>
+		queryClient.getQueryCache().getAll()[0]?.state.status;
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		vi.stubGlobal("fetch", fetchCurrent);
+		fetchCurrent.mockReset().mockImplementation(failure);
+		hooks.useCurrentSession.mockImplementation(useCurrentSession);
+		hooks.useInView.mockReturnValue({ ref: vi.fn(), inView: false });
+		listRoutines([strength]);
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it("shows an error with a retry and lets no day start", async () => {
+		await renderPage();
+
+		await expect.element(error).toBeVisible();
+		await expect.element(retry).toBeVisible();
+		await expect.element(activeNote).not.toBeInTheDocument();
+		for (const start of starts) {
+			await expect.element(start).toBeDisabled();
+			await expect
+				.element(start)
+				.toHaveAccessibleDescription(
+					"Could not check for a workout in progress.",
+				);
+			await userEvent.click(start, { force: true });
+		}
+		expect(hooks.createSession).not.toHaveBeenCalled();
+	});
+
+	it("keeps the retry, and Start unavailable, while the check is polled again", async () => {
+		const queryClient = await renderPage();
+		await expect.element(retry).toBeVisible();
+
+		fetchCurrent.mockImplementation(() => new Promise<Response>(() => {}));
+		void queryClient.refetchQueries();
+
+		await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+		await expect.element(error).toBeVisible();
+		await expect.element(starts[0]).toBeDisabled();
+	});
+
+	it("allows a start after a retry finds no workout, and moves focus to the heading", async () => {
+		await renderPage();
+		await expect.element(retry).toBeVisible();
+
+		const response = Promise.withResolvers<Response>();
+		fetchCurrent.mockImplementation(() => response.promise);
+		await userEvent.click(retry);
+
+		await expect.element(checking).toBeVisible();
+		await expect.element(retry).toHaveFocus();
+		await expect.element(starts[0]).toBeDisabled();
+
+		response.resolve(await success(null));
+
+		await expect.element(starts[0]).toBeEnabled();
+		await expect.element(starts[0]).not.toHaveAccessibleDescription();
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect.element(checking).not.toBeInTheDocument();
+		await expect.element(heading).toHaveFocus();
+	});
+
+	it("shows the workout in progress after a retry finds one", async () => {
+		await renderPage();
+		await expect.element(retry).toBeVisible();
+
+		fetchCurrent.mockImplementation(() => success(createWorkoutSession()));
+		await userEvent.click(retry);
+
+		await expect.element(activeNote).toBeVisible();
+		await expect.element(starts[0]).toBeDisabled();
+		await expect
+			.element(starts[0])
+			.toHaveAccessibleDescription(
+				"A workout is in progress. Finish it or resume it before starting another day.",
+			);
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect.element(error).not.toBeInTheDocument();
+	});
+
+	it.each([
+		["no workout", null, true],
+		["a workout", createWorkoutSession(), false],
+	])(
+		"changes nothing when a refetch fails after finding %s",
+		async (_, session, startable) => {
+			fetchCurrent.mockImplementation(() => success(session));
+			const queryClient = await renderPage();
+			await vi.waitFor(() => expect(checkStatus(queryClient)).toBe("success"));
+
+			fetchCurrent.mockImplementation(failure);
+			await queryClient.refetchQueries();
+
+			expect(checkStatus(queryClient)).toBe("error");
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect.element(error).not.toBeInTheDocument();
+			if (startable) {
+				await expect.element(starts[0]).toBeEnabled();
+				await expect.element(activeNote).not.toBeInTheDocument();
+			} else {
+				await expect.element(starts[0]).toBeDisabled();
+				await expect.element(activeNote).toBeVisible();
+			}
+		},
+	);
 });
