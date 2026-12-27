@@ -1,6 +1,7 @@
+import "@/styles/globals.css";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { Toaster } from "@/components/ui/Toaster";
 import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
@@ -18,6 +19,8 @@ import { WorkoutSetRow } from "./WorkoutSetRow";
 const mockUpdateSet = vi.fn();
 const mockDeleteSet = vi.fn();
 const mockPositionsChanging = vi.fn();
+/** Layout tests close the mocked menus, whose items would take up room. */
+const menus = vi.hoisted(() => ({ inline: true }));
 
 vi.mock("@dnd-kit/sortable", () => ({
 	useSortable: () => ({
@@ -59,9 +62,8 @@ vi.mock("@/hooks", () => ({
 
 vi.mock("@/components/ui/DropdownMenu", () => ({
 	DropdownMenu: ({ children }: { children: ReactNode }) => <>{children}</>,
-	DropdownMenuContent: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
+	DropdownMenuContent: ({ children }: { children: ReactNode }) =>
+		menus.inline ? <div>{children}</div> : null,
 	DropdownMenuItem: ({
 		children,
 		onClick,
@@ -979,5 +981,82 @@ describe("WorkoutSetRow", () => {
 			.getByRole("button", { name: "View Incline Bench Press" })
 			.click();
 		expect(onExerciseInfoClick).toHaveBeenCalledOnce();
+	});
+
+	describe("on a narrow screen", () => {
+		beforeEach(() => {
+			menus.inline = false;
+		});
+
+		afterEach(async () => {
+			menus.inline = true;
+			await page.viewport(414, 896);
+		});
+
+		// 16px is the page's gutter around a finished workout's set list.
+		it.each(
+			[
+				{ width: 320, gutter: 16 },
+				{ width: 320, gutter: 0 },
+				{ width: 375, gutter: 16 },
+				{ width: 390, gutter: 16 },
+			].flatMap((size) =>
+				[
+					{ loadType: "external" as const, restTime: 75, rpe: 8.5 },
+					{ loadType: "external" as const, restTime: 0, rpe: null },
+					{ loadType: "bodyweight" as const, restTime: 75, rpe: null },
+					{ loadType: "assisted" as const, restTime: 0, rpe: 8.5 },
+				].map((set) => ({ ...size, ...set })),
+			),
+		)(
+			"shows all of Body Weight at $width px (gutter $gutter) for a set with load type $loadType resting $restTime s with RPE $rpe",
+			async ({ width, gutter, loadType, restTime, rpe }) => {
+				await page.viewport(width, 800);
+				const screen = await render(
+					<div style={{ paddingInline: gutter }}>
+						<WorkoutSetRow
+							view={ListView.ViewSession}
+							set={buildSet({
+								restTime,
+								rpe,
+								exercise: { loadType },
+								weightUnit: { id: "bw", name: "Body Weight" },
+							})}
+							setNum={1}
+							units={mockUnits}
+							origin={origin}
+						/>
+					</div>,
+				);
+				const unit = screen
+					.getByRole("button", { name: "Body Weight" })
+					.element();
+				const others = screen
+					.getByRole("button")
+					.elements()
+					.concat(screen.getByRole("textbox").elements())
+					.filter((element) => element !== unit);
+				const box = unit.getBoundingClientRect();
+				const covered = others.filter((element) => {
+					const other = element.getBoundingClientRect();
+					return (
+						box.left < other.right &&
+						other.left < box.right &&
+						box.top < other.bottom &&
+						other.top < box.bottom
+					);
+				});
+
+				expect(
+					covered.map(
+						(element) =>
+							element.getAttribute("aria-label") ?? element.textContent,
+					),
+				).toEqual([]);
+				expect(unit.scrollWidth).toBeLessThanOrEqual(unit.clientWidth);
+				expect(box.right).toBeLessThanOrEqual(width - gutter);
+				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+			},
+		);
 	});
 });

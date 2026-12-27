@@ -103,6 +103,9 @@ export const WorkoutSetRow = ({
 	// These rows have no visible labels, but a weight that isn't the load lifted
 	// has to say what it is.
 	const captioned = !isExternalLoad(set.exercise?.loadType);
+	// A name such as "Body Weight" doesn't fit beside the input in the width that
+	// "kg" or "lbs" does.
+	const longWeightUnit = set.weightUnit.name.length > 3;
 	const [detailsOpen, setDetailsOpen] = useState(false);
 	const [restPopoverOpen, setRestPopoverOpen] = useState(false);
 	const [rpePopoverOpen, setRpePopoverOpen] = useState(false);
@@ -445,7 +448,9 @@ export const WorkoutSetRow = ({
 						{repUnitMenu}
 					</div>
 
-					<div className="flex-1 min-w-[84px]">
+					<div
+						className={`flex-1 ${longWeightUnit ? "min-w-[min(100%,8.75rem)]" : "min-w-[84px]"}`}
+					>
 						{captioned && (
 							<label
 								htmlFor={weightId}
@@ -454,7 +459,10 @@ export const WorkoutSetRow = ({
 								{weightName}
 							</label>
 						)}
-						<div className="flex items-center gap-0.5">
+						{/* On a line too narrow for both, the unit goes under the input. */}
+						<div
+							className={`flex items-center gap-0.5 ${longWeightUnit ? "flex-wrap" : ""}`}
+						>
 							<Input
 								key={`weight-${set.id}-${set.weight}`}
 								id={weightId}
