@@ -27,7 +27,9 @@ export const Route = createFileRoute("/api/admin/users/$id")({
 					if (updated.length === 0) {
 						return Response.json({ error: "User not found" }, { status: 404 });
 					}
-					return Response.json(updated[0]);
+					// A user's body weight is their own; administrators don't see it.
+					const { bodyWeight, bodyWeightUnit, ...profile } = updated[0];
+					return Response.json(profile);
 				} catch (error) {
 					if (error instanceof Response) {
 						return error;

@@ -1,4 +1,5 @@
 import type { Role, Theme } from "@/db/schema/user-data";
+import type { BodyWeight } from "@/lib/body-weight";
 import type { RoutineDayDetail } from "@/lib/contracts/routine-day";
 import type { WorkoutSession } from "@/lib/contracts/session";
 
@@ -50,7 +51,7 @@ export type GymResult = {
  */
 export type WorkoutResult = WorkoutSession | RoutineDayDetail;
 
-export type UserProfileBaseResult = {
+export type UserProfileBaseResult = BodyWeight & {
 	id: string;
 	userId: string;
 	role: Role;

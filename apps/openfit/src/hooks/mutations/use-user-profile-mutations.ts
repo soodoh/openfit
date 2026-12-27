@@ -1,10 +1,12 @@
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { UserProfileResult } from "@/lib/api-types";
+import type { BodyWeight } from "@/lib/body-weight";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 
-type UpdateUserProfileInput = {
+/** The body weight's two fields are sent together: both `null` to clear. */
+type UpdateUserProfileInput = Partial<BodyWeight> & {
 	theme?: "light" | "dark" | "system";
 	defaultRepetitionUnitId?: string;
 	defaultWeightUnitId?: string;

@@ -55,6 +55,8 @@ const SEEDED = {
 	defaultRepetitionUnitId: "Repetitions",
 	defaultWeightUnitId: "kg",
 	defaultGymId: "gym_1",
+	bodyWeight: null,
+	bodyWeightUnit: null,
 	createdAt: SEEDED_AT,
 	updatedAt: SEEDED_AT,
 };
@@ -201,6 +203,77 @@ describe("PATCH /api/user-profile", () => {
 			body: { defaultGymId: null, defaultGym: null },
 		});
 		await expect(saved()).resolves.toMatchObject({ defaultGymId: null });
+	});
+
+	it("sets, changes and clears the body weight", async () => {
+		await expect(
+			update({ bodyWeight: 80.5, bodyWeightUnit: "kg" }),
+		).resolves.toMatchObject({
+			status: 200,
+			body: { bodyWeight: 80.5, bodyWeightUnit: "kg" },
+		});
+		await expect(read()).resolves.toMatchObject({
+			body: { bodyWeight: 80.5, bodyWeightUnit: "kg" },
+		});
+
+		await update({ bodyWeight: 180, bodyWeightUnit: "lb" });
+		await expect(saved()).resolves.toMatchObject({
+			bodyWeight: 180,
+			bodyWeightUnit: "lb",
+		});
+
+		await expect(
+			update({ bodyWeight: null, bodyWeightUnit: null }),
+		).resolves.toMatchObject({
+			status: 200,
+			body: { bodyWeight: null, bodyWeightUnit: null },
+		});
+		await expect(saved()).resolves.toMatchObject({
+			bodyWeight: null,
+			bodyWeightUnit: null,
+		});
+	});
+
+	it("keeps the body weight and its unit when the default weight unit changes", async () => {
+		await update({ bodyWeight: 80, bodyWeightUnit: "kg" });
+
+		await update({ defaultWeightUnitId: "lb" });
+
+		await expect(saved()).resolves.toMatchObject({
+			defaultWeightUnitId: "lb",
+			bodyWeight: 80,
+			bodyWeightUnit: "kg",
+		});
+	});
+
+	it.each([
+		{ request: "a weight without a unit", body: { bodyWeight: 80 } },
+		{ request: "a unit without a weight", body: { bodyWeightUnit: "kg" } },
+		{ request: "zero", body: { bodyWeight: 0, bodyWeightUnit: "kg" } },
+		{
+			request: "a negative weight",
+			body: { bodyWeight: -80, bodyWeightUnit: "kg" },
+		},
+	])("returns 400 for $request, saving nothing", async ({ body }) => {
+		await expect(update({ theme: "dark", ...body })).resolves.toMatchObject({
+			status: 400,
+			body: { error: "Invalid request body" },
+		});
+		await expect(saved()).resolves.toEqual(SEEDED);
+	});
+
+	it("returns 400 for a weight too large to be finite", async () => {
+		const response = await handlers.PATCH({
+			request: new Request("http://localhost/api/user-profile", {
+				method: "PATCH",
+				// `JSON.stringify` cannot write an infinite number, but JSON can.
+				body: '{"bodyWeight":1e999,"bodyWeightUnit":"kg"}',
+				headers: { "Content-Type": "application/json" },
+			}),
+		});
+
+		expect(response.status).toBe(400);
+		await expect(saved()).resolves.toEqual(SEEDED);
 	});
 
 	it("returns 500 when updating the profile throws an unexpected error", async () => {

@@ -79,6 +79,8 @@ export function createUserProfile(
 		defaultRepetitionUnitId: null,
 		defaultWeightUnitId: null,
 		defaultGymId: null,
+		bodyWeight: null,
+		bodyWeightUnit: null,
 		defaultRepetitionUnit: null,
 		defaultWeightUnit: null,
 		defaultGym: null,

@@ -28,6 +28,8 @@ const userProfileResponse = {
 	defaultRepetitionUnitId: "reps",
 	defaultWeightUnitId: "lb",
 	defaultGymId: null,
+	bodyWeight: null,
+	bodyWeightUnit: null,
 	createdAt: "2026-02-01T10:00:00.000Z",
 	updatedAt: "2026-02-01T10:00:00.000Z",
 	defaultRepetitionUnit: null,
@@ -53,6 +55,8 @@ describe("use-user-profile-mutations", () => {
 			defaultRepetitionUnitId: "reps",
 			defaultWeightUnitId: "kg",
 			defaultGymId: "gym-1",
+			bodyWeight: null,
+			bodyWeightUnit: null,
 		};
 
 		const { result, act } = await renderHook(() => useUpdateUserProfile(), {
@@ -85,6 +89,8 @@ describe("use-user-profile-mutations", () => {
 		const response = {
 			...userProfileResponse,
 			defaultGymId: null,
+			bodyWeight: null,
+			bodyWeightUnit: null,
 			defaultGym: null,
 		} satisfies UserProfileResult;
 		const fetchMock = mockJsonSuccess(response);
