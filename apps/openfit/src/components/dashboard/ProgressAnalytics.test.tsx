@@ -3,11 +3,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { useDashboardAnalytics } from "@/hooks/queries/use-dashboard";
-import { hasFailedWithoutData } from "@/hooks/use-inline-retry";
 import type { DashboardAnalytics } from "@/lib/types";
 import {
-	createJsonErrorResponse,
-	createJsonSuccessResponse,
+	type FetchAnswer,
+	failWith,
+	holdAnswer,
+	stubFetch,
+	succeedWith,
 } from "@/test/fetch";
 import { createTestQueryClient } from "@/test/query-client";
 import { regainWindowFocus } from "@/test/window-focus";
@@ -150,11 +152,40 @@ const sampleAnalytics: DashboardAnalytics = {
 	totalVolume30d: 1263500.46,
 };
 
+const ANALYTICS_PATH = "/api/dashboard/analytics";
+
+function Analytics() {
+	return <ProgressAnalytics query={useDashboardAnalytics()} />;
+}
+
+/** Renders with the dashboard's own query, whose requests get this answer. */
+async function renderAnalytics(answer: FetchAnswer) {
+	const api = stubFetch({ [ANALYTICS_PATH]: answer });
+	const screen = await render(
+		<QueryClientProvider client={createTestQueryClient()}>
+			<Analytics />
+		</QueryClientProvider>,
+	);
+	return { api, screen };
+}
+
+/** Renders these analytics, once they have loaded. */
+async function renderLoaded(analytics: DashboardAnalytics) {
+	const { screen } = await renderAnalytics(succeedWith(analytics));
+	await expect
+		.element(screen.getByLabelText("Loading analytics"))
+		.not.toBeInTheDocument();
+	return screen;
+}
+
+afterEach(() => {
+	focusManager.setFocused(undefined);
+	vi.unstubAllGlobals();
+});
+
 describe("ProgressAnalytics", () => {
 	it("renders a loading skeleton while analytics are loading", async () => {
-		const screen = await render(
-			<ProgressAnalytics analytics={undefined} isLoading />,
-		);
+		const { screen } = await renderAnalytics(holdAnswer());
 
 		await expect
 			.element(screen.getByLabelText("Loading analytics"))
@@ -182,9 +213,7 @@ describe("ProgressAnalytics", () => {
 			totalVolume30d: 0,
 		};
 
-		const screen = await render(
-			<ProgressAnalytics analytics={emptyAnalytics} isLoading={false} />,
-		);
+		const screen = await renderLoaded(emptyAnalytics);
 
 		await expect
 			.element(screen.getByText("No progress data yet"))
@@ -194,9 +223,7 @@ describe("ProgressAnalytics", () => {
 
 	describe("weekly volume", () => {
 		it("labels the measure, the separate 30-day total, this week and the peak week", async () => {
-			const screen = await render(
-				<ProgressAnalytics analytics={sampleAnalytics} isLoading={false} />,
-			);
+			const screen = await renderLoaded(sampleAnalytics);
 			const card = screen.getByRole("region", { name: "Weekly volume" });
 
 			await expect
@@ -224,9 +251,7 @@ describe("ProgressAnalytics", () => {
 		});
 
 		it("plots eight columns on a labeled zero-based scale with a true-zero mark", async () => {
-			const screen = await render(
-				<ProgressAnalytics analytics={sampleAnalytics} isLoading={false} />,
-			);
+			const screen = await renderLoaded(sampleAnalytics);
 			const chart = screen.getByRole("img", {
 				name: "Weekly volume in lb for 8 weeks from Feb 16 to Apr 6. This week 10,000 lb. Peak week Mar 30, 1,200,000 lb.",
 			});
@@ -256,9 +281,7 @@ describe("ProgressAnalytics", () => {
 		});
 
 		it("reveals exact dated values from a keyboard-operable disclosure", async () => {
-			const screen = await render(
-				<ProgressAnalytics analytics={sampleAnalytics} isLoading={false} />,
-			);
+			const screen = await renderLoaded(sampleAnalytics);
 			const card = screen.getByRole("region", { name: "Weekly volume" });
 			const table = card.getByRole("table", { name: "Weekly values" });
 			// Collapsed: the table is not exposed until the disclosure opens.
@@ -285,12 +308,7 @@ describe("ProgressAnalytics", () => {
 			const weeklyVolume = sampleAnalytics.weeklyVolume.map((bucket, index) =>
 				index === 7 ? { ...bucket, sessions: 0, sets: 0, volume: 0 } : bucket,
 			);
-			const screen = await render(
-				<ProgressAnalytics
-					analytics={{ ...sampleAnalytics, weeklyVolume }}
-					isLoading={false}
-				/>,
-			);
+			const screen = await renderLoaded({ ...sampleAnalytics, weeklyVolume });
 			const card = screen.getByRole("region", { name: "Weekly volume" });
 			await expect
 				.element(card.getByText("0 lb · 0 sessions"))
@@ -310,12 +328,11 @@ describe("ProgressAnalytics", () => {
 				...bucket,
 				volume: 0,
 			}));
-			const screen = await render(
-				<ProgressAnalytics
-					analytics={{ ...sampleAnalytics, weeklyVolume, totalVolume30d: 0 }}
-					isLoading={false}
-				/>,
-			);
+			const screen = await renderLoaded({
+				...sampleAnalytics,
+				weeklyVolume,
+				totalVolume30d: 0,
+			});
 			const card = screen.getByRole("region", { name: "Weekly volume" });
 			await expect
 				.element(card.getByText("No weighted volume in this period"))
@@ -333,12 +350,11 @@ describe("ProgressAnalytics", () => {
 				sets: 0,
 				volume: 0,
 			}));
-			const screen = await render(
-				<ProgressAnalytics
-					analytics={{ ...sampleAnalytics, weeklyVolume, totalVolume30d: 0 }}
-					isLoading={false}
-				/>,
-			);
+			const screen = await renderLoaded({
+				...sampleAnalytics,
+				weeklyVolume,
+				totalVolume30d: 0,
+			});
 			const card = screen.getByRole("region", { name: "Weekly volume" });
 			await expect
 				.element(
@@ -350,12 +366,10 @@ describe("ProgressAnalytics", () => {
 		});
 
 		it("omits the unit when none is reported", async () => {
-			const screen = await render(
-				<ProgressAnalytics
-					analytics={{ ...sampleAnalytics, primaryWeightUnit: "" }}
-					isLoading={false}
-				/>,
-			);
+			const screen = await renderLoaded({
+				...sampleAnalytics,
+				primaryWeightUnit: "",
+			});
 			const card = screen.getByRole("region", { name: "Weekly volume" });
 			await expect
 				.element(card.getByText("Weight × reps · last 8 weeks"))
@@ -379,9 +393,7 @@ describe("ProgressAnalytics", () => {
 		it("keeps the plot inside a 320px card with 12px labels and a 44px disclosure", async () => {
 			await page.viewport(320, 800);
 			try {
-				const screen = await render(
-					<ProgressAnalytics analytics={sampleAnalytics} isLoading={false} />,
-				);
+				const screen = await renderLoaded(sampleAnalytics);
 				const card = screen.getByRole("region", { name: "Weekly volume" });
 				const chart = card.getByRole("img");
 				await expect.element(chart).toBeVisible();
@@ -425,9 +437,7 @@ describe("ProgressAnalytics", () => {
 		}
 
 		it("keeps the supplied order with exact counts and shares on a shared 0–100% scale", async () => {
-			const screen = await render(
-				<ProgressAnalytics analytics={sampleAnalytics} isLoading={false} />,
-			);
+			const screen = await renderLoaded(sampleAnalytics);
 			const region = screen.getByRole("region", {
 				name: "Muscle group balance",
 			});
@@ -458,22 +468,17 @@ describe("ProgressAnalytics", () => {
 		});
 
 		it("lets a single group fill its whole track", async () => {
-			const screen = await render(
-				<ProgressAnalytics
-					analytics={{
-						...sampleAnalytics,
-						muscleGroupDistribution: [
-							{
-								muscleGroupId: "mg-1",
-								name: "chest",
-								sets: 3,
-								percentage: 100,
-							},
-						],
-					}}
-					isLoading={false}
-				/>,
-			);
+			const screen = await renderLoaded({
+				...sampleAnalytics,
+				muscleGroupDistribution: [
+					{
+						muscleGroupId: "mg-1",
+						name: "chest",
+						sets: 3,
+						percentage: 100,
+					},
+				],
+			});
 			const region = screen.getByRole("region", {
 				name: "Muscle group balance",
 			});
@@ -483,9 +488,7 @@ describe("ProgressAnalytics", () => {
 	});
 
 	it("shows each record metric with its own holder date and opens ExerciseDetailModal from a personal record row", async () => {
-		const screen = await render(
-			<ProgressAnalytics analytics={sampleAnalytics} isLoading={false} />,
-		);
+		const screen = await renderLoaded(sampleAnalytics);
 
 		await expect
 			.element(screen.getByRole("heading", { name: "Progress & Analytics" }))
@@ -539,13 +542,7 @@ describe("ProgressAnalytics", () => {
 	});
 
 	it("shows a load failure with retry instead of empty progress", async () => {
-		const refetch = vi.fn(async () => ({ isSuccess: false }));
-		const screen = await render(
-			<ProgressAnalytics
-				analytics={undefined}
-				recovery={{ failedWithoutData: true, isFetching: false, refetch }}
-			/>,
-		);
+		const { api, screen } = await renderAnalytics(failWith());
 		await expect
 			.element(screen.getByText("Couldn't load progress"))
 			.toBeVisible();
@@ -553,7 +550,7 @@ describe("ProgressAnalytics", () => {
 			.element(screen.getByText("No progress data yet"))
 			.not.toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-		expect(refetch).toHaveBeenCalledOnce();
+		await vi.waitFor(() => expect(api.calls(ANALYTICS_PATH)).toHaveLength(2));
 	});
 
 	it("renders section-level empty states when muscle groups or PRs are missing individually", async () => {
@@ -574,9 +571,7 @@ describe("ProgressAnalytics", () => {
 			totalVolume30d: 500,
 		};
 
-		const screen = await render(
-			<ProgressAnalytics analytics={partialAnalytics} />,
-		);
+		const screen = await renderLoaded(partialAnalytics);
 
 		await expect
 			.element(screen.getByText("Weight × reps · kg · last 1 week"))
@@ -594,27 +589,23 @@ describe("ProgressAnalytics", () => {
 	});
 
 	it("lists only least assistance for an assisted exercise", async () => {
-		const screen = await render(
-			<ProgressAnalytics
-				analytics={{
-					...sampleAnalytics,
-					personalRecords: [
-						{
-							exerciseId: "ex-pull-up",
-							exerciseName: "Assisted Pull-Up",
-							unit: "lb",
-							loadType: "assisted",
-							leastAssistance: {
-								value: 40,
-								reps: 8,
-								date: "2026-04-08T10:00:00.000Z",
-								sessionId: "s-2",
-							},
-						},
-					],
-				}}
-			/>,
-		);
+		const screen = await renderLoaded({
+			...sampleAnalytics,
+			personalRecords: [
+				{
+					exerciseId: "ex-pull-up",
+					exerciseName: "Assisted Pull-Up",
+					unit: "lb",
+					loadType: "assisted",
+					leastAssistance: {
+						value: 40,
+						reps: 8,
+						date: "2026-04-08T10:00:00.000Z",
+						sessionId: "s-2",
+					},
+				},
+			],
+		});
 		const item = screen
 			.getByRole("region", { name: "Personal records" })
 			.getByRole("button", { name: /Assisted Pull-Up/ });
@@ -632,48 +623,16 @@ describe("ProgressAnalytics", () => {
 	});
 });
 
-function Analytics() {
-	const query = useDashboardAnalytics();
-	return (
-		<ProgressAnalytics
-			analytics={query.data}
-			isLoading={query.isLoading}
-			recovery={{
-				failedWithoutData: hasFailedWithoutData(query),
-				isFetching: query.isFetching,
-				refetch: query.refetch,
-			}}
-		/>
-	);
-}
-
 describe("ProgressAnalytics after analytics failed to load", () => {
-	const failure = () => createJsonErrorResponse("Failed", { status: 500 });
-	const success = () => createJsonSuccessResponse(sampleAnalytics);
-
-	afterEach(() => {
-		focusManager.setFocused(undefined);
-		vi.unstubAllGlobals();
-	});
-
 	it("keeps the focused retry while refetched on window focus, then moves focus to the heading", async () => {
-		let respond: () => Response | Promise<Response> = failure;
-		vi.stubGlobal(
-			"fetch",
-			vi.fn(async () => respond()),
-		);
-		const screen = await render(
-			<QueryClientProvider client={createTestQueryClient()}>
-				<Analytics />
-			</QueryClientProvider>,
-		);
+		const { api, screen } = await renderAnalytics(failWith());
 		const error = screen.getByText("Couldn't load progress");
 		const retry = screen.getByRole("button", { name: "Try again" });
 		await expect.element(error).toBeVisible();
 		(retry.element() as HTMLElement).focus();
 
-		const pending = Promise.withResolvers<Response>();
-		respond = () => pending.promise;
+		const pending = holdAnswer();
+		api.answer(ANALYTICS_PATH, pending);
 		regainWindowFocus();
 
 		await expect.element(retry).toHaveAttribute("aria-disabled", "true");
@@ -682,11 +641,11 @@ describe("ProgressAnalytics after analytics failed to load", () => {
 		await expect
 			.element(screen.getByLabelText("Loading analytics"))
 			.not.toBeInTheDocument();
-		pending.resolve(failure());
+		pending.release(failWith());
 		await expect.element(retry).toHaveAttribute("aria-disabled", "false");
 		await expect.element(retry).toHaveFocus();
 
-		respond = success;
+		api.answer(ANALYTICS_PATH, succeedWith(sampleAnalytics));
 		regainWindowFocus();
 
 		await expect

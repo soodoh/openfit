@@ -7,7 +7,7 @@ import {
 	RetryFeedback,
 	type RetryPopover,
 } from "@/components/ui/RetryFeedback";
-import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
+import { useQueryRetry } from "@/hooks/use-inline-retry";
 import { createTestQueryClient } from "@/test/query-client";
 
 /** A picker: a search field over a list that has to load. */
@@ -20,13 +20,7 @@ function Picker({
 }) {
 	const searchRef = useRef<HTMLInputElement>(null);
 	const things = useQuery({ queryKey: ["things"], queryFn: load });
-	const state = useInlineRetry({
-		failed: hasFailedWithoutData(things),
-		ready: things.data !== undefined,
-		isFetching: things.isFetching,
-		refetch: things.refetch,
-		focusRef: searchRef,
-	});
+	const state = useQueryRetry(things, { focusRef: searchRef });
 	return (
 		<>
 			<input ref={searchRef} aria-label="Search" />

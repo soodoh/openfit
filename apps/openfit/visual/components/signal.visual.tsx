@@ -1,13 +1,17 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { ProgressAnalytics } from "@/components/dashboard/ProgressAnalytics";
 import { ExerciseHistoryTab } from "@/components/exercises/ExerciseHistoryTab";
+import { useDashboardAnalytics } from "@/hooks/queries/use-dashboard";
+import { queryKeys } from "@/lib/query-keys";
 import type {
 	DashboardAnalytics,
 	ExerciseHistoryResponse,
 	ExerciseHistorySessionDto,
 } from "@/lib/types";
+import { createTestQueryClient } from "@/test/query-client";
 import "@/styles/globals.css";
 import { expectContrast } from "./contrast";
 
@@ -141,6 +145,24 @@ function color(element: Element, property: "color" | "fill"): string {
 	return getComputedStyle(element)[property];
 }
 
+function Analytics() {
+	return <ProgressAnalytics query={useDashboardAnalytics()} />;
+}
+
+/** Holds the analytics, fresh, so that nothing is requested. */
+function createLoadedClient() {
+	const client = createTestQueryClient({
+		defaultOptions: {
+			queries: {
+				staleTime: Number.POSITIVE_INFINITY,
+				gcTime: Number.POSITIVE_INFINITY,
+			},
+		},
+	});
+	client.setQueryData(queryKeys.dashboard.analytics(), analytics);
+	return client;
+}
+
 test.for(matrix)(
 	"signal $surface: $palette $width",
 	async ({ surface, palette, width, open }) => {
@@ -154,7 +176,9 @@ test.for(matrix)(
 			const screen = await render(
 				<main className="bg-background p-4 text-foreground">
 					{surface === "progress" ? (
-						<ProgressAnalytics analytics={analytics} />
+						<QueryClientProvider client={createLoadedClient()}>
+							<Analytics />
+						</QueryClientProvider>
 					) : (
 						<div className="mx-auto max-w-[512px]">
 							<ExerciseHistoryTab

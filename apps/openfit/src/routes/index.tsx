@@ -17,7 +17,6 @@ import {
 	useRecentSessions,
 	useTodayWorkouts,
 } from "@/hooks";
-import { hasFailedWithoutData } from "@/hooks/use-inline-retry";
 import { toast } from "@/lib/toast";
 import type { TodayWorkout } from "@/lib/types";
 
@@ -75,16 +74,7 @@ function Dashboard() {
 					<TrainingSummary query={stats} />
 				</div>
 				<section aria-label="Progress & analytics">
-					<ProgressAnalytics
-						analytics={analytics.data}
-						// Not isLoading, which is false for a first load paused offline
-						isLoading={analytics.isPending}
-						recovery={{
-							failedWithoutData: hasFailedWithoutData(analytics),
-							isFetching: analytics.isFetching,
-							refetch: analytics.refetch,
-						}}
-					/>
+					<ProgressAnalytics query={analytics} />
 				</section>
 			</div>
 

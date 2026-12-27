@@ -7,7 +7,7 @@ import { PersonalRecordBadge } from "@/components/progress/PersonalRecordBadge";
 import { WeeklyVolumeCard } from "@/components/progress/WeeklyVolumeCard";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { useInlineRetry } from "@/hooks/use-inline-retry";
+import { useQueryRetry, type ViewQuery } from "@/hooks/use-inline-retry";
 import type {
 	DashboardAnalytics,
 	PersonalRecordItem,
@@ -195,36 +195,22 @@ function ProgressMessage({
 }
 
 export function ProgressAnalytics({
-	analytics,
-	isLoading = false,
-	recovery,
+	query,
 }: {
-	analytics: DashboardAnalytics | undefined;
-	isLoading?: boolean;
-	recovery?: {
-		/** Failed with nothing to show. Stays true while that load is repeated. */
-		failedWithoutData: boolean;
-		isFetching: boolean;
-		refetch: () => Promise<{ isSuccess: boolean }>;
-	};
+	query: ViewQuery<DashboardAnalytics>;
 }): ReactNode {
 	const [selectedExercise, setSelectedExercise] = useState<{
 		id: string;
 		name: string;
 	} | null>(null);
 	const headingRef = useRef<HTMLHeadingElement>(null);
-	const isFetching = recovery?.isFetching ?? false;
-	// Data from an earlier load stays on screen when a later one fails
-	const { retryRef, failed, retrying, retry } = useInlineRetry({
-		failed: recovery?.failedWithoutData ?? false,
-		ready: analytics !== undefined,
-		isFetching,
-		refetch: async () => (await recovery?.refetch()) ?? { isSuccess: false },
+	const { shown, busy, retryRef, retry } = useQueryRetry(query, {
 		focusRef: headingRef,
 	});
-	const showError = failed || retrying;
+	// Pending also covers a first load paused offline, which isLoading does not
+	const { data: analytics, isPending } = query;
 
-	if (isLoading && !showError) {
+	if (isPending && !shown) {
 		return <ProgressAnalyticsSkeleton />;
 	}
 
@@ -235,7 +221,7 @@ export function ProgressAnalytics({
 			analytics.personalRecords.length > 0);
 
 	let content: ReactNode;
-	if (showError) {
+	if (shown) {
 		content = (
 			<ProgressMessage
 				title="Couldn't load progress"
@@ -244,7 +230,7 @@ export function ProgressAnalytics({
 						ref={retryRef}
 						variant="outline"
 						className="mt-4"
-						aria-disabled={isFetching || retrying}
+						aria-disabled={busy}
 						onClick={() => void retry()}
 					>
 						Try again

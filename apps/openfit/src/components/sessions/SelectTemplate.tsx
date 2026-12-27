@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/Popover";
 import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import { useRoutineDaySearch } from "@/hooks";
-import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
+import { useQueryRetry } from "@/hooks/use-inline-retry";
 import type { RoutineDay } from "@/lib/types";
 import { cn } from "@/lib/utils";
 export const SelectTemplate = ({
@@ -39,15 +39,11 @@ export const SelectTemplate = ({
 	const searchRef = useRef<HTMLInputElement>(null);
 	const search = useRoutineDaySearch(searchTerm);
 	const { data: options, isPending } = search;
-	const searchRetry = useInlineRetry({
-		failed: hasFailedWithoutData(search),
-		ready: options !== undefined,
-		isFetching: search.isFetching,
-		refetch: search.refetch,
+	const searchRetry = useQueryRetry(search, {
 		focusRef: searchRef,
 		resetKey: searchTerm,
 	});
-	const recovering = searchRetry.failed || searchRetry.retrying;
+	const recovering = searchRetry.shown;
 	let commandContent: ReactNode;
 	if (recovering) {
 		// The feedback below the list speaks for it

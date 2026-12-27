@@ -1,136 +1,344 @@
-import { useQuery } from "@tanstack/react-query";
+import {
+	keepPreviousData,
+	onlineManager,
+	useQuery,
+} from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
-import { useCurrentSession } from "@/hooks/queries/use-sessions";
 import {
-	hasFailedWithoutData,
 	type RetryableQuery,
-	useInlineRetry,
 	useQueriesRetry,
+	useQueryRetry,
 } from "@/hooks/use-inline-retry";
-import {
-	createJsonErrorResponse,
-	createJsonSuccessResponse,
-} from "@/test/fetch";
 import { createTestQueryWrapper } from "@/test/query-client";
 
-describe("hasFailedWithoutData", () => {
-	const failure = async () =>
-		createJsonErrorResponse("Failed", { status: 500 });
-	/** A successful "no workout", which the hook selects to `undefined`. */
-	const noWorkout = async () => createJsonSuccessResponse(null);
-
-	afterEach(() => {
-		vi.unstubAllGlobals();
+/** A request that stays open until the test answers it, one answer per call. */
+function createLoad() {
+	const calls: PromiseWithResolvers<unknown>[] = [];
+	const queryFn = vi.fn(() => {
+		const call = Promise.withResolvers<unknown>();
+		calls.push(call);
+		return call.promise;
 	});
+	return {
+		queryFn,
+		succeed: (data: unknown = "loaded") => calls.at(-1)?.resolve(data),
+		fail: () => calls.at(-1)?.reject(new Error("Failed")),
+	};
+}
 
-	it("reports a query that has only ever failed, also while it is refetched", async () => {
-		const fetchMock = vi.fn(failure);
-		vi.stubGlobal("fetch", fetchMock);
-		const { wrapper } = createTestQueryWrapper();
-		const { result } = await renderHook(() => useCurrentSession(), { wrapper });
-		await vi.waitFor(() => expect(result.current.isError).toBe(true));
-		expect(hasFailedWithoutData(result.current)).toBe(true);
+const retryButton = document.createElement("button");
+const target = document.createElement("button");
 
-		fetchMock.mockReturnValue(new Promise(() => {}));
-		void result.current.refetch();
-
-		await vi.waitFor(() => expect(result.current.isPending).toBe(true));
-		expect(hasFailedWithoutData(result.current)).toBe(true);
-	});
-
-	it("does not report a query whose successful response is selected to undefined as never loaded", async () => {
-		const fetchMock = vi.fn(noWorkout);
-		vi.stubGlobal("fetch", fetchMock);
-		const { wrapper } = createTestQueryWrapper({
-			defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
-		});
-		const { result } = await renderHook(() => useCurrentSession(), { wrapper });
-		await vi.waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-		fetchMock.mockImplementation(failure);
-		await result.current.refetch();
-
-		await vi.waitFor(() => expect(result.current.isError).toBe(true));
-		expect(result.current.data).toBeUndefined();
-		expect(hasFailedWithoutData(result.current)).toBe(false);
-	});
+beforeEach(() => {
+	document.body.append(retryButton, target);
 });
 
-describe("useInlineRetry", () => {
-	it("keeps a new retry under way when one for an earlier key fails late", async () => {
-		const earlier = Promise.withResolvers<{ isSuccess: boolean }>();
-		const later = Promise.withResolvers<{ isSuccess: boolean }>();
-		const refetch = vi
-			.fn<() => Promise<{ isSuccess: boolean }>>()
-			.mockReturnValueOnce(earlier.promise)
-			.mockReturnValueOnce(later.promise);
-		const focusRef = { current: null };
-		const { result, rerender, act } = await renderHook(
-			(props) =>
-				useInlineRetry({
-					failed: true,
-					ready: false,
-					isFetching: false,
-					refetch,
-					focusRef,
-					resetKey: props?.resetKey,
-				}),
-			{ initialProps: { resetKey: "first" } },
+afterEach(() => {
+	retryButton.remove();
+	target.remove();
+});
+
+describe("useQueryRetry", () => {
+	afterEach(() => {
+		onlineManager.setOnline(true);
+	});
+
+	type Props = {
+		queryKey: string;
+		needed?: boolean;
+		resetKey?: string;
+		reportFailedRefetch?: boolean;
+		/** An older result, as a child has until its parent renders the new one. */
+		rendered?: RetryableQuery;
+	};
+
+	async function renderQuery({
+		select,
+		keepPrevious = false,
+		...options
+	}: Partial<Props> & {
+		select?: (data: unknown) => unknown;
+		keepPrevious?: boolean;
+	} = {}) {
+		// One load per query key, so an answer can't reach another key's request
+		const loads: Record<string, ReturnType<typeof createLoad>> = {
+			first: createLoad(),
+			second: createLoad(),
+		};
+		const { wrapper } = createTestQueryWrapper();
+		const initialProps: Props = { queryKey: "first", ...options };
+		const { result, act, rerender } = await renderHook(
+			(props: Props = initialProps) => {
+				const query = useQuery({
+					queryKey: [props.queryKey],
+					queryFn: () => loads[props.queryKey].queryFn(),
+					select,
+					placeholderData: keepPrevious ? keepPreviousData : undefined,
+				});
+				const state = useQueryRetry(props.rendered ?? query, {
+					focusRef: { current: target },
+					needed: props.needed,
+					resetKey: props.resetKey,
+					reportFailedRefetch: props.reportFailedRefetch,
+				});
+				return {
+					...state,
+					query,
+					flags: {
+						status: query.status,
+						fetchStatus: query.fetchStatus,
+						isPlaceholderData: query.isPlaceholderData,
+					},
+				};
+			},
+			{ wrapper, initialProps },
 		);
-		await act(() => {
-			void result.current.retry();
+		// Stands in for the button that `RetryFeedback` draws.
+		result.current.retryRef.current = retryButton;
+		return {
+			first: loads.first,
+			second: loads.second,
+			result,
+			rerender: (props: Partial<Props>) =>
+				rerender({ ...initialProps, ...props }),
+			/** Presses Retry, and returns when that press has been dealt with. */
+			press: async () => {
+				let settled = Promise.resolve();
+				await act(() => {
+					settled = result.current.retry();
+				});
+				return { settled: () => act(() => settled) };
+			},
+			refetch: () => void result.current.query.refetch(),
+			/** Waits until React Query reports these flags. */
+			queryIs: (expected: Partial<typeof result.current.flags>) =>
+				vi.waitFor(() => expect(result.current.flags).toMatchObject(expected)),
+			/** What the view shows: nothing, the error or the loading message. */
+			shows: (message: "none" | "error" | "loading", enabled = false) =>
+				vi.waitFor(() => {
+					const { failed, retrying, shown, busy } = result.current;
+					expect({
+						message: failed ? "error" : retrying ? "loading" : "none",
+						shown,
+						enabled: shown && !busy,
+					}).toEqual({ message, shown: message !== "none", enabled });
+				}),
+		};
+	}
+
+	it("shows nothing during a first load, or once it has succeeded", async () => {
+		const { first, queryIs, shows } = await renderQuery();
+		await queryIs({ status: "pending", fetchStatus: "fetching" });
+		await shows("none");
+
+		first.succeed();
+
+		await queryIs({ status: "success" });
+		await shows("none");
+	});
+
+	it("shows nothing for a first load that is paused offline", async () => {
+		onlineManager.setOnline(false);
+		const { queryIs, shows } = await renderQuery();
+
+		await queryIs({ status: "pending", fetchStatus: "paused" });
+		await shows("none");
+	});
+
+	it("shows a failed first load, also while it is refetched without a press", async () => {
+		const { first, queryIs, refetch, shows } = await renderQuery();
+		first.fail();
+		await shows("error", true);
+
+		refetch();
+
+		await queryIs({ status: "pending", fetchStatus: "fetching" });
+		await shows("error");
+		first.succeed();
+		await queryIs({ status: "success" });
+		await shows("none");
+	});
+
+	it("keeps showing a failed key while its refetch shows the previous key's data", async () => {
+		const { first, second, queryIs, refetch, rerender, shows } =
+			await renderQuery({ keepPrevious: true });
+		first.succeed();
+		await queryIs({ status: "success" });
+		await rerender({ queryKey: "second" });
+		await queryIs({ status: "success", isPlaceholderData: true });
+		await shows("none");
+		second.fail();
+		await shows("error", true);
+
+		refetch();
+
+		await queryIs({
+			status: "success",
+			fetchStatus: "fetching",
+			isPlaceholderData: true,
 		});
+		await shows("error");
+	});
+
+	it("counts a success that is selected to undefined as loaded, also when its refetch fails", async () => {
+		const { first, press, queryIs, refetch, shows } = await renderQuery({
+			select: () => undefined,
+		});
+		first.fail();
+		await shows("error", true);
+		await press();
+		first.succeed(null);
+		await queryIs({ status: "success" });
+		await shows("none");
+
+		refetch();
+		await queryIs({ fetchStatus: "fetching" });
+		first.fail();
+
+		await queryIs({ status: "error" });
+		await shows("none");
+	});
+
+	it("shows nothing when a query that has loaded fails to refetch", async () => {
+		const { first, queryIs, refetch, shows } = await renderQuery();
+		first.succeed();
+		await queryIs({ status: "success" });
+
+		refetch();
+		await queryIs({ fetchStatus: "fetching" });
+		first.fail();
+
+		await queryIs({ status: "error", fetchStatus: "idle" });
+		await shows("none");
+	});
+
+	it("shows a failed refetch until one succeeds, when asked to report it", async () => {
+		const { first, press, queryIs, refetch, shows } = await renderQuery({
+			reportFailedRefetch: true,
+		});
+		first.succeed();
+		await queryIs({ status: "success" });
+		refetch();
+		await queryIs({ fetchStatus: "fetching" });
+		first.fail();
+		await shows("error", true);
+
+		refetch();
+		await queryIs({ status: "error", fetchStatus: "fetching" });
+		await shows("error");
+		first.fail();
+		await shows("error", true);
+
+		await press();
+		await shows("loading");
+		first.succeed();
+		await queryIs({ status: "success" });
+		await shows("none");
+	});
+
+	it("hides a failure while the query isn't needed, and shows it once it is", async () => {
+		const { first, queryIs, rerender, shows } = await renderQuery({
+			needed: false,
+		});
+		first.fail();
+		await queryIs({ status: "error" });
+		await shows("none");
+
+		await rerender({ needed: true });
+		await shows("error", true);
+
+		await rerender({ needed: false });
+		await shows("none");
+	});
+
+	it("drops a retry under way when it would be for something else", async () => {
+		const { first, press, rerender, shows } = await renderQuery({
+			resetKey: "first",
+		});
+		first.fail();
+		await shows("error", true);
+		await press();
+		await shows("loading");
+
 		await rerender({ resetKey: "second" });
-		await act(() => {
-			void result.current.retry();
+
+		await shows("error");
+	});
+
+	it("keeps a new retry under way when one for an earlier key fails late", async () => {
+		const { first, second, press, rerender, shows } = await renderQuery({
+			resetKey: "first",
 		});
+		first.fail();
+		await shows("error", true);
+		const earlier = await press();
+		await rerender({ queryKey: "second", resetKey: "second" });
+		await shows("none");
+		second.fail();
+		await shows("error", true);
+		await press();
+		await shows("loading");
 
-		await act(async () => {
-			earlier.resolve({ isSuccess: false });
-			await earlier.promise;
-		});
+		first.fail();
+		await earlier.settled();
 
-		expect(result.current.retrying).toBe(true);
+		await shows("loading");
+		second.fail();
+		await shows("error", true);
+	});
 
-		await act(async () => {
-			later.resolve({ isSuccess: false });
-			await later.promise;
-		});
+	it("offers nothing for a key that never failed, without being told that it changed", async () => {
+		const { first, second, queryIs, rerender, shows } = await renderQuery();
+		first.fail();
+		await shows("error", true);
 
-		expect(result.current.retrying).toBe(false);
-		expect(result.current.failed).toBe(true);
+		await rerender({ queryKey: "second" });
+
+		await queryIs({ status: "pending", fetchStatus: "fetching" });
+		await shows("none");
+		second.succeed();
+		await queryIs({ status: "success" });
+		await shows("none");
+	});
+
+	it("keeps a retry covered when it succeeds before its result reaches the view", async () => {
+		const { first, press, queryIs, rerender, result, shows } =
+			await renderQuery();
+		first.fail();
+		await shows("error", true);
+		await rerender({ rendered: { ...result.current.query } });
+		const retry = await press();
+
+		first.succeed();
+		await retry.settled();
+
+		await queryIs({ status: "success" });
+		await shows("loading");
+
+		await rerender({ rendered: undefined });
+		await shows("none");
+	});
+
+	it.each([
+		{ focused: true, name: "moves focus once loaded when Retry has it" },
+		{ focused: false, name: "leaves focus alone when Retry does not have it" },
+	])("$name", async ({ focused }) => {
+		const { first, press, shows } = await renderQuery();
+		first.fail();
+		await shows("error", true);
+		if (focused) retryButton.focus();
+		await press();
+		await shows("loading");
+
+		first.succeed();
+
+		await shows("none");
+		expect(document.activeElement === target).toBe(focused);
 	});
 });
 
 describe("useQueriesRetry", () => {
-	/** A request that stays open until the test answers it, one answer per call. */
-	function createLoad() {
-		const calls: PromiseWithResolvers<unknown>[] = [];
-		const queryFn = vi.fn(() => {
-			const call = Promise.withResolvers<unknown>();
-			calls.push(call);
-			return call.promise;
-		});
-		return {
-			queryFn,
-			succeed: (data: unknown = "loaded") => calls.at(-1)?.resolve(data),
-			fail: () => calls.at(-1)?.reject(new Error("Failed")),
-		};
-	}
-
-	const retryButton = document.createElement("button");
-	const target = document.createElement("button");
-
-	beforeEach(() => {
-		document.body.append(retryButton, target);
-	});
-
-	afterEach(() => {
-		retryButton.remove();
-		target.remove();
-	});
-
 	async function renderTwoQueries({
 		select,
 	}: {

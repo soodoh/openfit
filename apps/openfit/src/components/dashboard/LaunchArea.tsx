@@ -92,8 +92,14 @@ export function LaunchArea({
 	const headingId = useId();
 	const progressId = useId();
 	const headingRef = useRef<HTMLHeadingElement>(null);
-	const todayRetry = useQueryRetry(today, { focusRef: headingRef });
-	const currentRetry = useQueryRetry(current, { focusRef: headingRef });
+	const todayRetry = useQueryRetry(today, {
+		focusRef: headingRef,
+		reportFailedRefetch: true,
+	});
+	const currentRetry = useQueryRetry(current, {
+		focusRef: headingRef,
+		reportFailedRefetch: true,
+	});
 	const activeSession = current.data;
 	// Not `!isError`: a check that never succeeded is pending while refetched
 	const activeResolved = current.isSuccess;
