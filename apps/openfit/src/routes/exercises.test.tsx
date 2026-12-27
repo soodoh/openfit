@@ -716,13 +716,13 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 		await expect.element(noneCounted).not.toBeInTheDocument();
 	}
 
-	async function chooseLevel(name: string) {
+	async function chooseFilter(field: string, option: string) {
 		await userEvent.click(
 			page
 				.getByRole("complementary", { name: "Filters" })
-				.getByRole("combobox", { name: "Level" }),
+				.getByRole("combobox", { name: field }),
 		);
-		await userEvent.click(page.getByRole("option", { name }));
+		await userEvent.click(page.getByRole("option", { name: option }));
 	}
 
 	it("offers a retry instead of calling the library empty or unmatched", async () => {
@@ -735,7 +735,7 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 		await expect.element(failed).toBeVisible();
 		await expectNoFalseState();
 
-		await chooseLevel("Expert");
+		await chooseFilter("Level", "Expert");
 		await expect.element(failed).toBeVisible();
 		await expect.element(retry).toBeVisible();
 		await expectNoFalseState();
@@ -811,11 +811,11 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 		await expect.element(results.getByText("Landmine Press")).toBeVisible();
 
 		listResponse = failure;
-		await chooseLevel("Expert");
+		await chooseFilter("Level", "Expert");
 		await expect.element(failed).toBeVisible();
 
 		listResponse = listOf([bench]);
-		await chooseLevel("Beginner");
+		await chooseFilter("Level", "Beginner");
 		await expect
 			.element(results.getByText("Barbell Bench Press"))
 			.toBeVisible();
@@ -851,12 +851,7 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 		await retry.click();
 		await expect.element(loading).toBeVisible();
 
-		await userEvent.click(
-			page
-				.getByRole("complementary", { name: "Filters" })
-				.getByRole("combobox", { name: "Gym" }),
-		);
-		await userEvent.click(page.getByRole("option", { name: "Club" }));
+		await chooseFilter("Gym", "Club");
 
 		await expect
 			.element(page.getByRole("status", { name: "Loading exercises" }))
@@ -918,12 +913,7 @@ describe("Exercises browser when the exercise list cannot be loaded", () => {
 		);
 		await renderWithQueries();
 		await expect.element(failed).toBeVisible();
-		await userEvent.click(
-			page
-				.getByRole("complementary", { name: "Filters" })
-				.getByRole("combobox", { name: "Gym" }),
-		);
-		await userEvent.click(page.getByRole("option", { name: "Club" }));
+		await chooseFilter("Gym", "Club");
 
 		const equipmentFailed = page.getByText(
 			"Could not load the gym's equipment.",
