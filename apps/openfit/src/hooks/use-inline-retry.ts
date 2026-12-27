@@ -16,6 +16,9 @@ export function hasFailedWithoutData({
 	return data === undefined && dataUpdatedAt === 0 && errorUpdateCount > 0;
 }
 
+/** What a failed load's message and retry button are drawn from. */
+export type InlineRetryState = ReturnType<typeof useInlineRetry>;
+
 /**
  * Keep the Retry button mounted while a picker recovers, from a press or from a
  * refetch nobody asked for. Recovery moves focus only if Retry has it.

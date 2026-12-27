@@ -32,8 +32,8 @@ function Picker({
 			<input ref={searchRef} aria-label="Search" />
 			<RetryFeedback
 				state={state}
-				error="Could not load things."
-				loading="Loading things…"
+				errorText="Could not load things."
+				loadingText="Loading things…"
 				label="Retry loading things"
 				pending={things.isLoading}
 				message={things.data?.length === 0 ? "No things." : undefined}

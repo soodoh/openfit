@@ -1,7 +1,7 @@
 import type { KeyboardEvent, ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
-import type { useInlineRetry } from "@/hooks/use-inline-retry";
+import type { InlineRetryState } from "@/hooks/use-inline-retry";
 
 /**
  * For a retry inside a popover list that closes when its input blurs. Focus stays
@@ -18,21 +18,21 @@ export type RetryPopover = {
  */
 export function RetryFeedback({
 	state: { failed, retrying, isFetching, retryRef, retry },
-	error,
-	loading,
+	errorText,
+	loadingText,
 	label,
 	pending = false,
 	message,
 	popover,
 }: {
-	state: ReturnType<typeof useInlineRetry>;
+	state: InlineRetryState;
 	/** What could not be loaded. */
-	error: string;
+	errorText: string;
 	/** What is being loaded. */
-	loading: string;
+	loadingText: string;
 	/** The retry button's text. */
 	label: string;
-	/** Also reads as `loading`: a load under way that nobody retried. */
+	/** Also shows `loadingText`: a load under way that nobody retried. */
 	pending?: boolean;
 	/** What to say when nothing has failed or is loading. */
 	message?: string;
@@ -40,7 +40,7 @@ export function RetryFeedback({
 }): ReactNode {
 	return (
 		<InlineFeedback
-			message={failed ? error : retrying || pending ? loading : message}
+			message={failed ? errorText : retrying || pending ? loadingText : message}
 			error={failed}
 			action={
 				(failed || retrying) && (

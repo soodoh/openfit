@@ -284,8 +284,8 @@ export const ReplaceExerciseModal = ({
 					{/* Exercise List */}
 					<RetryFeedback
 						state={recovery}
-						error={recovery.error}
-						loading="Loading exercises…"
+						errorText={recovery.error}
+						loadingText="Loading exercises…"
 						label={recovery.label}
 						pending={isLoading}
 						message={

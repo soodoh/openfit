@@ -54,8 +54,8 @@ export function EquipmentSelector({
 			</p>
 			<RetryFeedback
 				state={equipmentRetry}
-				error="Could not load equipment."
-				loading="Loading equipment…"
+				errorText="Could not load equipment."
+				loadingText="Loading equipment…"
 				label="Retry loading equipment"
 				pending={isLoading}
 			/>

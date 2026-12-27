@@ -5,7 +5,7 @@ import {
 } from "@/components/ui/RetryFeedback";
 import type { useDefaultGym } from "@/hooks/use-default-gym";
 import type { useGymEquipmentFilter } from "@/hooks/use-gym-equipment-filter";
-import type { useGymList } from "@/hooks/use-gym-list";
+import type { InlineRetryState } from "@/hooks/use-inline-retry";
 
 /** Says why a gym's exercises aren't listed yet, and offers a retry after a failure. */
 export function GymEquipmentFeedback({
@@ -25,12 +25,12 @@ export function GymEquipmentFeedback({
 	return (
 		<RetryFeedback
 			state={defaultGym && recoveringDefaultGym ? defaultGym : filter}
-			error={
+			errorText={
 				recoveringDefaultGym
 					? "Could not load your default gym."
 					: "Could not load the gym's equipment."
 			}
-			loading="Loading exercises…"
+			loadingText="Loading exercises…"
 			label={
 				recoveringDefaultGym
 					? "Retry loading default gym"
@@ -47,17 +47,14 @@ export function GymListFeedback({
 	list,
 	popover,
 }: {
-	list: Pick<
-		ReturnType<typeof useGymList>,
-		"failed" | "isFetching" | "retryRef" | "retrying" | "retry"
-	>;
+	list: InlineRetryState;
 	popover?: RetryPopover;
 }): ReactNode {
 	return (
 		<RetryFeedback
 			state={list}
-			error="Could not load your gyms."
-			loading="Loading gyms…"
+			errorText="Could not load your gyms."
+			loadingText="Loading gyms…"
 			label="Retry loading gyms"
 			popover={popover}
 		/>
