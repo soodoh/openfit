@@ -20,7 +20,7 @@ export function useGymList({
 	focusRef: RefObject<HTMLElement | null>;
 }) {
 	const gyms = useGyms();
-	const { retryRef, failed, retrying, retry } = useInlineRetry({
+	const listRetry = useInlineRetry({
 		failed: hasFailedWithoutData(gyms),
 		ready: gyms.data !== undefined,
 		isFetching: gyms.isFetching,
@@ -36,10 +36,6 @@ export function useGymList({
 	return {
 		gyms: gyms.data,
 		label: label(),
-		failed,
-		isFetching: gyms.isFetching,
-		retryRef,
-		retrying,
-		retry,
+		...listRetry,
 	};
 }

@@ -19,6 +19,7 @@ import {
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
+import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import {
 	useExercise,
 	useGym,
@@ -102,9 +103,10 @@ export const ReplaceExerciseModal = ({
 		},
 	);
 	const options = similar.data;
-	// A missing exercise loads successfully, with no data
+	// A missing exercise loads successfully, with no data, and stays missing
+	// when a later refetch fails
 	const detailFailed =
-		hasFailedWithoutData(detail) || (!detail.data && detail.isSuccess);
+		hasFailedWithoutData(detail) || (!detail.data && detail.dataUpdatedAt > 0);
 	const gymFailed = awaitingEquipment && hasFailedWithoutData(filterGym);
 	// A list that loaded before can fail too, and keeps its options
 	const listFailed = similar.isError || hasFailedWithoutData(similar);
@@ -151,7 +153,6 @@ export const ReplaceExerciseModal = ({
 		detailFailed || detailRetry.retrying
 			? {
 					...detailRetry,
-					isFetching: detail.isFetching,
 					error: "Could not load similar exercises.",
 					label: "Retry loading exercises",
 				}
@@ -164,13 +165,11 @@ export const ReplaceExerciseModal = ({
 				: gymFailed || gymRetry.retrying
 					? {
 							...gymRetry,
-							isFetching: filterGym.isFetching,
 							error: "Could not load the gym's equipment.",
 							label: "Retry loading equipment",
 						}
 					: {
 							...listRetry,
-							isFetching: similar.isFetching,
 							error: "Could not load similar exercises.",
 							label: "Retry loading exercises",
 						};
@@ -283,33 +282,18 @@ export const ReplaceExerciseModal = ({
 					)}
 
 					{/* Exercise List */}
-					<InlineFeedback
+					<RetryFeedback
+						state={recovery}
+						errorText={recovery.error}
+						loadingText="Loading exercises…"
+						label={recovery.label}
+						pending={isLoading}
 						message={
-							recovery.retrying || isLoading
-								? "Loading exercises…"
-								: hasFailed
-									? recovery.error
-									: options?.length === 0 && searchTerm.trim()
-										? "No exercises match your search."
-										: options?.length === 0 || primaryMuscleIds?.length === 0
-											? "No similar exercises are available."
-											: undefined
-						}
-						error={hasFailed && !recovery.retrying}
-						action={
-							(hasFailed || recovery.retrying) && (
-								<Button
-									ref={recovery.retryRef}
-									type="button"
-									variant="outline"
-									size="sm"
-									className="mt-2"
-									aria-disabled={recovery.isFetching || recovery.retrying}
-									onClick={() => void recovery.retry()}
-								>
-									{recovery.label}
-								</Button>
-							)
+							options?.length === 0 && searchTerm.trim()
+								? "No exercises match your search."
+								: options?.length === 0 || primaryMuscleIds?.length === 0
+									? "No similar exercises are available."
+									: undefined
 						}
 					/>
 					{Boolean(options?.length) && (
