@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -340,6 +340,10 @@ describe("routines route when routines fail to load", () => {
 		return queryClient;
 	}
 
+	/** The state of the only query the page makes through the client. */
+	const routinesState = (queryClient: QueryClient) =>
+		queryClient.getQueryCache().getAll()[0]?.state;
+
 	beforeEach(() => {
 		vi.clearAllMocks();
 		vi.stubGlobal("fetch", fetchRoutines);
@@ -477,7 +481,7 @@ describe("routines route when routines fail to load", () => {
 		fetchRoutines.mockImplementation(failure);
 		await queryClient.refetchQueries();
 
-		expect(queryClient.getQueryCache().getAll()[0]?.state.status).toBe("error");
+		expect(routinesState(queryClient)?.status).toBe("error");
 		await expect.element(listed).toBeVisible();
 		await expect.element(retry).not.toBeInTheDocument();
 	});
@@ -494,9 +498,7 @@ describe("routines route when routines fail to load", () => {
 		const queryClient = await renderPage();
 
 		await vi.waitFor(() =>
-			expect(
-				queryClient.getQueryCache().getAll()[0]?.state.errorUpdateCount,
-			).toBe(1),
+			expect(routinesState(queryClient)?.errorUpdateCount).toBe(1),
 		);
 		await expect.element(listed).toBeVisible();
 		await expect.element(retry).not.toBeInTheDocument();

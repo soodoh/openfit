@@ -54,7 +54,6 @@ function RoutinesPage() {
 		[routinesData],
 	);
 	const totalCount = routines.length;
-	const isEmpty = totalCount === 0;
 	const { data: currentSession } = useCurrentSession();
 	const activeNoteId = useId();
 	const heading = useRef<HTMLHeadingElement>(null);
@@ -78,6 +77,8 @@ function RoutinesPage() {
 	});
 	// Shown in place of the routines, until a retry has settled
 	const recovering = routinesRetry.failed || routinesRetry.retrying;
+	const hasNoRoutines =
+		!routinesLoading && !recovering && routines.length === 0;
 	const { ref: sentinelRef, inView } = useInView();
 	useEffect(() => {
 		if (inView && hasNextPage && !isFetchingNextPage) {
@@ -140,11 +141,9 @@ function RoutinesPage() {
 
 				{routinesLoading && !recovering && <RoutinesSkeleton />}
 
-				{!routinesLoading && !recovering && isEmpty && !isSearching && (
-					<EmptyState />
-				)}
+				{hasNoRoutines && !isSearching && <EmptyState />}
 
-				{!routinesLoading && !recovering && isEmpty && isSearching && (
+				{hasNoRoutines && isSearching && (
 					<div className="flex flex-col items-center justify-center py-16 px-4">
 						<h2 className="text-lg font-medium text-foreground mb-1">
 							No routines found
