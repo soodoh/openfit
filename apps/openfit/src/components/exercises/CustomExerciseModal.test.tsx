@@ -1,40 +1,65 @@
 import "@/styles/globals.css";
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import {
+	createJsonErrorResponse,
+	createJsonSuccessResponse,
+} from "@/test/fetch";
+import { createExerciseDetail } from "@/test/fixtures";
+import { createTestQueryClient } from "@/test/query-client";
 import { CustomExerciseModal } from "./CustomExerciseModal";
+import { ExerciseForm } from "./ExerciseForm";
 
 const hooks = vi.hoisted(() => ({
 	create: vi.fn(),
+	update: vi.fn(),
 	toast: vi.fn(),
-	extraMuscles: [] as Array<{ id: string; name: string }>,
 }));
 
-vi.mock("@/hooks", () => ({
+// The option lists are the real queries, over a stubbed fetch.
+vi.mock("@/hooks", async () => ({
+	...(await import("@/hooks/queries/use-lookups")),
 	useCreateUserExercise: () => ({ mutateAsync: hooks.create }),
-	useUpdateUserExercise: () => ({ mutateAsync: vi.fn() }),
-	useCategories: () => ({
-		data: [
-			{ id: "strength", name: "strength" },
-			{ id: "stretching", name: "stretching" },
-		],
-	}),
-	useEquipment: () => ({
-		data: [{ id: "landmine", name: "landmine" }],
-	}),
-	useMuscleGroups: () => ({
-		data: [
-			{ id: "shoulders", name: "shoulders" },
-			{ id: "triceps", name: "triceps" },
-			...hooks.extraMuscles,
-		],
-	}),
+	useUpdateUserExercise: () => ({ mutateAsync: hooks.update }),
 }));
 
 vi.mock("@/lib/toast", () => ({
 	toast: { success: hooks.toast, error: vi.fn() },
 }));
+
+type OptionList = "categories" | "equipment" | "muscle-groups";
+
+const defaultOptions = (): Record<
+	OptionList,
+	Array<{ id: string; name: string }>
+> => ({
+	categories: [
+		{ id: "strength", name: "strength" },
+		{ id: "stretching", name: "stretching" },
+	],
+	equipment: [{ id: "landmine", name: "landmine" }],
+	"muscle-groups": [
+		{ id: "shoulders", name: "shoulders" },
+		{ id: "triceps", name: "triceps" },
+	],
+});
+
+let options = defaultOptions();
+/** The option lists whose requests currently fail. */
+const failing = new Set<OptionList>();
+let client: QueryClient;
+
+const fetchOptions = vi.fn((input: RequestInfo | URL) => {
+	const list = String(input).replace("/api/lookups/", "") as OptionList;
+	return Promise.resolve(
+		failing.has(list)
+			? createJsonErrorResponse("Failed", { status: 500 })
+			: createJsonSuccessResponse(options[list]),
+	);
+});
 
 function Harness() {
 	const [open, setOpen] = useState(false);
@@ -48,9 +73,13 @@ function Harness() {
 	);
 }
 
+async function renderWithClient(ui: React.ReactNode) {
+	await render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
+
 async function openForm() {
 	await page.viewport(1280, 800);
-	await render(<Harness />);
+	await renderWithClient(<Harness />);
 	const trigger = page.getByRole("button", { name: "New exercise" });
 	await userEvent.click(trigger);
 	const dialog = page.getByRole("dialog", { name: "New custom exercise" });
@@ -61,8 +90,15 @@ async function openForm() {
 describe("CustomExerciseModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		hooks.extraMuscles = [];
+		options = defaultOptions();
+		failing.clear();
+		client = createTestQueryClient();
+		vi.stubGlobal("fetch", fetchOptions);
 		hooks.create.mockResolvedValue({ id: "new-1" });
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
 	});
 
 	it("shows each missing required field inline and focuses the first", async () => {
@@ -298,6 +334,7 @@ describe("CustomExerciseModal", () => {
 		});
 		const shoulders = primary.getByRole("button", { name: "Shoulders" });
 		const triceps = primary.getByRole("button", { name: "Triceps" });
+		await expect.element(triceps).toBeVisible();
 		// One task, so React has not re-rendered between the two clicks.
 		(shoulders.element() as HTMLButtonElement).click();
 		(triceps.element() as HTMLButtonElement).click();
@@ -307,16 +344,19 @@ describe("CustomExerciseModal", () => {
 
 	it("keeps the header and footer fixed while only the form body scrolls", async () => {
 		// A full catalog of muscles makes the form taller than the sheet.
-		hooks.extraMuscles = Array.from({ length: 24 }, (_, index) => ({
+		options["muscle-groups"] = Array.from({ length: 24 }, (_, index) => ({
 			id: `muscle-${index}`,
 			name: `muscle group ${index}`,
 		}));
 		await page.viewport(390, 664);
-		await render(<Harness />);
+		await renderWithClient(<Harness />);
 		await userEvent.click(page.getByRole("button", { name: "New exercise" }));
 		const dialog = page.getByRole("dialog", { name: "New custom exercise" });
 		await expect.element(dialog).toBeVisible();
 		const surface = dialog.element() as HTMLElement;
+		await expect
+			.element(dialog.getByRole("button", { name: /muscle group 23/i }))
+			.toBeInTheDocument();
 		// WebKit scrolls clipped ancestors into view on focus; the surface must not move.
 		surface.scrollTop = 200;
 		expect(surface.scrollTop).toBe(0);
@@ -354,5 +394,228 @@ describe("CustomExerciseModal", () => {
 		await expect
 			.element(dialog.getByRole("textbox", { name: "Name (required)" }))
 			.toHaveValue("Dup");
+	});
+
+	it("says that categories failed to load and offers them after a retry", async () => {
+		failing.add("categories");
+		const { dialog } = await openForm();
+		const name = dialog.getByRole("textbox", { name: "Name (required)" });
+		await name.fill("Landmine press");
+		const error = dialog.getByText("Could not load categories.");
+		await expect.element(error).toBeVisible();
+
+		failing.clear();
+		await userEvent.click(
+			dialog.getByRole("button", { name: "Retry loading options" }),
+		);
+
+		const category = dialog.getByRole("combobox", {
+			name: "Category (required)",
+		});
+		await expect.element(category).toHaveFocus();
+		await expect.element(error).not.toBeInTheDocument();
+		await expect
+			.element(dialog.getByRole("button", { name: "Retry loading options" }))
+			.not.toBeInTheDocument();
+		await expect.element(name).toHaveValue("Landmine press");
+		// The retry did not submit: nothing was created or reported missing.
+		await expect.element(category).not.toHaveAttribute("aria-invalid");
+		expect(hooks.create).not.toHaveBeenCalled();
+		await userEvent.click(category);
+		await expect
+			.element(page.getByRole("option", { name: "Strength" }))
+			.toBeVisible();
+	});
+
+	it("says that the optional equipment failed to load and focuses it once it has", async () => {
+		failing.add("equipment");
+		const { dialog } = await openForm();
+		const error = dialog.getByText("Could not load equipment.");
+		await expect.element(error).toBeVisible();
+		const retry = dialog.getByRole("button", {
+			name: "Retry loading options",
+		});
+
+		// Failing again brings the error back and leaves focus on the button.
+		await userEvent.click(retry);
+		await expect.poll(() => fetchOptions.mock.calls.length).toBe(4);
+		await expect.element(error).toBeVisible();
+		await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+		await expect.element(retry).toHaveFocus();
+
+		failing.clear();
+		await userEvent.click(retry);
+
+		const equipment = dialog.getByRole("combobox", { name: "Equipment" });
+		await expect.element(equipment).toHaveFocus();
+		await expect.element(retry).not.toBeInTheDocument();
+		await userEvent.click(equipment);
+		await expect
+			.element(page.getByRole("option", { name: "Landmine" }))
+			.toBeVisible();
+	});
+
+	it("focuses the first primary muscle once the muscles have loaded", async () => {
+		failing.add("muscle-groups");
+		const { dialog } = await openForm();
+		await expect
+			.element(dialog.getByText("Could not load muscles."))
+			.toBeVisible();
+
+		failing.clear();
+		await userEvent.click(
+			dialog.getByRole("button", { name: "Retry loading options" }),
+		);
+
+		await expect
+			.element(
+				dialog
+					.getByRole("group", { name: "Primary muscles (required)" })
+					.getByRole("button", { name: "Shoulders" }),
+			)
+			.toHaveFocus();
+	});
+
+	it("retries every failed list at once and names those still missing", async () => {
+		failing.add("categories").add("equipment").add("muscle-groups");
+		const { dialog } = await openForm();
+		await expect
+			.element(
+				dialog.getByText("Could not load categories, equipment, and muscles."),
+			)
+			.toBeVisible();
+		const retry = dialog.getByRole("button", {
+			name: "Retry loading options",
+		});
+
+		failing.delete("categories");
+		await userEvent.click(retry);
+
+		await expect
+			.element(dialog.getByText("Could not load equipment and muscles."))
+			.toBeVisible();
+		await expect.element(retry).toHaveFocus();
+
+		failing.clear();
+		await userEvent.click(retry);
+
+		await expect
+			.element(dialog.getByRole("combobox", { name: "Equipment" }))
+			.toHaveFocus();
+		await expect.element(retry).not.toBeInTheDocument();
+	});
+
+	it("stays clean through a failure and its retry", async () => {
+		failing.add("categories");
+		const { dialog } = await openForm();
+		const retry = dialog.getByRole("button", {
+			name: "Retry loading options",
+		});
+		failing.clear();
+		await userEvent.click(retry);
+		await expect.element(retry).not.toBeInTheDocument();
+
+		await userEvent.keyboard("{Escape}");
+
+		await expect.element(dialog).not.toBeInTheDocument();
+	});
+
+	it("keeps choices, and stays dirty, through a failure and its retry", async () => {
+		failing.add("equipment");
+		const { dialog } = await openForm();
+		const category = dialog.getByRole("combobox", {
+			name: "Category (required)",
+		});
+		await userEvent.click(category);
+		await userEvent.click(page.getByRole("option", { name: "Stretching" }));
+		const triceps = dialog
+			.getByRole("group", { name: "Primary muscles (required)" })
+			.getByRole("button", { name: "Triceps" });
+		await userEvent.click(triceps);
+		const retry = dialog.getByRole("button", {
+			name: "Retry loading options",
+		});
+
+		failing.clear();
+		await userEvent.click(retry);
+		await expect.element(retry).not.toBeInTheDocument();
+
+		await expect.element(category).toHaveTextContent("Stretching");
+		await expect.element(triceps).toHaveAttribute("aria-pressed", "true");
+		await userEvent.keyboard("{Escape}");
+		await expect.element(dialog).toBeVisible();
+	});
+
+	it("keeps the loaded options when a background refetch fails", async () => {
+		const { dialog } = await openForm();
+		const triceps = dialog.getByRole("button", { name: "Triceps" });
+		await expect.element(triceps).toBeVisible();
+
+		failing.add("categories").add("equipment").add("muscle-groups");
+		await client.refetchQueries();
+
+		expect(
+			client
+				.getQueryCache()
+				.getAll()
+				.map((query) => query.state.status),
+		).toEqual(["error", "error", "error"]);
+		await expect.element(triceps).toBeVisible();
+		await expect
+			.element(dialog.getByRole("button", { name: "Retry loading options" }))
+			.not.toBeInTheDocument();
+		await userEvent.click(
+			dialog.getByRole("combobox", { name: "Category (required)" }),
+		);
+		await expect
+			.element(page.getByRole("option", { name: "Strength" }))
+			.toBeVisible();
+	});
+
+	it("shows an edited exercise's saved choices after a retry, without changing it", async () => {
+		failing.add("categories").add("equipment").add("muscle-groups");
+		const onDirtyChange = vi.fn();
+		await page.viewport(1280, 800);
+		await renderWithClient(
+			<ExerciseForm
+				exercise={createExerciseDetail({
+					name: "Landmine press",
+					categoryId: "strength",
+					equipmentId: "landmine",
+					primaryMuscleIds: ["shoulders"],
+				})}
+				onCancel={vi.fn()}
+				onSaved={vi.fn()}
+				onDirtyChange={onDirtyChange}
+			/>,
+		);
+		const retry = page.getByRole("button", { name: "Retry loading options" });
+		await expect
+			.element(
+				page.getByText("Could not load categories, equipment, and muscles."),
+			)
+			.toBeVisible();
+
+		failing.clear();
+		await userEvent.click(retry);
+
+		const category = page.getByRole("combobox", {
+			name: "Category (required)",
+		});
+		await expect.element(category).toHaveFocus();
+		await expect.element(category).toHaveTextContent("Strength");
+		await expect
+			.element(page.getByRole("combobox", { name: "Equipment" }))
+			.toHaveTextContent("Landmine");
+		expect(onDirtyChange).not.toHaveBeenCalledWith(true);
+		expect(hooks.update).not.toHaveBeenCalled();
+		await userEvent.click(page.getByRole("button", { name: "Save changes" }));
+		expect(hooks.update).toHaveBeenCalledWith(
+			expect.objectContaining({
+				categoryId: "strength",
+				equipmentId: "landmine",
+				primaryMuscleIds: ["shoulders"],
+			}),
+		);
 	});
 });
