@@ -263,6 +263,9 @@ test("explains data operations and reports export and import inline", async ({
 	await expect(importing).toContainText(
 		"Gyms in a JSON export aren’t restored.",
 	);
+	await expect(importing).toContainText(
+		"Profile settings in a JSON export, including body weight, aren’t restored.",
+	);
 
 	const download = page.waitForEvent("download");
 	await exporting.getByRole("button", { name: "Export JSON" }).click();
