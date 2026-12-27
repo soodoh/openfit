@@ -770,6 +770,35 @@ describe("ProfileModal", () => {
 				.not.toBeInTheDocument();
 		});
 
+		it("keeps the focused retry when one request recovers by itself while the other still loads", async () => {
+			const firstUnits = Promise.withResolvers<Response>();
+			respond = async (url) =>
+				url === "/api/user-profile" ? failure() : firstUnits.promise;
+			const { client, dialog } = await openWithClient();
+			const retry = dialog.getByRole("button", {
+				name: "Retry loading settings",
+			});
+			await expect.element(retry).toBeVisible();
+			(retry.element() as HTMLButtonElement).focus();
+			respond = success;
+
+			await client.refetchQueries({
+				queryKey: queryKeys.userProfile.current(),
+			});
+
+			await expect.element(dialog.getByText("Loading settings…")).toBeVisible();
+			await expect.element(retry).toHaveFocus();
+
+			firstUnits.resolve(Response.json(units));
+
+			await expect
+				.element(
+					dialog.getByRole("combobox", { name: "Default repetition unit" }),
+				)
+				.toHaveFocus();
+			await expect.element(retry).not.toBeInTheDocument();
+		});
+
 		it("does not wait for a loaded request's refetch to show the settings after a retry", async () => {
 			respond = async (url) =>
 				url === "/api/user-profile" ? success(url) : failure();

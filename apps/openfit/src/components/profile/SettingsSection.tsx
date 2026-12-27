@@ -12,7 +12,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/Select";
-import { useInlineRetry } from "@/hooks/use-inline-retry";
+import { useQueriesRetry } from "@/hooks/use-inline-retry";
 import {
 	isTheme,
 	type useProfileSettingsForm,
@@ -34,9 +34,7 @@ export function SettingsSection({
 	const id = useId();
 	const { values, units } = form;
 	const firstFieldRef = useRef<HTMLButtonElement>(null);
-	const loadRetry = useInlineRetry({
-		...form.load,
-		ready: Boolean(values && units),
+	const loadRetry = useQueriesRetry(form.queries, {
 		focusRef: firstFieldRef,
 	});
 	return (

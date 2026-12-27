@@ -133,3 +133,78 @@ export function useQueryRetry(
 		retry,
 	};
 }
+
+const hasLoaded = (query: RetryableQuery) => query.dataUpdatedAt > 0;
+
+/**
+ * One error and Retry for a view that needs several queries. Pass every query
+ * it needs: Retry stays from the first failure until all of them have loaded.
+ * A query that has ever succeeded has loaded, even if its `data` is undefined
+ * or it is refetched, and one on its first load doesn't hold up the others'
+ * retry. Unlike `useQueryRetry`, content loaded earlier outlives a failed refetch.
+ */
+export function useQueriesRetry(
+	queries: readonly RetryableQuery[],
+	{
+		focusRef,
+		resetKey,
+	}: {
+		/** Takes focus once everything has loaded, if Retry has it. */
+		focusRef: RefObject<HTMLElement | null>;
+		/** Changes when the retry would be for something else, which drops one in flight. */
+		resetKey?: string;
+	},
+) {
+	const retryRef = useRef<HTMLButtonElement>(null);
+	// Tells a press from the ones before it, which may still be in flight
+	const latestPress = useRef(0);
+	// The queries a press asked for, known by their `refetch`: results are new objects
+	const [pressed, setPressed] = useState<RetryableQuery["refetch"][]>([]);
+	const [offered, setOffered] = useState(false);
+	const [offeredKey, setOfferedKey] = useState(resetKey);
+
+	const failedQueries = queries.filter(
+		(query) => !hasLoaded(query) && query.errorUpdateCount > 0,
+	);
+	const anyFailed = failedQueries.length > 0;
+	const ready = queries.every(hasLoaded);
+	if (offeredKey !== resetKey) {
+		setOfferedKey(resetKey);
+		setPressed([]);
+		setOffered(false);
+	} else if (anyFailed && !offered) {
+		setOffered(true);
+	}
+	// A query that failed after the press isn't covered by it, so its error shows
+	const retrying = anyFailed
+		? failedQueries.every((query) => pressed.includes(query.refetch))
+		: offered;
+	const isFetching = failedQueries.some((query) => query.isFetching);
+
+	const recovered = offered && ready;
+	useEffect(() => {
+		if (!recovered) return;
+		if (document.activeElement === retryRef.current) focusRef.current?.focus();
+		setOffered(false);
+	}, [focusRef, recovered]);
+
+	const retry = async () => {
+		if (isFetching || retrying) return;
+		setPressed(failedQueries.map((query) => query.refetch));
+		const press = ++latestPress.current;
+		await Promise.allSettled(failedQueries.map((query) => query.refetch()));
+		if (press === latestPress.current) setPressed([]);
+	};
+
+	return {
+		retryRef,
+		failed: anyFailed && !retrying,
+		retrying,
+		isFetching,
+		retry,
+		/** Whether every query has loaded. */
+		ready,
+		/** The queries that have failed and never loaded, also while they are refetched. */
+		failedQueries,
+	};
+}
