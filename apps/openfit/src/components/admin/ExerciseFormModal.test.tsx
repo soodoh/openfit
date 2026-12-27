@@ -3,16 +3,10 @@ import {
 	type ReactEventHandler,
 	type ReactNode,
 	useContext,
-	useState,
 } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type {
-	ExerciseForce,
-	ExerciseLoadType,
-	ExerciseMechanic,
-} from "@/db/schema/exercises";
 import { createAdminExercise } from "@/test/fixtures";
 import { ExerciseFormModal } from "./ExerciseFormModal";
 
@@ -23,21 +17,18 @@ const mockAddFiles = vi.fn();
 const mockRemoveImage = vi.fn();
 const mockResetImages = vi.fn();
 
-let formSeed = {
+const benchPress = createAdminExercise({
+	id: "exercise-1",
 	name: "Bench Press",
 	equipmentId: "equipment-1",
 	categoryId: "category-1",
-	level: "intermediate" as const,
-	force: "push" as ExerciseForce | "",
-	mechanic: "compound" as ExerciseMechanic | "",
-	loadType: "external" as ExerciseLoadType,
+	level: "intermediate",
+	force: "push",
+	mechanic: "compound",
 	primaryMuscleIds: ["muscle-1"],
 	secondaryMuscleIds: ["muscle-2"],
-	instructions: ["Set up", ""],
-	error: undefined as string | undefined,
-	isPending: false,
-	uploadProgress: undefined as string | undefined,
-};
+	instructions: ["Set up", "Drive up"],
+});
 
 let imageSeed = [
 	{ type: "existing" as const, url: "/existing.jpg" },
@@ -50,7 +41,10 @@ let imageSeed = [
 let adminDataSeed = {
 	equipment: [{ id: "equipment-1", name: "Barbell" }],
 	categories: [{ id: "category-1", name: "Chest" }],
-	muscleGroups: [{ id: "muscle-1", name: "Pectorals" }],
+	muscleGroups: [
+		{ id: "muscle-1", name: "Pectorals" },
+		{ id: "muscle-2", name: "Delts" },
+	],
 };
 let failedLookups: string[] = [];
 const mockRefetch = vi.fn();
@@ -59,96 +53,27 @@ const lookupQuery = (key: keyof typeof adminDataSeed) => ({
 	isError: failedLookups.includes(key),
 	refetch: () => mockRefetch(key),
 });
-let latestFormState: ReturnType<typeof mockUseExerciseFormState> | undefined;
 
-const mockUseExerciseFormState = vi.fn(() => {
-	const [name, setName] = useState(formSeed.name);
-	const [equipmentId, setEquipmentId] = useState(formSeed.equipmentId);
-	const [categoryId, setCategoryId] = useState(formSeed.categoryId);
-	const [level, setLevel] = useState(formSeed.level);
-	const [force, setForce] = useState(formSeed.force);
-	const [mechanic, setMechanic] = useState(formSeed.mechanic);
-	const [loadType, setLoadType] = useState(formSeed.loadType);
-	const [primaryMuscleIds, setPrimaryMuscleIds] = useState(
-		formSeed.primaryMuscleIds,
-	);
-	const [secondaryMuscleIds, setSecondaryMuscleIds] = useState(
-		formSeed.secondaryMuscleIds,
-	);
-	const [instructions, setInstructions] = useState(formSeed.instructions);
-	const [error, setError] = useState(formSeed.error);
-	const [isPending, setIsPending] = useState(formSeed.isPending);
-	const [uploadProgress, setUploadProgress] = useState(formSeed.uploadProgress);
+type Screen = Awaited<ReturnType<typeof render>>;
 
-	const state = {
-		name,
-		setName,
-		equipmentId,
-		setEquipmentId,
-		categoryId,
-		setCategoryId,
-		level,
-		setLevel,
-		force,
-		setForce,
-		mechanic,
-		setMechanic,
-		loadType,
-		setLoadType,
-		primaryMuscleIds,
-		setPrimaryMuscleIds,
-		secondaryMuscleIds,
-		setSecondaryMuscleIds,
-		instructions,
-		setInstructions,
-		error,
-		setError,
-		isPending,
-		setIsPending,
-		uploadProgress,
-		setUploadProgress,
-		handleInstructionChange: (index: number, value: string) => {
-			setInstructions((current) => {
-				const next = [...current];
-				next[index] = value;
-				return next;
-			});
-		},
-		addInstruction: () => setInstructions((current) => [...current, ""]),
-		removeInstruction: (index: number) => {
-			setInstructions((current) =>
-				current.length <= 1 ? current : current.filter((_, i) => i !== index),
-			);
-		},
-		toggleMuscle: (muscleId: string, isPrimary: boolean, checked: boolean) => {
-			if (isPrimary) {
-				if (checked) {
-					setPrimaryMuscleIds((current) => [...current, muscleId]);
-					setSecondaryMuscleIds((current) =>
-						current.filter((id) => id !== muscleId),
-					);
-					return;
-				}
-				setPrimaryMuscleIds((current) =>
-					current.filter((id) => id !== muscleId),
-				);
-				return;
-			}
-			if (checked) {
-				setSecondaryMuscleIds((current) => [...current, muscleId]);
-				setPrimaryMuscleIds((current) =>
-					current.filter((id) => id !== muscleId),
-				);
-				return;
-			}
-			setSecondaryMuscleIds((current) =>
-				current.filter((id) => id !== muscleId),
-			);
-		},
-	};
-	latestFormState = state;
-	return state;
-});
+const button = (screen: Screen, name: string) =>
+	screen.getByRole("button", { name, exact: true });
+const nameField = (screen: Screen) =>
+	screen.getByRole("textbox", { name: "Name *" });
+const steps = (screen: Screen) =>
+	screen.getByPlaceholder("Enter instruction step");
+
+/** Fills the fields a new exercise requires, up to and including `last`. */
+async function fillRequired(
+	screen: Screen,
+	last: "name" | "category" | "primary" = "primary",
+) {
+	await nameField(screen).fill("Bench Press");
+	if (last === "name") return;
+	await button(screen, "Chest").click();
+	if (last === "category") return;
+	await button(screen, "Pectorals").first().click();
+}
 
 vi.mock("@unpic/react", () => ({
 	Image: ({
@@ -166,8 +91,16 @@ vi.mock("@/components/ui/Dialog", () => ({
 	Dialog: ({ open, children }: { open: boolean; children: ReactNode }) =>
 		open ? <div>{children}</div> : null,
 	DialogBody: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-	DialogContent: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
+	DialogContent: ({
+		children,
+		dirty,
+	}: {
+		children: ReactNode;
+		dirty?: boolean;
+	}) => (
+		<div role="dialog" data-dirty={dirty}>
+			{children}
+		</div>
 	),
 	DialogDescription: ({ children }: { children: ReactNode }) => (
 		<p>{children}</p>
@@ -261,10 +194,6 @@ vi.mock("@/components/ui/Badge", () => ({
 	),
 }));
 
-vi.mock("./use-exercise-form-state", () => ({
-	useExerciseFormState: () => mockUseExerciseFormState(),
-}));
-
 vi.mock("./use-exercise-image-queue", () => ({
 	useExerciseImageQueue: () => ({
 		images: imageSeed,
@@ -293,22 +222,6 @@ describe("ExerciseFormModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		failedLookups = [];
-		latestFormState = undefined;
-		formSeed = {
-			name: "Bench Press",
-			equipmentId: "equipment-1",
-			categoryId: "category-1",
-			level: "intermediate",
-			force: "push",
-			mechanic: "compound",
-			loadType: "external",
-			primaryMuscleIds: ["muscle-1"],
-			secondaryMuscleIds: ["muscle-2"],
-			instructions: ["Set up", ""],
-			error: undefined,
-			isPending: false,
-			uploadProgress: undefined,
-		};
 		imageSeed = [
 			{ type: "existing", url: "/existing.jpg" },
 			{
@@ -320,7 +233,10 @@ describe("ExerciseFormModal", () => {
 		adminDataSeed = {
 			equipment: [{ id: "equipment-1", name: "Barbell" }],
 			categories: [{ id: "category-1", name: "Chest" }],
-			muscleGroups: [{ id: "muscle-1", name: "Pectorals" }],
+			muscleGroups: [
+				{ id: "muscle-1", name: "Pectorals" },
+				{ id: "muscle-2", name: "Delts" },
+			],
 		};
 		mockCreateExercise.mockResolvedValue(undefined);
 		mockUpdateExercise.mockResolvedValue(undefined);
@@ -396,54 +312,43 @@ describe("ExerciseFormModal", () => {
 		expect(mockAddFiles).not.toHaveBeenCalled();
 	});
 
-	it("shows edit mode copy and a pending submit state", async () => {
-		formSeed = {
-			...formSeed,
-			isPending: true,
-			uploadProgress: "Uploading images (1/1)...",
-		};
+	it("shows edit mode copy, then upload progress while an image uploads", async () => {
+		let finishUpload = (_path: string) => {};
+		mockUploadFile.mockReturnValueOnce(
+			new Promise<string>((resolve) => {
+				finishUpload = resolve;
+			}),
+		);
+		const onClose = vi.fn();
 
 		const screen = await render(
-			<ExerciseFormModal
-				open
-				onClose={vi.fn()}
-				exercise={createAdminExercise({
-					id: "exercise-1",
-					name: "Bench Press",
-					equipmentId: "equipment-1",
-					categoryId: "category-1",
-					level: "intermediate",
-					force: "push",
-					mechanic: "compound",
-					primaryMuscleIds: ["muscle-1"],
-					secondaryMuscleIds: ["muscle-2"],
-					instructions: ["Set up"],
-					imageUrls: ["/existing.jpg"],
-				})}
-			/>,
+			<ExerciseFormModal open onClose={onClose} exercise={benchPress} />,
 		);
 
 		await expect.element(screen.getByText("Edit Exercise")).toBeInTheDocument();
 		await expect
 			.element(screen.getByText("Update exercise details"))
 			.toBeInTheDocument();
+		await button(screen, "Save Changes").click();
 		await expect
-			.element(
-				screen.getByRole("button", { name: "Uploading images (1/1)..." }),
-			)
+			.element(button(screen, "Uploading images (0/1)..."))
 			.toBeDisabled();
-		await expect
-			.element(screen.getByText("Uploading images (1/1)..."))
-			.toBeInTheDocument();
+
+		// An edit made during the upload is not part of what was submitted.
+		await nameField(screen).fill("Edited too late");
+		expect(mockUpdateExercise).not.toHaveBeenCalled();
+		finishUpload("/uploaded/new.jpg");
+
+		await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+		expect(mockUpdateExercise).toHaveBeenCalledWith(
+			expect.objectContaining({
+				name: "Bench Press",
+				imageUrls: ["/existing.jpg", "/uploaded/new.jpg"],
+			}),
+		);
 	});
 
 	it("shows validation errors before submitting", async () => {
-		formSeed = {
-			...formSeed,
-			name: "",
-			categoryId: "",
-			primaryMuscleIds: [],
-		};
 		const onClose = vi.fn();
 
 		const screen = await render(
@@ -461,43 +366,29 @@ describe("ExerciseFormModal", () => {
 		expect(onClose).not.toHaveBeenCalled();
 	});
 
-	it("removes extra instruction rows and keeps a single row", async () => {
-		formSeed = {
-			...formSeed,
-			instructions: ["Set up", "Drive up"],
-		};
-
+	it("removes the chosen instruction row and keeps a single row", async () => {
 		const screen = await render(
-			<ExerciseFormModal open onClose={vi.fn()} exercise={undefined} />,
+			<ExerciseFormModal open onClose={vi.fn()} exercise={benchPress} />,
 		);
 
-		expect(screen.getByPlaceholder("Enter instruction step")).toHaveLength(2);
+		expect(steps(screen)).toHaveLength(2);
 
 		const removeButtons = screen.container.querySelectorAll("button.shrink-0");
 		expect(removeButtons).toHaveLength(2);
 
 		await userEvent.click(removeButtons[0] as HTMLButtonElement);
 
-		expect(screen.getByPlaceholder("Enter instruction step")).toHaveLength(1);
+		expect(steps(screen)).toHaveLength(1);
+		await expect.element(steps(screen)).toHaveValue("Drive up");
+		expect(screen.container.querySelectorAll("button.shrink-0")).toHaveLength(
+			0,
+		);
 	});
 
 	it("updates instruction text and opens the file picker", async () => {
 		const clickSpy = vi
 			.spyOn(HTMLInputElement.prototype, "click")
 			.mockImplementation(() => {});
-		formSeed = {
-			...formSeed,
-			instructions: [""],
-			secondaryMuscleIds: ["muscle-2"],
-		};
-		adminDataSeed = {
-			equipment: [{ id: "equipment-1", name: "Barbell" }],
-			categories: [{ id: "category-1", name: "Chest" }],
-			muscleGroups: [
-				{ id: "muscle-1", name: "Pectorals" },
-				{ id: "muscle-2", name: "Delts" },
-			],
-		};
 
 		const screen = await render(
 			<ExerciseFormModal open onClose={vi.fn()} exercise={undefined} />,
@@ -520,18 +411,13 @@ describe("ExerciseFormModal", () => {
 	});
 
 	it("validates category and primary muscle requirements in order", async () => {
-		formSeed = {
-			...formSeed,
-			name: "Bench Press",
-			categoryId: "",
-			primaryMuscleIds: [],
-		};
 		const onClose = vi.fn();
 
 		const screen = await render(
 			<ExerciseFormModal open onClose={onClose} exercise={undefined} />,
 		);
 
+		await fillRequired(screen, "name");
 		await userEvent.click(screen.getByRole("button", { name: "Create" }));
 
 		await expect
@@ -542,18 +428,13 @@ describe("ExerciseFormModal", () => {
 	});
 
 	it("requires at least one primary muscle when the rest of the form is valid", async () => {
-		formSeed = {
-			...formSeed,
-			name: "Bench Press",
-			categoryId: "category-1",
-			primaryMuscleIds: [],
-		};
 		const onClose = vi.fn();
 
 		const screen = await render(
 			<ExerciseFormModal open onClose={onClose} exercise={undefined} />,
 		);
 
+		await fillRequired(screen, "category");
 		await userEvent.click(screen.getByRole("button", { name: "Create" }));
 
 		await expect
@@ -565,7 +446,7 @@ describe("ExerciseFormModal", () => {
 		expect(onClose).not.toHaveBeenCalled();
 	});
 
-	it("creates a new exercise without uploads and closes on success", async () => {
+	it("creates a new exercise from its controls and closes on success", async () => {
 		imageSeed = [];
 		const onClose = vi.fn();
 
@@ -573,7 +454,16 @@ describe("ExerciseFormModal", () => {
 			<ExerciseFormModal open onClose={onClose} exercise={undefined} />,
 		);
 
-		await userEvent.click(screen.getByRole("button", { name: "Create" }));
+		await fillRequired(screen);
+		await button(screen, "Barbell").click();
+		await button(screen, "Intermediate").click();
+		await button(screen, "Push").click();
+		await button(screen, "Compound").click();
+		// The secondary list comes after the primary one.
+		await button(screen, "Delts").last().click();
+		await steps(screen).fill(" Set up ");
+		await button(screen, "Add Step").click();
+		await button(screen, "Create").click();
 
 		await vi.waitFor(() => {
 			expect(mockCreateExercise).toHaveBeenCalledWith({
@@ -597,25 +487,10 @@ describe("ExerciseFormModal", () => {
 		const onClose = vi.fn();
 
 		const screen = await render(
-			<ExerciseFormModal
-				open
-				onClose={onClose}
-				exercise={createAdminExercise({
-					id: "exercise-1",
-					name: "Bench Press",
-					equipmentId: "equipment-1",
-					categoryId: "category-1",
-					level: "intermediate",
-					force: "push",
-					mechanic: "compound",
-					primaryMuscleIds: ["muscle-1"],
-					secondaryMuscleIds: ["muscle-2"],
-					instructions: ["Set up", "Drive up"],
-					imageUrls: ["/existing.jpg"],
-				})}
-			/>,
+			<ExerciseFormModal open onClose={onClose} exercise={benchPress} />,
 		);
 
+		await button(screen, "Add Step").click();
 		await userEvent.click(screen.getByRole("button", { name: "Save Changes" }));
 
 		await vi.waitFor(() => {
@@ -633,7 +508,7 @@ describe("ExerciseFormModal", () => {
 			loadType: "external",
 			primaryMuscleIds: ["muscle-1"],
 			secondaryMuscleIds: ["muscle-2"],
-			instructions: ["Set up"],
+			instructions: ["Set up", "Drive up"],
 			imageUrls: ["/existing.jpg", "/uploaded/new.jpg"],
 		});
 		expect(onClose).toHaveBeenCalledTimes(1);
@@ -645,23 +520,7 @@ describe("ExerciseFormModal", () => {
 		const onClose = vi.fn();
 
 		const screen = await render(
-			<ExerciseFormModal
-				open
-				onClose={onClose}
-				exercise={createAdminExercise({
-					id: "exercise-1",
-					name: "Bench Press",
-					equipmentId: "equipment-1",
-					categoryId: "category-1",
-					level: "intermediate",
-					force: "push",
-					mechanic: "compound",
-					primaryMuscleIds: ["muscle-1"],
-					secondaryMuscleIds: ["muscle-2"],
-					instructions: ["Set up"],
-					imageUrls: [],
-				})}
-			/>,
+			<ExerciseFormModal open onClose={onClose} exercise={benchPress} />,
 		);
 
 		await userEvent.click(screen.getByRole("button", { name: "Save Changes" }));
@@ -682,6 +541,7 @@ describe("ExerciseFormModal", () => {
 			<ExerciseFormModal open onClose={onClose} exercise={undefined} />,
 		);
 
+		await fillRequired(screen);
 		await userEvent.click(screen.getByRole("button", { name: "Create" }));
 
 		await expect.element(screen.getByText("create failed")).toBeInTheDocument();
@@ -696,6 +556,7 @@ describe("ExerciseFormModal", () => {
 			<ExerciseFormModal open onClose={vi.fn()} exercise={undefined} />,
 		);
 
+		await fillRequired(screen);
 		await userEvent.click(screen.getByRole("button", { name: "Create" }));
 
 		await expect
@@ -775,53 +636,36 @@ describe("ExerciseFormModal", () => {
 		expect(mockRemoveImage).toHaveBeenCalledWith(0);
 	});
 
-	it("fires the select and muscle chip callbacks through the rendered controls", async () => {
-		adminDataSeed = {
-			equipment: [
-				{ id: "equipment-1", name: "Barbell" },
-				{ id: "equipment-2", name: "Dumbbell" },
-			],
-			categories: [{ id: "category-1", name: "Chest" }],
-			muscleGroups: [
-				{ id: "muscle-1", name: "Pectorals" },
-				{ id: "muscle-2", name: "Delts" },
-			],
-		};
-		formSeed = {
-			...formSeed,
-			equipmentId: "equipment-1",
-			categoryId: "category-1",
-			level: "intermediate",
-			force: "push",
-			mechanic: "compound",
-			primaryMuscleIds: [],
-			secondaryMuscleIds: [],
-		};
-
+	it("moves and removes muscles through the lists and chips", async () => {
+		imageSeed = [];
 		const screen = await render(
-			<ExerciseFormModal open onClose={vi.fn()} exercise={undefined} />,
+			<ExerciseFormModal open onClose={vi.fn()} exercise={benchPress} />,
 		);
 
-		await userEvent.click(screen.getByRole("button", { name: "Chest" }));
-		await userEvent.click(screen.getByRole("button", { name: "Beginner" }));
-		await userEvent.click(screen.getByRole("button", { name: "Barbell" }));
-		await userEvent.click(screen.getByRole("button", { name: "Push" }));
-		await userEvent.click(screen.getByRole("button", { name: "Compound" }));
+		// Each list comes before its own chips, and primary before secondary.
+		await button(screen, "Delts").first().click();
+		await expect.element(screen.getByText("2 selected")).toBeVisible();
+		await expect
+			.element(screen.getByText("Select secondary muscles"))
+			.toBeVisible();
+		await button(screen, "Pectorals").nth(1).click();
+		await expect.element(screen.getByText("1 selected")).toBeVisible();
+		await button(screen, "Pectorals").last().click();
+		await expect.element(screen.getByText("1 selected")).toHaveLength(2);
+		await button(screen, "Pectorals").last().click();
+		await expect
+			.element(screen.getByText("Select secondary muscles"))
+			.toBeVisible();
+		await button(screen, "Save Changes").click();
 
-		expect(latestFormState?.categoryId).toBe("category-1");
-		expect(latestFormState?.level).toBe("beginner");
-		expect(latestFormState?.equipmentId).toBe("equipment-1");
-		expect(latestFormState?.force).toBe("push");
-		expect(latestFormState?.mechanic).toBe("compound");
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Pectorals" }).nth(0),
-		);
-		expect(latestFormState?.primaryMuscleIds).toEqual(["muscle-1"]);
-		await userEvent.click(
-			screen.getByRole("button", { name: "Pectorals" }).nth(1),
-		);
-		expect(latestFormState?.primaryMuscleIds).toEqual([]);
+		await vi.waitFor(() => {
+			expect(mockUpdateExercise).toHaveBeenCalledWith(
+				expect.objectContaining({
+					primaryMuscleIds: ["muscle-2"],
+					secondaryMuscleIds: [],
+				}),
+			);
+		});
 	});
 
 	it("sends null for Equipment, Force, and Mechanic when cleared to None on edit", async () => {
@@ -829,23 +673,7 @@ describe("ExerciseFormModal", () => {
 		const onClose = vi.fn();
 
 		const screen = await render(
-			<ExerciseFormModal
-				open
-				onClose={onClose}
-				exercise={createAdminExercise({
-					id: "exercise-1",
-					name: "Bench Press",
-					equipmentId: "equipment-1",
-					categoryId: "category-1",
-					level: "intermediate",
-					force: "push",
-					mechanic: "compound",
-					primaryMuscleIds: ["muscle-1"],
-					secondaryMuscleIds: ["muscle-2"],
-					instructions: ["Set up"],
-					imageUrls: [],
-				})}
-			/>,
+			<ExerciseFormModal open onClose={onClose} exercise={benchPress} />,
 		);
 
 		const noneButtons = screen.getByRole("button", { name: "None" });
@@ -868,7 +696,7 @@ describe("ExerciseFormModal", () => {
 				loadType: "external",
 				primaryMuscleIds: ["muscle-1"],
 				secondaryMuscleIds: ["muscle-2"],
-				instructions: ["Set up"],
+				instructions: ["Set up", "Drive up"],
 				imageUrls: [],
 			});
 		});
@@ -877,18 +705,13 @@ describe("ExerciseFormModal", () => {
 
 	it("sends null for Equipment, Force, and Mechanic when creating without them", async () => {
 		imageSeed = [];
-		formSeed = {
-			...formSeed,
-			equipmentId: "",
-			force: "",
-			mechanic: "",
-		};
 		const onClose = vi.fn();
 
 		const screen = await render(
 			<ExerciseFormModal open onClose={onClose} exercise={undefined} />,
 		);
 
+		await fillRequired(screen);
 		await userEvent.click(screen.getByRole("button", { name: "Create" }));
 
 		await vi.waitFor(() => {
@@ -896,13 +719,13 @@ describe("ExerciseFormModal", () => {
 				name: "Bench Press",
 				equipmentId: null,
 				categoryId: "category-1",
-				level: "intermediate",
+				level: "beginner",
 				force: null,
 				mechanic: null,
 				loadType: "external",
 				primaryMuscleIds: ["muscle-1"],
-				secondaryMuscleIds: ["muscle-2"],
-				instructions: ["Set up"],
+				secondaryMuscleIds: [],
+				instructions: [],
 				imageUrls: [],
 			});
 		});
@@ -912,11 +735,7 @@ describe("ExerciseFormModal", () => {
 	it("saves a changed load type and explains what an assisted exercise logs", async () => {
 		imageSeed = [];
 		const screen = await render(
-			<ExerciseFormModal
-				open
-				onClose={vi.fn()}
-				exercise={createAdminExercise({ id: "exercise-1" })}
-			/>,
+			<ExerciseFormModal open onClose={vi.fn()} exercise={benchPress} />,
 		);
 		const hint = screen.getByText(
 			"Log the assistance as the weight. Less is better, and it adds no volume.",
@@ -935,4 +754,62 @@ describe("ExerciseFormModal", () => {
 			);
 		});
 	});
+
+	it("marks the dialog dirty while an edit differs from the exercise", async () => {
+		imageSeed = [];
+		const screen = await render(
+			<ExerciseFormModal open onClose={vi.fn()} exercise={benchPress} />,
+		);
+		const dialog = screen.getByRole("dialog");
+		await expect.element(dialog).toHaveAttribute("data-dirty", "false");
+
+		await nameField(screen).fill("Paused Bench Press");
+		await expect.element(dialog).toHaveAttribute("data-dirty", "true");
+
+		await nameField(screen).fill("Bench Press");
+		await expect.element(dialog).toHaveAttribute("data-dirty", "false");
+	});
+
+	it.each([
+		{
+			change: "reopening the modal",
+			closeFirst: true,
+			next: benchPress,
+		},
+		{
+			change: "switching to another exercise",
+			closeFirst: false,
+			next: createAdminExercise({
+				id: "exercise-2",
+				name: "Incline Press",
+				instructions: ["Set the bench"],
+			}),
+		},
+	])(
+		"resets the draft and clears the error on $change",
+		async ({ closeFirst, next }) => {
+			imageSeed = [];
+			const modal = (exercise: typeof next, open = true) => (
+				<ExerciseFormModal open={open} onClose={vi.fn()} exercise={exercise} />
+			);
+			const screen = await render(modal(benchPress));
+			await steps(screen).first().fill("Changed step");
+			await nameField(screen).fill("");
+			await button(screen, "Save Changes").click();
+			const error = screen.getByText("Exercise name is required");
+			await expect.element(error).toBeVisible();
+
+			if (closeFirst) await screen.rerender(modal(benchPress, false));
+			await screen.rerender(modal(next));
+
+			await expect.element(nameField(screen)).toHaveValue(next.name);
+			await expect
+				.element(steps(screen).first())
+				.toHaveValue(next.instructions[0]);
+			await expect.element(error).not.toBeInTheDocument();
+			await expect
+				.element(screen.getByRole("dialog"))
+				.toHaveAttribute("data-dirty", "false");
+		},
+	);
 });
