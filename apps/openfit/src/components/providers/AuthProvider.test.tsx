@@ -1,5 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createAuthClient } from "better-auth/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
+import {
+	createJsonErrorResponse,
+	createJsonSuccessResponse,
+} from "@/test/fetch";
 import { AuthProvider, useAuth } from "./AuthProvider";
 
 const mockUseSession = vi.fn();
@@ -17,10 +22,16 @@ function AuthConsumer() {
 	const auth = useAuth();
 
 	return (
-		<div data-testid="auth-state">
-			{auth.isAuthenticated ? "authenticated" : "anonymous"}-
-			{auth.isLoading ? "loading" : "ready"}
-		</div>
+		<>
+			<div data-testid="auth-state">
+				{auth.isAuthenticated ? "authenticated" : "anonymous"}-
+				{auth.isLoading ? "loading" : "ready"}
+				{auth.sessionCheckFailed ? "-check failed" : ""}
+			</div>
+			<button type="button" onClick={auth.retrySessionCheck}>
+				Retry
+			</button>
+		</>
 	);
 }
 
@@ -62,5 +73,85 @@ describe("AuthProvider", () => {
 		await expect
 			.element(screen.getByTestId("auth-state"))
 			.toHaveTextContent("anonymous-loading");
+	});
+});
+
+/** The real auth client over a stubbed `fetch`, so failures look as they do in the app. */
+async function renderWithAuthClient(respond: () => Promise<Response>) {
+	vi.stubGlobal("fetch", vi.fn(respond));
+	const client = createAuthClient({ baseURL: window.location.origin });
+	mockUseSession.mockImplementation(client.useSession);
+	const screen = await render(
+		<AuthProvider>
+			<AuthConsumer />
+		</AuthProvider>,
+	);
+	return { screen, state: screen.getByTestId("auth-state") };
+}
+
+const signedInResponse = async () =>
+	createJsonSuccessResponse({
+		session: { id: "session-1" },
+		user: { id: "user-1" },
+	});
+
+describe("AuthProvider session check", () => {
+	beforeEach(() => {
+		mockUseSession.mockReset();
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it.each([
+		[
+			"a server error",
+			async () => createJsonErrorResponse("boom", { status: 500 }),
+		],
+		["a blocked request", async () => Promise.reject(new TypeError("blocked"))],
+	])("reports a failed check after %s", async (_, respond) => {
+		const { state } = await renderWithAuthClient(respond);
+
+		await expect
+			.element(state)
+			.toHaveTextContent("anonymous-ready-check failed");
+	});
+
+	it.each([
+		[
+			"a 401",
+			async () => createJsonErrorResponse("Unauthorized", { status: 401 }),
+		],
+		["no session", async () => createJsonSuccessResponse(null)],
+	])("reads %s as signed out", async (_, respond) => {
+		const { state } = await renderWithAuthClient(respond);
+
+		await expect.element(state).toHaveTextContent("anonymous-ready");
+	});
+
+	it("signs the user in when a retry succeeds", async () => {
+		let respond = async () => createJsonErrorResponse("boom", { status: 500 });
+		const { screen, state } = await renderWithAuthClient(() => respond());
+		await expect
+			.element(state)
+			.toHaveTextContent("anonymous-ready-check failed");
+
+		respond = signedInResponse;
+		await screen.getByRole("button", { name: "Retry" }).click();
+
+		await expect.element(state).toHaveTextContent("authenticated-ready");
+	});
+
+	it("stays signed in when a later check fails", async () => {
+		let respond = signedInResponse;
+		const { screen, state } = await renderWithAuthClient(() => respond());
+		await expect.element(state).toHaveTextContent("authenticated-ready");
+
+		respond = async () => createJsonErrorResponse("boom", { status: 500 });
+		await screen.getByRole("button", { name: "Retry" }).click();
+
+		await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+		await expect.element(state).toHaveTextContent("authenticated-ready");
 	});
 });
