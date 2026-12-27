@@ -1,12 +1,13 @@
 language js
 
 // Reports a hook's `data` destructured without `isError`, `error` or `status`.
+// Only those property names count, not data renamed to one of them.
 // Keep the group non-capturing: with a capturing one the plugin itself errors on
 // declarations that do read the error state.
 JsVariableDeclarator(id=$id, initializer=$init) as $decl where {
 	$id <: JsObjectBindingPattern(),
 	$id <: r"(?s).*\bdata\b.*",
-	$id <: not r"(?s).*\b(?:isError|error|status)\b.*",
+	$id <: not r"(?s).*[{,]\s*(?:isError|error|status)\b.*",
 	$init <: r"(?s)=\s*use[A-Z]\w*(?:<[^()]*>)?\(.*",
 	register_diagnostic(span=$decl, message="Handle the failed load, or a failed request looks like no data. Suppress only when missing data hides nothing the user needs, and say what the user sees when it fails.", severity="error")
 }

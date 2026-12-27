@@ -113,16 +113,20 @@ vi.mock("@/hooks", () => ({
 	useUserProfile: (...args: unknown[]) => mockUseUserProfile(...args),
 }));
 
+const mockGetMuscleGroupNames = vi.hoisted(() => vi.fn());
+
 vi.mock("@/lib/use-exercise-lookups", () => ({
 	useExerciseLookups: () => ({
-		getMuscleGroupNames: (ids: string[] | undefined) =>
-			(ids ?? []).map((id) => id.toUpperCase()),
+		getMuscleGroupNames: mockGetMuscleGroupNames,
 	}),
 }));
 
 describe("ReplaceExerciseModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		mockGetMuscleGroupNames.mockImplementation((ids: string[] | undefined) =>
+			(ids ?? []).map((id) => id.toUpperCase()),
+		);
 		mockUseGym.mockReturnValue({
 			data: { equipmentIds: ["equipment-1"] },
 		});
@@ -187,6 +191,25 @@ describe("ReplaceExerciseModal", () => {
 		await expect
 			.element(screen.getByRole("button", { name: "Dumbbell Press" }))
 			.toBeVisible();
+	});
+
+	it("leaves out the targeted muscles when their names are not loaded", async () => {
+		mockGetMuscleGroupNames.mockReturnValue([]);
+		const screen = await render(
+			<ReplaceExerciseModal
+				open
+				onClose={vi.fn()}
+				currentExercise={{ id: "exercise-1", name: "Bench Press" }}
+				setGroupId="group-1"
+			/>,
+		);
+
+		await expect
+			.element(screen.getByRole("button", { name: /Incline Press/ }))
+			.toBeVisible();
+		await expect
+			.element(screen.getByText(/Showing exercises that target/))
+			.not.toBeInTheDocument();
 	});
 
 	it("defaults to the profile gym, allows switching filters, and replaces the selected exercise", async () => {
@@ -498,6 +521,9 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
+		mockGetMuscleGroupNames.mockImplementation((ids: string[] | undefined) =>
+			(ids ?? []).map((id) => id.toUpperCase()),
+		);
 		mockUseExercise.mockImplementation(useExercise);
 		mockUseSimilarExercises.mockImplementation(useSimilarExercises);
 		mockUseGym.mockImplementation(useGym);

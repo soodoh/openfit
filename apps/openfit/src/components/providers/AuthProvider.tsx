@@ -21,7 +21,7 @@ type AuthProviderProps = {
 	children: ReactNode;
 };
 export function AuthProvider({ children }: AuthProviderProps) {
-	// biome-ignore lint/plugin: the auth client's useSession, not a query hook; a failed session check reads as signed out
+	// biome-ignore lint/plugin: the auth client's useSession, not a query hook; a failed first session check reads as signed out
 	const { data: session, isPending } = useSession();
 	const value = useMemo(
 		() => ({

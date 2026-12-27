@@ -13,6 +13,7 @@ describe("silent query lint rule", () => {
 			"const { data: gyms = [] } = useGyms();",
 			"const { data, isLoading } = useGym(id);",
 			"const { data: list } = useQuery<Gym[], Error>(gymsOptions);",
+			"const { data: status } = useGym(id);",
 		];
 
 		expect(reported(...declarations)).toEqual(declarations);

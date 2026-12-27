@@ -419,14 +419,15 @@ function ExercisesContent(): JSX.Element {
 										sentinelRef={sentinelRef}
 										showHistory={isAuthenticated}
 										summary={(exercise) =>
-											exerciseSummary(exercise.level, {
+											exerciseSummary(exercise, {
 												muscle: nameOf(
 													muscleOptions,
 													exercise.primaryMuscleIds[0],
 												),
-												equipment: exercise.equipmentId
-													? nameOf(equipmentOptions, exercise.equipmentId)
-													: "bodyweight",
+												equipment: nameOf(
+													equipmentOptions,
+													exercise.equipmentId,
+												),
 											})
 										}
 										onOpen={openDetail}
