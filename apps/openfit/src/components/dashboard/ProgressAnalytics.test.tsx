@@ -312,7 +312,7 @@ describe("ProgressAnalytics", () => {
 				.element(card.getByText("No weighted volume in this period"))
 				.toBeInTheDocument();
 			await expect
-				.element(card.getByText("14 completed sessions had no weighted sets."))
+				.element(card.getByText("14 completed sessions added no volume."))
 				.toBeVisible();
 			await expect.element(card.getByRole("img")).not.toBeInTheDocument();
 		});
