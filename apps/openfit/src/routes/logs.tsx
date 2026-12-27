@@ -298,8 +298,10 @@ function LogsPage() {
 							selectedDay={selectedDay}
 							workouts={calendarWorkouts}
 							loggedWorkouts={calendarQuery.data ?? []}
+							// Not `isLoading`, which is false while a first load is paused
 							pending={
-								calendarQuery.isLoading || calendarQuery.isPlaceholderData
+								calendarQuery.data === undefined ||
+								calendarQuery.isPlaceholderData
 							}
 							hasActiveFilters={hasActiveFilters}
 							currentWorkoutId={currentSession?.id}
@@ -322,7 +324,7 @@ function LogsPage() {
 							tabIndex={-1}
 							className="tempo-focus mb-4 text-sm font-normal text-muted-foreground"
 						>
-							{listRetry.unavailable ? (
+							{listQuery.data === undefined ? (
 								"All workouts"
 							) : (
 								<>
