@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
 import { useCurrentSession } from "@/hooks/queries/use-sessions";
-import { hasFailedWithoutData } from "@/hooks/use-inline-retry";
+import { hasFailedWithoutData, useInlineRetry } from "@/hooks/use-inline-retry";
 import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
@@ -48,5 +48,51 @@ describe("hasFailedWithoutData", () => {
 		await vi.waitFor(() => expect(result.current.isError).toBe(true));
 		expect(result.current.data).toBeUndefined();
 		expect(hasFailedWithoutData(result.current)).toBe(false);
+	});
+});
+
+describe("useInlineRetry", () => {
+	it("keeps a new retry under way when one for an earlier key fails late", async () => {
+		const earlier = Promise.withResolvers<{ isSuccess: boolean }>();
+		const later = Promise.withResolvers<{ isSuccess: boolean }>();
+		const refetch = vi
+			.fn<() => Promise<{ isSuccess: boolean }>>()
+			.mockReturnValueOnce(earlier.promise)
+			.mockReturnValueOnce(later.promise);
+		const focusRef = { current: null };
+		const { result, rerender, act } = await renderHook(
+			(props) =>
+				useInlineRetry({
+					failed: true,
+					ready: false,
+					isFetching: false,
+					refetch,
+					focusRef,
+					resetKey: props?.resetKey,
+				}),
+			{ initialProps: { resetKey: "first" } },
+		);
+		await act(() => {
+			void result.current.retry();
+		});
+		await rerender({ resetKey: "second" });
+		await act(() => {
+			void result.current.retry();
+		});
+
+		await act(async () => {
+			earlier.resolve({ isSuccess: false });
+			await earlier.promise;
+		});
+
+		expect(result.current.retrying).toBe(true);
+
+		await act(async () => {
+			later.resolve({ isSuccess: false });
+			await later.promise;
+		});
+
+		expect(result.current.retrying).toBe(false);
+		expect(result.current.failed).toBe(true);
 	});
 });
