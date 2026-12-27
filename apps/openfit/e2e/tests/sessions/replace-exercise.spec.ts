@@ -44,10 +44,10 @@ test("resets the weights of unlogged sets when the new exercise has another load
 	await send(page, "patch", `/api/sets/${open?.id}`, { weight: 60 });
 
 	await page.goto("/workout");
-	const weight = (set: number) =>
+	const weight = (set: number, label: "Weight" | "Assistance" = "Weight") =>
 		page
 			.getByRole("group", { name: `set ${set} for` })
-			.getByRole("textbox", { name: /^Weight/ });
+			.getByRole("textbox", { name: new RegExp(`^${label}`) });
 	// Typed but not logged, so only the screen holds it.
 	await weight(2).fill("65");
 
@@ -63,6 +63,6 @@ test("resets the weights of unlogged sets when the new exercise has another load
 	await sheet.getByRole("button", { name: "Replace", exact: true }).click();
 	await expect(sheet).toBeHidden();
 
-	await expect(weight(1)).toHaveValue("60");
-	await expect(weight(2)).toHaveValue("0");
+	await expect(weight(1, "Assistance")).toHaveValue("60");
+	await expect(weight(2, "Assistance")).toHaveValue("0");
 });

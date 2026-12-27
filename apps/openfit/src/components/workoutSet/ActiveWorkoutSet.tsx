@@ -3,7 +3,11 @@ import { type ReactNode, useId } from "react";
 import { Button } from "@/components/ui/Button";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
-import { formatLastSetHint } from "@/lib/exercise-metrics";
+import {
+	formatSetText,
+	isExternalLoad,
+	weightLabel,
+} from "@/lib/exercise-metrics";
 import type { LastPerformanceSetDto, WorkoutSet } from "@/lib/types";
 import {
 	isDefaultRepetitionUnit,
@@ -35,6 +39,9 @@ export function ActiveWorkoutSet({
 	const id = useId();
 	const { saving, problem, entries } = logger;
 	const weightUnit = set.weightUnit.name;
+	const loadType = set.exercise?.loadType;
+	// A longer label can wrap, so both fields then sit at the bottom of the row.
+	const fieldAlignment = isExternalLoad(loadType) ? "" : "self-end";
 	const repUnit = set.repetitionUnit.name;
 	const timed = isTimeRepetitionUnit(repUnit);
 	const targetLabel = timed
@@ -77,9 +84,11 @@ export function ActiveWorkoutSet({
 			</div>
 			<label
 				htmlFor={`${id}-weight`}
-				className="workout-set-weight min-w-0 space-y-1 text-xs text-muted-foreground"
+				className={`workout-set-weight min-w-0 space-y-1 text-xs text-muted-foreground ${fieldAlignment}`}
 			>
-				<span>Weight ({weightUnit})</span>
+				<span>
+					{weightLabel(loadType)} ({weightUnit})
+				</span>
 				<Input
 					type="text"
 					id={`${id}-weight`}
@@ -94,7 +103,7 @@ export function ActiveWorkoutSet({
 			</label>
 			<label
 				htmlFor={`${id}-reps`}
-				className="workout-set-reps min-w-0 space-y-1 text-xs text-muted-foreground"
+				className={`workout-set-reps min-w-0 space-y-1 text-xs text-muted-foreground ${fieldAlignment}`}
 			>
 				<span>{targetLabel}</span>
 				<Input
@@ -111,7 +120,7 @@ export function ActiveWorkoutSet({
 			</label>
 			<p className="workout-set-previous tempo-numeric text-xs text-muted-foreground">
 				<span className="workout-previous-label">Previous: </span>
-				{previous ? formatLastSetHint(previous) : "—"}
+				{previous ? formatSetText(previous, loadType) : "—"}
 			</p>
 			<div className="workout-set-complete min-w-0">
 				<Button

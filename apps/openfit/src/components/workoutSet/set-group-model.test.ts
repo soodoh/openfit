@@ -250,4 +250,39 @@ describe("set summary", () => {
 		expect(formatSetSummary(squat)).toBe("185 lb × 5");
 		expect(formatSetSummary(squat, "Squat")).toBe("Squat · 185 lb × 5");
 	});
+
+	it.each([
+		["bodyweight", { weight: 25 }, "+25 lb × 8"],
+		["bodyweight", { weight: 0 }, "8 reps"],
+		["bodyweight", { weightUnit: { name: "Body Weight" } }, "8 reps"],
+		["assisted", { weight: 60 }, "60 lb assist × 8"],
+		["assisted", { weight: 0 }, "8 reps"],
+		[
+			"assisted",
+			{ weight: 60, repetitionUnit: { name: "Seconds" } },
+			"60 lb assist × 8 Seconds",
+		],
+		// External loads are worded as they always were, unit and zero included.
+		["external", { weight: 0 }, "0 lb × 8"],
+		["external", { repetitionUnit: { name: "Seconds" } }, "25 lb × 8"],
+	] as const)(
+		"words a %s set with %o for position choices as %s",
+		(loadType, overrides, wording) => {
+			const loaded = createWorkoutSet({
+				weight: 25,
+				reps: 8,
+				exercise: { loadType },
+				...overrides,
+			});
+
+			expect(formatSetSummary(loaded)).toBe(wording);
+			expect(formatSetSummary(loaded, "Dip")).toBe(`Dip · ${wording}`);
+		},
+	);
+
+	it("words a hidden exercise's set as an external one", () => {
+		const hidden = createWorkoutSet({ weight: 25, reps: 8, exercise: null });
+
+		expect(formatSetSummary(hidden)).toBe("25 lb × 8");
+	});
 });
