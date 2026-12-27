@@ -96,6 +96,39 @@ test.describe("Exercises when signed in", () => {
 		await expect(exercisesPage.results).toBeVisible();
 	});
 
+	test("lists nothing for a gym until its equipment loads", async ({
+		page,
+		exercisesPage,
+	}) => {
+		const lookup = await page.request.get("/api/lookups/equipment");
+		await expect(lookup).toBeOK();
+		const [equipment] = (await lookup.json()) as Array<{ id: string }>;
+		const created = await page.request.post("/api/gyms", {
+			data: { name: "Club", equipmentIds: [equipment.id] },
+		});
+		await expect(created).toBeOK();
+		const { id } = (await created.json()) as { id: string };
+		const gymRequest = `**/api/gyms/${id}`;
+		await page.route(gymRequest, (route) => route.fulfill({ status: 500 }));
+		await exercisesPage.goto();
+		await expect(exercisesPage.results).toBeVisible();
+
+		await exercisesPage.selectFilter("Gym", "Club");
+		const failed = page.getByText("Could not load the gym's equipment.");
+		await expect(failed).toBeVisible({ timeout: 15_000 });
+		await expect(exercisesPage.results).toBeHidden();
+
+		await page.unroute(gymRequest);
+		const filtered = page.waitForRequest((request) =>
+			request.url().includes(`equipmentIds=${equipment.id}`),
+		);
+		await page.getByRole("button", { name: "Retry loading equipment" }).click();
+		await filtered;
+		await expect(failed).toBeHidden();
+		await expect(exercisesPage.resultsHeading).toHaveText(/^\d+ exercise/);
+		await expect(exercisesPage.searchInput).toBeFocused();
+	});
+
 	test("opens History directly from its own action and returns focus to it", async ({
 		page,
 		exercisesPage,
