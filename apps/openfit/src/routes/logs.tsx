@@ -94,6 +94,7 @@ function LogsPage() {
 		{ enabled: view === "calendar", keepPrevious: true },
 	);
 	const listQuery = useSessions({ enabled: view === "list" });
+	// biome-ignore lint/plugin: no Resume button, and the workout in progress is not marked "In Progress" or offered to continue
 	const { data: currentSession } = useCurrentSession();
 
 	const hasActiveFilters =

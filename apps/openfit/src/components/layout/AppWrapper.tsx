@@ -19,6 +19,7 @@ export const AppWrapper = ({
 	const isLoginFlow = pathname === "/signin" || pathname === "/register";
 	const signedIn = isAuthenticated && !isLoginFlow;
 	const canResume = signedIn && pathname !== "/workout";
+	// biome-ignore lint/plugin: the Resume link is not shown
 	const { data: currentSession } = useCurrentSession({ enabled: canResume });
 	const showResume = canResume && Boolean(currentSession);
 
