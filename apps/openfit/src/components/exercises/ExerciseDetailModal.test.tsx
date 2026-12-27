@@ -7,6 +7,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { useExercise, useExerciseHistory } from "@/hooks/queries/use-exercises";
+import type { ExerciseHistoryResponse } from "@/lib/api-types";
 import type { UpdateCustomExerciseInput } from "@/lib/contracts/exercise";
 import { queryKeys } from "@/lib/query-keys";
 import type { ExerciseDetail, ExerciseSummary } from "@/lib/types";
@@ -23,11 +24,13 @@ import { queryResult } from "@/test/query-result";
 import { regainWindowFocus } from "@/test/window-focus";
 import { ExerciseDetailModal } from "./ExerciseDetailModal";
 
+type Hooks = typeof import("@/hooks");
+
 const hooks = vi.hoisted(() => ({
 	auth: vi.fn(),
 	authSession: vi.fn(),
-	exercise: vi.fn(),
-	history: vi.fn(),
+	useExercise: vi.fn<Hooks["useExercise"]>(),
+	useExerciseHistory: vi.fn<Hooks["useExerciseHistory"]>(),
 	update: vi.fn(),
 	remove: vi.fn(),
 	toast: vi.fn(),
@@ -59,24 +62,20 @@ vi.mock("@/lib/toast", () => ({
 }));
 
 vi.mock("@/hooks", () => ({
-	useExercise: (id: string | undefined) => hooks.exercise(id),
-	useExerciseHistory: (...args: unknown[]) => hooks.history(...args),
+	useExercise: hooks.useExercise,
+	useExerciseHistory: hooks.useExerciseHistory,
 	useUpdateUserExercise: () => ({ mutateAsync: hooks.update }),
 	useCreateUserExercise: () => ({ mutateAsync: vi.fn() }),
 	useDeleteUserExercise: () => ({ mutateAsync: hooks.remove }),
-	useCategories: () => ({
-		data: [{ id: "strength", name: "strength" }],
-	}),
-	useEquipment: () => ({
-		data: [{ id: "barbell", name: "barbell" }],
-	}),
-	useMuscleGroups: () => ({
-		data: [
+	useCategories: () =>
+		queryResult.loaded([{ id: "strength", name: "strength" }]),
+	useEquipment: () => queryResult.loaded([{ id: "barbell", name: "barbell" }]),
+	useMuscleGroups: () =>
+		queryResult.loaded([
 			{ id: "chest", name: "chest" },
 			{ id: "triceps", name: "triceps" },
 			{ id: "shoulders", name: "shoulders" },
-		],
-	}),
+		]),
 }));
 
 /** What an opener passes: the exercise as its own row shows it. */
@@ -118,9 +117,10 @@ const landmineRow: OpenedExercise = {
 	imageUrl: null,
 };
 
-const noHistory = {
+const noHistory: ExerciseHistoryResponse = {
 	exerciseId: "bench",
 	personalBests: {
+		loadType: "external",
 		maxWeight: null,
 		bestE1rm: null,
 		bestSetVolume: null,
@@ -195,15 +195,14 @@ describe("ExerciseDetailModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		stored = { bench, landmine };
-		hooks.exercise.mockImplementation((id: string | undefined) => ({
-			data: id ? stored[id] : undefined,
-		}));
+		hooks.useExercise.mockImplementation((id) =>
+			id ? queryResult.loaded(stored[id]) : queryResult.disabled(),
+		);
 		// History is fetched only for a chosen exercise, once its tab is open
-		hooks.history.mockImplementation(
-			(id?: string, options?: { enabled?: boolean }) =>
-				id && options?.enabled !== false
-					? queryResult.loading()
-					: queryResult.disabled(),
+		hooks.useExerciseHistory.mockImplementation((id, options) =>
+			id && options?.enabled !== false
+				? queryResult.loading()
+				: queryResult.disabled(),
 		);
 		hooks.update.mockImplementation(
 			async (input: { id: string } & UpdateCustomExerciseInput) => {
@@ -241,7 +240,9 @@ describe("ExerciseDetailModal", () => {
 		await expect
 			.element(dialog.getByRole("button", { name: "Edit exercise" }))
 			.not.toBeInTheDocument();
-		expect(hooks.history).toHaveBeenLastCalledWith("bench", { enabled: false });
+		expect(hooks.useExerciseHistory).toHaveBeenLastCalledWith("bench", {
+			enabled: false,
+		});
 		await userEvent.click(
 			dialog.getByRole("button", { name: "Close", exact: true }),
 		);
@@ -397,17 +398,19 @@ describe("ExerciseDetailModal", () => {
 	});
 
 	it("opens directly on History and loads history only while it is selected", async () => {
-		hooks.history.mockReturnValue(queryResult.loading());
+		hooks.useExerciseHistory.mockReturnValue(queryResult.loading());
 		const { dialog } = await openDetail(benchRow, { initialView: "history" });
 		const history = dialog.getByRole("tab", { name: "History" });
 		await expect.element(history).toHaveAttribute("aria-selected", "true");
 		await expect
 			.element(dialog.getByRole("status", { name: "Loading exercise history" }))
 			.toBeVisible();
-		expect(hooks.history).toHaveBeenLastCalledWith("bench", { enabled: true });
+		expect(hooks.useExerciseHistory).toHaveBeenLastCalledWith("bench", {
+			enabled: true,
+		});
 
 		await userEvent.click(dialog.getByRole("tab", { name: "Overview" }));
-		expect(hooks.history).toHaveBeenLastCalledWith("bench", {
+		expect(hooks.useExerciseHistory).toHaveBeenLastCalledWith("bench", {
 			enabled: false,
 		});
 		await expect.element(dialog.getByText("Set your shoulders")).toBeVisible();
@@ -420,7 +423,7 @@ describe("ExerciseDetailModal", () => {
 		const empty = page.getByText("No workout history yet");
 
 		beforeEach(() => {
-			hooks.history.mockImplementation(useExerciseHistory);
+			hooks.useExerciseHistory.mockImplementation(useExerciseHistory);
 		});
 
 		afterEach(() => {
@@ -445,7 +448,7 @@ describe("ExerciseDetailModal", () => {
 		});
 
 		it("does not load forever while the request is disabled", async () => {
-			hooks.history.mockImplementation((id: string | undefined) =>
+			hooks.useExerciseHistory.mockImplementation((id) =>
 				useExerciseHistory(id, { enabled: false }),
 			);
 			const { dialog } = await openDetail(benchRow, { initialView: "history" });
@@ -458,12 +461,12 @@ describe("ExerciseDetailModal", () => {
 	});
 
 	it("keeps the history error and empty states", async () => {
-		hooks.history.mockReturnValue(queryResult.failed());
+		hooks.useExerciseHistory.mockReturnValue(queryResult.failed());
 		const { dialog } = await openDetail(benchRow, { initialView: "history" });
 		await expect
 			.element(dialog.getByText("Failed to load exercise history"))
 			.toBeVisible();
-		hooks.history.mockReturnValue(queryResult.loaded(noHistory));
+		hooks.useExerciseHistory.mockReturnValue(queryResult.loaded(noHistory));
 		await userEvent.click(dialog.getByRole("tab", { name: "Overview" }));
 		await userEvent.click(dialog.getByRole("tab", { name: "History" }));
 		await expect
@@ -681,7 +684,7 @@ describe("ExerciseDetailModal", () => {
 		let api: ReturnType<typeof stubFetch>;
 
 		beforeEach(() => {
-			hooks.exercise.mockImplementation(useExercise);
+			hooks.useExercise.mockImplementation(useExercise);
 			api = stubFetch({ [DETAIL]: failure });
 		});
 
@@ -719,7 +722,7 @@ describe("ExerciseDetailModal", () => {
 
 			await userEvent.click(dialog.getByRole("tab", { name: "History" }));
 
-			expect(hooks.history).toHaveBeenLastCalledWith("landmine", {
+			expect(hooks.useExerciseHistory).toHaveBeenLastCalledWith("landmine", {
 				enabled: true,
 			});
 			await expect
@@ -883,8 +886,8 @@ describe("ExerciseDetailModal when the session check fails", () => {
 			typeof import("@/components/providers/AuthProvider")
 		>("@/components/providers/AuthProvider");
 		hooks.auth.mockImplementation(useAuth);
-		hooks.exercise.mockReturnValue({ data: bench });
-		hooks.history.mockReturnValue(queryResult.loaded(noHistory));
+		hooks.useExercise.mockReturnValue(queryResult.loaded(bench));
+		hooks.useExerciseHistory.mockReturnValue(queryResult.loaded(noHistory));
 	});
 
 	afterEach(() => {

@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
+import { createAuthState } from "@/test/fixtures";
+import { queryResult } from "@/test/query-result";
 import { AppWrapper } from "./AppWrapper";
 
-const mockUseAuth = vi.fn();
+const mockUseAuth =
+	vi.fn<typeof import("@/components/providers/AuthProvider").useAuth>();
 
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@tanstack/react-router")>()),
@@ -34,7 +37,7 @@ vi.mock("@/components/providers/AuthProvider", () => ({
 }));
 
 vi.mock("@/hooks/queries/use-sessions", () => ({
-	useCurrentSession: () => ({ data: undefined }),
+	useCurrentSession: () => queryResult.loaded(undefined),
 }));
 
 vi.mock("./AccountNavItem", () => ({
@@ -54,7 +57,7 @@ describe("shell chrome by auth state", () => {
 	});
 
 	it("shows only the brand while the session is unresolved", async () => {
-		mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: true });
+		mockUseAuth.mockReturnValue(createAuthState({ isLoading: true }));
 
 		const screen = await render(<AppWrapper>content</AppWrapper>);
 
@@ -69,11 +72,7 @@ describe("shell chrome by auth state", () => {
 	});
 
 	it("shows only the brand while the session check has failed", async () => {
-		mockUseAuth.mockReturnValue({
-			isAuthenticated: false,
-			isLoading: false,
-			sessionCheckFailed: true,
-		});
+		mockUseAuth.mockReturnValue(createAuthState({ sessionCheckFailed: true }));
 
 		const screen = await render(<AppWrapper>content</AppWrapper>);
 
@@ -88,7 +87,7 @@ describe("shell chrome by auth state", () => {
 	});
 
 	it("shows guest chrome once signed out", async () => {
-		mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: false });
+		mockUseAuth.mockReturnValue(createAuthState());
 
 		const screen = await render(<AppWrapper>content</AppWrapper>);
 
@@ -104,7 +103,7 @@ describe("shell chrome by auth state", () => {
 	});
 
 	it("shows signed-in chrome once signed in", async () => {
-		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
+		mockUseAuth.mockReturnValue(createAuthState({ isAuthenticated: true }));
 
 		const screen = await render(<AppWrapper>content</AppWrapper>);
 

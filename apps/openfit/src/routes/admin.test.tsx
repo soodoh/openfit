@@ -4,13 +4,15 @@ import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { failWith, holdAnswer, stubFetch, succeedWith } from "@/test/fetch";
+import { createAuthState } from "@/test/fixtures";
 import { getRouteComponent } from "@/test/route";
 import AdminRoute from "./admin";
 
 const AdminPage = getRouteComponent(AdminRoute);
 
 const mockNavigate = vi.fn();
-const mockUseAuth = vi.fn();
+const mockUseAuth =
+	vi.fn<typeof import("@/components/providers/AuthProvider").useAuth>();
 const mockParseResponseJson = vi.fn();
 const mockFetch = vi.fn();
 const mockAuthSession = vi.fn();
@@ -46,7 +48,7 @@ vi.mock("@/lib/request-helpers", () => ({
 describe("admin route", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: false });
+		mockUseAuth.mockReturnValue(createAuthState());
 		mockParseResponseJson.mockResolvedValue({ isAdmin: true });
 		mockFetch.mockResolvedValue({ ok: true });
 		vi.stubGlobal("fetch", mockFetch);
@@ -62,7 +64,7 @@ describe("admin route", () => {
 	});
 
 	it("shows a loading spinner while auth is still loading", async () => {
-		mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: true });
+		mockUseAuth.mockReturnValue(createAuthState({ isLoading: true }));
 
 		const screen = await render(<AdminPage />);
 
@@ -75,12 +77,9 @@ describe("admin route", () => {
 
 	it("offers a retry, without redirecting, when the session check failed", async () => {
 		const retrySessionCheck = vi.fn();
-		mockUseAuth.mockReturnValue({
-			isAuthenticated: false,
-			isLoading: false,
-			sessionCheckFailed: true,
-			retrySessionCheck,
-		});
+		mockUseAuth.mockReturnValue(
+			createAuthState({ sessionCheckFailed: true, retrySessionCheck }),
+		);
 
 		const screen = await render(<AdminPage />);
 
@@ -91,7 +90,7 @@ describe("admin route", () => {
 	});
 
 	it("shows the admin page after confirming admin access", async () => {
-		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
+		mockUseAuth.mockReturnValue(createAuthState({ isAuthenticated: true }));
 		mockFetch.mockResolvedValue({ ok: true });
 		mockParseResponseJson.mockResolvedValue({ isAdmin: true });
 
@@ -106,7 +105,7 @@ describe("admin route", () => {
 	});
 
 	it("returns to the dashboard when the admin check fails", async () => {
-		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
+		mockUseAuth.mockReturnValue(createAuthState({ isAuthenticated: true }));
 		mockFetch.mockResolvedValue({ ok: true });
 		mockParseResponseJson.mockResolvedValue({ isAdmin: false });
 

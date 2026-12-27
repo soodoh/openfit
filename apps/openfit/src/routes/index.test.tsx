@@ -18,9 +18,10 @@ import {
 import { useUnits } from "@/hooks/queries/use-lookups";
 import { useCurrentSession } from "@/hooks/queries/use-sessions";
 import type { ViewQuery } from "@/hooks/use-inline-retry";
+import type { DashboardAnalytics } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { getToastsSnapshot, toast } from "@/lib/toast";
-import type { WorkoutSession } from "@/lib/types";
+import type { DashboardRecentSession, WorkoutSession } from "@/lib/types";
 import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
@@ -29,7 +30,7 @@ import {
 	stubFetch,
 	succeedWith,
 } from "@/test/fetch";
-import { createWorkoutSession } from "@/test/fixtures";
+import { createAuthState, createWorkoutSession } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
 import { queryResult } from "@/test/query-result";
 import { getRouteComponent } from "@/test/route";
@@ -39,16 +40,19 @@ import "@/styles/globals.css";
 
 const HomePage = getRouteComponent(HomeRoute);
 
+type Hooks = typeof import("@/hooks");
+
 const mockNavigate = vi.fn();
-const mockUseAuth = vi.fn();
+const mockUseAuth =
+	vi.fn<typeof import("@/components/providers/AuthProvider").useAuth>();
 const mockAuthSession = vi.fn();
-const mockUseCurrentSession = vi.fn();
-const mockUseDashboardAnalytics = vi.fn();
-const mockUseDashboardStats = vi.fn();
-const mockUseRecentSessions = vi.fn();
-const mockUseSession = vi.fn();
-const mockUseTodayWorkouts = vi.fn();
-const mockUseUnits = vi.fn();
+const mockUseCurrentSession = vi.fn<Hooks["useCurrentSession"]>();
+const mockUseDashboardAnalytics = vi.fn<Hooks["useDashboardAnalytics"]>();
+const mockUseDashboardStats = vi.fn<Hooks["useDashboardStats"]>();
+const mockUseRecentSessions = vi.fn<Hooks["useRecentSessions"]>();
+const mockUseSession = vi.fn<Hooks["useSession"]>();
+const mockUseTodayWorkouts = vi.fn<Hooks["useTodayWorkouts"]>();
+const mockUseUnits = vi.fn<Hooks["useUnits"]>();
 const mockCreateSession = vi.fn();
 
 vi.mock("@tanstack/react-router", async () => {
@@ -157,19 +161,45 @@ const coreDay = {
 	setCount: 1,
 };
 
-function recentSession(id: string, name: string, start: string, sets = 2) {
+/** What a user with no completed workouts gets. */
+const noAnalytics: DashboardAnalytics = {
+	weeklyVolume: [],
+	muscleGroupDistribution: [],
+	personalRecords: [],
+	sessionPrCounts: {},
+	primaryWeightUnit: "lb",
+	totalVolume30d: 0,
+};
+
+function recentSession(
+	id: string,
+	name: string,
+	start: string,
+	sets = 2,
+): DashboardRecentSession {
 	return {
 		id,
 		name,
 		startTime: start,
 		endTime: new Date(Date.parse(start) + 46 * 60_000).toISOString(),
 		impression: null,
-		setGroups: [{ id: `${id}-g`, sets: Array.from({ length: sets }) }],
+		setGroups: [
+			{
+				id: `${id}-g`,
+				type: "NORMAL",
+				order: 0,
+				sets: Array.from({ length: sets }, (_, index) => ({
+					id: `${id}-set-${index + 1}`,
+					exerciseId: "bench",
+					exercise: null,
+				})),
+			},
+		],
 	};
 }
 
 function signedIn() {
-	mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
+	mockUseAuth.mockReturnValue(createAuthState({ isAuthenticated: true }));
 }
 
 /** Signs in and runs the dashboard's own queries against a stubbed API. */
@@ -230,9 +260,9 @@ describe("home route", () => {
 		mockCreateSession.mockResolvedValue(
 			createWorkoutSession({ id: "new-session-1" }),
 		);
-		mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: false });
+		mockUseAuth.mockReturnValue(createAuthState());
 		mockUseCurrentSession.mockReturnValue(queryResult.loaded(undefined));
-		mockUseDashboardAnalytics.mockReturnValue(queryResult.loaded(undefined));
+		mockUseDashboardAnalytics.mockReturnValue(queryResult.loaded(noAnalytics));
 		mockUseDashboardStats.mockReturnValue(
 			queryResult.loaded({
 				totalSessions: 12,
@@ -243,7 +273,7 @@ describe("home route", () => {
 		);
 		mockUseRecentSessions.mockReturnValue(queryResult.loaded([]));
 		mockUseTodayWorkouts.mockReturnValue(queryResult.loaded([]));
-		mockUseSession.mockImplementation((id: string | undefined) =>
+		mockUseSession.mockImplementation((id) =>
 			id
 				? queryResult.loaded(
 						createWorkoutSession({ id, name: "Leg Day", setGroups: [{}] }),
@@ -257,7 +287,7 @@ describe("home route", () => {
 
 	describe("auth readiness", () => {
 		it("shows a neutral pending state, neither home, while auth is unresolved", async () => {
-			mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: true });
+			mockUseAuth.mockReturnValue(createAuthState({ isLoading: true }));
 
 			const screen = await render(<HomePage />);
 
@@ -271,12 +301,9 @@ describe("home route", () => {
 
 		it("says the session could not be checked, with a retry, instead of the guest landing", async () => {
 			const retrySessionCheck = vi.fn();
-			mockUseAuth.mockReturnValue({
-				isAuthenticated: false,
-				isLoading: false,
-				sessionCheckFailed: true,
-				retrySessionCheck,
-			});
+			mockUseAuth.mockReturnValue(
+				createAuthState({ sessionCheckFailed: true, retrySessionCheck }),
+			);
 
 			const screen = await render(<HomePage />);
 
@@ -704,7 +731,11 @@ describe("home route", () => {
 				]),
 			);
 			mockUseDashboardAnalytics.mockReturnValue(
-				queryResult.loaded({ sessionPrCounts: { s1: 2 }, totalVolume30d: 100 }),
+				queryResult.loaded({
+					...noAnalytics,
+					sessionPrCounts: { s1: 2 },
+					totalVolume30d: 100,
+				}),
 			);
 
 			const screen = await render(<HomePage />);

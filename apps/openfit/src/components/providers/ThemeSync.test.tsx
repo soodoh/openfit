@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
+import { createAuthState, createUserProfile } from "@/test/fixtures";
+import { queryResult } from "@/test/query-result";
 import { ThemeSync } from "./ThemeSync";
 
 const mockSetTheme = vi.fn();
-const mockUseAuth = vi.fn();
-const mockUseUserProfile = vi.fn();
+const mockUseAuth =
+	vi.fn<typeof import("@/components/providers/AuthProvider").useAuth>();
+const mockUseUserProfile = vi.fn<typeof import("@/hooks").useUserProfile>();
 
 vi.mock("next-themes", () => ({
 	useTheme: () => ({
@@ -26,10 +29,10 @@ describe("ThemeSync", () => {
 	});
 
 	it("syncs the stored theme when the user is authenticated", async () => {
-		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
-		mockUseUserProfile.mockReturnValue({
-			data: { theme: "dark" },
-		});
+		mockUseAuth.mockReturnValue(createAuthState({ isAuthenticated: true }));
+		mockUseUserProfile.mockReturnValue(
+			queryResult.loaded(createUserProfile({ theme: "dark" })),
+		);
 
 		await render(<ThemeSync />);
 
@@ -37,10 +40,10 @@ describe("ThemeSync", () => {
 	});
 
 	it("does not sync a theme when the user is anonymous", async () => {
-		mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: false });
-		mockUseUserProfile.mockReturnValue({
-			data: { theme: "light" },
-		});
+		mockUseAuth.mockReturnValue(createAuthState());
+		mockUseUserProfile.mockReturnValue(
+			queryResult.loaded(createUserProfile({ theme: "light" })),
+		);
 
 		await render(<ThemeSync />);
 

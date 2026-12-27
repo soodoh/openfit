@@ -4,12 +4,10 @@ import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 import type { UserProfileWithDefaults } from "@/lib/types";
 
-// Fetch user profile
-async function fetchUserProfile(): Promise<
-	UserProfileWithDefaults | undefined
-> {
+// Fetch user profile, which is null without a session or a profile
+async function fetchUserProfile(): Promise<UserProfileWithDefaults | null> {
 	const response = await fetch("/api/user-profile");
-	return fetchJson<UserProfileWithDefaults | undefined>(
+	return fetchJson<UserProfileWithDefaults | null>(
 		response,
 		"Failed to fetch user profile",
 	);
@@ -17,7 +15,7 @@ async function fetchUserProfile(): Promise<
 // Hook for user profile
 export function useUserProfile(options?: {
 	enabled?: boolean;
-}): UseQueryResult<UserProfileWithDefaults | undefined> {
+}): UseQueryResult<UserProfileWithDefaults | null> {
 	return useQuery({
 		queryKey: queryKeys.userProfile.current(),
 		queryFn: fetchUserProfile,

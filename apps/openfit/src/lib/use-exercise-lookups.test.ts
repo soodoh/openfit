@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "vitest-browser-react";
+import { queryResult } from "@/test/query-result";
+
+type Hooks = typeof import("@/hooks");
 
 const mocks = vi.hoisted(() => ({
-	useEquipment: vi.fn(),
-	useMuscleGroups: vi.fn(),
-	useCategories: vi.fn(),
+	useEquipment: vi.fn<Hooks["useEquipment"]>(),
+	useMuscleGroups: vi.fn<Hooks["useMuscleGroups"]>(),
+	useCategories: vi.fn<Hooks["useCategories"]>(),
 }));
 
 vi.mock("@/hooks", () => ({
@@ -18,22 +21,22 @@ import { useExerciseLookups } from "./use-exercise-lookups";
 describe("useExerciseLookups", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mocks.useEquipment.mockReturnValue({
-			data: [{ id: "eq_1", name: "Barbell" }],
-		});
-		mocks.useMuscleGroups.mockReturnValue({
-			data: [
+		mocks.useEquipment.mockReturnValue(
+			queryResult.loaded([{ id: "eq_1", name: "Barbell" }]),
+		);
+		mocks.useMuscleGroups.mockReturnValue(
+			queryResult.loaded([
 				{ id: "mg_1", name: "Chest" },
 				{ id: "mg_2", name: "Back" },
-			],
-		});
-		mocks.useCategories.mockReturnValue({
-			data: [{ id: "cat_1", name: "Strength" }],
-		});
+			]),
+		);
+		mocks.useCategories.mockReturnValue(
+			queryResult.loaded([{ id: "cat_1", name: "Strength" }]),
+		);
 	});
 
 	it("reports loading while any lookup query is unresolved", async () => {
-		mocks.useEquipment.mockReturnValue({ data: undefined });
+		mocks.useEquipment.mockReturnValue(queryResult.loading());
 
 		const { result } = await renderHook(() => useExerciseLookups());
 
@@ -42,7 +45,7 @@ describe("useExerciseLookups", () => {
 	});
 
 	it("reports loading while muscle groups are unresolved", async () => {
-		mocks.useMuscleGroups.mockReturnValue({ data: undefined });
+		mocks.useMuscleGroups.mockReturnValue(queryResult.loading());
 
 		const { result } = await renderHook(() => useExerciseLookups());
 
@@ -51,7 +54,7 @@ describe("useExerciseLookups", () => {
 	});
 
 	it("reports loading while categories are unresolved", async () => {
-		mocks.useCategories.mockReturnValue({ data: undefined });
+		mocks.useCategories.mockReturnValue(queryResult.loading());
 
 		const { result } = await renderHook(() => useExerciseLookups());
 
@@ -77,9 +80,9 @@ describe("useExerciseLookups", () => {
 	});
 
 	it("filters empty results from muscle group lookups", async () => {
-		mocks.useEquipment.mockReturnValue({ data: [] });
-		mocks.useMuscleGroups.mockReturnValue({ data: [] });
-		mocks.useCategories.mockReturnValue({ data: [] });
+		mocks.useEquipment.mockReturnValue(queryResult.loaded([]));
+		mocks.useMuscleGroups.mockReturnValue(queryResult.loaded([]));
+		mocks.useCategories.mockReturnValue(queryResult.loaded([]));
 
 		const { result } = await renderHook(() => useExerciseLookups());
 

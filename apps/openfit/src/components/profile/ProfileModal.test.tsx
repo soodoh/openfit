@@ -12,7 +12,7 @@ import { useGyms } from "@/hooks/queries/use-gyms";
 import { useUnits } from "@/hooks/queries/use-lookups";
 import { useUserProfile } from "@/hooks/queries/use-user-profile";
 import { queryKeys } from "@/lib/query-keys";
-import type { Gym, Units, UserProfile } from "@/lib/types";
+import type { Gym, Units } from "@/lib/types";
 import {
 	createJsonSuccessResponse,
 	type FetchAnswer,
@@ -21,9 +21,13 @@ import {
 	stubFetch,
 	succeedWith,
 } from "@/test/fetch";
+import { createUserProfile } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
+import { queryResult } from "@/test/query-result";
 import { regainWindowFocus } from "@/test/window-focus";
 import { ProfileModal } from "./ProfileModal";
+
+type Hooks = typeof import("@/hooks");
 
 const hooks = vi.hoisted(() => ({
 	setTheme: vi.fn(),
@@ -32,9 +36,9 @@ const hooks = vi.hoisted(() => ({
 	updateGym: vi.fn(),
 	deleteGym: vi.fn(),
 	setDefaultGym: vi.fn(),
-	profile: vi.fn(),
-	gyms: vi.fn(),
-	units: vi.fn(),
+	useUserProfile: vi.fn<Hooks["useUserProfile"]>(),
+	useGyms: vi.fn<Hooks["useGyms"]>(),
+	useUnits: vi.fn<Hooks["useUnits"]>(),
 }));
 
 vi.mock("next-themes", () => ({
@@ -42,19 +46,14 @@ vi.mock("next-themes", () => ({
 }));
 
 vi.mock("@/hooks", () => ({
-	useUserProfile: () => hooks.profile(),
-	useGyms: () => hooks.gyms(),
-	useUnits: () => hooks.units(),
-	useEquipment: () => ({
-		data: [
+	useUserProfile: hooks.useUserProfile,
+	useGyms: hooks.useGyms,
+	useUnits: hooks.useUnits,
+	useEquipment: () =>
+		queryResult.loaded([
 			{ id: "rack", name: "Squat rack" },
 			{ id: "bench", name: "Bench" },
-		],
-		isFetching: false,
-		isPending: false,
-		isError: false,
-		refetch: vi.fn(),
-	}),
+		]),
 	useUpdateUserProfile: () => ({ mutateAsync: hooks.updateProfile }),
 	useCreateGym: () => ({ mutateAsync: hooks.createGym }),
 	useUpdateGym: () => ({ mutateAsync: hooks.updateGym }),
@@ -62,17 +61,11 @@ vi.mock("@/hooks", () => ({
 	useSetDefaultGym: () => ({ mutateAsync: hooks.setDefaultGym }),
 }));
 
-const profile: UserProfile = {
-	id: "profile-1",
-	userId: "user-1",
-	role: "USER",
+const profile = createUserProfile({
 	defaultGymId: "home",
 	defaultWeightUnitId: "lb",
 	defaultRepetitionUnitId: "reps",
-	theme: "system",
-	createdAt: new Date("2026-04-01T00:00:00.000Z"),
-	updatedAt: new Date("2026-04-01T00:00:00.000Z"),
-};
+});
 
 const units: Units = {
 	repetitionUnits: [
@@ -138,12 +131,9 @@ describe("ProfileModal", () => {
 			gym("home", "Home Gym", ["rack", "bench"]),
 			gym("garage", "Garage", ["bench"]),
 		];
-		hooks.profile.mockImplementation(() => ({
-			data: profile,
-			isPending: false,
-		}));
-		hooks.gyms.mockImplementation(() => ({ data: gyms, isPending: false }));
-		hooks.units.mockReturnValue({ data: units, isPending: false });
+		hooks.useUserProfile.mockImplementation(() => queryResult.loaded(profile));
+		hooks.useGyms.mockImplementation(() => queryResult.loaded(gyms));
+		hooks.useUnits.mockReturnValue(queryResult.loaded(units));
 		hooks.updateProfile.mockResolvedValue({});
 		hooks.createGym.mockResolvedValue({});
 		hooks.updateGym.mockResolvedValue({});
@@ -254,10 +244,9 @@ describe("ProfileModal", () => {
 		const { screen, dialog } = await openProfile();
 		await userEvent.click(dialog.getByRole("radio", { name: "Dark" }));
 		await userEvent.click(dialog.getByRole("tab", { name: /^Equipment$/ }));
-		hooks.profile.mockImplementation(() => ({
-			data: { ...profile, defaultGymId: "garage" },
-			isPending: false,
-		}));
+		hooks.useUserProfile.mockImplementation(() =>
+			queryResult.loaded({ ...profile, defaultGymId: "garage" }),
+		);
 		await screen.rerender(
 			<QueryClientProvider client={new QueryClient()}>
 				<Harness />
@@ -596,8 +585,8 @@ describe("ProfileModal", () => {
 	});
 
 	it("shows loading states for settings and gyms", async () => {
-		hooks.profile.mockReturnValue({ data: undefined, isPending: true });
-		hooks.gyms.mockReturnValue({ data: undefined, isPending: true });
+		hooks.useUserProfile.mockReturnValue(queryResult.loading());
+		hooks.useGyms.mockReturnValue(queryResult.loading());
 		const { dialog } = await openProfile();
 		await expect.element(dialog.getByText("Loading settings…")).toBeVisible();
 		await expect
@@ -635,8 +624,8 @@ describe("ProfileModal", () => {
 			api = stubFetch();
 			repair();
 			for (const path of failingPaths) api.answer(path, failWith());
-			hooks.profile.mockImplementation(useUserProfile);
-			hooks.units.mockImplementation(useUnits);
+			hooks.useUserProfile.mockImplementation(useUserProfile);
+			hooks.useUnits.mockImplementation(useUnits);
 		});
 
 		afterEach(() => {
@@ -746,8 +735,8 @@ describe("ProfileModal", () => {
 		beforeEach(() => {
 			api = stubFetch();
 			answerSettings(profileLoaded, unitsLoaded);
-			hooks.profile.mockImplementation(useUserProfile);
-			hooks.units.mockImplementation(useUnits);
+			hooks.useUserProfile.mockImplementation(useUserProfile);
+			hooks.useUnits.mockImplementation(useUnits);
 		});
 
 		afterEach(() => {
@@ -845,7 +834,7 @@ describe("ProfileModal", () => {
 
 	it("shows the gym list as loading while its first load is paused offline", async () => {
 		const api = stubFetch({ "/api/gyms": succeedWith([]) });
-		hooks.gyms.mockImplementation(useGyms);
+		hooks.useGyms.mockImplementation(useGyms);
 		onlineManager.setOnline(false);
 		try {
 			const { dialog } = await openProfile(undefined, createTestQueryClient());
@@ -877,7 +866,7 @@ describe("ProfileModal", () => {
 
 		beforeEach(() => {
 			api = stubFetch({ [GYM_LIST]: failure });
-			hooks.gyms.mockImplementation(useGyms);
+			hooks.useGyms.mockImplementation(useGyms);
 		});
 
 		afterEach(() => {

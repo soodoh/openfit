@@ -1,0 +1,17 @@
+language js
+
+// Reports a `vi.fn` without type arguments that is named after a hook: `useGym`
+// or `mockUseGym`. The rule can't see what a mock stands for, only its name, so
+// it reports mocks of hooks that aren't queries too.
+// Use single quotes in the message: Biome garbles the text after an escaped double quote.
+or {
+	JsVariableDeclarator(id=$name, variable_annotation=$type, initializer=$value) where {
+		// `Mock<typeof useGym>` types the mock, a plain `Mock` doesn't
+		$type <: not r"(?s)^:.*<.*"
+	},
+	JsPropertyObjectMember(name=$name, value=$value)
+} as $mock where {
+	$name <: r"^[\"']?(?:use|mockUse)[A-Z]\w*[\"']?$",
+	$value <: r"(?s)^(?:=\s*)?(?:vi\s*\.\s*hoisted\s*\(\s*\(\s*\)\s*=>\s*)?vi\s*\.\s*fn\s*\(.*",
+	register_diagnostic(span=$mock, message="An untyped hook mock accepts results the hook never returns: declare it as vi.fn<typeof import('@/hooks').useGym>(), with the name of its own hook, and build a query's result with @/test/query-result.", severity="error")
+}

@@ -14,10 +14,11 @@ import {
 	stubFetch,
 } from "@/test/fetch";
 import { createTestQueryClient } from "@/test/query-client";
+import { queryResult } from "@/test/query-result";
 import { regainWindowFocus } from "@/test/window-focus";
 import { EquipmentSelector } from "./EquipmentSelector";
 
-const mockUseEquipment = vi.fn();
+const mockUseEquipment = vi.fn<typeof useEquipment>();
 
 vi.mock("@/components/ui/Button", () => ({
 	Button: ({
@@ -55,24 +56,23 @@ vi.mock("./AutocompleteEquipment", () => ({
 }));
 
 vi.mock("@/hooks", () => ({
-	useEquipment: (...args: unknown[]) => mockUseEquipment(...args),
+	useEquipment: () => mockUseEquipment(),
 }));
 
 describe("EquipmentSelector", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mockUseEquipment.mockReturnValue({
-			data: [
+		mockUseEquipment.mockReturnValue(
+			queryResult.loaded([
 				{ id: "equipment-3", name: "Kettlebell" },
 				{ id: "equipment-1", name: "Barbell" },
 				{ id: "equipment-2", name: "Cable Machine" },
-			],
-			isPending: false,
-		});
+			]),
+		);
 	});
 
 	it("shows loading state while equipment is still being fetched", async () => {
-		mockUseEquipment.mockReturnValueOnce({ data: undefined, isPending: true });
+		mockUseEquipment.mockReturnValueOnce(queryResult.loading());
 
 		const screen = await render(
 			<EquipmentSelector selectedIds={[]} onSelectionChange={vi.fn()} />,
