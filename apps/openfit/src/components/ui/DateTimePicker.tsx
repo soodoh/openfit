@@ -39,6 +39,8 @@ export function DateTimePicker({
 		onChange?.(selectedDate);
 	};
 	const handleTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+		// The input reports "" while the time is incomplete
+		if (!e.target.value) return;
 		if (!value) {
 			setTimeWithoutDate(e.target.value);
 			return;

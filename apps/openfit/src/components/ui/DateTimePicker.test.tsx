@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -10,6 +10,26 @@ vi.mock("./Calendar", () => ({
 	Calendar: (props: { onSelect?: (date: Date | undefined) => void }) =>
 		mockCalendar(props),
 }));
+
+// Passes each change back as the value, as the session form does
+function ControlledPicker({
+	initialValue,
+	onChange,
+}: {
+	initialValue: Date;
+	onChange: (date: Date | undefined) => void;
+}) {
+	const [value, setValue] = useState<Date | undefined>(initialValue);
+	return (
+		<DateTimePicker
+			value={value}
+			onChange={(date) => {
+				setValue(date);
+				onChange(date);
+			}}
+		/>
+	);
+}
 
 vi.mock("./Popover", () => ({
 	Popover: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -137,4 +157,52 @@ describe("DateTimePicker", () => {
 			new Date(2026, 3, 2, 7, 15),
 		);
 	});
+
+	it("keeps the date and time while a time segment is cleared", async () => {
+		const onChange = vi.fn();
+		const screen = await render(
+			<ControlledPicker
+				initialValue={new Date(2026, 3, 1, 8, 30)}
+				onChange={onChange}
+			/>,
+		);
+		const time = screen.container.querySelector(
+			'input[type="time"]',
+		) as HTMLInputElement;
+
+		// Focusing the input puts the caret in its hour segment
+		time.focus();
+		await userEvent.keyboard("{Backspace}");
+
+		expect(onChange).not.toHaveBeenCalled();
+		await expect
+			.element(screen.getByRole("button", { name: /Apr 1, 8:30 AM/i }))
+			.toBeInTheDocument();
+
+		await userEvent.keyboard("0945");
+
+		expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 3, 1, 9, 45));
+		await expect.element(time).toHaveValue("09:45");
+	});
+
+	it.for([
+		{ entered: undefined, expected: new Date(2026, 3, 2, 0, 0) },
+		{ entered: "07:15", expected: new Date(2026, 3, 2, 7, 15) },
+	])(
+		"gives the next date the last complete time after a segment is cleared ($entered)",
+		async ({ entered, expected }) => {
+			const onChange = vi.fn();
+			const screen = await render(<DateTimePicker onChange={onChange} />);
+			const time = screen.container.querySelector(
+				'input[type="time"]',
+			) as HTMLInputElement;
+			if (entered) await page.elementLocator(time).fill(entered);
+
+			time.focus();
+			await userEvent.keyboard("{Backspace}");
+			await userEvent.click(screen.getByRole("button", { name: "Pick date" }));
+
+			expect(onChange).toHaveBeenCalledExactlyOnceWith(expected);
+		},
+	);
 });
