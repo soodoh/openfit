@@ -92,12 +92,15 @@ export function GymEquipmentFeedback({
 	);
 }
 
-/** Says that the gyms in an equipment menu could not be loaded, and offers a retry. */
+/** Says that the list of gyms could not be loaded, and offers a retry. */
 export function GymListFeedback({
 	list,
 	popover,
 }: {
-	list: ReturnType<typeof useGymList>;
+	list: Pick<
+		ReturnType<typeof useGymList>,
+		"failed" | "isFetching" | "retryRef" | "retrying" | "retry"
+	>;
 	popover?: Popover;
 }): ReactNode {
 	const { failed, isFetching, retryRef, retrying, retry } = list;
