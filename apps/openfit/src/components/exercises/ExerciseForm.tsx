@@ -191,6 +191,12 @@ function OptionsFeedback({ lists }: { lists: OptionList[] }): ReactNode {
 		}
 		focusRef.current = recoveringField.current?.current ?? null;
 	});
+	// Every list that has failed, which only grows: a list that loads cannot fail this way again.
+	const [seen, setSeen] = useState<string[]>([]);
+	const unseen = failed.filter((list) => !seen.includes(list.name));
+	if (unseen.length > 0) {
+		setSeen([...seen, ...unseen.map((list) => list.name)]);
+	}
 	const retry = useInlineRetry({
 		failed: failed.length > 0,
 		// A list still on its first load has not failed, so it holds nothing up.
@@ -203,6 +209,8 @@ function OptionsFeedback({ lists }: { lists: OptionList[] }): ReactNode {
 			return { isSuccess: results.every((result) => result.isSuccess) };
 		},
 		focusRef,
+		// A pressed retry does not cover a list that fails after the press, so drop it.
+		resetKey: seen.join(),
 	});
 	const names = new Intl.ListFormat("en").format(
 		failed.map((list) => list.name),

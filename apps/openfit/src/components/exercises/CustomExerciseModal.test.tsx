@@ -51,13 +51,14 @@ const defaultOptions = (): Record<
 let options = defaultOptions();
 /** The option lists whose requests currently fail. */
 const failing = new Set<LookupList>();
-/** The option lists whose requests never answer. */
-const stalled = new Set<LookupList>();
+/** The option lists whose requests wait for the test to answer them. */
+const held = new Map<LookupList, PromiseWithResolvers<Response>>();
 let client: QueryClient;
 
 const fetchOptions = vi.fn((input: RequestInfo | URL) => {
 	const list = String(input).replace("/api/lookups/", "") as LookupList;
-	if (stalled.has(list)) return new Promise<Response>(() => {});
+	const request = held.get(list);
+	if (request) return request.promise;
 	return Promise.resolve(
 		failing.has(list)
 			? createJsonErrorResponse("Failed", { status: 500 })
@@ -96,7 +97,7 @@ describe("CustomExerciseModal", () => {
 		vi.clearAllMocks();
 		options = defaultOptions();
 		failing.clear();
-		stalled.clear();
+		held.clear();
 		client = createTestQueryClient();
 		vi.stubGlobal("fetch", fetchOptions);
 		hooks.create.mockResolvedValue({ id: "new-1" });
@@ -553,7 +554,7 @@ describe("CustomExerciseModal", () => {
 
 	it("moves focus off Retry when a list recovers by itself while another still loads", async () => {
 		failing.add("categories");
-		stalled.add("muscle-groups");
+		held.set("muscle-groups", Promise.withResolvers());
 		const { dialog } = await openForm();
 		const retry = dialog.getByRole("button", {
 			name: "Retry loading options",
@@ -569,6 +570,46 @@ describe("CustomExerciseModal", () => {
 			.toHaveFocus();
 		await expect.element(retry).not.toBeInTheDocument();
 	});
+
+	it.each(["before", "as"])(
+		"names a list that fails %s a pressed retry succeeds, and retries it",
+		async (order) => {
+			const muscles = Promise.withResolvers<Response>();
+			held.set("muscle-groups", muscles);
+			failing.add("categories");
+			const { dialog } = await openForm();
+			const retry = dialog.getByRole("button", {
+				name: "Retry loading options",
+			});
+			await expect.element(retry).toBeVisible();
+
+			const categories = Promise.withResolvers<Response>();
+			held.set("categories", categories);
+			await userEvent.click(retry);
+			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+			held.clear();
+			muscles.resolve(createJsonErrorResponse("Failed", { status: 500 }));
+			if (order === "before") {
+				await expect
+					.element(dialog.getByText("Could not load categories and muscles."))
+					.toBeVisible();
+			}
+			categories.resolve(createJsonSuccessResponse(options.categories));
+
+			await expect
+				.element(dialog.getByText("Could not load muscles."))
+				.toBeVisible();
+			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+			await expect.element(retry).toHaveFocus();
+
+			await userEvent.click(retry);
+
+			await expect
+				.element(dialog.getByRole("button", { name: "Shoulders" }))
+				.toHaveFocus();
+			await expect.element(retry).not.toBeInTheDocument();
+		},
+	);
 
 	it("keeps the loaded options when a background refetch fails", async () => {
 		const { dialog } = await openForm();
