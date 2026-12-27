@@ -1,15 +1,21 @@
-import { focusManager, QueryClientProvider } from "@tanstack/react-query";
+import {
+	focusManager,
+	onlineManager,
+	QueryClientProvider,
+} from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import {
+	useDashboardAnalytics,
 	useDashboardStats,
 	useRecentSessions,
 	useTodayWorkouts,
 } from "@/hooks/queries/use-dashboard";
 import { useUnits } from "@/hooks/queries/use-lookups";
 import { useCurrentSession } from "@/hooks/queries/use-sessions";
+import { queryKeys } from "@/lib/query-keys";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { WorkoutSession } from "@/lib/types";
 import {
@@ -128,6 +134,7 @@ function query<T>(data: T, overrides: Record<string, unknown> = {}) {
 		data,
 		isLoading: false,
 		isError: false,
+		isPending: Boolean(isLoading),
 		isSuccess: !isLoading && !isError,
 		isFetching: false,
 		isPlaceholderData: false,
@@ -170,6 +177,57 @@ function recentSession(id: string, name: string, start: string, sets = 2) {
 
 function signedIn() {
 	mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
+}
+
+/** Signs in and runs the dashboard's own queries against a stubbed API. */
+function serveDashboard() {
+	const payloads: Record<string, unknown> = {
+		"/api/dashboard/today-workouts": [pushDay],
+		"/api/sessions/current": null,
+		"/api/dashboard/recent-sessions": [],
+		"/api/dashboard/analytics": { totalVolume30d: 100, sessionPrCounts: {} },
+		"/api/dashboard/stats": {
+			totalSessions: 12,
+			thisWeekSessions: 3,
+			currentStreak: 5,
+			totalRoutines: 4,
+		},
+	};
+	const respond: Record<string, () => Response | Promise<Response>> = {};
+	const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+		const path = String(input).split("?")[0] ?? "";
+		return (
+			(await respond[path]?.()) ?? createJsonSuccessResponse(payloads[path])
+		);
+	});
+
+	beforeEach(() => {
+		signedIn();
+		for (const path of Object.keys(respond)) delete respond[path];
+		vi.stubGlobal("fetch", fetchMock);
+		mockUseTodayWorkouts.mockImplementation(useTodayWorkouts);
+		mockUseCurrentSession.mockImplementation(useCurrentSession);
+		mockUseRecentSessions.mockImplementation(useRecentSessions);
+		mockUseDashboardStats.mockImplementation(useDashboardStats);
+		mockUseDashboardAnalytics.mockImplementation(useDashboardAnalytics);
+		mockUseUnits.mockImplementation(useUnits);
+	});
+
+	afterEach(() => {
+		onlineManager.setOnline(true);
+		focusManager.setFocused(undefined);
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+	});
+
+	const renderHome = (client = createTestQueryClient()) =>
+		render(
+			<QueryClientProvider client={client}>
+				<HomePage />
+			</QueryClientProvider>,
+		);
+
+	return { payloads, respond, fetchMock, renderHome };
 }
 
 describe("home route", () => {
@@ -738,51 +796,7 @@ describe("home route", () => {
 
 	describe("a section that failed to load", () => {
 		const failure = () => createJsonErrorResponse("Failed", { status: 500 });
-		const payloads: Record<string, unknown> = {
-			"/api/dashboard/today-workouts": [pushDay],
-			"/api/sessions/current": null,
-			"/api/dashboard/recent-sessions": [],
-			"/api/dashboard/stats": {
-				totalSessions: 12,
-				thisWeekSessions: 3,
-				currentStreak: 5,
-				totalRoutines: 4,
-			},
-		};
-		let respond: Record<string, () => Response | Promise<Response>>;
-
-		beforeEach(() => {
-			signedIn();
-			respond = {};
-			vi.stubGlobal(
-				"fetch",
-				vi.fn(async (input: RequestInfo | URL) => {
-					const path = String(input).split("?")[0] ?? "";
-					return (
-						(await respond[path]?.()) ??
-						createJsonSuccessResponse(payloads[path])
-					);
-				}),
-			);
-			mockUseTodayWorkouts.mockImplementation(useTodayWorkouts);
-			mockUseCurrentSession.mockImplementation(useCurrentSession);
-			mockUseRecentSessions.mockImplementation(useRecentSessions);
-			mockUseDashboardStats.mockImplementation(useDashboardStats);
-			mockUseUnits.mockImplementation(useUnits);
-		});
-
-		afterEach(() => {
-			focusManager.setFocused(undefined);
-			vi.useRealTimers();
-			vi.unstubAllGlobals();
-		});
-
-		const renderHome = () =>
-			render(
-				<QueryClientProvider client={createTestQueryClient()}>
-					<HomePage />
-				</QueryClientProvider>,
-			);
+		const { payloads, respond, renderHome } = serveDashboard();
 
 		type Screen = Awaited<ReturnType<typeof renderHome>>;
 
@@ -795,7 +809,17 @@ describe("home route", () => {
 			return { section, error, retry };
 		}
 
-		it.each([
+		const landingTarget = (
+			screen: Screen,
+			section: Awaited<ReturnType<typeof focusRetry>>["section"],
+			region: string,
+			landing: "heading" | "region",
+		) =>
+			landing === "heading"
+				? screen.getByRole("heading", { name: region })
+				: section;
+
+		const sections = [
 			[
 				"/api/dashboard/today-workouts",
 				"Today's workouts",
@@ -820,7 +844,9 @@ describe("home route", () => {
 				"Couldn't load your training summary.",
 				"region",
 			],
-		] as const)(
+		] as const;
+
+		it.each(sections)(
 			"keeps the focused retry while %s is refetched on window focus, then moves focus to %s",
 			async (path, region, message, landing) => {
 				respond[path] = failure;
@@ -851,11 +877,38 @@ describe("home route", () => {
 				await expect.element(error).not.toBeInTheDocument();
 				await expect.element(retry).not.toBeInTheDocument();
 				await expect
-					.element(
-						landing === "heading"
-							? screen.getByRole("heading", { name: region })
-							: section,
-					)
+					.element(landingTarget(screen, section, region, landing))
+					.toHaveFocus();
+			},
+		);
+
+		it.each(sections)(
+			"keeps the focused retry of %s while it waits for a connection",
+			async (path, region, message, landing) => {
+				respond[path] = failure;
+				const screen = await renderHome();
+				const { section, error, retry } = await focusRetry(
+					screen,
+					region,
+					message,
+				);
+
+				onlineManager.setOnline(false);
+				await userEvent.keyboard("{Enter}");
+
+				await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+				await expect.element(error).toBeVisible();
+				await expect.element(retry).toHaveFocus();
+				await expect
+					.element(section.getByRole("status", { name: /^Loading/ }))
+					.not.toBeInTheDocument();
+
+				delete respond[path];
+				onlineManager.setOnline(true);
+
+				await expect.element(error).not.toBeInTheDocument();
+				await expect
+					.element(landingTarget(screen, section, region, landing))
 					.toHaveFocus();
 			},
 		);
@@ -946,6 +999,112 @@ describe("home route", () => {
 
 			await expect.element(start).toBeEnabled();
 			await expect.element(error).not.toBeInTheDocument();
+		});
+	});
+
+	describe("while the browser is offline", () => {
+		const { respond, fetchMock, renderHome } = serveDashboard();
+
+		it.each([
+			[
+				"Recent workouts",
+				"Loading recent workouts",
+				"No workouts yet",
+				"No workouts yet",
+			],
+			[
+				"Today's workouts",
+				"Loading today's workouts",
+				"No workouts scheduled for today.",
+				"PPL Split · 4 exercises · 12 sets",
+			],
+			[
+				"Training summary",
+				"Loading training summary",
+				"Couldn't load your training summary.",
+				"Total sessions",
+			],
+		])(
+			"shows %s as loading until the connection returns",
+			async (region, loading, notYet, loaded) => {
+				onlineManager.setOnline(false);
+				const screen = await renderHome();
+				const section = screen.getByRole("region", { name: region });
+				const status = section.getByRole("status", { name: loading });
+
+				await expect.element(status).toBeVisible();
+				await expect.element(section.getByText(notYet)).not.toBeInTheDocument();
+				expect(fetchMock).not.toHaveBeenCalled();
+
+				onlineManager.setOnline(true);
+
+				await expect
+					.element(section.getByText(loaded, { exact: true }))
+					.toBeVisible();
+				await expect.element(status).not.toBeInTheDocument();
+			},
+		);
+
+		it("passes progress analytics as loading until the connection returns", async () => {
+			onlineManager.setOnline(false);
+			const screen = await renderHome();
+			const progress = screen.getByTestId("progress-analytics");
+
+			await expect.element(progress).toHaveTextContent("loading");
+
+			onlineManager.setOnline(true);
+
+			await expect.element(progress).toHaveTextContent("volume:100");
+		});
+
+		it("keeps what was loaded earlier on screen, empty results included", async () => {
+			respond["/api/dashboard/today-workouts"] = () =>
+				createJsonSuccessResponse([]);
+			const client = createTestQueryClient({
+				defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
+			});
+			const first = await renderHome(client);
+			await expect
+				.element(first.getByText("Log your first workout"))
+				.toBeVisible();
+			await expect.element(first.getByText("Total sessions")).toBeVisible();
+			await expect
+				.element(first.getByTestId("progress-analytics"))
+				.toHaveTextContent("volume:100");
+			await first.unmount();
+
+			// The data is stale, so returning to the dashboard pauses a refetch of it
+			onlineManager.setOnline(false);
+			const screen = await renderHome(client);
+
+			await expect
+				.element(screen.getByText("Log your first workout"))
+				.toBeVisible();
+			await expect.element(screen.getByText("No workouts yet")).toBeVisible();
+			await expect.element(screen.getByText("Total sessions")).toBeVisible();
+			await expect
+				.element(screen.getByTestId("progress-analytics"))
+				.toHaveTextContent("volume:100");
+			await expect.element(screen.getByRole("status")).not.toBeInTheDocument();
+			expect(client.isFetching()).toBe(0);
+			client.clear();
+		});
+
+		it("keeps starts disabled while the current-workout check waits for a connection", async () => {
+			const client = createTestQueryClient();
+			client.setQueryData(
+				queryKeys.dashboard.todayWorkouts(new Date().getDay()),
+				[pushDay],
+			);
+			onlineManager.setOnline(false);
+			const screen = await renderHome(client);
+
+			await expect
+				.element(screen.getByRole("button", { name: "Start Push Day" }))
+				.toBeDisabled();
+			await expect
+				.element(screen.getByRole("button", { name: "New workout" }))
+				.not.toBeInTheDocument();
 		});
 	});
 });

@@ -22,9 +22,9 @@ export function TrainingSummary({
 	const { shown, busy, retryRef, retry } = useQueryRetry(query, {
 		focusRef: sectionRef,
 	});
-	const { data: stats, isLoading } = query;
+	const { data: stats, isPending } = query;
 	let content: ReactNode;
-	if (isLoading && !shown) {
+	if (isPending && !shown) {
 		content = (
 			<div
 				role="status"
