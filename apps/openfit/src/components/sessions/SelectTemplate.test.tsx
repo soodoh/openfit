@@ -63,9 +63,9 @@ function NewSessionHarness({
 	);
 }
 
-/** The picker's button, told apart from its search field by what it shows. */
-function picker(screen: Awaited<ReturnType<typeof render>>, shows: string) {
-	return screen.getByRole("combobox").filter({ hasText: shows });
+/** The picker's button, found by the name its label gives it. */
+function picker(screen: Awaited<ReturnType<typeof render>>) {
+	return screen.getByRole("combobox", { name: "Start from a Routine" });
 }
 
 async function renderPicker(
@@ -85,7 +85,7 @@ async function openPicker(
 	client?: Parameters<typeof renderPicker>[1],
 ) {
 	const { screen, queryClient } = await renderPicker(props, client);
-	const trigger = picker(screen, "Empty workout");
+	const trigger = picker(screen);
 	await trigger.click();
 	const searchField = screen.getByPlaceholder("Search workouts...");
 	await expect.element(searchField).toHaveFocus();
@@ -123,13 +123,32 @@ describe("SelectTemplate", () => {
 		await vi.waitFor(() => expect(search).toHaveBeenLastCalledWith("push"));
 
 		await screen.getByRole("option", { name: "Push DayStrength" }).click();
-		const trigger = picker(screen, "Push Day");
-		await expect.element(trigger).toBeVisible();
+		const trigger = picker(screen);
+		await expect.element(trigger).toHaveTextContent("Push Day");
 
 		await trigger.click();
 		await screen.getByRole("option", { name: "Push DayStrength" }).click();
 
-		await expect.element(picker(screen, "Empty workout")).toBeVisible();
+		await expect.element(trigger).toHaveTextContent("Empty workout");
+	});
+
+	it("is named by its label, and shows the choice without taking it as its name", async () => {
+		const { screen } = await renderPicker({});
+
+		await expect
+			.element(picker(screen))
+			.toHaveAccessibleName("Start from a Routine");
+		await expect.element(picker(screen)).toHaveTextContent("Empty workout");
+	});
+
+	it("opens from a click on its label", async () => {
+		const { screen } = await renderPicker({});
+
+		await screen.getByText("Start from a Routine").click();
+
+		await expect
+			.element(screen.getByPlaceholder("Search workouts..."))
+			.toHaveFocus();
 	});
 
 	it("says that the first search is loading, then that it found nothing", async () => {
@@ -148,7 +167,7 @@ describe("SelectTemplate", () => {
 	it("disables the picker when requested", async () => {
 		const { screen } = await renderPicker({ disabled: true });
 
-		await expect.element(picker(screen, "Empty workout")).toBeDisabled();
+		await expect.element(picker(screen)).toBeDisabled();
 	});
 
 	it("stops wheel and touchmove propagation on the popover content", async () => {
