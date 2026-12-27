@@ -32,13 +32,14 @@ export type DataFormat = "json" | "csv";
 
 type ExportSetGroup = OpenFitExport["sessions"][number]["setGroups"][number];
 type ExportCustomExercise = OpenFitExport["customExercises"][number];
+type ExportLoadType = ExportCustomExercise["loadType"];
 
 /**
- * The user's set groups by the id of the session or routine day they belong to.
- * Sets whose exercise the user may not see are left out, along with any group
- * that leaves empty.
+ * The user's set groups by the id of the session or routine day they belong to,
+ * and the load types of the exercises they use. Sets whose exercise the user may
+ * not see are left out, along with any group that leaves empty.
  */
-function loadSetGroups(userId: string): Map<string | null, ExportSetGroup[]> {
+function loadSetGroups(userId: string) {
 	const sets = db.query.workoutSets
 		.findMany({
 			where: eq(schema.workoutSets.userId, userId),
@@ -49,6 +50,7 @@ function loadSetGroups(userId: string): Map<string | null, ExportSetGroup[]> {
 	const setsByGroupId = Map.groupBy(sets, (set) => set.setGroupId);
 
 	const groupsByOwnerId = new Map<string | null, ExportSetGroup[]>();
+	const loadTypes = new Map<string, ExportLoadType>();
 	const groups = db.query.workoutSetGroups
 		.findMany({
 			where: eq(schema.workoutSetGroups.userId, userId),
@@ -66,6 +68,9 @@ function loadSetGroups(userId: string): Map<string | null, ExportSetGroup[]> {
 		const ownerId = group.sessionId ?? group.routineDayId;
 		const ownerGroups = groupsByOwnerId.get(ownerId) ?? [];
 		groupsByOwnerId.set(ownerId, ownerGroups);
+		for (const { exercise } of visibleSets) {
+			loadTypes.set(exercise.name, exercise.loadType);
+		}
 		ownerGroups.push({
 			type: group.type,
 			comment: group.comment,
@@ -82,7 +87,11 @@ function loadSetGroups(userId: string): Map<string | null, ExportSetGroup[]> {
 			})),
 		});
 	}
-	return groupsByOwnerId;
+	const exerciseLoadTypes = Array.from(loadTypes, ([name, loadType]) => ({
+		name,
+		loadType,
+	})).sort((a, b) => a.name.localeCompare(b.name));
+	return { setGroups: groupsByOwnerId, exerciseLoadTypes };
 }
 
 /**
@@ -90,7 +99,7 @@ function loadSetGroups(userId: string): Map<string | null, ExportSetGroup[]> {
  * write between its queries.
  */
 export function exportUserData(userId: string, format: DataFormat): string {
-	const setGroups = loadSetGroups(userId);
+	const { setGroups, exerciseLoadTypes } = loadSetGroups(userId);
 	const sessions = db.query.workoutSessions
 		.findMany({
 			where: eq(schema.workoutSessions.userId, userId),
@@ -176,6 +185,7 @@ export function exportUserData(userId: string, format: DataFormat): string {
 			),
 			instructions: exercise.instructions.map((entry) => entry.instruction),
 		})),
+		exerciseLoadTypes,
 		routines: routines.map((routine) => ({
 			name: routine.name,
 			description: routine.description,
@@ -292,7 +302,11 @@ function createResolver(tx: Transaction, userId: string) {
 
 	return {
 		createdExercises: () => createdExercises,
-		findOrCreateExercise(name: string, details?: ExportCustomExercise): string {
+		/** `details` describe a new exercise. An existing one keeps its own. */
+		findOrCreateExercise(
+			name: string,
+			details?: Partial<ExportCustomExercise>,
+		): string {
 			const key = normalizeName(name);
 			const existingId = exerciseIds.get(key);
 			if (existingId) {
@@ -343,6 +357,13 @@ export function importUserData(
 			resolver.findOrCreateExercise(exercise.name, exercise);
 		}
 
+		const loadTypes = new Map(
+			data.exerciseLoadTypes.map((entry) => [
+				normalizeName(entry.name),
+				entry.loadType,
+			]),
+		);
+
 		const writeSetGroups = (to: WorkoutOwner, setGroups: ExportSetGroup[]) =>
 			writePlan(tx, {
 				userId,
@@ -351,7 +372,9 @@ export function importUserData(
 					type: group.type,
 					comment: group.comment ?? null,
 					sets: group.sets.map((set) => ({
-						exerciseId: resolver.findOrCreateExercise(set.exerciseName),
+						exerciseId: resolver.findOrCreateExercise(set.exerciseName, {
+							loadType: loadTypes.get(normalizeName(set.exerciseName)),
+						}),
 						type: set.type,
 						reps: set.reps,
 						repetitionUnitId: resolver.repetitionUnitId(set.repetitionUnit),
