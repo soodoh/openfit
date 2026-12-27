@@ -1,5 +1,12 @@
 # openfit
 
+## 0.12.33
+
+### Patch Changes
+
+- f8d2574: JSON exports keep the load type of shared exercises, so importing into an instance that lacks one no longer creates an assisted exercise as external.
+- b540da7: Replacing an exercise with one whose weight means something else, such as swapping assistance for a lifted load, now resets the weight to 0 on sets you haven't logged, including a weight typed but not yet logged. Logged sets keep their weight.
+
 ## 0.12.32
 
 ### Patch Changes
