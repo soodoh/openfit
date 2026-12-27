@@ -116,6 +116,13 @@ vi.mock("./SelectTemplate", () => ({
 	),
 }));
 
+/** Saves an existing session and returns what the one request holds. */
+const savedUpdate = async () => {
+	await page.getByRole("button", { name: "Save Changes" }).click();
+	await vi.waitFor(() => expect(mockUpdateSession).toHaveBeenCalledOnce());
+	return mockUpdateSession.mock.calls[0][0];
+};
+
 describe("EditSessionModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -950,12 +957,6 @@ describe("EditSessionModal when the session changes while the form is open", () 
 		};
 	}
 
-	const sent = async () => {
-		await save.click();
-		await vi.waitFor(() => expect(mockUpdateSession).toHaveBeenCalledOnce());
-		return mockUpdateSession.mock.calls[0][0];
-	};
-
 	it("keeps every value the user changed", async () => {
 		const { show } = await renderModal();
 		await name.fill("My name");
@@ -979,7 +980,7 @@ describe("EditSessionModal when the session changes while the form is open", () 
 		await expect.element(endTime).toHaveTextContent(END);
 		await expect.element(weight).toHaveValue("82");
 		await expect.element(weightUnit).toHaveTextContent("kg");
-		await expect(sent()).resolves.toEqual({
+		await expect(savedUpdate()).resolves.toEqual({
 			id: "session-1",
 			name: "My name",
 			notes: "My notes",
@@ -1004,7 +1005,7 @@ describe("EditSessionModal when the session changes while the form is open", () 
 			.toHaveTextContent("2026-03-08T08:00:00.000Z");
 		await expect.element(endTime).toHaveTextContent("2026-03-08T09:00:00.000Z");
 		await expect.element(weight).toHaveValue("170");
-		await expect(sent()).resolves.toEqual({
+		await expect(savedUpdate()).resolves.toEqual({
 			id: "session-1",
 			name: "My name",
 			notes: "Hard",
@@ -1020,7 +1021,7 @@ describe("EditSessionModal when the session changes while the form is open", () 
 
 		await show(changedElsewhere);
 
-		await expect(sent()).resolves.toMatchObject({ impression: null });
+		await expect(savedUpdate()).resolves.toMatchObject({ impression: null });
 	});
 
 	it("has nothing to discard after a change made elsewhere", async () => {
@@ -1150,18 +1151,12 @@ describe("EditSessionModal clearing a saved value", () => {
 		return onClose;
 	}
 
-	const sent = async () => {
-		await save.click();
-		await vi.waitFor(() => expect(mockUpdateSession).toHaveBeenCalledOnce());
-		return mockUpdateSession.mock.calls[0][0];
-	};
-
 	it("sends a cleared rating as none", async () => {
 		await renderModal(finished);
 
 		await clearRating.click();
 
-		await expect(sent()).resolves.toMatchObject({ impression: null });
+		await expect(savedUpdate()).resolves.toMatchObject({ impression: null });
 	});
 
 	it("leaves the rating out for a session that never had one", async () => {
@@ -1170,13 +1165,16 @@ describe("EditSessionModal clearing a saved value", () => {
 		await page.getByRole("button", { name: "Set rating 3" }).click();
 		await clearRating.click();
 
-		await expect(sent()).resolves.toHaveProperty("impression", undefined);
+		await expect(savedUpdate()).resolves.toHaveProperty(
+			"impression",
+			undefined,
+		);
 	});
 
 	it("sends an untouched rating and end time unchanged", async () => {
 		await renderModal(finished);
 
-		await expect(sent()).resolves.toMatchObject({
+		await expect(savedUpdate()).resolves.toMatchObject({
 			impression: 4,
 			endTime: Date.parse("2026-03-10T10:00:00.000Z"),
 		});
@@ -1195,7 +1193,7 @@ describe("EditSessionModal clearing a saved value", () => {
 		await page
 			.getByRole("button", { name: "Set End Time valid", exact: true })
 			.click();
-		await expect(sent()).resolves.toMatchObject({
+		await expect(savedUpdate()).resolves.toMatchObject({
 			endTime: Date.parse("2026-03-10T10:30:00.000Z"),
 		});
 		await expect.element(endRequired).not.toBeInTheDocument();
@@ -1204,7 +1202,7 @@ describe("EditSessionModal clearing a saved value", () => {
 	it("saves a session that had no end time without one", async () => {
 		await renderModal({ ...finished, endTime: null });
 
-		await expect(sent()).resolves.toHaveProperty("endTime", undefined);
+		await expect(savedUpdate()).resolves.toHaveProperty("endTime", undefined);
 		await expect.element(endRequired).not.toBeInTheDocument();
 	});
 });
