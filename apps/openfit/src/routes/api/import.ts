@@ -10,15 +10,8 @@ export const Route = createFileRoute("/api/import")({
 			POST: async ({ request }: { request: Request }) => {
 				try {
 					const session = await requireAuth(request);
-					const body = importDataSchema.safeParse(await parseJsonBody(request));
-					if (!body.success) {
-						// The panel shows only `error`, so it carries the reason itself.
-						return Response.json(
-							{ error: body.error.issues[0]?.message },
-							{ status: 400 },
-						);
-					}
-					return Response.json(importUserData(session.user.id, body.data));
+					const body = await parseJsonBody(request, importDataSchema);
+					return Response.json(importUserData(session.user.id, body));
 				} catch (error) {
 					if (error instanceof Response) {
 						return error;

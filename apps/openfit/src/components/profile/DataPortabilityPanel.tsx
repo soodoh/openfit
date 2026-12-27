@@ -12,6 +12,10 @@ import { Button } from "@/components/ui/Button";
 import { DialogBody } from "@/components/ui/Dialog";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import type { ImportDataResult } from "@/lib/api-types";
+import {
+	IMPORT_TOO_LARGE_MESSAGE,
+	MAX_IMPORT_CONTENT_BYTES,
+} from "@/lib/import-limit";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 
@@ -158,6 +162,10 @@ export function DataPortabilityPanel(): ReactNode {
 		if (importing?.state === "pending") return;
 		setImporting({ state: "pending", subject: file, retry });
 		try {
+			// The server can't name the limit for a body too large for it to read.
+			if (file.size > MAX_IMPORT_CONTENT_BYTES) {
+				throw new Error(IMPORT_TOO_LARGE_MESSAGE);
+			}
 			const content = await file.text();
 			const format = detectImportFormat(file.name, content);
 			const response = await fetch("/api/import", {

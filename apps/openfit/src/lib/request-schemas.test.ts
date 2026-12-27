@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MAX_IMPORT_CONTENT_BYTES } from "@/lib/import-limit";
 import {
 	adminExerciseListQuerySchema,
 	adminLookupDeleteQuerySchema,
@@ -12,7 +13,6 @@ import {
 	exportQuerySchema,
 	importDataSchema,
 	lastPerformanceQuerySchema,
-	MAX_IMPORT_CONTENT_BYTES,
 	similarExercisesQuerySchema,
 	todayWorkoutsQuerySchema,
 	updateGymSchema,

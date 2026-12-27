@@ -269,6 +269,28 @@ describe("DataPortabilityPanel", () => {
 			.toHaveFocus();
 	});
 
+	it("rejects a file over the import limit without sending it", async () => {
+		const fetchMock = vi.fn();
+		vi.stubGlobal("fetch", fetchMock);
+		const { importRegion } = await renderPanel();
+
+		// `userEvent.upload` refuses a file this large, so put it on the input here.
+		const files = new DataTransfer();
+		files.items.add(
+			new File([new Uint8Array(50 * 1024 * 1024 + 1)], "huge.json"),
+		);
+		const input = fileInput().element() as HTMLInputElement;
+		input.files = files.files;
+		input.dispatchEvent(new Event("change", { bubbles: true }));
+
+		await expect
+			.element(importRegion.getByRole("status"))
+			.toHaveTextContent(
+				"Couldn't import huge.json: Import content exceeds maximum allowed size of 50MB",
+			);
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
 	it("opens the file picker from Choose file", async () => {
 		const { importRegion } = await renderPanel();
 		const picker = vi.fn((event: Event) => event.preventDefault());

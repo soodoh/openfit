@@ -83,10 +83,16 @@ describe("POST /api/import", () => {
 	it("returns 400 naming the limit when the content is over it", async () => {
 		const content = "a".repeat(50 * 1024 * 1024 + 1);
 
-		await expect(postImport({ format: "csv", content })).resolves.toEqual({
-			status: 400,
-			body: { error: "Import content exceeds maximum allowed size of 50MB" },
-		});
+		await expect(postImport({ format: "csv", content })).resolves.toMatchObject(
+			{
+				status: 400,
+				body: {
+					issues: [
+						{ message: "Import content exceeds maximum allowed size of 50MB" },
+					],
+				},
+			},
+		);
 		expect(savedSessions()).toEqual([]);
 	});
 
