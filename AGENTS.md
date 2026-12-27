@@ -44,6 +44,7 @@ Use Bun for package management and scripts:
 - Under `src/components/`, Biome enforces PascalCase stems for `.tsx` files, including `ComponentName.test.tsx`. Use `use-*.ts` for hooks (`use-*.tsx` outside `src/components/`). Route filenames follow TanStack conventions (for example `gyms.$id.ts`).
 - Run `bun run lint` before opening a PR.
 - Follow `CODING_STANDARDS.md` for rules tooling can't enforce; code review checks against it.
+- Before writing or changing code that reads a query's loading, error, fetching or paging state, read [React Query states](apps/openfit/docs/query-states.md).
 
 ## Testing Guidelines
 

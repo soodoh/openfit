@@ -309,6 +309,19 @@ describe("routines route", () => {
 		});
 	});
 
+	it("counts the matches of a search as found once all are loaded", async () => {
+		listRoutines([strength]);
+		const screen = await render(<RoutinesPage />);
+
+		await screen
+			.getByRole("searchbox", { name: "Search routines" })
+			.fill("strength");
+
+		await expect
+			.element(screen.getByText("1 routine found", { exact: true }))
+			.toBeVisible();
+	});
+
 	it("shows the search empty state without paging when no routines match", async () => {
 		hooks.useRoutines.mockImplementation((args: { search?: string }) => ({
 			data: { pages: [{ page: args.search ? [] : [strength] }] },
@@ -511,6 +524,7 @@ describe("routines route when a further page cannot be loaded", () => {
 	const searchField = page.getByRole("searchbox", { name: "Search routines" });
 	const listed = page.getByRole("article", { name: "Strength foundations" });
 	const appended = page.getByRole("article", { name: "Next block draft" });
+	const count = (line: string) => page.getByText(line, { exact: true });
 
 	const success = (routines: Routine[], continueCursor: string | null = null) =>
 		succeedWith({
@@ -560,6 +574,24 @@ describe("routines route when a further page cannot be loaded", () => {
 		vi.unstubAllGlobals();
 	});
 
+	it.each([
+		["", "all routines"],
+		["strength", "a search"],
+	])(
+		"counts the routines of %j as shown, not as a total, while %s has more to load",
+		async (search) => {
+			hooks.useInView.mockImplementation(useUnreachedEndOfList);
+			await renderPage();
+			await expect.element(listed).toBeVisible();
+
+			if (search) await searchField.fill(search);
+
+			await expect
+				.element(count("1 routine shown, more load as you scroll"))
+				.toBeVisible();
+		},
+	);
+
 	it("asks for the page once, keeps the listed routines and offers a retry", async () => {
 		await renderFailedNextPage();
 
@@ -575,6 +607,22 @@ describe("routines route when a further page cannot be loaded", () => {
 
 		expect(nextPageRequests()).toBe(1);
 		await expect.element(error).toBeVisible();
+	});
+
+	it("drops the scroll hint while a further page is failed or retried, then counts the total", async () => {
+		await renderFailedNextPage();
+		await expect.element(count("1 routine shown")).toBeVisible();
+
+		const response = holdAnswer();
+		nextPage = response;
+		await retry.click();
+
+		await expect.element(loading).toBeVisible();
+		await expect.element(count("1 routine shown")).toBeVisible();
+
+		response.release(success([draft]));
+
+		await expect.element(count("2 routines total")).toBeVisible();
 	});
 
 	it("appends the retried page, moves focus to it and resumes loading on scroll", async () => {
