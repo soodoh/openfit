@@ -86,7 +86,11 @@ async function renderWithAuthClient(respond: () => Promise<Response>) {
 			<AuthConsumer />
 		</AuthProvider>,
 	);
-	return { screen, state: screen.getByTestId("auth-state") };
+	return {
+		screen,
+		state: screen.getByTestId("auth-state"),
+		session: () => client.$store.atoms.session?.get(),
+	};
 }
 
 const signedInResponse = async () =>
@@ -145,13 +149,16 @@ describe("AuthProvider session check", () => {
 
 	it("stays signed in when a later check fails", async () => {
 		let respond = signedInResponse;
-		const { screen, state } = await renderWithAuthClient(() => respond());
+		const { screen, state, session } = await renderWithAuthClient(() =>
+			respond(),
+		);
 		await expect.element(state).toHaveTextContent("authenticated-ready");
 
 		respond = async () => createJsonErrorResponse("boom", { status: 500 });
 		await screen.getByRole("button", { name: "Retry" }).click();
 
-		await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+		// Wait for the failure itself: the state reads the same while in flight.
+		await vi.waitFor(() => expect(session()?.error?.status).toBe(500));
 		await expect.element(state).toHaveTextContent("authenticated-ready");
 	});
 });

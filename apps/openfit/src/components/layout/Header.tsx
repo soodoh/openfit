@@ -58,12 +58,12 @@ export function ResumeWorkoutLink({ mobile = false }: { mobile?: boolean }) {
 
 export function Header({
 	signedIn,
-	authPending = false,
+	sessionUnknown = false,
 	showResume,
 }: {
 	signedIn: boolean;
-	/** Until the session resolves, show neither guest nor signed-in controls. */
-	authPending?: boolean;
+	/** Pending or failed check: show neither guest nor signed-in controls. */
+	sessionUnknown?: boolean;
 	showResume: boolean;
 }) {
 	return (
@@ -83,7 +83,7 @@ export function Header({
 				</Link>
 				{signedIn && <PrimaryNav placement="top" />}
 				<div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-					{authPending ? null : signedIn ? (
+					{sessionUnknown ? null : signedIn ? (
 						<>
 							{showResume && <ResumeWorkoutLink />}
 							<AccountNavItem />

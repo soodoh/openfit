@@ -28,7 +28,7 @@ export const AppWrapper = ({
 			<ThemeSync />
 			<Header
 				signedIn={signedIn}
-				authPending={isLoading || sessionCheckFailed}
+				sessionUnknown={isLoading || sessionCheckFailed}
 				showResume={showResume}
 			/>
 			{children}
