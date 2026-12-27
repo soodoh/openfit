@@ -87,6 +87,9 @@ const draft = createRoutine({
 	updatedAt: new Date("2026-04-08T12:00:00Z"),
 });
 
+/** A check that succeeded and found no workout in progress. */
+const noWorkout = { data: undefined, dataUpdatedAt: 1 };
+
 function listRoutines(page: Routine[]) {
 	hooks.useRoutines.mockReturnValue({
 		data: { pages: [{ page }] },
@@ -101,7 +104,7 @@ describe("routines route", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		toast.clear();
-		hooks.useCurrentSession.mockReturnValue({ data: undefined });
+		hooks.useCurrentSession.mockReturnValue(noWorkout);
 		hooks.useInView.mockReturnValue({ ref: vi.fn(), inView: false });
 		hooks.createSession.mockResolvedValue(createWorkoutSession());
 		listRoutines([]);
@@ -219,6 +222,7 @@ describe("routines route", () => {
 	it("explains why Start is disabled during a workout and leaves Resume to the shell", async () => {
 		hooks.useCurrentSession.mockReturnValue({
 			data: createWorkoutSession({ id: "active", name: "Push day" }),
+			dataUpdatedAt: 1,
 		});
 		listRoutines([strength]);
 		const screen = await render(<RoutinesPage />);
@@ -353,7 +357,7 @@ describe("routines route when routines fail to load", () => {
 		vi.clearAllMocks();
 		vi.stubGlobal("fetch", fetchRoutines);
 		fetchRoutines.mockReset().mockImplementation(failure);
-		hooks.useCurrentSession.mockReturnValue({ data: undefined });
+		hooks.useCurrentSession.mockReturnValue(noWorkout);
 		hooks.useInView.mockReturnValue({ ref: vi.fn(), inView: false });
 		hooks.useRoutines.mockImplementation(useRoutines);
 	});
@@ -539,7 +543,7 @@ describe("routines route while the browser is offline", () => {
 		vi.clearAllMocks();
 		vi.stubGlobal("fetch", fetchRoutines);
 		fetchRoutines.mockReset();
-		hooks.useCurrentSession.mockReturnValue({ data: undefined });
+		hooks.useCurrentSession.mockReturnValue(noWorkout);
 		hooks.useInView.mockReturnValue({ ref: vi.fn(), inView: false });
 		hooks.useRoutines.mockImplementation(useRoutines);
 	});
@@ -622,7 +626,7 @@ describe("routines route while the browser is offline", () => {
 	});
 });
 
-describe("routines route when the check for a workout in progress fails", () => {
+describe("routines route when the check for a workout in progress fails or is pending", () => {
 	const fetchCurrent = vi.fn<() => Promise<Response>>();
 	const retry = page.getByRole("button", { name: "Retry workout check" });
 	const error = page.getByText("Could not check for a workout in progress.");
@@ -663,7 +667,41 @@ describe("routines route when the check for a workout in progress fails", () => 
 	});
 
 	afterEach(() => {
+		onlineManager.setOnline(true);
 		vi.unstubAllGlobals();
+	});
+
+	it.each([
+		["is still loading", true],
+		["is paused offline", false],
+	])("lets no day start while the first check %s", async (_, online) => {
+		fetchCurrent.mockImplementation(() => new Promise<Response>(() => {}));
+		onlineManager.setOnline(online);
+		await renderPage();
+
+		await expect.element(checking).toBeVisible();
+		await expect.element(retry).not.toBeInTheDocument();
+		for (const start of starts) {
+			await expect.element(start).toBeDisabled();
+			await expect
+				.element(start)
+				.toHaveAccessibleDescription("Checking for a workout in progress…");
+			await userEvent.click(start, { force: true });
+		}
+		expect(hooks.createSession).not.toHaveBeenCalled();
+	});
+
+	it("allows a start once the first check finds no workout", async () => {
+		const response = Promise.withResolvers<Response>();
+		fetchCurrent.mockImplementation(() => response.promise);
+		await renderPage();
+		await expect.element(starts[0]).toBeDisabled();
+
+		response.resolve(await success(null));
+
+		await expect.element(starts[0]).toBeEnabled();
+		await expect.element(starts[0]).not.toHaveAccessibleDescription();
+		await expect.element(checking).not.toBeInTheDocument();
 	});
 
 	it("shows an error with a retry and lets no day start", async () => {

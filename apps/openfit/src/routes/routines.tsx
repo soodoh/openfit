@@ -3,7 +3,10 @@ import { Dumbbell, Loader2, Search } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CreateRoutine } from "@/components/routines/CreateRoutine";
 import { RoutinePanel } from "@/components/routines/RoutinePanel";
-import { ActiveWorkoutCheckFeedback } from "@/components/sessions/ActiveWorkoutCheckFeedback";
+import {
+	ActiveWorkoutCheckFeedback,
+	hasCheckedForActiveWorkout,
+} from "@/components/sessions/ActiveWorkoutCheckFeedback";
 import { Input } from "@/components/ui/Input";
 import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import { useCurrentSession, useInView, useRoutines } from "@/hooks";
@@ -58,13 +61,13 @@ function RoutinesPage() {
 	const currentCheck = useCurrentSession();
 	const currentSession = currentCheck.data;
 	const activeNoteId = useId();
-	const checkErrorId = useId();
-	// Only one workout runs at a time, so a failed check blocks every start
-	const startBlockedNoteId = hasFailedWithoutData(currentCheck)
-		? checkErrorId
-		: currentSession
-			? activeNoteId
-			: undefined;
+	const checkNoteId = useId();
+	// Only one workout runs at a time, so no start until the check has succeeded
+	const startBlockedNoteId = currentSession
+		? activeNoteId
+		: hasCheckedForActiveWorkout(currentCheck)
+			? undefined
+			: checkNoteId;
 	const heading = useRef<HTMLHeadingElement>(null);
 	const searchField = useRef<HTMLInputElement>(null);
 	// The search field, or the heading when there is nothing to search
@@ -142,9 +145,10 @@ function RoutinesPage() {
 					</p>
 				)}
 
-				<div className="has-[button]:mb-4">
+				{/* No space around the region while it has nothing to say */}
+				<div className="has-[p:not(:empty)]:mb-4">
 					<ActiveWorkoutCheckFeedback
-						id={checkErrorId}
+						id={checkNoteId}
 						check={currentCheck}
 						focusRef={heading}
 					/>

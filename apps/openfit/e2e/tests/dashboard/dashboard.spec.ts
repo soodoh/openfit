@@ -111,6 +111,33 @@ e2eTest.describe("Dashboard", () => {
 	);
 
 	e2eTest(
+		"says the session could not be checked, not the guest landing, and recovers on retry",
+		async ({ page, dashboardPage }) => {
+			let failing = true;
+			await page.route("**/api/auth/get-session**", (route) =>
+				failing ? route.fulfill({ status: 500 }) : route.continue(),
+			);
+			await page.goto("/");
+			const failure = page.getByRole("heading", {
+				name: "We couldn’t check your session",
+			});
+			await e2eExpect(failure).toBeVisible();
+			await e2eExpect(
+				page.getByRole("heading", { name: "Your training. Your terms." }),
+			).toHaveCount(0);
+			await e2eExpect(
+				page.getByRole("link", { name: "Browse exercises" }),
+			).toHaveCount(0);
+			await e2eExpect(page.getByRole("navigation")).toHaveCount(0);
+
+			failing = false;
+			await page.getByRole("button", { name: "Try again" }).click();
+			await dashboardPage.waitForDashboardReady();
+			await e2eExpect(failure).toHaveCount(0);
+		},
+	);
+
+	e2eTest(
 		"reads launch, recent workouts, summary, then progress on a phone; progress sits alongside on desktop",
 		async ({ page, dashboardPage }) => {
 			const name = `Dashboard order ${randomUUID().slice(0, 8)}`;

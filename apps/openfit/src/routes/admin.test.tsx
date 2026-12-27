@@ -63,6 +63,23 @@ describe("admin route", () => {
 		expect(mockFetch).not.toHaveBeenCalled();
 	});
 
+	it("offers a retry, without redirecting, when the session check failed", async () => {
+		const retrySessionCheck = vi.fn();
+		mockUseAuth.mockReturnValue({
+			isAuthenticated: false,
+			isLoading: false,
+			sessionCheckFailed: true,
+			retrySessionCheck,
+		});
+
+		const screen = await render(<AdminPage />);
+
+		await screen.getByRole("button", { name: "Try again" }).click();
+		expect(retrySessionCheck).toHaveBeenCalledOnce();
+		expect(mockNavigate).not.toHaveBeenCalled();
+		expect(mockFetch).not.toHaveBeenCalled();
+	});
+
 	it("shows the admin page after confirming admin access", async () => {
 		mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
 		mockFetch.mockResolvedValue({ ok: true });

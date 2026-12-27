@@ -316,6 +316,21 @@ describe("workout route", () => {
 		await expect.element(retry).not.toBeInTheDocument();
 	});
 
+	it("shows a retry that fails again while units are still loading", async () => {
+		loadUnits.mockImplementation(hang);
+		loadSession.mockImplementation(fail);
+		const { status, retry } = await renderPage();
+		await expect.element(status).toHaveTextContent(SESSION_ERROR);
+
+		await retry.click();
+
+		await vi.waitFor(() => expect(loadSession).toHaveBeenCalledTimes(2));
+		await expect.element(status).toHaveTextContent(SESSION_ERROR);
+		await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+		await expect.element(retry).toHaveFocus();
+		expect(loadUnits).toHaveBeenCalledTimes(1);
+	});
+
 	it("leaves focus alone when the poll recovers and the retry does not have it", async () => {
 		loadSession.mockImplementationOnce(fail);
 		const { retry, empty, refetchSession } = await renderPage();

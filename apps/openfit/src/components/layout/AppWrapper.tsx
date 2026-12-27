@@ -12,7 +12,7 @@ export const AppWrapper = ({
 }: Readonly<{
 	children: ReactNode;
 }>): ReactNode => {
-	const { isAuthenticated, isLoading: authPending } = useAuth();
+	const { isAuthenticated, isLoading, sessionCheckFailed } = useAuth();
 	const pathname = useLocation({
 		select: (location) => location.pathname.replace(/\/$/, ""),
 	});
@@ -28,7 +28,7 @@ export const AppWrapper = ({
 			<ThemeSync />
 			<Header
 				signedIn={signedIn}
-				authPending={authPending}
+				sessionUnknown={isLoading || sessionCheckFailed}
 				showResume={showResume}
 			/>
 			{children}
