@@ -6,23 +6,25 @@ import type { useGymEquipmentFilter } from "@/hooks/use-gym-equipment-filter";
 import type { useGymList } from "@/hooks/use-gym-list";
 
 /**
- * A retry inside a popover list that closes when its input blurs. Focus stays on
- * the input through a press, and the popover routes Tab by hand.
+ * For a retry inside a popover list that closes when its input blurs. Focus stays
+ * on the input through a press, and the popover routes Tab by hand.
  */
-type PopoverKeyHandler = (event: KeyboardEvent<HTMLButtonElement>) => void;
+type Popover = {
+	onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
+};
 
 function RetryButton({
 	ref,
 	label,
 	busy,
 	retry,
-	onPopoverKeyDown,
+	popover,
 }: {
 	ref: RefObject<HTMLButtonElement | null>;
 	label: string;
 	busy: boolean;
 	retry: () => Promise<void>;
-	onPopoverKeyDown?: PopoverKeyHandler;
+	popover?: Popover;
 }): ReactNode {
 	return (
 		<Button
@@ -32,10 +34,8 @@ function RetryButton({
 			size="sm"
 			className="mt-2"
 			aria-disabled={busy}
-			onMouseDown={
-				onPopoverKeyDown ? (event) => event.preventDefault() : undefined
-			}
-			onKeyDown={onPopoverKeyDown}
+			onMouseDown={popover ? (event) => event.preventDefault() : undefined}
+			onKeyDown={popover?.onKeyDown}
 			onClick={() => void retry()}
 		>
 			{label}
@@ -47,12 +47,12 @@ function RetryButton({
 export function GymEquipmentFeedback({
 	filter,
 	defaultGym,
-	onPopoverKeyDown,
+	popover,
 }: {
 	filter: ReturnType<typeof useGymEquipmentFilter>;
 	/** For a list that applies the default gym, which has to be loaded first. */
 	defaultGym?: ReturnType<typeof useDefaultGym>;
-	onPopoverKeyDown?: PopoverKeyHandler;
+	popover?: Popover;
 }): ReactNode {
 	// Stays with the default gym through its retry, so that focus can move on
 	const recoveringDefaultGym = Boolean(
@@ -84,7 +84,7 @@ export function GymEquipmentFeedback({
 						}
 						busy={isFetching || retrying}
 						retry={retry}
-						onPopoverKeyDown={onPopoverKeyDown}
+						popover={popover}
 					/>
 				)
 			}
@@ -95,10 +95,10 @@ export function GymEquipmentFeedback({
 /** Says that the gyms in an equipment menu could not be loaded, and offers a retry. */
 export function GymListFeedback({
 	list,
-	onPopoverKeyDown,
+	popover,
 }: {
 	list: ReturnType<typeof useGymList>;
-	onPopoverKeyDown?: PopoverKeyHandler;
+	popover?: Popover;
 }): ReactNode {
 	const { failed, isFetching, retryRef, retrying, retry } = list;
 	return (
@@ -118,7 +118,7 @@ export function GymListFeedback({
 						label="Retry loading gyms"
 						busy={isFetching || retrying}
 						retry={retry}
-						onPopoverKeyDown={onPopoverKeyDown}
+						popover={popover}
 					/>
 				)
 			}

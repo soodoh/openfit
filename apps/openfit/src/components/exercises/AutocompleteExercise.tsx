@@ -269,12 +269,12 @@ export const AutocompleteExercise = ({
 					>
 						<GymListFeedback
 							list={gymList}
-							onPopoverKeyDown={handlePopoverTab}
+							popover={{ onKeyDown: handlePopoverTab }}
 						/>
 						<GymEquipmentFeedback
 							filter={equipmentFilter}
 							defaultGym={defaultGym}
-							onPopoverKeyDown={handlePopoverTab}
+							popover={{ onKeyDown: handlePopoverTab }}
 						/>
 					</div>
 
