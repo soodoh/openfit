@@ -2,20 +2,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { getToastsSnapshot, toast } from "@/lib/toast";
-import type { Exercise, WorkoutSetGroup } from "@/lib/types";
+import type { ExerciseSummary, WorkoutSetGroup } from "@/lib/types";
 import { SetGroupType } from "@/lib/types";
-import { createWorkoutSession, createWorkoutSetGroup } from "@/test/fixtures";
+import {
+	createExerciseSummary,
+	createWorkoutSession,
+	createWorkoutSetGroup,
+} from "@/test/fixtures";
 import { AddSupersetExerciseModal } from "./AddSupersetExerciseModal";
 
 const mockCreateSet = vi.fn();
 
-const mockRowExercise = {
+const mockRowExercise = createExerciseSummary({
 	id: "exercise-row",
 	name: "Dumbbell Row",
-	level: "beginner",
-	categoryId: "strength",
-	imageUrl: null,
-} as Exercise;
+});
 
 vi.mock("@/hooks", () => ({
 	useCreateSet: () => ({
@@ -28,8 +29,8 @@ vi.mock("@/components/exercises/AutocompleteExercise", () => ({
 		value,
 		onChange,
 	}: {
-		value: Exercise | undefined;
-		onChange: (exercise: Exercise | undefined) => void;
+		value: ExerciseSummary | undefined;
+		onChange: (exercise: ExerciseSummary | undefined) => void;
 	}) => (
 		<div>
 			<span data-testid="selected-exercise">{value?.name ?? "None"}</span>

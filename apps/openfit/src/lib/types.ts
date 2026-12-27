@@ -1,13 +1,6 @@
 // Type definitions for the application
 // Re-exports Drizzle schema types and defines API response shapes
 import type {
-	Exercise as DbExercise,
-	ExerciseForce,
-	ExerciseLevel,
-	ExerciseLoadType,
-	ExerciseMechanic,
-} from "@/db/schema/exercises";
-import type {
 	Gym as DbGym,
 	UserProfile as DbUserProfile,
 	Role,
@@ -73,14 +66,6 @@ export type AdminPaginationParams = {
 	search?: string;
 };
 // Extended types for API response shapes (computed fields from junction tables)
-export type Exercise = {
-	createdByUserId?: string | null | undefined;
-	imageUrl?: string | null | undefined;
-	primaryMuscleIds?: string[];
-	secondaryMuscleIds?: string[];
-	instructions?: string[];
-	imageUrls?: Array<string | null | undefined>;
-} & Omit<DbExercise, "createdByUserId">;
 export type Gym = {
 	equipmentIds: string[];
 } & DbGym;
@@ -98,11 +83,12 @@ export type EquipmentId = string;
 export type MuscleGroupId = string;
 export type CategoryId = string;
 export type GymId = string;
-// Exercise with first image URL (for list views)
-export type ExerciseWithImageUrl = {
-	imageUrl: string | null | undefined;
-} & Exercise;
 // Complex types with relations
+export type {
+	AdminExercise,
+	ExerciseDetail,
+	ExerciseSummary,
+} from "@/lib/contracts/exercise";
 export type { Routine } from "@/lib/contracts/routine";
 export type { RoutineDay } from "@/lib/contracts/routine-day";
 export type {
@@ -176,26 +162,6 @@ export type AdminUserWithProfile = {
 	userId: string;
 	email: string;
 	role: Role;
-};
-export type AdminExerciseWithRelations = {
-	id: string;
-	name: string;
-	level: ExerciseLevel;
-	force?: ExerciseForce | null | undefined;
-	mechanic?: ExerciseMechanic | null | undefined;
-	loadType: ExerciseLoadType;
-	equipmentId?: string | null | undefined;
-	categoryId: string;
-	primaryMuscleIds: string[];
-	secondaryMuscleIds: string[];
-	instructions: string[];
-	imageUrls: Array<string | null | undefined>;
-	/** Deleted while workout sets used it, so it is kept but hidden from browsing. */
-	archived: boolean;
-	equipment: LookupItem | null | undefined;
-	category: LookupItem | null | undefined;
-	primaryMuscles: LookupItem[];
-	secondaryMuscles: LookupItem[];
 };
 // Backwards-compat aliases
 export type GymWithEquipment = Gym;

@@ -32,7 +32,6 @@ import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { useExercise, useExerciseHistory } from "@/hooks";
 import { toast } from "@/lib/toast";
-import type { Exercise, ExerciseWithImageUrl } from "@/lib/types";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
 import { DeleteExerciseConfirmation } from "./DeleteExerciseConfirmation";
 import { ExerciseForm } from "./ExerciseForm";
@@ -169,7 +168,7 @@ function ExerciseInstructions({
 }
 
 type DetailProps = {
-	exercise: Exercise | ExerciseWithImageUrl | MinimalExercise;
+	exercise: MinimalExercise;
 	open: boolean;
 	onClose: () => void;
 	/** Which tab a signed-in user lands on; guests always see Overview. */
@@ -206,14 +205,11 @@ function ExerciseDialog({
 	const imageUrls = useMemo(
 		() =>
 			(exercise?.imageUrls ?? []).filter(
-				(url): url is string =>
-					typeof url === "string" && url.length > 0 && !hasFailed(url),
+				(url) => url.length > 0 && !hasFailed(url),
 			),
 		[exercise?.imageUrls, hasFailed],
 	);
-	const fallbackImage =
-		"imageUrl" in exerciseProp ? exerciseProp.imageUrl : undefined;
-	const thumbnail = [imageUrls[0], exercise?.imageUrl, fallbackImage].find(
+	const thumbnail = [imageUrls[0], exerciseProp.imageUrl].find(
 		(url): url is string => Boolean(url) && !hasFailed(url),
 	);
 

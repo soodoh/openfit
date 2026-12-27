@@ -1,0 +1,355 @@
+import { asc, eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { schema } from "@/db/schema";
+import { database } from "@/test/db-mock";
+import {
+	addExercise,
+	type SeedExercise,
+	seedReferenceData,
+} from "@/test/workout-seed";
+
+vi.mock("@/db", () => import("@/test/db-mock"));
+
+import {
+	createCustomExerciseSchema,
+	createSharedExerciseSchema,
+	serializeAdminExercise,
+	serializeExerciseDetail,
+	serializeExerciseSummary,
+	updateCustomExerciseSchema,
+	updateSharedExerciseSchema,
+} from "./exercise";
+
+describe("exercise serializers", () => {
+	const TIMESTAMPS = {
+		createdAt: "2026-04-12T09:59:00.000Z",
+		updatedAt: "2026-04-12T11:01:00.000Z",
+	};
+	const FULL_FIELDS = {
+		id: "full",
+		name: "Assisted Dip",
+		equipmentId: "Machine",
+		force: "push",
+		level: "expert",
+		mechanic: "compound",
+		loadType: "assisted",
+		categoryId: "strength",
+	};
+	const BARE_FIELDS = {
+		id: "bare",
+		name: "Plank",
+		equipmentId: null,
+		force: null,
+		level: "beginner",
+		mechanic: null,
+		loadType: "external",
+		categoryId: "strength",
+	};
+
+	/** Exercises saved to, and read back from, the database with their relations. */
+	let full: Awaited<ReturnType<typeof savedExercise>>;
+	let bare: Awaited<ReturnType<typeof savedExercise>>;
+
+	beforeAll(async () => {
+		await seedReferenceData(database.db);
+		full = await savedExercise(
+			{
+				id: "full",
+				name: "Assisted Dip",
+				createdByUserId: "user_1",
+				level: "expert",
+				force: "push",
+				mechanic: "compound",
+				loadType: "assisted",
+				archivedAt: new Date("2026-04-13T08:00:00.000Z"),
+				equipment: "Machine",
+				primaryMuscles: ["Chest", "Triceps"],
+				secondaryMuscles: ["Shoulders"],
+				instructions: ["Kneel on the pad", "Press up"],
+			},
+			["/api/uploads/dip-1.png", "/api/uploads/dip-2.png"],
+		);
+		bare = await savedExercise({ id: "bare", name: "Plank" });
+	});
+	afterAll(() => database.close());
+
+	async function savedExercise(
+		exercise: SeedExercise,
+		imagePaths: string[] = [],
+	) {
+		const { db } = database;
+		await addExercise(db, exercise);
+		await db
+			.update(schema.exercises)
+			.set({
+				createdAt: new Date(TIMESTAMPS.createdAt),
+				updatedAt: new Date(TIMESTAMPS.updatedAt),
+			})
+			.where(eq(schema.exercises.id, exercise.id));
+		for (const [order, path] of imagePaths.entries()) {
+			await db.insert(schema.exerciseImages).values({
+				id: `${exercise.id}_image_${order}`,
+				exerciseId: exercise.id,
+				path,
+				order,
+			});
+		}
+		const row = await db.query.exercises.findFirst({
+			where: eq(schema.exercises.id, exercise.id),
+			with: {
+				equipment: true,
+				category: true,
+				primaryMuscles: { with: { muscleGroup: true } },
+				secondaryMuscles: { with: { muscleGroup: true } },
+				instructions: { orderBy: asc(schema.exerciseInstructions.order) },
+				images: { orderBy: asc(schema.exerciseImages.order) },
+			},
+		});
+		if (!row) {
+			throw new Error("exercise was not saved");
+		}
+		const imageUrls = row.images.map(({ path }) => path);
+		return { ...row, imageUrls, imageUrl: imageUrls[0] };
+	}
+
+	it("returns a summary with the exercise's own fields, primary muscles and image", () => {
+		expect(serializeExerciseSummary(full)).toStrictEqual({
+			...FULL_FIELDS,
+			createdByUserId: "user_1",
+			archivedAt: "2026-04-13T08:00:00.000Z",
+			...TIMESTAMPS,
+			primaryMuscleIds: ["Chest", "Triceps"],
+			imageUrl: "/api/uploads/dip-1.png",
+		});
+		expect(serializeExerciseSummary(bare)).toStrictEqual({
+			...BARE_FIELDS,
+			createdByUserId: null,
+			archivedAt: null,
+			...TIMESTAMPS,
+			primaryMuscleIds: [],
+			imageUrl: null,
+		});
+	});
+
+	it("returns a detail with every muscle, instruction and image", () => {
+		expect(serializeExerciseDetail(full)).toStrictEqual({
+			...FULL_FIELDS,
+			createdByUserId: "user_1",
+			archivedAt: "2026-04-13T08:00:00.000Z",
+			...TIMESTAMPS,
+			primaryMuscleIds: ["Chest", "Triceps"],
+			secondaryMuscleIds: ["Shoulders"],
+			instructions: ["Kneel on the pad", "Press up"],
+			imageUrls: ["/api/uploads/dip-1.png", "/api/uploads/dip-2.png"],
+		});
+		expect(serializeExerciseDetail(bare)).toStrictEqual({
+			...BARE_FIELDS,
+			createdByUserId: null,
+			archivedAt: null,
+			...TIMESTAMPS,
+			primaryMuscleIds: [],
+			secondaryMuscleIds: [],
+			instructions: [],
+			imageUrls: [],
+		});
+	});
+
+	it("returns an admin exercise with named relations and whether it is archived", () => {
+		expect(serializeAdminExercise(full)).toStrictEqual({
+			...FULL_FIELDS,
+			primaryMuscleIds: ["Chest", "Triceps"],
+			secondaryMuscleIds: ["Shoulders"],
+			instructions: ["Kneel on the pad", "Press up"],
+			imageUrls: ["/api/uploads/dip-1.png", "/api/uploads/dip-2.png"],
+			archived: true,
+			equipment: { id: "Machine", name: "Machine" },
+			category: { id: "strength", name: "Strength" },
+			primaryMuscles: [
+				{ id: "Chest", name: "Chest" },
+				{ id: "Triceps", name: "Triceps" },
+			],
+			secondaryMuscles: [{ id: "Shoulders", name: "Shoulders" }],
+		});
+		expect(serializeAdminExercise(bare)).toStrictEqual({
+			...BARE_FIELDS,
+			primaryMuscleIds: [],
+			secondaryMuscleIds: [],
+			instructions: [],
+			imageUrls: [],
+			archived: false,
+			equipment: null,
+			category: { id: "strength", name: "Strength" },
+			primaryMuscles: [],
+			secondaryMuscles: [],
+		});
+	});
+
+	it("leaves out columns the contract does not list", () => {
+		const withExtra = { ...full, secret: "exercise" };
+
+		for (const serialize of [
+			serializeExerciseSummary,
+			serializeExerciseDetail,
+			serializeAdminExercise,
+		]) {
+			expect(serialize(withExtra)).not.toHaveProperty("secret");
+		}
+	});
+});
+
+describe("exercise schemas", () => {
+	const createSchemas = [
+		["custom", createCustomExerciseSchema],
+		["shared", createSharedExerciseSchema],
+	] as const;
+	const updateSchemas = [
+		["custom", updateCustomExerciseSchema],
+		["shared", updateSharedExerciseSchema],
+	] as const;
+	const required = {
+		name: "Bench Press",
+		level: "beginner",
+		categoryId: "category_123",
+		primaryMuscleIds: ["chest"],
+	};
+	const full = {
+		...required,
+		equipmentId: "barbell",
+		force: "push",
+		mechanic: "compound",
+		loadType: "external",
+		secondaryMuscleIds: ["triceps"],
+		instructions: ["Lie on the bench", "Press the barbell upward"],
+	};
+	const imageUrls = ["/api/uploads/bench.webp"];
+
+	/** The path of each issue `body` is rejected for. */
+	function issuePaths(
+		schema: (typeof createSchemas | typeof updateSchemas)[number][1],
+		body: unknown,
+	) {
+		return schema.safeParse(body).error?.issues.map(({ path }) => path);
+	}
+
+	it.each([...createSchemas, ...updateSchemas])(
+		"accepts every field of a %s exercise",
+		(_, schema) => {
+			expect(schema.parse(full)).toEqual(full);
+		},
+	);
+
+	it("accepts images for a shared exercise and drops them from a custom one", () => {
+		const body = { ...full, imageUrls };
+
+		expect(createSharedExerciseSchema.parse(body)).toEqual(body);
+		expect(updateSharedExerciseSchema.parse({ imageUrls })).toEqual({
+			imageUrls,
+		});
+		expect(createCustomExerciseSchema.parse(body)).toEqual(full);
+		expect(
+			updateCustomExerciseSchema.parse({ name: "Dip", imageUrls }),
+		).toEqual({ name: "Dip" });
+		expect(updateCustomExerciseSchema.safeParse({ imageUrls }).success).toBe(
+			false,
+		);
+	});
+
+	it("requires a level and primary muscles for a custom exercise only", () => {
+		expect(issuePaths(createCustomExerciseSchema, {})).toEqual([
+			["name"],
+			["level"],
+			["categoryId"],
+			["primaryMuscleIds"],
+		]);
+		expect(issuePaths(createSharedExerciseSchema, {})).toEqual([
+			["name"],
+			["categoryId"],
+		]);
+		expect(createCustomExerciseSchema.parse(required)).toEqual(required);
+		const { name, categoryId } = required;
+		expect(createSharedExerciseSchema.parse({ name, categoryId })).toEqual({
+			name,
+			categoryId,
+		});
+	});
+
+	it("allows an empty list of primary muscles for a shared exercise only", () => {
+		const primaryMuscleIds: string[] = [];
+		for (const schema of [
+			createCustomExerciseSchema,
+			updateCustomExerciseSchema,
+		]) {
+			expect(issuePaths(schema, { ...full, primaryMuscleIds })).toEqual([
+				["primaryMuscleIds"],
+			]);
+		}
+		for (const schema of [
+			createSharedExerciseSchema,
+			updateSharedExerciseSchema,
+		]) {
+			expect(schema.parse({ ...full, primaryMuscleIds })).toEqual({
+				...full,
+				primaryMuscleIds,
+			});
+		}
+	});
+
+	it.each([...createSchemas, ...updateSchemas])(
+		"trims and accepts only the known enum values of a %s exercise",
+		(_, schema) => {
+			for (const [field, values] of Object.entries({
+				force: ["push", "pull", "static"],
+				level: ["beginner", "intermediate", "expert"],
+				mechanic: ["compound", "isolation"],
+				loadType: ["external", "assisted"],
+			})) {
+				for (const value of values) {
+					expect(schema.parse({ ...full, [field]: ` ${value} ` })).toEqual({
+						...full,
+						[field]: value,
+					});
+				}
+				for (const value of ["elite", "", 1]) {
+					expect(issuePaths(schema, { ...full, [field]: value })).toEqual([
+						[field],
+					]);
+				}
+			}
+		},
+	);
+
+	it.each([...createSchemas, ...updateSchemas])(
+		"clears only the equipment, force and mechanic of a %s exercise with null",
+		(_, schema) => {
+			const cleared = { equipmentId: null, force: null, mechanic: null };
+			expect(schema.parse({ ...full, ...cleared })).toEqual({
+				...full,
+				...cleared,
+			});
+			const others = Object.keys(full).filter((field) => !(field in cleared));
+			expect(
+				issuePaths(
+					schema,
+					Object.fromEntries(others.map((field) => [field, null])),
+				),
+			).toHaveLength(others.length);
+		},
+	);
+
+	it.each(updateSchemas)(
+		"accepts any single field, but no empty update, of a %s exercise",
+		(_, schema) => {
+			for (const [field, value] of Object.entries(full)) {
+				expect(schema.parse({ [field]: value })).toEqual({ [field]: value });
+			}
+			for (const body of [{}, { unknown: "field" }]) {
+				expect(schema.safeParse(body).error?.issues).toEqual([
+					expect.objectContaining({
+						path: [],
+						message: "At least one field must be provided",
+					}),
+				]);
+			}
+		},
+	);
+});

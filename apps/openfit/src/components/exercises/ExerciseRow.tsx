@@ -2,7 +2,7 @@ import { ChevronRight, Dumbbell, History } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 import { badgeVariants } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import type { ExerciseWithImageUrl } from "@/lib/types";
+import type { ExerciseSummary } from "@/lib/types";
 import { ExerciseImage } from "./ExerciseImage";
 import { formatDisplayName } from "./exercise-format";
 
@@ -29,7 +29,7 @@ export function ExerciseRow({
 	showHistory,
 	onOpen,
 }: {
-	exercise: ExerciseWithImageUrl;
+	exercise: ExerciseSummary;
 	summary: string;
 	showHistory: boolean;
 	onOpen: (view: ExerciseView, trigger: HTMLElement) => void;

@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { requireAdmin } from "@/lib/auth-middleware";
+import { updateSharedExerciseSchema } from "@/lib/contracts/exercise";
 import {
 	deleteExercise,
 	ExerciseCatalogError,
 	updateExercise,
 } from "@/lib/exercise-catalog";
 import { parseJsonBody } from "@/lib/request-helpers";
-import { updateAdminExerciseSchema } from "@/lib/request-schemas";
 
 export const Route = createFileRoute("/api/admin/exercises/$id")({
 	server: {
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/api/admin/exercises/$id")({
 			}) => {
 				try {
 					await requireAdmin(request);
-					const body = await parseJsonBody(request, updateAdminExerciseSchema);
+					const body = await parseJsonBody(request, updateSharedExerciseSchema);
 					await updateExercise({ role: "admin" }, params.id, body);
 					return Response.json({ success: true });
 				} catch (error) {

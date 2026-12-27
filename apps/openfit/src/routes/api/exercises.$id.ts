@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getOptionalSession, requireAuth } from "@/lib/auth-middleware";
+import { updateCustomExerciseSchema } from "@/lib/contracts/exercise";
 import {
 	deleteExercise,
 	ExerciseCatalogError,
@@ -7,7 +8,6 @@ import {
 	updateExercise,
 } from "@/lib/exercise-catalog";
 import { parseJsonBody } from "@/lib/request-helpers";
-import { updateUserExerciseSchema } from "@/lib/request-schemas";
 
 function catalogErrorResponse(error: ExerciseCatalogError): Response {
 	const status = error.code === "NOT_FOUND" ? 404 : 403;
@@ -56,7 +56,7 @@ export const Route = createFileRoute("/api/exercises/$id")({
 			}) => {
 				try {
 					const session = await requireAuth(request);
-					const body = await parseJsonBody(request, updateUserExerciseSchema);
+					const body = await parseJsonBody(request, updateCustomExerciseSchema);
 					await updateExercise(
 						{ role: "user", userId: session.user.id },
 						params.id,

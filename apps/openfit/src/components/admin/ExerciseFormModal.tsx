@@ -50,7 +50,7 @@ import {
 } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import type { ExerciseLoadType } from "@/db/schema/exercises";
-import type { ExerciseWithRelations } from "@/hooks";
+import type { AdminExercise } from "@/hooks";
 import {
 	useAdminCategories,
 	useAdminCreateExercise,
@@ -65,7 +65,7 @@ import { useExerciseImageQueue } from "./use-exercise-image-queue";
 type ExerciseFormModalProps = {
 	open: boolean;
 	onClose: () => void;
-	exercise: ExerciseWithRelations | undefined;
+	exercise: AdminExercise | undefined;
 	returnFocusRef?: RefObject<HTMLElement | null>;
 };
 function getExerciseFormText(isEditMode: boolean): {

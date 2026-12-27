@@ -6,7 +6,7 @@ import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { useCreateSetGroup } from "@/hooks";
 import { toast } from "@/lib/toast";
-import type { Exercise, RoutineDayId } from "@/lib/types";
+import type { ExerciseSummary, RoutineDayId } from "@/lib/types";
 export const AddExerciseRow = ({
 	sessionOrDayId,
 	isSession,
@@ -14,7 +14,9 @@ export const AddExerciseRow = ({
 	sessionOrDayId: RoutineDayId;
 	isSession: boolean;
 }): ReactNode => {
-	const [exercise, setExercise] = useState<Exercise | undefined>(undefined);
+	const [exercise, setExercise] = useState<ExerciseSummary | undefined>(
+		undefined,
+	);
 	const [numSets, setNumSets] = useState<string>("1");
 	const [isAdding, setIsAdding] = useState(false);
 	const [error, setError] = useState<string>();
