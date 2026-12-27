@@ -10,7 +10,12 @@ import { useRoutines } from "@/hooks/queries/use-routines";
 import { useCurrentSession } from "@/hooks/queries/use-sessions";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { Routine } from "@/lib/types";
-import { setInView, settle, useEndOfList } from "@/test/end-of-list";
+import {
+	setInView,
+	settle,
+	useEndOfList,
+	useUnreachedEndOfList,
+} from "@/test/end-of-list";
 import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
@@ -672,6 +677,68 @@ describe("routines route when a further page cannot be loaded", () => {
 			)
 			.toHaveFocus();
 		expect(nextPageRequests()).toBe(1);
+	});
+
+	/**
+	 * A refetch of the listed routines fails before the end of the list is
+	 * reached, which leaves the query in error. The next page is then held.
+	 */
+	async function renderFailedRefetch() {
+		hooks.useInView.mockImplementation(useUnreachedEndOfList);
+		const queryClient = await renderPage();
+		await expect.element(listed).toBeVisible();
+		const answer = fetchRoutines.getMockImplementation();
+		fetchRoutines.mockImplementation(async () => failure());
+		await queryClient.refetchQueries();
+		expect(queryClient.getQueryCache().getAll()[0]?.state.status).toBe("error");
+		if (answer) fetchRoutines.mockImplementation(answer);
+		const response = Promise.withResolvers<Response>();
+		nextPageResponse = () => response.promise;
+		return { queryClient, response };
+	}
+
+	async function expectNoNextPageFailure() {
+		await settle();
+		await expect.element(error).not.toBeInTheDocument();
+		await expect.element(retry).not.toBeInTheDocument();
+	}
+
+	it("loads a further page after a failed refetch without calling it failed", async () => {
+		const { response } = await renderFailedRefetch();
+
+		setInView(true);
+
+		await vi.waitFor(() => expect(nextPageRequests()).toBe(1));
+		await expectNoNextPageFailure();
+		expect(document.querySelector(".animate-spin")).toBeInTheDocument();
+
+		response.resolve(success([draft]));
+
+		await expect.element(appended).toBeVisible();
+	});
+
+	it("does not call a page failed while it waits for the network", async () => {
+		await renderFailedRefetch();
+		onlineManager.setOnline(false);
+		try {
+			setInView(true);
+
+			await expectNoNextPageFailure();
+		} finally {
+			onlineManager.setOnline(true);
+		}
+		await vi.waitFor(() => expect(nextPageRequests()).toBe(1));
+	});
+
+	it("asks again for a page that a refetch cancelled after an earlier failed one", async () => {
+		const { queryClient } = await renderFailedRefetch();
+		setInView(true);
+		await vi.waitFor(() => expect(nextPageRequests()).toBe(1));
+
+		await queryClient.invalidateQueries();
+
+		await vi.waitFor(() => expect(nextPageRequests()).toBe(2));
+		await expectNoNextPageFailure();
 	});
 
 	it("leaves the error behind when the search changes", async () => {

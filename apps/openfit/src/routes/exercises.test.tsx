@@ -7,7 +7,12 @@ import { render } from "vitest-browser-react";
 import { useExercises } from "@/hooks/queries/use-exercises";
 import { useGym } from "@/hooks/queries/use-gyms";
 import type { ExerciseSummary } from "@/lib/types";
-import { setInView, settle, useEndOfList } from "@/test/end-of-list";
+import {
+	setInView,
+	settle,
+	useEndOfList,
+	useUnreachedEndOfList,
+} from "@/test/end-of-list";
 import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
@@ -977,7 +982,7 @@ describe("Exercises browser when a further page cannot be loaded", () => {
 		vi.unstubAllGlobals();
 	});
 
-	async function renderFailedNextPage() {
+	async function renderExercises() {
 		hooks.auth.mockReturnValue({ isAuthenticated: true, isLoading: false });
 		await page.viewport(1280, 800);
 		const queryClient = createTestQueryClient({
@@ -988,9 +993,74 @@ describe("Exercises browser when a further page cannot be loaded", () => {
 				<ExercisesPage />
 			</QueryClientProvider>,
 		);
+		return queryClient;
+	}
+
+	async function renderFailedNextPage() {
+		const queryClient = await renderExercises();
 		await expect.element(error).toBeVisible();
 		return queryClient;
 	}
+
+	/**
+	 * A refetch of the listed exercises fails before the end of the list is
+	 * reached, which leaves the query in error. The next page is then held.
+	 */
+	async function renderFailedRefetch() {
+		hooks.inView.mockImplementation(useUnreachedEndOfList);
+		const queryClient = await renderExercises();
+		await expect
+			.element(results.getByText("Barbell Bench Press"))
+			.toBeVisible();
+		const answer = fetchMock.getMockImplementation();
+		fetchMock.mockImplementation(async () => failure());
+		await queryClient.refetchQueries();
+		expect(queryClient.getQueryCache().getAll()[0]?.state.status).toBe("error");
+		if (answer) fetchMock.mockImplementation(answer);
+		const response = Promise.withResolvers<Response>();
+		nextPageResponse = () => response.promise;
+		return { queryClient, response };
+	}
+
+	async function expectNoNextPageFailure() {
+		await settle();
+		await expect.element(error).not.toBeInTheDocument();
+		await expect.element(retry).not.toBeInTheDocument();
+	}
+
+	it("loads a further page after a failed refetch without calling it failed", async () => {
+		const { response } = await renderFailedRefetch();
+
+		setInView(true);
+
+		await vi.waitFor(() => expect(nextPageRequests()).toBe(1));
+		await expectNoNextPageFailure();
+		await expect
+			.element(page.getByRole("status", { name: "Loading more exercises" }))
+			.toBeVisible();
+		await expect
+			.element(
+				page.getByRole("heading", {
+					name: "1 exercise shown, more load as you scroll",
+				}),
+			)
+			.toBeVisible();
+
+		response.resolve(success([press]));
+
+		await expect.element(results.getByText("Landmine Press")).toBeVisible();
+	});
+
+	it("asks again for a page that a refetch cancelled after an earlier failed one", async () => {
+		const { queryClient } = await renderFailedRefetch();
+		setInView(true);
+		await vi.waitFor(() => expect(nextPageRequests()).toBe(1));
+
+		await queryClient.invalidateQueries();
+
+		await vi.waitFor(() => expect(nextPageRequests()).toBe(2));
+		await expectNoNextPageFailure();
+	});
 
 	it("asks for the page once, keeps the listed exercises and offers a retry", async () => {
 		await renderFailedNextPage();

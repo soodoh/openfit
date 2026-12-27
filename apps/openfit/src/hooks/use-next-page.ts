@@ -8,7 +8,11 @@ import type { CursorPage } from "@/lib/api-types";
 
 type PagedQuery<T> = Pick<
 	UseInfiniteQueryResult<InfiniteData<CursorPage<T>, string | undefined>>,
-	"data" | "fetchNextPage" | "isFetching" | "isFetchNextPageError"
+	| "data"
+	| "fetchNextPage"
+	| "fetchStatus"
+	| "isFetching"
+	| "isFetchNextPageError"
 >;
 
 /**
@@ -17,7 +21,7 @@ type PagedQuery<T> = Pick<
  * Returns the state that the list's `RetryFeedback` is drawn from.
  */
 export function useNextPage<T>({
-	query: { data, fetchNextPage, isFetching, isFetchNextPageError },
+	query: { data, fetchNextPage, fetchStatus, isFetching, isFetchNextPageError },
 	hasNextPage,
 	inView,
 	listKey,
@@ -33,6 +37,11 @@ export function useNextPage<T>({
 	listRef: RefObject<HTMLElement | null>;
 }) {
 	const pages = data?.pages ?? [];
+	// After a failed refetch of the listed pages the query stays in error, so
+	// `isFetchNextPageError` is already true while the next page is first being
+	// requested, or waiting for the network. It means a failure only once idle.
+	const nextPageFailed =
+		Boolean(isFetchNextPageError) && fetchStatus === "idle";
 	// A refetch of the listed pages clears `isFetchNextPageError`, so the failure
 	// is held until the page arrives
 	const [failure, setFailure] = useState<{
@@ -41,11 +50,11 @@ export function useNextPage<T>({
 	}>();
 	const listFailure = failure?.listKey === listKey ? failure : undefined;
 	const failed =
-		Boolean(isFetchNextPageError) ||
+		nextPageFailed ||
 		(hasNextPage &&
 			listFailure !== undefined &&
 			pages.length <= listFailure.pageCount);
-	if (isFetchNextPageError && listFailure?.pageCount !== pages.length) {
+	if (nextPageFailed && listFailure?.pageCount !== pages.length) {
 		setFailure({ listKey, pageCount: pages.length });
 	} else if (!failed && failure) {
 		setFailure(undefined);
