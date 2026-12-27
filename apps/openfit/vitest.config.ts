@@ -89,6 +89,9 @@ export default defineConfig({
 				},
 				test: {
 					name: "unit-node",
+					// Without it, a mock keeps the return value an earlier test gave it,
+					// and a test that never sets it up can still pass.
+					mockReset: true,
 					environment: "node",
 					include: [
 						"db/**/*.test.ts",
@@ -116,6 +119,9 @@ export default defineConfig({
 				},
 				test: {
 					name: "unit-browser",
+					// Without it, a mock keeps the return value an earlier test gave it,
+					// and a test that never sets it up can still pass.
+					mockReset: true,
 					// A failing `expect.element` retries until the test's time is up, so
 					// this is what each one costs (Vitest's browser default is 15s).
 					// `expect.poll.timeout` doesn't shorten it, because locators get the
