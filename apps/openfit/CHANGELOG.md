@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.32
+
+### Patch Changes
+
+- dd47c9f: Profile settings say the profile is unavailable, with a Retry, instead of loading forever when there is no profile to show.
+
 ## 0.12.31
 
 ### Patch Changes
