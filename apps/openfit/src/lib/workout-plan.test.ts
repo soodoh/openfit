@@ -1409,6 +1409,80 @@ describe("replaceExercise", () => {
 			{ exerciseId: "picked" },
 		]);
 	});
+
+	const addAssistedExercise = () =>
+		addExercise(database.db, {
+			id: "assisted",
+			name: "assisted",
+			loadType: "assisted",
+		});
+
+	it("resets only the weights of sets not yet completed in a session given another load type", async () => {
+		await addAssistedExercise();
+		const [superset, single] = storedPlan(LOGGED);
+		const [open, completed] = superset?.sets ?? [];
+		const replaced = {
+			exerciseId: "assisted",
+			updatedAt: expect.any(Date),
+		};
+
+		const workout = await replaceExercise(
+			"user_1",
+			"logged_group_2",
+			"assisted",
+		);
+
+		expect(workout).toMatchObject({
+			setGroups: [{ sets: [{ weight: 0 }, { weight: 22.5 }] }, {}],
+		});
+		expect(storedPlan(LOGGED)).toEqual([
+			{
+				...superset,
+				sets: [
+					{ ...open, ...replaced, weight: 0 },
+					{ ...completed, ...replaced },
+				],
+			},
+			single,
+		]);
+	});
+
+	it("resets every set's weight in a routine day given another load type", async () => {
+		await addAssistedExercise();
+		const [superset, single] = storedPlan(DAY);
+
+		await replaceExercise("user_1", "day_1_group_2", "assisted");
+
+		expect(storedPlan(DAY)).toEqual([
+			{
+				...superset,
+				sets: superset?.sets.map((set) => ({
+					...set,
+					exerciseId: "assisted",
+					weight: 0,
+					updatedAt: expect.any(Date),
+				})),
+			},
+			single,
+		]);
+	});
+
+	it("resets only the sets of a superset whose load type differs from the new one", async () => {
+		await addAssistedExercise();
+		// One of the two now holds assistance, the other a lifted load.
+		database.db
+			.update(schema.workoutSets)
+			.set({ exerciseId: "assisted" })
+			.where(eq(schema.workoutSets.id, "day_1_group_2_set_4"))
+			.run();
+
+		await replaceExercise("user_1", "day_1_group_2", "ex_1");
+
+		expect(storedPlan(DAY)[0]?.sets).toMatchObject([
+			{ exerciseId: "ex_1", weight: 0 },
+			{ exerciseId: "ex_1", weight: 22.5 },
+		]);
+	});
 });
 
 describe.each([

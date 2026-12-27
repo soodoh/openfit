@@ -699,6 +699,34 @@ describe("WorkoutSetRow", () => {
 		expect(mockUpdateSet).toHaveBeenCalledWith({ id: "set-1", rpe: null });
 	});
 
+	it.each([
+		{ loadType: "external", shown: "60" },
+		{ loadType: "assisted", shown: "0" },
+	] as const)(
+		"shows $shown in the weight field after a typed 60 moves to an $loadType exercise",
+		async ({ loadType, shown }) => {
+			const row = (exercise: WorkoutSetOverrides["exercise"]) => (
+				<WorkoutSetRow
+					view={ListView.CurrentSession}
+					set={buildSet({ weight: 0, exercise })}
+					setNum={1}
+					units={mockUnits}
+					origin={origin}
+				/>
+			);
+			const screen = await render(row({ id: "old", loadType: "external" }));
+			const weight = screen.getByRole("textbox", { name: "Weight (lbs)" });
+			const reps = screen.getByRole("textbox", { name: "Reps" });
+			await weight.fill("60");
+			await reps.fill("12");
+
+			await screen.rerender(row({ id: "new", loadType }));
+
+			await expect.element(weight).toHaveValue(shown);
+			await expect.element(reps).toHaveValue("12");
+		},
+	);
+
 	it("saves an entry left by pressing Delete set before the delete, so Undo has it", async () => {
 		const screen = await render(
 			<WorkoutSetRow
