@@ -10,6 +10,10 @@ import {
 } from "lucide-react";
 import { type RefObject, useRef } from "react";
 import { ExerciseImage } from "@/components/exercises/ExerciseImage";
+import {
+	LOAD_TYPE_OPTIONS,
+	loadTypeHint,
+} from "@/components/exercises/exercise-format";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import {
@@ -45,6 +49,7 @@ import {
 	SelectValue,
 } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import type { ExerciseLoadType } from "@/db/schema/exercises";
 import type { ExerciseWithRelations } from "@/hooks";
 import {
 	useAdminCategories,
@@ -112,6 +117,8 @@ export function ExerciseFormModal({
 		setForce,
 		mechanic,
 		setMechanic,
+		loadType,
+		setLoadType,
 		primaryMuscleIds,
 		secondaryMuscleIds,
 		instructions,
@@ -188,6 +195,7 @@ export function ExerciseFormModal({
 				level,
 				force: force || null,
 				mechanic: mechanic || null,
+				loadType,
 				primaryMuscleIds,
 				secondaryMuscleIds,
 				instructions: cleanedInstructions,
@@ -222,6 +230,7 @@ export function ExerciseFormModal({
 			fileInputRef.current.value = "";
 		}
 	};
+	const loadHint = loadTypeHint(loadType);
 	const isLoading = !equipment || !categories || !muscleGroups;
 	const lookupsFailed = lookupQueries.some((query) => query.isError);
 	return (
@@ -390,6 +399,37 @@ export function ExerciseFormModal({
 										</SelectContent>
 									</Select>
 								</div>
+							</div>
+
+							{/* Load Type */}
+							<div className="space-y-2">
+								<Label htmlFor="load-type">Load Type</Label>
+								<Select
+									value={loadType}
+									onValueChange={(v) => setLoadType(v as ExerciseLoadType)}
+								>
+									<SelectTrigger
+										id="load-type"
+										aria-describedby={loadHint ? "load-type-hint" : undefined}
+									>
+										<SelectValue />
+									</SelectTrigger>
+									<SelectContent>
+										{LOAD_TYPE_OPTIONS.map((option) => (
+											<SelectItem key={option.id} value={option.id}>
+												{option.name}
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+								{loadHint && (
+									<p
+										id="load-type-hint"
+										className="text-sm text-muted-foreground"
+									>
+										{loadHint}
+									</p>
+								)}
 							</div>
 
 							{/* Primary Muscles */}

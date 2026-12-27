@@ -64,6 +64,13 @@
 			"when": 1797984871516,
 			"tag": "0008_seeded_lookups",
 			"breakpoints": true
+		},
+		{
+			"idx": 9,
+			"version": "6",
+			"when": 1798357396135,
+			"tag": "0009_exercise_load_type",
+			"breakpoints": true
 		}
 	]
 }

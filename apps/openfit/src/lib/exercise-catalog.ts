@@ -19,6 +19,7 @@ import type {
 	ExerciseForce,
 	ExerciseImage,
 	ExerciseLevel,
+	ExerciseLoadType,
 	ExerciseMechanic,
 	ExercisePrimaryMuscle,
 	ExerciseSecondaryMuscle,
@@ -89,6 +90,7 @@ export type CreateExerciseInput = {
 	equipmentId?: string | null;
 	force?: ExerciseForce | null;
 	mechanic?: ExerciseMechanic | null;
+	loadType?: ExerciseLoadType;
 	primaryMuscleIds?: string[];
 	secondaryMuscleIds?: string[];
 	instructions?: string[];
@@ -102,6 +104,7 @@ export type UpdateExerciseInput = {
 	equipmentId?: string | null;
 	force?: ExerciseForce | null;
 	mechanic?: ExerciseMechanic | null;
+	loadType?: ExerciseLoadType;
 	primaryMuscleIds?: string[];
 	secondaryMuscleIds?: string[];
 	instructions?: string[];
@@ -441,6 +444,7 @@ export async function listSharedExercisesPage(
 		level: ex.level,
 		force: ex.force,
 		mechanic: ex.mechanic,
+		loadType: ex.loadType,
 		equipmentId: ex.equipmentId,
 		categoryId: ex.categoryId,
 		primaryMuscleIds: ex.primaryMuscles.map((pm) => pm.muscleGroupId),
@@ -518,6 +522,7 @@ export function insertExercise(
 			level: input.level ?? "beginner",
 			force: input.force ?? null,
 			mechanic: input.mechanic ?? null,
+			loadType: input.loadType,
 			equipmentId: input.equipmentId ?? null,
 			categoryId: input.categoryId,
 			createdByUserId: createdByUserIdFor(actor),
@@ -618,6 +623,7 @@ export async function updateExercise(
 			...(input.level !== undefined ? { level: input.level } : {}),
 			...(input.force !== undefined ? { force: input.force } : {}),
 			...(input.mechanic !== undefined ? { mechanic: input.mechanic } : {}),
+			...(input.loadType !== undefined ? { loadType: input.loadType } : {}),
 			...(input.equipmentId !== undefined
 				? { equipmentId: input.equipmentId }
 				: {}),

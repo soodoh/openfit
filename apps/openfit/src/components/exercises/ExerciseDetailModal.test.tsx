@@ -479,6 +479,24 @@ describe("ExerciseDetailModal", () => {
 		expect(hooks.update).not.toHaveBeenCalled();
 	});
 
+	it("shows a custom exercise's load type when editing, and saves a change to it", async () => {
+		const assisted = createExercise({ ...landmine, loadType: "assisted" });
+		stored.landmine = assisted;
+		const { dialog } = await openDetail(assisted);
+		await userEvent.click(
+			dialog.getByRole("button", { name: "Edit exercise" }),
+		);
+		const edit = page.getByRole("dialog", { name: "Edit custom exercise" });
+		const loadType = edit.getByRole("combobox", { name: "Load type" });
+		await expect.element(loadType).toHaveTextContent("Assisted");
+		await userEvent.click(loadType);
+		await userEvent.click(page.getByRole("option", { name: "External Load" }));
+		await userEvent.click(edit.getByRole("button", { name: "Save changes" }));
+		expect(hooks.update).toHaveBeenCalledWith(
+			expect.objectContaining({ id: "landmine", loadType: "external" }),
+		);
+	});
+
 	it("requires a named confirmation before deleting and moves focus to a browse control", async () => {
 		const onDeleted = vi.fn();
 		const { dialog } = await openDetail(landmine, { onDeleted });

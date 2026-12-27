@@ -80,11 +80,19 @@ function toMetric(holder: RecordHolder): PersonalRecordMetric {
 }
 
 function latestRecordTime(record: PersonalRecordItem): number {
+	if (record.loadType === "assisted") {
+		return Date.parse(record.leastAssistance.date);
+	}
 	return Math.max(
 		Date.parse(record.heaviestWeight.date),
 		Date.parse(record.estimated1RM.date),
 		Date.parse(record.setVolume.date),
 	);
+}
+
+/** Orders records of the same date. Assisted exercises have no estimate, so they come last. */
+function estimateRank(record: PersonalRecordItem): number {
+	return record.loadType === "assisted" ? 0 : record.estimated1RM.value;
 }
 
 export function computeDashboardAnalytics(
@@ -200,6 +208,24 @@ export function computeDashboardAnalytics(
 	const personalRecords: PersonalRecordItem[] = [];
 	for (const exerciseId of exerciseIds) {
 		const records = ledger.records(exerciseId);
+		const exercise = {
+			exerciseId,
+			exerciseName: exercises?.get(exerciseId)?.name ?? "Unknown Exercise",
+			unit,
+		};
+		if (records.loadType === "assisted") {
+			if (records.leastAssistance) {
+				personalRecords.push({
+					...exercise,
+					loadType: records.loadType,
+					leastAssistance: {
+						...toMetric(records.leastAssistance),
+						reps: records.leastAssistance.reps,
+					},
+				});
+			}
+			continue;
+		}
 		if (
 			!records.heaviestWeight ||
 			!records.estimated1RM ||
@@ -208,9 +234,8 @@ export function computeDashboardAnalytics(
 			continue;
 		}
 		personalRecords.push({
-			exerciseId,
-			exerciseName: exercises?.get(exerciseId)?.name ?? "Unknown Exercise",
-			unit,
+			...exercise,
+			loadType: records.loadType,
 			heaviestWeight: toMetric(records.heaviestWeight),
 			estimated1RM: toMetric(records.estimated1RM),
 			setVolume: toMetric(records.setVolume),
@@ -222,8 +247,9 @@ export function computeDashboardAnalytics(
 		if (dateDiff !== 0) {
 			return dateDiff;
 		}
-		if (b.estimated1RM.value !== a.estimated1RM.value) {
-			return b.estimated1RM.value - a.estimated1RM.value;
+		const estimateDiff = estimateRank(b) - estimateRank(a);
+		if (estimateDiff !== 0) {
+			return estimateDiff;
 		}
 		const nameDiff = a.exerciseName.localeCompare(b.exerciseName);
 		if (nameDiff !== 0) {

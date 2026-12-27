@@ -7,11 +7,11 @@ OpenFit tracks fitness activity and supports self-hosted access through email/pa
 ### Training records
 
 **Personal record**:
-The best value an exercise has reached on one record metric (heaviest weight, best estimated 1RM, or best set volume), credited to the earliest finished session that reached it. Each record metric has its own holder; a session sets a personal record when it takes any of them.
+The best value an exercise has reached on one record metric, credited to the earliest finished session that reached it. The metrics are heaviest weight, best estimated 1RM and best set volume, or only least assistance for an **Assisted exercise**. Each record metric has its own holder; a session sets a personal record when it takes any of them.
 _Avoid_: Best, max, PR badge
 
 **Qualifying set**:
-A completed set in a finished session that is not a warmup set, counts its reps in repetitions, and has a positive number of reps and a positive load in lb or kg. Only qualifying sets can set a personal record; kg and lb are compared as the same load.
+A completed set in a finished session that is not a warmup set, counts its reps in repetitions, and has a positive number of reps and a positive load or assistance in lb or kg. Only qualifying sets can set a personal record; kg and lb are compared as the same load.
 _Avoid_: Valid set, counted set
 
 **Warmup set**:
@@ -42,6 +42,14 @@ _Avoid_: Soft-deleted exercise, hidden exercise
 **Custom exercise**:
 A private exercise created by an individual user for their own training, separate from the **Exercise catalog**.
 _Avoid_: User exercise, personal workout
+
+**Load type**:
+What the weight logged for an exercise means: external load being lifted, or assistance that makes the movement easier.
+_Avoid_: Weight type, exercise type
+
+**Assisted exercise**:
+An exercise whose logged weight is assistance, so less is better. It is a separate exercise from its unassisted version.
+_Avoid_: Negative weight, counterweight exercise
 
 ### Access
 

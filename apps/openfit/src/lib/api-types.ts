@@ -75,12 +75,19 @@ export type ExercisePersonalBestRecord = {
 	sessionId: string;
 };
 
-export type ExercisePersonalBests = {
-	maxWeight: ExercisePersonalBestRecord | null;
-	bestE1rm: ExercisePersonalBestRecord | null;
-	bestSetVolume: ExercisePersonalBestRecord | null;
-	totalSessions: number;
-};
+/** Which records an exercise has depends on its load type. */
+export type ExercisePersonalBests = { totalSessions: number } & (
+	| {
+			loadType: "external";
+			maxWeight: ExercisePersonalBestRecord | null;
+			bestE1rm: ExercisePersonalBestRecord | null;
+			bestSetVolume: ExercisePersonalBestRecord | null;
+	  }
+	| {
+			loadType: "assisted";
+			leastAssistance: (ExercisePersonalBestRecord & { reps: number }) | null;
+	  }
+);
 
 export type ExerciseHistorySetDto = {
 	id: string;
@@ -149,14 +156,23 @@ export type PersonalRecordMetric = {
 	sessionId: string;
 };
 
+/** Which record metrics an exercise has depends on its load type. */
 export type PersonalRecordItem = {
 	exerciseId: string;
 	exerciseName: string;
 	unit: string;
-	heaviestWeight: PersonalRecordMetric;
-	estimated1RM: PersonalRecordMetric;
-	setVolume: PersonalRecordMetric;
-};
+} & (
+	| {
+			loadType: "external";
+			heaviestWeight: PersonalRecordMetric;
+			estimated1RM: PersonalRecordMetric;
+			setVolume: PersonalRecordMetric;
+	  }
+	| {
+			loadType: "assisted";
+			leastAssistance: PersonalRecordMetric & { reps: number };
+	  }
+);
 
 export type DashboardAnalytics = {
 	weeklyVolume: WeeklyVolumeBucket[];

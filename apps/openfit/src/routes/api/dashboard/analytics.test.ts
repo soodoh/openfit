@@ -26,6 +26,7 @@ import { schema } from "@/db/schema";
 import type { DashboardAnalytics } from "@/lib/api-types";
 import DashboardAnalyticsRoute from "@/routes/api/dashboard/analytics";
 import {
+	addExercise,
 	addProfile,
 	addSession,
 	type SeedSet,
@@ -76,6 +77,14 @@ function addLbSession(
 			})),
 		],
 	});
+}
+
+/** The heaviest weight record of the first exercise listed. */
+function heaviestWeight({ personalRecords: [record] }: DashboardAnalytics) {
+	if (record?.loadType !== "external") {
+		throw new Error("Expected an exercise with an external load");
+	}
+	return record.heaviestWeight;
 }
 
 describe("GET /api/dashboard/analytics", () => {
@@ -154,6 +163,7 @@ describe("GET /api/dashboard/analytics", () => {
 				exerciseId: "ex_1",
 				exerciseName: "ex_1",
 				unit: "lb",
+				loadType: "external",
 				heaviestWeight: {
 					value: 160,
 					date: "2026-04-08T10:00:00.000Z",
@@ -225,6 +235,7 @@ describe("GET /api/dashboard/analytics", () => {
 					exerciseId: "ex_1",
 					exerciseName: "ex_1",
 					unit: "kg",
+					loadType: "external",
 					heaviestWeight: {
 						value: 102.1,
 						date: "2026-04-01T10:00:00.000Z",
@@ -263,10 +274,65 @@ describe("GET /api/dashboard/analytics", () => {
 				expect(analytics.primaryWeightUnit).toBe("lb");
 				expect(analytics.totalVolume30d).toBe(220.5);
 				expect(analytics.weeklyVolume[7].volume).toBe(220.5);
-				expect(analytics.personalRecords[0]?.heaviestWeight.value).toBe(220.5);
+				expect(heaviestWeight(analytics).value).toBe(220.5);
 				expect(analytics.personalRecords[0]?.unit).toBe("lb");
 			},
 		);
+	});
+
+	it("returns only least assistance and no volume for an assisted exercise", async () => {
+		await addExercise(database.db, {
+			id: "ex_assisted",
+			name: "Assisted Pull-Up",
+			loadType: "assisted",
+			primaryMuscles: ["lats"],
+		});
+		const assisted = { exerciseId: "ex_assisted" };
+		await addLbSession(
+			"sess_first",
+			day("06"),
+			[{ reps: 8, weight: 60 }],
+			assisted,
+		);
+		await addLbSession(
+			"sess_easier",
+			day("07"),
+			[{ reps: 8, weight: 80 }],
+			assisted,
+		);
+		await addLbSession(
+			"sess_harder",
+			day("08"),
+			[{ reps: 8, weight: 40 }],
+			assisted,
+		);
+
+		const analytics = await getAnalytics();
+
+		expect(analytics.personalRecords).toEqual([
+			{
+				exerciseId: "ex_assisted",
+				exerciseName: "Assisted Pull-Up",
+				unit: "lb",
+				loadType: "assisted",
+				leastAssistance: {
+					value: 40,
+					reps: 8,
+					date: "2026-04-08T10:00:00.000Z",
+					sessionId: "sess_harder",
+				},
+			},
+		]);
+		expect(analytics.sessionPrCounts).toEqual({ sess_harder: 1 });
+		expect(analytics.totalVolume30d).toBe(0);
+		expect(analytics.weeklyVolume[7]).toMatchObject({
+			sessions: 3,
+			sets: 3,
+			volume: 0,
+		});
+		expect(analytics.muscleGroupDistribution).toMatchObject([
+			{ name: "lats", sets: 3 },
+		]);
 	});
 
 	it("isolates users so other users' sessions never affect records, counts, volume, or muscles", async () => {
@@ -278,9 +344,7 @@ describe("GET /api/dashboard/analytics", () => {
 		const analytics = await getAnalytics();
 
 		expect(analytics.personalRecords).toHaveLength(1);
-		expect(analytics.personalRecords[0]?.heaviestWeight.sessionId).toBe(
-			"sess_mine",
-		);
+		expect(heaviestWeight(analytics).sessionId).toBe("sess_mine");
 		expect(analytics.sessionPrCounts).toEqual({});
 		expect(analytics.totalVolume30d).toBe(500);
 		expect(analytics.weeklyVolume[7].sessions).toBe(1);
@@ -298,10 +362,8 @@ describe("GET /api/dashboard/analytics", () => {
 		const analytics = await getAnalytics();
 
 		expect(analytics.personalRecords).toHaveLength(1);
-		expect(analytics.personalRecords[0]?.heaviestWeight.sessionId).toBe(
-			"sess_done",
-		);
-		expect(analytics.personalRecords[0]?.heaviestWeight.value).toBe(100);
+		expect(heaviestWeight(analytics).sessionId).toBe("sess_done");
+		expect(heaviestWeight(analytics).value).toBe(100);
 		expect(analytics.sessionPrCounts).toEqual({});
 		expect(analytics.totalVolume30d).toBe(500);
 		expect(analytics.weeklyVolume[7].sessions).toBe(1);

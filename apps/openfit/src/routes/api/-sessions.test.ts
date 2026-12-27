@@ -454,6 +454,7 @@ describe("GET /api/sessions/:id", () => {
 								force: "push",
 								level: "expert",
 								mechanic: "isolation",
+								loadType: "external",
 								categoryId: "strength",
 								createdByUserId: "user_1",
 								archivedAt: "2026-04-12T11:00:00.000Z",

@@ -5,6 +5,9 @@ import {
 	calculateEstimated1RM,
 	calculateSetVolume,
 	displayWeightUnit,
+	type LiftedRecordMetric,
+	type PersonalRecordLedger,
+	type RecordHolder,
 	setVolumeInUnit,
 } from "@/lib/personal-records";
 
@@ -25,9 +28,17 @@ function row(input: RowInput): PerformanceSetRow {
 		weight: 100,
 		weightUnitName: "lb",
 		repetitionUnitName: "Repetitions",
+		loadType: "external",
 		sessionName: input.sessionId,
 		...input,
 	};
+}
+
+/** The record holders of an exercise with an external load. */
+function liftedRecords(ledger: PersonalRecordLedger, exerciseId: string) {
+	const { loadType, ...holders } = ledger.records(exerciseId);
+	expect(loadType).toBe("external");
+	return holders as Record<LiftedRecordMetric, RecordHolder | null>;
 }
 
 describe("buildPersonalRecordLedger", () => {
@@ -50,7 +61,7 @@ describe("buildPersonalRecordLedger", () => {
 			"lb",
 		);
 
-		const records = ledger.records("bench");
+		const records = liftedRecords(ledger, "bench");
 		expect(records.heaviestWeight).toEqual({
 			value: 160,
 			sessionId: "later",
@@ -78,7 +89,7 @@ describe("buildPersonalRecordLedger", () => {
 				"lb",
 			);
 
-			for (const holder of Object.values(ledger.records("bench"))) {
+			for (const holder of Object.values(liftedRecords(ledger, "bench"))) {
 				expect(holder?.sessionId).toBe("z_earlier");
 			}
 		});
@@ -92,7 +103,7 @@ describe("buildPersonalRecordLedger", () => {
 				"lb",
 			);
 
-			for (const holder of Object.values(ledger.records("bench"))) {
+			for (const holder of Object.values(liftedRecords(ledger, "bench"))) {
 				expect(holder?.sessionId).toBe("sess_a");
 			}
 		});
@@ -106,7 +117,7 @@ describe("buildPersonalRecordLedger", () => {
 				"lb",
 			);
 
-			expect(ledger.records("bench").heaviestWeight).toEqual({
+			expect(liftedRecords(ledger, "bench").heaviestWeight).toEqual({
 				value: 100,
 				sessionId: "sess",
 				sessionStartTime: day("05"),
@@ -132,7 +143,7 @@ describe("buildPersonalRecordLedger", () => {
 				"lb",
 			);
 
-			expect(ledger.records("bench").estimated1RM).toEqual({
+			expect(liftedRecords(ledger, "bench").estimated1RM).toEqual({
 				value: 110,
 				sessionId: "single",
 				sessionStartTime: day("01"),
@@ -158,7 +169,7 @@ describe("buildPersonalRecordLedger", () => {
 				"kg",
 			);
 
-			expect(singleTie.records("bench").estimated1RM).toEqual({
+			expect(liftedRecords(singleTie, "bench").estimated1RM).toEqual({
 				value: 77.1,
 				sessionId: "earlier",
 				sessionStartTime: day("01"),
@@ -192,7 +203,7 @@ describe("buildPersonalRecordLedger", () => {
 				"kg",
 			);
 
-			expect(zeroPrTie.records("bench").estimated1RM).toEqual({
+			expect(liftedRecords(zeroPrTie, "bench").estimated1RM).toEqual({
 				value: 24.2,
 				sessionId: "earlier",
 				sessionStartTime: day("01"),
@@ -228,7 +239,7 @@ describe("buildPersonalRecordLedger", () => {
 				"kg",
 			);
 
-			expect(lbInKg.records("bench").setVolume).toEqual({
+			expect(liftedRecords(lbInKg, "bench").setVolume).toEqual({
 				value: 244.9,
 				sessionId: "earlier",
 				sessionStartTime: day("01"),
@@ -256,7 +267,7 @@ describe("buildPersonalRecordLedger", () => {
 				"lb",
 			);
 
-			expect(kgInLb.records("bench").setVolume).toEqual({
+			expect(liftedRecords(kgInLb, "bench").setVolume).toEqual({
 				value: 992.1,
 				sessionId: "earlier",
 				sessionStartTime: day("01"),
@@ -302,7 +313,7 @@ describe("buildPersonalRecordLedger", () => {
 				"lb",
 			);
 
-			for (const holder of Object.values(ledger.records("bench"))) {
+			for (const holder of Object.values(liftedRecords(ledger, "bench"))) {
 				expect(holder?.sessionId).toBe("baseline");
 			}
 			expect(ledger.personalRecordCounts).toEqual({});
@@ -322,7 +333,7 @@ describe("buildPersonalRecordLedger", () => {
 				"lb",
 			);
 
-			expect(ledger.records("bench")).toEqual({
+			expect(liftedRecords(ledger, "bench")).toEqual({
 				heaviestWeight: null,
 				estimated1RM: null,
 				setVolume: null,
@@ -350,7 +361,7 @@ describe("buildPersonalRecordLedger", () => {
 			"lb",
 		);
 
-		expect(ledger.records("bench").heaviestWeight).toEqual({
+		expect(liftedRecords(ledger, "bench").heaviestWeight).toEqual({
 			value: 220.5,
 			sessionId: "kilos",
 			sessionStartTime: day("08"),
@@ -378,7 +389,7 @@ describe("buildPersonalRecordLedger", () => {
 
 		expect(ledger.sessionBests("earlier", "bench")?.heaviestWeight).toBe(45.4);
 		expect(ledger.sessionBests("later", "bench")?.heaviestWeight).toBe(45.4);
-		expect(ledger.records("bench").heaviestWeight).toEqual({
+		expect(liftedRecords(ledger, "bench").heaviestWeight).toEqual({
 			value: 45.4,
 			sessionId: "later",
 			sessionStartTime: day("08"),
@@ -417,7 +428,7 @@ describe("buildPersonalRecordLedger", () => {
 
 		expect(ledger.sessionBests("earlier", "bench")?.estimated1RM).toBe(133.3);
 		expect(ledger.sessionBests("later", "bench")?.estimated1RM).toBe(133.3);
-		expect(ledger.records("bench").estimated1RM).toEqual({
+		expect(liftedRecords(ledger, "bench").estimated1RM).toEqual({
 			value: 133.3,
 			sessionId: "later",
 			sessionStartTime: day("08"),
@@ -439,7 +450,7 @@ describe("buildPersonalRecordLedger", () => {
 		);
 
 		// 225 lb = 102.058 kg; 1RM 102.058 × 1.1 = 112.264; volume 306.175.
-		expect(ledger.records("bench")).toEqual({
+		expect(liftedRecords(ledger, "bench")).toEqual({
 			heaviestWeight: {
 				value: 102.1,
 				sessionId: "pounds",
@@ -589,7 +600,9 @@ describe("buildPersonalRecordLedger", () => {
 			);
 
 			expect(ledger.personalRecordCounts).toEqual({ s2: 1, s3: 1 });
-			expect(ledger.records("bench").heaviestWeight?.sessionId).toBe("s3");
+			expect(liftedRecords(ledger, "bench").heaviestWeight?.sessionId).toBe(
+				"s3",
+			);
 		});
 
 		it("makes the first session with the exercise the baseline, even when it has only warmups", () => {
@@ -606,7 +619,7 @@ describe("buildPersonalRecordLedger", () => {
 			);
 
 			expect(ledger.personalRecordCounts).toEqual({ first_working: 1 });
-			expect(ledger.records("bench").heaviestWeight?.sessionId).toBe(
+			expect(liftedRecords(ledger, "bench").heaviestWeight?.sessionId).toBe(
 				"first_working",
 			);
 		});
@@ -643,12 +656,162 @@ describe("buildPersonalRecordLedger", () => {
 			"lb",
 		);
 
-		expect(ledger.records("bench").heaviestWeight?.value).toBe(300);
-		expect(ledger.records("curl").heaviestWeight?.value).toBe(30);
-		expect(ledger.records("squat")).toEqual({
+		expect(liftedRecords(ledger, "bench").heaviestWeight?.value).toBe(300);
+		expect(liftedRecords(ledger, "curl").heaviestWeight?.value).toBe(30);
+		expect(liftedRecords(ledger, "squat")).toEqual({
 			heaviestWeight: null,
 			estimated1RM: null,
 			setVolume: null,
+		});
+	});
+});
+
+describe("buildPersonalRecordLedger for an assisted exercise", () => {
+	const assisted = (
+		sessionId: string,
+		date: string,
+		weight: number,
+		reps: number,
+		overrides: Partial<PerformanceSetRow> = {},
+	) =>
+		row({
+			exerciseId: "pull_up",
+			loadType: "assisted",
+			sessionId,
+			sessionStartTime: day(date),
+			weight,
+			reps,
+			...overrides,
+		});
+
+	it("holds only least assistance, which more assistance never takes and less does (60 × 8, 80 × 8, 40 × 8)", () => {
+		const ledger = buildPersonalRecordLedger(
+			[
+				assisted("first", "01", 60, 8),
+				assisted("easier", "02", 80, 8),
+				assisted("harder", "03", 40, 8),
+			],
+			"lb",
+		);
+
+		expect(ledger.records("pull_up")).toEqual({
+			loadType: "assisted",
+			leastAssistance: {
+				value: 40,
+				reps: 8,
+				sessionId: "harder",
+				sessionStartTime: day("03"),
+			},
+		});
+		expect(ledger.personalRecordCounts).toEqual({ harder: 1 });
+	});
+
+	it.each<[string, PerformanceSetRow[], string, Record<string, number>]>([
+		[
+			"less assistance beats more reps (50 × 10, then 40 × 1)",
+			[assisted("s1", "01", 50, 10), assisted("s2", "02", 40, 1)],
+			"s2",
+			{ s2: 1 },
+		],
+		[
+			"more reps never beat less assistance (40 × 1, then 50 × 10)",
+			[assisted("s1", "01", 40, 1), assisted("s2", "02", 50, 10)],
+			"s1",
+			{},
+		],
+		[
+			"more reps win at equal assistance (40 × 6, then 40 × 8)",
+			[assisted("s1", "01", 40, 6), assisted("s2", "02", 40, 8)],
+			"s2",
+			{ s2: 1 },
+		],
+		[
+			"fewer reps lose at equal assistance (40 × 8, then 40 × 6)",
+			[assisted("s1", "01", 40, 8), assisted("s2", "02", 40, 6)],
+			"s1",
+			{},
+		],
+		[
+			"an exact tie stays with the earlier session",
+			[assisted("a_later", "02", 40, 8), assisted("z_earlier", "01", 40, 8)],
+			"z_earlier",
+			{},
+		],
+		[
+			"20 kg is less assistance than 50 lb",
+			[
+				assisted("s1", "01", 50, 8),
+				assisted("s2", "02", 20, 8, { weightUnitName: "kg" }),
+			],
+			"s2",
+			{ s2: 1 },
+		],
+		[
+			"25 kg is more assistance than 50 lb",
+			[
+				assisted("s1", "01", 50, 8),
+				assisted("s2", "02", 25, 8, { weightUnitName: "kg" }),
+			],
+			"s1",
+			{},
+		],
+	])("ranks sets: %s", (_label, rows, holder, counts) => {
+		const ledger = buildPersonalRecordLedger(rows, "lb");
+
+		expect(ledger.records("pull_up")).toMatchObject({
+			leastAssistance: { sessionId: holder },
+		});
+		expect(ledger.personalRecordCounts).toEqual(counts);
+	});
+
+	it.each<[string, Partial<PerformanceSetRow>]>([
+		["a zero-assistance set", { weight: 0 }],
+		["a warmup set", { type: "WARMUP" }],
+		["a set with zero reps", { reps: 0 }],
+		["a timed set", { repetitionUnitName: "Seconds" }],
+		["a Body Weight set", { weightUnitName: "Body Weight" }],
+	])("never gives the record to %s", (_label, overrides) => {
+		const rows = [assisted("later", "02", 10, 20, overrides)];
+		expect(buildPersonalRecordLedger(rows, "lb").records("pull_up")).toEqual({
+			loadType: "assisted",
+			leastAssistance: null,
+		});
+
+		const ledger = buildPersonalRecordLedger(
+			[assisted("first", "01", 60, 8), ...rows],
+			"lb",
+		);
+		expect(ledger.records("pull_up")).toMatchObject({
+			leastAssistance: { sessionId: "first" },
+		});
+		expect(ledger.personalRecordCounts).toEqual({});
+	});
+
+	it("reports the assistance in the ledger's unit", () => {
+		const ledger = buildPersonalRecordLedger(
+			[assisted("sess", "01", 60, 8)],
+			"kg",
+		);
+
+		expect(ledger.records("pull_up")).toMatchObject({
+			leastAssistance: { value: 27.2, reps: 8 },
+		});
+	});
+
+	it("gives its sessions no volume and no bests of lifted weight", () => {
+		const ledger = buildPersonalRecordLedger(
+			[
+				assisted("sess", "01", 80, 10, { type: "WARMUP" }),
+				assisted("sess", "01", 60, 8, { order: 1 }),
+			],
+			"lb",
+		);
+
+		expect(ledger.sessionBests("sess", "pull_up")).toEqual({
+			heaviestWeight: null,
+			estimated1RM: null,
+			setVolume: null,
+			totalVolume: 0,
 		});
 	});
 });
@@ -749,6 +912,19 @@ describe("setVolumeInUnit", () => {
 				"lb",
 			),
 		).toBe(600);
+	});
+
+	it("returns 0 for a set of an assisted exercise", () => {
+		expect(
+			setVolumeInUnit(
+				row({
+					sessionId: "s1",
+					sessionStartTime: day("01"),
+					loadType: "assisted",
+				}),
+				"lb",
+			),
+		).toBe(0);
 	});
 
 	it("returns 0 for Body Weight, non-repetition, or non-positive sets", () => {

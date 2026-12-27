@@ -4,6 +4,7 @@ import type {
 	Exercise as DbExercise,
 	ExerciseForce,
 	ExerciseLevel,
+	ExerciseLoadType,
 	ExerciseMechanic,
 } from "@/db/schema/exercises";
 import type {
@@ -182,6 +183,7 @@ export type AdminExerciseWithRelations = {
 	level: ExerciseLevel;
 	force?: ExerciseForce | null | undefined;
 	mechanic?: ExerciseMechanic | null | undefined;
+	loadType: ExerciseLoadType;
 	equipmentId?: string | null | undefined;
 	categoryId: string;
 	primaryMuscleIds: string[];

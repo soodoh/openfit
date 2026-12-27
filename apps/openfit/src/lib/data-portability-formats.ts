@@ -9,6 +9,7 @@ import {
 	union,
 	enum as zodEnum,
 } from "zod";
+import { ExerciseLoadTypeEnum } from "@/db/schema/exercises";
 import {
 	SetGroupTypeEnum,
 	type SetType,
@@ -89,6 +90,8 @@ const exportCustomExerciseSchema = object({
 	mechanic: union([literal("compound"), literal("isolation")])
 		.nullable()
 		.optional(),
+	// Files exported before load types existed leave it out.
+	loadType: zodEnum(ExerciseLoadTypeEnum).optional().default("external"),
 	primaryMuscles: array(string().trim().min(1)).optional().default([]),
 	secondaryMuscles: array(string().trim().min(1)).optional().default([]),
 	instructions: array(string().trim().min(1)).optional().default([]),

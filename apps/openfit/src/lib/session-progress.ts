@@ -46,6 +46,7 @@ function addVolume(
 			weight: set.weight,
 			weightUnitName: unit,
 			repetitionUnitName: set.repetitionUnit.name,
+			loadType: set.exercise?.loadType ?? "external",
 		},
 		unit,
 	);

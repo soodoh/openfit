@@ -21,6 +21,8 @@ export type RawExercise = {
 	force: "pull" | "push" | "static" | null | undefined;
 	level: "beginner" | "intermediate" | "expert";
 	mechanic: "compound" | "isolation" | null | undefined;
+	/** Omit for an external load. */
+	loadType?: "assisted";
 	equipment:
 		| "body only"
 		| "barbell"
@@ -753,6 +755,7 @@ export const exercises: RawExercise[] = [
 		force: null,
 		level: "beginner",
 		mechanic: "compound",
+		loadType: "assisted",
 		equipment: "other",
 		primaryMuscles: ["lats"],
 		secondaryMuscles: ["abdominals", "forearms", "middle back"],

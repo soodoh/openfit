@@ -254,6 +254,7 @@ async function seedExercises(lookups: LookupMaps) {
 			force: exercise.force ?? null,
 			level: exercise.level,
 			mechanic: exercise.mechanic ?? null,
+			loadType: exercise.loadType,
 			categoryId,
 		});
 		const primaryMuscleRows = exercise.primaryMuscles.flatMap((muscle) => {

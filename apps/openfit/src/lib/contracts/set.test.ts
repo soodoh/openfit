@@ -35,6 +35,7 @@ describe("serializeSet", () => {
 			force: "push",
 			level: "expert",
 			mechanic: "isolation",
+			loadType: "assisted",
 			equipment: "Cable",
 			archivedAt: UPDATED,
 		});
@@ -109,6 +110,7 @@ describe("serializeSet", () => {
 				force: "push",
 				level: "expert",
 				mechanic: "isolation",
+				loadType: "assisted",
 				categoryId: "strength",
 				createdByUserId: "user_1",
 				archivedAt: "2026-04-12T11:00:00.000Z",

@@ -167,6 +167,7 @@ export function exportUserData(userId: string, format: DataFormat): string {
 			equipment: exercise.equipment?.name ?? null,
 			force: exercise.force,
 			mechanic: exercise.mechanic,
+			loadType: exercise.loadType,
 			primaryMuscles: exercise.primaryMuscles.map(
 				(entry) => entry.muscleGroup.name,
 			),
@@ -307,6 +308,7 @@ function createResolver(tx: Transaction, userId: string) {
 					level: details?.level,
 					force: details?.force,
 					mechanic: details?.mechanic,
+					loadType: details?.loadType,
 					primaryMuscleIds: muscleIds(details?.primaryMuscles),
 					secondaryMuscleIds: muscleIds(details?.secondaryMuscles),
 					instructions: details?.instructions,

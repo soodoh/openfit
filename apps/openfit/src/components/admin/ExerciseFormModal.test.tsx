@@ -8,7 +8,11 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import type { ExerciseForce, ExerciseMechanic } from "@/db/schema/exercises";
+import type {
+	ExerciseForce,
+	ExerciseLoadType,
+	ExerciseMechanic,
+} from "@/db/schema/exercises";
 import { createAdminExercise } from "@/test/fixtures";
 import { ExerciseFormModal } from "./ExerciseFormModal";
 
@@ -26,6 +30,7 @@ let formSeed = {
 	level: "intermediate" as const,
 	force: "push" as ExerciseForce | "",
 	mechanic: "compound" as ExerciseMechanic | "",
+	loadType: "external" as ExerciseLoadType,
 	primaryMuscleIds: ["muscle-1"],
 	secondaryMuscleIds: ["muscle-2"],
 	instructions: ["Set up", ""],
@@ -63,6 +68,7 @@ const mockUseExerciseFormState = vi.fn(() => {
 	const [level, setLevel] = useState(formSeed.level);
 	const [force, setForce] = useState(formSeed.force);
 	const [mechanic, setMechanic] = useState(formSeed.mechanic);
+	const [loadType, setLoadType] = useState(formSeed.loadType);
 	const [primaryMuscleIds, setPrimaryMuscleIds] = useState(
 		formSeed.primaryMuscleIds,
 	);
@@ -87,6 +93,8 @@ const mockUseExerciseFormState = vi.fn(() => {
 		setForce,
 		mechanic,
 		setMechanic,
+		loadType,
+		setLoadType,
 		primaryMuscleIds,
 		setPrimaryMuscleIds,
 		secondaryMuscleIds,
@@ -293,6 +301,7 @@ describe("ExerciseFormModal", () => {
 			level: "intermediate",
 			force: "push",
 			mechanic: "compound",
+			loadType: "external",
 			primaryMuscleIds: ["muscle-1"],
 			secondaryMuscleIds: ["muscle-2"],
 			instructions: ["Set up", ""],
@@ -574,6 +583,7 @@ describe("ExerciseFormModal", () => {
 				level: "intermediate",
 				force: "push",
 				mechanic: "compound",
+				loadType: "external",
 				primaryMuscleIds: ["muscle-1"],
 				secondaryMuscleIds: ["muscle-2"],
 				instructions: ["Set up"],
@@ -620,6 +630,7 @@ describe("ExerciseFormModal", () => {
 			level: "intermediate",
 			force: "push",
 			mechanic: "compound",
+			loadType: "external",
 			primaryMuscleIds: ["muscle-1"],
 			secondaryMuscleIds: ["muscle-2"],
 			instructions: ["Set up"],
@@ -854,6 +865,7 @@ describe("ExerciseFormModal", () => {
 				level: "intermediate",
 				force: null,
 				mechanic: null,
+				loadType: "external",
 				primaryMuscleIds: ["muscle-1"],
 				secondaryMuscleIds: ["muscle-2"],
 				instructions: ["Set up"],
@@ -887,6 +899,7 @@ describe("ExerciseFormModal", () => {
 				level: "intermediate",
 				force: null,
 				mechanic: null,
+				loadType: "external",
 				primaryMuscleIds: ["muscle-1"],
 				secondaryMuscleIds: ["muscle-2"],
 				instructions: ["Set up"],
@@ -894,5 +907,32 @@ describe("ExerciseFormModal", () => {
 			});
 		});
 		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	it("saves a changed load type and explains what an assisted exercise logs", async () => {
+		imageSeed = [];
+		const screen = await render(
+			<ExerciseFormModal
+				open
+				onClose={vi.fn()}
+				exercise={createAdminExercise({ id: "exercise-1" })}
+			/>,
+		);
+		const hint = screen.getByText(
+			"Log the assistance as the weight. Less is better, and it adds no volume.",
+		);
+		await expect.element(hint).not.toBeInTheDocument();
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Assisted", exact: true }),
+		);
+		await expect.element(hint).toBeVisible();
+		await userEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+
+		await vi.waitFor(() => {
+			expect(mockUpdateExercise).toHaveBeenCalledWith(
+				expect.objectContaining({ id: "exercise-1", loadType: "assisted" }),
+			);
+		});
 	});
 });

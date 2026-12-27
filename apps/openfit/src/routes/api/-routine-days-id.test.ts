@@ -115,6 +115,7 @@ describe("GET /api/routine-days/:id", () => {
 			force: null,
 			level: "beginner",
 			mechanic: null,
+			loadType: "external",
 			categoryId: "strength",
 			createdByUserId: null,
 			archivedAt: null,

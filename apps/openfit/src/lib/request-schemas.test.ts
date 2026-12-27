@@ -353,6 +353,31 @@ describe("exercise schemas", () => {
 		});
 	});
 
+	it("accepts the known load types when creating and updating, and rejects others", () => {
+		const exercise = {
+			name: "Assisted Dip",
+			categoryId: "category_123",
+			level: "beginner",
+			primaryMuscleIds: ["chest"],
+		};
+		for (const [schema, body] of [
+			[createUserExerciseSchema, exercise],
+			[createAdminExerciseSchema, exercise],
+			[updateUserExerciseSchema, {}],
+			[updateAdminExerciseSchema, {}],
+		] as const) {
+			for (const loadType of ["external", "assisted"]) {
+				expect(schema.parse({ ...body, loadType })).toEqual({
+					...body,
+					loadType,
+				});
+			}
+			for (const loadType of ["bodyweight", "", null]) {
+				expect(schema.safeParse({ ...body, loadType }).success).toBe(false);
+			}
+		}
+	});
+
 	it("rejects invalid admin exercise levels", () => {
 		expect(
 			createAdminExerciseSchema.safeParse({

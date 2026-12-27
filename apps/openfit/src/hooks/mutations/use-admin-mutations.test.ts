@@ -128,7 +128,7 @@ describe("use-admin-mutations", () => {
 		});
 	});
 
-	it("updates an exercise, returns success, and invalidates admin and public exercise caches", async () => {
+	it("updates an exercise, returns success, and invalidates every cache that shows it", async () => {
 		const { queryClient, wrapper } = createTestQueryWrapper(
 			RETAINED_CACHE_CONFIG,
 		);
@@ -136,6 +136,8 @@ describe("use-admin-mutations", () => {
 			{ id: "exercise-1" },
 		]);
 		queryClient.setQueryData(queryKeys.exercises.all, [{ id: "exercise-1" }]);
+		queryClient.setQueryData(queryKeys.sessions.all, []);
+		queryClient.setQueryData(queryKeys.dashboard.all, {});
 		const { result } = await renderHook(() => useAdminUpdateExercise(), {
 			wrapper,
 		});
@@ -187,6 +189,12 @@ describe("use-admin-mutations", () => {
 			).toBe(true);
 			expect(
 				queryClient.getQueryState(queryKeys.exercises.all)?.isInvalidated,
+			).toBe(true);
+			expect(
+				queryClient.getQueryState(queryKeys.sessions.all)?.isInvalidated,
+			).toBe(true);
+			expect(
+				queryClient.getQueryState(queryKeys.dashboard.all)?.isInvalidated,
 			).toBe(true);
 		});
 	});

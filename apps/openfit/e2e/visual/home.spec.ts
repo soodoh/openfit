@@ -159,6 +159,7 @@ async function withDashboardFixture(
 						exerciseId: bench.id,
 						exerciseName: "Barbell Bench Press",
 						unit: "lb",
+						loadType: "external",
 						heaviestWeight: {
 							value: 190,
 							date: "2026-04-06T17:40:00.000Z",
