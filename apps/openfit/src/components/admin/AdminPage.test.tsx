@@ -3,21 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { AdminPaginationParams } from "@/lib/types";
+import { queryResult } from "@/test/query-result";
 import { AdminPage } from "./AdminPage";
 
 type Row = Record<string, unknown> & { id: string };
-type Result = {
-	data?: { items: Row[]; total: number; page: number; pageSize: number };
-	isPending: boolean;
-	isError: boolean;
-	isSuccess: boolean;
-	isFetching: boolean;
-	isPlaceholderData: boolean;
-	dataUpdatedAt: number;
-	errorUpdateCount: number;
-	refetch: () => Promise<{ isSuccess: boolean }>;
-};
-
 const hooks = vi.hoisted(() => ({
 	exercises: vi.fn(),
 	users: vi.fn(),
@@ -44,9 +33,9 @@ vi.mock("@/hooks", () => ({
 	useAdminCreateExercise: () => ({ mutateAsync: vi.fn() }),
 	useAdminUpdateExercise: () => ({ mutateAsync: vi.fn() }),
 	useUploadFile: () => ({ mutateAsync: vi.fn() }),
-	useAdminEquipment: () => ({ data: [] }),
-	useAdminCategories: () => ({ data: [] }),
-	useAdminMuscleGroups: () => ({ data: [] }),
+	useAdminEquipment: () => queryResult.loaded([]),
+	useAdminCategories: () => queryResult.loaded([]),
+	useAdminMuscleGroups: () => queryResult.loaded([]),
 }));
 
 const exercises: Row[] = [
@@ -78,18 +67,12 @@ const exercises: Row[] = [
 	},
 ];
 
-function result(items: Row[], total = items.length): Result {
-	return {
-		data: { items, total, page: 1, pageSize: 10 },
-		isPending: false,
-		isError: false,
-		isSuccess: true,
-		isFetching: false,
-		isPlaceholderData: false,
-		dataUpdatedAt: 1,
-		errorUpdateCount: 0,
-		refetch: vi.fn(),
-	};
+function result(
+	items: Row[],
+	total = items.length,
+	{ page, pageSize }: AdminPaginationParams = { page: 1, pageSize: 10 },
+) {
+	return queryResult.loaded({ items, total, page, pageSize });
 }
 
 describe("Admin ledger", () => {
@@ -438,16 +421,7 @@ describe("Admin ledger", () => {
 	});
 
 	it("distinguishes loading, request failure, no matches and an empty collection", async () => {
-		const refetch = vi.fn(async () => ({ isSuccess: false }));
-		const pending: Result = {
-			...result([]),
-			data: undefined,
-			isPending: true,
-			isSuccess: false,
-			dataUpdatedAt: 0,
-			refetch,
-		};
-		hooks.exercises.mockReturnValue(pending);
+		hooks.exercises.mockReturnValue(queryResult.loading());
 		const screen = await render(<AdminPage />);
 		await expect
 			.element(
@@ -455,12 +429,8 @@ describe("Admin ledger", () => {
 			)
 			.toBeVisible();
 
-		hooks.exercises.mockReturnValue({
-			...pending,
-			isPending: false,
-			isError: true,
-			errorUpdateCount: 1,
-		});
+		const failed = queryResult.failed();
+		hooks.exercises.mockReturnValue(failed);
 		await screen.rerender(<AdminPage />);
 		await expect
 			.element(
@@ -468,7 +438,7 @@ describe("Admin ledger", () => {
 			)
 			.toBeVisible();
 		await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-		expect(refetch).toHaveBeenCalledTimes(1);
+		expect(failed.refetch).toHaveBeenCalledTimes(1);
 		await expect
 			.element(screen.getByRole("navigation", { name: "Exercises pages" }))
 			.not.toBeInTheDocument();
@@ -489,15 +459,9 @@ describe("Admin ledger", () => {
 	});
 
 	it("keeps search, page size and direct page navigation, returning to page one on new criteria", async () => {
-		hooks.exercises.mockImplementation((params: AdminPaginationParams) => ({
-			...result(exercises, 45),
-			data: {
-				items: exercises,
-				total: 45,
-				page: params.page,
-				pageSize: params.pageSize,
-			},
-		}));
+		hooks.exercises.mockImplementation((params: AdminPaginationParams) =>
+			result(exercises, 45, params),
+		);
 		const screen = await render(<AdminPage />);
 		const pages = screen.getByRole("navigation", { name: "Exercises pages" });
 		await expect.element(pages.getByText("Showing 1–10 of 45")).toBeVisible();
@@ -541,9 +505,9 @@ describe("Admin ledger", () => {
 
 	it("returns to the last available page when the current page empties", async () => {
 		let total = 41;
-		hooks.exercises.mockImplementation((params: AdminPaginationParams) => ({
-			...result(params.page > Math.ceil(total / 10) ? [] : exercises, total),
-		}));
+		hooks.exercises.mockImplementation((params: AdminPaginationParams) =>
+			result(params.page > Math.ceil(total / 10) ? [] : exercises, total),
+		);
 		const screen = await render(<AdminPage />);
 		const pages = screen.getByRole("navigation", { name: "Exercises pages" });
 		await userEvent.click(pages.getByRole("combobox", { name: "Page" }));
