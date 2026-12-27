@@ -28,7 +28,10 @@ export function useGyms(options?: {
 	});
 }
 // Hook for single gym
-export function useGym(id: string | undefined): UseQueryResult<Gym> {
+export function useGym(
+	id: string | undefined,
+	options?: { enabled?: boolean },
+): UseQueryResult<Gym> {
 	return useQuery({
 		queryKey: queryKeys.gyms.detail(id ?? ""),
 		queryFn: async () => {
@@ -37,6 +40,6 @@ export function useGym(id: string | undefined): UseQueryResult<Gym> {
 			}
 			return fetchGym(id);
 		},
-		enabled: Boolean(id),
+		enabled: Boolean(id) && (options?.enabled ?? true),
 	});
 }
