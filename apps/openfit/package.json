@@ -70,7 +70,7 @@
 		"@tanstack/react-router-devtools": "^1.167.7",
 		"@tanstack/react-start": "^1.170.3",
 		"@unpic/react": "^1.0.2",
-		"better-auth": "^1.7.31",
+		"better-auth": "^1.7.32",
 		"cmdk": "^1.1.1",
 		"date-fns": "^4.4.0",
 		"dayjs": "^1.11.23",
