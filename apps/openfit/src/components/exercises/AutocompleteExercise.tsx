@@ -20,10 +20,12 @@ import {
 	PopoverAnchor,
 	PopoverContent,
 } from "@/components/ui/Popover";
+import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import { useExerciseSearch } from "@/hooks";
 import { useDefaultGym } from "@/hooks/use-default-gym";
 import { useGymEquipmentFilter } from "@/hooks/use-gym-equipment-filter";
 import { useGymList } from "@/hooks/use-gym-list";
+import { useInlineRetry } from "@/hooks/use-inline-retry";
 import { tabbable } from "@/lib/tabbable";
 import type { ExerciseSummary } from "@/lib/types";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
@@ -140,20 +142,39 @@ export const AutocompleteExercise = ({
 	const userGyms = gymList.gyms;
 	const awaitingFilter =
 		awaitingDefaultGym || equipmentFilter.awaitingEquipment;
-	const showFilterFeedback =
-		awaitingFilter ||
-		defaultGym.retrying ||
-		equipmentFilter.retrying ||
-		gymList.failed ||
-		gymList.retrying;
 	// Search with gym equipment filter (always query, even without search term)
 	const search = useExerciseSearch(
 		searchTerm || "",
 		equipmentFilter.equipmentIds,
 		{ enabled: !awaitingFilter },
 	);
-	// Nothing can be chosen until the gym and its equipment have loaded
-	const options = awaitingFilter ? undefined : search.data;
+	// Not `isError`: a refetch of a failed search resets it to pending, under the
+	// previous term's results. Results that loaded outlive a failed refetch
+	const searchRetry = useInlineRetry({
+		failed:
+			!awaitingFilter &&
+			search.dataUpdatedAt === 0 &&
+			search.errorUpdateCount > 0,
+		ready: search.dataUpdatedAt > 0,
+		isFetching: search.isFetching,
+		refetch: search.refetch,
+		focusRef: inputRef,
+		resetKey: JSON.stringify([
+			effectiveGymId,
+			equipmentFilter.equipmentIds,
+			searchTerm,
+		]),
+	});
+	const recoveringSearch = searchRetry.failed || searchRetry.retrying;
+	const showFeedback =
+		awaitingFilter ||
+		defaultGym.retrying ||
+		equipmentFilter.retrying ||
+		gymList.failed ||
+		gymList.retrying ||
+		recoveringSearch;
+	// Nothing can be chosen until the gym, its equipment and the search have loaded
+	const options = awaitingFilter || recoveringSearch ? undefined : search.data;
 	// Enter chooses the highlighted result: the first, until the arrows or the
 	// pointer move it. It returns there whenever the results listed change.
 	const resultsKey = JSON.stringify([
@@ -244,6 +265,7 @@ export const AutocompleteExercise = ({
 			menuRef.current,
 			gymList.retryRef.current,
 			defaultGym.retryRef.current ?? equipmentFilter.retryRef.current,
+			searchRetry.retryRef.current,
 		].filter((stop) => stop !== null);
 		const from = stops.indexOf(event.currentTarget);
 		const next = stops[from + (event.shiftKey ? -1 : 1)];
@@ -369,10 +391,7 @@ export const AutocompleteExercise = ({
 					</div>
 
 					<div
-						className={cn(
-							"flex flex-col gap-2 px-3",
-							showFilterFeedback && "py-2",
-						)}
+						className={cn("flex flex-col gap-2 px-3", showFeedback && "py-2")}
 					>
 						<GymListFeedback
 							list={gymList}
@@ -381,6 +400,13 @@ export const AutocompleteExercise = ({
 						<GymEquipmentFeedback
 							filter={equipmentFilter}
 							defaultGym={defaultGym}
+							popover={{ onKeyDown: handlePopoverTab }}
+						/>
+						<RetryFeedback
+							state={searchRetry}
+							errorText="Could not load exercises."
+							loadingText="Loading exercises…"
+							label="Retry loading exercises"
 							popover={{ onKeyDown: handlePopoverTab }}
 						/>
 					</div>
@@ -396,7 +422,7 @@ export const AutocompleteExercise = ({
 							onTouchMove={(e) => e.stopPropagation()}
 						>
 							<ReportOwnerId role="listbox" onId={setListId} />
-							{!awaitingFilter && (
+							{!awaitingFilter && !recoveringSearch && (
 								<CommandEmpty>
 									{search.isPending
 										? "Loading exercises..."
