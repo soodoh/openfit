@@ -226,7 +226,9 @@ e2eTest.describe("Routine builder", () => {
 			const picker = page.getByRole("dialog", { name: "New Session" });
 			const openPicker = async () => {
 				await dashboardPage.clickNewWorkout();
-				await picker.getByRole("combobox").click();
+				await picker
+					.getByRole("combobox", { name: "Start from a Routine" })
+					.click();
 			};
 			const closePicker = async () => {
 				// The first press closes the list, the second the dialog.
@@ -277,7 +279,9 @@ e2eTest.describe("Routine builder", () => {
 			const picker = page.getByRole("dialog", { name: "New Session" });
 			const openPicker = async () => {
 				await dashboardPage.clickNewWorkout();
-				await picker.getByRole("combobox").click();
+				await picker
+					.getByRole("combobox", { name: "Start from a Routine" })
+					.click();
 			};
 			const closePicker = async () => {
 				// The first press closes the list, the second the dialog.
@@ -325,7 +329,9 @@ e2eTest.describe("Routine builder", () => {
 
 			await nav.getByRole("link", { name: "Dashboard", exact: true }).click();
 			await openPicker();
-			await e2eExpect(picker.getByRole("combobox")).toBeVisible();
+			await e2eExpect(
+				picker.getByRole("combobox", { name: "Start from a Routine" }),
+			).toBeVisible();
 			await e2eExpect(lowerDayUnder(renamed)).toHaveCount(0);
 		},
 	);

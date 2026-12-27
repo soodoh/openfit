@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.35
+
+### Patch Changes
+
+- ed6a412: The plate calculator now starts from the current first-set weight and weight unit each time you open it, instead of the values from when it first appeared.
+
 ## 0.12.34
 
 ### Patch Changes

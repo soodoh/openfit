@@ -242,7 +242,7 @@ export const WorkoutDetailDialog = ({
 		content = (
 			<>
 				<DialogBody className="px-6 pb-6">
-					<dl className="grid grid-cols-3 gap-2 py-4">
+					<dl className="grid grid-cols-2 gap-2 py-4 sm:grid-cols-4">
 						<Stat label="Duration">
 							{duration ?? (isActive ? "In progress" : "—")}
 						</Stat>
@@ -264,6 +264,11 @@ export const WorkoutDetailDialog = ({
 							<span className="block text-xs font-normal text-muted-foreground">
 								{exerciseCount} {exerciseCount === 1 ? "exercise" : "exercises"}
 							</span>
+						</Stat>
+						<Stat label="Body weight">
+							{session.bodyWeight === null
+								? "Not recorded"
+								: `${session.bodyWeight} ${session.bodyWeightUnit}`}
 						</Stat>
 					</dl>
 					<section aria-labelledby="workout-detail-notes" className="mb-4">
@@ -373,7 +378,7 @@ export const WorkoutDetailDialog = ({
 					</DialogTitle>
 					<DialogDescription className="sr-only">
 						{view === "edit"
-							? `Update the name, time, rating and notes for ${session?.name ?? "this workout"}.`
+							? `Update the name, time, body weight, rating and notes for ${session?.name ?? "this workout"}.`
 							: "Workout details, exercises and sets."}
 					</DialogDescription>
 				</DialogHeader>

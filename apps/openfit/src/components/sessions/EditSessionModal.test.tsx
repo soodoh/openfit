@@ -3,8 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { useCurrentSession } from "@/hooks/queries/use-sessions";
+import { useUserProfile } from "@/hooks/queries/use-user-profile";
 import { RequestError } from "@/lib/request-helpers";
-import type { RoutineDay } from "@/lib/types";
+import type { RoutineDay, WorkoutSession } from "@/lib/types";
 import {
 	type FetchAnswer,
 	failWith,
@@ -12,7 +13,11 @@ import {
 	stubFetch,
 	succeedWith,
 } from "@/test/fetch";
-import { createRoutineDay, createWorkoutSession } from "@/test/fixtures";
+import {
+	createRoutineDay,
+	createUserProfile,
+	createWorkoutSession,
+} from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
 import { queryResult } from "@/test/query-result";
 import { EditSessionModal } from "./EditSessionModal";
@@ -21,6 +26,7 @@ const mockCreateSession = vi.fn();
 const mockUpdateSession = vi.fn();
 const mockUseCurrentSession =
 	vi.fn<typeof import("@/hooks").useCurrentSession>();
+const mockUseUserProfile = vi.fn<typeof import("@/hooks").useUserProfile>();
 const mockNavigate = vi.fn();
 
 vi.mock("@tanstack/react-router", () => ({
@@ -41,6 +47,7 @@ vi.mock("@/hooks", () => ({
 	useUpdateSession: () => ({
 		mutateAsync: mockUpdateSession,
 	}),
+	useUserProfile: () => mockUseUserProfile(),
 }));
 
 vi.mock("@/components/ui/DateTimePicker", () => ({
@@ -106,6 +113,7 @@ vi.mock("./SelectTemplate", () => ({
 describe("EditSessionModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		mockUseUserProfile.mockReturnValue(queryResult.loaded(createUserProfile()));
 		// The check succeeded and found no workout in progress
 		mockUseCurrentSession.mockReturnValue(queryResult.loaded(undefined));
 		mockCreateSession.mockResolvedValue(createWorkoutSession());
@@ -416,6 +424,7 @@ describe("EditSessionModal when the check for a workout in progress fails or is 
 	beforeEach(() => {
 		vi.clearAllMocks();
 		api = stubFetch({ [CURRENT]: failure });
+		mockUseUserProfile.mockReturnValue(queryResult.loaded(createUserProfile()));
 		mockUseCurrentSession.mockImplementation(useCurrentSession);
 		mockCreateSession.mockResolvedValue(createWorkoutSession());
 		mockUpdateSession.mockResolvedValue(createWorkoutSession());
@@ -604,5 +613,279 @@ describe("EditSessionModal when the check for a workout in progress fails or is 
 		await expect.element(retry).not.toBeInTheDocument();
 		await expect.element(error).not.toBeInTheDocument();
 		await expect.element(create).toBeEnabled();
+	});
+});
+
+describe("EditSessionModal body weight", () => {
+	const PROFILE = "/api/user-profile";
+	const profile = createUserProfile({
+		bodyWeight: 80.5,
+		bodyWeightUnit: "kg",
+	});
+	const NOT_LOADED =
+		"Your profile hasn't loaded. Leave this blank to use its body weight.";
+	const INVALID = "Enter a body weight above 0, or leave it blank.";
+	const input = page.getByRole("textbox", { name: "Body weight" });
+	const unit = page.getByRole("combobox", { name: "Body weight unit" });
+	const create = page.getByRole("button", { name: "Create Session" });
+	const save = page.getByRole("button", { name: "Save Changes" });
+	const chooseUnit = async (name: string) => {
+		await unit.click();
+		await page.getByRole("option", { name, exact: true }).click();
+	};
+	let api: ReturnType<typeof stubFetch>;
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		api = stubFetch({ [PROFILE]: succeedWith(profile) });
+		mockUseUserProfile.mockImplementation(useUserProfile);
+		mockUseCurrentSession.mockReturnValue(queryResult.loaded(undefined));
+		mockCreateSession.mockResolvedValue(createWorkoutSession());
+		mockUpdateSession.mockResolvedValue(createWorkoutSession());
+	});
+
+	afterEach(() => vi.unstubAllGlobals());
+
+	async function renderModal(session?: WorkoutSession) {
+		const onClose = vi.fn();
+		const queryClient = createTestQueryClient();
+		await render(
+			<QueryClientProvider client={queryClient}>
+				<EditSessionModal open onClose={onClose} session={session} />
+			</QueryClientProvider>,
+		);
+		return { onClose, queryClient };
+	}
+
+	/** What the one request says about the body weight: no keys when left out. */
+	const sent = async (request: typeof mockCreateSession) => {
+		await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+		const { bodyWeight, bodyWeightUnit } = request.mock.calls[0][0];
+		return { bodyWeight, bodyWeightUnit };
+	};
+	const LEFT_OUT = { bodyWeight: undefined, bodyWeightUnit: undefined };
+
+	it("shows the profile's in a new session, which is no unsaved change", async () => {
+		const { onClose } = await renderModal();
+
+		await expect.element(input).toHaveValue("80.5");
+		await expect.element(unit).toHaveTextContent("kg");
+		await userEvent.keyboard("{Escape}");
+
+		expect(onClose).toHaveBeenCalledOnce();
+	});
+
+	it("leaves an untouched one out of the request, for the server to copy", async () => {
+		await renderModal();
+		await expect.element(input).toHaveValue("80.5");
+
+		await create.click();
+
+		await expect(sent(mockCreateSession)).resolves.toEqual(LEFT_OUT);
+	});
+
+	it("sends a changed one, which is an unsaved change", async () => {
+		const { onClose } = await renderModal();
+		await expect.element(input).toHaveValue("80.5");
+		await input.fill("81,2");
+		await userEvent.keyboard("{Escape}");
+		expect(onClose).not.toHaveBeenCalled();
+
+		await create.click();
+
+		await expect(sent(mockCreateSession)).resolves.toEqual({
+			bodyWeight: 81.2,
+			bodyWeightUnit: "kg",
+		});
+	});
+
+	it("sends a changed unit with its weight", async () => {
+		await renderModal();
+		await expect.element(input).toHaveValue("80.5");
+
+		await chooseUnit("lb");
+		await create.click();
+
+		await expect(sent(mockCreateSession)).resolves.toEqual({
+			bodyWeight: 80.5,
+			bodyWeightUnit: "lb",
+		});
+	});
+
+	it("sends a cleared one as none when logging a past workout", async () => {
+		await renderModal();
+		await expect.element(input).toHaveValue("80.5");
+
+		await input.clear();
+		await page
+			.getByRole("button", { name: "Set Start Time valid", exact: true })
+			.click();
+		await page
+			.getByRole("button", { name: "Set End Time valid", exact: true })
+			.click();
+		await create.click();
+
+		await expect(sent(mockCreateSession)).resolves.toEqual({
+			bodyWeight: null,
+			bodyWeightUnit: null,
+		});
+	});
+
+	it.each(["0", "-80", "heavy"])(
+		"rejects %s inline, without a request",
+		async (value) => {
+			await renderModal();
+			await expect.element(input).toHaveValue("80.5");
+
+			await input.fill(value);
+			await create.click();
+
+			await expect.element(page.getByText(INVALID)).toBeVisible();
+			await expect.element(input).toHaveFocus();
+			expect(mockCreateSession).not.toHaveBeenCalled();
+
+			await input.fill("80");
+			await expect.element(page.getByText(INVALID)).not.toBeInTheDocument();
+		},
+	);
+
+	it("preselects the default weight unit while the profile has no body weight", async () => {
+		api.answer(
+			PROFILE,
+			succeedWith(
+				createUserProfile({
+					defaultWeightUnit: { id: "kg", name: "kg" },
+				}),
+			),
+		);
+		await renderModal();
+
+		await expect.element(unit).toHaveTextContent("kg");
+		await expect.element(input).toHaveValue("");
+	});
+
+	it("says the profile failed to load, and leaves a blank one out", async () => {
+		api.answer(PROFILE, failWith());
+		await renderModal();
+		await vi.waitFor(() => expect(api.calls(PROFILE)).toHaveLength(1));
+		await expect.element(page.getByText(NOT_LOADED)).toBeVisible();
+
+		// Typed and taken back, or only a unit: still nothing to save as cleared.
+		await input.fill("8");
+		await input.clear();
+		await chooseUnit("kg");
+		await expect.element(unit).toHaveTextContent("kg");
+		await create.click();
+
+		await expect(sent(mockCreateSession)).resolves.toEqual(LEFT_OUT);
+	});
+
+	it("shows a profile that loads late, unless something was typed", async () => {
+		const answer = holdAnswer();
+		api.answer(PROFILE, answer);
+		await renderModal();
+		await expect.element(page.getByText(NOT_LOADED)).toBeVisible();
+		await expect.element(input).toHaveValue("");
+
+		answer.release(succeedWith(profile));
+
+		await expect.element(input).toHaveValue("80.5");
+		await expect.element(unit).toHaveTextContent("kg");
+		await expect.element(page.getByText(NOT_LOADED)).not.toBeInTheDocument();
+	});
+
+	it("doesn't clear a body weight the profile got after the form showed none", async () => {
+		api.answer(PROFILE, succeedWith(createUserProfile()));
+		const { queryClient } = await renderModal();
+		await expect.element(page.getByText(NOT_LOADED)).not.toBeInTheDocument();
+		await input.fill("8");
+		await input.clear();
+		await chooseUnit("kg");
+		await expect.element(unit).toHaveTextContent("kg");
+
+		api.answer(
+			PROFILE,
+			succeedWith(createUserProfile({ bodyWeight: 180, bodyWeightUnit: "lb" })),
+		);
+		await queryClient.refetchQueries();
+
+		await expect.element(input).toHaveValue("180");
+		await expect.element(unit).toHaveTextContent("lb");
+		await create.click();
+		await expect(sent(mockCreateSession)).resolves.toEqual(LEFT_OUT);
+	});
+
+	it("keeps what was typed, and its unit, when the profile loads late", async () => {
+		const answer = holdAnswer();
+		api.answer(PROFILE, answer);
+		await renderModal();
+		await input.fill("180");
+		await expect.element(unit).toHaveTextContent("lb");
+
+		answer.release(succeedWith(profile));
+		await expect.element(page.getByText(NOT_LOADED)).not.toBeInTheDocument();
+
+		await expect.element(input).toHaveValue("180");
+		await create.click();
+		await expect(sent(mockCreateSession)).resolves.toEqual({
+			bodyWeight: 180,
+			bodyWeightUnit: "lb",
+		});
+	});
+
+	it("shows and changes an existing session's own, not the profile's", async () => {
+		await renderModal(
+			createWorkoutSession({ bodyWeight: 180, bodyWeightUnit: "lb" }),
+		);
+		await expect.element(input).toHaveValue("180");
+		await expect.element(unit).toHaveTextContent("lb");
+
+		await input.fill("175");
+		await save.click();
+
+		await expect(sent(mockUpdateSession)).resolves.toEqual({
+			bodyWeight: 175,
+			bodyWeightUnit: "lb",
+		});
+	});
+
+	it("clears an existing session's", async () => {
+		await renderModal(
+			createWorkoutSession({ bodyWeight: 180, bodyWeightUnit: "lb" }),
+		);
+
+		await input.clear();
+		await save.click();
+
+		await expect(sent(mockUpdateSession)).resolves.toEqual({
+			bodyWeight: null,
+			bodyWeightUnit: null,
+		});
+	});
+
+	it("shows a blank one on an existing session as blank, and sets it", async () => {
+		await renderModal(createWorkoutSession());
+		// The profile's unit, which has loaded by then, but not its weight.
+		await expect.element(unit).toHaveTextContent("kg");
+		await expect.element(input).toHaveValue("");
+
+		await input.fill("79");
+		await save.click();
+
+		await expect(sent(mockUpdateSession)).resolves.toEqual({
+			bodyWeight: 79,
+			bodyWeightUnit: "kg",
+		});
+	});
+
+	it("leaves an unchanged one out when other details are saved", async () => {
+		await renderModal(
+			createWorkoutSession({ bodyWeight: 180, bodyWeightUnit: "lb" }),
+		);
+
+		await page.getByLabelText("Session Name").fill("Renamed");
+		await save.click();
+
+		await expect(sent(mockUpdateSession)).resolves.toEqual(LEFT_OUT);
 	});
 });

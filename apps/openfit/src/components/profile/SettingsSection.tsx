@@ -153,7 +153,7 @@ export function SettingsSection({
 								unit={values.bodyWeightUnit}
 								onValueChange={(value) => form.change("bodyWeight", value)}
 								onUnitChange={(unit) => form.change("bodyWeightUnit", unit)}
-								hint="Optional. Leave it blank if you don't know it."
+								hint="Optional. Each new workout starts with a copy of it."
 								error={form.bodyWeightError}
 								inputRef={bodyWeightRef}
 							/>

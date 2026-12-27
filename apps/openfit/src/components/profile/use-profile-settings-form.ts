@@ -2,7 +2,13 @@ import { useTheme } from "next-themes";
 import { type SubmitEvent, useState } from "react";
 import { type Theme, ThemeEnum } from "@/db/schema/user-data";
 import { useUnits, useUpdateUserProfile, useUserProfile } from "@/hooks";
-import { type BodyWeight, parseBodyWeight } from "@/lib/body-weight";
+import {
+	type BodyWeight,
+	type BodyWeightEntry,
+	bodyWeightEntryChanged,
+	INVALID_BODY_WEIGHT,
+	readBodyWeightEntry,
+} from "@/lib/body-weight";
 import { displayWeightUnit } from "@/lib/personal-records";
 import { REPETITION_UNIT, WEIGHT_UNIT, type WeightUnitName } from "@/lib/units";
 
@@ -84,13 +90,14 @@ export function useProfileSettingsForm({ onSaved }: { onSaved: () => void }) {
 					...draft,
 				}
 			: undefined;
-	// A blank body weight has no unit to save
+	const bodyWeightEntry: BodyWeightEntry | undefined = values && {
+		value: values.bodyWeight,
+		unit: values.bodyWeightUnit,
+	};
 	const bodyWeightDirty = Boolean(
-		saved &&
-			values &&
-			(values.bodyWeight !== saved.bodyWeight ||
-				(values.bodyWeight !== "" &&
-					values.bodyWeightUnit !== saved.bodyWeightUnit)),
+		profile &&
+			bodyWeightEntry &&
+			bodyWeightEntryChanged(bodyWeightEntry, profile),
 	);
 	const dirty = Boolean(
 		bodyWeightDirty ||
@@ -128,17 +135,13 @@ export function useProfileSettingsForm({ onSaved }: { onSaved: () => void }) {
 		}
 		// Sent only when changed, so saving other settings can't overwrite it
 		let bodyWeightChange: BodyWeight | undefined;
-		if (bodyWeightDirty) {
-			const bodyWeight = parseBodyWeight(values.bodyWeight);
-			if (bodyWeight === undefined) {
-				setBodyWeightError("Enter a body weight above 0, or leave it blank.");
+		if (bodyWeightEntry && bodyWeightDirty) {
+			bodyWeightChange = readBodyWeightEntry(bodyWeightEntry);
+			if (!bodyWeightChange) {
+				setBodyWeightError(INVALID_BODY_WEIGHT);
 				onInvalidBodyWeight();
 				return;
 			}
-			bodyWeightChange = {
-				bodyWeight,
-				bodyWeightUnit: bodyWeight === null ? null : values.bodyWeightUnit,
-			};
 		}
 		setPending(true);
 		setError(undefined);

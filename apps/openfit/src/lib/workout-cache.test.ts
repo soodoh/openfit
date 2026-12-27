@@ -33,6 +33,7 @@ import {
 	saveFinishedSession,
 	saveNewSession,
 	savePositionChange,
+	saveProfileBodyWeight,
 	saveRoutineDay,
 	saveRoutineDayDeletion,
 	saveSessionDeletion,
@@ -1868,6 +1869,44 @@ describe("workout cache", () => {
 
 			expect(cached(SESSION)).toEqual(renamed);
 			expect(cached(CURRENT)).toEqual(renamed);
+		});
+	});
+
+	describe("saving a new profile body weight", () => {
+		it("keeps the workout's new body weight when an earlier set edit is answered late", async () => {
+			cacheSession(session({ id: "set-1" }));
+			const edit = Promise.withResolvers<WorkoutResult>();
+			const edited = saveSetEdit(
+				queryClient,
+				{ id: "set-1", reps: 6 },
+				() => edit.promise,
+			);
+			const filled: WorkoutSession = {
+				...session({ id: "set-1", reps: 6 }),
+				bodyWeight: 80,
+				bodyWeightUnit: "kg",
+			};
+			serve(filled);
+
+			await saveProfileBodyWeight(queryClient, async () => {});
+			// Read before the profile was saved, so without the body weight.
+			edit.resolve(session({ id: "set-1", reps: 6 }));
+			await edited;
+
+			await vi.waitFor(() => {
+				expect(cached(SESSION)).toEqual(filled);
+				expect(cached(CURRENT)).toEqual(filled);
+			});
+			expect(fetch).toHaveBeenCalledTimes(2);
+		});
+
+		it("fetches nothing without a workout in progress", async () => {
+			const fetchMock = serve(session());
+			queryClient.setQueryData(CURRENT, null);
+
+			await saveProfileBodyWeight(queryClient, async () => {});
+
+			expect(fetchMock).not.toHaveBeenCalled();
 		});
 	});
 

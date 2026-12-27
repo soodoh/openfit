@@ -590,9 +590,11 @@ e2eTest.describe("Create Session", () => {
 				const calculator = page.getByRole("dialog", {
 					name: "Plate calculator",
 				});
-				await calculator
-					.getByRole("textbox", { name: "Target weight" })
-					.fill("10");
+				const target = calculator.getByRole("textbox", {
+					name: "Target weight",
+				});
+				await e2eExpect(target).toHaveValue("5");
+				await target.fill("10");
 				await e2eExpect(
 					calculator.getByText(/below the .* bar weight/),
 				).toBeVisible();
@@ -806,7 +808,9 @@ e2eTest.describe("Create Session", () => {
 				await e2eExpect(
 					dialog.getByRole("button", { name: "Create Session" }),
 				).toBeEnabled({ timeout: 5_000 });
-				await dialog.getByRole("combobox").click();
+				await dialog
+					.getByRole("combobox", { name: "Start from a Routine" })
+					.click();
 				await page.getByPlaceholder("Search workouts...").fill(templateName);
 				await page
 					.getByRole("option", { name: new RegExp(templateName) })

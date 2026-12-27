@@ -8,6 +8,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { BodyWeightField } from "@/components/profile/BodyWeightField";
 import { Button } from "@/components/ui/Button";
 import { DialogBody, DialogFooter } from "@/components/ui/Dialog";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
@@ -18,6 +19,7 @@ import { useUpdateSession } from "@/hooks";
 import type { WorkoutSession } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { DAY_KEY } from "@/lib/workout-logs";
+import { useSessionBodyWeight } from "./use-session-body-weight";
 
 type Draft = {
 	name: string;
@@ -94,6 +96,9 @@ export function EditWorkoutForm({
 		(Object.keys(initial) as Array<keyof Draft>).some(
 			(key) => next[key] !== initial[key],
 		);
+	const bodyWeight = useSessionBodyWeight(session, (changed) =>
+		onDirtyChange(changed || differs(draft)),
+	);
 
 	useEffect(() => {
 		form.current?.querySelector<HTMLInputElement>("input")?.focus();
@@ -103,7 +108,7 @@ export function EditWorkoutForm({
 	const update = <K extends keyof Draft>(key: K, value: Draft[K]) => {
 		const next = { ...draft, [key]: value };
 		setDraft(next);
-		onDirtyChange(differs(next));
+		onDirtyChange(differs(next) || bodyWeight.changed);
 	};
 	const fieldError = (field: Field) =>
 		errors[field]
@@ -118,6 +123,7 @@ export function EditWorkoutForm({
 		if (pending) return;
 		const nextErrors = validate(draft, hadEnd);
 		setErrors(nextErrors);
+		const bodyWeightChange = bodyWeight.read();
 		const firstInvalid = (["name", "start", "end"] as const).find(
 			(field) => nextErrors[field],
 		);
@@ -125,6 +131,10 @@ export function EditWorkoutForm({
 			form.current
 				?.querySelector<HTMLElement>(`[data-field="${firstInvalid}"]`)
 				?.focus();
+			return;
+		}
+		if (!bodyWeightChange) {
+			bodyWeight.focus();
 			return;
 		}
 		setPending(true);
@@ -137,12 +147,13 @@ export function EditWorkoutForm({
 				startTime: toTime(draft.startDate, draft.startTime),
 				endTime: toTime(draft.endDate, draft.endTime),
 				impression: draft.rating,
+				...bodyWeightChange,
 			});
 			setPending(false);
 			onSaved();
 		} catch {
 			setPending(false);
-			onDirtyChange(differs(draft));
+			onDirtyChange(differs(draft) || bodyWeight.changed);
 			setErrors({
 				save: "Couldn't save this workout. Check your connection and try again.",
 			});
@@ -259,6 +270,8 @@ export function EditWorkoutForm({
 					</div>
 					<InlineFeedback id={`${id}-end-error`} message={errors.end} error />
 				</fieldset>
+
+				<BodyWeightField {...bodyWeight.field} />
 
 				<fieldset className="space-y-2">
 					<legend className="text-sm font-medium">Rating</legend>

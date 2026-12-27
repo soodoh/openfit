@@ -14,7 +14,7 @@ import type { WeightUnitName } from "@/lib/units";
 
 /**
  * A body weight and its lb or kg unit. The caller holds the entry as typed and
- * reads it with `parseBodyWeight`, passing `error` when it rejects one.
+ * reads it with `readBodyWeightEntry`, passing `error` when it rejects one.
  */
 export function BodyWeightField({
 	value,
