@@ -59,9 +59,7 @@ function Dashboard() {
 			<LaunchArea
 				today={today}
 				current={current}
-				firstWorkout={
-					!recent.isLoading && !recent.isError && recent.data?.length === 0
-				}
+				firstWorkout={!recent.isError && recent.data?.length === 0}
 				startingDayId={startingDayId}
 				onStart={(day) => void startScheduledWorkout(day)}
 			/>
@@ -78,7 +76,8 @@ function Dashboard() {
 				<section aria-label="Progress & analytics">
 					<ProgressAnalytics
 						analytics={analytics.data}
-						isLoading={analytics.isLoading}
+						// Not isLoading, which is false for a first load paused offline
+						isLoading={analytics.isPending}
 						recovery={{
 							failedWithoutData: hasFailedWithoutData(analytics),
 							isFetching: analytics.isFetching,

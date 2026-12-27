@@ -12,12 +12,12 @@ import type { Routine } from "@/lib/types";
 /** A library entry: start one named day, or open the builder separately. */
 export function RoutinePanel({
 	routine,
-	activeWorkoutNoteId,
+	startBlockedNoteId,
 	onDeleted,
 }: {
 	routine: Routine;
-	/** Describes why Start is unavailable while another workout is running. */
-	activeWorkoutNoteId?: string;
+	/** Blocks every Start. Names the element that says why. */
+	startBlockedNoteId?: string;
 	/** Moves focus somewhere useful once this panel's builder trigger is gone. */
 	onDeleted?: () => void;
 }): ReactNode {
@@ -29,7 +29,7 @@ export function RoutinePanel({
 	const days = routine.routineDays;
 	const buildLabel = days.length > 0 ? "Build routine" : "Set up routine";
 	const start = async (dayId: string) => {
-		if (activeWorkoutNoteId || startingDayId) return;
+		if (startBlockedNoteId || startingDayId) return;
 		setStartingDayId(dayId);
 		try {
 			const session = await createSession.mutateAsync({ templateId: dayId });
@@ -102,11 +102,9 @@ export function RoutinePanel({
 							<Button
 								type="button"
 								size="sm"
-								disabled={
-									Boolean(activeWorkoutNoteId) || Boolean(startingDayId)
-								}
+								disabled={Boolean(startBlockedNoteId) || Boolean(startingDayId)}
 								aria-label={`Start ${day.description}`}
-								aria-describedby={activeWorkoutNoteId}
+								aria-describedby={startBlockedNoteId}
 								onClick={() => void start(day.id)}
 								className="min-w-17"
 							>

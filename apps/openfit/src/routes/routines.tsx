@@ -3,6 +3,7 @@ import { Dumbbell, Loader2, Search } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CreateRoutine } from "@/components/routines/CreateRoutine";
 import { RoutinePanel } from "@/components/routines/RoutinePanel";
+import { ActiveWorkoutCheckFeedback } from "@/components/sessions/ActiveWorkoutCheckFeedback";
 import { Input } from "@/components/ui/Input";
 import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import { useCurrentSession, useInView, useRoutines } from "@/hooks";
@@ -44,7 +45,7 @@ function RoutinesPage() {
 	const routinesQuery = useRoutines({ search });
 	const {
 		data: routinesData,
-		isLoading: routinesLoading,
+		isPending: routinesPending,
 		fetchNextPage,
 		hasNextPage,
 		isFetchingNextPage,
@@ -54,8 +55,16 @@ function RoutinesPage() {
 		[routinesData],
 	);
 	const totalCount = routines.length;
-	const { data: currentSession } = useCurrentSession();
+	const currentCheck = useCurrentSession();
+	const currentSession = currentCheck.data;
 	const activeNoteId = useId();
+	const checkErrorId = useId();
+	// Only one workout runs at a time, so a failed check blocks every start
+	const startBlockedNoteId = hasFailedWithoutData(currentCheck)
+		? checkErrorId
+		: currentSession
+			? activeNoteId
+			: undefined;
 	const heading = useRef<HTMLHeadingElement>(null);
 	const searchField = useRef<HTMLInputElement>(null);
 	// The search field, or the heading when there is nothing to search
@@ -77,8 +86,9 @@ function RoutinesPage() {
 	});
 	// Shown in place of the routines, until a retry has settled
 	const recovering = routinesRetry.failed || routinesRetry.retrying;
+	// Pending also covers a load paused offline, which isLoading does not
 	const hasNoRoutines =
-		!routinesLoading && !recovering && routines.length === 0;
+		!routinesPending && !recovering && routines.length === 0;
 	const { ref: sentinelRef, inView } = useInView();
 	useEffect(() => {
 		if (inView && hasNextPage && !isFetchingNextPage) {
@@ -132,6 +142,14 @@ function RoutinesPage() {
 					</p>
 				)}
 
+				<div className="has-[button]:mb-4">
+					<ActiveWorkoutCheckFeedback
+						id={checkErrorId}
+						check={currentCheck}
+						focusRef={heading}
+					/>
+				</div>
+
 				<RetryFeedback
 					state={routinesRetry}
 					errorText="Could not load your routines."
@@ -139,7 +157,7 @@ function RoutinesPage() {
 					label="Retry loading routines"
 				/>
 
-				{routinesLoading && !recovering && <RoutinesSkeleton />}
+				{routinesPending && !recovering && <RoutinesSkeleton />}
 
 				{hasNoRoutines && !isSearching && <EmptyState />}
 
@@ -165,9 +183,7 @@ function RoutinesPage() {
 								<RoutinePanel
 									key={routine.id}
 									routine={routine}
-									activeWorkoutNoteId={
-										currentSession ? activeNoteId : undefined
-									}
+									startBlockedNoteId={startBlockedNoteId}
 									onDeleted={() => heading.current?.focus()}
 								/>
 							))}
