@@ -8,6 +8,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { SessionCheckFeedback } from "@/components/auth/SessionCheckFeedback";
 import { CustomExerciseModal } from "@/components/exercises/CustomExerciseModal";
 import { ExerciseDetailModal } from "@/components/exercises/ExerciseDetailModal";
 import {
@@ -328,6 +329,11 @@ function ExercisesContent(): JSX.Element {
 						</Button>
 					)}
 				</header>
+
+				<SessionCheckFeedback
+					focusRef={searchRef}
+					className="has-[p:not(:empty)]:mb-4"
+				/>
 
 				<div className="mb-4 flex items-center gap-2">
 					<div className="relative min-w-0 flex-1 md:max-w-xl">

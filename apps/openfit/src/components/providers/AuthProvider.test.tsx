@@ -4,6 +4,8 @@ import { render } from "vitest-browser-react";
 import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
+	holdAnswer,
+	succeedWith,
 } from "@/test/fetch";
 import { AuthProvider, useAuth } from "./AuthProvider";
 
@@ -27,6 +29,7 @@ function AuthConsumer() {
 				{auth.isAuthenticated ? "authenticated" : "anonymous"}-
 				{auth.isLoading ? "loading" : "ready"}
 				{auth.sessionCheckFailed ? "-check failed" : ""}
+				{auth.sessionCheckRetrying ? "-retrying" : ""}
 			</div>
 			<button type="button" onClick={auth.retrySessionCheck}>
 				Retry
@@ -145,6 +148,25 @@ describe("AuthProvider session check", () => {
 		await screen.getByRole("button", { name: "Retry" }).click();
 
 		await expect.element(state).toHaveTextContent("authenticated-ready");
+	});
+
+	it("says a failed check is being made again until it answers", async () => {
+		const held = holdAnswer();
+		let respond = async () => createJsonErrorResponse("boom", { status: 500 });
+		const { screen, state } = await renderWithAuthClient(() => respond());
+		await expect
+			.element(state)
+			.toHaveTextContent("anonymous-ready-check failed");
+
+		respond = () => held(new URL(window.location.origin));
+		await screen.getByRole("button", { name: "Retry" }).click();
+
+		await expect.element(state).toHaveTextContent("anonymous-loading-retrying");
+
+		held.release(succeedWith(null));
+
+		await expect.element(state).toHaveTextContent("anonymous-ready");
+		expect(state.element().textContent).toBe("anonymous-ready");
 	});
 
 	it("stays signed in when a later check fails", async () => {

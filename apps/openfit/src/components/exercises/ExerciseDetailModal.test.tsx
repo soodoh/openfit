@@ -1,14 +1,22 @@
 import "@/styles/globals.css";
 import { focusManager, onlineManager } from "@tanstack/react-query";
+import { createAuthClient } from "better-auth/react";
 import { type ReactEventHandler, useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { AuthProvider } from "@/components/providers/AuthProvider";
 import { useExercise, useExerciseHistory } from "@/hooks/queries/use-exercises";
 import type { UpdateCustomExerciseInput } from "@/lib/contracts/exercise";
 import { queryKeys } from "@/lib/query-keys";
 import type { ExerciseDetail, ExerciseSummary } from "@/lib/types";
-import { failWith, holdAnswer, stubFetch, succeedWith } from "@/test/fetch";
+import {
+	type FetchAnswer,
+	failWith,
+	holdAnswer,
+	stubFetch,
+	succeedWith,
+} from "@/test/fetch";
 import { createExerciseDetail } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import { regainWindowFocus } from "@/test/window-focus";
@@ -16,6 +24,7 @@ import { ExerciseDetailModal } from "./ExerciseDetailModal";
 
 const hooks = vi.hoisted(() => ({
 	auth: vi.fn(),
+	authSession: vi.fn(),
 	exercise: vi.fn(),
 	history: vi.fn(),
 	update: vi.fn(),
@@ -35,8 +44,13 @@ vi.mock("@unpic/react", () => ({
 	}) => <img alt={alt} data-src={src} onError={onError} />,
 }));
 
-vi.mock("@/components/providers/AuthProvider", () => ({
+vi.mock("@/components/providers/AuthProvider", async (importOriginal) => ({
+	...(await importOriginal<object>()),
 	useAuth: () => hooks.auth(),
+}));
+
+vi.mock("@/lib/auth-client", () => ({
+	authClient: { useSession: () => hooks.authSession() },
 }));
 
 vi.mock("@/lib/toast", () => ({
@@ -868,5 +882,128 @@ describe("ExerciseDetailModal", () => {
 				.element(page.getByRole("button", { name: "Deleting…" }))
 				.toBeVisible();
 		});
+	});
+});
+
+describe("ExerciseDetailModal when the session check fails", () => {
+	const session = { session: { id: "session-1" }, user: { id: "user-1" } };
+
+	beforeEach(async () => {
+		vi.clearAllMocks();
+		const { useAuth } = await vi.importActual<
+			typeof import("@/components/providers/AuthProvider")
+		>("@/components/providers/AuthProvider");
+		hooks.auth.mockImplementation(useAuth);
+		hooks.exercise.mockReturnValue({ data: bench });
+		hooks.history.mockReturnValue({
+			data: noHistory,
+			isPending: false,
+			fetchStatus: "idle",
+			isError: false,
+		});
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	/** The real provider and auth client, so a retry looks as it does in the app. */
+	async function openWithSession(
+		answer: FetchAnswer,
+		initialView?: "overview" | "history",
+	) {
+		const api = stubFetch({ "/api/auth/get-session": answer });
+		const client = createAuthClient({ baseURL: window.location.origin });
+		hooks.authSession.mockImplementation(client.useSession);
+		await page.viewport(1280, 800);
+		const { wrapper: QueryWrapper } = createTestQueryWrapper();
+		await render(<Harness exercise={benchRow} initialView={initialView} />, {
+			wrapper: ({ children }) => (
+				<AuthProvider>
+					<QueryWrapper>{children}</QueryWrapper>
+				</AuthProvider>
+			),
+		});
+		await userEvent.click(page.getByRole("button", { name: "Open details" }));
+		const dialog = page.getByRole("dialog");
+		await expect.element(dialog).toBeVisible();
+		return {
+			api,
+			client,
+			dialog,
+			message: dialog.getByText("Could not check your session."),
+			retry: dialog.getByRole("button", { name: "Retry session check" }),
+		};
+	}
+
+	const tab = (name: string) => page.getByRole("tab", { name });
+
+	it("says so inside the dialog, with a retry, and keeps the Overview", async () => {
+		const { dialog, message, retry } = await openWithSession(failWith());
+
+		await expect.element(message).toBeVisible();
+		await expect.element(retry).toBeVisible();
+		await expect.element(dialog.getByText("Set your shoulders")).toBeVisible();
+		await expect.element(dialog.getByRole("tab")).not.toBeInTheDocument();
+	});
+
+	it.each([
+		["Overview", "overview"],
+		["History", "history"],
+	] as const)(
+		"shows the signed-in tabs after a retry and moves focus to the %s tab",
+		async (name, initialView) => {
+			const { api, dialog, message, retry } = await openWithSession(
+				failWith(),
+				initialView,
+			);
+			await expect.element(retry).toBeVisible();
+
+			const held = holdAnswer();
+			api.answer("/api/auth/get-session", held);
+			await userEvent.click(retry);
+			await expect
+				.element(dialog.getByText("Checking your session…"))
+				.toBeVisible();
+			await expect.element(retry).toHaveFocus();
+
+			held.release(succeedWith(session));
+
+			await expect.element(tab(name)).toHaveFocus();
+			await expect.element(tab(name)).toHaveAttribute("aria-selected", "true");
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect.element(message).not.toBeInTheDocument();
+		},
+	);
+
+	it("moves focus to the Overview when a retry finds a guest", async () => {
+		const { api, dialog, message, retry } = await openWithSession(failWith());
+		await expect.element(retry).toBeVisible();
+
+		api.answer("/api/auth/get-session", succeedWith(null));
+		await userEvent.click(retry);
+
+		await expect.element(message).not.toBeInTheDocument();
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect.element(dialog.getByRole("tab")).not.toBeInTheDocument();
+		await vi.waitFor(() =>
+			expect(document.activeElement?.textContent).toContain(
+				"Set your shoulders",
+			),
+		);
+		expect(document.activeElement).not.toBe(dialog.element());
+	});
+
+	it.each([
+		["a null session", succeedWith(null)],
+		["a 401", failWith(401)],
+	])("says nothing to a guest with %s", async (_, answer) => {
+		const { client, message, retry } = await openWithSession(answer);
+		await vi.waitFor(() =>
+			expect(client.$store.atoms.session?.get().isPending).toBe(false),
+		);
+
+		await expect.element(message).not.toBeInTheDocument();
+		await expect.element(retry).not.toBeInTheDocument();
 	});
 });

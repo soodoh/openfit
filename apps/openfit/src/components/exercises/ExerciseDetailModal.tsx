@@ -9,6 +9,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { SessionCheckFeedback } from "@/components/auth/SessionCheckFeedback";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -197,6 +198,7 @@ function ExerciseDialog({
 	const editRef = useRef<HTMLButtonElement>(null);
 	const deleteRef = useRef<HTMLButtonElement>(null);
 	const overviewRef = useRef<HTMLDivElement>(null);
+	const selectedTabRef = useRef<HTMLButtonElement>(null);
 
 	const detail = useExercise(open ? exerciseProp.id : undefined);
 	const detailRetry = useInlineRetry({
@@ -314,6 +316,11 @@ function ExerciseDialog({
 	} else {
 		content = (
 			<>
+				{/* Above the tabs, so a retry that signs in doesn't remount it */}
+				<SessionCheckFeedback
+					focusRef={isAuthenticated ? selectedTabRef : overviewRef}
+					className="shrink-0 has-[p:not(:empty)]:px-6 has-[p:not(:empty)]:pt-3"
+				/>
 				{isAuthenticated ? (
 					<Tabs
 						value={view}
@@ -326,10 +333,18 @@ function ExerciseDialog({
 							aria-label="Exercise views"
 							className="mx-6 mt-3 grid shrink-0 grid-cols-2"
 						>
-							<TabsTrigger value="overview" className="min-h-10">
+							<TabsTrigger
+								ref={view === "overview" ? selectedTabRef : undefined}
+								value="overview"
+								className="min-h-10"
+							>
 								Overview
 							</TabsTrigger>
-							<TabsTrigger value="history" className="min-h-10">
+							<TabsTrigger
+								ref={view === "history" ? selectedTabRef : undefined}
+								value="history"
+								className="min-h-10"
+							>
 								History
 							</TabsTrigger>
 						</TabsList>
