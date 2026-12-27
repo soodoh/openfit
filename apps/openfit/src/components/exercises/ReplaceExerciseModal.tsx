@@ -93,6 +93,7 @@ export const ReplaceExerciseModal = ({
 	// A set's exercise doesn't say which muscles it works, so load its detail
 	const detail = useExercise(currentExercise.id, { enabled: open });
 	const primaryMuscleIds = detail.data?.primaryMuscleIds;
+	const targetedMuscles = getMuscleGroupNames(primaryMuscleIds).join(", ");
 	// Search for similar exercises (same primary muscles, filtered by equipment)
 	const similar = useSimilarExercises(
 		awaitingFilter ? undefined : primaryMuscleIds,
@@ -274,10 +275,9 @@ export const ReplaceExerciseModal = ({
 					</div>
 
 					{/* Primary Muscles Info */}
-					{Boolean(primaryMuscleIds?.length) && (
+					{targetedMuscles && (
 						<div className="text-xs text-muted-foreground mb-3">
-							Showing exercises that target:{" "}
-							{getMuscleGroupNames(primaryMuscleIds).join(", ")}
+							Showing exercises that target: {targetedMuscles}
 						</div>
 					)}
 
