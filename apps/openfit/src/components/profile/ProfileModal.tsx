@@ -56,7 +56,8 @@ function ProfileDialog({
 	const [gymStatus, setGymStatus] = useState<string>();
 	const settings = useProfileSettingsForm({ onSaved: onClose });
 	const { data: profile } = useUserProfile();
-	const { data: gyms, isLoading: gymsLoading } = useGyms();
+	const gymsQuery = useGyms();
+	const gyms = gymsQuery.data;
 	const rail = useMediaQuery(RAIL_QUERY);
 
 	const endTask = (focus: GymListFocus, status?: string) => {
@@ -180,8 +181,7 @@ function ProfileDialog({
 						className="mt-0 flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden"
 					>
 						<GymList
-							gyms={gyms}
-							isLoading={gymsLoading}
+							gymsQuery={gymsQuery}
 							defaultGymId={profile?.defaultGymId}
 							focus={gymFocus}
 							status={gymStatus}

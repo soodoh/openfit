@@ -1,9 +1,17 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+	focusManager,
+	QueryClient,
+	QueryClientProvider,
+} from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { useGyms } from "@/hooks/queries/use-gyms";
+import { queryKeys } from "@/lib/query-keys";
 import type { Gym, Units, UserProfile } from "@/lib/types";
+import { createJsonErrorResponse } from "@/test/fetch";
+import { createTestQueryClient } from "@/test/query-client";
 import { ProfileModal } from "./ProfileModal";
 
 const hooks = vi.hoisted(() => ({
@@ -97,9 +105,12 @@ function Harness({ onClose = vi.fn() }: { onClose?: () => void }) {
 	);
 }
 
-async function openProfile(onClose?: () => void) {
+async function openProfile(
+	onClose?: () => void,
+	client: QueryClient = new QueryClient(),
+) {
 	const screen = await render(
-		<QueryClientProvider client={new QueryClient()}>
+		<QueryClientProvider client={client}>
 			<Harness onClose={onClose} />
 		</QueryClientProvider>,
 	);
@@ -583,5 +594,145 @@ describe("ProfileModal", () => {
 			.toBeDisabled();
 		await userEvent.click(dialog.getByRole("tab", { name: "Equipment" }));
 		await expect.element(dialog.getByText("Loading gyms…")).toBeVisible();
+	});
+
+	describe("when the gym list request fails", () => {
+		const listError = "Could not load your gyms.";
+		const listRetry = "Retry loading gyms";
+		const failure = async () =>
+			createJsonErrorResponse("Gym list failed", { status: 500 });
+		const success = async () => Response.json(gyms);
+		let respond: () => Promise<Response>;
+
+		beforeEach(() => {
+			respond = failure;
+			vi.stubGlobal(
+				"fetch",
+				vi.fn(() => respond()),
+			);
+			hooks.gyms.mockImplementation(useGyms);
+		});
+
+		afterEach(() => {
+			focusManager.setFocused(undefined);
+			vi.unstubAllGlobals();
+		});
+
+		async function openFailedEquipment() {
+			const client = createTestQueryClient();
+			const { dialog } = await openProfile(undefined, client);
+			await userEvent.click(dialog.getByRole("tab", { name: /^Equipment$/ }));
+			const error = dialog.getByText(listError);
+			const retry = dialog.getByRole("button", { name: listRetry });
+			await expect.element(error).toBeVisible();
+			return { client, dialog, error, retry };
+		}
+
+		it("says so and offers a retry instead of an empty list", async () => {
+			const { dialog, retry } = await openFailedEquipment();
+			await expect.element(retry).toBeVisible();
+			await expect
+				.element(dialog.getByText(/^No gyms yet\./))
+				.not.toBeInTheDocument();
+			await expect
+				.element(dialog.getByRole("list", { name: "Gyms" }))
+				.not.toBeInTheDocument();
+		});
+
+		it("shows loading during a retry, then the gyms with focus on Add gym", async () => {
+			const { dialog, error, retry } = await openFailedEquipment();
+			const retried = Promise.withResolvers<Response>();
+			const request = vi.fn(() => retried.promise);
+			respond = request;
+
+			await retry.click();
+
+			await expect.element(dialog.getByText("Loading gyms…")).toBeVisible();
+			await expect.element(error).not.toBeInTheDocument();
+			await expect.element(retry).toHaveFocus();
+			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+			await userEvent.keyboard("{Enter}");
+			expect(request).toHaveBeenCalledTimes(1);
+
+			retried.resolve(await success());
+
+			await expect
+				.element(dialog.getByRole("list", { name: "Gyms" }))
+				.toBeVisible();
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect
+				.element(dialog.getByText("Loading gyms…"))
+				.not.toBeInTheDocument();
+			await expect
+				.element(dialog.getByRole("button", { name: "Add gym" }))
+				.toHaveFocus();
+		});
+
+		it("shows the empty message when a retry finds no gyms", async () => {
+			const { dialog, retry } = await openFailedEquipment();
+			gyms = [];
+			respond = success;
+
+			await retry.click();
+
+			await expect.element(dialog.getByText(/^No gyms yet\./)).toBeVisible();
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect
+				.element(dialog.getByRole("button", { name: "Add gym" }))
+				.toHaveFocus();
+		});
+
+		it("keeps the retry when it fails again", async () => {
+			const { error, retry } = await openFailedEquipment();
+
+			await retry.click();
+
+			await expect.element(error).toBeVisible();
+			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+			await expect.element(retry).toHaveFocus();
+		});
+
+		it("keeps the focused retry while the list is refetched on window focus", async () => {
+			const { dialog, error, retry } = await openFailedEquipment();
+			retry.element().focus();
+			const refetched = Promise.withResolvers<Response>();
+			respond = () => refetched.promise;
+
+			focusManager.setFocused(false);
+			focusManager.setFocused(true);
+
+			await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+			await expect.element(error).toBeVisible();
+			await expect.element(retry).toHaveFocus();
+			await expect
+				.element(dialog.getByText("Loading gyms…"))
+				.not.toBeInTheDocument();
+
+			refetched.resolve(await failure());
+
+			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+			await expect.element(retry).toHaveFocus();
+		});
+
+		it("keeps showing cached gyms when a refetch fails", async () => {
+			respond = success;
+			const client = createTestQueryClient({
+				defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
+			});
+			const { dialog } = await openProfile(undefined, client);
+			await userEvent.click(dialog.getByRole("tab", { name: /^Equipment$/ }));
+			const list = dialog.getByRole("list", { name: "Gyms" });
+			await expect.element(list).toBeVisible();
+			respond = failure;
+
+			await client.refetchQueries({ queryKey: queryKeys.gyms.list() });
+
+			expect(client.getQueryState(queryKeys.gyms.list())?.status).toBe("error");
+			await expect.element(list).toBeVisible();
+			await expect.element(dialog.getByText(listError)).not.toBeInTheDocument();
+			await expect
+				.element(dialog.getByRole("button", { name: listRetry }))
+				.not.toBeInTheDocument();
+		});
 	});
 });

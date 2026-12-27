@@ -1,3 +1,4 @@
+import type { UseQueryResult } from "@tanstack/react-query";
 import {
 	Dumbbell,
 	MoreVertical,
@@ -7,6 +8,7 @@ import {
 	Trash2,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { GymListFeedback } from "@/components/exercises/GymEquipmentFeedback";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DialogBody } from "@/components/ui/Dialog";
@@ -19,6 +21,7 @@ import {
 } from "@/components/ui/DropdownMenu";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { useSetDefaultGym } from "@/hooks";
+import { useInlineRetry } from "@/hooks/use-inline-retry";
 import type { Gym } from "@/lib/types";
 
 /** Where focus lands when the list returns from an Add, Edit or Delete task. */
@@ -102,8 +105,7 @@ function GymRow({
 
 /** Gyms under Profile → Equipment. Add, Edit and Delete are tasks that replace this list. */
 export function GymList({
-	gyms,
-	isLoading,
+	gymsQuery,
 	defaultGymId,
 	focus,
 	status: taskStatus,
@@ -111,8 +113,7 @@ export function GymList({
 	onEdit,
 	onDelete,
 }: {
-	gyms: Gym[] | undefined;
-	isLoading: boolean;
+	gymsQuery: UseQueryResult<Gym[]>;
 	defaultGymId: string | null | undefined;
 	focus: GymListFocus;
 	status?: string;
@@ -126,6 +127,16 @@ export function GymList({
 	const [status, setStatus] = useState<Status | undefined>(
 		taskStatus ? { message: taskStatus } : undefined,
 	);
+
+	const { data: gyms, isLoading, isFetching } = gymsQuery;
+	const { retryRef, retrying, retry } = useInlineRetry({
+		ready: gyms !== undefined,
+		isFetching,
+		refetch: gymsQuery.refetch,
+		focusRef: addRef,
+	});
+	// Refetching a list with no data clears `isError`, which would drop a focused Retry
+	const failed = gyms === undefined && gymsQuery.errorUpdateCount > 0;
 
 	useEffect(() => {
 		if (!focus) return;
@@ -162,7 +173,16 @@ export function GymList({
 				</Button>
 			</div>
 			<InlineFeedback message={status?.message} error={status?.error} />
-			{isLoading && (
+			<GymListFeedback
+				list={{
+					failed: failed && !retrying,
+					isFetching,
+					retryRef,
+					retrying,
+					retry,
+				}}
+			/>
+			{isLoading && !failed && !retrying && (
 				<p className="py-6 text-center text-sm text-muted-foreground">
 					Loading gyms…
 				</p>
