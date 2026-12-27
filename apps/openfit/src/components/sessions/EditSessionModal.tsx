@@ -4,6 +4,7 @@ import {
 	type ReactNode,
 	type SubmitEvent,
 	useEffect,
+	useId,
 	useRef,
 	useState,
 } from "react";
@@ -20,10 +21,12 @@ import {
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { useCreateSession, useCurrentSession, useUpdateSession } from "@/hooks";
-import { hasFailedWithoutData } from "@/hooks/use-inline-retry";
 import type { RoutineDay, WorkoutSession } from "@/lib/types";
 import type { WorkoutOrigin } from "@/lib/workout-origin";
-import { ActiveWorkoutCheckFeedback } from "./ActiveWorkoutCheckFeedback";
+import {
+	ActiveWorkoutCheckFeedback,
+	hasCheckedForActiveWorkout,
+} from "./ActiveWorkoutCheckFeedback";
 import { SelectTemplate } from "./SelectTemplate";
 
 function isEditingDescription(session: WorkoutSession | undefined): string {
@@ -72,9 +75,10 @@ export const EditSessionModal = ({
 	// Only a new session without an end time is a workout in progress
 	const startsWorkout = !isEditing && !endTime;
 	const hasActiveSessionConflict = startsWorkout && Boolean(currentSession);
-	const startBlocked =
-		hasActiveSessionConflict ||
-		(startsWorkout && hasFailedWithoutData(currentCheck));
+	const awaitsCheck =
+		startsWorkout && !hasCheckedForActiveWorkout(currentCheck);
+	const startBlocked = hasActiveSessionConflict || awaitsCheck;
+	const checkNoteId = useId();
 	const dialogDescription = isEditingDescription(session);
 	const submitLabel = session ? "Save Changes" : "Create Session";
 	const initialStartTime = useRef(startTime);
@@ -330,8 +334,9 @@ export const EditSessionModal = ({
 
 					{/* Outside the spaced fields, where an empty region would add a gap */}
 					{!isEditing && (
-						<div className="px-6 has-[button]:pb-5">
+						<div className="px-6 has-[p:not(:empty)]:pb-5">
 							<ActiveWorkoutCheckFeedback
+								id={checkNoteId}
 								check={currentCheck}
 								focusRef={titleRef}
 								needed={startsWorkout}
@@ -352,6 +357,7 @@ export const EditSessionModal = ({
 						<Button
 							type="submit"
 							disabled={isPending || startBlocked}
+							aria-describedby={awaitsCheck ? checkNoteId : undefined}
 							className="min-w-[100px]"
 						>
 							{isPending ? (
