@@ -113,7 +113,7 @@ export function LaunchArea({
 				onRetry={() => void todayRetry.retry()}
 			/>
 		);
-	} else if (today.isLoading) {
+	} else if (today.isPending) {
 		schedule = (
 			<div
 				role="status"

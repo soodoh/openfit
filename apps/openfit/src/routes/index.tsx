@@ -78,7 +78,7 @@ function Dashboard() {
 				<section aria-label="Progress & analytics">
 					<ProgressAnalytics
 						analytics={analytics.data}
-						isLoading={analytics.isLoading}
+						isLoading={analytics.isPending}
 						recovery={{
 							failedWithoutData: hasFailedWithoutData(analytics),
 							isFetching: analytics.isFetching,
