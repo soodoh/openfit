@@ -11,7 +11,7 @@ import {
 import { type ReactElement, type ReactNode, useId } from "react";
 import { EstimateProgressionCard } from "@/components/progress/EstimateProgressionCard";
 import { PersonalRecordBadge } from "@/components/progress/PersonalRecordBadge";
-import { formatLastSetHint, formatRepsRecord } from "@/lib/exercise-metrics";
+import { formatRepsRecord, formatSetText } from "@/lib/exercise-metrics";
 import { estimateSeries } from "@/lib/signal-charts";
 import type {
 	ExerciseHistoryResponse,
@@ -273,7 +273,7 @@ export function ExerciseHistoryTab({
 													{badgeLabel}
 												</span>
 												<span className="text-foreground">
-													{formatLastSetHint(set)}
+													{formatSetText(set, personalBests.loadType)}
 												</span>
 											</li>
 										);

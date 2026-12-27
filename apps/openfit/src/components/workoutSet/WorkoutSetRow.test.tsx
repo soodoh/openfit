@@ -700,11 +700,11 @@ describe("WorkoutSetRow", () => {
 	});
 
 	it.each([
-		{ loadType: "external", shown: "60" },
-		{ loadType: "assisted", shown: "0" },
+		{ loadType: "external", shown: "60", label: "Weight (lbs)" },
+		{ loadType: "assisted", shown: "0", label: "Assistance (lbs)" },
 	] as const)(
 		"shows $shown in the weight field after a typed 60 moves to an $loadType exercise",
-		async ({ loadType, shown }) => {
+		async ({ loadType, shown, label }) => {
 			const row = (exercise: WorkoutSetOverrides["exercise"]) => (
 				<WorkoutSetRow
 					view={ListView.CurrentSession}
@@ -722,8 +722,126 @@ describe("WorkoutSetRow", () => {
 
 			await screen.rerender(row({ id: "new", loadType }));
 
-			await expect.element(weight).toHaveValue(shown);
+			await expect
+				.element(screen.getByRole("textbox", { name: label }))
+				.toHaveValue(shown);
 			await expect.element(reps).toHaveValue("12");
+		},
+	);
+
+	const loadTypeLabels = [
+		{ loadType: "external", label: "Weight" },
+		{ loadType: "assisted", label: "Assistance" },
+		{ loadType: "bodyweight", label: "Added weight" },
+	] as const;
+
+	it.each(loadTypeLabels)(
+		"labels an $loadType exercise's weight $label in an active workout",
+		async ({ loadType, label }) => {
+			const screen = await render(
+				<WorkoutSetRow
+					view={ListView.CurrentSession}
+					set={buildSet({ exercise: { loadType } })}
+					setNum={1}
+					units={mockUnits}
+					origin={origin}
+				/>,
+			);
+
+			await expect
+				.element(screen.getByRole("textbox", { name: `${label} (lbs)` }))
+				.toBeVisible();
+			await expect.element(screen.getByText(`${label} (lbs)`)).toBeVisible();
+		},
+	);
+
+	describe.each([
+		{ place: "a finished workout", view: ListView.ViewSession },
+		{ place: "a routine day", view: ListView.EditTemplate },
+	])("in $place", ({ view }) => {
+		const row = (exercise: WorkoutSetOverrides["exercise"], id = "set-1") => (
+			<WorkoutSetRow
+				view={view}
+				set={buildSet({ id, exercise })}
+				setNum={1}
+				units={mockUnits}
+				origin={origin}
+			/>
+		);
+
+		it.each(loadTypeLabels.filter(({ loadType }) => loadType !== "external"))(
+			"shows $label over an $loadType exercise's weight",
+			async ({ loadType, label }) => {
+				const screen = await render(row({ loadType }));
+
+				await expect
+					.element(screen.getByRole("textbox", { name: label }))
+					.toBeVisible();
+				await expect.element(screen.getByText(label)).toBeVisible();
+			},
+		);
+
+		it.each([
+			{ exercise: { loadType: "external" as const }, of: "an external" },
+			{ exercise: null, of: "a hidden" },
+		])(
+			"names $of exercise's weight Weight, without a caption",
+			async ({ exercise }) => {
+				const screen = await render(row(exercise));
+
+				await expect
+					.element(screen.getByRole("textbox", { name: "Weight" }))
+					.toBeVisible();
+				expect(screen.getByText("Weight").query()).toBeNull();
+			},
+		);
+
+		it("labels each superset row by its own exercise's load type", async () => {
+			const screen = await render(
+				<>
+					{row({ id: "assisted", loadType: "assisted" }, "set-1")}
+					{row({ id: "bodyweight", loadType: "bodyweight" }, "set-2")}
+					{row({ id: "external", loadType: "external" }, "set-3")}
+				</>,
+			);
+
+			const labels = screen
+				.getByRole("textbox", { name: /Weight|weight|Assistance/ })
+				.elements()
+				.map(
+					(input) =>
+						input.getAttribute("aria-label") ??
+						(input as HTMLInputElement).labels?.[0]?.textContent,
+				);
+			expect(labels).toEqual(["Assistance", "Added weight", "Weight"]);
+		});
+	});
+
+	it.each([
+		{ loadType: "bodyweight", hint: "Previous: +25 lbs × 8" },
+		{ loadType: "assisted", hint: "Previous: 25 lbs assist × 8" },
+	] as const)(
+		"words the previous set of an $loadType exercise",
+		async ({ loadType, hint }) => {
+			const screen = await render(
+				<WorkoutSetRow
+					view={ListView.CurrentSession}
+					set={buildSet({ exercise: { loadType } })}
+					setNum={1}
+					units={mockUnits}
+					origin={origin}
+					previousSet={{
+						order: 0,
+						type: "NORMAL",
+						reps: 8,
+						weight: 25,
+						weightUnit: "lbs",
+						repetitionUnit: "Reps",
+					}}
+				/>,
+			);
+
+			await expect.element(screen.getByText(hint)).toBeInTheDocument();
 		},
 	);
 

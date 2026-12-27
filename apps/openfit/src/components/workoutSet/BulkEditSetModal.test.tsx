@@ -21,7 +21,7 @@ const setGroup = createWorkoutSetGroup({
 	sets: [{ exercise: { name: "Bench" } }],
 });
 
-async function openBulkEdit(fetch: typeof globalThis.fetch) {
+async function openBulkEdit(fetch: typeof globalThis.fetch, group = setGroup) {
 	vi.stubGlobal("fetch", fetch);
 	const onClose = vi.fn();
 	const queryClient = new QueryClient();
@@ -30,7 +30,7 @@ async function openBulkEdit(fetch: typeof globalThis.fetch) {
 			<BulkEditSetModal
 				open
 				onClose={onClose}
-				setGroup={setGroup}
+				setGroup={group}
 				units={units}
 				groupTitle="Bench"
 			/>
@@ -139,5 +139,44 @@ describe("BulkEditSetModal", () => {
 			weight: 62.5,
 			weightUnitId: "kg",
 		});
+	});
+
+	const assisted = { id: "dip", loadType: "assisted" } as const;
+	const bodyweight = { id: "pull-up", loadType: "bodyweight" } as const;
+	const external = { id: "bench", loadType: "external" } as const;
+
+	it.each([
+		{ sets: "assisted", exercises: [assisted, assisted], label: "Assistance" },
+		{
+			sets: "bodyweight",
+			exercises: [bodyweight, bodyweight],
+			label: "Added weight",
+		},
+		{ sets: "external", exercises: [external], label: "Weight" },
+		{
+			sets: "assisted and bodyweight",
+			exercises: [assisted, bodyweight],
+			label: "Weight",
+		},
+		{ sets: "hidden", exercises: [null], label: "Weight" },
+		{
+			sets: "hidden and assisted",
+			exercises: [null, assisted],
+			label: "Weight",
+		},
+	])("labels the weight of $sets sets $label", async ({ exercises, label }) => {
+		const { dialog } = await openBulkEdit(
+			vi.fn<typeof globalThis.fetch>(),
+			createWorkoutSetGroup({
+				sets: exercises.map((exercise) => ({ exercise })),
+			}),
+		);
+
+		await expect
+			.element(dialog.getByRole("textbox", { name: label, exact: true }))
+			.toBeVisible();
+		await expect
+			.element(dialog.getByText(label, { exact: true }))
+			.toBeVisible();
 	});
 });

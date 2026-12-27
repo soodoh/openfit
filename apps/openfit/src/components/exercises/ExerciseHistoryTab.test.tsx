@@ -99,6 +99,23 @@ function estimateRows(table: Element) {
 	);
 }
 
+/** The wording of every set listed, newest session first. */
+function setWordings(screen: Awaited<ReturnType<typeof renderHistory>>) {
+	return [
+		...screen
+			.getByRole("region", { name: "Recent sessions" })
+			.element()
+			.querySelectorAll("ul li > span:last-child"),
+	].map((wording) => wording.textContent);
+}
+
+/** A session of one set of 8 reps. */
+function eightReps(sessionId: string, weight: number, weightUnit = "lbs") {
+	const logged = session(sessionId, "2026-04-01", 0, weight);
+	for (const set of logged.sets) Object.assign(set, { reps: 8, weightUnit });
+	return logged;
+}
+
 describe("ExerciseHistoryTab for an assisted exercise", () => {
 	const assistedHistory = (
 		leastAssistance: (ExercisePersonalBestRecord & { reps: number }) | null,
@@ -144,6 +161,15 @@ describe("ExerciseHistoryTab for an assisted exercise", () => {
 		await expect
 			.element(items.filter({ hasText: "Workout b" }).getByText(badge))
 			.not.toBeInTheDocument();
+	});
+
+	it("words sets with and without assistance", async () => {
+		const screen = await renderHistory({
+			...assistedHistory(null),
+			sessions: [eightReps("b", 60), eightReps("a", 0)],
+		});
+
+		expect(setWordings(screen)).toEqual(["60 lbs assist × 8", "8 reps"]);
 	});
 
 	it("shows an empty card when no set qualifies", async () => {
@@ -210,6 +236,19 @@ describe("ExerciseHistoryTab for a bodyweight exercise", () => {
 						return text?.endsWith(" PR") && all.indexOf(text) === index;
 					}),
 			]);
+
+	it("words weighted, plain and Body Weight unit sets by the weight added", async () => {
+		const screen = await renderHistory({
+			...bodyweightHistory({ heaviestAddedWeight: null, mostReps: null }),
+			sessions: [
+				eightReps("c", 25),
+				eightReps("b", 0),
+				eightReps("a", 1, "Body Weight"),
+			],
+		});
+
+		expect(setWordings(screen)).toEqual(["+25 lbs × 8", "8 reps", "8 reps"]);
+	});
 
 	it("shows both record cards and badges each holder, without other records or a chart", async () => {
 		const screen = await renderHistory(
