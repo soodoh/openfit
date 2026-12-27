@@ -3,7 +3,8 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 
 /**
  * Whether a query has failed and still has nothing to show. Unlike `isError`,
- * this holds while such a query is refetched, which resets it to pending.
+ * this holds while such a query is refetched, which resets it to pending. Not
+ * for a query whose `select` turns a successful response into `undefined`.
  */
 export function hasFailedWithoutData({
 	data,
