@@ -193,8 +193,8 @@ export const AutocompleteExercise = ({
 					className="w-(--radix-popover-trigger-width) p-0"
 					align="start"
 					onOpenAutoFocus={(e) => e.preventDefault()}
-					// Any other press outside closes the list. The input's blur can't:
-					// a button in here may have focus, such as the equipment menu's.
+					// A click anywhere else outside closes the list. The input's blur
+					// can't when a button in here has focus, such as the equipment menu's.
 					onInteractOutside={(e) => {
 						// Don't close if interacting with the input
 						if (e.target === inputRef.current) {

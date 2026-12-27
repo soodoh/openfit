@@ -344,7 +344,7 @@ describe("AutocompleteExercise", () => {
 		await userEvent.click(
 			screen.getByRole("button", { name: "Simulate interact outside" }),
 		);
-		// Re-focus input after clicking popover buttons to keep popover open
+		// Re-focus input after clicking a popover button to keep popover open
 		await userEvent.click(input);
 
 		await expect
@@ -900,6 +900,21 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 			await expect.element(sets).toHaveFocus();
 		});
 
+		/** Returns the menu button, which takes focus back once the menu closes. */
+		async function chooseWithMouse(
+			{ screen, menu }: Awaited<ReturnType<typeof focusPicker>>,
+			choice: "Home Gym" | "All Equipment",
+		) {
+			await menu.click();
+			await screen.getByRole("menuitem", { name: choice }).click();
+			const chosen = screen.getByRole("button", {
+				name: choice === "All Equipment" ? "All" : choice,
+				exact: true,
+			});
+			await expect.element(chosen).toHaveFocus();
+			return chosen;
+		}
+
 		/** Unit tests load no styles, so the open list would cover the fields. */
 		function moveListAside() {
 			document
@@ -907,17 +922,12 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 				?.style.setProperty("margin-top", "400px");
 		}
 
-		it.each(["Home Gym", "All Equipment"])(
+		it.each(["Home Gym", "All Equipment"] as const)(
 			"closes the list when another field is clicked after choosing %s with the mouse",
 			async (choice) => {
-				const { screen, menu, sets } = await focusPicker();
-				await menu.click();
-				await screen.getByRole("menuitem", { name: choice }).click();
-				const chosen = screen.getByRole("button", {
-					name: choice === "All Equipment" ? "All" : choice,
-					exact: true,
-				});
-				await expect.element(chosen).toHaveFocus();
+				const picker = await focusPicker();
+				const { sets } = picker;
+				const chosen = await chooseWithMouse(picker, choice);
 				moveListAside();
 
 				await sets.click();
@@ -928,11 +938,9 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 		);
 
 		it("keeps the list for a press on the input, then takes a clicked exercise", async () => {
-			const { screen, input, menu } = await focusPicker();
-			await menu.click();
-			await screen.getByRole("menuitem", { name: "All Equipment" }).click();
-			const chosen = screen.getByRole("button", { name: "All", exact: true });
-			await expect.element(chosen).toHaveFocus();
+			const picker = await focusPicker();
+			const { screen, input } = picker;
+			const chosen = await chooseWithMouse(picker, "All Equipment");
 			// Without styles the list would cover the input too
 			moveListAside();
 
@@ -945,11 +953,9 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 		});
 
 		it("leaves focus in another field when Escape closes a list left open", async () => {
-			const { screen, menu, sets } = await focusPicker();
-			await menu.click();
-			await screen.getByRole("menuitem", { name: "All Equipment" }).click();
-			const chosen = screen.getByRole("button", { name: "All", exact: true });
-			await expect.element(chosen).toHaveFocus();
+			const picker = await focusPicker();
+			const { sets } = picker;
+			const chosen = await chooseWithMouse(picker, "All Equipment");
 			// A press that never becomes a click, such as a long press, moves focus
 			// without closing the list
 			sets
