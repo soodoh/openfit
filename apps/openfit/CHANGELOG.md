@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.9
+
+### Patch Changes
+
+- bfc1a4e: Choose any exercise search result by keyboard: Arrow Up and Arrow Down move the highlight and Enter chooses the highlighted result.
+
 ## 0.12.8
 
 ### Patch Changes
