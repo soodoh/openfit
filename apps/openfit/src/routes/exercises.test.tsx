@@ -25,6 +25,7 @@ const hooks = vi.hoisted(() => ({
 	history: vi.fn(),
 	gyms: vi.fn(),
 	gym: vi.fn(),
+	equipment: vi.fn(),
 	profile: vi.fn(),
 	inView: vi.fn(),
 	fetchNextPage: vi.fn(),
@@ -56,12 +57,7 @@ vi.mock("@/hooks", () => ({
 			{ id: "stretching", name: "stretching" },
 		],
 	}),
-	useEquipment: () => ({
-		data: [
-			{ id: "barbell", name: "barbell" },
-			{ id: "dumbbell", name: "dumbbell" },
-		],
-	}),
+	useEquipment: () => hooks.equipment(),
 	useMuscleGroups: () => ({
 		data: [
 			{ id: "chest", name: "chest" },
@@ -100,6 +96,13 @@ const press = createExerciseSummary({
 	primaryMuscleIds: ["chest"],
 	createdByUserId: "user-1",
 });
+
+const equipmentResult = {
+	data: [
+		{ id: "barbell", name: "barbell" },
+		{ id: "dumbbell", name: "dumbbell" },
+	],
+};
 
 let catalog: ExerciseSummary[];
 
@@ -143,6 +146,7 @@ describe("Exercises browser", () => {
 		});
 		hooks.gyms.mockReturnValue({ data: [] });
 		hooks.gym.mockReturnValue({ data: undefined });
+		hooks.equipment.mockReturnValue(equipmentResult);
 		hooks.profile.mockReturnValue({ data: undefined });
 		hooks.inView.mockReturnValue({ ref: vi.fn(), inView: false });
 	});
@@ -164,6 +168,18 @@ describe("Exercises browser", () => {
 			.toBeVisible();
 		await expect.element(pressRow.getByText("Custom")).toBeVisible();
 		await expect.element(benchRow.getByText("Custom")).not.toBeInTheDocument();
+	});
+
+	it("does not call an exercise bodyweight when the equipment names fail to load", async () => {
+		hooks.equipment.mockReturnValue({ data: undefined, isError: true });
+		await renderPage();
+		const rows = page.getByRole("list", { name: "Exercises" });
+		await expect
+			.element(rows.getByText("Chest · Intermediate", { exact: true }))
+			.toBeVisible();
+		await expect
+			.element(rows.getByText("Chest · Bodyweight · Beginner"))
+			.toBeVisible();
 	});
 
 	it("opens Overview from the row and returns focus to it on Close", async () => {

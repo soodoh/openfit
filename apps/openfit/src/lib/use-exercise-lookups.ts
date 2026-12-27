@@ -14,8 +14,11 @@ type ExerciseLookups = {
 };
 
 export function useExerciseLookups(): ExerciseLookups {
+	// biome-ignore lint/plugin: the exercise details leave out the Equipment fact
 	const { data: equipment } = useEquipment();
+	// biome-ignore lint/plugin: the exercise details and pickers leave out muscle names
 	const { data: muscleGroups } = useMuscleGroups();
+	// biome-ignore lint/plugin: the exercise details leave out the Category fact
 	const { data: categories } = useCategories();
 	const isLoading = !equipment || !muscleGroups || !categories;
 	const equipmentMap = useMemo(() => {
