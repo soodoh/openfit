@@ -1,3 +1,4 @@
+import type { useAuth } from "@/components/providers/AuthProvider";
 import type { Exercise as ExerciseRow } from "@/db/schema/exercises";
 import type {
 	RoutineDay as RoutineDayRow,
@@ -32,6 +33,7 @@ import type {
 	Gym,
 	Routine,
 	RoutineDay,
+	UserProfileWithDefaults,
 	WorkoutSession,
 	WorkoutSessionSummary,
 	WorkoutSet,
@@ -50,6 +52,41 @@ const FIXTURE_DATE = new Date("2026-01-01T00:00:00.000Z");
 export type Jsonified<T> = {
 	[K in keyof T]: T[K] extends Date ? string : T[K];
 };
+
+type AuthState = ReturnType<typeof useAuth>;
+
+/** What `useAuth` gives a guest once the session check has answered. */
+export function createAuthState(overrides: Partial<AuthState> = {}): AuthState {
+	return {
+		isAuthenticated: false,
+		isLoading: false,
+		sessionCheckFailed: false,
+		sessionCheckRetrying: false,
+		retrySessionCheck: async () => {},
+		...overrides,
+	};
+}
+
+/** The signed-in user's profile, with no default gym or units chosen. */
+export function createUserProfile(
+	overrides: Partial<UserProfileWithDefaults> = {},
+): UserProfileWithDefaults {
+	return {
+		id: "profile-1",
+		userId: "user-1",
+		role: "USER",
+		theme: "system",
+		defaultRepetitionUnitId: null,
+		defaultWeightUnitId: null,
+		defaultGymId: null,
+		defaultRepetitionUnit: null,
+		defaultWeightUnit: null,
+		defaultGym: null,
+		createdAt: FIXTURE_DATE,
+		updatedAt: FIXTURE_DATE,
+		...overrides,
+	};
+}
 
 export function createGym(overrides: Partial<Gym> = {}): Gym {
 	return {

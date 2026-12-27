@@ -2,6 +2,7 @@ import "@/styles/globals.css";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { queryResult } from "@/test/query-result";
 import { drag, RoutineDayHarness } from "@/test/routine-day";
 
 const hooks = vi.hoisted(() => ({
@@ -11,7 +12,7 @@ const hooks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks", () => ({
-	useLastPerformance: () => ({ data: undefined }),
+	useLastPerformance: () => queryResult.disabled(),
 	useReorderSetGroups: () => ({
 		mutateAsync: hooks.reorderGroups,
 		isPending: false,

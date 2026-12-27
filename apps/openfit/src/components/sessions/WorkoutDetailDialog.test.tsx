@@ -15,19 +15,22 @@ import {
 	type WorkoutSessionOverrides,
 } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
+import { queryResult } from "@/test/query-result";
 import { regainWindowFocus } from "@/test/window-focus";
 import { WorkoutDetailDialog } from "./WorkoutDetailDialog";
 
+type Hooks = typeof import("@/hooks");
+
 const hooks = vi.hoisted(() => ({
-	useSession: vi.fn(),
-	useUnits: vi.fn(),
+	useSession: vi.fn<Hooks["useSession"]>(),
+	useUnits: vi.fn<Hooks["useUnits"]>(),
 	updateSession: vi.fn(),
 	deleteSession: vi.fn(),
 }));
 
 vi.mock("@/hooks", () => ({
-	useSession: (id: string | undefined) => hooks.useSession(id),
-	useUnits: () => hooks.useUnits(),
+	useSession: hooks.useSession,
+	useUnits: hooks.useUnits,
 	useUpdateSession: () => ({ mutateAsync: hooks.updateSession }),
 	useDeleteSession: () => ({ mutateAsync: hooks.deleteSession }),
 }));
@@ -90,10 +93,10 @@ function renderDetail(
 
 describe("WorkoutDetailDialog", () => {
 	beforeEach(() => {
-		hooks.useSession.mockReturnValue({ data: workout() });
-		hooks.useUnits.mockReturnValue({
-			data: { repetitionUnits: [], weightUnits: [] },
-		});
+		hooks.useSession.mockReturnValue(queryResult.loaded(workout()));
+		hooks.useUnits.mockReturnValue(
+			queryResult.loaded({ repetitionUnits: [], weightUnits: [] }),
+		);
 	});
 
 	afterEach(() => {
@@ -115,9 +118,9 @@ describe("WorkoutDetailDialog", () => {
 	});
 
 	it("shows Continue Workout and live sets for the workout in progress", async () => {
-		hooks.useSession.mockReturnValue({
-			data: workout({ endTime: null, impression: null }),
-		});
+		hooks.useSession.mockReturnValue(
+			queryResult.loaded(workout({ endTime: null, impression: null })),
+		);
 		const { screen } = renderDetail({ isActive: true });
 		const detail = (await screen).getByRole("dialog", { name: "Push day" });
 
@@ -130,7 +133,7 @@ describe("WorkoutDetailDialog", () => {
 	});
 
 	it("shows a loading state until the workout arrives", async () => {
-		hooks.useSession.mockReturnValue({ data: undefined });
+		hooks.useSession.mockReturnValue(queryResult.loading());
 		const { screen } = renderDetail();
 
 		await expect
@@ -167,7 +170,9 @@ describe("WorkoutDetailDialog", () => {
 	});
 
 	it("asks for both end fields when an unfinished workout gets only one", async () => {
-		hooks.useSession.mockReturnValue({ data: workout({ endTime: null }) });
+		hooks.useSession.mockReturnValue(
+			queryResult.loaded(workout({ endTime: null })),
+		);
 		const { screen } = renderDetail();
 		const view = await screen;
 		await view.getByRole("button", { name: "Edit workout" }).click();
@@ -189,7 +194,9 @@ describe("WorkoutDetailDialog", () => {
 	});
 
 	it("offers Unrated only while the workout has no rating", async () => {
-		hooks.useSession.mockReturnValue({ data: workout({ impression: null }) });
+		hooks.useSession.mockReturnValue(
+			queryResult.loaded(workout({ impression: null })),
+		);
 		const { screen } = renderDetail();
 		const view = await screen;
 		await view.getByRole("button", { name: "Edit workout" }).click();

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
+import { queryResult } from "@/test/query-result";
 import { AppWrapper } from "./AppWrapper";
 
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
@@ -8,7 +9,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
 }));
 
 vi.mock("@/hooks/queries/use-sessions", () => ({
-	useCurrentSession: () => ({ data: undefined }),
+	useCurrentSession: () => queryResult.loaded(undefined),
 }));
 
 vi.mock("./Header", () => ({

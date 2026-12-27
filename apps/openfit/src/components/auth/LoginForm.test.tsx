@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { AuthProviderStatus } from "@/lib/auth-provider-status";
+import { createAuthState } from "@/test/fixtures";
 import { LoginForm } from "./LoginForm";
 
 const mocks = vi.hoisted(() => ({
@@ -11,7 +12,8 @@ const mocks = vi.hoisted(() => ({
 	signUp: vi.fn(),
 	provider: vi.fn(),
 	getSession: vi.fn(),
-	useAuth: vi.fn(),
+	useAuth:
+		vi.fn<typeof import("@/components/providers/AuthProvider").useAuth>(),
 	fetch: vi.fn(),
 }));
 vi.mock("@tanstack/react-router", () => ({
@@ -61,7 +63,7 @@ describe("login presentation with the real login-flow module", () => {
 		vi.resetAllMocks();
 		vi.stubGlobal("fetch", mocks.fetch);
 		mocks.fetch.mockResolvedValue(Response.json(openStatus));
-		mocks.useAuth.mockReturnValue({ isAuthenticated: false, isLoading: false });
+		mocks.useAuth.mockReturnValue(createAuthState());
 		mocks.signIn.mockResolvedValue({ error: null });
 		mocks.signUp.mockResolvedValue({ error: null });
 		mocks.provider.mockResolvedValue({ error: null });
@@ -72,7 +74,7 @@ describe("login presentation with the real login-flow module", () => {
 	afterEach(() => vi.unstubAllGlobals());
 
 	it("redirects an already authenticated user", async () => {
-		mocks.useAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
+		mocks.useAuth.mockReturnValue(createAuthState({ isAuthenticated: true }));
 		await render(<LoginForm />);
 		await vi.waitFor(() =>
 			expect(mocks.navigate).toHaveBeenCalledWith({ to: "/", replace: true }),

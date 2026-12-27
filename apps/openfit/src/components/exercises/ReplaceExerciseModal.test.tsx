@@ -25,18 +25,30 @@ import {
 	createExerciseDetail,
 	createExerciseSummary,
 	createGym,
+	createUserProfile,
 	createWorkoutSet,
 } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
+import { queryResult } from "@/test/query-result";
 import { regainWindowFocus } from "@/test/window-focus";
 import { ReplaceExerciseModal } from "./ReplaceExerciseModal";
 
+type Hooks = typeof import("@/hooks");
+
 const mockReplaceExercise = vi.fn();
-const mockUseSimilarExercises = vi.fn();
-const mockUseExercise = vi.fn();
-const mockUseGym = vi.fn();
-const mockUseGyms = vi.fn();
-const mockUseUserProfile = vi.fn();
+const {
+	mockUseSimilarExercises,
+	mockUseExercise,
+	mockUseGym,
+	mockUseGyms,
+	mockUseUserProfile,
+} = vi.hoisted(() => ({
+	mockUseSimilarExercises: vi.fn<Hooks["useSimilarExercises"]>(),
+	mockUseExercise: vi.fn<Hooks["useExercise"]>(),
+	mockUseGym: vi.fn<Hooks["useGym"]>(),
+	mockUseGyms: vi.fn<Hooks["useGyms"]>(),
+	mockUseUserProfile: vi.fn<Hooks["useUserProfile"]>(),
+}));
 
 vi.mock("@unpic/react", () => ({
 	Image: ({
@@ -106,14 +118,14 @@ vi.mock("@/components/ui/DropdownMenu", () => ({
 }));
 
 vi.mock("@/hooks", () => ({
-	useExercise: (...args: unknown[]) => mockUseExercise(...args),
-	useGym: (...args: unknown[]) => mockUseGym(...args),
-	useGyms: (...args: unknown[]) => mockUseGyms(...args),
+	useExercise: mockUseExercise,
+	useGym: mockUseGym,
+	useGyms: mockUseGyms,
 	useReplaceExercise: () => ({
 		mutateAsync: mockReplaceExercise,
 	}),
-	useSimilarExercises: (...args: unknown[]) => mockUseSimilarExercises(...args),
-	useUserProfile: (...args: unknown[]) => mockUseUserProfile(...args),
+	useSimilarExercises: mockUseSimilarExercises,
+	useUserProfile: mockUseUserProfile,
 }));
 
 const mockGetMuscleGroupNames = vi.hoisted(() => vi.fn());
@@ -130,43 +142,46 @@ describe("ReplaceExerciseModal", () => {
 		mockGetMuscleGroupNames.mockImplementation((ids: string[] | undefined) =>
 			(ids ?? []).map((id) => id.toUpperCase()),
 		);
-		mockUseGym.mockReturnValue({
-			data: { equipmentIds: ["equipment-1"] },
-		});
-		mockUseGyms.mockReturnValue({
-			data: [{ id: "gym-1", name: "Home Gym" }],
-		});
-		mockUseUserProfile.mockReturnValue({
-			data: { defaultGymId: "gym-1" },
-		});
+		mockUseGym.mockReturnValue(
+			queryResult.loaded(createGym({ equipmentIds: ["equipment-1"] })),
+		);
+		mockUseGyms.mockReturnValue(
+			queryResult.loaded([createGym({ id: "gym-1", name: "Home Gym" })]),
+		);
+		mockUseUserProfile.mockReturnValue(
+			queryResult.loaded(createUserProfile({ defaultGymId: "gym-1" })),
+		);
 		mockReplaceExercise.mockResolvedValue(undefined);
-		mockUseExercise.mockReturnValue({
-			data: { id: "exercise-1", primaryMuscleIds: ["chest"] },
-		});
-		mockUseSimilarExercises.mockReturnValue({
-			data: [
-				{
+		mockUseExercise.mockReturnValue(
+			queryResult.loaded(
+				createExerciseDetail({ id: "exercise-1", primaryMuscleIds: ["chest"] }),
+			),
+		);
+		mockUseSimilarExercises.mockReturnValue(
+			queryResult.loaded([
+				createExerciseSummary({
 					id: "exercise-2",
 					name: "Incline Press",
 					primaryMuscleIds: ["chest"],
 					imageUrl: "/incline.jpg",
-				},
-				{
+				}),
+				createExerciseSummary({
 					id: "exercise-3",
 					name: "Dumbbell Fly",
 					primaryMuscleIds: ["chest"],
-				},
-			],
-			isLoading: false,
-		});
+				}),
+			]),
+		);
 	});
 
 	it("keeps Retry focused while loading and returns focus to search after recovery", async () => {
-		const request = Promise.withResolvers<{ isSuccess: boolean }>();
-		mockUseSimilarExercises.mockReturnValue({
-			isError: true,
-			refetch: () => request.promise,
-		});
+		const recovered = queryResult.loaded([
+			createExerciseSummary({ id: "exercise-2", name: "Dumbbell Press" }),
+		]);
+		const request = Promise.withResolvers<typeof recovered>();
+		mockUseSimilarExercises.mockReturnValue(
+			queryResult.failed({ refetch: () => request.promise }),
+		);
 		const view = () => (
 			<ReplaceExerciseModal
 				open
@@ -182,12 +197,8 @@ describe("ReplaceExerciseModal", () => {
 		await retry.click();
 		await expect.element(screen.getByText("Loading exercises…")).toBeVisible();
 		await expect.element(retry).toHaveFocus();
-		mockUseSimilarExercises.mockReturnValue({
-			data: [{ id: "exercise-2", name: "Dumbbell Press" }],
-			dataUpdatedAt: 1,
-			isError: false,
-		});
-		request.resolve({ isSuccess: true });
+		mockUseSimilarExercises.mockReturnValue(recovered);
+		request.resolve(recovered);
 		await screen.rerender(view());
 		await expect
 			.element(screen.getByRole("textbox", { name: "Search exercises" }))
@@ -270,9 +281,9 @@ describe("ReplaceExerciseModal", () => {
 	});
 
 	it("falls back to All when the user has no default gym", async () => {
-		mockUseUserProfile.mockReturnValue({ data: { defaultGymId: undefined } });
-		mockUseGyms.mockReturnValue({ data: [] });
-		mockUseGym.mockReturnValue({ data: undefined });
+		mockUseUserProfile.mockReturnValue(queryResult.loaded(createUserProfile()));
+		mockUseGyms.mockReturnValue(queryResult.loaded([]));
+		mockUseGym.mockReturnValue(queryResult.disabled());
 
 		const screen = await render(
 			<ReplaceExerciseModal
@@ -466,17 +477,16 @@ describe("ReplaceExerciseModal", () => {
 			.element();
 		expect(inclineOption.querySelector("svg.lucide-dumbbell")).not.toBeNull();
 
-		mockUseSimilarExercises.mockReturnValue({
-			data: [
-				{
+		mockUseSimilarExercises.mockReturnValue(
+			queryResult.loaded([
+				createExerciseSummary({
 					id: "exercise-2",
 					name: "Incline Press",
 					primaryMuscleIds: ["chest"],
 					imageUrl: "/incline-v2.jpg",
-				},
-			],
-			isLoading: false,
-		});
+				}),
+			]),
+		);
 		await screen.rerender(view());
 
 		const recovered = screen.getByRole("img", {
@@ -524,12 +534,12 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 		mockUseExercise.mockImplementation(useExercise);
 		mockUseSimilarExercises.mockImplementation(useSimilarExercises);
 		mockUseGym.mockImplementation(useGym);
-		mockUseGyms.mockReturnValue({
-			data: [{ id: "gym-1", name: "Home Gym" }],
-		});
-		mockUseUserProfile.mockReturnValue({
-			data: { defaultGymId: "gym-1" },
-		});
+		mockUseGyms.mockReturnValue(
+			queryResult.loaded([createGym({ id: "gym-1", name: "Home Gym" })]),
+		);
+		mockUseUserProfile.mockReturnValue(
+			queryResult.loaded(createUserProfile({ defaultGymId: "gym-1" })),
+		);
 		mockReplaceExercise.mockResolvedValue(undefined);
 		api = stubFetch({
 			[DETAIL]: detail,
@@ -900,12 +910,12 @@ describe("ReplaceExerciseModal with a set's exercise", () => {
 	);
 
 	it("drops a retry for one gym when another is chosen", async () => {
-		mockUseGyms.mockReturnValue({
-			data: [
-				{ id: "gym-1", name: "Home Gym" },
-				{ id: "gym-2", name: "Club" },
-			],
-		});
+		mockUseGyms.mockReturnValue(
+			queryResult.loaded([
+				createGym({ id: "gym-1", name: "Home Gym" }),
+				createGym({ id: "gym-2", name: "Club" }),
+			]),
+		);
 		api.answer(GYM, failWith(), holdAnswer());
 		api.answer("/api/gyms/gym-2", failWith());
 		const { screen } = await renderModal();

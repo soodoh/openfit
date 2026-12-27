@@ -21,6 +21,8 @@ import { createTestQueryWrapper } from "@/test/query-client";
 import { queryResult } from "@/test/query-result";
 import { ExerciseFormModal } from "./ExerciseFormModal";
 
+type Hooks = typeof import("@/hooks");
+
 const mockCreateExercise = vi.fn();
 const mockUpdateExercise = vi.fn();
 const mockUploadFile = vi.fn();
@@ -58,16 +60,10 @@ let adminDataSeed = {
 	],
 };
 const lookups = vi.hoisted(() => ({
-	categories: vi.fn(),
-	equipment: vi.fn(),
-	muscleGroups: vi.fn(),
+	useAdminCategories: vi.fn<Hooks["useAdminCategories"]>(),
+	useAdminEquipment: vi.fn<Hooks["useAdminEquipment"]>(),
+	useAdminMuscleGroups: vi.fn<Hooks["useAdminMuscleGroups"]>(),
 }));
-/** A lookup that has loaded its seed, or is still loading if it has none. */
-const seededLookup = (key: keyof typeof adminDataSeed) =>
-	adminDataSeed[key]
-		? queryResult.loaded(adminDataSeed[key])
-		: queryResult.loading();
-
 type Screen = Awaited<ReturnType<typeof render>>;
 
 const button = (screen: Screen, name: string) =>
@@ -218,12 +214,12 @@ vi.mock("./use-exercise-image-queue", () => ({
 }));
 
 vi.mock("@/hooks", () => ({
-	useAdminCategories: () => lookups.categories(),
+	useAdminCategories: lookups.useAdminCategories,
 	useAdminCreateExercise: () => ({
 		mutateAsync: mockCreateExercise,
 	}),
-	useAdminEquipment: () => lookups.equipment(),
-	useAdminMuscleGroups: () => lookups.muscleGroups(),
+	useAdminEquipment: lookups.useAdminEquipment,
+	useAdminMuscleGroups: lookups.useAdminMuscleGroups,
 	useAdminUpdateExercise: () => ({
 		mutateAsync: mockUpdateExercise,
 	}),
@@ -235,9 +231,15 @@ vi.mock("@/hooks", () => ({
 describe("ExerciseFormModal", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		for (const key of ["categories", "equipment", "muscleGroups"] as const) {
-			lookups[key].mockImplementation(() => seededLookup(key));
-		}
+		lookups.useAdminCategories.mockImplementation(() =>
+			queryResult.loaded(adminDataSeed.categories),
+		);
+		lookups.useAdminEquipment.mockImplementation(() =>
+			queryResult.loaded(adminDataSeed.equipment),
+		);
+		lookups.useAdminMuscleGroups.mockImplementation(() =>
+			queryResult.loaded(adminDataSeed.muscleGroups),
+		);
 		imageSeed = [
 			{ type: "existing", url: "/existing.jpg" },
 			{
@@ -263,11 +265,9 @@ describe("ExerciseFormModal", () => {
 	});
 
 	it("shows a loading state while exercise metadata is still loading", async () => {
-		adminDataSeed = {
-			equipment: undefined as never,
-			categories: undefined as never,
-			muscleGroups: undefined as never,
-		};
+		lookups.useAdminCategories.mockReturnValue(queryResult.loading());
+		lookups.useAdminEquipment.mockReturnValue(queryResult.loading());
+		lookups.useAdminMuscleGroups.mockReturnValue(queryResult.loading());
 
 		const screen = await render(
 			<ExerciseFormModal open onClose={vi.fn()} exercise={undefined} />,
@@ -292,9 +292,9 @@ describe("ExerciseFormModal", () => {
 		const respond = vi.fn<(lookup: Lookup) => Promise<Response>>();
 
 		beforeEach(() => {
-			lookups.categories.mockImplementation(useAdminCategories);
-			lookups.equipment.mockImplementation(useAdminEquipment);
-			lookups.muscleGroups.mockImplementation(useAdminMuscleGroups);
+			lookups.useAdminCategories.mockImplementation(useAdminCategories);
+			lookups.useAdminEquipment.mockImplementation(useAdminEquipment);
+			lookups.useAdminMuscleGroups.mockImplementation(useAdminMuscleGroups);
 			vi.stubGlobal("fetch", (url: string) =>
 				respond(
 					new URL(url, "http://localhost").searchParams.get("type") as Lookup,

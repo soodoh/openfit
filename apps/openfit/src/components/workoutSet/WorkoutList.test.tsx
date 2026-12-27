@@ -7,11 +7,14 @@ import {
 	createWorkoutSetGroup,
 	type WorkoutSetOverrides,
 } from "@/test/fixtures";
+import { queryResult } from "@/test/query-result";
 import { WorkoutList } from "./WorkoutList";
 
-const mockUseLastPerformance = vi.fn();
+const mockUseLastPerformance = vi.hoisted(() =>
+	vi.fn<typeof import("@/hooks").useLastPerformance>(),
+);
 vi.mock("@/hooks", () => ({
-	useLastPerformance: (...args: unknown[]) => mockUseLastPerformance(...args),
+	useLastPerformance: mockUseLastPerformance,
 	useReorderSetGroups: () => ({ mutateAsync: vi.fn() }),
 }));
 
@@ -58,7 +61,11 @@ const buildSetGroup = (id: string, ...sets: WorkoutSetOverrides[]) =>
 describe("WorkoutList", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mockUseLastPerformance.mockReturnValue({ data: undefined });
+		mockUseLastPerformance.mockImplementation((exerciseIds, _, options) =>
+			exerciseIds.length > 0 && options?.enabled !== false
+				? queryResult.loading()
+				: queryResult.disabled(),
+		);
 	});
 
 	it.each([
@@ -161,8 +168,8 @@ describe("WorkoutList", () => {
 	});
 
 	it("passes lastPerformanceByExercise with all superset exercises in CurrentSession", async () => {
-		mockUseLastPerformance.mockReturnValue({
-			data: {
+		mockUseLastPerformance.mockReturnValue(
+			queryResult.loaded({
 				"exercise-1": {
 					sessionId: "prev-1",
 					sessionName: "Upper",
@@ -175,8 +182,8 @@ describe("WorkoutList", () => {
 					date: "2026-04-11T10:00:00.000Z",
 					sets: [],
 				},
-			},
-		});
+			}),
+		);
 
 		const supersetGroup = createWorkoutSetGroup({
 			id: "group-super",

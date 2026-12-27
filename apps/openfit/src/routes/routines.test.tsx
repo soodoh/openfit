@@ -31,11 +31,13 @@ import RoutinesRoute from "./routines";
 
 const RoutinesPage = getRouteComponent(RoutinesRoute);
 
+type Hooks = typeof import("@/hooks");
+
 const hooks = vi.hoisted(() => ({
 	fetchNextPage: vi.fn(),
-	useCurrentSession: vi.fn(),
-	useInView: vi.fn(),
-	useRoutines: vi.fn(),
+	useCurrentSession: vi.fn<Hooks["useCurrentSession"]>(),
+	useInView: vi.fn<Hooks["useInView"]>(),
+	useRoutines: vi.fn<Hooks["useRoutines"]>(),
 	createSession: vi.fn(),
 	navigate: vi.fn(),
 }));
@@ -69,9 +71,9 @@ vi.mock("@/components/routines/RoutineBuilder", () => ({
 }));
 
 vi.mock("@/hooks", () => ({
-	useCurrentSession: () => hooks.useCurrentSession(),
-	useInView: () => hooks.useInView(),
-	useRoutines: (...args: unknown[]) => hooks.useRoutines(...args),
+	useCurrentSession: hooks.useCurrentSession,
+	useInView: hooks.useInView,
+	useRoutines: hooks.useRoutines,
 	useCreateSession: () => ({ mutateAsync: hooks.createSession }),
 }));
 
@@ -102,10 +104,19 @@ const noWorkout = queryResult.loaded(undefined);
 
 /** A loaded list with one page of routines. */
 function routineList(page: Routine[], { hasNextPage = false } = {}) {
-	return infiniteQueryResult.loaded([{ page }], {
-		fetchNextPage: hooks.fetchNextPage,
-		hasNextPage,
-	});
+	return infiniteQueryResult.loaded(
+		[
+			{
+				page,
+				isDone: !hasNextPage,
+				continueCursor: hasNextPage ? "next" : null,
+			},
+		],
+		{
+			fetchNextPage: hooks.fetchNextPage,
+			hasNextPage,
+		},
+	);
 }
 
 function listRoutines(page: Routine[]) {
@@ -318,8 +329,8 @@ describe("routines route", () => {
 	});
 
 	it("shows the search empty state without paging when no routines match", async () => {
-		hooks.useRoutines.mockImplementation((args: { search?: string }) =>
-			routineList(args.search ? [] : [strength]),
+		hooks.useRoutines.mockImplementation((filters) =>
+			routineList(filters?.search ? [] : [strength]),
 		);
 
 		const screen = await render(<RoutinesPage />);

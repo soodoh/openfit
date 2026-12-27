@@ -3,14 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { AdminPaginationParams } from "@/lib/types";
+import { createAdminExercise } from "@/test/fixtures";
 import { queryResult } from "@/test/query-result";
 import { AdminPage } from "./AdminPage";
 
-type Row = Record<string, unknown> & { id: string };
+type Hooks = typeof import("@/hooks");
+
 const hooks = vi.hoisted(() => ({
-	exercises: vi.fn(),
-	users: vi.fn(),
-	lookups: vi.fn(),
+	useAdminExercisesPaginated: vi.fn<Hooks["useAdminExercisesPaginated"]>(),
+	useAdminUsersPaginated: vi.fn<Hooks["useAdminUsersPaginated"]>(),
+	useAdminLookupPaginated: vi.fn<Hooks["useAdminLookupPaginated"]>(),
 	deleteExercise: vi.fn(),
 	createLookup: vi.fn(),
 	updateLookup: vi.fn(),
@@ -19,12 +21,9 @@ const hooks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks", () => ({
-	useAdminExercisesPaginated: (params: AdminPaginationParams) =>
-		hooks.exercises(params),
-	useAdminUsersPaginated: (params: AdminPaginationParams) =>
-		hooks.users(params),
-	useAdminLookupPaginated: (type: string, params: AdminPaginationParams) =>
-		hooks.lookups(type, params),
+	useAdminExercisesPaginated: hooks.useAdminExercisesPaginated,
+	useAdminUsersPaginated: hooks.useAdminUsersPaginated,
+	useAdminLookupPaginated: hooks.useAdminLookupPaginated,
 	useAdminDeleteExercise: () => ({ mutateAsync: hooks.deleteExercise }),
 	useCreateLookup: () => ({ mutateAsync: hooks.createLookup }),
 	useUpdateLookup: () => ({ mutateAsync: hooks.updateLookup }),
@@ -38,36 +37,26 @@ vi.mock("@/hooks", () => ({
 	useAdminMuscleGroups: () => queryResult.loaded([]),
 }));
 
-const exercises: Row[] = [
-	{
+const exercises = [
+	createAdminExercise({
 		id: "bench",
 		name: "Barbell Bench Press",
 		level: "intermediate",
-		category: { id: "strength", name: "Strength" },
-		equipment: { id: "barbell", name: "Barbell" },
-		primaryMuscles: [
-			{ id: "chest", name: "Chest" },
-			{ id: "triceps", name: "Triceps" },
-		],
-		secondaryMuscles: [],
-	},
-	{
+		categoryId: "Strength",
+		equipmentId: "Barbell",
+		primaryMuscleIds: ["Chest", "Triceps"],
+	}),
+	createAdminExercise({
 		id: "walk",
 		name: "Walk",
 		level: "beginner",
-		category: { id: "cardio", name: "Cardio" },
-		equipment: undefined,
-		primaryMuscles: [],
-		secondaryMuscles: [],
-		categoryId: "cardio",
+		categoryId: "Cardio",
+		equipmentId: null,
 		primaryMuscleIds: [],
-		secondaryMuscleIds: [],
-		instructions: [],
-		imageUrls: [],
-	},
+	}),
 ];
 
-function result(
+function result<Row>(
 	items: Row[],
 	total = items.length,
 	{ page, pageSize }: AdminPaginationParams = { page: 1, pageSize: 10 },
@@ -79,9 +68,9 @@ describe("Admin ledger", () => {
 	beforeEach(async () => {
 		vi.clearAllMocks();
 		await page.viewport(1280, 800);
-		hooks.exercises.mockReturnValue(result(exercises));
-		hooks.users.mockReturnValue(result([]));
-		hooks.lookups.mockReturnValue(result([]));
+		hooks.useAdminExercisesPaginated.mockReturnValue(result(exercises));
+		hooks.useAdminUsersPaginated.mockReturnValue(result([]));
+		hooks.useAdminLookupPaginated.mockReturnValue(result([]));
 	});
 
 	afterEach(async () => {
@@ -131,10 +120,11 @@ describe("Admin ledger", () => {
 
 	it("shows divided touch rows with labeled metadata and reachable actions on a phone", async () => {
 		await page.viewport(320, 640);
-		hooks.users.mockReturnValue(
+		hooks.useAdminUsersPaginated.mockReturnValue(
 			result([
 				{
 					id: "long",
+					userId: "long",
 					email: "jamie.north.longaddress@traininggroup.example.test",
 					role: "USER",
 				},
@@ -191,11 +181,14 @@ describe("Admin ledger", () => {
 		await expect
 			.element(screen.getByRole("heading", { name: "Weight Units", level: 2 }))
 			.toBeVisible();
-		expect(hooks.lookups).toHaveBeenLastCalledWith("weightUnits", {
-			page: 1,
-			pageSize: 10,
-			search: undefined,
-		});
+		expect(hooks.useAdminLookupPaginated).toHaveBeenLastCalledWith(
+			"weightUnits",
+			{
+				page: 1,
+				pageSize: 10,
+				search: undefined,
+			},
+		);
 
 		await userEvent.click(screen.getByRole("tab", { name: "Users" }));
 		const users = screen.getByRole("list", { name: "Users" });
@@ -210,7 +203,7 @@ describe("Admin ledger", () => {
 	});
 
 	it("validates a lookup edit inline, keeps the draft after a failed save and returns focus to Edit", async () => {
-		hooks.lookups.mockReturnValue(
+		hooks.useAdminLookupPaginated.mockReturnValue(
 			result([
 				{ id: "bench", name: "Adjustable Bench" },
 				{ id: "rope", name: "Jump Rope" },
@@ -352,7 +345,7 @@ describe("Admin ledger", () => {
 	});
 
 	it("labels an archived exercise and offers Edit but not Delete", async () => {
-		hooks.exercises.mockReturnValue(
+		hooks.useAdminExercisesPaginated.mockReturnValue(
 			result([{ ...exercises[0], archived: true }, exercises[1]]),
 		);
 		const screen = await render(<AdminPage />);
@@ -375,10 +368,10 @@ describe("Admin ledger", () => {
 	});
 
 	it("keeps Users to a direct Edit role with a labeled role choice", async () => {
-		hooks.users.mockReturnValue(
+		hooks.useAdminUsersPaginated.mockReturnValue(
 			result([
-				{ id: "u1", email: "coach@example.com", role: "USER" },
-				{ id: "u2", email: "admin@example.com", role: "ADMIN" },
+				{ id: "u1", userId: "u1", email: "coach@example.com", role: "USER" },
+				{ id: "u2", userId: "u2", email: "admin@example.com", role: "ADMIN" },
 			]),
 		);
 		hooks.updateRole.mockResolvedValue({});
@@ -421,7 +414,7 @@ describe("Admin ledger", () => {
 	});
 
 	it("distinguishes loading, request failure, no matches and an empty collection", async () => {
-		hooks.exercises.mockReturnValue(queryResult.loading());
+		hooks.useAdminExercisesPaginated.mockReturnValue(queryResult.loading());
 		const screen = await render(<AdminPage />);
 		await expect
 			.element(
@@ -430,7 +423,7 @@ describe("Admin ledger", () => {
 			.toBeVisible();
 
 		const failed = queryResult.failed();
-		hooks.exercises.mockReturnValue(failed);
+		hooks.useAdminExercisesPaginated.mockReturnValue(failed);
 		await screen.rerender(<AdminPage />);
 		await expect
 			.element(
@@ -443,7 +436,7 @@ describe("Admin ledger", () => {
 			.element(screen.getByRole("navigation", { name: "Exercises pages" }))
 			.not.toBeInTheDocument();
 
-		hooks.exercises.mockReturnValue(result([]));
+		hooks.useAdminExercisesPaginated.mockReturnValue(result([]));
 		await screen.rerender(<AdminPage />);
 		await expect.element(screen.getByText("No exercises yet.")).toBeVisible();
 
@@ -459,7 +452,7 @@ describe("Admin ledger", () => {
 	});
 
 	it("keeps search, page size and direct page navigation, returning to page one on new criteria", async () => {
-		hooks.exercises.mockImplementation((params: AdminPaginationParams) =>
+		hooks.useAdminExercisesPaginated.mockImplementation((params) =>
 			result(exercises, 45, params),
 		);
 		const screen = await render(<AdminPage />);
@@ -485,7 +478,7 @@ describe("Admin ledger", () => {
 		);
 		await userEvent.click(screen.getByRole("option", { name: "20" }));
 		await expect.element(pages.getByText("Showing 1–20 of 45")).toBeVisible();
-		expect(hooks.exercises).toHaveBeenLastCalledWith({
+		expect(hooks.useAdminExercisesPaginated).toHaveBeenLastCalledWith({
 			page: 1,
 			pageSize: 20,
 			search: undefined,
@@ -496,7 +489,7 @@ describe("Admin ledger", () => {
 			screen.getByRole("searchbox", { name: "Search exercises" }),
 			"press",
 		);
-		expect(hooks.exercises).toHaveBeenLastCalledWith({
+		expect(hooks.useAdminExercisesPaginated).toHaveBeenLastCalledWith({
 			page: 1,
 			pageSize: 20,
 			search: "press",
@@ -505,7 +498,7 @@ describe("Admin ledger", () => {
 
 	it("returns to the last available page when the current page empties", async () => {
 		let total = 41;
-		hooks.exercises.mockImplementation((params: AdminPaginationParams) =>
+		hooks.useAdminExercisesPaginated.mockImplementation((params) =>
 			result(params.page > Math.ceil(total / 10) ? [] : exercises, total),
 		);
 		const screen = await render(<AdminPage />);
@@ -517,7 +510,7 @@ describe("Admin ledger", () => {
 		total = 40;
 		await screen.rerender(<AdminPage />);
 		await expect.element(pages.getByText("Showing 31–40 of 40")).toBeVisible();
-		expect(hooks.exercises).toHaveBeenLastCalledWith({
+		expect(hooks.useAdminExercisesPaginated).toHaveBeenLastCalledWith({
 			page: 4,
 			pageSize: 10,
 			search: undefined,
@@ -540,7 +533,7 @@ describe("Admin ledger", () => {
 				.element(screen.getByRole("heading", { name: heading, level: 2 }))
 				.toBeVisible();
 			if (type) {
-				expect(hooks.lookups).toHaveBeenLastCalledWith(type, {
+				expect(hooks.useAdminLookupPaginated).toHaveBeenLastCalledWith(type, {
 					page: 1,
 					pageSize: 10,
 					search: undefined,
@@ -570,7 +563,9 @@ describe("Admin ledger", () => {
 	});
 
 	it("deletes a lookup after confirmation and keeps focus in the collection", async () => {
-		hooks.lookups.mockReturnValue(result([{ id: "kg", name: "kg" }]));
+		hooks.useAdminLookupPaginated.mockReturnValue(
+			result([{ id: "kg", name: "kg" }]),
+		);
 		hooks.deleteLookup.mockResolvedValue({ success: true });
 		const screen = await render(<AdminPage />);
 		await userEvent.click(screen.getByRole("tab", { name: "Weight Units" }));

@@ -109,7 +109,10 @@
 		},
 		{
 			"includes": ["**/*.test.ts", "**/*.test.tsx"],
-			"plugins": ["./scripts/biome/no-react-act.grit"]
+			"plugins": [
+				"./scripts/biome/no-react-act.grit",
+				"./scripts/biome/no-untyped-query-mock.grit"
+			]
 		},
 		{
 			"includes": ["apps/*/src/components/**/*.tsx"],
