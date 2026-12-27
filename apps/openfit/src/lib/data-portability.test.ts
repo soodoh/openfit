@@ -355,9 +355,8 @@ describe("JSON", () => {
 	it("exports everything a user has in the version 1 format", async () => {
 		await seedFullUser("user_1");
 
-		expect(exportUserData("user_1", "json")).toBe(
-			JSON.stringify(FULL_EXPORT, null, 2),
-		);
+		// Unindented, which about halves the size of a file to import.
+		expect(exportUserData("user_1", "json")).toBe(JSON.stringify(FULL_EXPORT));
 	});
 
 	it("exports a user without any data or profile", () => {
