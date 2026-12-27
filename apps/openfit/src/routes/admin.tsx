@@ -2,14 +2,21 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AdminPage } from "@/components/admin/AdminPage";
+import { SessionCheckError } from "@/components/auth/SessionCheckError";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { parseResponseJson } from "@/lib/request-helpers";
 
 function AdminRoute() {
-	const { isAuthenticated, isLoading: authLoading } = useAuth();
+	const {
+		isAuthenticated,
+		isLoading: authLoading,
+		sessionCheckFailed,
+	} = useAuth();
 	const navigate = useNavigate();
 	const [isAdmin, setIsAdmin] = useState<boolean | undefined>(undefined);
 	useEffect(() => {
+		// Neither signed in nor signed out, so there is nowhere to send them.
+		if (sessionCheckFailed) return;
 		if (!authLoading && !isAuthenticated) {
 			void navigate({ to: "/signin" });
 			return;
@@ -37,7 +44,8 @@ function AdminRoute() {
 			}
 		};
 		void checkAdmin();
-	}, [authLoading, isAuthenticated, navigate]);
+	}, [authLoading, isAuthenticated, sessionCheckFailed, navigate]);
+	if (sessionCheckFailed) return <SessionCheckError />;
 	if (authLoading || isAdmin === undefined) {
 		return (
 			<div className="flex items-center justify-center min-h-[calc(100vh-4rem)]">

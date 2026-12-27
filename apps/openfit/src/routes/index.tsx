@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
+import { SessionCheckError } from "@/components/auth/SessionCheckError";
 import { GuestLanding } from "@/components/dashboard/GuestLanding";
 import { LaunchArea } from "@/components/dashboard/LaunchArea";
 import { ProgressAnalytics } from "@/components/dashboard/ProgressAnalytics";
@@ -98,7 +99,7 @@ function Dashboard() {
 }
 
 function Home() {
-	const { isAuthenticated, isLoading } = useAuth();
+	const { isAuthenticated, isLoading, sessionCheckFailed } = useAuth();
 	if (isLoading) {
 		// Neither home: the session decides which one to show.
 		return (
@@ -114,6 +115,7 @@ function Home() {
 			</div>
 		);
 	}
+	if (sessionCheckFailed) return <SessionCheckError />;
 	return isAuthenticated ? <Dashboard /> : <GuestLanding />;
 }
 
