@@ -12,6 +12,7 @@ import type { WorkoutSessionSummary } from "@/lib/types";
 import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
+	stubFetch,
 } from "@/test/fetch";
 import {
 	createWorkoutSession,
@@ -148,18 +149,19 @@ describe("Logs", () => {
 		hooks.useCurrentSession.mockReturnValue({ data: undefined });
 		hooks.useSessionsByDateRange.mockReturnValue({
 			data: busyMonth,
-			isLoading: false,
+			isPending: false,
 		});
-		hooks.useSessions.mockReturnValue({ data: [], isLoading: false });
+		hooks.useSessions.mockReturnValue({ data: [], isPending: false });
 		hooks.useUnits.mockReturnValue({
 			data: { repetitionUnits: [], weightUnits: [] },
-			isLoading: false,
+			isPending: false,
 		});
 		hooks.useSession.mockReturnValue({ data: undefined });
 	});
 
 	afterEach(() => {
 		vi.useRealTimers();
+		onlineManager.setOnline(true);
 		vi.unstubAllGlobals();
 		vi.clearAllMocks();
 	});
@@ -309,7 +311,7 @@ describe("Logs", () => {
 
 		hooks.useSessionsByDateRange.mockReturnValue({
 			data: busyMonth,
-			isLoading: false,
+			isPending: false,
 			isPlaceholderData: true,
 		});
 		await screen.getByRole("button", { name: "Next month" }).click();
@@ -377,7 +379,7 @@ describe("Logs", () => {
 	it("matches search text against notes in List", async () => {
 		hooks.useSessions.mockReturnValue({
 			data: busyMonth.map(sessionFromSummary),
-			isLoading: false,
+			isPending: false,
 		});
 		const screen = await render(<LogsPage />);
 		await screen.getByRole("button", { name: "List" }).click();
@@ -396,18 +398,18 @@ describe("Logs", () => {
 	});
 
 	it("shows List's loading, empty and filtered states", async () => {
-		hooks.useSessions.mockReturnValue({ data: undefined, isLoading: true });
+		hooks.useSessions.mockReturnValue({ data: undefined, isPending: true });
 		const screen = await render(<LogsPage />);
 		await screen.getByRole("button", { name: "List" }).click();
 		await expect.element(screen.getByText("Loading sessions...")).toBeVisible();
 
-		hooks.useSessions.mockReturnValue({ data: [], isLoading: false });
+		hooks.useSessions.mockReturnValue({ data: [], isPending: false });
 		await screen.rerender(<LogsPage />);
 		await expect.element(screen.getByText("No workout logs yet")).toBeVisible();
 
 		hooks.useSessions.mockReturnValue({
 			data: busyMonth.map(sessionFromSummary),
-			isLoading: false,
+			isPending: false,
 		});
 		await screen.rerender(<LogsPage />);
 		await screen
@@ -572,6 +574,36 @@ describe("Logs", () => {
 				.toBeVisible();
 		});
 
+		it("shows List as loading while its first load is paused offline", async () => {
+			const api = stubFetch({
+				"/api/sessions": (url) =>
+					createJsonSuccessResponse(url.search ? busyMonth : []),
+			});
+			const screen = await renderLogs();
+			await expect
+				.element(screen.getByText("5 workouts this month"))
+				.toBeVisible();
+			const calendarRequests = api.calls().length;
+			const loading = screen.getByText("Loading sessions...");
+			const empty = screen.getByText("No workout logs yet");
+			onlineManager.setOnline(false);
+
+			await screen.getByRole("button", { name: "List" }).click();
+
+			await expect.element(loading).toBeVisible();
+			await expect
+				.element(
+					screen.getByRole("heading", { name: "All workouts", exact: true }),
+				)
+				.toBeVisible();
+			await expect.element(empty).not.toBeInTheDocument();
+			expect(api.calls()).toHaveLength(calendarRequests);
+
+			onlineManager.setOnline(true);
+			await expect.element(empty).toBeVisible();
+			await expect.element(loading).not.toBeInTheDocument();
+		});
+
 		it("says Calendar could not load, and shows the workouts after a retry", async () => {
 			const screen = await renderLogs();
 			fail();
@@ -717,7 +749,7 @@ describe("Logs", () => {
 			}));
 			hooks.useSessions.mockReturnValue({
 				data: busyMonth.map(annotated),
-				isLoading: false,
+				isPending: false,
 			});
 			hooks.updateSession.mockResolvedValue(createWorkoutSession());
 		});
@@ -858,7 +890,7 @@ describe("Logs", () => {
 								}
 							: workout,
 					),
-					isLoading: false,
+					isPending: false,
 				});
 				return createWorkoutSession();
 			});

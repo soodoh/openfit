@@ -11,7 +11,7 @@ describe("silent query lint rule", () => {
 		const declarations = [
 			"const { data } = useGyms();",
 			"const { data: gyms = [] } = useGyms();",
-			"const { data, isLoading } = useGym(id);",
+			"const { data, isPending } = useGym(id);",
 			"const { data: list } = useQuery<Gym[], Error>(gymsOptions);",
 			"const { data: status } = useGym(id);",
 		];
@@ -24,7 +24,7 @@ describe("silent query lint rule", () => {
 			reported(
 				"const {",
 				"	data: gyms = [],",
-				"	isLoading: gymsLoading,",
+				"	isPending: gymsPending,",
 				"} = useGyms({",
 				"	enabled: open,",
 				"});",

@@ -18,7 +18,7 @@ export function EquipmentSelector({
 	error,
 }: EquipmentSelectorProps) {
 	const equipmentQuery = useEquipment();
-	const { data: equipment, isFetching, isLoading, refetch } = equipmentQuery;
+	const { data: equipment, isFetching, isPending, refetch } = equipmentQuery;
 	const searchRef = useRef<HTMLInputElement>(null);
 	const errorId = useId();
 	const equipmentRetry = useInlineRetry({
@@ -57,7 +57,7 @@ export function EquipmentSelector({
 				errorText="Could not load equipment."
 				loadingText="Loading equipment…"
 				label="Retry loading equipment"
-				pending={isLoading}
+				pending={isPending}
 			/>
 			{equipment && (
 				<AutocompleteEquipment

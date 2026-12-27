@@ -398,7 +398,7 @@ export const AutocompleteExercise = ({
 							<ReportOwnerId role="listbox" onId={setListId} />
 							{!awaitingFilter && (
 								<CommandEmpty>
-									{search.isLoading
+									{search.isPending
 										? "Loading exercises..."
 										: "No exercises found"}
 								</CommandEmpty>

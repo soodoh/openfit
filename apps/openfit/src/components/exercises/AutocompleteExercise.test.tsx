@@ -1,5 +1,6 @@
 import {
 	focusManager,
+	onlineManager,
 	type QueryClient,
 	QueryClientProvider,
 } from "@tanstack/react-query";
@@ -244,7 +245,7 @@ describe("AutocompleteExercise", () => {
 					primaryMuscleIds: ["back"],
 				}),
 			],
-			isLoading: false,
+			isPending: false,
 		});
 	});
 
@@ -447,7 +448,7 @@ describe("AutocompleteExercise", () => {
 	it("shows the empty state when no exercises match the search term", async () => {
 		mockUseExerciseSearch.mockReturnValue({
 			data: [],
-			isLoading: false,
+			isPending: false,
 		});
 
 		const screen = await render(<ExerciseHarness />);
@@ -484,7 +485,7 @@ describe("AutocompleteExercise", () => {
 					imageUrl: "/bench-v2.jpg",
 				}),
 			],
-			isLoading: false,
+			isPending: false,
 		});
 		await screen.rerender(<ExerciseHarness />);
 
@@ -505,7 +506,7 @@ describe("AutocompleteExercise", () => {
 					imageUrl: "/bench-v3.jpg",
 				}),
 			],
-			isLoading: false,
+			isPending: false,
 		});
 		await screen.rerender(<ExerciseHarness />);
 
@@ -522,7 +523,7 @@ describe("AutocompleteExercise", () => {
 	});
 });
 
-describe("AutocompleteExercise while the gym filter is not loaded", () => {
+describe("AutocompleteExercise while the gym filter or the search is not loaded", () => {
 	let api: ReturnType<typeof stubFetch>;
 
 	const GYM = "/api/gyms/gym-1";
@@ -568,6 +569,7 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 	});
 
 	afterEach(() => {
+		onlineManager.setOnline(true);
 		vi.unstubAllGlobals();
 	});
 
@@ -590,6 +592,23 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 			allEquipment: screen.getByRole("button", { name: "All Equipment" }),
 		};
 	}
+
+	it("shows a first search paused offline as loading", async () => {
+		mockUseUserProfile.mockReturnValue({ data: { defaultGymId: null } });
+		onlineManager.setOnline(false);
+		const { screen, unfiltered } = await renderPicker();
+		const searching = screen.getByText("Loading exercises...");
+
+		await expect.element(searching).toBeVisible();
+		await expect
+			.element(screen.getByText("No exercises found"))
+			.not.toBeInTheDocument();
+		expect(searches()).toEqual([]);
+
+		onlineManager.setOnline(true);
+		await expect.element(unfiltered).toBeVisible();
+		await expect.element(searching).not.toBeInTheDocument();
+	});
 
 	it("shows a loading message and nothing to choose until the equipment loads", async () => {
 		const request = holdAnswer();
@@ -1353,7 +1372,7 @@ describe("AutocompleteExercise choosing among results by keyboard", () => {
 		mockUseUserProfile.mockReturnValue({ data: { defaultGymId: "gym-1" } });
 		mockUseExerciseSearch.mockReturnValue({
 			data: named("Back Squat", "Front Squat", "Hack Squat"),
-			isLoading: false,
+			isPending: false,
 		});
 	});
 
@@ -1446,7 +1465,7 @@ describe("AutocompleteExercise choosing among results by keyboard", () => {
 	async function typeSearchInShortList() {
 		mockUseExerciseSearch.mockReturnValue({
 			data: named("Back Squat", "Box Squat", "Front Squat", "Hack Squat"),
-			isLoading: false,
+			isPending: false,
 		});
 		const picker = await typeSearch();
 		const list = picker.screen.getByRole("listbox").element() as HTMLElement;
@@ -1478,7 +1497,7 @@ describe("AutocompleteExercise choosing among results by keyboard", () => {
 
 		mockUseExerciseSearch.mockReturnValue({
 			data: named("Box Squat", "Front Squat", "Hack Squat", "Split Squat"),
-			isLoading: false,
+			isPending: false,
 		});
 		await screen.rerender(<ExerciseHarness />);
 

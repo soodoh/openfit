@@ -101,7 +101,7 @@ export function AdminCollection<T extends { id: string }>({
 				/>
 			</Status>
 		);
-	} else if (query.isLoading && !query.data) {
+	} else if (query.isPending) {
 		body = (
 			<Status>
 				<p role="status" className="flex items-center justify-center gap-2">

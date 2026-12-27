@@ -60,7 +60,8 @@
 			"includes": ["**", "!**/*.test.ts", "!**/*.test.tsx"],
 			"plugins": [
 				"./scripts/biome/no-unhandled-mutation.grit",
-				"./scripts/biome/no-silent-query.grit"
+				"./scripts/biome/no-silent-query.grit",
+				"./scripts/biome/no-query-is-loading.grit"
 			]
 		},
 		{

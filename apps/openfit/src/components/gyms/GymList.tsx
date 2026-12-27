@@ -128,7 +128,7 @@ export function GymList({
 		taskStatus ? { message: taskStatus } : undefined,
 	);
 
-	const { data: gyms, isLoading, isFetching } = gymsQuery;
+	const { data: gyms, isPending, isFetching } = gymsQuery;
 	const gymsRetry = useInlineRetry({
 		failed: hasFailedWithoutData(gymsQuery),
 		ready: gyms !== undefined,
@@ -173,17 +173,17 @@ export function GymList({
 			</div>
 			<InlineFeedback message={status?.message} error={status?.error} />
 			<GymListFeedback list={gymsRetry} />
-			{isLoading && !gymsRetry.failed && !gymsRetry.retrying && (
+			{isPending && !gymsRetry.failed && !gymsRetry.retrying && (
 				<p className="py-6 text-center text-sm text-muted-foreground">
 					Loading gyms…
 				</p>
 			)}
-			{!isLoading && gyms?.length === 0 && (
+			{gyms?.length === 0 && (
 				<p className="rounded-control border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
 					No gyms yet. Add a gym to filter exercises by available equipment.
 				</p>
 			)}
-			{!isLoading && gyms && gyms.length > 0 && (
+			{gyms && gyms.length > 0 && (
 				<ul aria-label="Gyms" className="space-y-2">
 					{gyms.map((gym) => (
 						<GymRow
