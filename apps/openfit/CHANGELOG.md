@@ -1,5 +1,17 @@
 # openfit
 
+## 0.12.26
+
+### Patch Changes
+
+- b1126a2: Stop the Logs page showing "0 workouts" before the workouts have loaded. Calendar and List now show counts only once they are known.
+
+## 0.12.25
+
+### Patch Changes
+
+- 1a3f861: Stop Routines and Exercises from requesting a failed next page over and over while the end of the list is in view. The rows already listed stay, and an error with a retry shows at the end of the list.
+
 ## 0.12.24
 
 ### Patch Changes
