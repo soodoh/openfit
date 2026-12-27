@@ -45,7 +45,7 @@ function RoutinesPage() {
 	const routinesQuery = useRoutines({ search });
 	const {
 		data: routinesData,
-		isLoading: routinesLoading,
+		isPending: routinesPending,
 		fetchNextPage,
 		hasNextPage,
 		isFetchingNextPage,
@@ -86,8 +86,9 @@ function RoutinesPage() {
 	});
 	// Shown in place of the routines, until a retry has settled
 	const recovering = routinesRetry.failed || routinesRetry.retrying;
+	// Pending also covers a load paused offline, which isLoading does not
 	const hasNoRoutines =
-		!routinesLoading && !recovering && routines.length === 0;
+		!routinesPending && !recovering && routines.length === 0;
 	const { ref: sentinelRef, inView } = useInView();
 	useEffect(() => {
 		if (inView && hasNextPage && !isFetchingNextPage) {
@@ -156,7 +157,7 @@ function RoutinesPage() {
 					label="Retry loading routines"
 				/>
 
-				{routinesLoading && !recovering && <RoutinesSkeleton />}
+				{routinesPending && !recovering && <RoutinesSkeleton />}
 
 				{hasNoRoutines && !isSearching && <EmptyState />}
 

@@ -1,4 +1,8 @@
-import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+	onlineManager,
+	type QueryClient,
+	QueryClientProvider,
+} from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -86,7 +90,7 @@ const draft = createRoutine({
 function listRoutines(page: Routine[]) {
 	hooks.useRoutines.mockReturnValue({
 		data: { pages: [{ page }] },
-		isLoading: false,
+		isPending: false,
 		fetchNextPage: hooks.fetchNextPage,
 		hasNextPage: false,
 		isFetchingNextPage: false,
@@ -106,7 +110,7 @@ describe("routines route", () => {
 	it("shows a skeleton while routines are loading", async () => {
 		hooks.useRoutines.mockReturnValue({
 			data: undefined,
-			isLoading: true,
+			isPending: true,
 			fetchNextPage: hooks.fetchNextPage,
 			hasNextPage: false,
 			isFetchingNextPage: false,
@@ -275,7 +279,7 @@ describe("routines route", () => {
 		hooks.useInView.mockReturnValue({ ref: vi.fn(), inView: true });
 		hooks.useRoutines.mockReturnValue({
 			data: { pages: [{ page: [strength] }] },
-			isLoading: false,
+			isPending: false,
 			fetchNextPage: hooks.fetchNextPage,
 			hasNextPage: true,
 			isFetchingNextPage: false,
@@ -294,7 +298,7 @@ describe("routines route", () => {
 	it("shows the search empty state without paging when no routines match", async () => {
 		hooks.useRoutines.mockImplementation((args: { search?: string }) => ({
 			data: { pages: [{ page: args.search ? [] : [strength] }] },
-			isLoading: false,
+			isPending: false,
 			fetchNextPage: hooks.fetchNextPage,
 			hasNextPage: false,
 			isFetchingNextPage: false,
@@ -503,6 +507,118 @@ describe("routines route when routines fail to load", () => {
 		);
 		await expect.element(listed).toBeVisible();
 		await expect.element(retry).not.toBeInTheDocument();
+	});
+});
+
+describe("routines route while the browser is offline", () => {
+	const fetchRoutines = vi.fn<(url: string) => Promise<Response>>();
+	const heading = page.getByRole("heading", { name: "Routines", level: 1 });
+	const searchField = page.getByRole("searchbox", { name: "Search routines" });
+	const noRoutines = page.getByText("No routines yet");
+	const noMatches = page.getByText("No routines found");
+	const listed = page.getByRole("article", { name: "Strength foundations" });
+	const skeleton = () => document.querySelector(".animate-pulse");
+
+	const success = (routines: Routine[]) =>
+		Promise.resolve(
+			createJsonSuccessResponse({
+				page: routines,
+				isDone: true,
+				continueCursor: null,
+			}),
+		);
+
+	const renderPage = (queryClient = createTestQueryClient()) =>
+		render(
+			<QueryClientProvider client={queryClient}>
+				<RoutinesPage />
+			</QueryClientProvider>,
+		);
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		vi.stubGlobal("fetch", fetchRoutines);
+		fetchRoutines.mockReset();
+		hooks.useCurrentSession.mockReturnValue({ data: undefined });
+		hooks.useInView.mockReturnValue({ ref: vi.fn(), inView: false });
+		hooks.useRoutines.mockImplementation(useRoutines);
+	});
+
+	afterEach(() => {
+		onlineManager.setOnline(true);
+		vi.unstubAllGlobals();
+	});
+
+	it.each([
+		["the fetched routines", [strength], listed],
+		["that there are none", [], noRoutines],
+	])(
+		"keeps the first load as loading until the connection returns and shows %s",
+		async (_, routines, loaded) => {
+			fetchRoutines.mockImplementation(() => success(routines));
+			onlineManager.setOnline(false);
+			await renderPage();
+
+			await expect.element(heading).toBeVisible();
+			expect(skeleton()).toBeInTheDocument();
+			await expect.element(noRoutines).not.toBeInTheDocument();
+			expect(fetchRoutines).not.toHaveBeenCalled();
+
+			onlineManager.setOnline(true);
+
+			await expect.element(loaded).toBeVisible();
+			expect(skeleton()).not.toBeInTheDocument();
+		},
+	);
+
+	it.each([
+		["the matches", [strength], listed],
+		["that there are none", [], noMatches],
+	])(
+		"keeps a new search as loading until the connection returns and shows %s",
+		async (_, matches, loaded) => {
+			fetchRoutines.mockImplementation((url) =>
+				success(url.includes("search=") ? matches : [strength]),
+			);
+			await renderPage();
+			await expect.element(listed).toBeVisible();
+
+			onlineManager.setOnline(false);
+			await searchField.fill("leg");
+
+			await expect.element(listed).not.toBeInTheDocument();
+			expect(skeleton()).toBeInTheDocument();
+			await expect.element(noMatches).not.toBeInTheDocument();
+			await expect.element(noRoutines).not.toBeInTheDocument();
+			expect(fetchRoutines).toHaveBeenCalledTimes(1);
+
+			onlineManager.setOnline(true);
+
+			await expect.element(loaded).toBeVisible();
+			expect(skeleton()).not.toBeInTheDocument();
+		},
+	);
+
+	it.each([
+		["routines", [strength], listed],
+		["an empty result", [], noRoutines],
+	])("still shows %s loaded earlier", async (_, routines, loaded) => {
+		fetchRoutines.mockImplementation(() => success(routines));
+		const queryClient = createTestQueryClient({
+			defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
+		});
+		const first = await renderPage(queryClient);
+		await expect.element(loaded).toBeVisible();
+		await first.unmount();
+
+		// The data is stale, so coming back pauses a refetch of it
+		onlineManager.setOnline(false);
+		await renderPage(queryClient);
+
+		await expect.element(loaded).toBeVisible();
+		expect(skeleton()).not.toBeInTheDocument();
+		expect(fetchRoutines).toHaveBeenCalledTimes(1);
+		queryClient.clear();
 	});
 });
 
