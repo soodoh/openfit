@@ -97,6 +97,9 @@ vi.mock("@/components/ui/DateTimePicker", () => ({
 			>
 				Set {label} valid
 			</button>
+			<button type="button" onClick={() => onChange?.(undefined)}>
+				Clear {label}
+			</button>
 		</div>
 	),
 }));
@@ -1017,7 +1020,7 @@ describe("EditSessionModal when the session changes while the form is open", () 
 
 		await show(changedElsewhere);
 
-		await expect(sent()).resolves.toMatchObject({ impression: undefined });
+		await expect(sent()).resolves.toMatchObject({ impression: null });
 	});
 
 	it("has nothing to discard after a change made elsewhere", async () => {
@@ -1120,5 +1123,88 @@ describe("EditSessionModal when the session changes while the form is open", () 
 
 		await expect.element(name).toHaveValue("Push day");
 		await expect.element(error).toBeVisible();
+	});
+});
+
+describe("EditSessionModal clearing a saved value", () => {
+	const save = page.getByRole("button", { name: "Save Changes" });
+	const clearRating = page.getByRole("button", { name: "Clear rating" });
+	const clearEnd = page.getByRole("button", { name: "Clear End Time" });
+	const endRequired = page.getByText("Enter an end date and time.");
+	const finished = createWorkoutSession({
+		impression: 4,
+		startTime: new Date("2026-03-10T09:00:00.000Z"),
+		endTime: new Date("2026-03-10T10:00:00.000Z"),
+	});
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		mockUseUserProfile.mockReturnValue(queryResult.loaded(createUserProfile()));
+		mockUseCurrentSession.mockReturnValue(queryResult.loaded(undefined));
+		mockUpdateSession.mockResolvedValue(createWorkoutSession());
+	});
+
+	async function renderModal(session: WorkoutSession) {
+		const onClose = vi.fn();
+		await render(<EditSessionModal open onClose={onClose} session={session} />);
+		return onClose;
+	}
+
+	const sent = async () => {
+		await save.click();
+		await vi.waitFor(() => expect(mockUpdateSession).toHaveBeenCalledOnce());
+		return mockUpdateSession.mock.calls[0][0];
+	};
+
+	it("sends a cleared rating as none", async () => {
+		await renderModal(finished);
+
+		await clearRating.click();
+
+		await expect(sent()).resolves.toMatchObject({ impression: null });
+	});
+
+	it("leaves the rating out for a session that never had one", async () => {
+		await renderModal({ ...finished, impression: null });
+
+		await page.getByRole("button", { name: "Set rating 3" }).click();
+		await clearRating.click();
+
+		await expect(sent()).resolves.toHaveProperty("impression", undefined);
+	});
+
+	it("sends an untouched rating and end time unchanged", async () => {
+		await renderModal(finished);
+
+		await expect(sent()).resolves.toMatchObject({
+			impression: 4,
+			endTime: Date.parse("2026-03-10T10:00:00.000Z"),
+		});
+	});
+
+	it("requires an end time for a session that had one, without a request", async () => {
+		const onClose = await renderModal(finished);
+
+		await clearEnd.click();
+		await save.click();
+
+		await expect.element(endRequired).toBeVisible();
+		expect(mockUpdateSession).not.toHaveBeenCalled();
+		expect(onClose).not.toHaveBeenCalled();
+
+		await page
+			.getByRole("button", { name: "Set End Time valid", exact: true })
+			.click();
+		await expect(sent()).resolves.toMatchObject({
+			endTime: Date.parse("2026-03-10T10:30:00.000Z"),
+		});
+		await expect.element(endRequired).not.toBeInTheDocument();
+	});
+
+	it("saves a session that had no end time without one", async () => {
+		await renderModal({ ...finished, endTime: null });
+
+		await expect(sent()).resolves.toHaveProperty("endTime", undefined);
+		await expect.element(endRequired).not.toBeInTheDocument();
 	});
 });
