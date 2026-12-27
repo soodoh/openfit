@@ -12,6 +12,7 @@ import type { WorkoutSessionSummary } from "@/lib/types";
 import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
+	stubFetch,
 } from "@/test/fetch";
 import {
 	createWorkoutSession,
@@ -160,6 +161,7 @@ describe("Logs", () => {
 
 	afterEach(() => {
 		vi.useRealTimers();
+		onlineManager.setOnline(true);
 		vi.unstubAllGlobals();
 		vi.clearAllMocks();
 	});
@@ -573,40 +575,33 @@ describe("Logs", () => {
 		});
 
 		it("shows List as loading while its first load is paused offline", async () => {
+			const api = stubFetch({
+				"/api/sessions": (url) =>
+					createJsonSuccessResponse(url.search ? busyMonth : []),
+			});
 			const screen = await renderLogs();
-			succeed(busyMonth);
 			await expect
 				.element(screen.getByText("5 workouts this month"))
 				.toBeVisible();
+			const calendarRequests = api.calls().length;
+			const loading = screen.getByText("Loading sessions...");
+			const empty = screen.getByText("No workout logs yet");
 			onlineManager.setOnline(false);
-			try {
-				await screen.getByRole("button", { name: "List" }).click();
 
-				await expect
-					.element(screen.getByText("Loading sessions..."))
-					.toBeVisible();
-				await expect
-					.element(
-						screen.getByRole("heading", { name: "All workouts", exact: true }),
-					)
-					.toBeVisible();
-				await expect
-					.element(screen.getByText("No workout logs yet"))
-					.not.toBeInTheDocument();
-				expect(requests).toHaveLength(0);
+			await screen.getByRole("button", { name: "List" }).click();
 
-				onlineManager.setOnline(true);
-				await expect.poll(() => requests).toHaveLength(1);
-				succeed([]);
-				await expect
-					.element(screen.getByText("No workout logs yet"))
-					.toBeVisible();
-				await expect
-					.element(screen.getByText("Loading sessions..."))
-					.not.toBeInTheDocument();
-			} finally {
-				onlineManager.setOnline(true);
-			}
+			await expect.element(loading).toBeVisible();
+			await expect
+				.element(
+					screen.getByRole("heading", { name: "All workouts", exact: true }),
+				)
+				.toBeVisible();
+			await expect.element(empty).not.toBeInTheDocument();
+			expect(api.calls()).toHaveLength(calendarRequests);
+
+			onlineManager.setOnline(true);
+			await expect.element(empty).toBeVisible();
+			await expect.element(loading).not.toBeInTheDocument();
 		});
 
 		it("says Calendar could not load, and shows the workouts after a retry", async () => {

@@ -11,6 +11,7 @@ import { useEquipment } from "@/hooks/queries/use-lookups";
 import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
+	stubFetch,
 } from "@/test/fetch";
 import { createTestQueryClient } from "@/test/query-client";
 import { regainWindowFocus } from "@/test/window-focus";
@@ -140,7 +141,7 @@ describe("EquipmentSelector requesting equipment", () => {
 	});
 
 	it("shows a first load paused offline as loading", async () => {
-		respond = success;
+		const api = stubFetch({ "/api/lookups/equipment": success });
 		onlineManager.setOnline(false);
 		const screen = await render(
 			<QueryClientProvider client={createTestQueryClient()}>
@@ -150,7 +151,7 @@ describe("EquipmentSelector requesting equipment", () => {
 		const loading = screen.getByText("Loading equipment…");
 
 		await expect.element(loading).toBeVisible();
-		expect(fetch).not.toHaveBeenCalled();
+		expect(api.calls()).toEqual([]);
 
 		onlineManager.setOnline(true);
 		await expect

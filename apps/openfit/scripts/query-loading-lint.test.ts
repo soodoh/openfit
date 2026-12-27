@@ -31,6 +31,15 @@ describe("query isLoading lint rule", () => {
 		expect(reported(...declarations)).toEqual(declarations);
 	});
 
+	it("reports isLoading beside data as well as the missing error state", () => {
+		const messages = diagnose("const { data, isLoading } = useGyms();").map(
+			({ message }) => message,
+		);
+
+		expect(messages).toHaveLength(2);
+		expect(messages.join()).toContain("paused offline");
+	});
+
 	it("reports a declaration split across lines", () => {
 		expect(
 			reported(

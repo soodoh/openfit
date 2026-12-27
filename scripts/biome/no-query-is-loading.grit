@@ -2,19 +2,17 @@ language js
 
 // Reports `isLoading` read from a query, as a member or destructured. The rule
 // can't see types, so it reports every value but the one from `useAuth()`.
-// Keep escaped quotes out of the message: Biome garbles the text after one.
 // A component's own `isLoading` prop, taken in its parameters, is not reported.
+// Keep escaped quotes out of the message: Biome garbles the text after one.
 or {
-	JsStaticMemberExpression(object=$object, member=r"isLoading") as $read where {
-		$object <: not r"(?s)^useAuth\(.*",
-		register_diagnostic(span=$read, message="isLoading is false while a first load is paused offline, so the screen claims there is no data. Use isPending, or isPending && fetchStatus !== 'idle' for a query that can be disabled, because a disabled query stays pending. Suppress only when the value is not a query's or the paused case is safe, and say why.", severity="error")
-	},
-	JsVariableDeclarator(id=$id, initializer=$init) as $read where {
+	JsStaticMemberExpression(object=$source, member=r"isLoading"),
+	JsVariableDeclarator(id=$id, initializer=$source) where {
 		$id <: contains or {
 			JsObjectBindingPatternShorthandProperty(identifier=r"isLoading"),
 			JsObjectBindingPatternProperty(member=r"isLoading")
-		},
-		$init <: not r"(?s)=\s*useAuth\(.*",
-		register_diagnostic(span=$read, message="isLoading is false while a first load is paused offline, so the screen claims there is no data. Use isPending, or isPending && fetchStatus !== 'idle' for a query that can be disabled, because a disabled query stays pending. Suppress only when the value is not a query's or the paused case is safe, and say why.", severity="error")
+		}
 	}
+} as $read where {
+	$source <: not r"(?s)^(?:=\s*)?useAuth\(.*",
+	register_diagnostic(span=$read, message="isLoading is false while a first load is paused offline, so the screen claims there is no data. Use isPending, or isPending && fetchStatus !== 'idle' for a query that can be disabled, because a disabled query stays pending. Suppress only when the value is not a query's or the paused case is safe, and say why.", severity="error")
 }

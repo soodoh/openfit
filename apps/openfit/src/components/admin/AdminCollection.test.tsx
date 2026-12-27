@@ -10,6 +10,7 @@ import { render } from "vitest-browser-react";
 import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
+	stubFetch,
 } from "@/test/fetch";
 import { createTestQueryClient } from "@/test/query-client";
 import { regainWindowFocus } from "@/test/window-focus";
@@ -69,7 +70,7 @@ describe("Admin collection requesting its rows", () => {
 	}
 
 	it("shows a first load paused offline as loading", async () => {
-		respond = () => rows("Barbell");
+		const api = stubFetch({ "/api/admin/lookups": () => rows("Barbell") });
 		onlineManager.setOnline(false);
 		const { screen, loading, table } = await renderEquipment();
 
@@ -77,7 +78,7 @@ describe("Admin collection requesting its rows", () => {
 		await expect
 			.element(screen.getByText("No equipment yet."))
 			.not.toBeInTheDocument();
-		expect(fetch).not.toHaveBeenCalled();
+		expect(api.calls()).toEqual([]);
 
 		onlineManager.setOnline(true);
 		await expect.element(table.getByText("Barbell")).toBeVisible();

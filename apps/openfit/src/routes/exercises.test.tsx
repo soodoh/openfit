@@ -156,7 +156,8 @@ describe("Exercises browser", () => {
 		}));
 		hooks.history.mockReturnValue({
 			data: undefined,
-			isPending: false,
+			isPending: true,
+			fetchStatus: "idle",
 			isError: false,
 		});
 		hooks.gyms.mockReturnValue({ data: [] });
@@ -667,7 +668,7 @@ describe("Exercises browser while a chosen gym's equipment is not loaded", () =>
 	});
 });
 
-describe("Exercises browser when the exercise list cannot be loaded", () => {
+describe("Exercises browser while the exercise list is not loaded", () => {
 	let api: ReturnType<typeof stubFetch>;
 	const listOf = (items: ExerciseSummary[]) =>
 		succeedWith({ page: items, isDone: true, continueCursor: null });

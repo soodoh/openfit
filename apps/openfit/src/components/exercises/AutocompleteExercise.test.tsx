@@ -523,7 +523,7 @@ describe("AutocompleteExercise", () => {
 	});
 });
 
-describe("AutocompleteExercise while the gym filter is not loaded", () => {
+describe("AutocompleteExercise while the gym filter or the search is not loaded", () => {
 	let api: ReturnType<typeof stubFetch>;
 
 	const GYM = "/api/gyms/gym-1";
@@ -569,6 +569,7 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 	});
 
 	afterEach(() => {
+		onlineManager.setOnline(true);
 		vi.unstubAllGlobals();
 	});
 
@@ -595,21 +596,18 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 	it("shows a first search paused offline as loading", async () => {
 		mockUseUserProfile.mockReturnValue({ data: { defaultGymId: null } });
 		onlineManager.setOnline(false);
-		try {
-			const { screen, unfiltered } = await renderPicker();
-			const searching = screen.getByText("Loading exercises...");
-			const none = screen.getByText("No exercises found");
+		const { screen, unfiltered } = await renderPicker();
+		const searching = screen.getByText("Loading exercises...");
 
-			await expect.element(searching).toBeVisible();
-			await expect.element(none).not.toBeInTheDocument();
-			expect(searches()).toEqual([]);
+		await expect.element(searching).toBeVisible();
+		await expect
+			.element(screen.getByText("No exercises found"))
+			.not.toBeInTheDocument();
+		expect(searches()).toEqual([]);
 
-			onlineManager.setOnline(true);
-			await expect.element(unfiltered).toBeVisible();
-			await expect.element(searching).not.toBeInTheDocument();
-		} finally {
-			onlineManager.setOnline(true);
-		}
+		onlineManager.setOnline(true);
+		await expect.element(unfiltered).toBeVisible();
+		await expect.element(searching).not.toBeInTheDocument();
 	});
 
 	it("shows a loading message and nothing to choose until the equipment loads", async () => {

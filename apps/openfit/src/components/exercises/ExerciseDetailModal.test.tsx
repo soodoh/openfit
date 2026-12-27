@@ -185,7 +185,8 @@ describe("ExerciseDetailModal", () => {
 		}));
 		hooks.history.mockReturnValue({
 			data: undefined,
-			isPending: false,
+			isPending: true,
+			fetchStatus: "idle",
 			isError: false,
 		});
 		hooks.update.mockImplementation(
