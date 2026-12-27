@@ -166,7 +166,6 @@ describe("AuthProvider session check", () => {
 		held.release(succeedWith(null));
 
 		await expect.element(state).toHaveTextContent("anonymous-ready");
-		expect(state.element().textContent).toBe("anonymous-ready");
 	});
 
 	it("stays signed in when a later check fails", async () => {

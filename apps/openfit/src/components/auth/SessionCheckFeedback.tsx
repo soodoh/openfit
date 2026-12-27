@@ -17,10 +17,10 @@ export function SessionCheckFeedback({
 }): ReactNode {
 	const { sessionCheckFailed, sessionCheckRetrying, retrySessionCheck } =
 		useAuth();
-	const unknown = sessionCheckFailed || sessionCheckRetrying;
+	const sessionUnknown = sessionCheckFailed || sessionCheckRetrying;
 	const state = useInlineRetry({
-		failed: unknown,
-		ready: !unknown,
+		failed: sessionUnknown,
+		ready: !sessionUnknown,
 		isFetching: sessionCheckRetrying,
 		refetch: async () => {
 			await retrySessionCheck();

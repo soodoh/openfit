@@ -1230,6 +1230,7 @@ describe("Exercises browser when the session check fails", () => {
 			isError: false,
 		});
 		hooks.gyms.mockReturnValue({ data: [createGym({ name: "Club" })] });
+		hooks.gym.mockReturnValue({ data: undefined });
 		hooks.equipment.mockReturnValue(equipmentResult);
 		hooks.profile.mockReturnValue({ data: undefined });
 		hooks.inView.mockReturnValue({ ref: vi.fn(), inView: false });

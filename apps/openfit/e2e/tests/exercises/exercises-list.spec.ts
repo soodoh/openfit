@@ -94,6 +94,40 @@ test.describe("Exercises when signed in", () => {
 		await registerFreshUser(page, baseURL, "exercises");
 	});
 
+	test("says the session could not be checked and signs in on retry", async ({
+		page,
+		exercisesPage,
+	}) => {
+		let failing = true;
+		await page.route("**/api/auth/get-session**", (route) =>
+			failing ? route.fulfill({ status: 500 }) : route.continue(),
+		);
+		await exercisesPage.goto();
+		await expect(exercisesPage.results).toBeVisible();
+		const message = page.getByText("Could not check your session.");
+		await expect(message).toBeVisible();
+		await expect(exercisesPage.newExerciseButton).toHaveCount(0);
+
+		await exercisesPage.row(BENCH).click();
+		const detail = exercisesPage.detail(BENCH);
+		await expect(
+			detail.getByText("Could not check your session."),
+		).toBeVisible();
+		await expect(
+			detail.getByRole("heading", { name: "Instructions" }),
+		).toBeVisible();
+		await expect(detail.getByRole("tab")).toHaveCount(0);
+
+		failing = false;
+		const retry = detail.getByRole("button", { name: "Retry session check" });
+		await retry.press("Enter");
+		await expect(detail.getByRole("tab", { name: "Overview" })).toBeFocused();
+		await expect(retry).toHaveCount(0);
+		await page.keyboard.press("Escape");
+		await expect(message).toHaveCount(0);
+		await expect(exercisesPage.newExerciseButton).toBeVisible();
+	});
+
 	test("keeps the search while filters are applied, removed and cleared", async ({
 		exercisesPage,
 	}) => {
