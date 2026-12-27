@@ -1,5 +1,5 @@
 import "@/styles/globals.css";
-import { focusManager, QueryClientProvider } from "@tanstack/react-query";
+import { focusManager } from "@tanstack/react-query";
 import { type ReactEventHandler, useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -13,7 +13,7 @@ import {
 	createJsonSuccessResponse,
 } from "@/test/fetch";
 import { createExerciseDetail } from "@/test/fixtures";
-import { createTestQueryClient } from "@/test/query-client";
+import { createTestQueryWrapper } from "@/test/query-client";
 import { regainWindowFocus } from "@/test/window-focus";
 import { ExerciseDetailModal } from "./ExerciseDetailModal";
 
@@ -147,11 +147,11 @@ async function openDetail(
 	exercise: OpenedExercise,
 	{
 		signedIn = true,
-		queryClient = createTestQueryClient(),
+		wrapper = createTestQueryWrapper().wrapper,
 		...props
 	}: {
 		signedIn?: boolean;
-		queryClient?: ReturnType<typeof createTestQueryClient>;
+		wrapper?: ReturnType<typeof createTestQueryWrapper>["wrapper"];
 		initialView?: "overview" | "history";
 		onDeleted?: () => void;
 	} = {},
@@ -159,9 +159,7 @@ async function openDetail(
 	hooks.auth.mockReturnValue({ isAuthenticated: signedIn, isLoading: false });
 	await page.viewport(1280, 800);
 	const screen = await render(<Harness exercise={exercise} {...props} />, {
-		wrapper: ({ children }) => (
-			<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-		),
+		wrapper,
 	});
 	const opener = page.getByRole("button", { name: "Open details" });
 	await userEvent.click(opener);
@@ -773,17 +771,17 @@ describe("ExerciseDetailModal", () => {
 			await expect.element(dialog.getByText("Brace")).toBeVisible();
 		});
 
-		/** Loads the exercise, then returns a refetch that fails in the background. */
+		/** Loads the exercise, then has a background refetch of it fail. */
 		async function openThenFailRefetch(
 			startTask: (
 				dialog: ReturnType<typeof page.getByRole>,
 			) => Promise<void> = async () => undefined,
 		) {
 			responses = [found, failure];
-			const queryClient = createTestQueryClient({
+			const { queryClient, wrapper } = createTestQueryWrapper({
 				defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
 			});
-			const { dialog } = await openDetail(landmineRow, { queryClient });
+			const { dialog } = await openDetail(landmineRow, { wrapper });
 			await expect.element(dialog.getByText("Brace")).toBeVisible();
 			await startTask(dialog);
 
