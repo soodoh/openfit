@@ -85,6 +85,20 @@ const START = new Date("2026-04-12T10:00:00.000Z");
 const END = new Date("2026-04-12T11:00:00.000Z");
 const NOT_OWNER = { status: 403, body: { error: "Unauthorized" } };
 const NOT_FOUND = { status: 404, body: { error: "Session not found" } };
+const IN_PROGRESS = {
+	status: 409,
+	body: { error: "A workout is already in progress" },
+};
+
+/** Gives `userId` a workout in progress. */
+const addActiveSession = (id = "active", userId = "user_1") =>
+	addSession(database.db, {
+		id,
+		userId,
+		startTime: START,
+		endTime: null,
+		groups: [],
+	});
 
 function sessionIds(): string[] {
 	return database.db
@@ -306,6 +320,61 @@ describe("POST /api/sessions", () => {
 		});
 	});
 
+	it.each([
+		{ endTime: "omitted", body: {} },
+		{ endTime: "0", body: { endTime: 0 } },
+		{ endTime: "not a date", body: { endTime: "later" } },
+	])(
+		"rejects a second workout, with its end time $endTime, and inserts nothing",
+		async ({ body }) => {
+			await addActiveSession();
+			await addRoutineDay(database.db, { id: "day", userId: "user_1" });
+			await addPlan(database.db, { userId: "user_1", routineDayId: "day" }, [
+				{ order: 0, sets: [{ exerciseId: "ex_2", order: 0 }] },
+			]);
+			const planRows = () => ({
+				groups: database.db.select().from(schema.workoutSetGroups).all(),
+				sets: database.db.select().from(schema.workoutSets).all(),
+			});
+			const before = planRows();
+
+			await expect(create({ ...body, templateId: "day" })).resolves.toEqual(
+				IN_PROGRESS,
+			);
+
+			expect(sessionIds().toSorted()).toEqual(["active", "mine", "theirs"]);
+			expect(planRows()).toEqual(before);
+		},
+	);
+
+	it("accepts only one of two workouts started at once", async () => {
+		const responses = await Promise.all([
+			create({ name: "First tab" }),
+			create({ name: "Second tab" }),
+		]);
+
+		expect(responses.map(({ status }) => status).toSorted()).toEqual([
+			201, 409,
+		]);
+		expect(sessionIds()).toHaveLength(3);
+	});
+
+	it("logs a finished session while a workout is in progress", async () => {
+		await addActiveSession();
+
+		await expect(
+			create({ name: "Yesterday", endTime: END.getTime() }),
+		).resolves.toMatchObject({ status: 201 });
+	});
+
+	it("starts a workout while only another user has one in progress", async () => {
+		await addActiveSession("their_active", "user_2");
+
+		await expect(create({ name: "New" })).resolves.toMatchObject({
+			status: 201,
+		});
+	});
+
 	it("returns 500 when saving fails", async () => {
 		await expect(
 			whileSessionWritesFail("insert", () => create({ name: "New" })),
@@ -517,6 +586,61 @@ describe("PATCH /api/sessions/:id", () => {
 		await expect(update("mine", {})).resolves.toMatchObject({
 			status: 400,
 			body: { error: "Invalid request body" },
+		});
+	});
+
+	it.each([{ endTime: 0 }, { endTime: "later" }])(
+		"rejects reopening a session with endTime $endTime while another is in progress",
+		async ({ endTime }) => {
+			await addActiveSession();
+			const before = await read("mine");
+
+			await expect(
+				update("mine", { name: "Reopened", endTime }),
+			).resolves.toEqual(IN_PROGRESS);
+
+			await expect(read("mine")).resolves.toEqual(before);
+		},
+	);
+
+	it("edits the workout in progress, including an end time of 0", async () => {
+		await addActiveSession();
+
+		await expect(
+			update("active", { name: "Renamed", endTime: 0 }),
+		).resolves.toMatchObject({
+			status: 200,
+			body: { name: "Renamed", endTime: null },
+		});
+	});
+
+	it("edits a finished session while a workout is in progress", async () => {
+		await addActiveSession();
+
+		await expect(
+			update("mine", { name: "Renamed", endTime: END.getTime() }),
+		).resolves.toMatchObject({ status: 200, body: { name: "Renamed" } });
+		await expect(update("mine", { notes: "Strong" })).resolves.toMatchObject({
+			status: 200,
+		});
+	});
+
+	// Sessions like these were stored before a second one was rejected.
+	it("keeps each of two existing workouts in progress editable", async () => {
+		await addActiveSession();
+		await addActiveSession("duplicate");
+
+		await expect(update("active", { endTime: 0 })).resolves.toMatchObject({
+			status: 200,
+		});
+	});
+
+	it("reopens a session while only another user has one in progress", async () => {
+		await addActiveSession("their_active", "user_2");
+
+		await expect(update("mine", { endTime: 0 })).resolves.toMatchObject({
+			status: 200,
+			body: { endTime: null },
 		});
 	});
 
