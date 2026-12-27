@@ -14,6 +14,10 @@ import {
 	isBodyWeightPair,
 } from "@/lib/body-weight";
 import {
+	IMPORT_TOO_LARGE_MESSAGE,
+	MAX_IMPORT_CONTENT_BYTES,
+} from "@/lib/import-limit";
+import {
 	integerQueryParam,
 	nonEmptyString,
 	normalizeParamString,
@@ -212,8 +216,6 @@ export const uploadDeleteQuerySchema = object({
 	path: ["filename"],
 });
 
-export const MAX_IMPORT_CONTENT_BYTES = 5 * 1024 * 1024;
-
 export const exportQuerySchema = object({
 	format: preprocess(
 		(value) => {
@@ -234,7 +236,7 @@ export const importDataSchema = object({
 			(value) =>
 				new TextEncoder().encode(value).byteLength <= MAX_IMPORT_CONTENT_BYTES,
 			{
-				message: "Import content exceeds maximum allowed size of 5MB",
+				message: IMPORT_TOO_LARGE_MESSAGE,
 			},
 		),
 });

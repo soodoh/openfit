@@ -129,7 +129,7 @@ type ExportSession = OpenFitExport["sessions"][number];
 type ExportSet = ExportSession["setGroups"][number]["sets"][number];
 
 export function formatJson(data: OpenFitExport): string {
-	return JSON.stringify(data, null, 2);
+	return JSON.stringify(data);
 }
 
 export function parseJson(jsonText: string): OpenFitExport {
@@ -242,6 +242,14 @@ function parseCsvRows(csvText: string): string[][] {
 	let currentRow: string[] = [];
 	let currentField = "";
 	let inQuotes = false;
+	// Fields are taken in slices: adding a character at a time needs gigabytes
+	// of memory for a file near the import limit.
+	let sliceStart = 0;
+	/** Adds the text before `end` to the field and skips the character there. */
+	const takeSlice = (end: number) => {
+		currentField += text.slice(sliceStart, end);
+		sliceStart = end + 1;
+	};
 
 	for (let i = 0; i < text.length; i += 1) {
 		const char = text[i];
@@ -249,39 +257,37 @@ function parseCsvRows(csvText: string): string[][] {
 		if (inQuotes) {
 			if (char === '"') {
 				if (text[i + 1] === '"') {
-					currentField += '"';
+					// Keeps the first quote of the pair and skips the second.
+					takeSlice(i + 1);
 					i += 1;
 				} else {
+					takeSlice(i);
 					inQuotes = false;
 				}
-			} else {
-				currentField += char;
 			}
 			continue;
 		}
 
 		if (char === '"') {
+			takeSlice(i);
 			inQuotes = true;
 		} else if (char === ",") {
+			takeSlice(i);
 			currentRow.push(currentField);
 			currentField = "";
-		} else if (char === "\r") {
-			if (text[i + 1] === "\n") {
+		} else if (char === "\r" || char === "\n") {
+			takeSlice(i);
+			if (char === "\r" && text[i + 1] === "\n") {
 				i += 1;
+				sliceStart += 1;
 			}
 			currentRow.push(currentField);
 			rows.push(currentRow);
 			currentRow = [];
 			currentField = "";
-		} else if (char === "\n") {
-			currentRow.push(currentField);
-			rows.push(currentRow);
-			currentRow = [];
-			currentField = "";
-		} else {
-			currentField += char;
 		}
 	}
+	takeSlice(text.length);
 
 	if (currentField.length > 0 || currentRow.length > 0) {
 		currentRow.push(currentField);
