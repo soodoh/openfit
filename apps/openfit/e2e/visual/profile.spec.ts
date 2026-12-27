@@ -84,6 +84,10 @@ test("Profile sheet with a Settings draft on a phone in light", async ({
 	);
 	await withProfileFixture(page, baseURL, "light", async (profile) => {
 		await profile.getByRole("radio", { name: "Dark" }).check();
+		// Checking while the sheet slides in can scroll it, so put it back at the top.
+		await profile
+			.getByRole("group", { name: "Workout defaults" })
+			.evaluate((fields) => fields.scrollIntoView({ block: "center" }));
 		await expect(
 			profile.getByRole("tab", { name: "Settings, unsaved changes" }),
 		).toBeVisible();
