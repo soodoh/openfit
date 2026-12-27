@@ -1195,6 +1195,10 @@ describe("AutocompleteExercise while the gym filter or the search is not loaded"
 	});
 
 	describe("when the search fails", () => {
+		afterEach(() => {
+			focusManager.setFocused(undefined);
+		});
+
 		async function renderFailing(queryClient?: QueryClient) {
 			const picker = await renderPicker(queryClient);
 			const { screen } = picker;
@@ -1286,46 +1290,28 @@ describe("AutocompleteExercise while the gym filter or the search is not loaded"
 			await expect.element(searchFailed).toBeVisible();
 			await expect.element(filtered).not.toBeInTheDocument();
 			await expect.element(noMatches).not.toBeInTheDocument();
-			focusManager.setFocused(undefined);
 		});
 
-		it.each([
-			["is showing", () => {}],
-			["is being retried", (retry: () => Promise<void>) => retry()],
-		])(
-			"drops the failure that %s when the term changes",
-			async (_, maybeRetry) => {
-				api.answer(SEARCH, failure);
-				const { input, loading, searchFailed, searchRetry } =
-					await renderFailing();
-				await expect.element(searchFailed).toBeVisible();
-				const pending = holdAnswer();
-				api.answer(SEARCH, pending);
-				await maybeRetry(() => searchRetry.click());
-
-				await input.fill("z");
-
-				await expect.element(searchFailed).not.toBeInTheDocument();
-				await expect.element(searchRetry).not.toBeInTheDocument();
-				await expect.element(loading).not.toBeInTheDocument();
-			},
-		);
+		type Picker = Awaited<ReturnType<typeof renderFailing>>;
+		const newTerm = (picker: Picker) => picker.input.fill("z");
+		const newFilter = (picker: Picker) => picker.allEquipment.click();
 
 		it.each([
-			["is showing", () => {}],
-			["is being retried", (retry: () => Promise<void>) => retry()],
+			{ change: "the term", apply: newTerm, retried: false },
+			{ change: "the term", apply: newTerm, retried: true },
+			{ change: "the equipment filter", apply: newFilter, retried: false },
+			{ change: "the equipment filter", apply: newFilter, retried: true },
 		])(
-			"drops the failure that %s when the equipment filter changes",
-			async (_, maybeRetry) => {
+			"drops the old failure when $change changes (retried: $retried)",
+			async ({ apply, retried }) => {
 				api.answer(SEARCH, failure);
-				const { allEquipment, loading, searchFailed, searchRetry } =
-					await renderFailing();
+				const picker = await renderFailing();
+				const { loading, searchFailed, searchRetry } = picker;
 				await expect.element(searchFailed).toBeVisible();
-				const pending = holdAnswer();
-				api.answer(SEARCH, pending);
-				await maybeRetry(() => searchRetry.click());
+				api.answer(SEARCH, holdAnswer());
+				if (retried) await searchRetry.click();
 
-				await allEquipment.click();
+				await apply(picker);
 
 				await expect.element(searchFailed).not.toBeInTheDocument();
 				await expect.element(searchRetry).not.toBeInTheDocument();
