@@ -44,6 +44,8 @@ export function useInlineRetry({
 	sharedRetryNeeded?: boolean;
 }) {
 	const retryRef = useRef<HTMLButtonElement>(null);
+	// Tells a press from the ones before it, which may still be in flight
+	const latestPress = useRef(0);
 	const [pressed, setPressed] = useState(false);
 	// A failure offers Retry, which stays through recovery until focus has moved
 	const [offered, setOffered] = useState(failed);
@@ -71,8 +73,9 @@ export function useInlineRetry({
 	const retry = async () => {
 		if (isFetching || retrying) return;
 		setPressed(true);
+		const press = ++latestPress.current;
 		const result = await refetch().catch(() => null);
-		if (!result?.isSuccess) setPressed(false);
+		if (press === latestPress.current && !result?.isSuccess) setPressed(false);
 	};
 
 	return {
