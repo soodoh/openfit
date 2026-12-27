@@ -1,5 +1,24 @@
 # openfit
 
+## 0.12.23
+
+### Patch Changes
+
+- e7f5e91: Say that workouts could not be loaded, and offer a retry, on the Logs page's Calendar and List views instead of showing zero workouts.
+- fc0a54b: Say that the session could not be checked, with a retry, instead of showing a signed-in user the guest landing page when the check fails.
+
+## 0.12.22
+
+### Patch Changes
+
+- cfc6c15: Keep Retry and its error reachable in the workout page, workout details, routine days, profile settings and the admin exercise form: a second failure shows right away instead of staying behind a loading message, and keyboard focus stays on Retry until everything has loaded.
+
+## 0.12.21
+
+### Patch Changes
+
+- cc7076b: Wait for the check for a workout in progress to succeed before a workout can be started from Routines or New Session, so a slow or offline check can no longer lead to a second active workout.
+
 ## 0.12.20
 
 ### Patch Changes

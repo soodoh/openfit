@@ -68,6 +68,25 @@ describe("shell chrome by auth state", () => {
 			.not.toBeInTheDocument();
 	});
 
+	it("shows only the brand while the session check has failed", async () => {
+		mockUseAuth.mockReturnValue({
+			isAuthenticated: false,
+			isLoading: false,
+			sessionCheckFailed: true,
+		});
+
+		const screen = await render(<AppWrapper>content</AppWrapper>);
+
+		await expect
+			.element(screen.getByRole("link", { name: "OpenFit" }))
+			.toHaveAttribute("href", "/");
+		expect(screen.getByRole("link").elements()).toHaveLength(1);
+		await expect.element(screen.getByRole("button")).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole("navigation"))
+			.not.toBeInTheDocument();
+	});
+
 	it("shows guest chrome once signed out", async () => {
 		mockUseAuth.mockReturnValue({ isAuthenticated: false, isLoading: false });
 

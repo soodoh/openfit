@@ -288,6 +288,18 @@ describe("createSession", () => {
 		});
 	});
 
+	it("rejects a second workout in progress as a conflict and changes nothing", async () => {
+		await addSourceDay();
+		await createSession("user_1", { templateId: DAY.id });
+		const before = storedWorkouts();
+
+		await expect(
+			createSession("user_1", { templateId: DAY.id }),
+		).rejects.toMatchObject({ reason: "conflict" });
+
+		expect(storedWorkouts()).toEqual(before);
+	});
+
 	it("prefers a given name over the routine day's description", async () => {
 		await addSourceDay();
 
@@ -363,6 +375,17 @@ describe("updateSession", () => {
 		await expect(
 			updateSession("user_1", "logged", { endTime: 0 }),
 		).resolves.toMatchObject({ endTime: null });
+	});
+
+	it("rejects reopening while another workout is in progress and changes nothing", async () => {
+		await createSession("user_1", { name: "Pull" });
+		const before = storedWorkouts();
+
+		await expect(
+			updateSession("user_1", "logged", { endTime: 0 }),
+		).rejects.toMatchObject({ reason: "conflict" });
+
+		expect(storedWorkouts()).toEqual(before);
 	});
 
 	it.each([

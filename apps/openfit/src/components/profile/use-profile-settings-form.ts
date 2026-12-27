@@ -2,7 +2,6 @@ import { useTheme } from "next-themes";
 import { type SubmitEvent, useState } from "react";
 import { type Theme, ThemeEnum } from "@/db/schema/user-data";
 import { useUnits, useUpdateUserProfile, useUserProfile } from "@/hooks";
-import { hasFailedWithoutData } from "@/hooks/use-inline-retry";
 import { REPETITION_UNIT, WEIGHT_UNIT } from "@/lib/units";
 
 export type ProfileSettings = {
@@ -97,28 +96,14 @@ export function useProfileSettingsForm({ onSaved }: { onSaved: () => void }) {
 		}
 	};
 
-	// The draft needs both requests, so one retry covers whichever is missing
-	const queries = [profileQuery, unitsQuery];
-	const missing = queries.filter((query) => query.data === undefined);
-	const load = {
-		failed: queries.some(hasFailedWithoutData),
-		// Refetching what has already loaded must not hold up recovery
-		isFetching: missing.some((query) => query.isFetching),
-		refetch: async () => {
-			const results = await Promise.all(
-				missing.map((query) => query.refetch()),
-			);
-			return { isSuccess: results.every((result) => result.isSuccess) };
-		},
-	};
-
 	return {
 		values,
 		units,
 		dirty,
 		pending,
 		error,
-		load,
+		/** What the draft needs, so one retry covers whichever failed. */
+		queries: [profileQuery, unitsQuery],
 		change,
 		save,
 	} as const;

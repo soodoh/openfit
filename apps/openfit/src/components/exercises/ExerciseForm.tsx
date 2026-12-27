@@ -29,11 +29,7 @@ import {
 	useMuscleGroups,
 	useUpdateUserExercise,
 } from "@/hooks";
-import {
-	hasFailedWithoutData,
-	type RetryableQuery,
-	useInlineRetry,
-} from "@/hooks/use-inline-retry";
+import { type RetryableQuery, useQueriesRetry } from "@/hooks/use-inline-retry";
 import {
 	createExerciseDraft,
 	type ExerciseDraft,
@@ -171,47 +167,38 @@ function MuscleGroup({
 type OptionList = {
 	/** What the error calls these options. */
 	name: string;
-	query: RetryableQuery & { data: unknown };
+	query: RetryableQuery;
 	/** The field that offers these options. */
 	fieldRef: RefObject<HTMLButtonElement | null>;
 };
 
 /** One error and Retry for every option list that failed to load. */
-function OptionsFeedback({ lists }: { lists: OptionList[] }): ReactNode {
-	const failed = lists.filter((list) => hasFailedWithoutData(list.query));
-	const isFetching = failed.some((list) => list.query.isFetching);
+function OptionsFeedback({
+	lists,
+}: {
+	lists: [OptionList, ...OptionList[]];
+}): ReactNode {
+	const [recoveringField, setRecoveringField] =
+		useState<OptionList["fieldRef"]>();
+	const retry = useQueriesRetry(
+		// Each list is usable by itself, so one still on its first load holds nothing up.
+		lists
+			.map((list) => list.query)
+			.filter((query) => query.errorUpdateCount > 0),
+		{ focusRef: recoveringField ?? lists[0].fieldRef },
+	);
+	const failed = lists.filter((list) =>
+		retry.failedQueries.includes(list.query),
+	);
 	const firstFailedField = failed[0]?.fieldRef;
-	const recoveringField = useRef<OptionList["fieldRef"]>(undefined);
-	const focusRef = useRef<HTMLButtonElement | null>(null);
-	// Runs before the retry's own effect. A field may only exist once its options have loaded.
-	useEffect(() => {
-		// Held while fetching, so that lists arriving one by one don't move the target.
-		if (firstFailedField && (!isFetching || !recoveringField.current)) {
-			recoveringField.current = firstFailedField;
-		}
-		focusRef.current = recoveringField.current?.current ?? null;
-	});
-	// Every list that has failed, which only grows: a list that loads cannot fail this way again.
-	const [seen, setSeen] = useState<string[]>([]);
-	const unseen = failed.filter((list) => !seen.includes(list.name));
-	if (unseen.length > 0) {
-		setSeen([...seen, ...unseen.map((list) => list.name)]);
+	// Held while fetching, so that lists arriving one by one don't move the target.
+	if (
+		firstFailedField &&
+		firstFailedField !== recoveringField &&
+		(!retry.isFetching || !recoveringField)
+	) {
+		setRecoveringField(firstFailedField);
 	}
-	const retry = useInlineRetry({
-		failed: failed.length > 0,
-		// A list still on its first load has not failed, so it holds nothing up.
-		ready: failed.length === 0,
-		isFetching,
-		refetch: async () => {
-			const results = await Promise.all(
-				failed.map((list) => list.query.refetch()),
-			);
-			return { isSuccess: results.every((result) => result.isSuccess) };
-		},
-		focusRef,
-		// A pressed retry does not cover a list that fails after the press, so drop it.
-		resetKey: seen.join(),
-	});
 	const names = new Intl.ListFormat("en").format(
 		failed.map((list) => list.name),
 	);
