@@ -3,6 +3,8 @@ import { type ReactEventHandler, type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { AddExerciseRow } from "@/components/routines/AddExerciseRow";
+import { AddSupersetExerciseModal } from "@/components/workoutSet/AddSupersetExerciseModal";
 import { useExerciseSearch } from "@/hooks/queries/use-exercises";
 import { useGym } from "@/hooks/queries/use-gyms";
 import { useUserProfile } from "@/hooks/queries/use-user-profile";
@@ -12,7 +14,11 @@ import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
 } from "@/test/fetch";
-import { createExerciseSummary, createGym } from "@/test/fixtures";
+import {
+	createExerciseSummary,
+	createGym,
+	createWorkoutSetGroup,
+} from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
 import { AutocompleteExercise } from "./AutocompleteExercise";
 
@@ -21,130 +27,163 @@ const mockUseGym = vi.fn();
 const mockUseGyms = vi.fn();
 const mockUseUserProfile = vi.fn();
 
-vi.mock("@/components/ui/Command", () => ({
-	Command: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-	CommandEmpty: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	CommandGroup: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	CommandItem: ({
-		children,
-		onSelect,
-	}: {
-		children: ReactNode;
-		onSelect?: () => void;
-	}) => (
-		<button type="button" onClick={onSelect}>
-			{children}
-		</button>
-	),
-	CommandList: ({
-		children,
-		onTouchMove,
-		onWheel,
-	}: {
-		children: ReactNode;
-		onTouchMove?: React.TouchEventHandler<HTMLDivElement>;
-		onWheel?: React.WheelEventHandler<HTMLDivElement>;
-	}) => (
-		<div onTouchMove={onTouchMove} onWheel={onWheel}>
-			{children}
-		</div>
-	),
-}));
+/** Keyboard focus depends on the real Radix and cmdk parts, not these stand-ins. */
+const parts = vi.hoisted(() => ({ real: false }));
 
-vi.mock("@/components/ui/DropdownMenu", () => ({
-	DropdownMenu: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	DropdownMenuContent: ({ children }: { children: ReactNode }) => (
-		<div>{children}</div>
-	),
-	DropdownMenuItem: ({
-		children,
-		onClick,
-	}: {
-		children: ReactNode;
-		onClick?: () => void;
-	}) => (
-		<button type="button" onClick={onClick}>
-			{children}
-		</button>
-	),
-	DropdownMenuSeparator: () => <hr />,
-	DropdownMenuTrigger: ({ children }: { children: ReactNode }) => (
-		<>{children}</>
-	),
-}));
+async function realWhenAsked<Module extends object>(
+	importOriginal: () => Promise<unknown>,
+	standIns: Record<string, (props: never) => ReactNode>,
+) {
+	const actual = (await importOriginal()) as Module;
+	const { createElement } = await import("react");
+	return Object.fromEntries(
+		Object.entries(standIns).map(([name, StandIn]) => [
+			name,
+			(props: object) =>
+				createElement(
+					(parts.real
+						? actual[name as keyof Module]
+						: StandIn) as React.FunctionComponent<object>,
+					props,
+				),
+		]),
+	);
+}
 
-vi.mock("@/components/ui/Popover", () => ({
-	Popover: ({ children, open }: { children: ReactNode; open?: boolean }) => (
-		<div data-testid="popover" data-open={open ? "true" : "false"}>
-			{children}
-		</div>
-	),
-	PopoverAnchor: ({ children }: { children: ReactNode }) => <>{children}</>,
-	PopoverContent: ({
-		children,
-		onInteractOutside,
-		onPointerDownOutside,
-	}: {
-		children: ReactNode;
-		onInteractOutside?: (event: {
-			target: HTMLElement;
-			preventDefault: () => void;
-		}) => void;
-		onPointerDownOutside?: (event: { preventDefault: () => void }) => void;
-	}) => (
-		// The input's blur handler looks for Radix's wrapper to stay open
-		<div data-radix-popper-content-wrapper="">
-			<button
-				type="button"
-				onClick={() =>
-					onInteractOutside?.({
-						target: document.createElement("input"),
-						preventDefault: vi.fn(),
-					})
-				}
-			>
-				Simulate interact outside
+vi.mock("@/components/ui/Command", (importOriginal) =>
+	realWhenAsked(importOriginal, {
+		Command: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+		CommandEmpty: ({ children }: { children: ReactNode }) => (
+			<div>{children}</div>
+		),
+		CommandGroup: ({ children }: { children: ReactNode }) => (
+			<div>{children}</div>
+		),
+		CommandItem: ({
+			children,
+			onSelect,
+		}: {
+			children: ReactNode;
+			onSelect?: () => void;
+		}) => (
+			<button type="button" onClick={onSelect}>
+				{children}
 			</button>
-			<button
-				type="button"
-				onClick={() => onPointerDownOutside?.({ preventDefault: vi.fn() })}
-			>
-				Simulate pointer down outside
-			</button>
-			{children}
-		</div>
-	),
-}));
+		),
+		CommandList: ({
+			children,
+			onTouchMove,
+			onWheel,
+		}: {
+			children: ReactNode;
+			onTouchMove?: React.TouchEventHandler<HTMLDivElement>;
+			onWheel?: React.WheelEventHandler<HTMLDivElement>;
+		}) => (
+			<div onTouchMove={onTouchMove} onWheel={onWheel}>
+				{children}
+			</div>
+		),
+	}),
+);
 
-vi.mock("@/components/ui/Input", () => ({
-	Input: ({
-		value,
-		onBlur,
-		onChange,
-		onFocus,
-		onKeyDown,
-		placeholder,
-		ref,
-	}: React.ComponentProps<"input">) => (
-		<input
-			ref={ref}
-			placeholder={placeholder}
-			value={value}
-			onBlur={onBlur}
-			onChange={onChange}
-			onFocus={onFocus}
-			onKeyDown={onKeyDown}
-		/>
-	),
-}));
+vi.mock("@/components/ui/DropdownMenu", (importOriginal) =>
+	realWhenAsked(importOriginal, {
+		DropdownMenu: ({ children }: { children: ReactNode }) => (
+			<div>{children}</div>
+		),
+		DropdownMenuContent: ({ children }: { children: ReactNode }) => (
+			<div>{children}</div>
+		),
+		DropdownMenuItem: ({
+			children,
+			onClick,
+		}: {
+			children: ReactNode;
+			onClick?: () => void;
+		}) => (
+			<button type="button" onClick={onClick}>
+				{children}
+			</button>
+		),
+		DropdownMenuSeparator: () => <hr />,
+		DropdownMenuTrigger: ({ children }: { children: ReactNode }) => (
+			<>{children}</>
+		),
+	}),
+);
+
+vi.mock("@/components/ui/Popover", (importOriginal) =>
+	realWhenAsked(importOriginal, {
+		Popover: ({ children, open }: { children: ReactNode; open?: boolean }) => (
+			<div data-testid="popover" data-open={open ? "true" : "false"}>
+				{children}
+			</div>
+		),
+		PopoverAnchor: ({ children }: { children: ReactNode }) => <>{children}</>,
+		PopoverContent: ({
+			children,
+			onInteractOutside,
+			onPointerDownOutside,
+		}: {
+			children: ReactNode;
+			onInteractOutside?: (event: {
+				target: HTMLElement;
+				preventDefault: () => void;
+			}) => void;
+			onPointerDownOutside?: (event: { preventDefault: () => void }) => void;
+		}) => (
+			// The input's blur handler looks for Radix's wrapper to stay open
+			<div data-radix-popper-content-wrapper="">
+				<button
+					type="button"
+					onClick={() =>
+						onInteractOutside?.({
+							target: document.createElement("input"),
+							preventDefault: vi.fn(),
+						})
+					}
+				>
+					Simulate interact outside
+				</button>
+				<button
+					type="button"
+					onClick={() => onPointerDownOutside?.({ preventDefault: vi.fn() })}
+				>
+					Simulate pointer down outside
+				</button>
+				{children}
+			</div>
+		),
+	}),
+);
+
+vi.mock("@/components/ui/Input", (importOriginal) =>
+	realWhenAsked(importOriginal, {
+		Input: ({
+			value,
+			onBlur,
+			onChange,
+			onFocus,
+			onKeyDown,
+			placeholder,
+			ref,
+		}: React.ComponentProps<"input">) => (
+			<input
+				ref={ref}
+				placeholder={placeholder}
+				value={value}
+				onBlur={onBlur}
+				onChange={onChange}
+				onFocus={onFocus}
+				onKeyDown={onKeyDown}
+			/>
+		),
+	}),
+);
 
 vi.mock("@/hooks", () => ({
+	useCreateSet: () => ({ mutateAsync: vi.fn() }),
+	useCreateSetGroup: () => ({ mutateAsync: vi.fn() }),
 	useExerciseSearch: (...args: unknown[]) => mockUseExerciseSearch(...args),
 	useGym: (...args: unknown[]) => mockUseGym(...args),
 	useGyms: (...args: unknown[]) => mockUseGyms(...args),
@@ -621,6 +660,10 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 		await expect.element(retry).toBeVisible();
 
 		await userEvent.tab();
+		await expect
+			.element(screen.getByRole("button", { name: "Home Gym" }).nth(0))
+			.toHaveFocus();
+		await userEvent.tab();
 		await expect.element(retry).toHaveFocus();
 		await expect
 			.element(screen.getByTestId("popover"))
@@ -633,17 +676,23 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 
 	it("returns Tab from the retry to the input's place in the tab order", async () => {
 		gymResponses = [failure];
-		const { input, retry } = await renderPicker();
+		const { screen, input, retry } = await renderPicker();
+		const menu = screen.getByRole("button", { name: "Home Gym" }).nth(0);
 		await expect.element(retry).toBeVisible();
+		await userEvent.tab();
 		await userEvent.tab();
 		await expect.element(retry).toHaveFocus();
 
 		await userEvent.tab({ shift: true });
+		await expect.element(menu).toHaveFocus();
+		await userEvent.tab({ shift: true });
 		await expect.element(input).toHaveFocus();
+		await userEvent.tab();
 		await userEvent.tab();
 		await userEvent.tab();
 
 		await expect.element(retry).not.toHaveFocus();
+		await expect.element(menu).not.toHaveFocus();
 		await expect.element(input).not.toHaveFocus();
 	});
 
@@ -674,6 +723,185 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 
 		await expect.element(unfiltered).toBeVisible();
 		await expect.element(failed).not.toBeInTheDocument();
+	});
+
+	describe.each([
+		[
+			"the Add exercise row",
+			() => <AddExerciseRow sessionOrDayId="day-1" isSession={false} />,
+		],
+		[
+			"the superset dialog",
+			() => (
+				<AddSupersetExerciseModal
+					open
+					onClose={() => {}}
+					setGroup={createWorkoutSetGroup({ id: "group-1", sets: [] })}
+				/>
+			),
+		],
+	])("by keyboard in %s", (_, PickerHost) => {
+		beforeEach(() => {
+			parts.real = true;
+		});
+
+		afterEach(() => {
+			parts.real = false;
+		});
+
+		async function focusPicker() {
+			const screen = await render(
+				<QueryClientProvider client={createTestQueryClient()}>
+					<PickerHost />
+				</QueryClientProvider>,
+			);
+			const input = screen.getByPlaceholder("Search exercises...");
+			// The dialog focuses its first field itself; the row has to be tabbed to
+			if (document.activeElement !== input.element()) await userEvent.tab();
+			await expect.element(input).toHaveFocus();
+			return {
+				screen,
+				input,
+				menu: screen.getByRole("button", { name: "Home Gym" }),
+				retry: screen.getByRole("button", { name: "Retry loading equipment" }),
+				sets: screen.getByRole("spinbutton", { name: "Number of sets" }),
+			};
+		}
+
+		it("tabs through the equipment menu to the next field and closes", async () => {
+			const { input, menu, sets } = await focusPicker();
+
+			await userEvent.tab();
+			await expect.element(menu).toHaveFocus();
+			await userEvent.tab({ shift: true });
+			await expect.element(input).toHaveFocus();
+			await userEvent.tab();
+			await expect.element(menu).toHaveFocus();
+			await userEvent.tab();
+
+			await expect.element(sets).toHaveFocus();
+			await expect.element(menu).not.toBeInTheDocument();
+		});
+
+		it("tabs through the menu and the retry, and back the same way", async () => {
+			gymResponses = [failure];
+			const { input, menu, retry, sets } = await focusPicker();
+			await expect.element(retry).toBeVisible();
+
+			await userEvent.tab();
+			await expect.element(menu).toHaveFocus();
+			await userEvent.tab();
+			await expect.element(retry).toHaveFocus();
+			await userEvent.tab({ shift: true });
+			await expect.element(menu).toHaveFocus();
+			await userEvent.tab({ shift: true });
+			await expect.element(input).toHaveFocus();
+			await userEvent.tab();
+			await userEvent.tab();
+			await userEvent.tab();
+
+			await expect.element(sets).toHaveFocus();
+			await expect.element(menu).not.toBeInTheDocument();
+		});
+
+		it("picks an exercise after choosing All Equipment while the equipment fails", async () => {
+			gymResponses = [failure];
+			const { screen, input, menu, retry } = await focusPicker();
+			await expect.element(retry).toBeVisible();
+			await userEvent.tab();
+
+			await userEvent.keyboard("{Enter}");
+			const allEquipment = screen.getByRole("menuitem", {
+				name: "All Equipment",
+			});
+			await userEvent.keyboard("{ArrowDown}");
+			await expect.element(allEquipment).toHaveFocus();
+			await userEvent.keyboard("{Enter}");
+
+			const chosen = screen.getByRole("button", { name: "All", exact: true });
+			await expect.element(chosen).toHaveFocus();
+			await expect.element(menu).not.toBeInTheDocument();
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect.element(screen.getByText("Leg Press")).toBeVisible();
+
+			await userEvent.tab({ shift: true });
+			await expect.element(input).toHaveFocus();
+			await userEvent.keyboard("{Enter}");
+			await expect.element(input).toHaveValue("Leg Press");
+		});
+
+		it("switches gym from the menu with the keyboard", async () => {
+			mockUseGyms.mockReturnValue({
+				data: [
+					{ id: "gym-1", name: "Home Gym" },
+					{ id: "gym-2", name: "Club" },
+				],
+			});
+			const { screen } = await focusPicker();
+			await userEvent.tab();
+
+			await userEvent.keyboard(" ");
+			await userEvent.keyboard("{ArrowDown}");
+			await userEvent.keyboard("{Enter}");
+
+			await expect
+				.element(screen.getByRole("button", { name: "Club" }))
+				.toHaveFocus();
+			await expect.element(screen.getByText("Push Up")).toBeVisible();
+		});
+
+		it("keeps focus in the picker when Escape closes the menu, then the list", async () => {
+			const { screen, input, menu, sets } = await focusPicker();
+			await userEvent.tab();
+			await userEvent.keyboard("{Enter}");
+			const item = screen.getByRole("menuitem", { name: "All Equipment" });
+			await expect.element(item).toBeVisible();
+
+			await userEvent.keyboard("{Escape}");
+			await expect.element(item).not.toBeInTheDocument();
+			await expect.element(menu).toHaveFocus();
+			await userEvent.keyboard("{Escape}");
+
+			await expect.element(menu).not.toBeInTheDocument();
+			await expect.element(input).toHaveFocus();
+			await userEvent.tab();
+			await expect.element(sets).toHaveFocus();
+		});
+
+		it("leaves focus in another field when Escape closes a list left open", async () => {
+			const { screen, menu, sets } = await focusPicker();
+			await menu.click();
+			await screen.getByRole("menuitem", { name: "All Equipment" }).click();
+			const chosen = screen.getByRole("button", { name: "All", exact: true });
+			await expect.element(chosen).toHaveFocus();
+			// Without styles the list would cover the field
+			document
+				.querySelector<HTMLElement>("[data-radix-popper-content-wrapper]")
+				?.style.setProperty("margin-top", "400px");
+			await sets.click();
+			await expect.element(chosen).toBeVisible();
+
+			await userEvent.keyboard("{Escape}");
+
+			await expect.element(chosen).not.toBeInTheDocument();
+			await expect.element(sets).toHaveFocus();
+		});
+
+		it("returns focus to the input when Escape closes the list from the retry", async () => {
+			gymResponses = [failure];
+			const { input, retry, sets } = await focusPicker();
+			await expect.element(retry).toBeVisible();
+			await userEvent.tab();
+			await userEvent.tab();
+			await expect.element(retry).toHaveFocus();
+
+			await userEvent.keyboard("{Escape}");
+
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect.element(input).toHaveFocus();
+			await userEvent.tab();
+			await expect.element(sets).toHaveFocus();
+		});
 	});
 
 	describe("with the profile still to be fetched", () => {
@@ -730,6 +958,7 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 			await expect.element(input).toHaveValue("");
 			expect(searches()).toEqual([]);
 
+			await userEvent.tab();
 			await userEvent.tab();
 			await expect.element(retry).toHaveFocus();
 			await userEvent.keyboard("{Enter}");
