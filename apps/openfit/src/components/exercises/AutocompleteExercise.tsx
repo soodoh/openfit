@@ -195,9 +195,18 @@ export const AutocompleteExercise = ({
 						}
 					}}
 					onPointerDownOutside={(e) => e.preventDefault()}
-					// Closing removes whatever has focus in here. Focusing the input
-					// reopens the list, and the dismissal that follows closes it again.
-					onEscapeKeyDown={() => inputRef.current?.focus()}
+					// Closing removes a focused button in here, so focus the input first.
+					// That reopens the list, and the dismissal that follows closes it.
+					// Escape is heard document-wide: leave focus elsewhere where it is.
+					onEscapeKeyDown={() => {
+						if (
+							document.activeElement?.closest(
+								"[data-radix-popper-content-wrapper]",
+							)
+						) {
+							inputRef.current?.focus();
+						}
+					}}
 				>
 					{/* Gym Filter Header */}
 					<div className="flex items-center gap-1 px-3 py-2 border-b bg-muted/30">
@@ -251,8 +260,7 @@ export const AutocompleteExercise = ({
 						<GymEquipmentFeedback
 							filter={equipmentFilter}
 							defaultGym={defaultGym}
-							inputRef={inputRef}
-							previousRef={menuRef}
+							popover={{ inputRef, menuRef }}
 						/>
 					</div>
 

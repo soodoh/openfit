@@ -28,7 +28,7 @@ const mockUseGyms = vi.fn();
 const mockUseUserProfile = vi.fn();
 
 /** Keyboard focus depends on the real Radix and cmdk parts, not these stand-ins. */
-const overlays = vi.hoisted(() => ({ real: false }));
+const parts = vi.hoisted(() => ({ real: false }));
 
 async function realWhenAsked<Module extends object>(
 	importOriginal: () => Promise<unknown>,
@@ -41,7 +41,7 @@ async function realWhenAsked<Module extends object>(
 			name,
 			(props: object) =>
 				createElement(
-					(overlays.real
+					(parts.real
 						? actual[name as keyof Module]
 						: StandIn) as React.FunctionComponent<object>,
 					props,
@@ -740,19 +740,19 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 				/>
 			),
 		],
-	])("by keyboard in %s", (_, Screen) => {
+	])("by keyboard in %s", (_, PickerHost) => {
 		beforeEach(() => {
-			overlays.real = true;
+			parts.real = true;
 		});
 
 		afterEach(() => {
-			overlays.real = false;
+			parts.real = false;
 		});
 
 		async function focusPicker() {
 			const screen = await render(
 				<QueryClientProvider client={createTestQueryClient()}>
-					<Screen />
+					<PickerHost />
 				</QueryClientProvider>,
 			);
 			const input = screen.getByPlaceholder("Search exercises...");
@@ -865,6 +865,25 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 			await expect.element(menu).not.toBeInTheDocument();
 			await expect.element(input).toHaveFocus();
 			await userEvent.tab();
+			await expect.element(sets).toHaveFocus();
+		});
+
+		it("leaves focus in another field when Escape closes a list left open", async () => {
+			const { screen, menu, sets } = await focusPicker();
+			await menu.click();
+			await screen.getByRole("menuitem", { name: "All Equipment" }).click();
+			const chosen = screen.getByRole("button", { name: "All", exact: true });
+			await expect.element(chosen).toHaveFocus();
+			// Without styles the list would cover the field
+			document
+				.querySelector<HTMLElement>("[data-radix-popper-content-wrapper]")
+				?.style.setProperty("margin-top", "400px");
+			await sets.click();
+			await expect.element(chosen).toBeVisible();
+
+			await userEvent.keyboard("{Escape}");
+
+			await expect.element(chosen).not.toBeInTheDocument();
 			await expect.element(sets).toHaveFocus();
 		});
 
