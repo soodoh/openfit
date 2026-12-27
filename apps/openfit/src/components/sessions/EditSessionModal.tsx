@@ -115,6 +115,16 @@ export const EditSessionModal = ({
 			setError("Please enter valid dates");
 			return;
 		}
+		// Left out of an update, the saved start time would be kept.
+		if (session && !startTime) {
+			setError("Enter a start date and time.");
+			return;
+		}
+		// Saving a finished session without its end would reopen the workout.
+		if (session?.endTime && !endTime) {
+			setError("Enter an end date and time.");
+			return;
+		}
 		if (!isDurationValid) {
 			setError("End time must be after start time");
 			return;
@@ -131,9 +141,10 @@ export const EditSessionModal = ({
 					id: session.id,
 					name,
 					startTime: startTime?.getTime(),
-					endTime: endTime?.getTime() ?? undefined,
+					endTime: endTime?.getTime(),
 					notes,
-					impression: impression ?? undefined,
+					// `null` clears a saved rating; left out, there is none to change.
+					impression: impression ?? (session.impression ? null : undefined),
 					...bodyWeightChange,
 				});
 				onClose();

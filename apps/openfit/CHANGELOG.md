@@ -1,5 +1,24 @@
 # openfit
 
+## 0.12.43
+
+### Patch Changes
+
+- 9f305dd: Clearing part of the time in the date and time picker no longer crashes it. The last complete time is kept.
+
+## 0.12.42
+
+### Patch Changes
+
+- df51c54: Say why an empty file can't be imported, instead of "Invalid request body".
+
+## 0.12.41
+
+### Patch Changes
+
+- 5ad2c77: Clearing a workout's rating in the Edit Session form now removes it. Clearing a finished workout's end time now asks for one instead of closing as if it had saved.
+- d78133c: Sets and weight inputs now say what the weight means. Sets of a bodyweight exercise read as `+25 lb × 8` and sets of an assisted exercise as `60 lb assist × 8`, or as plain reps with no weight. Their inputs are labelled "Added weight" and "Assistance".
+
 ## 0.12.40
 
 ### Patch Changes

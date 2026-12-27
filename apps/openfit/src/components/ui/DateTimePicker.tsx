@@ -18,6 +18,30 @@ type DateTimePickerProps = {
 	disabled?: boolean;
 	className?: string;
 };
+type TimeInputProps = {
+	value: string;
+	onChange: (time: string) => void;
+	disabled?: boolean | undefined;
+};
+// A time input that reports only complete times
+function TimeInput({ value, onChange, disabled }: TimeInputProps) {
+	// The time that was showing when the input became incomplete. Writing it back
+	// would drop the keys typed so far, such as the "0" of "01".
+	const [incompleteOver, setIncompleteOver] = React.useState<string>();
+	return (
+		<Input
+			type="time"
+			value={incompleteOver === value ? "" : value}
+			onChange={(e) => {
+				const time = e.target.value;
+				setIncompleteOver(time ? undefined : value);
+				if (time) onChange(time);
+			}}
+			onBlur={() => setIncompleteOver(undefined)}
+			disabled={disabled}
+		/>
+	);
+}
 export function DateTimePicker({
 	value,
 	onChange,
@@ -38,12 +62,12 @@ export function DateTimePicker({
 		selectedDate.setHours(hours, minutes, 0, 0);
 		onChange?.(selectedDate);
 	};
-	const handleTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+	const handleTimeChange = (time: string) => {
 		if (!value) {
-			setTimeWithoutDate(e.target.value);
+			setTimeWithoutDate(time);
 			return;
 		}
-		const [hours, minutes] = e.target.value.split(":").map(Number);
+		const [hours, minutes] = time.split(":").map(Number);
 		const newDate = new Date(value);
 		newDate.setHours(hours, minutes, 0, 0);
 		onChange?.(newDate);
@@ -71,8 +95,7 @@ export function DateTimePicker({
 				</PopoverTrigger>
 				<PopoverContent className="w-auto p-0" align="start">
 					<div className="border-b p-3">
-						<Input
-							type="time"
+						<TimeInput
 							value={timeValue}
 							onChange={handleTimeChange}
 							disabled={disabled}

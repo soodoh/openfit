@@ -42,7 +42,8 @@ export type CreateSessionInput = Input<typeof createSessionSchema>;
 export const updateSessionSchema = object({
 	name: nonEmptyString.optional(),
 	notes: string().max(5_000).optional(),
-	impression: sessionImpressionSchema.optional(),
+	/** Left out, the rating stays as it was; `null` clears it. */
+	impression: sessionImpressionSchema.nullable().optional(),
 	startTime: sessionTimestampSchema.optional(),
 	endTime: sessionTimestampSchema.optional(),
 	/** Left out, it stays as it was; `null` clears it. */
