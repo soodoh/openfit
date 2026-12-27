@@ -8,6 +8,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { BodyWeightField } from "@/components/profile/BodyWeightField";
 import { Button } from "@/components/ui/Button";
 import { DateTimePicker } from "@/components/ui/DateTimePicker";
 import {
@@ -29,6 +30,7 @@ import {
 	hasCheckedForActiveWorkout,
 } from "./ActiveWorkoutCheckFeedback";
 import { SelectTemplate } from "./SelectTemplate";
+import { useSessionBodyWeight } from "./use-session-body-weight";
 
 function isEditingDescription(session: WorkoutSession | undefined): string {
 	return session
@@ -63,6 +65,8 @@ export const EditSessionModal = ({
 	const [workoutTemplate, setWorkoutTemplate] = useState<
 		RoutineDay | undefined
 	>(undefined);
+	const bodyWeight = useSessionBodyWeight(session);
+	const resetBodyWeight = bodyWeight.reset;
 	const [hoveredStar, setHoveredStar] = useState<number | undefined>(undefined);
 	const [isPending, setIsPending] = useState(false);
 	const [error, setError] = useState<string | undefined>(undefined);
@@ -96,10 +100,11 @@ export const EditSessionModal = ({
 			setStartTime(initial);
 			setEndTime(session?.endTime ? new Date(session.endTime) : undefined);
 			setWorkoutTemplate(undefined);
+			resetBodyWeight();
 			setHoveredStar(undefined);
 			setError(undefined);
 		}
-	}, [open, session, defaultStartDate]);
+	}, [open, session, defaultStartDate, resetBodyWeight]);
 	const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		setError(undefined);
@@ -119,6 +124,11 @@ export const EditSessionModal = ({
 			setError("End time must be after start time");
 			return;
 		}
+		const bodyWeightChange = bodyWeight.read();
+		if (!bodyWeightChange) {
+			bodyWeight.focus();
+			return;
+		}
 		setIsPending(true);
 		try {
 			if (session) {
@@ -129,6 +139,7 @@ export const EditSessionModal = ({
 					endTime: endTime?.getTime() ?? undefined,
 					notes,
 					impression: impression ?? undefined,
+					...bodyWeightChange,
 				});
 				onClose();
 			} else {
@@ -139,6 +150,7 @@ export const EditSessionModal = ({
 					endTime: endTime?.getTime(),
 					notes,
 					impression: impression ?? undefined,
+					...bodyWeightChange,
 				});
 				onClose();
 				if (!endTime) {
@@ -174,7 +186,8 @@ export const EditSessionModal = ({
 						(session?.endTime
 							? new Date(session.endTime).getTime()
 							: undefined) ||
-					Boolean(workoutTemplate)
+					Boolean(workoutTemplate) ||
+					bodyWeight.changed
 				}
 				className="sm:max-w-[480px] p-0"
 			>
@@ -251,6 +264,8 @@ export const EditSessionModal = ({
 								onChange={(newTime) => setEndTime(newTime)}
 							/>
 						</div>
+
+						<BodyWeightField {...bodyWeight.field} />
 
 						{/* Rating */}
 						<div className="space-y-2">

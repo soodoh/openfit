@@ -14,6 +14,14 @@ export type BodyWeight = {
 	bodyWeightUnit: WeightUnitName | null;
 };
 
+export const NO_BODY_WEIGHT: BodyWeight = {
+	bodyWeight: null,
+	bodyWeightUnit: null,
+};
+
+/** A body weight as a form holds it. The value is as typed; blank means unknown. */
+export type BodyWeightEntry = { value: string; unit: WeightUnitName };
+
 export function isBodyWeightUnit(value: string): value is WeightUnitName {
 	return value === WEIGHT_UNIT.lb || value === WEIGHT_UNIT.kg;
 }
@@ -28,6 +36,32 @@ export function parseBodyWeight(raw: string): number | null | undefined {
 	const value = parseSetInput(raw, "weight");
 	return value === 0 ? undefined : value;
 }
+
+/** Whether an entry differs, as typed, from the saved one. A blank one has no unit. */
+export function bodyWeightEntryChanged(
+	{ value, unit }: BodyWeightEntry,
+	{ bodyWeight, bodyWeightUnit }: BodyWeight,
+): boolean {
+	return (
+		value !== (bodyWeight?.toString() ?? "") ||
+		(value !== "" && unit !== bodyWeightUnit)
+	);
+}
+
+/** What to save for an entry, or `undefined` to reject it with `INVALID_BODY_WEIGHT`. */
+export function readBodyWeightEntry({
+	value,
+	unit,
+}: BodyWeightEntry): BodyWeight | undefined {
+	const bodyWeight = parseBodyWeight(value);
+	if (bodyWeight === undefined) return undefined;
+	return bodyWeight === null
+		? NO_BODY_WEIGHT
+		: { bodyWeight, bodyWeightUnit: unit };
+}
+
+export const INVALID_BODY_WEIGHT =
+	"Enter a body weight above 0, or leave it blank.";
 
 /**
  * For a request's object schema, together with

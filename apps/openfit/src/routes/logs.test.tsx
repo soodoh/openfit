@@ -15,6 +15,7 @@ import {
 	stubFetch,
 } from "@/test/fetch";
 import {
+	createUserProfile,
 	createWorkoutSession,
 	createWorkoutSessionSummary,
 } from "@/test/fixtures";
@@ -33,6 +34,7 @@ const hooks = vi.hoisted(() => ({
 	useSessionsByDateRange: vi.fn<Hooks["useSessionsByDateRange"]>(),
 	useUnits: vi.fn<Hooks["useUnits"]>(),
 	useSession: vi.fn<Hooks["useSession"]>(),
+	useUserProfile: vi.fn<Hooks["useUserProfile"]>(),
 	updateSession: vi.fn(),
 	deleteSession: vi.fn(),
 }));
@@ -43,6 +45,7 @@ vi.mock("@/hooks", () => ({
 	useSessionsByDateRange: hooks.useSessionsByDateRange,
 	useUnits: hooks.useUnits,
 	useSession: hooks.useSession,
+	useUserProfile: hooks.useUserProfile,
 	useUpdateSession: () => ({ mutateAsync: hooks.updateSession }),
 	useDeleteSession: () => ({ mutateAsync: hooks.deleteSession }),
 }));
@@ -155,6 +158,9 @@ describe("Logs", () => {
 			queryResult.loaded({ repetitionUnits: [], weightUnits: [] }),
 		);
 		hooks.useSession.mockReturnValue(queryResult.disabled());
+		hooks.useUserProfile.mockReturnValue(
+			queryResult.loaded(createUserProfile()),
+		);
 	});
 
 	afterEach(() => {

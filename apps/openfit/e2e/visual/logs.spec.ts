@@ -51,6 +51,8 @@ async function withLogsFixture(
 			const push = await workout("Push day", "2026-04-08T07:00:00Z", 46, {
 				impression: 4,
 				notes: "Bench felt steady. Keep the same first working set next time.",
+				bodyWeight: 180.5,
+				bodyWeightUnit: "lb",
 			});
 			await workout("Lunch mobility", "2026-04-08T12:15:00Z", 17);
 			await workout("Lower body", "2026-04-08T17:10:00Z", 64, {

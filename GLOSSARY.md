@@ -21,6 +21,10 @@ A set logged as preparation rather than as an attempt. It counts toward volume b
 The first finished session in which a user performs an exercise. It establishes that exercise's personal records without counting as setting any.
 _Avoid_: First PR
 
+**Session body weight**:
+The user's body weight recorded on one session, used for that session's volume. It starts as a copy of the profile's and never follows later profile changes.
+_Avoid_: Current weight, weigh-in
+
 ### Exercises
 
 **Exercise catalog**:
