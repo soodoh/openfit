@@ -1,9 +1,16 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { useRoutines } from "@/hooks/queries/use-routines";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import type { Routine } from "@/lib/types";
+import {
+	createJsonErrorResponse,
+	createJsonSuccessResponse,
+} from "@/test/fetch";
 import { createRoutine, createWorkoutSession } from "@/test/fixtures";
+import { createTestQueryClient } from "@/test/query-client";
 import { getRouteComponent } from "@/test/route";
 import RoutinesRoute from "./routines";
 
@@ -305,5 +312,193 @@ describe("routines route", () => {
 			.element(screen.getByText('No routines match "missing"'))
 			.toBeInTheDocument();
 		expect(hooks.fetchNextPage).not.toHaveBeenCalled();
+	});
+});
+
+describe("routines route when routines fail to load", () => {
+	const fetchRoutines = vi.fn<(url: string) => Promise<Response>>();
+	const retry = page.getByRole("button", { name: "Retry loading routines" });
+	const error = page.getByText("Could not load your routines.");
+
+	const failure = () => Promise.resolve(createJsonErrorResponse("Unavailable"));
+	const success = (routines: Routine[], continueCursor: string | null = null) =>
+		Promise.resolve(
+			createJsonSuccessResponse({
+				page: routines,
+				isDone: continueCursor === null,
+				continueCursor,
+			}),
+		);
+
+	async function renderPage() {
+		const queryClient = createTestQueryClient();
+		await render(
+			<QueryClientProvider client={queryClient}>
+				<RoutinesPage />
+			</QueryClientProvider>,
+		);
+		return queryClient;
+	}
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		vi.stubGlobal("fetch", fetchRoutines);
+		fetchRoutines.mockReset().mockImplementation(failure);
+		hooks.useCurrentSession.mockReturnValue({ data: undefined });
+		hooks.useInView.mockReturnValue({ ref: vi.fn(), inView: false });
+		hooks.useRoutines.mockImplementation(useRoutines);
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it("shows an error with a retry instead of the empty state", async () => {
+		await renderPage();
+
+		await expect.element(error).toBeVisible();
+		await expect.element(retry).toBeVisible();
+		await expect
+			.element(page.getByText("No routines yet"))
+			.not.toBeInTheDocument();
+	});
+
+	const heading = page.getByRole("heading", { name: "Routines", level: 1 });
+	const searchField = page.getByRole("searchbox", { name: "Search routines" });
+	const noMatches = page.getByText("No routines found");
+	const listed = page.getByRole("article", { name: "Strength foundations" });
+
+	it("lists the routines after a retry and moves focus to the search field", async () => {
+		await renderPage();
+		await expect.element(retry).toBeVisible();
+
+		const response = Promise.withResolvers<Response>();
+		fetchRoutines.mockImplementation(() => response.promise);
+		await userEvent.click(retry);
+
+		await expect.element(retry).toHaveAttribute("aria-disabled", "true");
+		await expect.element(retry).toHaveFocus();
+		await expect.element(page.getByText("Loading routines…")).toBeVisible();
+		expect(document.querySelector(".animate-pulse")).not.toBeInTheDocument();
+
+		response.resolve(await success([strength]));
+
+		await expect.element(listed).toBeVisible();
+		await expect.element(searchField).toHaveFocus();
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect.element(error).not.toBeInTheDocument();
+	});
+
+	it("shows the empty state after a retry and moves focus to the heading", async () => {
+		await renderPage();
+		await expect.element(retry).toBeVisible();
+
+		fetchRoutines.mockImplementation(() => success([]));
+		await userEvent.click(retry);
+
+		await expect.element(page.getByText("No routines yet")).toBeVisible();
+		await expect.element(heading).toHaveFocus();
+		await expect.element(retry).not.toBeInTheDocument();
+	});
+
+	/** Lists the routines, then searches for "leg" while the request fails. */
+	async function searchAndFail() {
+		fetchRoutines.mockImplementation((url) =>
+			url.includes("search=") ? failure() : success([strength]),
+		);
+		const queryClient = await renderPage();
+		await searchField.fill("leg");
+		await expect.element(retry).toBeVisible();
+		return queryClient;
+	}
+
+	it("shows the error in place of no matches and keeps the search field", async () => {
+		await searchAndFail();
+
+		await expect.element(error).toBeVisible();
+		await expect.element(noMatches).not.toBeInTheDocument();
+		await expect.element(searchField).toHaveValue("leg");
+		await expect.element(searchField).toHaveFocus();
+	});
+
+	it("shows no matches after a retried search and moves focus to the search field", async () => {
+		await searchAndFail();
+
+		fetchRoutines.mockImplementation(() => success([]));
+		await userEvent.click(retry);
+
+		await expect.element(noMatches).toBeVisible();
+		await expect.element(searchField).toHaveFocus();
+		await expect.element(retry).not.toBeInTheDocument();
+	});
+
+	it("drops a failed search's error when the search changes", async () => {
+		await searchAndFail();
+
+		fetchRoutines.mockImplementation(() => new Promise<Response>(() => {}));
+		await searchField.fill("legs");
+
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect.element(error).not.toBeInTheDocument();
+		await expect.element(noMatches).not.toBeInTheDocument();
+		expect(document.querySelector(".animate-pulse")).toBeInTheDocument();
+	});
+
+	it("drops a pending retry when the search changes", async () => {
+		await searchAndFail();
+		const retried = Promise.withResolvers<Response>();
+		fetchRoutines.mockImplementation(() => retried.promise);
+		await userEvent.click(retry);
+		await expect.element(page.getByText("Loading routines…")).toBeVisible();
+
+		const next = Promise.withResolvers<Response>();
+		fetchRoutines.mockImplementation(() => next.promise);
+		await searchField.fill("legs");
+
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect
+			.element(page.getByText("Loading routines…"))
+			.not.toBeInTheDocument();
+		expect(document.querySelector(".animate-pulse")).toBeInTheDocument();
+
+		retried.resolve(await failure());
+		next.resolve(await success([]));
+
+		await expect.element(noMatches).toBeVisible();
+		await expect.element(error).not.toBeInTheDocument();
+		await expect.element(searchField).toHaveFocus();
+	});
+
+	it("keeps the listed routines when a background refetch fails", async () => {
+		fetchRoutines.mockImplementation(() => success([strength]));
+		const queryClient = await renderPage();
+		await expect.element(listed).toBeVisible();
+
+		fetchRoutines.mockImplementation(failure);
+		await queryClient.refetchQueries();
+
+		expect(queryClient.getQueryCache().getAll()[0]?.state.status).toBe("error");
+		await expect.element(listed).toBeVisible();
+		await expect.element(retry).not.toBeInTheDocument();
+	});
+
+	it("keeps the listed routines when a further page fails", async () => {
+		hooks.useInView.mockReturnValue({ ref: vi.fn(), inView: true });
+		const nextPage = Promise.withResolvers<Response>();
+		fetchRoutines.mockImplementation((url) => {
+			if (!url.includes("cursor=")) return success([strength], "next");
+			// The sentinel stays in view, so hold the request that follows the failure
+			return fetchRoutines.mock.calls.length > 2 ? nextPage.promise : failure();
+		});
+
+		const queryClient = await renderPage();
+
+		await vi.waitFor(() =>
+			expect(
+				queryClient.getQueryCache().getAll()[0]?.state.errorUpdateCount,
+			).toBe(1),
+		);
+		await expect.element(listed).toBeVisible();
+		await expect.element(retry).not.toBeInTheDocument();
 	});
 });
