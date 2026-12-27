@@ -114,14 +114,19 @@ export const WorkoutDetailDialog = ({
 	/** Choose where focus lands after closing (call `preventDefault` to take over). */
 	onCloseAutoFocus?: (event: Event) => void;
 }): ReactNode => {
-	const [state, setState] = useState<{ id?: string; view: View }>({
+	const [state, setState] = useState<{
+		id?: string;
+		view: View;
+		/** A deletion from this dialog removed the workout. */
+		deleted?: boolean;
+	}>({
 		id: sessionId,
 		view: "detail",
 	});
 	if (state.id !== sessionId) {
 		setState({ id: sessionId, view: "detail" });
 	}
-	const view = state.id === sessionId ? state.view : "detail";
+	const chosenView = state.id === sessionId ? state.view : "detail";
 	const [editDirty, setEditDirty] = useState(false);
 	const [deleting, setDeleting] = useState(false);
 	const returnFocus = useRef<"edit" | "delete" | null>(null);
@@ -131,22 +136,29 @@ export const WorkoutDetailDialog = ({
 	const unitsQuery = useUnits();
 	const { data } = workoutQuery;
 	const units = unitsQuery.data;
-	// Keep showing the workout while a deletion refreshes its (now missing) record.
+	// A deletion started here empties the record before this dialog has closed.
+	const deletedHere =
+		(chosenView === "delete" && deleting) || state.deleted === true;
+	// A workout that was not found is a successful response without data.
+	const notFound = !data && workoutQuery.dataUpdatedAt > 0 && !deletedHere;
+	// Not-found replaces an edit or confirmation, leaving nothing to go back to.
+	const view = notFound ? "detail" : chosenView;
 	const lastSession = useRef<WorkoutSession | undefined>(undefined);
 	if (data) lastSession.current = data;
 	const session =
 		data ??
-		(lastSession.current?.id === sessionId ? lastSession.current : undefined);
+		(!notFound && lastSession.current?.id === sessionId
+			? lastSession.current
+			: undefined);
 
 	const titleRef = useRef<HTMLHeadingElement>(null);
 	const workoutFailed = !session && hasFailedWithoutData(workoutQuery);
-	const unitsFailed = hasFailedWithoutData(unitsQuery);
+	// A workout that was not found needs no units.
+	const unitsFailed = !notFound && hasFailedWithoutData(unitsQuery);
 	const loadRetry = useInlineRetry({
 		failed: workoutFailed || unitsFailed,
 		// A workout that was not found has loaded too: there is nothing to retry.
-		ready:
-			units !== undefined &&
-			(session !== undefined || workoutQuery.dataUpdatedAt > 0),
+		ready: notFound || (units !== undefined && session !== undefined),
 		isFetching:
 			(workoutFailed && workoutQuery.isFetching) ||
 			(unitsFailed && unitsQuery.isFetching),
@@ -196,8 +208,9 @@ export const WorkoutDetailDialog = ({
 	// The retry stays until focus has moved off it.
 	if (!session || !units || loadRetry.retrying) {
 		title = loadRetry.failed ? "Workout unavailable" : "Loading workout";
-		// Focus lands on the title as a retry finishes, so it names the workout by then.
-		if (session && units) title = session.name || "Workout";
+		// Focus lands on the title as a retry finishes, so it says what loaded by then.
+		if (notFound) title = "Workout not found";
+		else if (session && units) title = session.name || "Workout";
 		content = (
 			<div className="px-6 py-10 text-center text-muted-foreground [&_p]:justify-center">
 				<RetryFeedback
@@ -205,7 +218,8 @@ export const WorkoutDetailDialog = ({
 					errorText="Couldn't load this workout."
 					loadingText="Loading workout…"
 					label="Try again"
-					pending
+					pending={!notFound}
+					message={notFound ? "This workout no longer exists." : undefined}
 				/>
 			</div>
 		);
@@ -225,7 +239,10 @@ export const WorkoutDetailDialog = ({
 			<DeleteConfirmation
 				session={session}
 				onCancel={() => showView("detail")}
-				onDeleted={onClose}
+				onDeleted={() => {
+					setState({ id: sessionId, view: "delete", deleted: true });
+					onClose();
+				}}
 				onPendingChange={setDeleting}
 			/>
 		);
