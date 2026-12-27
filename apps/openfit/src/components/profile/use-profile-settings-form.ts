@@ -99,14 +99,14 @@ export function useProfileSettingsForm({ onSaved }: { onSaved: () => void }) {
 
 	// The draft needs both requests, so one retry covers whichever is missing
 	const queries = [profileQuery, unitsQuery];
+	const missing = queries.filter((query) => query.data === undefined);
 	const load = {
 		failed: queries.some(hasFailedWithoutData),
-		isFetching: queries.some((query) => query.isFetching),
+		// Refetching what has already loaded must not hold up recovery
+		isFetching: missing.some((query) => query.isFetching),
 		refetch: async () => {
 			const results = await Promise.all(
-				queries
-					.filter((query) => query.data === undefined)
-					.map((query) => query.refetch()),
+				missing.map((query) => query.refetch()),
 			);
 			return { isSuccess: results.every((result) => result.isSuccess) };
 		},

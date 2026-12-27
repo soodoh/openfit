@@ -717,41 +717,88 @@ describe("ProfileModal", () => {
 		});
 	});
 
-	it("keeps the form and unsaved changes when a background refetch fails", async () => {
-		let respond = async (url: string) =>
+	describe("when the settings requests are refetched", () => {
+		let respond: (url: string) => Promise<Response>;
+		const success = async (url: string) =>
 			Response.json(url === "/api/user-profile" ? profile : units);
-		vi.stubGlobal(
-			"fetch",
-			vi.fn((url: string) => respond(url)),
-		);
-		hooks.profile.mockImplementation(useUserProfile);
-		hooks.units.mockImplementation(useUnits);
-		const client = createTestQueryClient({
-			defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
-		});
-		const { dialog } = await openProfile(undefined, client);
-		await userEvent.click(dialog.getByRole("radio", { name: "Dark" }));
-		respond = async () =>
+		const failure = async () =>
 			createJsonErrorResponse("Load failed", { status: 500 });
 
-		await client.refetchQueries();
+		beforeEach(() => {
+			respond = success;
+			vi.stubGlobal(
+				"fetch",
+				vi.fn((url: string) => respond(url)),
+			);
+			hooks.profile.mockImplementation(useUserProfile);
+			hooks.units.mockImplementation(useUnits);
+		});
 
-		for (const key of [
-			queryKeys.userProfile.current(),
-			queryKeys.lookups.units(),
-		]) {
-			expect(client.getQueryState(key)?.status).toBe("error");
-		}
-		await expect
-			.element(dialog.getByRole("radio", { name: "Dark" }))
-			.toBeChecked();
-		await expect
-			.element(dialog.getByRole("button", { name: "Save settings" }))
-			.toBeEnabled();
-		await expect
-			.element(dialog.getByText("Could not load your settings."))
-			.not.toBeInTheDocument();
-		vi.unstubAllGlobals();
+		afterEach(() => {
+			vi.unstubAllGlobals();
+		});
+
+		const openWithClient = async () => {
+			const client = createTestQueryClient({
+				defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
+			});
+			const { dialog } = await openProfile(undefined, client);
+			return { client, dialog };
+		};
+
+		it("keeps the form and unsaved changes when a background refetch fails", async () => {
+			const { client, dialog } = await openWithClient();
+			await userEvent.click(dialog.getByRole("radio", { name: "Dark" }));
+			respond = failure;
+
+			await client.refetchQueries();
+
+			for (const key of [
+				queryKeys.userProfile.current(),
+				queryKeys.lookups.units(),
+			]) {
+				expect(client.getQueryState(key)?.status).toBe("error");
+			}
+			await expect
+				.element(dialog.getByRole("radio", { name: "Dark" }))
+				.toBeChecked();
+			await expect
+				.element(dialog.getByRole("button", { name: "Save settings" }))
+				.toBeEnabled();
+			await expect
+				.element(dialog.getByText("Could not load your settings."))
+				.not.toBeInTheDocument();
+		});
+
+		it("does not wait for a loaded request's refetch to show the settings after a retry", async () => {
+			respond = async (url) =>
+				url === "/api/user-profile" ? success(url) : failure();
+			const { client, dialog } = await openWithClient();
+			const retry = dialog.getByRole("button", {
+				name: "Retry loading settings",
+			});
+			await expect.element(retry).toBeVisible();
+			const held = Promise.withResolvers<Response>();
+			respond = async (url) =>
+				url === "/api/user-profile" ? held.promise : success(url);
+			const refetch = client.refetchQueries({
+				queryKey: queryKeys.userProfile.current(),
+			});
+			await expect.element(retry).toHaveAttribute("aria-disabled", "false");
+
+			await retry.click();
+
+			await expect
+				.element(dialog.getByRole("group", { name: "Workout defaults" }))
+				.toBeVisible();
+			await expect.element(retry).not.toBeInTheDocument();
+			await expect
+				.element(dialog.getByText("Loading settings…"))
+				.not.toBeInTheDocument();
+
+			held.resolve(Response.json(profile));
+			await refetch;
+		});
 	});
 
 	describe("when the gym list request fails", () => {

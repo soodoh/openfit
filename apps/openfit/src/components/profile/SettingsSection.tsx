@@ -35,10 +35,8 @@ export function SettingsSection({
 	const { values, units } = form;
 	const firstFieldRef = useRef<HTMLButtonElement>(null);
 	const loadRetry = useInlineRetry({
-		failed: form.load.failed,
+		...form.load,
 		ready: Boolean(values && units),
-		isFetching: form.load.isFetching,
-		refetch: form.load.refetch,
 		focusRef: firstFieldRef,
 	});
 	return (
