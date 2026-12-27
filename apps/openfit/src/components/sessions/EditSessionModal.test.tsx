@@ -990,11 +990,11 @@ describe("EditSessionModal when the session changes while the form is open", () 
 
 	it("follows the newly saved value in every field the user didn't change", async () => {
 		const { show } = await renderModal();
-		await expect.element(name).toHaveValue("Legs");
+		await name.fill("My name");
 
 		await show(changedElsewhere);
 
-		await expect.element(name).toHaveValue("Push day");
+		await expect.element(name).toHaveValue("My name");
 		await expect.element(notes).toHaveValue("Hard");
 		await expect
 			.element(startTime)
@@ -1003,7 +1003,7 @@ describe("EditSessionModal when the session changes while the form is open", () 
 		await expect.element(weight).toHaveValue("170");
 		await expect(sent()).resolves.toEqual({
 			id: "session-1",
-			name: "Push day",
+			name: "My name",
 			notes: "Hard",
 			impression: 5,
 			startTime: Date.parse("2026-03-08T08:00:00.000Z"),
@@ -1050,6 +1050,30 @@ describe("EditSessionModal when the session changes while the form is open", () 
 		await show(changedElsewhere);
 
 		await expect.element(name).toHaveValue("Push day");
+	});
+
+	it("follows a time again after the user puts it back to the minute", async () => {
+		const onClose = vi.fn();
+		const modal = (startTime: string) => (
+			<EditSessionModal
+				open
+				onClose={onClose}
+				session={createWorkoutSession({ startTime: new Date(startTime) })}
+			/>
+		);
+		// The picker has no seconds, so choosing this time again drops them
+		const screen = await render(modal("2026-03-10T09:00:42.000Z"));
+		await page
+			.getByRole("button", { name: "Set Start Time valid", exact: true })
+			.click();
+		await userEvent.keyboard("{Escape}");
+		expect(onClose).toHaveBeenCalledOnce();
+
+		await screen.rerender(modal("2026-03-08T08:00:00.000Z"));
+
+		await expect
+			.element(startTime)
+			.toHaveTextContent("2026-03-08T08:00:00.000Z");
 	});
 
 	it("shows the saved values after closing and reopening", async () => {

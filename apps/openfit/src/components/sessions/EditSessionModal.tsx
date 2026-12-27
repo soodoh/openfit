@@ -52,8 +52,8 @@ export const EditSessionModal = ({
 	defaultStartDate?: Date;
 	workoutOrigin?: WorkoutOrigin;
 }): ReactNode => {
-	// When a new session's form was opened, which is its start time until changed
-	const [openedAt, setOpenedAt] = useState(
+	// A new session's start time until changed: the given date, or when it was opened
+	const [newStartTime, setNewStartTime] = useState(
 		() => defaultStartDate ?? new Date(),
 	);
 	const {
@@ -61,7 +61,7 @@ export const EditSessionModal = ({
 		changed,
 		change,
 		reset: resetDetails,
-	} = useSessionDetails(session, openedAt);
+	} = useSessionDetails(session, newStartTime);
 	const { name, notes, impression, startTime, endTime } = details;
 	const [workoutTemplate, setWorkoutTemplate] = useState<
 		RoutineDay | undefined
@@ -92,7 +92,7 @@ export const EditSessionModal = ({
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the session's id is what resets the form, though the effect doesn't read it
 	useEffect(() => {
 		if (open) {
-			setOpenedAt(defaultStartDate ?? new Date());
+			setNewStartTime(defaultStartDate ?? new Date());
 			resetDetails();
 			setWorkoutTemplate(undefined);
 			resetBodyWeight();
@@ -236,8 +236,8 @@ export const EditSessionModal = ({
 							/>
 						</div>
 
-						{/* Time Pickers */}
-						<div className="grid grid-cols-2 gap-3">
+						{/* Time Pickers, which keep a time chosen without a date until remounted */}
+						<div key={session?.id} className="grid grid-cols-2 gap-3">
 							<DateTimePicker
 								label="Start Time"
 								value={startTime}

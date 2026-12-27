@@ -9,11 +9,13 @@ type SessionDetails = {
 	endTime: Date | undefined;
 };
 
-/** Dates are compared by their time, as each read of a session makes new ones. */
-const isSame = (a: unknown, b: unknown) =>
-	a instanceof Date && b instanceof Date
-		? a.getTime() === b.getTime()
-		: a === b;
+/**
+ * Dates are compared to the minute, which is all a picker can choose. So a time
+ * put back counts as unchanged, though the saved one has seconds.
+ */
+const comparable = (value: unknown) =>
+	value instanceof Date ? Math.floor(value.getTime() / 60_000) : value;
+const isSame = (a: unknown, b: unknown) => comparable(a) === comparable(b);
 
 /**
  * The details in a form with a session's details, apart from its body weight
