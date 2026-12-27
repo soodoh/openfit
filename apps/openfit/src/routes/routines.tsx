@@ -42,6 +42,19 @@ function EmptyState() {
 		</div>
 	);
 }
+/** Loaded routines are a page of the list, so never present them as its total. */
+function resultsLine(
+	count: number,
+	hasMore: boolean,
+	moreFailed: boolean,
+	isSearching: boolean,
+): string {
+	const noun = count === 1 ? "routine" : "routines";
+	if (!hasMore) return `${count} ${noun} ${isSearching ? "found" : "total"}`;
+	return moreFailed
+		? `${count} ${noun} shown`
+		: `${count} ${noun} shown, more load as you scroll`;
+}
 function RoutinesPage() {
 	const [searchQuery, setSearchQuery] = useState("");
 	const isSearching = searchQuery.trim().length > 0;
@@ -57,7 +70,6 @@ function RoutinesPage() {
 		() => routinesData?.pages.flatMap((page) => page.page) ?? [],
 		[routinesData],
 	);
-	const totalCount = routines.length;
 	const currentCheck = useCurrentSession();
 	const currentSession = currentCheck.data;
 	const activeNoteId = useId();
@@ -182,8 +194,12 @@ function RoutinesPage() {
 				{routines.length > 0 && (
 					<>
 						<p className="text-sm text-muted-foreground mb-4">
-							{totalCount} {totalCount === 1 ? "routine" : "routines"}{" "}
-							{isSearching ? "found" : "total"}
+							{resultsLine(
+								routines.length,
+								Boolean(hasNextPage),
+								nextPageRetry.failed || nextPageRetry.retrying,
+								isSearching,
+							)}
 						</p>
 						<div ref={list} className="grid gap-4">
 							{routines.map((routine) => (
