@@ -363,12 +363,13 @@ describe("WorkoutDetailDialog", () => {
 
 		const notFound = () =>
 			createJsonErrorResponse("Session not found", { status: 404 });
-
-		it.each([
+		const unitsStates = [
 			["loaded", undefined],
 			["still loading", () => new Promise<Response>(() => {})],
 			["failed", failure],
-		])(
+		] as const;
+
+		it.each(unitsStates)(
 			"says a missing workout no longer exists when units have %s",
 			async (_, units) => {
 				respond["/api/sessions/push"] = notFound;
@@ -496,11 +497,7 @@ describe("WorkoutDetailDialog", () => {
 				.not.toBeInTheDocument();
 		});
 
-		it.each([
-			["loaded", undefined],
-			["still loading", () => new Promise<Response>(() => {})],
-			["failed", failure],
-		])(
+		it.each(unitsStates)(
 			"ends a retry that finds no workout on the not-found title when units have %s",
 			async (_, units) => {
 				respond["/api/sessions/push"] = failure;
@@ -590,6 +587,39 @@ describe("WorkoutDetailDialog", () => {
 			await expect
 				.element(screen.getByText("This workout no longer exists."))
 				.not.toBeInTheDocument();
+		});
+
+		it("says a workout deleted here no longer exists if it is chosen again", async () => {
+			const client = createTestQueryClient();
+			hooks.deleteSession.mockImplementationOnce(async () => {
+				client.setQueryData(queryKeys.sessions.detail("push"), null);
+				respond["/api/sessions/push"] = notFound;
+			});
+			const onClose = vi.fn();
+			// Like the dashboard and Logs, keeps the dialog mounted between workouts.
+			const host = (sessionId: string | undefined) => (
+				<QueryClientProvider client={client}>
+					<WorkoutDetailDialog
+						sessionId={sessionId}
+						open={Boolean(sessionId)}
+						onClose={onClose}
+					/>
+				</QueryClientProvider>
+			);
+			const screen = await render(host("push"));
+			await screen.getByRole("button", { name: "Delete workout" }).click();
+			await screen
+				.getByRole("dialog", { name: "Delete workout?" })
+				.getByRole("button", { name: "Delete workout" })
+				.click();
+			await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+
+			await screen.rerender(host(undefined));
+			await screen.rerender(host("push"));
+
+			await expect
+				.element(screen.getByRole("dialog", { name: "Workout not found" }))
+				.toBeVisible();
 		});
 
 		it("keeps the workout on screen when a background refetch fails", async () => {
