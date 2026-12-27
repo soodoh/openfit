@@ -36,6 +36,10 @@ test("counts the body weight of a pull-up workout from start to review", async (
 		"get",
 		"/api/sessions/current",
 	);
+	// The edit form later needs an end at least a minute after the start.
+	await send(page, "patch", `/api/sessions/${session.id}`, {
+		startTime: Date.now() - 2 * 60_000,
+	});
 	const { page: found } = await send<{
 		page: { id: string; name: string }[];
 	}>(page, "get", `/api/exercises?search=${PULL_UPS}`);
@@ -76,12 +80,23 @@ test("counts the body weight of a pull-up workout from start to review", async (
 		.getByRole("region", { name: "Personal records" })
 		.getByRole("button", { name: new RegExp(PULL_UPS) })
 		.locator("[data-record-metric]");
+	const expectVolume = async (total: string) => {
+		// The 30-day total, then the chart.
+		await expect(
+			volume
+				.getByRole("paragraph")
+				.filter({ hasText: new RegExp(`^${total}$`) }),
+		).toBeVisible();
+		await expect(volume.getByRole("img")).toHaveAccessibleName(
+			new RegExp(`This week ${total}\\.`),
+		);
+	};
 	const expectRecords = async () => {
 		await expect(metrics).toHaveCount(2);
 		await expect(metrics.first()).toContainText("25 lb × 5");
 		await expect(metrics.last()).toContainText("12 reps");
 	};
-	await expect(volume.getByText("3,185 lb", { exact: true })).toBeVisible();
+	await expectVolume("3,185 lb");
 	await expectRecords();
 
 	// A new profile body weight leaves the finished workout as it was.
@@ -90,7 +105,7 @@ test("counts the body weight of a pull-up workout from start to review", async (
 		bodyWeightUnit: "lb",
 	});
 	await dashboardPage.goto();
-	await expect(volume.getByText("3,185 lb", { exact: true })).toBeVisible();
+	await expectVolume("3,185 lb");
 
 	// Editing the workout's own body weight updates the dashboard without a reload.
 	const saveBodyWeight = async (value: string) => {
@@ -109,12 +124,12 @@ test("counts the body weight of a pull-up workout from start to review", async (
 	};
 	// 200 × 12 and 225 × 5.
 	await saveBodyWeight("200");
-	await expect(volume.getByText("3,525 lb", { exact: true })).toBeVisible();
+	await expectVolume("3,525 lb");
 	await expectRecords();
 
 	// Without one, only the added 25 × 5 counts.
 	await saveBodyWeight("");
-	await expect(volume.getByText("125 lb", { exact: true })).toBeVisible();
+	await expectVolume("125 lb");
 	await expectRecords();
 
 	await exercisesPage.goto();
