@@ -3,10 +3,12 @@ import {
 	onlineManager,
 	QueryClientProvider,
 } from "@tanstack/react-query";
+import { createAuthClient } from "better-auth/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { AuthProvider } from "@/components/providers/AuthProvider";
 import {
 	useDashboardAnalytics,
 	useDashboardStats,
@@ -22,6 +24,10 @@ import type { WorkoutSession } from "@/lib/types";
 import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
+	failWith,
+	holdAnswer,
+	stubFetch,
+	succeedWith,
 } from "@/test/fetch";
 import { createWorkoutSession } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
@@ -35,6 +41,7 @@ const HomePage = getRouteComponent(HomeRoute);
 
 const mockNavigate = vi.fn();
 const mockUseAuth = vi.fn();
+const mockAuthSession = vi.fn();
 const mockUseCurrentSession = vi.fn();
 const mockUseDashboardAnalytics = vi.fn();
 const mockUseDashboardStats = vi.fn();
@@ -75,8 +82,13 @@ vi.mock("@tanstack/react-router", async () => {
 	};
 });
 
-vi.mock("@/components/providers/AuthProvider", () => ({
+vi.mock("@/components/providers/AuthProvider", async (importOriginal) => ({
+	...(await importOriginal<object>()),
 	useAuth: () => mockUseAuth(),
+}));
+
+vi.mock("@/lib/auth-client", () => ({
+	authClient: { useSession: () => mockAuthSession() },
 }));
 
 vi.mock("@/components/sessions/CreateSession", () => ({
@@ -284,6 +296,78 @@ describe("home route", () => {
 			expect(mockUseDashboardStats).not.toHaveBeenCalled();
 			expect(mockUseRecentSessions).not.toHaveBeenCalled();
 			expect(mockUseCurrentSession).not.toHaveBeenCalled();
+		});
+	});
+
+	describe("retrying a failed session check", () => {
+		afterEach(() => {
+			vi.unstubAllGlobals();
+		});
+
+		/** The real provider and auth client, so a retry looks as it does in the app. */
+		async function renderFailedCheck() {
+			const api = stubFetch({ "/api/auth/get-session": failWith() });
+			const client = createAuthClient({ baseURL: window.location.origin });
+			mockAuthSession.mockImplementation(client.useSession);
+			const { useAuth } = await vi.importActual<
+				typeof import("@/components/providers/AuthProvider")
+			>("@/components/providers/AuthProvider");
+			mockUseAuth.mockImplementation(useAuth);
+			const screen = await render(
+				<AuthProvider>
+					<HomePage />
+				</AuthProvider>,
+			);
+			const retry = screen.getByRole("button", { name: "Try again" });
+			await expect.element(retry).toBeVisible();
+			const button = retry.element() as HTMLButtonElement;
+			button.focus();
+			return { api, screen, button };
+		}
+
+		it("keeps the same button, with focus, while the check is made again and fails", async () => {
+			const { api, screen, button } = await renderFailedCheck();
+			const alert = screen.getByRole("alert").element();
+			const held = holdAnswer();
+			api.answer("/api/auth/get-session", held);
+
+			await userEvent.keyboard("{Enter}");
+
+			await expect.element(button).toHaveTextContent("Checking…");
+			await expect.element(button).toHaveAttribute("aria-disabled", "true");
+			await expect.element(button).toHaveFocus();
+			await expect
+				.element(screen.getByRole("status", { name: "Loading OpenFit" }))
+				.not.toBeInTheDocument();
+
+			await userEvent.keyboard("{Enter}");
+			held.release(failWith());
+
+			await expect.element(button).toHaveTextContent("Try again");
+			await expect.element(button).toHaveAttribute("aria-disabled", "false");
+			await expect.element(button).toHaveFocus();
+			expect(api.calls("/api/auth/get-session")).toHaveLength(2);
+			// A new alert, so that the repeated failure is announced
+			expect(screen.getByRole("alert").element()).not.toBe(alert);
+		});
+
+		it.each([
+			["a guest", null, "Your training. Your terms."],
+			[
+				"a signed-in user",
+				{ session: { id: "session-1" }, user: { id: "user-1" } },
+				"Dashboard",
+			],
+		])("shows %s their home once a retry succeeds", async (_, body, name) => {
+			const { api, screen, button } = await renderFailedCheck();
+			api.answer("/api/auth/get-session", succeedWith(body));
+
+			await userEvent.keyboard("{Enter}");
+
+			await expect
+				.element(screen.getByRole("heading", { level: 1, name }))
+				.toBeVisible();
+			await expect.element(button).not.toBeInTheDocument();
 		});
 	});
 

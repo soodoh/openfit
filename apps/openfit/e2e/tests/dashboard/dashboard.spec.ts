@@ -114,9 +114,11 @@ e2eTest.describe("Dashboard", () => {
 		"says the session could not be checked, not the guest landing, and recovers on retry",
 		async ({ page, dashboardPage }) => {
 			let failing = true;
-			await page.route("**/api/auth/get-session**", (route) =>
-				failing ? route.fulfill({ status: 500 }) : route.continue(),
-			);
+			let held = Promise.resolve();
+			await page.route("**/api/auth/get-session**", async (route) => {
+				await held;
+				await (failing ? route.fulfill({ status: 500 }) : route.continue());
+			});
 			await page.goto("/");
 			const failure = page.getByRole("heading", {
 				name: "We couldn’t check your session",
@@ -130,8 +132,21 @@ e2eTest.describe("Dashboard", () => {
 			).toHaveCount(0);
 			await e2eExpect(page.getByRole("navigation")).toHaveCount(0);
 
+			// A retry that fails again leaves focus on the button.
+			let release = () => {};
+			held = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			const retry = page.getByRole("button", { name: "Try again" });
+			await retry.press("Enter");
+			await e2eExpect(
+				page.getByRole("button", { name: "Checking…" }),
+			).toBeFocused();
+			release();
+			await e2eExpect(retry).toBeFocused();
+
 			failing = false;
-			await page.getByRole("button", { name: "Try again" }).click();
+			await retry.press("Enter");
 			await dashboardPage.waitForDashboardReady();
 			await e2eExpect(failure).toHaveCount(0);
 		},
