@@ -1,12 +1,19 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { useUnits } from "@/hooks/queries/use-lookups";
 import type { WorkoutSessionSummary } from "@/lib/types";
+import {
+	createJsonErrorResponse,
+	createJsonSuccessResponse,
+} from "@/test/fetch";
 import {
 	createWorkoutSession,
 	createWorkoutSessionSummary,
 } from "@/test/fixtures";
+import { createTestQueryClient } from "@/test/query-client";
 import { getRouteComponent } from "@/test/route";
 import LogsRoute from "./logs";
 
@@ -149,6 +156,7 @@ describe("Logs", () => {
 
 	afterEach(() => {
 		vi.useRealTimers();
+		vi.unstubAllGlobals();
 		vi.clearAllMocks();
 	});
 
@@ -453,6 +461,45 @@ describe("Logs", () => {
 			await expect
 				.element(detail.getByRole("button", { name: "Edit workout" }))
 				.toBeVisible();
+		});
+
+		it("opens with an error and a retry when units could not be loaded", async () => {
+			let available = false;
+			vi.stubGlobal("fetch", async () =>
+				available
+					? createJsonSuccessResponse({
+							repetitionUnits: [],
+							weightUnits: [],
+						})
+					: createJsonErrorResponse("Failed", { status: 500 }),
+			);
+			hooks.useUnits.mockImplementation(useUnits);
+			const screen = await render(
+				<QueryClientProvider client={createTestQueryClient()}>
+					<LogsPage />
+				</QueryClientProvider>,
+			);
+			const row = screen.getByRole("button", { name: /Push day/ });
+
+			await row.click();
+
+			const failed = screen.getByRole("dialog", {
+				name: "Workout unavailable",
+			});
+			await expect
+				.element(failed.getByText("Couldn't load this workout."))
+				.toBeVisible();
+
+			available = true;
+			await failed.getByRole("button", { name: "Try again" }).click();
+
+			const detail = screen.getByRole("dialog", { name: "Push day" });
+			await expect
+				.element(detail.getByText("0 exercises listed"))
+				.toBeVisible();
+
+			await detail.getByRole("button", { name: "Close" }).click();
+			await expect.element(row).toHaveFocus();
 		});
 
 		it("edits in place and returns to the same detail on Save or Cancel", async () => {
