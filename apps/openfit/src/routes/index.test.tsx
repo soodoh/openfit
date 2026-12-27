@@ -179,7 +179,7 @@ function signedIn() {
 	mockUseAuth.mockReturnValue({ isAuthenticated: true, isLoading: false });
 }
 
-/** Runs the dashboard's own queries against a stubbed API. */
+/** Signs in and runs the dashboard's own queries against a stubbed API. */
 function serveDashboard() {
 	const payloads: Record<string, unknown> = {
 		"/api/dashboard/today-workouts": [pushDay],
@@ -809,6 +809,16 @@ describe("home route", () => {
 			return { section, error, retry };
 		}
 
+		const landingTarget = (
+			screen: Screen,
+			section: Awaited<ReturnType<typeof focusRetry>>["section"],
+			region: string,
+			landing: "heading" | "region",
+		) =>
+			landing === "heading"
+				? screen.getByRole("heading", { name: region })
+				: section;
+
 		const sections = [
 			[
 				"/api/dashboard/today-workouts",
@@ -867,11 +877,7 @@ describe("home route", () => {
 				await expect.element(error).not.toBeInTheDocument();
 				await expect.element(retry).not.toBeInTheDocument();
 				await expect
-					.element(
-						landing === "heading"
-							? screen.getByRole("heading", { name: region })
-							: section,
-					)
+					.element(landingTarget(screen, section, region, landing))
 					.toHaveFocus();
 			},
 		);
@@ -902,11 +908,7 @@ describe("home route", () => {
 
 				await expect.element(error).not.toBeInTheDocument();
 				await expect
-					.element(
-						landing === "heading"
-							? screen.getByRole("heading", { name: region })
-							: section,
-					)
+					.element(landingTarget(screen, section, region, landing))
 					.toHaveFocus();
 			},
 		);
