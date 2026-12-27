@@ -287,30 +287,31 @@ function LogsPage() {
 				)}
 
 				{view === "calendar" && (
-					<div className="px-3 has-[button]:mb-3 sm:px-0">
-						<RetryFeedback state={calendarRetry.state} {...RETRY_TEXT} />
-					</div>
-				)}
-
-				{view === "calendar" && (
-					<LogsCalendar
-						unavailable={calendarRetry.unavailable}
-						month={month}
-						today={today}
-						selectedDay={selectedDay}
-						workouts={calendarWorkouts}
-						loggedWorkouts={calendarQuery.data ?? []}
-						pending={calendarQuery.isLoading || calendarQuery.isPlaceholderData}
-						hasActiveFilters={hasActiveFilters}
-						currentWorkoutId={currentSession?.id}
-						panelHeadingRef={dayHeading}
-						onMonthStep={(step) => changeMonth(month.add(step, "month"))}
-						onToday={() => changeMonth(dayjs())}
-						onSelectDay={(day) => setSelectedDay(day.startOf("day"))}
-						onOpenWorkout={openDetail}
-						onAddWorkout={setAddDay}
-						onClearFilters={clearFilters}
-					/>
+					<>
+						<div className="px-3 has-[button]:mb-3 sm:px-0">
+							<RetryFeedback state={calendarRetry.state} {...RETRY_TEXT} />
+						</div>
+						<LogsCalendar
+							unavailable={calendarRetry.unavailable}
+							month={month}
+							today={today}
+							selectedDay={selectedDay}
+							workouts={calendarWorkouts}
+							loggedWorkouts={calendarQuery.data ?? []}
+							pending={
+								calendarQuery.isLoading || calendarQuery.isPlaceholderData
+							}
+							hasActiveFilters={hasActiveFilters}
+							currentWorkoutId={currentSession?.id}
+							panelHeadingRef={dayHeading}
+							onMonthStep={(step) => changeMonth(month.add(step, "month"))}
+							onToday={() => changeMonth(dayjs())}
+							onSelectDay={(day) => setSelectedDay(day.startOf("day"))}
+							onOpenWorkout={openDetail}
+							onAddWorkout={setAddDay}
+							onClearFilters={clearFilters}
+						/>
+					</>
 				)}
 
 				{view === "list" && (
