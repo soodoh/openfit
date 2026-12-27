@@ -185,15 +185,19 @@ export function useQueriesRetry(
 	useEffect(() => {
 		if (!recovered) return;
 		if (document.activeElement === retryRef.current) focusRef.current?.focus();
+		setPressed([]);
 		setOffered(false);
 	}, [focusRef, recovered]);
 
 	const retry = async () => {
 		if (isFetching || retrying) return;
-		setPressed(failedQueries.map((query) => query.refetch));
+		const refetches = failedQueries.map((query) => query.refetch);
+		setPressed(refetches);
 		const press = ++latestPress.current;
-		await Promise.allSettled(failedQueries.map((query) => query.refetch()));
-		if (press === latestPress.current) setPressed([]);
+		const results = await Promise.all(refetches.map((refetch) => refetch()));
+		if (press !== latestPress.current) return;
+		// A success may settle before `queries` shows it, so it stays covered until then
+		setPressed(refetches.filter((_, index) => results[index].isSuccess));
 	};
 
 	return {

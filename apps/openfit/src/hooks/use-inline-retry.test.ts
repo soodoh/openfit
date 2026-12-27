@@ -4,6 +4,7 @@ import { renderHook } from "vitest-browser-react";
 import { useCurrentSession } from "@/hooks/queries/use-sessions";
 import {
 	hasFailedWithoutData,
+	type RetryableQuery,
 	useInlineRetry,
 	useQueriesRetry,
 } from "@/hooks/use-inline-retry";
@@ -319,6 +320,39 @@ describe("useQueriesRetry", () => {
 			expect(queryClient.getQueryState(["a"])?.status).toBe("error"),
 		);
 		await shows({ message: "none" });
+	});
+
+	it("doesn't show the error again when a retry succeeds before its result reaches the view", async () => {
+		const retried = Promise.withResolvers<{ isSuccess: boolean }>();
+		const refetch = vi.fn(() => retried.promise);
+		const query = (loaded: boolean) =>
+			({
+				dataUpdatedAt: loaded ? 1 : 0,
+				errorUpdateCount: 1,
+				isFetching: false,
+				refetch,
+			}) as unknown as RetryableQuery;
+		const focusRef = { current: null };
+		// Like a child that gets its queries from a parent that hasn't rendered yet.
+		const { result, act, rerender } = await renderHook(
+			(props) => useQueriesRetry([query(props?.loaded ?? false)], { focusRef }),
+			{ initialProps: { loaded: false } },
+		);
+		await act(() => {
+			void result.current.retry();
+		});
+
+		await act(async () => {
+			retried.resolve({ isSuccess: true });
+			await retried.promise;
+		});
+
+		expect(result.current.failed).toBe(false);
+		expect(result.current.retrying).toBe(true);
+
+		await rerender({ loaded: true });
+
+		expect(result.current.retrying).toBe(false);
 	});
 
 	it("drops a retry under way when it would be for something else", async () => {
