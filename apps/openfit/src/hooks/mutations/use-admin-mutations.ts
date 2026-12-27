@@ -16,7 +16,7 @@ type UpdateUserRoleInput = {
 	id: string;
 	role: "USER" | "ADMIN";
 };
-type UpdateExerciseInput = { id: string } & UpdateSharedExerciseInput;
+type UpdateExerciseVariables = { id: string } & UpdateSharedExerciseInput;
 type CreateLookupInput = {
 	type: string;
 	name: string;
@@ -60,7 +60,7 @@ async function createExercise(
 async function updateExercise({
 	id,
 	...input
-}: UpdateExerciseInput): Promise<MutationSuccessResult> {
+}: UpdateExerciseVariables): Promise<MutationSuccessResult> {
 	const response = await fetch(`/api/admin/exercises/${id}`, {
 		method: "PATCH",
 		headers: { "Content-Type": "application/json" },
@@ -162,7 +162,7 @@ export function useAdminCreateExercise(): UseMutationResult<
 export function useAdminUpdateExercise(): UseMutationResult<
 	MutationSuccessResult,
 	Error,
-	UpdateExerciseInput
+	UpdateExerciseVariables
 > {
 	const queryClient = useQueryClient();
 	return useMutation({

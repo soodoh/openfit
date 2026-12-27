@@ -8,7 +8,7 @@ import type {
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 
-type UpdateExerciseInput = { id: string } & UpdateCustomExerciseInput;
+type UpdateExerciseVariables = { id: string } & UpdateCustomExerciseInput;
 
 async function createUserExercise(
 	input: CreateCustomExerciseInput,
@@ -24,7 +24,7 @@ async function createUserExercise(
 async function updateUserExercise({
 	id,
 	...input
-}: UpdateExerciseInput): Promise<MutationSuccessResult> {
+}: UpdateExerciseVariables): Promise<MutationSuccessResult> {
 	const response = await fetch(`/api/exercises/${id}`, {
 		method: "PATCH",
 		headers: { "Content-Type": "application/json" },
@@ -63,7 +63,7 @@ export function useCreateUserExercise(): UseMutationResult<
 export function useUpdateUserExercise(): UseMutationResult<
 	MutationSuccessResult,
 	Error,
-	UpdateExerciseInput
+	UpdateExerciseVariables
 > {
 	const queryClient = useQueryClient();
 	return useMutation({
