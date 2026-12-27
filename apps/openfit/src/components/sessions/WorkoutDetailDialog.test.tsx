@@ -5,6 +5,7 @@ import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { useUnits } from "@/hooks/queries/use-lookups";
 import { useSession } from "@/hooks/queries/use-sessions";
+import { queryKeys } from "@/lib/query-keys";
 import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
@@ -350,12 +351,47 @@ describe("WorkoutDetailDialog", () => {
 			vi.unstubAllGlobals();
 		});
 
-		const renderWithQueries = () =>
+		const renderWithQueries = ({
+			client = createTestQueryClient(),
+			onClose = () => {},
+		} = {}) =>
 			render(
-				<QueryClientProvider client={createTestQueryClient()}>
-					<WorkoutDetailDialog sessionId="push" open onClose={() => {}} />
+				<QueryClientProvider client={client}>
+					<WorkoutDetailDialog sessionId="push" open onClose={onClose} />
 				</QueryClientProvider>,
 			);
+
+		const notFound = () =>
+			createJsonErrorResponse("Session not found", { status: 404 });
+
+		it.each([
+			["loaded", undefined],
+			["still loading", () => new Promise<Response>(() => {})],
+			["failed", failure],
+		])(
+			"says a missing workout no longer exists when units have %s",
+			async (_, units) => {
+				respond["/api/sessions/push"] = notFound;
+				if (units) respond["/api/lookups/units"] = units;
+				const onClose = vi.fn();
+				const screen = await renderWithQueries({ onClose });
+				const dialog = screen.getByRole("dialog", {
+					name: "Workout not found",
+				});
+
+				await expect
+					.element(dialog.getByText("This workout no longer exists."))
+					.toBeVisible();
+				await expect
+					.element(dialog.getByText("Loading workout…"))
+					.not.toBeInTheDocument();
+				await expect
+					.element(dialog.getByRole("button", { name: "Try again" }))
+					.not.toBeInTheDocument();
+				await dialog.getByRole("button", { name: "Close" }).click();
+				expect(onClose).toHaveBeenCalledOnce();
+			},
+		);
 
 		it.each([
 			["the workout", ["/api/sessions/push"]],
@@ -457,6 +493,102 @@ describe("WorkoutDetailDialog", () => {
 				.toHaveTextContent("Loading workout…");
 			await expect
 				.element(dialog.getByRole("button", { name: "Try again" }))
+				.not.toBeInTheDocument();
+		});
+
+		it.each([
+			["loaded", undefined],
+			["still loading", () => new Promise<Response>(() => {})],
+			["failed", failure],
+		])(
+			"ends a retry that finds no workout on the not-found title when units have %s",
+			async (_, units) => {
+				respond["/api/sessions/push"] = failure;
+				if (units) respond["/api/lookups/units"] = units;
+				const screen = await renderWithQueries();
+				const retry = screen.getByRole("button", { name: "Try again" });
+				await expect.element(retry).toBeVisible();
+
+				respond["/api/sessions/push"] = notFound;
+				await retry.click();
+
+				const dialog = screen.getByRole("dialog", {
+					name: "Workout not found",
+				});
+				await expect
+					.element(dialog.getByRole("heading", { name: "Workout not found" }))
+					.toHaveFocus();
+				await expect
+					.element(dialog.getByText("This workout no longer exists."))
+					.toBeVisible();
+				await expect.element(retry).not.toBeInTheDocument();
+			},
+		);
+
+		it.each(["detail", "unsaved edit", "delete confirmation"])(
+			"drops the workout for not-found when a refetch from the %s returns it",
+			async (from) => {
+				const onClose = vi.fn();
+				const screen = await renderWithQueries({ onClose });
+				await expect
+					.element(screen.getByRole("dialog", { name: "Push day" }))
+					.toBeVisible();
+				if (from === "unsaved edit") {
+					await screen.getByRole("button", { name: "Edit workout" }).click();
+					await screen
+						.getByRole("textbox", { name: "Workout name" })
+						.fill("Push A");
+				}
+				if (from === "delete confirmation") {
+					await screen.getByRole("button", { name: "Delete workout" }).click();
+				}
+
+				respond["/api/sessions/push"] = notFound;
+				regainWindowFocus();
+
+				const dialog = screen.getByRole("dialog", {
+					name: "Workout not found",
+				});
+				await expect
+					.element(dialog.getByText("This workout no longer exists."))
+					.toBeVisible();
+				await expect
+					.element(dialog.getByText(/May 19, 2026/))
+					.not.toBeInTheDocument();
+				await expect
+					.element(dialog.getByRole("button", { name: "Delete workout" }))
+					.not.toBeInTheDocument();
+				// One press closes: there is no draft or confirmation left to leave.
+				await dialog.getByRole("button", { name: "Close" }).click();
+				expect(onClose).toHaveBeenCalledOnce();
+			},
+		);
+
+		it("keeps the workout on screen while a deletion started here refreshes its record", async () => {
+			const client = createTestQueryClient();
+			const refresh = Promise.withResolvers<void>();
+			// Like the real deletion, empties the record before it settles.
+			hooks.deleteSession.mockImplementationOnce(() => {
+				client.setQueryData(queryKeys.sessions.detail("push"), null);
+				return refresh.promise;
+			});
+			const onClose = vi.fn();
+			const screen = await renderWithQueries({ client, onClose });
+			await screen.getByRole("button", { name: "Delete workout" }).click();
+			const confirm = screen.getByRole("dialog", { name: "Delete workout?" });
+			await confirm.getByRole("button", { name: "Delete workout" }).click();
+
+			await expect
+				.element(confirm.getByRole("button", { name: "Deleting…" }))
+				.toBeVisible();
+			await expect.element(confirm.getByText("Push day")).toBeVisible();
+
+			refresh.resolve();
+			await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+			// This host leaves the dialog open, as one does while it closes.
+			await expect.element(screen.getByText("Push day").first()).toBeVisible();
+			await expect
+				.element(screen.getByText("This workout no longer exists."))
 				.not.toBeInTheDocument();
 		});
 
