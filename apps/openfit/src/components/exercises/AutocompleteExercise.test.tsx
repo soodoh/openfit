@@ -1180,3 +1180,194 @@ describe("AutocompleteExercise while the gym filter is not loaded", () => {
 		});
 	});
 });
+
+describe("AutocompleteExercise choosing among results by keyboard", () => {
+	const named = (...names: string[]) =>
+		names.map((name) => createExerciseSummary({ id: name, name }));
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		parts.real = true;
+		mockUseGym.mockReturnValue({ data: { equipmentIds: ["equipment-1"] } });
+		mockUseGyms.mockReturnValue({
+			data: [{ id: "gym-1", name: "Home Gym" }],
+		});
+		mockUseUserProfile.mockReturnValue({ data: { defaultGymId: "gym-1" } });
+		mockUseExerciseSearch.mockReturnValue({
+			data: named("Back Squat", "Front Squat", "Hack Squat"),
+			isLoading: false,
+		});
+	});
+
+	afterEach(() => {
+		parts.real = false;
+	});
+
+	async function typeSearch() {
+		const screen = await render(<ExerciseHarness />);
+		const input = screen.getByPlaceholder("Search exercises...");
+		await userEvent.click(input);
+		await userEvent.keyboard("squat");
+		const option = (name: string) =>
+			screen.getByRole("option", { name: new RegExp(name) });
+		await expect.element(option("Back Squat")).toBeVisible();
+		return { screen, input, option };
+	}
+
+	it.each([
+		["{ArrowDown}", "Front Squat"],
+		["{ArrowDown}{ArrowDown}{ArrowUp}", "Front Squat"],
+		["{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}", "Hack Squat"],
+		["{ArrowUp}", "Back Squat"],
+		// Selects text in the input instead
+		["{Shift>}{ArrowDown}{/Shift}", "Back Squat"],
+	])("chooses with Enter the result reached by %s", async (keys, chosen) => {
+		const { input } = await typeSearch();
+
+		await userEvent.keyboard(`${keys}{Enter}`);
+
+		await expect.element(input).toHaveValue(chosen);
+	});
+
+	it("names the highlighted result to the focused input", async () => {
+		const { screen, input, option } = await typeSearch();
+		const list = screen.getByRole("listbox");
+		const expectHighlight = async (name: string) => {
+			await expect
+				.element(option(name))
+				.toHaveAttribute("aria-selected", "true");
+			await expect
+				.element(input)
+				.toHaveAttribute("aria-activedescendant", option(name).element().id);
+		};
+		await expect.element(input).toHaveRole("combobox");
+		await expect.element(input).toHaveAttribute("aria-expanded", "true");
+		await expect
+			.element(input)
+			.toHaveAttribute("aria-controls", list.element().id);
+		await expectHighlight("Back Squat");
+
+		await userEvent.keyboard("{ArrowDown}");
+
+		await expectHighlight("Front Squat");
+		await expect
+			.element(option("Back Squat"))
+			.toHaveAttribute("aria-selected", "false");
+		await expect.element(input).toHaveFocus();
+
+		await userEvent.keyboard("{Escape}");
+
+		await expect.element(input).toHaveAttribute("aria-expanded", "false");
+		await expect.element(input).not.toHaveAttribute("aria-controls");
+		await expect.element(input).not.toHaveAttribute("aria-activedescendant");
+	});
+
+	/** Renders four results in a list too short to show them all. */
+	async function typeSearchInShortList() {
+		mockUseExerciseSearch.mockReturnValue({
+			data: named("Back Squat", "Box Squat", "Front Squat", "Hack Squat"),
+			isLoading: false,
+		});
+		const picker = await typeSearch();
+		const list = picker.screen.getByRole("listbox").element() as HTMLElement;
+		// Unit tests load no styles, so nothing would scroll
+		list.style.cssText = "height: 80px; overflow-y: auto";
+		const inView = (name: string) => {
+			const box = list.getBoundingClientRect();
+			const row = picker.option(name).element().getBoundingClientRect();
+			return row.top >= box.top - 1 && row.bottom <= box.bottom + 1;
+		};
+		expect(inView("Hack Squat")).toBe(false);
+		await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+		await expect.poll(() => inView("Hack Squat")).toBe(true);
+		return { ...picker, inView };
+	}
+
+	it("scrolls to the highlight, and back to the first result for a new term", async () => {
+		const { input, inView } = await typeSearchInShortList();
+
+		await userEvent.keyboard("s");
+
+		await expect.poll(() => inView("Back Squat")).toBe(true);
+		await userEvent.keyboard("{Enter}");
+		await expect.element(input).toHaveValue("Back Squat");
+	});
+
+	it("returns to the first result, in view, when other results arrive", async () => {
+		const { screen, input, option, inView } = await typeSearchInShortList();
+
+		mockUseExerciseSearch.mockReturnValue({
+			data: named("Box Squat", "Front Squat", "Hack Squat", "Split Squat"),
+			isLoading: false,
+		});
+		await screen.rerender(<ExerciseHarness />);
+
+		await expect
+			.element(option("Box Squat"))
+			.toHaveAttribute("aria-selected", "true");
+		await expect.poll(() => inView("Box Squat")).toBe(true);
+		await userEvent.keyboard("{Enter}");
+		await expect.element(input).toHaveValue("Box Squat");
+	});
+
+	it("keeps the highlight in view when the chosen gym is chosen again", async () => {
+		const { screen, option, inView } = await typeSearchInShortList();
+
+		await screen.getByRole("button", { name: "Home Gym" }).click();
+		await screen.getByRole("menuitem", { name: "Home Gym" }).click();
+		await expect
+			.element(screen.getByRole("button", { name: "Home Gym" }))
+			.toHaveFocus();
+
+		await expect
+			.element(option("Hack Squat"))
+			.toHaveAttribute("aria-selected", "true");
+		expect(inView("Hack Squat")).toBe(true);
+	});
+
+	it("returns to the first result when the gym filter changes", async () => {
+		const { screen, input, option } = await typeSearch();
+		await userEvent.keyboard("{ArrowDown}");
+
+		await screen.getByRole("button", { name: "Home Gym" }).click();
+		await screen.getByRole("menuitem", { name: "All Equipment" }).click();
+		await expect
+			.element(screen.getByRole("button", { name: "All", exact: true }))
+			.toHaveFocus();
+		await userEvent.tab({ shift: true });
+
+		await expect
+			.element(option("Back Squat"))
+			.toHaveAttribute("aria-selected", "true");
+		await userEvent.keyboard("{Enter}");
+		await expect.element(input).toHaveValue("Back Squat");
+	});
+
+	it("starts from the first result again after Escape closes the list", async () => {
+		const { input } = await typeSearch();
+		await userEvent.keyboard("{ArrowDown}{Escape}");
+
+		await userEvent.click(document.body);
+		await userEvent.click(input);
+		await expect.element(input).toHaveAttribute("aria-expanded", "true");
+		await userEvent.keyboard("{Enter}");
+
+		await expect.element(input).toHaveValue("Back Squat");
+	});
+
+	it("chooses with Enter the result the pointer highlights", async () => {
+		const { input, option } = await typeSearch();
+		// Without styles the list could open under the input
+		document
+			.querySelector<HTMLElement>("[data-radix-popper-content-wrapper]")
+			?.style.setProperty("margin-top", "100px");
+
+		await userEvent.hover(option("Hack Squat"));
+		await expect
+			.element(option("Hack Squat"))
+			.toHaveAttribute("aria-selected", "true");
+		await userEvent.keyboard("{Enter}");
+
+		await expect.element(input).toHaveValue("Hack Squat");
+	});
+});
