@@ -20,8 +20,10 @@ import {
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { useCreateSession, useCurrentSession, useUpdateSession } from "@/hooks";
+import { hasFailedWithoutData } from "@/hooks/use-inline-retry";
 import type { RoutineDay, WorkoutSession } from "@/lib/types";
 import type { WorkoutOrigin } from "@/lib/workout-origin";
+import { ActiveWorkoutCheckFeedback } from "./ActiveWorkoutCheckFeedback";
 import { SelectTemplate } from "./SelectTemplate";
 
 function isEditingDescription(session: WorkoutSession | undefined): string {
@@ -61,12 +63,18 @@ export const EditSessionModal = ({
 	const [isPending, setIsPending] = useState(false);
 	const [error, setError] = useState<string | undefined>(undefined);
 	const navigate = useNavigate();
-	const { data: currentSession } = useCurrentSession();
+	const currentCheck = useCurrentSession();
+	const currentSession = currentCheck.data;
+	const titleRef = useRef<HTMLHeadingElement>(null);
 	const createSessionMutation = useCreateSession();
 	const updateSessionMutation = useUpdateSession();
 	const isEditing = Boolean(session);
-	const hasActiveSessionConflict =
-		!isEditing && Boolean(currentSession) && !endTime;
+	// Only a new session without an end time is a workout in progress
+	const startsWorkout = !isEditing && !endTime;
+	const hasActiveSessionConflict = startsWorkout && Boolean(currentSession);
+	const startBlocked =
+		hasActiveSessionConflict ||
+		(startsWorkout && hasFailedWithoutData(currentCheck));
 	const dialogDescription = isEditingDescription(session);
 	const submitLabel = session ? "Save Changes" : "Create Session";
 	const initialStartTime = useRef(startTime);
@@ -90,7 +98,7 @@ export const EditSessionModal = ({
 	const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		setError(undefined);
-		if (hasActiveSessionConflict) {
+		if (startBlocked) {
 			return;
 		}
 		const isStartValid = !startTime || !Number.isNaN(startTime.getTime());
@@ -168,7 +176,11 @@ export const EditSessionModal = ({
 								<CalendarPlus className="h-5 w-5 text-primary dark:text-foreground" />
 							</div>
 							<div>
-								<DialogTitle className="text-xl">
+								<DialogTitle
+									ref={titleRef}
+									tabIndex={-1}
+									className="tempo-focus text-xl"
+								>
 									{isEditing ? "Edit Session" : "New Session"}
 								</DialogTitle>
 								<DialogDescription className="text-sm">
@@ -316,6 +328,17 @@ export const EditSessionModal = ({
 						)}
 					</div>
 
+					{/* Outside the spaced fields, where an empty region would add a gap */}
+					{!isEditing && (
+						<div className="px-6 has-[button]:pb-5">
+							<ActiveWorkoutCheckFeedback
+								check={currentCheck}
+								focusRef={titleRef}
+								needed={startsWorkout}
+							/>
+						</div>
+					)}
+
 					{/* Footer */}
 					<DialogFooter className="px-6 py-4 bg-muted/30 border-t border-border/50">
 						<Button
@@ -328,7 +351,7 @@ export const EditSessionModal = ({
 						</Button>
 						<Button
 							type="submit"
-							disabled={isPending || hasActiveSessionConflict}
+							disabled={isPending || startBlocked}
 							className="min-w-[100px]"
 						>
 							{isPending ? (

@@ -1,8 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { useCurrentSession } from "@/hooks/queries/use-sessions";
 import type { RoutineDay } from "@/lib/types";
+import {
+	createJsonErrorResponse,
+	createJsonSuccessResponse,
+} from "@/test/fetch";
 import { createRoutineDay, createWorkoutSession } from "@/test/fixtures";
+import { createTestQueryClient } from "@/test/query-client";
 import { EditSessionModal } from "./EditSessionModal";
 
 const mockCreateSession = vi.fn();
@@ -343,5 +350,143 @@ describe("EditSessionModal", () => {
 		await expect
 			.element(screen.getByRole("button", { name: "Create Session" }))
 			.toBeInTheDocument();
+	});
+});
+
+describe("EditSessionModal when the check for a workout in progress fails", () => {
+	const fetchCurrent = vi.fn<() => Promise<Response>>();
+	const retry = page.getByRole("button", { name: "Retry workout check" });
+	const error = page.getByText("Could not check for a workout in progress.");
+	const conflict = page.getByText(
+		"You already have an active session in progress.",
+		{ exact: false },
+	);
+	const create = page.getByRole("button", { name: "Create Session" });
+
+	const failure = () => Promise.resolve(createJsonErrorResponse("Unavailable"));
+	const success = (session: ReturnType<typeof createWorkoutSession> | null) =>
+		Promise.resolve(createJsonSuccessResponse(session));
+	const submitForm = () =>
+		document
+			.querySelector("form")
+			?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+
+	async function renderModal(
+		session?: ReturnType<typeof createWorkoutSession>,
+	) {
+		const queryClient = createTestQueryClient();
+		await render(
+			<QueryClientProvider client={queryClient}>
+				<EditSessionModal open onClose={vi.fn()} session={session} />
+			</QueryClientProvider>,
+		);
+		return queryClient;
+	}
+	const checkStatus = (queryClient: ReturnType<typeof createTestQueryClient>) =>
+		queryClient.getQueryCache().getAll()[0]?.state.status;
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		vi.stubGlobal("fetch", fetchCurrent);
+		fetchCurrent.mockReset().mockImplementation(failure);
+		mockUseCurrentSession.mockImplementation(useCurrentSession);
+		mockCreateSession.mockResolvedValue(createWorkoutSession());
+		mockUpdateSession.mockResolvedValue(createWorkoutSession());
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it("shows an error with a retry and creates no open-ended session", async () => {
+		await renderModal();
+
+		await expect.element(error).toBeVisible();
+		await expect.element(retry).toBeVisible();
+		await expect.element(create).toBeDisabled();
+		submitForm();
+		expect(mockCreateSession).not.toHaveBeenCalled();
+	});
+
+	it("logs a past workout while the check has failed", async () => {
+		await renderModal();
+		await expect.element(retry).toBeVisible();
+
+		await userEvent.click(
+			page.getByRole("button", { name: "Set End Time valid", exact: true }),
+		);
+		await expect.element(error).not.toBeInTheDocument();
+		await expect.element(retry).not.toBeInTheDocument();
+		await userEvent.click(
+			page.getByRole("button", { name: "Set Start Time valid", exact: true }),
+		);
+		await userEvent.click(create);
+
+		await vi.waitFor(() => expect(mockCreateSession).toHaveBeenCalledTimes(1));
+	});
+
+	it("saves an existing session while the check has failed", async () => {
+		const queryClient = await renderModal(
+			createWorkoutSession({
+				startTime: new Date("2026-03-10T09:00:00.000Z"),
+				endTime: null,
+			}),
+		);
+		await vi.waitFor(() => expect(checkStatus(queryClient)).toBe("error"));
+
+		await expect.element(retry).not.toBeInTheDocument();
+		await userEvent.click(page.getByRole("button", { name: "Save Changes" }));
+
+		await vi.waitFor(() => expect(mockUpdateSession).toHaveBeenCalledTimes(1));
+	});
+
+	it("allows a start after a retry finds no workout, and moves focus to the title", async () => {
+		await renderModal();
+		await expect.element(retry).toBeVisible();
+
+		const response = Promise.withResolvers<Response>();
+		fetchCurrent.mockImplementation(() => response.promise);
+		await userEvent.click(retry);
+
+		await expect
+			.element(page.getByText("Checking for a workout in progress…"))
+			.toBeVisible();
+		await expect.element(retry).toHaveFocus();
+		await expect.element(create).toBeDisabled();
+
+		response.resolve(await success(null));
+
+		await expect.element(create).toBeEnabled();
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole("heading", { name: "New Session" }))
+			.toHaveFocus();
+	});
+
+	it("shows the conflict notice after a retry finds a workout in progress", async () => {
+		await renderModal();
+		await expect.element(retry).toBeVisible();
+
+		fetchCurrent.mockImplementation(() => success(createWorkoutSession()));
+		await userEvent.click(retry);
+
+		await expect.element(conflict).toBeVisible();
+		await expect.element(create).toBeDisabled();
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect.element(error).not.toBeInTheDocument();
+	});
+
+	it("changes nothing when a refetch fails after finding no workout", async () => {
+		fetchCurrent.mockImplementation(() => success(null));
+		const queryClient = await renderModal();
+		await vi.waitFor(() => expect(checkStatus(queryClient)).toBe("success"));
+
+		fetchCurrent.mockImplementation(failure);
+		await queryClient.refetchQueries();
+
+		expect(checkStatus(queryClient)).toBe("error");
+		await expect.element(retry).not.toBeInTheDocument();
+		await expect.element(error).not.toBeInTheDocument();
+		await expect.element(create).toBeEnabled();
 	});
 });
