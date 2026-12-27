@@ -218,10 +218,21 @@ e2eTest(
 		await e2eExpect(menu).toBeFocused();
 		await page.keyboard.press("Shift+Tab");
 		await e2eExpect(input).toBeFocused();
-		await page.keyboard.type(exerciseName);
-		await e2eExpect(page.getByRole("option").first()).toBeVisible();
+		// A term the seeded catalogue matches more often than the list can show
+		await page.keyboard.type("press");
+		const options = page.getByRole("option");
+		await e2eExpect(options.first()).toBeVisible();
+		const eighth = options.nth(7);
+		await e2eExpect(eighth).not.toBeInViewport();
+		for (let presses = 0; presses < 7; presses++) {
+			await page.keyboard.press("ArrowDown");
+		}
+		await e2eExpect(eighth).toHaveAttribute("aria-selected", "true");
+		await e2eExpect(eighth).toBeInViewport({ ratio: 0.9 });
+		const chosen = await eighth.locator("span.font-medium").innerText();
 		await page.keyboard.press("Enter");
 
+		await e2eExpect(input).toHaveValue(chosen);
 		await e2eExpect(
 			dialog.getByRole("button", { name: "Add to Superset" }),
 		).toBeEnabled();
