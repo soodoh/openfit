@@ -534,6 +534,9 @@ describe("routines route when the check for a workout in progress fails", () => 
 		return queryClient;
 	}
 
+	const checkStatus = (queryClient: QueryClient) =>
+		queryClient.getQueryCache().getAll()[0]?.state.status;
+
 	beforeEach(() => {
 		vi.clearAllMocks();
 		vi.stubGlobal("fetch", fetchCurrent);
@@ -624,18 +627,12 @@ describe("routines route when the check for a workout in progress fails", () => 
 		async (_, session, startable) => {
 			fetchCurrent.mockImplementation(() => success(session));
 			const queryClient = await renderPage();
-			await vi.waitFor(() =>
-				expect(queryClient.getQueryCache().getAll()[0]?.state.status).toBe(
-					"success",
-				),
-			);
+			await vi.waitFor(() => expect(checkStatus(queryClient)).toBe("success"));
 
 			fetchCurrent.mockImplementation(failure);
 			await queryClient.refetchQueries();
 
-			expect(queryClient.getQueryCache().getAll()[0]?.state.status).toBe(
-				"error",
-			);
+			expect(checkStatus(queryClient)).toBe("error");
 			await expect.element(retry).not.toBeInTheDocument();
 			await expect.element(error).not.toBeInTheDocument();
 			if (startable) {
