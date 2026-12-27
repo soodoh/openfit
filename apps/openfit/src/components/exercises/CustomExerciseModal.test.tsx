@@ -4,6 +4,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { queryKeys } from "@/lib/query-keys";
 import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
@@ -30,10 +31,10 @@ vi.mock("@/lib/toast", () => ({
 	toast: { success: hooks.toast, error: vi.fn() },
 }));
 
-type OptionList = "categories" | "equipment" | "muscle-groups";
+type LookupList = "categories" | "equipment" | "muscle-groups";
 
 const defaultOptions = (): Record<
-	OptionList,
+	LookupList,
 	Array<{ id: string; name: string }>
 > => ({
 	categories: [
@@ -49,11 +50,14 @@ const defaultOptions = (): Record<
 
 let options = defaultOptions();
 /** The option lists whose requests currently fail. */
-const failing = new Set<OptionList>();
+const failing = new Set<LookupList>();
+/** The option lists whose requests never answer. */
+const stalled = new Set<LookupList>();
 let client: QueryClient;
 
 const fetchOptions = vi.fn((input: RequestInfo | URL) => {
-	const list = String(input).replace("/api/lookups/", "") as OptionList;
+	const list = String(input).replace("/api/lookups/", "") as LookupList;
+	if (stalled.has(list)) return new Promise<Response>(() => {});
 	return Promise.resolve(
 		failing.has(list)
 			? createJsonErrorResponse("Failed", { status: 500 })
@@ -92,6 +96,7 @@ describe("CustomExerciseModal", () => {
 		vi.clearAllMocks();
 		options = defaultOptions();
 		failing.clear();
+		stalled.clear();
 		client = createTestQueryClient();
 		vi.stubGlobal("fetch", fetchOptions);
 		hooks.create.mockResolvedValue({ id: "new-1" });
@@ -544,6 +549,25 @@ describe("CustomExerciseModal", () => {
 		await expect.element(triceps).toHaveAttribute("aria-pressed", "true");
 		await userEvent.keyboard("{Escape}");
 		await expect.element(dialog).toBeVisible();
+	});
+
+	it("moves focus off Retry when a list recovers by itself while another still loads", async () => {
+		failing.add("categories");
+		stalled.add("muscle-groups");
+		const { dialog } = await openForm();
+		const retry = dialog.getByRole("button", {
+			name: "Retry loading options",
+		});
+		await expect.element(retry).toBeVisible();
+		(retry.element() as HTMLButtonElement).focus();
+
+		failing.clear();
+		await client.refetchQueries({ queryKey: queryKeys.lookups.categories() });
+
+		await expect
+			.element(dialog.getByRole("combobox", { name: "Category (required)" }))
+			.toHaveFocus();
+		await expect.element(retry).not.toBeInTheDocument();
 	});
 
 	it("keeps the loaded options when a background refetch fails", async () => {

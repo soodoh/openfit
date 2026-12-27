@@ -180,27 +180,25 @@ type OptionList = {
 function OptionsFeedback({ lists }: { lists: OptionList[] }): ReactNode {
 	const failed = lists.filter((list) => hasFailedWithoutData(list.query));
 	const isFetching = failed.some((list) => list.query.isFetching);
-	const firstFailed = failed[0]?.fieldRef;
-	const recovering = useRef<OptionList["fieldRef"]>(undefined);
+	const firstFailedField = failed[0]?.fieldRef;
+	const recoveringField = useRef<OptionList["fieldRef"]>(undefined);
 	const focusRef = useRef<HTMLButtonElement | null>(null);
 	// Runs before the retry's own effect. A field may only exist once its options have loaded.
 	useEffect(() => {
 		// Held while fetching, so that lists arriving one by one don't move the target.
-		if (firstFailed && (!isFetching || !recovering.current)) {
-			recovering.current = firstFailed;
+		if (firstFailedField && (!isFetching || !recoveringField.current)) {
+			recoveringField.current = firstFailedField;
 		}
-		focusRef.current = recovering.current?.current ?? null;
+		focusRef.current = recoveringField.current?.current ?? null;
 	});
 	const retry = useInlineRetry({
 		failed: failed.length > 0,
-		ready: lists.every((list) => list.query.data !== undefined),
+		// A list still on its first load has not failed, so it holds nothing up.
+		ready: failed.length === 0,
 		isFetching,
-		// A list still on its first load joins the request in flight.
 		refetch: async () => {
 			const results = await Promise.all(
-				lists
-					.filter((list) => list.query.data === undefined)
-					.map((list) => list.query.refetch()),
+				failed.map((list) => list.query.refetch()),
 			);
 			return { isSuccess: results.every((result) => result.isSuccess) };
 		},
