@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.28
+
+### Patch Changes
+
+- 648ae74: Show Logs, Exercises, the exercise picker, gyms, equipment, exercise history and the admin lists as loading, not empty, when you open them offline.
+
 ## 0.12.27
 
 ### Patch Changes
