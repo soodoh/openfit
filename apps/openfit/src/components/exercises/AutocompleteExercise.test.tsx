@@ -1345,8 +1345,12 @@ describe("AutocompleteExercise choosing among results by keyboard", () => {
 
 	it("starts from the first result again after Escape closes the list", async () => {
 		const { input } = await typeSearch();
+		await userEvent.keyboard("{ArrowDown}{Escape}");
 
-		await userEvent.keyboard("{ArrowDown}{Escape}{Enter}");
+		await userEvent.click(document.body);
+		await userEvent.click(input);
+		await expect.element(input).toHaveAttribute("aria-expanded", "true");
+		await userEvent.keyboard("{Enter}");
 
 		await expect.element(input).toHaveValue("Back Squat");
 	});
