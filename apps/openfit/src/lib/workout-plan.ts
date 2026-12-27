@@ -1,4 +1,14 @@
-import { and, asc, desc, eq, inArray, ne, type SQL, sql } from "drizzle-orm";
+import {
+	and,
+	asc,
+	desc,
+	eq,
+	inArray,
+	isNull,
+	ne,
+	type SQL,
+	sql,
+} from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { schema } from "@/db/schema";
 import type { SetGroupType } from "@/db/schema/workout-types";
@@ -738,9 +748,35 @@ export async function restoreSet(
 }
 
 /**
+ * The end time to store for a requested one. `null` leaves the session in
+ * progress, which is also what 0 or text that isn't a date asks for.
+ */
+function toEndTime(value: number | string | undefined): Date | null {
+	const date = value ? new Date(value) : null;
+	return date && !Number.isNaN(date.getTime()) ? date : null;
+}
+
+/** A user has one workout in progress at a time. */
+function requireNoWorkoutInProgress(tx: Transaction, userId: string): void {
+	const inProgress = tx.query.workoutSessions
+		.findFirst({
+			columns: { id: true },
+			where: and(
+				eq(schema.workoutSessions.userId, userId),
+				isNull(schema.workoutSessions.endTime),
+			),
+		})
+		.sync();
+	if (inProgress) {
+		throw new ExpectedFailure("conflict", "A workout is already in progress");
+	}
+}
+
+/**
  * Operation: starts a session, copying the plan of the routine day
  * `input.templateId` when there is one. The session's name falls back to that
- * routine day's description.
+ * routine day's description. A session without an end time is rejected while
+ * the user has one in progress.
  */
 export async function createSession(userId: string, input: CreateSessionInput) {
 	const id = nanoid();
@@ -760,6 +796,10 @@ export async function createSession(userId: string, input: CreateSessionInput) {
 				"Name is required when no template is provided",
 			);
 		}
+		const endTime = toEndTime(input.endTime);
+		if (!endTime) {
+			requireNoWorkoutInProgress(tx, userId);
+		}
 		tx.insert(schema.workoutSessions)
 			.values({
 				id,
@@ -767,7 +807,7 @@ export async function createSession(userId: string, input: CreateSessionInput) {
 				name,
 				notes: input.notes?.trim(),
 				startTime: input.startTime ? new Date(input.startTime) : new Date(),
-				endTime: input.endTime ? new Date(input.endTime) : null,
+				endTime,
 				impression: input.impression,
 				templateId: template?.id,
 			})
@@ -783,14 +823,23 @@ export async function createSession(userId: string, input: CreateSessionInput) {
 	return getSessionWithData(id);
 }
 
-/** Operation: changes the given fields. An `endTime` of 0 reopens the session. */
+/**
+ * Operation: changes the given fields. An `endTime` of 0 reopens the session,
+ * which is rejected while the user has another in progress.
+ */
 export async function updateSession(
 	userId: string,
 	id: string,
 	{ name, notes, impression, startTime, endTime }: UpdateSessionInput,
 ) {
 	runTransaction((tx) => {
-		requireOwnedSession(tx, userId, id);
+		const session = requireOwnedSession(tx, userId, id);
+		const storedEndTime =
+			endTime === undefined ? undefined : toEndTime(endTime);
+		// Only reopening adds a workout in progress.
+		if (session.endTime && storedEndTime === null) {
+			requireNoWorkoutInProgress(tx, userId);
+		}
 		// Drizzle leaves out fields that are undefined.
 		tx.update(schema.workoutSessions)
 			.set({
@@ -798,12 +847,7 @@ export async function updateSession(
 				notes: notes?.trim(),
 				impression,
 				startTime: startTime === undefined ? undefined : new Date(startTime),
-				endTime:
-					endTime === undefined
-						? undefined
-						: endTime
-							? new Date(endTime)
-							: null,
+				endTime: storedEndTime,
 				updatedAt: new Date(),
 			})
 			.where(eq(schema.workoutSessions.id, id))

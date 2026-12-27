@@ -4,6 +4,7 @@ const FAILURE_STATUS: Record<FailureReason, number> = {
 	notFound: 404,
 	notOwner: 403,
 	invalid: 400,
+	conflict: 409,
 	noUnits: 500,
 };
 

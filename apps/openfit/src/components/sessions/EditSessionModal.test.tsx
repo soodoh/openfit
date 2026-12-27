@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { useCurrentSession } from "@/hooks/queries/use-sessions";
+import { RequestError } from "@/lib/request-helpers";
 import type { RoutineDay } from "@/lib/types";
 import {
 	createJsonErrorResponse,
@@ -210,6 +211,25 @@ describe("EditSessionModal", () => {
 			.element(screen.getByText("Failed to save session. Please try again."))
 			.toBeInTheDocument();
 		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	it("says a workout is already in progress when the server rejects a second one", async () => {
+		mockCreateSession.mockRejectedValueOnce(
+			new RequestError("A workout is already in progress", 409),
+		);
+		const onClose = vi.fn();
+
+		const screen = await render(<EditSessionModal open onClose={onClose} />);
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Create Session" }),
+		);
+
+		await expect
+			.element(screen.getByText("A workout is already in progress"))
+			.toBeVisible();
+		expect(onClose).not.toHaveBeenCalled();
+		expect(mockNavigate).not.toHaveBeenCalled();
 	});
 
 	it("shows a validation error when a date picker returns an invalid date", async () => {
