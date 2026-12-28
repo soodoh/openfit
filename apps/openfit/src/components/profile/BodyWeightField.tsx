@@ -24,6 +24,7 @@ export function BodyWeightField({
 	hint,
 	error,
 	inputRef,
+	disabled,
 }: {
 	value: string;
 	unit: WeightUnitName;
@@ -32,6 +33,7 @@ export function BodyWeightField({
 	hint: string;
 	error?: string;
 	inputRef?: Ref<HTMLInputElement>;
+	disabled?: boolean;
 }): ReactNode {
 	const id = useId();
 	const hintId = `${id}-hint`;
@@ -53,10 +55,12 @@ export function BodyWeightField({
 					onChange={(event) => onValueChange(event.target.value)}
 					aria-invalid={error ? true : undefined}
 					aria-describedby={error ? `${hintId} ${errorId}` : hintId}
+					disabled={disabled}
 					className="h-11 min-w-0 flex-1"
 				/>
 				<Select
 					value={unit}
+					disabled={disabled}
 					onValueChange={(next) => {
 						if (isMassUnit(next)) onUnitChange(next);
 					}}

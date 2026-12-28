@@ -1,5 +1,17 @@
 # openfit
 
+## 0.12.49
+
+### Patch Changes
+
+- 58d4611: Edit Workout now saves changes to a finished workout that started and ended within the same minute, and no longer rounds a start or end time you didn't edit down to the minute.
+
+## 0.12.48
+
+### Patch Changes
+
+- 8c5e5fa: The Finish dialog now asks for your body weight when a workout with bodyweight or assisted sets has none. The volume includes it as you type, and finishing also saves it to your profile if that has none.
+
 ## 0.12.47
 
 ### Patch Changes

@@ -582,6 +582,82 @@ describe("finishSession", () => {
 		},
 	);
 
+	const BODY_WEIGHT = { bodyWeight: 80.5, bodyWeightUnit: "kg" } as const;
+	const NO_BODY_WEIGHT = { bodyWeight: null, bodyWeightUnit: null };
+
+	const profileBodyWeight = () =>
+		database.db.query.userProfiles.findFirst({
+			columns: { bodyWeight: true, bodyWeightUnit: true },
+			where: eq(schema.userProfiles.userId, "user_1"),
+		});
+
+	it("saves a body weight on the session and on a profile that has none", async () => {
+		await addProfile(database.db, "user_1", "lb");
+		await addActiveSession();
+
+		await expect(
+			finishSession("user_1", SESSION.id, { ...FINISH, ...BODY_WEIGHT }),
+		).resolves.toMatchObject(BODY_WEIGHT);
+
+		await expect(profileBodyWeight()).resolves.toEqual(BODY_WEIGHT);
+	});
+
+	it("leaves the profile's body weight when the session was given another", async () => {
+		const saved = { bodyWeight: 180, bodyWeightUnit: "lb" } as const;
+		await addProfile(database.db, "user_1", "lb", null, saved);
+		await addActiveSession();
+
+		await expect(
+			finishSession("user_1", SESSION.id, { ...FINISH, ...BODY_WEIGHT }),
+		).resolves.toMatchObject(BODY_WEIGHT);
+
+		await expect(profileBodyWeight()).resolves.toEqual(saved);
+	});
+
+	it("saves a body weight given only on the retry, without changing the profile again", async () => {
+		await addProfile(database.db, "user_1", "lb");
+		await addActiveSession();
+		await finishSession("user_1", SESSION.id, FINISH);
+
+		await finishSession("user_1", SESSION.id, { ...FINISH, ...BODY_WEIGHT });
+		await expect(
+			finishSession("user_1", SESSION.id, {
+				...FINISH,
+				bodyWeight: 90,
+				bodyWeightUnit: "kg",
+			}),
+		).resolves.toMatchObject({ bodyWeight: 90, endTime: END });
+
+		await expect(profileBodyWeight()).resolves.toEqual(BODY_WEIGHT);
+	});
+
+	it("saves no body weight when the routine step fails partway", async () => {
+		await addProfile(database.db, "user_1", "lb");
+		await addActiveSession();
+		database.sqlite.exec(
+			"create temp trigger fail_copy before insert on workout_sets when new.reps = 45 begin select raise(abort, 'boom'); end",
+		);
+		try {
+			await expect(
+				finishSession("user_1", SESSION.id, {
+					...FINISH,
+					...BODY_WEIGHT,
+					routine: { action: "create" },
+				}),
+			).rejects.toThrow("boom");
+		} finally {
+			database.sqlite.exec("drop trigger fail_copy");
+		}
+
+		await expect(profileBodyWeight()).resolves.toEqual(NO_BODY_WEIGHT);
+		await expect(
+			database.db.query.workoutSessions.findFirst({
+				columns: { endTime: true, bodyWeight: true, bodyWeightUnit: true },
+				where: eq(schema.workoutSessions.id, SESSION.id),
+			}),
+		).resolves.toEqual({ endTime: null, ...NO_BODY_WEIGHT });
+	});
+
 	it("rejects updating the routine of a session without a routine day", async () => {
 		await addActiveSession();
 		const before = storedWorkouts();

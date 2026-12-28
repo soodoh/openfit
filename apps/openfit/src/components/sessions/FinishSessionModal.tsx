@@ -16,6 +16,8 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { BodyWeightField } from "@/components/profile/BodyWeightField";
+import { useSessionBodyWeight } from "@/components/sessions/use-session-body-weight";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import {
@@ -31,10 +33,12 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Textarea } from "@/components/ui/Textarea";
 import { useFinishSession } from "@/hooks";
+import { readBodyWeightEntry } from "@/lib/body-weight";
 import { clearRestTimerState } from "@/lib/rest-timer-storage";
 import {
 	getSessionProgress,
 	getSessionVolume,
+	isMissingBodyWeight,
 	type VolumeByUnit,
 } from "@/lib/session-progress";
 import { toast } from "@/lib/toast";
@@ -62,6 +66,11 @@ function formatVolume(volumeByUnit: VolumeByUnit): string {
 	);
 	return subtotals.length > 0 ? subtotals.join(" · ") : "—";
 }
+
+const BODY_WEIGHT_PROMPT = {
+	hint: "Optional. Without it, your body weight isn't counted in the volume. It's also saved to your profile if that has none.",
+	ignoreProfileUnit: true,
+};
 
 export const FinishSessionModal = ({
 	session,
@@ -91,6 +100,9 @@ export const FinishSessionModal = ({
 	const [isPending, setIsPending] = useState(false);
 	const submitting = useRef(false);
 	const [finishError, setFinishError] = useState<string>();
+	const bodyWeight = useSessionBodyWeight(session, BODY_WEIGHT_PROMPT);
+	const resetBodyWeight = bodyWeight.reset;
+	const asksBodyWeight = isMissingBodyWeight(session);
 
 	useEffect(() => {
 		if (open) {
@@ -102,15 +114,22 @@ export const FinishSessionModal = ({
 			setSaveAsRoutine(false);
 			setRoutineName(session.name);
 			setFinishError(undefined);
+			resetBodyWeight();
 		}
-	}, [open, session.impression, session.notes, session.name]);
+	}, [open, session.impression, session.notes, session.name, resetBodyWeight]);
 
 	const { completedSets, totalSets } = getSessionProgress(session.setGroups);
 	const elapsedLabel = formatElapsedDuration(
 		session.startTime,
 		capturedEndTime,
 	);
-	const volumeLabel = formatVolume(getSessionVolume(session));
+	// An entry that will be rejected leaves the volume as it is.
+	const volumeLabel = formatVolume(
+		getSessionVolume({
+			...session,
+			...(asksBodyWeight && readBodyWeightEntry(bodyWeight.field)),
+		}),
+	);
 	const activeRating = hoveredStar ?? impression ?? 0;
 	const hasTemplate = Boolean(session.templateId);
 	const canSaveAsRoutine = !hasTemplate && session.setGroups.length > 0;
@@ -119,6 +138,11 @@ export const FinishSessionModal = ({
 
 	const handleFinish = async () => {
 		if (submitting.current) return;
+		const entered = asksBodyWeight ? bodyWeight.read() : {};
+		if (!entered) {
+			bodyWeight.focus();
+			return;
+		}
 		submitting.current = true;
 		setFinishError(undefined);
 		setIsPending(true);
@@ -129,6 +153,12 @@ export const FinishSessionModal = ({
 				endTime: Date.now(),
 				notes,
 				impression: impression ?? null,
+				// A blank entry is left out: finishing never clears a body weight.
+				...(entered.bodyWeight &&
+					entered.bodyWeightUnit && {
+						bodyWeight: entered.bodyWeight,
+						bodyWeightUnit: entered.bodyWeightUnit,
+					}),
 				...(updatesRoutine && { routine: { action: "update" } }),
 				...(createsRoutine && {
 					routine: { action: "create", name: newRoutineName },
@@ -175,6 +205,7 @@ export const FinishSessionModal = ({
 					isPending ||
 					impression !== (session.impression ?? undefined) ||
 					notes !== session.notes ||
+					(asksBodyWeight && bodyWeight.changed) ||
 					syncToTemplate ||
 					saveAsRoutine
 				}
@@ -232,6 +263,10 @@ export const FinishSessionModal = ({
 							{totalSets - completedSets === 1 ? "set is" : "sets are"}{" "}
 							unlogged. You can finish anyway.
 						</p>
+					)}
+
+					{asksBodyWeight && (
+						<BodyWeightField {...bodyWeight.field} disabled={isPending} />
 					)}
 
 					{/* Rating */}
