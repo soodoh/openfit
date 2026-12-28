@@ -6,6 +6,7 @@ import {
 	eq,
 	exists,
 	inArray,
+	isNotNull,
 	isNull,
 	like,
 	ne,
@@ -14,6 +15,7 @@ import {
 	sql,
 } from "drizzle-orm";
 import { db } from "@/db";
+import { normalizeName } from "@/db/catalog/normalize-name";
 import { schema } from "@/db/schema";
 import type {
 	Exercise as DbExercise,
@@ -258,6 +260,59 @@ export function linkUnassistedVersionIfAllowed(
 		.run();
 }
 
+/**
+ * An exercise's name as `normalizeName` would give it, for names of the
+ * characters the catalog allows: SQLite lowercases only ASCII, and only plain
+ * spaces are removed. Change the two together.
+ */
+const normalizedExerciseName = sql`replace(replace(lower(${schema.exercises.name}), ' ', ''), '-', '')`;
+
+/**
+ * Limits a looser match on `search` to the exercises that get one: by alias, and
+ * by name ignoring case, hyphens and spaces. Until the switch to the new catalog
+ * those are only the ones with a catalog key; the switch removes this condition.
+ */
+function looseMatch(condition: SQL | undefined): SQL | undefined {
+	return and(isNotNull(schema.exercises.catalogKey), condition);
+}
+
+/** Whether the exercise's full name is what was searched for. */
+function fullNameCondition(search: string): SQL | undefined {
+	return or(
+		sql`${schema.exercises.name} = ${search} collate nocase`,
+		looseMatch(sql`${normalizedExerciseName} = ${normalizeName(search)}`),
+	);
+}
+
+/** The exercises that a search for `search` finds. */
+function searchCondition(search: string): SQL | undefined {
+	const byName = like(schema.exercises.name, `%${search}%`);
+	const term = normalizeName(search);
+	if (!term) {
+		return byName;
+	}
+	// `instr` rather than `like`, so that `%` and `_` are only themselves.
+	return or(
+		byName,
+		looseMatch(
+			or(
+				sql`instr(${normalizedExerciseName}, ${term})`,
+				exists(
+					db
+						.select({ id: schema.exerciseAliases.id })
+						.from(schema.exerciseAliases)
+						.where(
+							and(
+								eq(schema.exerciseAliases.exerciseId, schema.exercises.id),
+								sql`instr(${schema.exerciseAliases.normalizedAlias}, ${term})`,
+							),
+						),
+				),
+			),
+		),
+	);
+}
+
 function buildExerciseFilterCondition(
 	viewer: ExerciseViewer,
 	filters: ExerciseFilterOptions,
@@ -313,7 +368,7 @@ function buildExerciseFilterCondition(
 		conditions.push(sharedCatalogCondition());
 	}
 	if (filters.search) {
-		conditions.push(like(schema.exercises.name, `%${filters.search}%`));
+		conditions.push(searchCondition(filters.search));
 	}
 
 	return and(...conditions);
@@ -427,10 +482,7 @@ export async function searchExercises(
 		// This picker has no other way past the limit, so a full name always comes first.
 		orderBy:
 			params.unassistedVersionFor && params.search
-				? [
-						sql`${schema.exercises.name} = ${params.search} collate nocase desc`,
-						...byName,
-					]
+				? [sql`${fullNameCondition(params.search)} desc`, ...byName]
 				: byName,
 		limit,
 		with: {
@@ -515,7 +567,7 @@ export async function listSharedExercisesPage(
 ): Promise<AdminPage<AdminExercise>> {
 	const conditions: Array<SQL | undefined> = [sharedCatalogCondition()];
 	if (params.search) {
-		conditions.push(like(schema.exercises.name, `%${params.search}%`));
+		conditions.push(searchCondition(params.search));
 	}
 	const where = and(...conditions);
 

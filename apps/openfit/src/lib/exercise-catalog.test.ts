@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, assert, beforeEach, describe, expect, it, vi } from "vitest";
+import { normalizeName } from "@/db/catalog/normalize-name";
 import { schema } from "@/db/schema";
 import { runTransaction } from "@/db/transaction";
 import { database } from "@/test/db-mock";
@@ -566,6 +567,98 @@ describe("exercise catalog visibility and reads", () => {
 				secondaryMuscleIds: [],
 			}),
 		]);
+	});
+});
+
+describe("built-in exercise search", () => {
+	async function seedAlias(exerciseId: string, alias: string) {
+		await database.db.insert(schema.exerciseAliases).values({
+			id: `${exerciseId}_${alias}`,
+			exerciseId,
+			alias,
+			normalizedAlias: normalizeName(alias),
+		});
+	}
+
+	async function seedDeadlifts() {
+		for (const [id, name] of [
+			["barbell", "Barbell Romanian Deadlift"],
+			["dumbbell", "Dumbbell Romanian Deadlift"],
+			["single-leg", "Single-Leg Romanian Deadlift"],
+		] as const) {
+			await seedExercise({ id, name, catalogKey: id, equipmentId: "barbell" });
+			await seedAlias(id, "RDL");
+		}
+		await seedExercise({
+			id: "cable",
+			name: "Cable Romanian Deadlift",
+			catalogKey: "cable",
+			equipmentId: "cable",
+		});
+		await seedAlias("cable", "RDL");
+	}
+
+	it("pages the library's alias matches within the other filters", async () => {
+		await seedDeadlifts();
+		const filters = { search: "rdl", equipmentId: "barbell", limit: 2 };
+
+		const page1 = await browseExercises({ userId: null }, filters);
+		expect(page1.page.map((e) => e.id)).toEqual(["barbell", "dumbbell"]);
+		expect(page1.continueCursor).toBe("2");
+
+		const page2 = await browseExercises(
+			{ userId: null },
+			{ ...filters, cursor: 2 },
+		);
+		expect(page2.page.map((e) => e.id)).toEqual(["single-leg"]);
+		expect(page2.isDone).toBe(true);
+
+		const unbroken = await browseExercises(
+			{ userId: null },
+			{ search: "singleleg" },
+		);
+		expect(unbroken.page.map((e) => e.id)).toEqual(["single-leg"]);
+	});
+
+	it("counts and pages alias matches in the admin list, without the aliases", async () => {
+		await seedDeadlifts();
+
+		const page = await listSharedExercisesPage({
+			page: 2,
+			pageSize: 3,
+			search: "RDL",
+		});
+
+		expect(page.total).toBe(4);
+		expect(page.items.map((e) => e.id)).toEqual(["single-leg"]);
+		expect(JSON.stringify(page)).not.toContain("RDL");
+
+		const unbroken = await listSharedExercisesPage({
+			page: 1,
+			pageSize: 10,
+			search: "single leg romanian",
+		});
+		expect(unbroken.items.map((e) => e.id)).toEqual(["single-leg"]);
+	});
+
+	it("leaves the library and admin list unchanged for exercises without a key", async () => {
+		await seedExercise({ id: "unkeyed", name: "Wide Pull-Up" });
+		await seedAlias("unkeyed", "Lat Builder");
+
+		for (const [search, ids] of [
+			["wide pull-up", ["unkeyed"]],
+			["widepullup", []],
+			["lat builder", []],
+		] as const) {
+			const library = await browseExercises({ userId: null }, { search });
+			const admin = await listSharedExercisesPage({
+				page: 1,
+				pageSize: 10,
+				search,
+			});
+			expect(library.page.map((e) => e.id)).toEqual(ids);
+			expect(admin.items.map((e) => e.id)).toEqual(ids);
+		}
 	});
 });
 
