@@ -1,8 +1,8 @@
 # Exercise catalog files
 
-The Exercise catalog is written as one JSON file per exercise in `db/catalog/exercises/`, plus the shared equipment, muscles, categories and units in `db/catalog/lookups.ts`. `scripts/build-catalog.ts` checks them and combines them into `db/catalog/catalog.generated.json`, the file that seeding will use. The app does not read it yet.
+The Exercise catalog is written as one JSON file per exercise in `db/catalog/exercises/`, plus the shared equipment, muscles, categories and units in `db/catalog/lookups.ts`. `scripts/build-catalog.ts` checks them and combines them into `db/catalog/catalog.generated.json`, the file that seeding will use. The app does not read it yet. The same script checks the [illustrations](#illustrations).
 
-The combined file is not committed, so content written in parallel doesn't conflict. `dev`, `build`, `typecheck`, the unit and visual tests, `db:init` and `db:seed` all build it first.
+The files it builds are not committed, so content written in parallel doesn't conflict. `dev`, `build`, `typecheck`, the unit and visual tests, `db:init` and `db:seed` all build them first.
 
 ## Commands
 
@@ -10,7 +10,7 @@ Run these in `apps/openfit`:
 
 ```bash
 bunx vitest run --project unit-node db/catalog   # run the checks, as CI's unit tests do
-bun run catalog:build                            # check and build the combined file
+bun run catalog:build                            # check everything and build both files
 bun scripts/build-catalog.ts --tables            # print Markdown tables to read and approve
 ```
 
@@ -59,7 +59,7 @@ Every field except `retired` is required.
 | `unassistedVersion`                                           | For an assisted exercise, the key of the exercise it works towards. Otherwise `null`                                            |
 | `retired`                                                     | `true` once the catalog drops the exercise. Keep the file, because instances keep the history                                   |
 
-An entry in `lookups.ts` can be `retired: true` too, and then only retired exercises may use it. `splitFrom` on new equipment names the equipment it was split from.
+An entry in `lookups.ts` can be `retired: true` too, and then only retired exercises may use it. `splitFrom` on new equipment names the equipment it was split from, and must be there from the first release that has the new one. Gyms with the original are then given the new one, once.
 
 ## What the checks enforce
 
@@ -93,3 +93,25 @@ An entry in `lookups.ts` can be `retired: true` too, and then only retired exerc
 - No two exercises have the same text, and none shares 10 words in a row, or a whole sentence of 7 words or more, with the old catalog.
 
 A script can't check everything: it accepts any of the three levels, for example, whether or not the level fits. [Writing Exercise catalog content](catalog-authoring.md) and the [naming rules](https://github.com/soodoh/openfit/issues/166#issuecomment-8060253640) cover the rest.
+
+## Illustrations
+
+Illustrations are files in `public/catalog-images/`, in a folder named after the exercise's `catalogKey`:
+
+| File         | Content                         | Size    | At most |
+| ------------ | ------------------------------- | ------- | ------- |
+| `1.webp`     | The start pose, or the only one | 800×450 | 40 KB   |
+| `2.webp`     | The end pose, if there is one   | 800×450 | 40 KB   |
+| `thumb.webp` | The thumbnail                   | 144×144 | 10 KB   |
+
+`db/catalog/illustrations.ts` holds the checks:
+
+- Every file is a still, transparent WebP image, and all files together are at most 50 MB. A KB is 1,024 bytes.
+- An exercise may have no files yet. With files, it needs `1.webp` and `thumb.webp`.
+- Folders are named after an existing exercise, and hold nothing else. Keep the files of a retired exercise, because archived exercises still show them.
+
+`scripts/build-catalog.ts` writes the addresses to `db/catalog/illustrations.generated.json`, where the server finds them by `catalogKey` (`src/lib/catalog-illustrations.ts`). A training type without its own files has its parent's. Each address ends in a fingerprint of the file, so browsers keep it for a year and a changed file gets a new address. After changing a file, run `bun run catalog:build` or restart `dev`.
+
+[ADR 0001](../../../docs/adr/0001-resolve-catalog-illustrations-from-files.md) explains why they are not in the database. Images stored in `exercise_images` replace the whole illustration, and the API refuses to store catalog addresses there.
+
+In the Docker image they are a layer of their own, which stays the same while the files do.

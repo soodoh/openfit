@@ -5,6 +5,7 @@ import {
 } from "@/e2e/fixtures/base.fixture";
 import { send } from "@/e2e/utils/api.helper";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
+import { createCustomExercises } from "@/e2e/utils/catalog.helper";
 import type { WorkoutResult } from "@/lib/api-types";
 import type { Routine } from "@/lib/contracts/routine";
 import type { RoutineDay } from "@/lib/contracts/routine-day";
@@ -20,10 +21,12 @@ async function addPlan(
 	page: Page,
 	owner: { sessionId: string } | { routineDayId: string },
 ) {
-	const response = await page.request.get("/api/exercises?limit=3");
-	await e2eExpect(response).toBeOK();
-	const { page: exercises }: { page: { id: string; name: string }[] } =
-		await response.json();
+	const exercises = await createCustomExercises(
+		page.request,
+		"Squat",
+		"Row",
+		"Curl",
+	);
 	let workout: WorkoutResult | undefined;
 	for (const [index, { id }] of exercises.entries()) {
 		workout = await send<WorkoutResult>(page, "post", "/api/set-groups", {

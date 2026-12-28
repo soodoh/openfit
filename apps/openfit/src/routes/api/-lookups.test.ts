@@ -33,9 +33,10 @@ const lookupRows = (names: string[]) =>
 		id: `lookup_${99 - index}`,
 		name,
 		catalogKey: `key-${name}`,
+		retiredAt: CREATED_AT,
 		createdAt: CREATED_AT,
 	}));
-/** A row as the routes send it: without its catalog key. */
+/** A row as the routes send it: without what only the sync uses. */
 const sent = ({
 	id,
 	name,
