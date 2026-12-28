@@ -176,8 +176,10 @@ test.each(["light", "dark"] as const)(
 			);
 
 			const metric = screen.getByText("01:11", { exact: true }).element();
+			// Fontsource v6 also lists U+20 in unloaded language subsets, so pass the
+			// metric text instead of relying on check()'s default space sample.
 			expect(
-				document.fonts.check('750 40px "Plus Jakarta Sans Variable"'),
+				document.fonts.check('750 40px "Plus Jakarta Sans Variable"', "01:11"),
 			).toBe(true);
 			expect(getComputedStyle(metric).fontVariantNumeric).toBe(
 				"lining-nums tabular-nums",
