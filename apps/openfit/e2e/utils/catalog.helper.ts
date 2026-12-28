@@ -85,7 +85,7 @@ export function createCustomExercise(
 	return createExercise(request, "/api/exercises", fields);
 }
 
-/** Creates a custom exercise for each label, in order, under a unique name. */
+/** Creates a uniquely named custom exercise per label, returned in label order. */
 export function createCustomExercises(
 	request: APIRequestContext,
 	...labels: string[]

@@ -180,7 +180,7 @@ test("an administrator adds, edits and safely deletes equipment", async ({
 	}
 });
 
-test("Admin rows stay reachable by touch at 320px", async ({
+test("Admin rows stay reachable by touch at 320px @webkit", async ({
 	adminPage,
 	page,
 	hasTouch,
@@ -191,7 +191,6 @@ test("Admin rows stay reachable by touch at 320px", async ({
 	await page.setViewportSize({ width: 320, height: 640 });
 	await adminPage.goto();
 	await expect(adminPage.collectionPicker).toHaveText(/Exercises/);
-	// Paged before the search, which leaves one row.
 	for (const control of [
 		adminPage.pages("Exercises").getByRole("button", { name: "Next page" }),
 		adminPage.pages("Exercises").getByRole("combobox", { name: "Page" }),
@@ -199,6 +198,10 @@ test("Admin rows stay reachable by touch at 320px", async ({
 		await control.scrollIntoViewIfNeeded();
 		await expectTouchTarget(control, 320);
 	}
+	// A whole page of rows, before the search narrows it to one.
+	expect(
+		await page.evaluate(() => document.documentElement.scrollWidth),
+	).toBeLessThanOrEqual(320);
 	await adminPage.search("Exercises").fill(name);
 	const row = adminPage.record("Exercises", name);
 	const edit = row.getByRole("button", { name: `Edit exercise ${name}` });
