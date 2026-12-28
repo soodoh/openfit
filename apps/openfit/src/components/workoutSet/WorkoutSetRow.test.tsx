@@ -8,6 +8,7 @@ import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
 import { toast } from "@/lib/toast";
 import type { Units, WorkoutSession, WorkoutSet } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
+import { REPETITION_UNITS, WEIGHT_UNIT, WEIGHT_UNITS } from "@/lib/units";
 import {
 	createWorkoutSession,
 	createWorkoutSet,
@@ -113,8 +114,9 @@ const origin: SetOrigin = {
 };
 
 describe("WorkoutSetRow", () => {
-	afterEach(() => {
+	afterEach(async () => {
 		vi.useRealTimers();
+		await page.viewport(414, 896);
 	});
 
 	beforeEach(() => {
@@ -147,6 +149,8 @@ describe("WorkoutSetRow", () => {
 	});
 
 	it("updates reps, weight, type, units and rest time before deleting the set", async () => {
+		// The mocked menus list their items in the row, which needs the room.
+		await page.viewport(1024, 896);
 		const screen = await render(
 			<WorkoutSetRow
 				view={ListView.EditTemplate}
@@ -991,19 +995,15 @@ describe("WorkoutSetRow", () => {
 			menuMock.inline = false;
 		});
 
-		afterEach(async () => {
+		afterEach(() => {
 			menuMock.inline = true;
-			await page.viewport(414, 896);
 		});
 
-		/** No two controls overlap, all of Body Weight shows and nothing scrolls. */
+		/** No two controls overlap, all of each unit shows and nothing scrolls. */
 		const expectRoomForEveryControl = (
 			screen: Awaited<ReturnType<typeof render>>,
-			{ width, gutter }: { width: number; gutter: number },
+			{ width, unitNames }: { width: number; unitNames: string[] },
 		) => {
-			const unit = screen
-				.getByRole("button", { name: "Body Weight" })
-				.element();
 			const controls = screen
 				.getByRole("button")
 				.elements()
@@ -1022,10 +1022,20 @@ describe("WorkoutSetRow", () => {
 			);
 
 			expect(overlaps).toEqual([]);
-			expect(unit.scrollWidth).toBeLessThanOrEqual(unit.clientWidth);
-			expect(unit.getBoundingClientRect().right).toBeLessThanOrEqual(
-				width - gutter,
-			);
+			// A unit that spills out of its column ends up above or below Delete set.
+			const deleteLeft = screen
+				.getByRole("button", { name: "Delete set" })
+				.element()
+				.getBoundingClientRect().left;
+			for (const name of unitNames) {
+				const unit = screen
+					.getByRole("button", { name, exact: true })
+					.element();
+				expect(unit.scrollWidth).toBeLessThanOrEqual(unit.clientWidth);
+				expect(unit.getBoundingClientRect().right).toBeLessThanOrEqual(
+					deleteLeft,
+				);
+			}
 			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
 		};
 
@@ -1068,7 +1078,69 @@ describe("WorkoutSetRow", () => {
 						/>
 					</div>,
 				);
-				expectRoomForEveryControl(screen, { width, gutter });
+				expectRoomForEveryControl(screen, {
+					width,
+					unitNames: [WEIGHT_UNIT.bodyWeight],
+				});
+			},
+		);
+
+		it.each(
+			[320, 375, 390].flatMap((width) =>
+				[
+					{ place: "a routine day", view: ListView.EditTemplate, gutter: 18 },
+					{
+						place: "a finished workout's page",
+						view: ListView.ViewSession,
+						gutter: 16,
+					},
+					{
+						place: "a finished workout's dialog",
+						view: ListView.ViewSession,
+						gutter: 26,
+					},
+				].flatMap((place) =>
+					REPETITION_UNITS.flatMap((repUnit) =>
+						WEIGHT_UNITS.flatMap((weightUnit) =>
+							[
+								{ restTime: 75, rpe: 8.5 },
+								{ restTime: 0, rpe: null },
+							].map((set) => ({
+								...place,
+								...set,
+								width,
+								repUnit,
+								weightUnit,
+							})),
+						),
+					),
+				),
+			),
+		)(
+			"shows all of $repUnit beside $weightUnit in $place at $width px resting $restTime s with RPE $rpe",
+			async ({ view, width, gutter, repUnit, weightUnit, restTime, rpe }) => {
+				await page.viewport(width, 800);
+				const screen = await render(
+					<div style={{ paddingInline: gutter }}>
+						<WorkoutSetRow
+							view={view}
+							set={buildSet({
+								restTime,
+								rpe,
+								repetitionUnit: { id: "reps-unit", name: repUnit },
+								weightUnit: { id: "weight-unit", name: weightUnit },
+							})}
+							setNum={1}
+							units={mockUnits}
+							origin={origin}
+						/>
+					</div>,
+				);
+
+				expectRoomForEveryControl(screen, {
+					width,
+					unitNames: [repUnit, weightUnit],
+				});
 			},
 		);
 
@@ -1111,7 +1183,10 @@ describe("WorkoutSetRow", () => {
 					</div>,
 				);
 
-				expectRoomForEveryControl(screen, { width, gutter });
+				expectRoomForEveryControl(screen, {
+					width,
+					unitNames: [WEIGHT_UNIT.bodyWeight, repUnit],
+				});
 			},
 		);
 	});

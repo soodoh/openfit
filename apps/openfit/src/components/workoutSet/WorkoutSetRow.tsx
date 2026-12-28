@@ -106,13 +106,10 @@ export const WorkoutSetRow = ({
 	// "kg" and "lbs" fit beside the input in 84px; "Body Weight", or a longer
 	// name an admin added, doesn't.
 	const longWeightUnit = set.weightUnit.name.length > 3;
-	// The reps column asks for as much as the weight column, or a wider weight
-	// column takes its room and the reps unit runs under the weight input. From
-	// `sm` the line can't wrap, so a wider minimum would push the buttons after
-	// it onto Delete.
-	const columnMinWidth = longWeightUnit
-		? "min-w-[min(100%,8.75rem)] sm:min-w-[84px]"
-		: "min-w-[84px]";
+	// Most reps units don't fit beside their input in 84px either, so on phones
+	// each column asks for more and the two stack. From `sm` the line can't wrap,
+	// so a wider minimum would push the buttons after it onto Delete.
+	const columnMinWidth = "min-w-[min(100%,8.75rem)] sm:min-w-[84px]";
 	const [detailsOpen, setDetailsOpen] = useState(false);
 	const [restPopoverOpen, setRestPopoverOpen] = useState(false);
 	const [rpePopoverOpen, setRpePopoverOpen] = useState(false);
@@ -441,7 +438,10 @@ export const WorkoutSetRow = ({
 				<div
 					className={`flex flex-wrap sm:flex-nowrap gap-1.5 sm:gap-2 min-w-0 ${captioned ? "items-end" : "items-center"}`}
 				>
-					<div className={`flex items-center gap-0.5 flex-1 ${columnMinWidth}`}>
+					{/* In a column too narrow for both, the unit goes under the input. */}
+					<div
+						className={`flex items-center gap-0.5 max-sm:flex-wrap flex-1 ${columnMinWidth}`}
+					>
 						<Input
 							key={`reps-${set.id}-${set.reps}`}
 							type="text"
@@ -464,7 +464,7 @@ export const WorkoutSetRow = ({
 								{weightName}
 							</label>
 						)}
-						{/* In a column too narrow for both, the unit goes under the input. */}
+						{/* As for reps, but from `sm` up too. */}
 						<div
 							className={`flex items-center gap-0.5 ${longWeightUnit ? "flex-wrap" : ""}`}
 						>
