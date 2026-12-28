@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.51
+
+### Patch Changes
+
+- 08a1d6c: An assisted exercise can now be linked to its unassisted version. Set the link when you create or edit a custom exercise, or, as an administrator, a shared one. The History tab of each exercise then leads to the other. JSON export and import keep the links of custom exercises.
+
 ## 0.12.50
 
 ### Patch Changes
