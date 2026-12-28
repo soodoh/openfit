@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.53
+
+### Patch Changes
+
+- 804e07f: Keep the reps unit clear of the weight column in routine day rows beside the day list, by wrapping the row where its controls do not fit on one line.
+
 ## 0.12.52
 
 ### Patch Changes
