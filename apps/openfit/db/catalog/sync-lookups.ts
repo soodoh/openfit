@@ -5,7 +5,7 @@ import {
 	SQLiteTable,
 } from "drizzle-orm/sqlite-core";
 import { nanoid } from "nanoid";
-import { messageOf } from "@/db/error-message";
+import { explainFailure } from "@/db/error-message";
 import { schema } from "@/db/schema";
 import type { Transaction } from "@/db/transaction";
 import type {
@@ -181,14 +181,10 @@ function syncTable(
 		}
 	}
 	const save = ({ key, name }: CatalogLookup, write: () => void) => {
-		try {
-			write();
-		} catch (error) {
-			throw new Error(
-				`${getTableConfig(table).name} "${key}" could not be saved as "${name}": ${messageOf(error)}`,
-				{ cause: error },
-			);
-		}
+		explainFailure(
+			`${getTableConfig(table).name} "${key}" could not be saved as "${name}"`,
+			write,
+		);
 	};
 	for (const { row, change } of changes) {
 		save({ key: change.catalogKey, name: change.name }, () => {

@@ -8,3 +8,12 @@ export function messageOf(error: unknown): string {
 	}
 	return error instanceof Error ? error.message : String(error);
 }
+
+/** Runs `action`, and says in the error if it fails what could not be done. */
+export function explainFailure(problem: string, action: () => void): void {
+	try {
+		action();
+	} catch (error) {
+		throw new Error(`${problem}: ${messageOf(error)}`, { cause: error });
+	}
+}

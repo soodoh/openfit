@@ -106,6 +106,13 @@
 			"when": 1798437216128,
 			"tag": "0014_catalog_lookup_sync",
 			"breakpoints": true
+		},
+		{
+			"idx": 15,
+			"version": "6",
+			"when": 1798439015941,
+			"tag": "0015_catalog_exercise_sync",
+			"breakpoints": true
 		}
 	]
 }
