@@ -1,0 +1,23 @@
+{
+	"catalogKey": "quadriceps-foam-roll",
+	"name": "Quadriceps Foam Roll",
+	"category": "mobility",
+	"equipment": "foam-roller",
+	"aliases": [
+		{
+			"alias": "Foam Roll Quads",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": null,
+	"mechanic": null,
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

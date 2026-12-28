@@ -1,0 +1,39 @@
+{
+	"catalogKey": "rowing-machine",
+	"name": "Rowing Machine",
+	"category": "cardio",
+	"equipment": "cardio-machine",
+	"aliases": [
+		{
+			"alias": "Rower",
+			"importDefault": true
+		},
+		{
+			"alias": "Erg",
+			"importDefault": true
+		},
+		{
+			"alias": "Concept2 Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Indoor Rowing",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": {
+		"healthkit": "rowing",
+		"location": "indoor",
+		"healthConnect": "ROWING_MACHINE"
+	},
+	"primaryMuscles": ["cardio"],
+	"secondaryMuscles": ["quadriceps", "upper-back", "lats"],
+	"level": "beginner",
+	"force": null,
+	"mechanic": null,
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

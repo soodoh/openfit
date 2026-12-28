@@ -1,0 +1,43 @@
+{
+	"catalogKey": "boxing",
+	"name": "Boxing",
+	"category": "sports-classes",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Boxing Class",
+			"importDefault": true
+		},
+		{
+			"alias": "Boxing Training",
+			"importDefault": true
+		},
+		{
+			"alias": "Sparring",
+			"importDefault": true
+		},
+		{
+			"alias": "Cardio Boxing",
+			"importDefault": true
+		},
+		{
+			"alias": "Boxercise",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": {
+		"healthkit": "boxing",
+		"location": null,
+		"healthConnect": "BOXING"
+	},
+	"primaryMuscles": ["cardio"],
+	"secondaryMuscles": ["shoulders", "abdominals", "triceps"],
+	"level": "beginner",
+	"force": null,
+	"mechanic": null,
+	"instructions": [],
+	"noInstructionsReason": "not-needed",
+	"unassistedVersion": null
+}

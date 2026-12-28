@@ -1,0 +1,18 @@
+{
+	"catalogKey": "box-jump",
+	"name": "Box Jump",
+	"category": "plyometrics",
+	"equipment": "plyo-box",
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["calves", "hamstrings"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

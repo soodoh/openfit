@@ -1,0 +1,27 @@
+{
+	"catalogKey": "hanging-leg-raise",
+	"name": "Hanging Leg Raise",
+	"category": "strength",
+	"equipment": "pull-up-bar",
+	"aliases": [
+		{
+			"alias": "Leg Raise",
+			"importDefault": false
+		},
+		{
+			"alias": "Weighted Hanging Leg Raise",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["abdominals"],
+	"secondaryMuscles": ["quadriceps", "forearms"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

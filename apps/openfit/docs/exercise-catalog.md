@@ -92,4 +92,4 @@ An entry in `lookups.ts` can be `retired: true` too, and then only retired exerc
 - No "Tip:", "Note:", "starting position" or "recommended amount of repetitions".
 - No two exercises have the same text, and none shares 10 words in a row, or a whole sentence of 7 words or more, with the old catalog.
 
-A script can't check everything: it accepts any of the three levels, for example, whether or not the level fits. The [authoring standards](https://github.com/soodoh/openfit/issues/484#issuecomment-8132181585) and [naming rules](https://github.com/soodoh/openfit/issues/166#issuecomment-8060253640) cover the rest.
+A script can't check everything: it accepts any of the three levels, for example, whether or not the level fits. [Writing Exercise catalog content](catalog-authoring.md) and the [naming rules](https://github.com/soodoh/openfit/issues/166#issuecomment-8060253640) cover the rest.

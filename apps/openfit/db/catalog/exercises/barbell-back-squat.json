@@ -1,0 +1,43 @@
+{
+	"catalogKey": "barbell-back-squat",
+	"name": "Barbell Back Squat",
+	"category": "powerlifting",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Back Squat",
+			"importDefault": true
+		},
+		{
+			"alias": "Barbell Squat",
+			"importDefault": true
+		},
+		{
+			"alias": "Squat",
+			"importDefault": true
+		},
+		{
+			"alias": "Low-Bar Squat",
+			"importDefault": true
+		},
+		{
+			"alias": "High-Bar Squat",
+			"importDefault": true
+		},
+		{
+			"alias": "Full Squat",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "lower-back", "hamstrings"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}
