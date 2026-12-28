@@ -15,10 +15,12 @@
 		},
 		"dev": {
 			"cache": false,
+			"passThroughEnv": ["OPENFIT_*"],
 			"persistent": true
 		},
 		"start": {
 			"cache": false,
+			"passThroughEnv": ["OPENFIT_*"],
 			"persistent": true
 		},
 		"lint": {
@@ -63,6 +65,7 @@
 		},
 		"test:smoke": {
 			"cache": false,
+			"passThroughEnv": ["OPENFIT_*"],
 			"outputs": []
 		},
 		"test:e2e:pr": {
@@ -71,18 +74,22 @@
 		},
 		"db:init": {
 			"cache": false,
+			"passThroughEnv": ["OPENFIT_*"],
 			"outputs": []
 		},
 		"db:migrate": {
 			"cache": false,
+			"passThroughEnv": ["OPENFIT_*"],
 			"outputs": []
 		},
 		"db:seed": {
 			"cache": false,
+			"passThroughEnv": ["OPENFIT_*"],
 			"outputs": []
 		},
 		"db:seed-mock": {
 			"cache": false,
+			"passThroughEnv": ["OPENFIT_*"],
 			"outputs": []
 		}
 	}
