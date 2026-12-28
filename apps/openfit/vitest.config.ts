@@ -58,6 +58,9 @@ export default defineConfig({
 	},
 	test: {
 		globals: true,
+		// Builds the generated catalog files. Projects don't inherit it, so it
+		// runs once per test run.
+		globalSetup: "./db/catalog/global-setup.ts",
 		// Several agent worktrees run suites on one host at once.
 		maxWorkers: Math.max(1, Math.min(availableParallelism() - 1, 6)),
 		coverage: {
