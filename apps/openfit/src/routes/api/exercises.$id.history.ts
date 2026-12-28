@@ -8,7 +8,7 @@ import type {
 } from "@/lib/api-types";
 import { buildAssistedProgress } from "@/lib/assisted-progress";
 import { checkSignedIn } from "@/lib/auth-middleware";
-import { listAssistedProgression } from "@/lib/exercise-catalog";
+import { listAssistedProgressExercises } from "@/lib/exercise-catalog";
 import { loadPerformanceSetRows } from "@/lib/performance-set-rows";
 import {
 	buildPersonalRecordLedger,
@@ -103,13 +103,13 @@ export const Route = createFileRoute("/api/exercises/$id/history")({
 				const { id } = params;
 
 				try {
-					const progression = await listAssistedProgression(
+					const charted = await listAssistedProgressExercises(
 						{ userId: session.user.id },
 						id,
 					);
 					const [allRows, unit] = await Promise.all([
 						loadPerformanceSetRows(session.user.id, {
-							exerciseIds: [id, ...progression.map((linked) => linked.id)],
+							exerciseIds: [id, ...charted.map((exercise) => exercise.id)],
 						}),
 						loadDisplayWeightUnit(session.user.id),
 					]);
@@ -154,7 +154,7 @@ export const Route = createFileRoute("/api/exercises/$id/history")({
 						exerciseId: id,
 						personalBests: toPersonalBests(records, unit, allSessions.length),
 						sessions: allSessions.slice(0, MAX_HISTORY_SESSIONS),
-						assistedProgress: buildAssistedProgress(progression, allRows, unit),
+						assistedProgress: buildAssistedProgress(charted, allRows, unit),
 					};
 
 					return Response.json(history);

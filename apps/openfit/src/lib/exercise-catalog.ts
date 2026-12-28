@@ -180,6 +180,17 @@ export function shownUnassistedVersion<
 		: null;
 }
 
+/** Loads the assisted versions the viewer is shown on an exercise that isn't assisted itself. */
+function shownAssistedVersions(viewer: ExerciseViewer) {
+	return {
+		where: and(
+			eq(schema.exercises.loadType, "assisted"),
+			visibleCatalogCondition(viewer),
+		),
+		orderBy: [asc(schema.exercises.name), asc(schema.exercises.id)],
+	};
+}
+
 /**
  * Step: why the actor may not newly link their exercise to `targetId`, or
  * undefined if they may. One they can't use is reported like one that doesn't
@@ -423,13 +434,7 @@ export async function getExerciseDetail(
 			instructions: { orderBy: asc(schema.exerciseInstructions.order) },
 			images: { orderBy: asc(schema.exerciseImages.order) },
 			unassistedVersion: true,
-			assistedVersions: {
-				where: and(
-					eq(schema.exercises.loadType, "assisted"),
-					visibleCatalogCondition(viewer),
-				),
-				orderBy: [asc(schema.exercises.name), asc(schema.exercises.id)],
-			},
+			assistedVersions: shownAssistedVersions(viewer),
 		},
 	});
 	if (!exercise) {
@@ -449,38 +454,36 @@ export async function getExerciseDetail(
 }
 
 /**
- * The exercises whose sets make up one story of progress from assisted to
- * unassisted, whichever of them `id` is: the unassisted version, then each
- * assisted version by name. Only links the viewer is shown count. Empty without
- * one, or when the unassisted version isn't a bodyweight exercise.
+ * The exercises on the assisted progress chart of `id`, whichever of them it
+ * is: the unassisted version, then each assisted version by name. Only links
+ * the viewer is shown count. Empty without one, or when the unassisted version
+ * isn't a bodyweight exercise.
  */
-export async function listAssistedProgression(
+export async function listAssistedProgressExercises(
 	viewer: ExerciseViewer,
 	id: string,
 ): Promise<ExerciseLink[]> {
-	const visible = visibleCatalogCondition(viewer);
-	const exercise = await db.query.exercises.findFirst({
-		where: and(eq(schema.exercises.id, id), visible),
-		with: { unassistedVersion: true },
-	});
-	const unassisted =
-		exercise?.loadType === "assisted"
-			? shownUnassistedVersion(exercise)
-			: exercise;
-	if (unassisted?.loadType !== "bodyweight") {
+	const loadVisible = (exerciseId: string) =>
+		db.query.exercises.findFirst({
+			where: and(
+				eq(schema.exercises.id, exerciseId),
+				visibleCatalogCondition(viewer),
+			),
+			with: {
+				unassistedVersion: true,
+				assistedVersions: shownAssistedVersions(viewer),
+			},
+		});
+	const exercise = await loadVisible(id);
+	const target = exercise && shownUnassistedVersion(exercise);
+	const unassisted = target ? await loadVisible(target.id) : exercise;
+	if (
+		unassisted?.loadType !== "bodyweight" ||
+		unassisted.assistedVersions.length === 0
+	) {
 		return [];
 	}
-	const assistedVersions = await db.query.exercises.findMany({
-		where: and(
-			eq(schema.exercises.unassistedVersionId, unassisted.id),
-			eq(schema.exercises.loadType, "assisted"),
-			visible,
-		),
-		orderBy: [asc(schema.exercises.name), asc(schema.exercises.id)],
-	});
-	return assistedVersions.length > 0
-		? [unassisted, ...assistedVersions].map(serializeLink)
-		: [];
+	return [unassisted, ...unassisted.assistedVersions].map(serializeLink);
 }
 
 export async function listSharedExercisesPage(

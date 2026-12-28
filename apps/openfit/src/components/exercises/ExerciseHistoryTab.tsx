@@ -201,14 +201,14 @@ export function ExerciseHistoryTab({
 		);
 	}
 
-	const progression = history?.assistedProgress ? (
+	const progressChart = history?.assistedProgress ? (
 		<AssistedProgressionCard progress={history.assistedProgress} />
 	) : null;
 
 	if (!history || history.sessions.length === 0) {
 		return (
 			<div className="space-y-5">
-				{progression}
+				{progressChart}
 				<div className="text-center py-12 rounded-lg border border-dashed bg-muted/20">
 					<div className="w-10 h-10 rounded-full bg-muted/60 flex items-center justify-center mx-auto mb-3">
 						<History className="h-5 w-5 text-muted-foreground" />
@@ -230,7 +230,7 @@ export function ExerciseHistoryTab({
 	return (
 		<div className="space-y-5">
 			<PersonalBests personalBests={personalBests} sessions={sessions} />
-			{progression}
+			{progressChart}
 
 			<section aria-labelledby={sessionsHeadingId} className="space-y-3">
 				<div className="flex items-center justify-between">

@@ -47,13 +47,13 @@ const ASSISTED_MARKS = [
 ];
 const ASSISTED_DASHES = ["7 5", "2 5", "10 4 2 4"];
 
-/** The marks repeat after six assisted versions, each time with another dash. */
+/** Colors repeat after three assisted versions and marks after six, each time with another dash. */
 function assistedStyle(index: number): SeriesStyle {
-	const { length } = ASSISTED_MARKS;
+	const { length } = ASSISTED_COLORS;
 	const round = Math.floor(index / length);
 	return {
-		...ASSISTED_MARKS[index % length],
-		color: ASSISTED_COLORS[index % ASSISTED_COLORS.length],
+		...ASSISTED_MARKS[index % ASSISTED_MARKS.length],
+		color: ASSISTED_COLORS[index % length],
 		dash: ASSISTED_DASHES[(index + round) % ASSISTED_DASHES.length],
 	};
 }
@@ -346,7 +346,7 @@ export function AssistedProgressionCard({
 					Assisted to unassisted progress
 				</h4>
 				<p className="text-tempo-caption text-muted-foreground">
-					{`Least assistance or most added weight per session · ${progress.unit}`}
+					{`Least assistance or heaviest added weight per session · ${progress.unit}`}
 				</p>
 			</div>
 			<div className="mb-3">
@@ -383,7 +383,9 @@ export function AssistedProgressionCard({
 						<span key="exercise" className="wrap-anywhere">
 							{point.series.name}
 						</span>,
-						point.set,
+						<span key="set" className="ms-2 whitespace-nowrap">
+							{point.set}
+						</span>,
 					],
 				}))}
 			/>

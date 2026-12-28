@@ -213,6 +213,16 @@ describe("AssistedProgressionCard", () => {
 				].join();
 			});
 		expect(new Set(swatches).size).toBe(18);
+		// Lines that share a color never share a dash until the marks repeat.
+		const lines = [...region.element().querySelectorAll("li line")]
+			.slice(0, 6)
+			.map((line) =>
+				[
+					line.closest("svg")?.getAttribute("class"),
+					line.getAttribute("stroke-dasharray"),
+				].join(),
+			);
+		expect(new Set(lines).size).toBe(6);
 	});
 
 	it("keeps the line flat when only the reps go up", async () => {

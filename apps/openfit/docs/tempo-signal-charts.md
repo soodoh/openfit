@@ -63,7 +63,7 @@ Local results:
 - PR E2E passed 89 cases with four existing fixture-dependent skips. Dashboard and Exercises passed in Chromium and mobile WebKit (55 passed, two existing skips).
 - The app visual suite matched every reference, before and after merging the Profile slice. The component suite matched the four new Signal references and the button and shared-controls references. The Dark foundations specimen showed the [previously documented](tempo-shared-controls.md#visual-evidence) ARM-emulation difference; this slice changes no token or global style.
 
-No PR E2E spec asserts these charts, so no page objects or selectors changed.
+At the time, no PR E2E spec asserted these charts, so no page objects or selectors changed.
 
 ## Known limits
 
