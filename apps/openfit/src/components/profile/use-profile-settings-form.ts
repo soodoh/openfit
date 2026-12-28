@@ -9,6 +9,7 @@ import {
 	INVALID_BODY_WEIGHT,
 	readBodyWeightEntry,
 } from "@/lib/body-weight";
+import { offeredLookups } from "@/lib/lookups";
 import { displayWeightUnit } from "@/lib/personal-records";
 import { REPETITION_UNIT, WEIGHT_UNIT, type WeightUnitName } from "@/lib/units";
 
@@ -55,21 +56,24 @@ export function useProfileSettingsForm({ onSaved }: { onSaved: () => void }) {
 			units?.weightUnits.find((unit) => unit.id === weightUnitId)?.name,
 		);
 
+	// A profile without a default unit never starts on a retired one.
+	const repetitionFallbacks = offeredLookups(units?.repetitionUnits ?? []);
+	const weightFallbacks = offeredLookups(units?.weightUnits ?? []);
+
 	const saved: ProfileSettings | undefined =
 		profile && units
 			? {
 					repetitionUnitId:
 						profile.defaultRepetitionUnitId ??
-						units.repetitionUnits.find(
+						repetitionFallbacks.find(
 							(unit) => unit.name === REPETITION_UNIT.repetitions,
 						)?.id ??
-						units.repetitionUnits[0]?.id ??
+						repetitionFallbacks[0]?.id ??
 						"",
 					weightUnitId:
 						profile.defaultWeightUnitId ??
-						units.weightUnits.find((unit) => unit.name === WEIGHT_UNIT.lb)
-							?.id ??
-						units.weightUnits[0]?.id ??
+						weightFallbacks.find((unit) => unit.name === WEIGHT_UNIT.lb)?.id ??
+						weightFallbacks[0]?.id ??
 						"",
 					theme: isTheme(profile.theme) ? profile.theme : ThemeEnum.system,
 					bodyWeight: profile.bodyWeight?.toString() ?? "",
@@ -167,7 +171,17 @@ export function useProfileSettingsForm({ onSaved }: { onSaved: () => void }) {
 
 	return {
 		values,
-		units,
+		/** The choices for the defaults; a retired one only where it already is one. */
+		units: units && {
+			repetitionUnits: offeredLookups(units.repetitionUnits, [
+				saved?.repetitionUnitId,
+				values?.repetitionUnitId,
+			]),
+			weightUnits: offeredLookups(units.weightUnits, [
+				saved?.weightUnitId,
+				values?.weightUnitId,
+			]),
+		},
 		dirty,
 		pending,
 		error,

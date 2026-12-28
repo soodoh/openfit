@@ -4,10 +4,12 @@ import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 import type {
 	AdminExercise,
+	AdminLookup,
 	AdminPaginationParams,
 	AdminUserWithProfile,
 	LookupItem,
 	PaginatedResponse,
+	ReferenceLookup,
 } from "@/lib/types";
 
 // --- Paginated fetch helpers ---
@@ -30,7 +32,7 @@ async function fetchPaginatedLookup(
 	type: string,
 	params: AdminPaginationParams,
 	signal?: AbortSignal,
-): Promise<PaginatedResponse<LookupItem>> {
+): Promise<PaginatedResponse<AdminLookup>> {
 	const searchParams = new URLSearchParams({
 		type,
 		page: String(params.page),
@@ -42,7 +44,7 @@ async function fetchPaginatedLookup(
 	const response = await fetch(`/api/admin/lookups?${searchParams}`, {
 		signal,
 	});
-	return fetchJson<PaginatedResponse<LookupItem>>(
+	return fetchJson<PaginatedResponse<AdminLookup>>(
 		response,
 		"Failed to fetch lookups",
 	);
@@ -50,13 +52,13 @@ async function fetchPaginatedLookup(
 // --- Non-paginated fetch helpers (for dropdowns / form selects) ---
 // The lookups API serves at most 100 records per page.
 const LOOKUP_PAGE_SIZE = 100;
-async function fetchAdminLookups(type: string): Promise<LookupItem[]> {
-	const items: LookupItem[] = [];
+async function fetchAdminLookups(type: string): Promise<ReferenceLookup[]> {
+	const items: ReferenceLookup[] = [];
 	for (let page = 1; ; page += 1) {
 		const response = await fetch(
 			`/api/admin/lookups?type=${type}&page=${page}&pageSize=${LOOKUP_PAGE_SIZE}`,
 		);
-		const result = await fetchJson<PaginatedResponse<LookupItem>>(
+		const result = await fetchJson<PaginatedResponse<ReferenceLookup>>(
 			response,
 			"Failed to fetch lookups",
 		);
@@ -98,7 +100,7 @@ export function useAdminExercisesPaginated(
 export function useAdminLookupPaginated(
 	type: string,
 	params: AdminPaginationParams,
-): UseQueryResult<PaginatedResponse<LookupItem>> {
+): UseQueryResult<PaginatedResponse<AdminLookup>> {
 	const keyFn = {
 		equipment: queryKeys.admin.equipmentList,
 		categories: queryKeys.admin.categoryList,
@@ -115,31 +117,31 @@ export function useAdminLookupPaginated(
 	});
 }
 // --- Non-paginated hooks (for dropdowns in ExerciseFormModal, etc.) ---
-export function useAdminEquipment(): UseQueryResult<LookupItem[]> {
+export function useAdminEquipment(): UseQueryResult<ReferenceLookup[]> {
 	return useQuery({
 		queryKey: queryKeys.admin.equipment(),
 		queryFn: async () => fetchAdminLookups("equipment"),
 	});
 }
-export function useAdminCategories(): UseQueryResult<LookupItem[]> {
+export function useAdminCategories(): UseQueryResult<ReferenceLookup[]> {
 	return useQuery({
 		queryKey: queryKeys.admin.categories(),
 		queryFn: async () => fetchAdminLookups("categories"),
 	});
 }
-export function useAdminMuscleGroups(): UseQueryResult<LookupItem[]> {
+export function useAdminMuscleGroups(): UseQueryResult<ReferenceLookup[]> {
 	return useQuery({
 		queryKey: queryKeys.admin.muscleGroups(),
 		queryFn: async () => fetchAdminLookups("muscleGroups"),
 	});
 }
-export function useAdminRepetitionUnits(): UseQueryResult<LookupItem[]> {
+export function useAdminRepetitionUnits(): UseQueryResult<ReferenceLookup[]> {
 	return useQuery({
 		queryKey: queryKeys.admin.repetitionUnits(),
 		queryFn: async () => fetchAdminLookups("repetitionUnits"),
 	});
 }
-export function useAdminWeightUnits(): UseQueryResult<LookupItem[]> {
+export function useAdminWeightUnits(): UseQueryResult<ReferenceLookup[]> {
 	return useQuery({
 		queryKey: queryKeys.admin.weightUnits(),
 		queryFn: async () => fetchAdminLookups("weightUnits"),

@@ -72,6 +72,7 @@ import {
 	type ExerciseMuscleRole,
 	type RequiredExerciseField,
 } from "@/lib/exercise-draft";
+import { offeredLookups } from "@/lib/lookups";
 import { useExerciseImageQueue } from "./use-exercise-image-queue";
 
 type ExerciseFormModalProps = {
@@ -120,9 +121,19 @@ export function ExerciseFormModal({
 		[categoriesQuery, equipmentQuery, muscleGroupsQuery],
 		{ focusRef: nameRef },
 	);
-	const equipment = equipmentQuery.data;
-	const categories = categoriesQuery.data;
-	const muscleGroups = muscleGroupsQuery.data;
+	// Retired ones only where the saved exercise has them, so a change can be undone.
+	const equipment =
+		equipmentQuery.data &&
+		offeredLookups(equipmentQuery.data, [exercise?.equipment?.id]);
+	const categories =
+		categoriesQuery.data &&
+		offeredLookups(categoriesQuery.data, [exercise?.category.id]);
+	const muscleGroups =
+		muscleGroupsQuery.data &&
+		offeredLookups(muscleGroupsQuery.data, [
+			...(exercise?.primaryMuscles.map((muscle) => muscle.id) ?? []),
+			...(exercise?.secondaryMuscles.map((muscle) => muscle.id) ?? []),
+		]);
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const [draft, setDraft] = useState(() => createExerciseDraft(exercise));
 	const [error, setError] = useState<string>();

@@ -3,8 +3,9 @@ import { Button } from "@/components/ui/Button";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
+import { offeredLookups } from "@/lib/lookups";
 
-type EquipmentOption = { id: string; name: string };
+type EquipmentOption = { id: string; name: string; retired?: boolean };
 
 type AutocompleteEquipmentProps = {
 	equipment: readonly EquipmentOption[];
@@ -29,14 +30,15 @@ export function AutocompleteEquipment({
 	const inputRef = searchRef ?? localRef;
 	const [open, setOpen] = useState(false);
 	const [search, setSearch] = useState("");
-	const available = equipment.filter((item) => !selectedIds.includes(item.id));
+	const offered = offeredLookups(equipment);
+	const available = offered.filter((item) => !selectedIds.includes(item.id));
 	const matches = available
 		.filter((item) =>
 			item.name.toLowerCase().includes(search.trim().toLowerCase()),
 		)
 		.toSorted((a, b) => a.name.localeCompare(b.name));
 	const message =
-		equipment.length === 0
+		offered.length === 0
 			? "No equipment is available."
 			: available.length === 0
 				? "All equipment added."

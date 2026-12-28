@@ -6,6 +6,7 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@/components/ui/DropdownMenu";
+import { offeredLookups } from "@/lib/lookups";
 import type { RepetitionUnit, Units } from "@/lib/types";
 export const RepUnitMenu = ({
 	id,
@@ -37,7 +38,7 @@ export const RepUnitMenu = ({
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent>
-				{units.repetitionUnits.map((unit) => (
+				{offeredLookups(units.repetitionUnits).map((unit) => (
 					<DropdownMenuItem
 						key={`rep-unit-${id}-${unit.id}`}
 						onClick={() => {

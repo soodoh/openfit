@@ -21,7 +21,11 @@ const setGroup = createWorkoutSetGroup({
 	sets: [{ exercise: { name: "Bench" } }],
 });
 
-async function openBulkEdit(fetch: typeof globalThis.fetch, group = setGroup) {
+async function openBulkEdit(
+	fetch: typeof globalThis.fetch,
+	group = setGroup,
+	offered = units,
+) {
 	vi.stubGlobal("fetch", fetch);
 	const onClose = vi.fn();
 	const queryClient = new QueryClient();
@@ -31,7 +35,7 @@ async function openBulkEdit(fetch: typeof globalThis.fetch, group = setGroup) {
 				open
 				onClose={onClose}
 				setGroup={group}
-				units={units}
+				units={offered}
 				groupTitle="Bench"
 			/>
 		</QueryClientProvider>,
@@ -178,5 +182,28 @@ describe("BulkEditSetModal", () => {
 		await expect
 			.element(dialog.getByText(label, { exact: true }))
 			.toBeVisible();
+	});
+
+	it("doesn't offer units the catalog has retired", async () => {
+		const { dialog } = await openBulkEdit(vi.fn(), setGroup, {
+			repetitionUnits: [
+				...units.repetitionUnits,
+				{ id: "laps", name: "Laps", retired: true },
+			],
+			weightUnits: [
+				...units.weightUnits,
+				{ id: "stone", name: "st", retired: true },
+			],
+		});
+
+		for (const [field, choices] of [
+			["Reps unit", ["Keep current", "Reps", "Seconds"]],
+			["Weight unit", ["Keep current", "lb", "kg"]],
+		] as const) {
+			const select = dialog.getByRole("combobox", { name: field }).element();
+			expect(
+				Array.from((select as HTMLSelectElement).options, (o) => o.text),
+			).toEqual(choices);
+		}
 	});
 });

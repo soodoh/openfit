@@ -6,6 +6,8 @@ type DeleteRecordDialogProps = {
 	noun: string;
 	/** The record to delete; the dialog is closed while undefined. */
 	name: string | undefined;
+	/** What deleting does to the record, if it isn't removed. */
+	outcome?: string;
 	/** An existing data effect to explain before the permanence warning. */
 	consequence?: string;
 	onConfirm: () => Promise<unknown>;
@@ -18,6 +20,7 @@ type DeleteRecordDialogProps = {
 export function DeleteRecordDialog({
 	noun,
 	name,
+	outcome = "will be permanently removed.",
 	consequence,
 	onConfirm,
 	onClose,
@@ -27,7 +30,7 @@ export function DeleteRecordDialog({
 		<ConfirmDeletion
 			open={name !== undefined}
 			title={`Delete ${noun}?`}
-			description={`“${name}” will be permanently removed.${consequence ? ` ${consequence}` : ""} This action cannot be undone.`}
+			description={`“${name}” ${outcome}${consequence ? ` ${consequence}` : ""} This action cannot be undone.`}
 			action={`Delete ${noun}`}
 			failure={`Failed to delete ${noun}`}
 			onConfirm={onConfirm}

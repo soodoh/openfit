@@ -1395,4 +1395,31 @@ describe("Exercises browser when the session check fails", () => {
 		await expect.element(retry()).not.toBeInTheDocument();
 		await expect.element(newExercise()).not.toBeInTheDocument();
 	});
+
+	it("leaves retired lookups out of the filters but names them on exercises", async () => {
+		hooks.useEquipment.mockReturnValue(
+			queryResult.loaded([
+				{ id: "barbell", name: "barbell", retired: true },
+				{ id: "dumbbell", name: "dumbbell" },
+			]),
+		);
+		await renderPage();
+		const benchRow = page
+			.getByRole("list", { name: "Exercises" })
+			.getByRole("listitem")
+			.filter({ hasText: "Barbell Bench Press" });
+		await expect
+			.element(benchRow.getByText("Chest · Barbell · Intermediate"))
+			.toBeVisible();
+
+		const rail = page.getByRole("complementary", { name: "Filters" });
+		await userEvent.click(rail.getByRole("combobox", { name: "Equipment" }));
+
+		await expect
+			.element(page.getByRole("option", { name: "Dumbbell" }))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole("option", { name: "Barbell" }))
+			.not.toBeInTheDocument();
+	});
 });

@@ -14,7 +14,7 @@ function Picker({
 	options = equipment,
 	disabled = false,
 }: {
-	options?: typeof equipment;
+	options?: Array<{ id: string; name: string; retired?: boolean }>;
 	disabled?: boolean;
 }) {
 	const [selected, setSelected] = useState<string[]>([]);
@@ -81,5 +81,24 @@ describe("AutocompleteEquipment", () => {
 		await expect
 			.element(screen.getByRole("textbox", { name: "Find equipment" }))
 			.toBeDisabled();
+	});
+
+	it("doesn't offer equipment the catalog has retired", async () => {
+		const screen = await render(
+			<Picker
+				options={[
+					{ id: "barbell", name: "Barbell" },
+					{ id: "rope", name: "Rope", retired: true },
+				]}
+			/>,
+		);
+		await screen.getByRole("textbox", { name: "Find equipment" }).click();
+
+		await expect
+			.element(screen.getByRole("button", { name: "Barbell" }))
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole("button", { name: "Rope" }))
+			.not.toBeInTheDocument();
 	});
 });

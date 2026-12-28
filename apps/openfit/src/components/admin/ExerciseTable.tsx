@@ -1,9 +1,12 @@
 import { useRef, useState } from "react";
-import { badgeVariants } from "@/components/ui/Badge";
 import type { AdminExercise } from "@/hooks";
 import { useAdminDeleteExercise, useAdminExercisesPaginated } from "@/hooks";
 import { cn } from "@/lib/utils";
-import { AdminCollection, type AdminColumn } from "./AdminCollection";
+import {
+	AdminCollection,
+	type AdminColumn,
+	NameBadge,
+} from "./AdminCollection";
 import { DeleteRecordDialog } from "./DeleteRecordDialog";
 import { ExerciseFormModal } from "./ExerciseFormModal";
 import { RecordActions } from "./RecordActions";
@@ -76,18 +79,12 @@ export function ExerciseTable() {
 				paging={paging}
 				nameHeader="Name"
 				getName={(exercise) => exercise.name}
-				renderNameBadge={(exercise) =>
-					exercise.archived ? (
-						<span
-							className={badgeVariants({
-								variant: "outline",
-								className: "ms-2 px-2 py-0",
-							})}
-						>
-							Archived
-						</span>
-					) : null
-				}
+				renderNameBadge={(exercise) => (
+					<>
+						{exercise.removed && <NameBadge>Removed</NameBadge>}
+						{exercise.retired && <NameBadge>Retired</NameBadge>}
+					</>
+				)}
 				columns={columns}
 				renderActions={(exercise) => (
 					<RecordActions
@@ -99,7 +96,7 @@ export function ExerciseTable() {
 							setFormModalOpen(true);
 						}}
 						onDelete={
-							exercise.archived
+							exercise.removed || exercise.retired
 								? undefined
 								: (trigger) => {
 										triggerRef.current = trigger;
@@ -120,7 +117,16 @@ export function ExerciseTable() {
 			<DeleteRecordDialog
 				noun="exercise"
 				name={deleteExercise?.name}
-				consequence="If workouts or routines use it, it is archived instead and their sets are kept."
+				{...(deleteExercise?.builtIn
+					? {
+							outcome: "is built in, so it is archived rather than deleted.",
+							consequence:
+								"It is hidden from browsing and selection, and its images, details and logged sets are kept.",
+						}
+					: {
+							consequence:
+								"If workouts or routines use it, it is archived instead and their sets are kept.",
+						})}
 				returnFocusRef={triggerRef}
 				onConfirm={async () => {
 					if (deleteExercise) {

@@ -108,7 +108,10 @@ export type LoadedExercise<Muscle = LoadedMuscle> = ExerciseRow & {
 };
 
 /** A linked exercise, as far as its own link shows it. */
-export type LoadedLink = Pick<ExerciseRow, "id" | "name" | "archivedAt">;
+export type LoadedLink = Pick<
+	ExerciseRow,
+	"id" | "name" | "archivedAt" | "retiredAt"
+>;
 
 /** The exercises an exercise is linked with, as far as the viewer may see them. */
 export type LoadedLinks = {
@@ -157,21 +160,37 @@ function serializeLookupItem({ id, name }: LookupItem) {
 	return { id, name };
 }
 
-export function serializeLink({ id, name, archivedAt }: LoadedLink) {
-	return { id, name, archived: archivedAt !== null };
+/**
+ * When the exercise was archived: removed by an administrator or user, or retired
+ * by the Exercise catalog. Null while it is in use.
+ */
+function archivedSince({
+	archivedAt,
+	retiredAt,
+}: Pick<ExerciseRow, "archivedAt" | "retiredAt">): Date | null {
+	return archivedAt ?? retiredAt;
+}
+
+export function isArchived(
+	exercise: Pick<ExerciseRow, "archivedAt" | "retiredAt">,
+): boolean {
+	return archivedSince(exercise) !== null;
+}
+
+export function serializeLink(link: LoadedLink) {
+	return { id: link.id, name: link.name, archived: isArchived(link) };
 }
 export type ExerciseLink = ReturnType<typeof serializeLink>;
 
 /** An exercise's own fields, for any response that contains it. */
 export function serializeExerciseFields(exercise: ExerciseRow) {
+	const archivedAt = archivedSince(exercise);
 	return {
 		...serializeCoreFields(exercise),
 		createdByUserId: exercise.createdByUserId,
 		/** From the Exercise catalog, which gives it a placeholder for a missing picture. */
 		builtIn: exercise.catalogKey !== null,
-		archivedAt: exercise.archivedAt
-			? serializeTimestamp(exercise.archivedAt)
-			: null,
+		archivedAt: archivedAt ? serializeTimestamp(archivedAt) : null,
 		createdAt: serializeTimestamp(exercise.createdAt),
 		updatedAt: serializeTimestamp(exercise.updatedAt),
 	};
@@ -214,8 +233,12 @@ export function serializeAdminExercise(exercise: LoadedAdminExercise) {
 	return {
 		...serializeCoreFields(exercise),
 		...serializeContent(exercise),
-		/** Deleted while workout sets used it, so it is kept but hidden from browsing. */
-		archived: exercise.archivedAt !== null,
+		/** From the Exercise catalog, so deleting it only removes it from use. */
+		builtIn: exercise.catalogKey !== null,
+		/** Deleted by an administrator, but kept and hidden from browsing. */
+		removed: exercise.archivedAt !== null,
+		/** Hidden the same way, but because the catalog retired it. */
+		retired: exercise.retiredAt !== null,
 		equipment: exercise.equipment
 			? serializeLookupItem(exercise.equipment)
 			: null,

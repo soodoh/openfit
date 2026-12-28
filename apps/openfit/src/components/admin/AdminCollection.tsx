@@ -6,6 +6,7 @@ import {
 	useId,
 	useRef,
 } from "react";
+import { badgeVariants } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
@@ -38,7 +39,7 @@ type AdminCollectionProps<T extends { id: string }> = {
 	paging: AdminPaging;
 	nameHeader: "Name" | "Email";
 	getName: (item: T) => string;
-	/** A badge after the name, such as "Archived". */
+	/** A `NameBadge` or more after the name. */
 	renderNameBadge?: (item: T) => ReactNode;
 	columns?: Array<AdminColumn<T>>;
 	renderActions: (item: T) => ReactNode;
@@ -299,6 +300,20 @@ export function AdminCollection<T extends { id: string }>({
 				</div>
 			)}
 		</section>
+	);
+}
+
+/** A short state of the record, after its name. */
+export function NameBadge({ children }: { children: ReactNode }) {
+	return (
+		<span
+			className={badgeVariants({
+				variant: "outline",
+				className: "ms-2 px-2 py-0",
+			})}
+		>
+			{children}
+		</span>
 	);
 }
 

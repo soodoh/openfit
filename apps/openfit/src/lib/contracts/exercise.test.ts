@@ -203,14 +203,16 @@ describe("exercise serializers", () => {
 		}
 	});
 
-	it("returns an admin exercise with named relations and whether it is archived", () => {
+	it("returns an admin exercise with named relations and why it is hidden", () => {
 		expect(serializeAdminExercise(full)).toStrictEqual({
 			...FULL_FIELDS,
 			primaryMuscleIds: ["Chest", "Triceps"],
 			secondaryMuscleIds: ["Shoulders"],
 			instructions: ["Kneel on the pad", "Press up"],
 			imageUrls: ["/api/uploads/dip-1.png", "/api/uploads/dip-2.png"],
-			archived: true,
+			builtIn: false,
+			removed: true,
+			retired: false,
 			equipment: { id: "Machine", name: "Machine" },
 			category: { id: "strength", name: "Strength" },
 			primaryMuscles: [
@@ -226,13 +228,32 @@ describe("exercise serializers", () => {
 			secondaryMuscleIds: [],
 			instructions: [],
 			imageUrls: [],
-			archived: false,
+			builtIn: false,
+			removed: false,
+			retired: false,
 			equipment: null,
 			category: { id: "strength", name: "Strength" },
 			primaryMuscles: [],
 			secondaryMuscles: [],
 			storedUnassistedVersion: null,
 		});
+	});
+
+	it("counts a built-in exercise the catalog retired as archived", () => {
+		const retired = {
+			...bare,
+			catalogKey: "plank",
+			retiredAt: new Date("2026-04-14T08:00:00.000Z"),
+		};
+
+		expect(serializeAdminExercise(retired)).toMatchObject({
+			builtIn: true,
+			removed: false,
+			retired: true,
+		});
+		expect(
+			serializeExerciseSummary({ ...retired, imageUrl: null }),
+		).toMatchObject({ builtIn: true, archivedAt: "2026-04-14T08:00:00.000Z" });
 	});
 
 	it("leaves out columns the contract does not list", () => {

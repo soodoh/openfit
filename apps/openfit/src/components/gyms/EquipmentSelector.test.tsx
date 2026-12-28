@@ -197,4 +197,18 @@ describe("EquipmentSelector requesting equipment", () => {
 		await expect.element(error).not.toBeInTheDocument();
 		await expect.element(retry).not.toBeInTheDocument();
 	});
+
+	it("still names retired equipment that the gym has", async () => {
+		mockUseEquipment.mockReturnValue(
+			queryResult.loaded([{ id: "rope", name: "Rope", retired: true }]),
+		);
+
+		const screen = await render(
+			<EquipmentSelector selectedIds={["rope"]} onSelectionChange={vi.fn()} />,
+		);
+
+		await expect
+			.element(screen.getByRole("button", { name: "Remove Rope" }))
+			.toBeVisible();
+	});
 });

@@ -33,18 +33,21 @@ const lookupRows = (names: string[]) =>
 		id: `lookup_${99 - index}`,
 		name,
 		catalogKey: `key-${name}`,
-		retiredAt: CREATED_AT,
+		// The catalog has retired the first one.
+		retiredAt: index === 0 ? CREATED_AT : null,
 		createdAt: CREATED_AT,
 	}));
-/** A row as the routes send it: without what only the sync uses. */
+/** A row as the routes send it: a flag instead of what only the sync uses. */
 const sent = ({
 	id,
 	name,
+	retiredAt,
 	createdAt,
 }: ReturnType<typeof lookupRows>[number]) => ({
 	id,
 	name,
 	createdAt: createdAt.toISOString(),
+	retired: retiredAt !== null,
 });
 
 beforeEach(() => database.reset());

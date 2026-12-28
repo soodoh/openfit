@@ -51,7 +51,8 @@ let imageSeed = [
 		url: "blob:new",
 	},
 ];
-let adminDataSeed = {
+type Seed = Array<{ id: string; name: string; retired?: boolean }>;
+let adminDataSeed: Record<"equipment" | "categories" | "muscleGroups", Seed> = {
 	equipment: [{ id: "equipment-1", name: "Barbell" }],
 	categories: [{ id: "category-1", name: "Chest" }],
 	muscleGroups: [
@@ -1040,4 +1041,35 @@ describe("ExerciseFormModal", () => {
 				.toHaveAttribute("data-dirty", "false");
 		},
 	);
+
+	it("offers retired lookups only where the exercise uses them", async () => {
+		adminDataSeed = {
+			equipment: [
+				{ id: "equipment-1", name: "Barbell", retired: true },
+				{ id: "equipment-2", name: "Sled", retired: true },
+			],
+			categories: [
+				{ id: "category-1", name: "Chest", retired: true },
+				{ id: "category-2", name: "Cardio", retired: true },
+			],
+			muscleGroups: [
+				{ id: "muscle-1", name: "Pectorals", retired: true },
+				{ id: "muscle-2", name: "Delts" },
+				{ id: "muscle-3", name: "Neck", retired: true },
+			],
+		};
+
+		const screen = await render(
+			<ExerciseFormModal open onClose={vi.fn()} exercise={benchPress} />,
+		);
+
+		await expect.element(button(screen, "Barbell")).toBeInTheDocument();
+		await expect.element(button(screen, "Chest")).toBeInTheDocument();
+		await expect
+			.element(button(screen, "Pectorals").first())
+			.toBeInTheDocument();
+		for (const unused of ["Sled", "Cardio", "Neck"]) {
+			await expect.element(button(screen, unused)).not.toBeInTheDocument();
+		}
+	});
 });

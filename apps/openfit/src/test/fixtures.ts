@@ -156,7 +156,11 @@ function createLoadedExercise({
 		muscleGroupId: id,
 		muscleGroup: named(id),
 	});
-	const toLink = (link: LinkOverride) => ({ archivedAt: null, ...link });
+	const toLink = (link: LinkOverride) => ({
+		archivedAt: null,
+		retiredAt: null,
+		...link,
+	});
 	return {
 		...row,
 		unassistedVersion: unassistedVersion ? toLink(unassistedVersion) : null,

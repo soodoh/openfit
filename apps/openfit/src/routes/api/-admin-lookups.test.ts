@@ -38,7 +38,7 @@ const lookupRows = (names: string[]) =>
 		catalogKey: `key-${name}`,
 		createdAt: CREATED_AT,
 	}));
-/** A row as the route sends it: without its catalog key. */
+/** A row as the route sends it: with flags instead of the catalog's columns. */
 const sent = ({
 	id,
 	name,
@@ -47,6 +47,8 @@ const sent = ({
 	id,
 	name,
 	createdAt: createdAt.toISOString(),
+	builtIn: true,
+	retired: false,
 });
 
 async function list(query: string) {
@@ -200,5 +202,25 @@ describe("POST /api/admin/lookups", () => {
 			status: 500,
 			body: { error: "Failed to create lookup" },
 		});
+	});
+});
+
+describe("GET /api/admin/lookups with built-in and administrators' rows", () => {
+	it("says which are built-in and which the catalog has retired", async () => {
+		await database.db.insert(schema.equipment).values([
+			{ id: "1", name: "Barbell", catalogKey: "barbell" },
+			{ id: "2", name: "Rope", catalogKey: "rope", retiredAt: CREATED_AT },
+			{ id: "3", name: "Sandbag" },
+		]);
+
+		const { body } = await list("?type=equipment&page=1&pageSize=10");
+
+		expect(body.items).toMatchObject([
+			{ name: "Barbell", builtIn: true, retired: false },
+			{ name: "Rope", builtIn: true, retired: true },
+			{ name: "Sandbag", builtIn: false, retired: false },
+		]);
+		expect(body.items[0]).not.toHaveProperty("catalogKey");
+		expect(body.items[0]).not.toHaveProperty("retiredAt");
 	});
 });

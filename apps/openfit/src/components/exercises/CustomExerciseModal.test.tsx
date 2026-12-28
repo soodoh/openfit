@@ -868,4 +868,72 @@ describe("CustomExerciseModal", () => {
 			await expect.element(searchBox).toHaveFocus();
 		});
 	});
+
+	describe("with lookups the catalog has retired", () => {
+		beforeEach(() => {
+			const retired = (id: string) => ({ id, name: id, retired: true });
+			for (const [list, lookup] of [
+				["categories", retired("cardio")],
+				["equipment", retired("sled")],
+				["muscle-groups", retired("neck")],
+			] as const) {
+				api.answer(listPath(list), succeedWith([...options[list], lookup]));
+			}
+		});
+
+		it("doesn't offer them for a new exercise", async () => {
+			const { dialog } = await openForm();
+			const primary = dialog.getByRole("group", {
+				name: "Primary muscles (required)",
+			});
+			await expect
+				.element(primary.getByRole("button", { name: "Triceps" }))
+				.toBeVisible();
+			await expect
+				.element(primary.getByRole("button", { name: "Neck" }))
+				.not.toBeInTheDocument();
+			for (const [field, offered, retired] of [
+				["Category (required)", "Strength", "Cardio"],
+				["Equipment", "Landmine", "Sled"],
+			]) {
+				await userEvent.click(dialog.getByRole("combobox", { name: field }));
+				await expect
+					.element(page.getByRole("option", { name: offered }))
+					.toBeVisible();
+				await expect
+					.element(page.getByRole("option", { name: retired }))
+					.not.toBeInTheDocument();
+				await userEvent.keyboard("{Escape}");
+			}
+		});
+
+		it("keeps those that the edited exercise uses", async () => {
+			await renderWithClient(
+				<ExerciseForm
+					exercise={createExerciseDetail({
+						categoryId: "cardio",
+						equipmentId: "sled",
+						primaryMuscleIds: ["neck"],
+					})}
+					onCancel={vi.fn()}
+					onSaved={vi.fn()}
+					onDirtyChange={vi.fn()}
+				/>,
+			);
+
+			await expect
+				.element(page.getByRole("combobox", { name: "Category (required)" }))
+				.toHaveTextContent("Cardio");
+			await expect
+				.element(page.getByRole("combobox", { name: "Equipment" }))
+				.toHaveTextContent("Sled");
+			const neck = page
+				.getByRole("group", { name: "Primary muscles (required)" })
+				.getByRole("button", { name: "Neck" });
+			await expect.element(neck).toHaveAttribute("aria-pressed", "true");
+			// Unchecking it can be undone.
+			await userEvent.click(neck);
+			await expect.element(neck).toHaveAttribute("aria-pressed", "false");
+		});
+	});
 });
