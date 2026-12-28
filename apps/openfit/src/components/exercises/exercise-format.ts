@@ -7,11 +7,11 @@ const LOAD_TYPES: Record<ExerciseLoadType, { name: string; hint?: string }> = {
 	external: { name: "External load" },
 	assisted: {
 		name: "Assisted",
-		hint: "Log the assistance as the weight. Less is better, and it adds no volume.",
+		hint: "Log the assistance as the weight. Less is better. Volume counts your body weight minus the assistance.",
 	},
 	bodyweight: {
 		name: "Bodyweight",
-		hint: "Log only the weight you add, or 0 for none. Suits exercises that lift your whole body, such as pull-ups and dips.",
+		hint: "Log only the weight you add, or 0 for none. Volume also counts your full body weight, so it suits exercises such as pull-ups and dips.",
 	},
 };
 

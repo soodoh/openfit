@@ -1,5 +1,18 @@
 # openfit
 
+## 0.12.45
+
+### Patch Changes
+
+- e3673a8: Volume now counts body weight. A set of a Bodyweight exercise adds your body weight plus any added weight, and a set of an Assisted exercise adds your body weight minus the assistance. The Finish dialog and the dashboard use the body weight saved on each workout, so changing the one in your profile leaves finished workouts alone, and editing a workout's own updates its volume. A workout without a body weight counts only added weight. Personal records stay the same.
+
+## 0.12.44
+
+### Patch Changes
+
+- ea20c19: The "Body Weight" unit no longer runs under the buttons beside it in the set rows of routine days and finished workouts on narrow screens.
+- 198b806: Edit Session now asks for a start date and time when it has been cleared, instead of closing and keeping the old one.
+
 ## 0.12.43
 
 ### Patch Changes

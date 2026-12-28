@@ -828,13 +828,13 @@ describe("ExerciseFormModal", () => {
 			option: "Assisted",
 			loadType: "assisted",
 			hintText:
-				"Log the assistance as the weight. Less is better, and it adds no volume.",
+				"Log the assistance as the weight. Less is better. Volume counts your body weight minus the assistance.",
 		},
 		{
 			option: "Bodyweight",
 			loadType: "bodyweight",
 			hintText:
-				"Log only the weight you add, or 0 for none. Suits exercises that lift your whole body, such as pull-ups and dips.",
+				"Log only the weight you add, or 0 for none. Volume also counts your full body weight, so it suits exercises such as pull-ups and dips.",
 		},
 	])(
 		"saves a load type changed to $loadType and explains what to log",
