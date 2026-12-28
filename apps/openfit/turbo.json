@@ -1,0 +1,21 @@
+{
+	"$schema": "https://turbo.build/schema.json",
+	"extends": ["//"],
+	"tasks": {
+		"build": {
+			"outputs": ["$TURBO_EXTENDS$", "db/catalog/catalog.generated.json"]
+		},
+		"typecheck": {
+			"outputs": ["$TURBO_EXTENDS$", "db/catalog/catalog.generated.json"]
+		},
+		"test": {
+			"outputs": ["$TURBO_EXTENDS$", "db/catalog/catalog.generated.json"]
+		},
+		"test:run": {
+			"outputs": ["$TURBO_EXTENDS$", "db/catalog/catalog.generated.json"]
+		},
+		"test:coverage": {
+			"outputs": ["$TURBO_EXTENDS$", "db/catalog/catalog.generated.json"]
+		}
+	}
+}

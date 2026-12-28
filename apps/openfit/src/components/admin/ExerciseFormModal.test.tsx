@@ -432,12 +432,10 @@ describe("ExerciseFormModal", () => {
 		finishUpload("/uploaded/new.jpg");
 
 		await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-		expect(mockUpdateExercise).toHaveBeenCalledWith(
-			expect.objectContaining({
-				name: "Bench Press",
-				imageUrls: ["/existing.jpg", "/uploaded/new.jpg"],
-			}),
-		);
+		expect(mockUpdateExercise).toHaveBeenCalledWith({
+			id: "exercise-1",
+			imageUrls: ["/existing.jpg", "/uploaded/new.jpg"],
+		});
 	});
 
 	it("shows validation errors before submitting", async () => {
@@ -581,6 +579,7 @@ describe("ExerciseFormModal", () => {
 			<ExerciseFormModal open onClose={onClose} exercise={benchPress} />,
 		);
 
+		await steps(screen).first().fill("  Set up tight  ");
 		await button(screen, "Add Step").click();
 		await userEvent.click(screen.getByRole("button", { name: "Save Changes" }));
 
@@ -590,16 +589,7 @@ describe("ExerciseFormModal", () => {
 		expect(mockUploadFile).toHaveBeenCalledWith(imageSeed[1].file);
 		expect(mockUpdateExercise).toHaveBeenCalledWith({
 			id: "exercise-1",
-			name: "Bench Press",
-			equipmentId: "equipment-1",
-			categoryId: "category-1",
-			level: "intermediate",
-			force: "push",
-			mechanic: "compound",
-			loadType: "external",
-			primaryMuscleIds: ["muscle-1"],
-			secondaryMuscleIds: ["muscle-2"],
-			instructions: ["Set up", "Drive up"],
+			instructions: ["Set up tight", "Drive up"],
 			imageUrls: ["/existing.jpg", "/uploaded/new.jpg"],
 		});
 		expect(onClose).toHaveBeenCalledTimes(1);
@@ -614,6 +604,7 @@ describe("ExerciseFormModal", () => {
 			<ExerciseFormModal open onClose={onClose} exercise={benchPress} />,
 		);
 
+		await nameField(screen).fill("Paused Bench Press");
 		await userEvent.click(screen.getByRole("button", { name: "Save Changes" }));
 
 		await expect
@@ -783,17 +774,9 @@ describe("ExerciseFormModal", () => {
 		await vi.waitFor(() => {
 			expect(mockUpdateExercise).toHaveBeenCalledWith({
 				id: "exercise-1",
-				name: "Bench Press",
 				equipmentId: null,
-				categoryId: "category-1",
-				level: "intermediate",
 				force: null,
 				mechanic: null,
-				loadType: "external",
-				primaryMuscleIds: ["muscle-1"],
-				secondaryMuscleIds: ["muscle-2"],
-				instructions: ["Set up", "Drive up"],
-				imageUrls: [],
 			});
 		});
 		expect(onClose).toHaveBeenCalledTimes(1);
@@ -892,9 +875,10 @@ describe("ExerciseFormModal", () => {
 		await expect.element(field).toHaveTextContent("Dip");
 		await save();
 		await vi.waitFor(() =>
-			expect(mockUpdateExercise).toHaveBeenLastCalledWith(
-				expect.objectContaining({ id: "band", unassistedVersionId: "dip" }),
-			),
+			expect(mockUpdateExercise).toHaveBeenLastCalledWith({
+				id: "band",
+				unassistedVersionId: "dip",
+			}),
 		);
 
 		// The first None button belongs to a select: this one is inside the field's list.
@@ -902,9 +886,10 @@ describe("ExerciseFormModal", () => {
 		await expect.element(field).toHaveTextContent("None");
 		await save();
 		await vi.waitFor(() =>
-			expect(mockUpdateExercise).toHaveBeenLastCalledWith(
-				expect.objectContaining({ id: "band", unassistedVersionId: null }),
-			),
+			expect(mockUpdateExercise).toHaveBeenLastCalledWith({
+				id: "band",
+				unassistedVersionId: null,
+			}),
 		);
 	});
 
@@ -932,6 +917,85 @@ describe("ExerciseFormModal", () => {
 
 		await nameField(screen).fill("Bench Press");
 		await expect.element(dialog).toHaveAttribute("data-dirty", "false");
+	});
+
+	describe("saving an edit", () => {
+		const illustrated = createAdminExercise({
+			...benchPress,
+			imageUrls: ["/first.jpg", "/second.jpg"],
+		});
+		const existing = (url: string) => ({ type: "existing" as const, url });
+		const unchangedImages = () => illustrated.imageUrls.map(existing);
+
+		async function renderEdit() {
+			const onClose = vi.fn();
+			const screen = await render(
+				<ExerciseFormModal open onClose={onClose} exercise={illustrated} />,
+			);
+			const save = () => button(screen, "Save Changes").click();
+			return { screen, onClose, save };
+		}
+
+		it("sends a new name alone, leaving the images as they are", async () => {
+			imageSeed = unchangedImages();
+			const { screen, onClose, save } = await renderEdit();
+
+			await nameField(screen).fill("Paused Bench Press");
+			await save();
+
+			await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+			expect(mockUpdateExercise).toHaveBeenCalledWith({
+				id: "exercise-1",
+				name: "Paused Bench Press",
+			});
+		});
+
+		it.each([
+			["removed", ["/second.jpg"]],
+			["reordered", ["/second.jpg", "/first.jpg"]],
+		])("sends the images alone once one is %s", async (_, urls) => {
+			imageSeed = urls.map(existing);
+			const { onClose, save } = await renderEdit();
+
+			await save();
+
+			await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+			expect(mockUpdateExercise).toHaveBeenCalledWith({
+				id: "exercise-1",
+				imageUrls: urls,
+			});
+		});
+
+		it("closes without a request when nothing changed", async () => {
+			imageSeed = unchangedImages();
+			const { onClose, save } = await renderEdit();
+
+			await save();
+
+			await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+			expect(mockUpdateExercise).not.toHaveBeenCalled();
+		});
+
+		it("does not count a muscle turned off and on again as a change", async () => {
+			imageSeed = unchangedImages();
+			const { screen, onClose, save } = await renderEdit();
+			const dialog = screen.getByRole("dialog");
+			// The primary list comes first in the page.
+			const pectorals = () => button(screen, "Pectorals").first();
+			const delts = () => button(screen, "Delts").first();
+
+			// Delts joins the primary muscles, then Pectorals moves behind it.
+			await delts().click();
+			await pectorals().click();
+			await pectorals().click();
+			// Delts goes back to being secondary.
+			await button(screen, "Delts").last().click();
+
+			await expect.element(dialog).toHaveAttribute("data-dirty", "false");
+			await save();
+			await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+			expect(mockUpdateExercise).not.toHaveBeenCalled();
+		});
 	});
 
 	it.each([
