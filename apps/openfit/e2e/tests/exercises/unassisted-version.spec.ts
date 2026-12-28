@@ -1,11 +1,28 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "@/e2e/fixtures/base.fixture";
+import { expect } from "@/e2e/fixtures/base.fixture";
 import type { ExercisesPage } from "@/e2e/pages/exercises.page";
+import { send } from "@/e2e/utils/api.helper";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
+import { test as catalogTest, uniqueName } from "@/e2e/utils/catalog.helper";
 import { exerciseLogger } from "@/e2e/utils/exercise-log.helper";
 
 const BAND = "Band pull-up";
-const PULL_UPS = "Pullups";
+const test = catalogTest.extend<{ pullUps: string }>({
+	/** The name of a shared bodyweight pull-up. */
+	pullUps: async ({ addSharedExercise, page }, applyFixture) => {
+		const { name } = await addSharedExercise({
+			name: uniqueName("Pull-up"),
+			muscle: "Lats",
+			loadType: "bodyweight",
+		});
+		await applyFixture(name);
+		// Deleting an exercise that has logged sets only archives it.
+		const sessions = await send<{ id: string }[]>(page, "get", "/api/sessions");
+		for (const { id } of sessions) {
+			await expect(await page.request.delete(`/api/sessions/${id}`)).toBeOK();
+		}
+	},
+});
 
 test.beforeEach(async ({ page, baseURL }) => {
 	await registerFreshUser(page, baseURL, "unassisted-version");
@@ -39,8 +56,12 @@ async function followAndReturn(page: Page, from: string, to: string) {
 	await expect(page.getByRole("dialog")).toBeHidden();
 }
 
-/** Creates the assisted exercise from the Exercises page, linked to Pullups. */
-async function createLinkedBand(page: Page, exercisesPage: ExercisesPage) {
+/** Creates the assisted exercise from the Exercises page, linked to the pull-up. */
+async function createLinkedBand(
+	page: Page,
+	exercisesPage: ExercisesPage,
+	pullUps: string,
+) {
 	await exercisesPage.goto();
 	await exercisesPage.newExerciseButton.click();
 	const form = page.getByRole("dialog", { name: "New custom exercise" });
@@ -56,9 +77,9 @@ async function createLinkedBand(page: Page, exercisesPage: ExercisesPage) {
 
 	const field = form.getByRole("combobox", { name: "Unassisted version" });
 	await field.click();
-	await page.getByPlaceholder("Search exercises...").fill(PULL_UPS);
-	await page.getByRole("option", { name: PULL_UPS, exact: true }).click();
-	await expect(field).toHaveText(PULL_UPS);
+	await page.getByPlaceholder("Search exercises...").fill(pullUps);
+	await page.getByRole("option", { name: pullUps, exact: true }).click();
+	await expect(field).toHaveText(pullUps);
 	await form.getByRole("button", { name: "Create exercise" }).click();
 	await expect(form).toBeHidden();
 }
@@ -68,16 +89,17 @@ test("links an assisted exercise to its unassisted version and moves between the
 	dashboardPage,
 	exercisesPage,
 	workoutPage,
+	pullUps,
 }) => {
-	await createLinkedBand(page, exercisesPage);
+	await createLinkedBand(page, exercisesPage, pullUps);
 
 	// Neither exercise has any history yet.
-	await exercisesPage.search(PULL_UPS);
-	await exercisesPage.historyButton(PULL_UPS).click();
+	await exercisesPage.search(pullUps);
+	await exercisesPage.historyButton(pullUps).click();
 	await expect(
-		exercisesPage.detail(PULL_UPS).getByText("No workout history yet"),
+		exercisesPage.detail(pullUps).getByText("No workout history yet"),
 	).toBeVisible();
-	await followAndReturn(page, PULL_UPS, BAND);
+	await followAndReturn(page, pullUps, BAND);
 
 	const logSession = await exerciseLogger(page, BAND);
 	await logSession("Band day", { daysAgo: 2, weight: 60, reps: 8 });
@@ -88,14 +110,14 @@ test("links an assisted exercise to its unassisted version and moves between the
 		.getByRole("region", { name: "Personal records" })
 		.getByRole("button", { name: new RegExp(BAND) })
 		.click();
-	await followAndReturn(page, BAND, PULL_UPS);
+	await followAndReturn(page, BAND, pullUps);
 
 	await workoutPage.goto();
 	await workoutPage.activeWorkout
 		.getByRole("button", { name: `Tools for ${BAND}` })
 		.click();
 	await page.getByRole("menuitem", { name: `View ${BAND} details` }).click();
-	await followAndReturn(page, BAND, PULL_UPS);
+	await followAndReturn(page, BAND, pullUps);
 
 	// Clearing the link removes it from both exercises.
 	await exercisesPage.goto();
@@ -113,19 +135,20 @@ test("links an assisted exercise to its unassisted version and moves between the
 	await detail.getByRole("tab", { name: "History" }).click();
 	await expect(detail.getByText("Band day", { exact: true })).toBeVisible();
 	await expect(
-		detail.getByRole("button", { name: PULL_UPS, exact: true }),
+		detail.getByRole("button", { name: pullUps, exact: true }),
 	).toHaveCount(0);
 });
 
 test("charts progress from assisted to weighted sets on both exercises @webkit", async ({
 	page,
 	exercisesPage,
+	pullUps,
 }) => {
-	await createLinkedBand(page, exercisesPage);
+	await createLinkedBand(page, exercisesPage, pullUps);
 	const logBand = await exerciseLogger(page, BAND);
 	await logBand("Heavy band", { daysAgo: 8, weight: 60, reps: 8 });
 	await logBand("Light band", { daysAgo: 6, weight: 30, reps: 8 });
-	const logPullUps = await exerciseLogger(page, PULL_UPS);
+	const logPullUps = await exerciseLogger(page, pullUps);
 	await logPullUps("No band", { daysAgo: 4, weight: 0, reps: 8 });
 	await logPullUps("Belt", { daysAgo: 2, weight: 25, reps: 5 });
 
@@ -134,15 +157,15 @@ test("charts progress from assisted to weighted sets on both exercises @webkit",
 			.detail(name)
 			.getByRole("region", { name: "Assisted to unassisted progress" });
 		await expect(chart.getByRole("img")).toHaveAccessibleName(
-			/Latest \+25 lb × 5, Pullups/,
+			new RegExp(`Latest \\+25 lb × 5, ${pullUps}`),
 		);
 		await chart.getByText("Session values", { exact: true }).click();
 		await expect(
 			chart.getByRole("table", { name: "Session values" }).locator("tbody td"),
 		).toHaveText([
-			PULL_UPS,
+			pullUps,
 			"+25 lb × 5",
-			PULL_UPS,
+			pullUps,
 			"8 reps",
 			BAND,
 			"30 lb assist × 8",
@@ -152,11 +175,11 @@ test("charts progress from assisted to weighted sets on both exercises @webkit",
 	};
 
 	await exercisesPage.goto();
-	await exercisesPage.search(PULL_UPS);
-	await exercisesPage.historyButton(PULL_UPS).click();
-	await expectChart(PULL_UPS);
+	await exercisesPage.search(pullUps);
+	await exercisesPage.historyButton(pullUps).click();
+	await expectChart(pullUps);
 	await exercisesPage
-		.detail(PULL_UPS)
+		.detail(pullUps)
 		.getByRole("button", { name: BAND, exact: true })
 		.click();
 	await expectChart(BAND);
