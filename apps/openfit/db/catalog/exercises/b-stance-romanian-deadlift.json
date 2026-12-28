@@ -1,0 +1,31 @@
+{
+	"catalogKey": "b-stance-romanian-deadlift",
+	"name": "B-Stance Romanian Deadlift",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Kickstand RDL",
+			"importDefault": true
+		},
+		{
+			"alias": "Kickstand Romanian Deadlift",
+			"importDefault": true
+		},
+		{
+			"alias": "B-Stance RDL",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings", "glutes"],
+	"secondaryMuscles": ["lower-back"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

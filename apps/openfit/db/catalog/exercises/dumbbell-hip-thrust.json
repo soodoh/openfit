@@ -1,0 +1,23 @@
+{
+	"catalogKey": "dumbbell-hip-thrust",
+	"name": "Dumbbell Hip Thrust",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Hip Thrust",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes"],
+	"secondaryMuscles": ["hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

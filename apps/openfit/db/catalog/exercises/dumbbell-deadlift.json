@@ -1,0 +1,18 @@
+{
+	"catalogKey": "dumbbell-deadlift",
+	"name": "Dumbbell Deadlift",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes", "hamstrings", "lower-back"],
+	"secondaryMuscles": ["quadriceps"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,31 @@
+{
+	"catalogKey": "frog-pump",
+	"name": "Frog Pump",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Dumbbell Frog Pump",
+			"importDefault": true
+		},
+		{
+			"alias": "Weighted Frog Pump",
+			"importDefault": true
+		},
+		{
+			"alias": "Glute Frog Pump",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,23 @@
+{
+	"catalogKey": "fire-hydrant",
+	"name": "Fire Hydrant",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Quadruped Hip Abduction",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["abductors"],
+	"secondaryMuscles": ["glutes"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

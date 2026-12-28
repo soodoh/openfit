@@ -1,0 +1,23 @@
+{
+	"catalogKey": "band-pull-through",
+	"name": "Band Pull-Through",
+	"category": "strength",
+	"equipment": "resistance-band",
+	"aliases": [
+		{
+			"alias": "Banded Pull-Through",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes", "hamstrings"],
+	"secondaryMuscles": ["lower-back"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

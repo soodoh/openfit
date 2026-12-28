@@ -1,0 +1,27 @@
+{
+	"catalogKey": "superman",
+	"name": "Superman",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Superman Hold",
+			"importDefault": true
+		},
+		{
+			"alias": "Prone Back Extension",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lower-back"],
+	"secondaryMuscles": ["glutes", "hamstrings"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

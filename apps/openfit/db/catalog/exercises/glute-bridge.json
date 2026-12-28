@@ -1,0 +1,23 @@
+{
+	"catalogKey": "glute-bridge",
+	"name": "Glute Bridge",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Hip Bridge",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes"],
+	"secondaryMuscles": ["hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

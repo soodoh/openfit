@@ -1,0 +1,35 @@
+{
+	"catalogKey": "machine-glute-kickback",
+	"name": "Machine Glute Kickback",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Glute Kickback Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Glute Kickback",
+			"importDefault": false
+		},
+		{
+			"alias": "Machine Hip Extension",
+			"importDefault": true
+		},
+		{
+			"alias": "Rear Kick Machine",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes"],
+	"secondaryMuscles": ["hamstrings"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

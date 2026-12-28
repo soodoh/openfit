@@ -1,0 +1,27 @@
+{
+	"catalogKey": "cable-hip-abduction",
+	"name": "Cable Hip Abduction",
+	"category": "strength",
+	"equipment": "cable",
+	"aliases": [
+		{
+			"alias": "Standing Cable Hip Abduction",
+			"importDefault": true
+		},
+		{
+			"alias": "Hip Abduction",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["abductors"],
+	"secondaryMuscles": ["glutes"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,23 @@
+{
+	"catalogKey": "glute-bridge-march",
+	"name": "Glute Bridge March",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Marching Glute Bridge",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes"],
+	"secondaryMuscles": ["hamstrings", "abdominals"],
+	"level": "beginner",
+	"force": "static",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

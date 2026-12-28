@@ -1,0 +1,27 @@
+{
+	"catalogKey": "band-hip-thrust",
+	"name": "Band Hip Thrust",
+	"category": "strength",
+	"equipment": "resistance-band",
+	"aliases": [
+		{
+			"alias": "Banded Hip Thrust",
+			"importDefault": true
+		},
+		{
+			"alias": "Banded Glute Bridge",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes"],
+	"secondaryMuscles": ["hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,35 @@
+{
+	"catalogKey": "dumbbell-romanian-deadlift",
+	"name": "Dumbbell Romanian Deadlift",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "RDL",
+			"importDefault": false
+		},
+		{
+			"alias": "Romanian Deadlift",
+			"importDefault": false
+		},
+		{
+			"alias": "Dumbbell RDL",
+			"importDefault": true
+		},
+		{
+			"alias": "DB RDL",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings", "glutes"],
+	"secondaryMuscles": ["lower-back"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

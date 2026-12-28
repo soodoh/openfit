@@ -1,0 +1,31 @@
+{
+	"catalogKey": "band-lateral-walk",
+	"name": "Band Lateral Walk",
+	"category": "strength",
+	"equipment": "resistance-band",
+	"aliases": [
+		{
+			"alias": "Monster Walk",
+			"importDefault": true
+		},
+		{
+			"alias": "Banded Side Step",
+			"importDefault": true
+		},
+		{
+			"alias": "Lateral Band Walk",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["abductors"],
+	"secondaryMuscles": ["glutes"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

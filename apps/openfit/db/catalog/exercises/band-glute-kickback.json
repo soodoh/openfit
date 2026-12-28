@@ -1,0 +1,27 @@
+{
+	"catalogKey": "band-glute-kickback",
+	"name": "Band Glute Kickback",
+	"category": "strength",
+	"equipment": "resistance-band",
+	"aliases": [
+		{
+			"alias": "Banded Glute Kickback",
+			"importDefault": true
+		},
+		{
+			"alias": "Banded Donkey Kick",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes"],
+	"secondaryMuscles": ["hamstrings"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

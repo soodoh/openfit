@@ -1,0 +1,27 @@
+{
+	"catalogKey": "dumbbell-glute-bridge",
+	"name": "Dumbbell Glute Bridge",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Weighted Glute Bridge",
+			"importDefault": true
+		},
+		{
+			"alias": "DB Glute Bridge",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes"],
+	"secondaryMuscles": ["hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}
