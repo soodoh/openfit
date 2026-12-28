@@ -56,8 +56,9 @@ function toTime(date: string, time: string): number | undefined {
 }
 
 /**
- * One side's time. Its fields only hold minutes, so while they are unchanged the
- * saved time stands, seconds included, and none is sent.
+ * One side's time: what to send, and what it would be after saving. Its fields
+ * only hold minutes, so while they are unchanged the saved time stands, seconds
+ * included, and none is sent.
  */
 function readTime(
 	[date, time]: [string, string],
@@ -65,10 +66,9 @@ function readTime(
 	saved: string | null,
 ) {
 	const edited = date !== initialDate || time !== initialTime;
-	const sent = edited ? toTime(date, time) : undefined;
+	const toSend = edited ? toTime(date, time) : undefined;
 	const kept = saved ? dayjs(saved).valueOf() : undefined;
-	/** `value` is the time as it would be after saving. */
-	return { edited, sent, value: edited ? sent : kept };
+	return { edited, toSend, afterSave: edited ? toSend : kept };
 }
 
 function readTimes(draft: Draft, initial: Draft, session: WorkoutSession) {
@@ -94,9 +94,10 @@ function validate(
 ): Errors {
 	const errors: Errors = {};
 	if (!draft.name.trim()) errors.name = "Enter a workout name.";
-	if (start.value === undefined) errors.start = "Enter a start date and time.";
+	if (start.afterSave === undefined)
+		errors.start = "Enter a start date and time.";
 	const endStarted = Boolean(draft.endDate || draft.endTime);
-	if (end.value === undefined && (hadEnd || endStarted)) {
+	if (end.afterSave === undefined && (hadEnd || endStarted)) {
 		errors.end = hadEnd
 			? "Enter an end date and time."
 			: "Enter both an end date and time, or clear both.";
@@ -104,9 +105,9 @@ function validate(
 		// Saved times that stay as they are don't block other changes: an imported
 		// workout can end the moment it starts.
 		(start.edited || end.edited) &&
-		start.value !== undefined &&
-		end.value !== undefined &&
-		end.value <= start.value
+		start.afterSave !== undefined &&
+		end.afterSave !== undefined &&
+		end.afterSave <= start.afterSave
 	) {
 		errors.end = "End must be after the start.";
 	}
@@ -185,8 +186,8 @@ export function EditWorkoutForm({
 				id: session.id,
 				name: draft.name.trim(),
 				notes: draft.notes,
-				startTime: times.start.sent,
-				endTime: times.end.sent,
+				startTime: times.start.toSend,
+				endTime: times.end.toSend,
 				impression: draft.rating,
 				...bodyWeightChange,
 			});

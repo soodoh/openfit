@@ -287,29 +287,33 @@ describe("WorkoutDetailDialog", () => {
 		};
 
 		it.each([
-			[
-				"name",
-				(form: Form) =>
+			{
+				field: "name",
+				change: (form: Form) =>
 					form.getByRole("textbox", { name: "Workout name" }).fill("Push A"),
-			],
-			[
-				"notes",
-				(form: Form) =>
+				saved: { name: "Push A" },
+			},
+			{
+				field: "notes",
+				change: (form: Form) =>
 					form.getByRole("textbox", { name: /Notes/ }).fill("Short one"),
-			],
-			[
-				"rating",
-				(form: Form) =>
+				saved: { notes: "Short one" },
+			},
+			{
+				field: "rating",
+				change: (form: Form) =>
 					form.getByRole("radio", { name: "1 star", exact: true }).click(),
-			],
-			[
-				"body weight",
-				(form: Form) =>
+				saved: { impression: 1 },
+			},
+			{
+				field: "body weight",
+				change: (form: Form) =>
 					form.getByRole("textbox", { name: "Body weight" }).fill("80"),
-			],
+				saved: { bodyWeight: 80 },
+			},
 		])(
-			"saves a new %s when the workout ran within one minute, leaving the times alone",
-			async (_, change) => {
+			"saves a new $field when the workout ran within one minute, leaving the times alone",
+			async ({ change, saved }) => {
 				const { form, save } = await openEdit({
 					startTime: START,
 					endTime: END,
@@ -319,8 +323,23 @@ describe("WorkoutDetailDialog", () => {
 				await save.click();
 
 				expect(sentTimes()).toEqual({});
+				expect(hooks.updateSession).toHaveBeenCalledWith(
+					expect.objectContaining(saved),
+				);
 			},
 		);
+
+		it("saves other changes to a workout that ends the moment it starts", async () => {
+			const { form, save } = await openEdit({
+				startTime: START,
+				endTime: START,
+			});
+
+			await form.getByRole("textbox", { name: "Workout name" }).fill("Push A");
+			await save.click();
+
+			expect(sentTimes()).toEqual({});
+		});
 
 		it.each([
 			{
@@ -366,7 +385,6 @@ describe("WorkoutDetailDialog", () => {
 		});
 
 		it.each([
-			// 07:00:00 is before the saved start of 07:00:05.
 			{ side: "end", label: "End time", time: "07:00" },
 			{ side: "start", label: "Start time", time: "07:47" },
 		])(
