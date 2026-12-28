@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
+import { withoutCatalogKey } from "@/db/schema/catalog-key";
 import { runTransaction } from "@/db/transaction";
 import { workoutErrorResponse } from "@/lib/api-resource-helpers";
 import {
@@ -16,9 +17,6 @@ import { fillActiveSessionBodyWeight } from "@/lib/workout-plan";
 
 // GET /api/user-profile - Get current user's profile
 // PATCH /api/user-profile - Update current user's profile
-/** A profile's unit as it is sent. */
-const withoutCatalogKey = { columns: { catalogKey: false } } as const;
-
 export const Route = createFileRoute("/api/user-profile")({
 	server: {
 		handlers: {

@@ -194,7 +194,7 @@ describe("the migrated schema", () => {
 		expect(() => setKey("hinge")).toThrow(/UNIQUE constraint failed/);
 	});
 
-	/** Adds an alias of `rdl`, in whatever spelling. */
+	/** Gives an exercise the alias "RDL". */
 	const addAlias = (
 		id: string,
 		exerciseId: string,

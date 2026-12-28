@@ -7,3 +7,6 @@ import { text } from "drizzle-orm/sqlite-core";
 export function catalogKey() {
 	return text("catalog_key").unique();
 }
+
+/** Query options for a row sent to the browser, which doesn't get its key. */
+export const withoutCatalogKey = { columns: { catalogKey: false } } as const;
