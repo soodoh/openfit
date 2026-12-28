@@ -1,0 +1,35 @@
+{
+	"catalogKey": "overhead-dumbbell-lunge",
+	"name": "Overhead Dumbbell Lunge",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Dumbbell Overhead Lunge",
+			"importDefault": true
+		},
+		{
+			"alias": "Overhead Lunge",
+			"importDefault": false
+		},
+		{
+			"alias": "Overhead Walking Lunge",
+			"importDefault": false
+		},
+		{
+			"alias": "Dumbbell Overhead Walking Lunge",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "shoulders", "hamstrings"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

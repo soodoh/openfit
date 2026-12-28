@@ -1,0 +1,27 @@
+{
+	"catalogKey": "stability-ball-leg-curl",
+	"name": "Stability Ball Leg Curl",
+	"category": "strength",
+	"equipment": "stability-ball",
+	"aliases": [
+		{
+			"alias": "Swiss Ball Hamstring Curl",
+			"importDefault": true
+		},
+		{
+			"alias": "Hamstring Curl",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings"],
+	"secondaryMuscles": ["glutes", "calves"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

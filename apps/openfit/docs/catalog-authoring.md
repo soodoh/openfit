@@ -4,7 +4,7 @@ How to choose an exercise's muscles, level, force and mechanic, write its instru
 
 ## Metadata
 
-Judge the exercise by its main name and equipment, done in its most common form. An alias adds no muscles and doesn't raise the level. Work through a whole family together (all rows, all squats), so that similar exercises get matching answers and each difference has a reason. An assisted or lighter version keeps the same muscles, and usually only the level changes.
+Judge the exercise by its main name and equipment, done in its most common form. An alias adds no muscles and doesn't raise the level. Work through a whole family together (all rows, all squats), so that similar exercises get matching answers and each difference has a reason. An assisted or lighter version keeps the same muscles, and an assisted one is a level lower.
 
 ### Muscles
 
@@ -24,19 +24,37 @@ Judge the exercise by its main name and equipment, done in its most common form.
 Some muscles need a rule of their own:
 
 - `shoulders` is all three heads of the deltoid, and the rotator cuff.
-- `upper-back` is the rhomboids and the middle and lower trapezius. `traps` is the upper trapezius: list it where the shoulders are shrugged or the arms raised against a load, as in shrugs, upright rows and lateral raises, but not in ordinary rows and face pulls.
+- `upper-back` is the rhomboids and the middle and lower trapezius. `traps` is the upper trapezius: list it where the shoulders are shrugged or the arms raised against a load, as in shrugs, upright rows and lateral raises, but not in ordinary rows and face pulls. Both also count where they hold up a heavy load hanging from the arms, as in deadlifts from the floor and carries.
 - `abdominals` includes the obliques and the deep core.
-- `forearms` counts where you hang from your hands or grip a heavy or fast-moving free weight, as in pull-ups, deadlifts, swings and carries.
+- `forearms` counts where you hang from your hands or grip a heavy or fast-moving free weight, as in pull-ups, deadlifts, swings and carries. Leave it out where a weight is only held during a leg exercise, as in a dumbbell lunge or goblet squat.
 - `lower-back` counts where it holds a loaded torso up, as in barbell squats and bent-over rows, but not where the torso is upright and lightly loaded, or supported.
 - Hip flexors have no muscle of their own. Where they do much of the work or are stretched, list `quadriceps` for them, because one of the quadriceps flexes the hip: secondary in a hanging leg raise, primary in a hip flexor stretch.
 
+Leg exercises:
+
+- **Squats, lunges, leg presses and step-ups** have `quadriceps` and `glutes` as primary, then `adductors` and `hamstrings`. When more than four secondary muscles qualify, drop `hamstrings` first.
+- **Knee-led versions** have `quadriceps` alone as primary, because raised heels, knees far forward or a held shin or back leave the knees most of the work: Heels-Elevated Goblet Squat, Hindu Squat, Spanish Squat, Wall Sit, Poliquin Step-Up.
+- **Barbell and sandbag** lunges, split squats and step-ups add `lower-back`, as the squats do. Smith machine and other machine versions don't, because the rails support the load.
+- **Loads held high:** add `shoulders` when the load is held overhead, and `upper-back` when it is hugged or held in the elbows, as in sandbag and Zercher squats. A front rack adds neither.
+- **Leg curls** have `calves` as secondary, because the gastrocnemius, a calf muscle, also bends the knee.
+- **Shin exercises**, such as Tibialis Raise, have `calves` as primary, because the shin has no muscle of its own.
+
+### Values from the manifest
+
+Name, category, equipment, aliases, load type, training type parent and watch types come from the [approved manifest](https://github.com/soodoh/openfit/blob/412adeb1dd4016456b5f2c7db3759924e8ab74f4/docs/research/exercise-catalog-manifest/exercises.json), with [these changes](https://github.com/soodoh/openfit/issues/484#issuecomment-8132181585):
+
+- **Load type:** exercises whose `bodyweightCandidate` is `full` become `bodyweight`, except these eight, which stay `external`: Handstand Push-Up, Kipping Handstand Push-Up, Deficit Handstand Push-Up, Rope Climb, Legless Rope Climb, Scapular Pull-Up, Front Lever Row and Burpee Pull-Up. All `partial` candidates stay `external`.
+- **Unassisted version:** the machine-assisted and band-assisted pull-ups link to `pull-up`, both assisted dips to `dip`, and `band-assisted-nordic-hamstring-curl` to `nordic-hamstring-curl`.
+
 ### Level
 
-| Level          | Strength, power and mobility                                                                                                                                                                                | Sports, classes and session types: a newcomer's first session      |
+| Level          | Strength, power and mobility                                                                                                                                                                                | Sports, classes and training types: a newcomer's first session     |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | `beginner`     | Simple, stable and safe to learn on day one: machines, cables, basic dumbbell and bodyweight moves, stretches                                                                                               | Anyone can start: Tennis, Easy Run                                 |
 | `intermediate` | Free-weight compounds that need bracing or a hinge, real strength relative to body weight, or balance on one side: Back Squat, Bench Press, Pull-Up, Dip, Bulgarian Split Squat, Kettlebell Swing, Box Jump | Needs a fitness base or a basic skill: Threshold Ride, Bouldering  |
 | `expert`       | High skill, explosive barbell work, advanced gymnastic leverage, or high-impact reactive jumps: Clean and Jerk, Muscle-Up, Pistol Squat, Depth Jump                                                         | Needs training or supervision to be safe: Freediving, Ice Climbing |
+
+Bodyweight, dumbbell and kettlebell lunges, split squats and step-ups are `beginner`, unless the rear foot is raised or the load is overhead. Leg curls with the hips raised and the feet on a ball, sliders or straps are `intermediate`.
 
 Simple single-joint barbell lifts, basic bodyweight holds and light carries are `beginner` too. Steady cardio, such as Walking or an exercise bike, is `beginner`.
 
@@ -85,7 +103,7 @@ Write from your own knowledge of the movement. Don't open the old catalog's text
 - Match the approved muscles.
 - Include the safety step where there is one, such as setting the safeties or how to bail out.
 - Leave out sets, reps and weight, except where they define the exercise, as in Tabata. Make no claims about health, injury or fat loss.
-- **Session types**, such as Tempo Run, cover purpose, structure and effort in plain words, not heart rate zones.
+- **Training types**, such as Tempo Run, cover purpose, structure and effort in plain words, not heart rate zones.
 - **Sports and classes** have none by default: use `not-needed`. Write them only where there is a technique to cue, such as Shadow Boxing or Breathwork.
 
 CI also rejects a whole sentence of seven or more words that the old catalog happens to share, so ordinary setups such as "Stand with your feet shoulder-width apart." can fail. Reword the sentence or join it to the next instruction. If this happens often in the pilot, report it, so that `COPIED_SENTENCE_WORDS` in `db/catalog/checks.ts` can be raised.

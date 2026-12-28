@@ -1,0 +1,43 @@
+{
+	"catalogKey": "seated-leg-curl",
+	"name": "Seated Leg Curl",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Seated Hamstring Curl",
+			"importDefault": true
+		},
+		{
+			"alias": "Hamstring Curl",
+			"importDefault": false
+		},
+		{
+			"alias": "Machine Leg Curl",
+			"importDefault": false
+		},
+		{
+			"alias": "Leg Curl Machine",
+			"importDefault": false
+		},
+		{
+			"alias": "Leg Curl",
+			"importDefault": false
+		},
+		{
+			"alias": "Single-Leg Seated Leg Curl",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings"],
+	"secondaryMuscles": ["calves"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

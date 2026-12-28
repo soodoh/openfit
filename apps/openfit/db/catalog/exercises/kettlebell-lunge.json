@@ -1,0 +1,27 @@
+{
+	"catalogKey": "kettlebell-lunge",
+	"name": "Kettlebell Lunge",
+	"category": "strength",
+	"equipment": "kettlebell",
+	"aliases": [
+		{
+			"alias": "Kettlebell Front Rack Lunge",
+			"importDefault": true
+		},
+		{
+			"alias": "Kettlebell Reverse Lunge",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

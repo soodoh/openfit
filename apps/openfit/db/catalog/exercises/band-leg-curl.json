@@ -1,0 +1,23 @@
+{
+	"catalogKey": "band-leg-curl",
+	"name": "Band Leg Curl",
+	"category": "strength",
+	"equipment": "resistance-band",
+	"aliases": [
+		{
+			"alias": "Banded Hamstring Curl",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings"],
+	"secondaryMuscles": ["calves"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

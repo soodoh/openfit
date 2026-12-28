@@ -1,0 +1,43 @@
+{
+	"catalogKey": "lying-leg-curl",
+	"name": "Lying Leg Curl",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Lying Hamstring Curl",
+			"importDefault": true
+		},
+		{
+			"alias": "Prone Leg Curl",
+			"importDefault": true
+		},
+		{
+			"alias": "Hamstring Curl",
+			"importDefault": true
+		},
+		{
+			"alias": "Machine Leg Curl",
+			"importDefault": true
+		},
+		{
+			"alias": "Leg Curl Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Leg Curl",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings"],
+	"secondaryMuscles": ["calves"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

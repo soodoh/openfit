@@ -1,0 +1,39 @@
+{
+	"catalogKey": "tibialis-raise",
+	"name": "Tibialis Raise",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Tib Raise",
+			"importDefault": true
+		},
+		{
+			"alias": "Toe Raise",
+			"importDefault": true
+		},
+		{
+			"alias": "Reverse Calf Raise",
+			"importDefault": true
+		},
+		{
+			"alias": "Weighted Tibialis Raise",
+			"importDefault": true
+		},
+		{
+			"alias": "Tib Bar Raise",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["calves"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

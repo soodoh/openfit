@@ -1,0 +1,31 @@
+{
+	"catalogKey": "seated-leg-press",
+	"name": "Seated Leg Press",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Horizontal Leg Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Leg Press Machine",
+			"importDefault": false
+		},
+		{
+			"alias": "Leg Press Horizontal",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

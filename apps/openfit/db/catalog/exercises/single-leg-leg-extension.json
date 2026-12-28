@@ -1,0 +1,27 @@
+{
+	"catalogKey": "single-leg-leg-extension",
+	"name": "Single-Leg Leg Extension",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Single-Leg Extension",
+			"importDefault": true
+		},
+		{
+			"alias": "One-Legged Leg Extension",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}
