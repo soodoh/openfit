@@ -1,0 +1,208 @@
+[
+	{
+		"catalogKey": "barbell-back-squat",
+		"camera": "three-quarter front view",
+		"equipment": "one straight barbell with one round plate on each end",
+		"start": "standing fully upright, hips and knees straight, feet shoulder-width apart; the bar rests across the upper back behind the neck, both hands gripping it just outside the shoulders",
+		"end": "bottom of the squat: hips level with the knees, both feet flat in the same place, torso leaning slightly forward, the bar still across the upper back with both hands gripping it",
+		"note": "",
+		"illustrationPriority": 1,
+		"name": "Barbell Back Squat"
+	},
+	{
+		"catalogKey": "barbell-bench-press",
+		"camera": "side view from slightly above",
+		"equipment": "one straight barbell with one round plate on each end, and one simple flat bench with two legs",
+		"start": "lying face up on the flat bench, head, upper back and buttocks on the pad, knees bent and both feet at floor level; both arms straight up, holding the bar directly above the shoulders",
+		"end": "still lying face up on the bench; both elbows bent, the bar lowered to touch the middle of the chest, forearms vertical",
+		"note": "",
+		"illustrationPriority": 1,
+		"name": "Barbell Bench Press"
+	},
+	{
+		"catalogKey": "barbell-deadlift",
+		"camera": "three-quarter front view",
+		"equipment": "one straight barbell with one large round plate on each end",
+		"start": "bottom of the lift: the plates are at floor level and the bar touches both shins, in front of both legs; hips bent and higher than the knees, knees slightly bent, back flat, both arms straight down just outside the legs, both hands gripping the bar",
+		"end": "standing fully upright, hips and knees straight, arms hanging straight down, the bar held against the front of the thighs",
+		"note": "",
+		"illustrationPriority": 1,
+		"name": "Barbell Deadlift",
+		"startScale": 0.7
+	},
+	{
+		"catalogKey": "box-jump",
+		"camera": "side view turned slightly to the front",
+		"equipment": "one plain solid cube-shaped wooden box, knee high, drawn in slate",
+		"start": "standing on floor level directly facing the box, about one foot length away from it, in a quarter squat ready to jump: hips back, knees bent, both arms swung behind the body",
+		"end": "landed on top of the box: both feet flat on its top surface, knees and hips bent in a quarter squat, both arms reaching forward for balance. The box has not moved",
+		"note": "",
+		"illustrationPriority": 1,
+		"name": "Box Jump",
+		"startScale": 0.7
+	},
+	{
+		"catalogKey": "boxing",
+		"camera": "three-quarter front view",
+		"equipment": "a pair of slate boxing gloves",
+		"start": "a boxer's stance throwing a straight punch: one foot in front of the other, knees soft, the front arm fully extended at shoulder height, the other glove held beside the chin with the elbow tucked in",
+		"end": null,
+		"note": "",
+		"illustrationPriority": 3,
+		"name": "Boxing"
+	},
+	{
+		"catalogKey": "bulgarian-split-squat",
+		"camera": "side view turned slightly to the front",
+		"equipment": "one simple flat bench, knee high; the hands are empty",
+		"start": "standing tall on the front leg, which is straight, a long step in front of the bench; the other leg reaches back with the top of its foot resting on the bench; hands on the hips",
+		"end": "bottom of the split squat: the front knee is bent to a right angle with the front foot flat, the back knee is bent and just above floor level, the top of the back foot still rests on the bench; torso upright, hands on the hips",
+		"note": "",
+		"illustrationPriority": 1,
+		"name": "Bulgarian Split Squat"
+	},
+	{
+		"catalogKey": "dumbbell-lateral-raise",
+		"camera": "front view",
+		"equipment": "two dumbbells, one in each hand",
+		"start": "standing upright, both arms hanging straight down at the sides, a dumbbell in each hand",
+		"end": "standing upright, both arms raised straight out to the sides to shoulder height with a very slight elbow bend, a dumbbell in each hand, palms facing down",
+		"note": "",
+		"illustrationPriority": 1,
+		"name": "Dumbbell Lateral Raise"
+	},
+	{
+		"catalogKey": "ez-bar-skull-crusher",
+		"camera": "side view from slightly above",
+		"equipment": "one short zigzag-shaped EZ curl bar with one round plate on each end, and one simple flat bench with two legs",
+		"start": "lying face up on the flat bench, knees bent, both feet at floor level; both arms straight up, holding the bar above the shoulders",
+		"end": "still lying face up on the bench; the upper arms stay vertical, only the elbows are bent, so that the bar is just above the forehead",
+		"note": "",
+		"illustrationPriority": 1,
+		"name": "EZ Bar Skull Crusher"
+	},
+	{
+		"catalogKey": "face-pull",
+		"camera": "side view turned slightly to the front, so both arms are visible",
+		"equipment": "one simple upright cable column with a pulley at head height, one cable, and one short rope with exactly two ends, joined to the cable at its middle",
+		"start": "standing upright facing the cable column at arm's length, both arms straight out in front at face height, each hand holding one end of the rope",
+		"end": "the rope is pulled to the face: elbows bent, high and wide at shoulder height, hands beside the ears, shoulder blades squeezed together. The cable is still attached to the rope and the pulley",
+		"note": "",
+		"illustrationPriority": 1,
+		"name": "Face Pull"
+	},
+	{
+		"catalogKey": "farmers-carry",
+		"camera": "three-quarter front view",
+		"equipment": "two heavy dumbbells, one in each hand",
+		"start": "walking tall in mid-stride, one foot in front of the other, both arms hanging straight down at the sides with a heavy dumbbell in each hand, shoulders level and back",
+		"end": null,
+		"note": "",
+		"illustrationPriority": 1,
+		"name": "Farmer's Carry"
+	},
+	{
+		"catalogKey": "hanging-leg-raise",
+		"camera": "side view turned slightly to the front",
+		"equipment": "one plain straight horizontal pull-up bar seen nearly end to end, with no frame",
+		"start": "hanging from the bar with both arms straight and both hands gripping it, legs together hanging straight down, feet off the ground",
+		"end": "still hanging from the bar with both arms straight; both legs raised together, straight out in front to hip height, so the body makes an L shape",
+		"note": "",
+		"illustrationPriority": 1,
+		"name": "Hanging Leg Raise"
+	},
+	{
+		"catalogKey": "kettlebell-swing",
+		"camera": "side view",
+		"equipment": "one kettlebell held with both hands",
+		"start": "bottom of the swing: hinged at the hips with a flat back leaning well forward, hips pushed far back, knees only slightly bent, both arms straight and reaching back between the thighs, the kettlebell behind the knees",
+		"end": "top of the swing: standing fully upright, hips and knees straight, both arms straight out in front, the kettlebell at chest height",
+		"note": "",
+		"illustrationPriority": 1,
+		"name": "Kettlebell Swing",
+		"startScale": 0.8
+	},
+	{
+		"catalogKey": "leg-press",
+		"camera": "side view",
+		"equipment": "one 45-degree leg press machine: a reclined seat with a backrest, a slanted rail and one flat foot plate",
+		"start": "reclined in the seat with the back flat on the backrest, both feet flat on the foot plate, legs pressed out almost straight, hands holding handles beside the seat",
+		"end": "still reclined in the seat; the foot plate has come down the rail, both knees bent to a right angle towards the chest, both feet flat on the plate, hands on the handles",
+		"note": "",
+		"illustrationPriority": 1,
+		"name": "Leg Press"
+	},
+	{
+		"catalogKey": "machine-assisted-pull-up",
+		"camera": "three-quarter rear view, so the whole back is visible",
+		"equipment": "one simple assisted pull-up machine: an upright frame with two overhead handles and one padded knee platform",
+		"start": "kneeling with both knees on the padded platform, both arms fully straight overhead, hands gripping the overhead handles, body hanging long",
+		"end": "still kneeling on the platform, which has risen with the body; elbows bent and pulled down beside the ribs, chin above the level of the hands",
+		"note": "",
+		"illustrationPriority": 1,
+		"name": "Machine-Assisted Pull-Up",
+		"startScale": 0.8
+	},
+	{
+		"catalogKey": "pigeon-stretch",
+		"camera": "three-quarter front view from slightly above",
+		"equipment": "no equipment at all",
+		"start": "pigeon stretch, sitting on the ground: the front leg is turned out and bent, its knee pointing to one side and its whole shin lying flat across the front of the body, parallel to the hips, with the foot in front of the OPPOSITE hip; the other leg is stretched straight out behind the body, knee and top of the foot down; torso upright, both hands on the ground on either side of the front shin",
+		"end": null,
+		"note": "The front foot is never under or beside the buttocks.",
+		"illustrationPriority": 2,
+		"name": "Pigeon Stretch"
+	},
+	{
+		"catalogKey": "pull-up",
+		"camera": "rear view turned slightly to one side, so the whole back is visible",
+		"equipment": "one plain straight horizontal pull-up bar, with no frame",
+		"start": "dead hang from the bar: both arms completely straight, head well below the bar, hands slightly wider than the shoulders, palms facing away from the body, legs together and straight, feet off the ground",
+		"end": "top of the pull-up: elbows bent and pulled down beside the ribs, chin just above the bar, both hands still gripping it in the same places, legs together",
+		"note": "",
+		"illustrationPriority": 1,
+		"name": "Pull-Up",
+		"startScale": 0.8
+	},
+	{
+		"catalogKey": "quadriceps-foam-roll",
+		"camera": "side view",
+		"equipment": "one short cylindrical foam roller",
+		"start": "face down in a forearm plank, both forearms down with the elbows under the shoulders, the body long and straight, the fronts of both thighs resting on top of the foam roller, feet just off the ground behind",
+		"end": null,
+		"note": "",
+		"illustrationPriority": 2,
+		"name": "Quadriceps Foam Roll"
+	},
+	{
+		"catalogKey": "rowing-machine",
+		"camera": "side view",
+		"equipment": "one indoor rowing machine: a long low rail with a sliding seat, two foot plates, a round flywheel housing at the front, and one handle joined to the housing by a straight cable",
+		"start": "end of the stroke: sitting on the sliding seat, both legs straight, feet strapped to the foot plates, torso leaning slightly back, both elbows bent, the handle pulled to the bottom of the ribs",
+		"end": null,
+		"note": "",
+		"illustrationPriority": 1,
+		"name": "Rowing Machine"
+	},
+	{
+		"catalogKey": "side-plank",
+		"camera": "front view of a body lying sideways",
+		"equipment": "no equipment at all",
+		"start": "side plank: the body in one straight sloping line from head to feet, facing the viewer, supported only by the lower forearm and the side of the lower foot; the lower elbow is directly under the lower shoulder and the lower forearm points towards the viewer; feet stacked; the upper hand rests on the upper hip",
+		"end": null,
+		"note": "Exactly two arms: one supporting on its forearm, one with the hand on the hip.",
+		"illustrationPriority": 1,
+		"name": "Side Plank"
+	},
+	{
+		"catalogKey": "snatch",
+		"camera": "three-quarter front view",
+		"equipment": "one straight barbell with one large round plate on each end",
+		"start": "start of the lift: the plates are at floor level, hips low, back flat, both arms straight with a very wide grip on the bar, bar over the middle of the feet",
+		"end": "finish of the lift: standing fully upright, both arms locked straight overhead with the same very wide grip, the bar above the back of the head",
+		"note": "",
+		"illustrationPriority": 1,
+		"name": "Snatch",
+		"startScale": 0.65
+	}
+]
