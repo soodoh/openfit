@@ -1,9 +1,12 @@
 import { useRef, useState } from "react";
-import { badgeVariants } from "@/components/ui/Badge";
 import type { AdminExercise } from "@/hooks";
 import { useAdminDeleteExercise, useAdminExercisesPaginated } from "@/hooks";
 import { cn } from "@/lib/utils";
-import { AdminCollection, type AdminColumn } from "./AdminCollection";
+import {
+	AdminCollection,
+	type AdminColumn,
+	NameBadge,
+} from "./AdminCollection";
 import { DeleteRecordDialog } from "./DeleteRecordDialog";
 import { ExerciseFormModal } from "./ExerciseFormModal";
 import { RecordActions } from "./RecordActions";
@@ -76,22 +79,12 @@ export function ExerciseTable() {
 				paging={paging}
 				nameHeader="Name"
 				getName={(exercise) => exercise.name}
-				renderNameBadge={(exercise) =>
-					[exercise.removed && "Removed", exercise.retired && "Retired"].map(
-						(label) =>
-							label && (
-								<span
-									key={label}
-									className={badgeVariants({
-										variant: "outline",
-										className: "ms-2 px-2 py-0",
-									})}
-								>
-									{label}
-								</span>
-							),
-					)
-				}
+				renderNameBadge={(exercise) => (
+					<>
+						{exercise.removed && <NameBadge>Removed</NameBadge>}
+						{exercise.retired && <NameBadge>Retired</NameBadge>}
+					</>
+				)}
 				columns={columns}
 				renderActions={(exercise) => (
 					<RecordActions

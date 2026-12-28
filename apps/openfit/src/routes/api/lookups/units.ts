@@ -10,11 +10,9 @@ export const Route = createFileRoute("/api/lookups/units")({
 			GET: async () => {
 				const [repetitionUnits, weightUnits] = await Promise.all([
 					db.query.repetitionUnits.findMany({
-						columns: { catalogKey: false },
 						orderBy: asc(schema.repetitionUnits.name),
 					}),
 					db.query.weightUnits.findMany({
-						columns: { catalogKey: false },
 						orderBy: asc(schema.weightUnits.name),
 					}),
 				]);

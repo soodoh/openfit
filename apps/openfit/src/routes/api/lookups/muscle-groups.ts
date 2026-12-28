@@ -9,7 +9,6 @@ export const Route = createFileRoute("/api/lookups/muscle-groups")({
 		handlers: {
 			GET: async () => {
 				const muscleGroups = await db.query.muscleGroups.findMany({
-					columns: { catalogKey: false },
 					orderBy: asc(schema.muscleGroups.name),
 				});
 				return Response.json(muscleGroups.map(serializeLookup));

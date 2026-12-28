@@ -9,7 +9,6 @@ export const Route = createFileRoute("/api/lookups/equipment")({
 		handlers: {
 			GET: async () => {
 				const equipment = await db.query.equipment.findMany({
-					columns: { catalogKey: false },
 					orderBy: asc(schema.equipment.name),
 				});
 				return Response.json(equipment.map(serializeLookup));

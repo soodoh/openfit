@@ -1,5 +1,9 @@
-/** A piece of equipment, muscle, category or unit, as a response sends it. */
-export function serializeLookup<T extends { retiredAt: Date | null }>({
+/** The columns of a piece of equipment, muscle, category or unit that only the sync uses. */
+type CatalogColumns = { catalogKey: string | null; retiredAt: Date | null };
+
+/** A lookup as a response sends it: a flag in place of the catalog's columns. */
+export function serializeLookup<T extends CatalogColumns>({
+	catalogKey,
 	retiredAt,
 	...lookup
 }: T) {
@@ -11,12 +15,10 @@ export function serializeLookup<T extends { retiredAt: Date | null }>({
 }
 
 /** The same in the admin list, which also says whose it is. */
-export function serializeAdminLookup<
-	T extends { catalogKey: string | null; retiredAt: Date | null },
->({ catalogKey, ...lookup }: T) {
+export function serializeAdminLookup<T extends CatalogColumns>(row: T) {
 	return {
-		...serializeLookup(lookup),
+		...serializeLookup(row),
 		/** From the Exercise catalog, so it can't be renamed or deleted. */
-		builtIn: catalogKey !== null,
+		builtIn: row.catalogKey !== null,
 	};
 }

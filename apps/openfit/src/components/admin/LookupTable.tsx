@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { badgeVariants } from "@/components/ui/Badge";
 import {
 	useAdminLookupPaginated,
 	useCreateLookup,
@@ -7,7 +6,7 @@ import {
 	useUpdateLookup,
 } from "@/hooks";
 import type { AdminLookup } from "@/lib/types";
-import { AdminCollection } from "./AdminCollection";
+import { AdminCollection, NameBadge } from "./AdminCollection";
 import { DeleteRecordDialog } from "./DeleteRecordDialog";
 import { LookupFormModal } from "./LookupFormModal";
 import { RecordActions } from "./RecordActions";
@@ -81,16 +80,7 @@ export function LookupTable({
 				nameHeader="Name"
 				getName={(item) => item.name}
 				renderNameBadge={(item) =>
-					item.builtIn ? (
-						<span
-							className={badgeVariants({
-								variant: "outline",
-								className: "ms-2 px-2 py-0",
-							})}
-						>
-							Built-in
-						</span>
-					) : null
+					item.builtIn ? <NameBadge>Built-in</NameBadge> : null
 				}
 				renderActions={(item) =>
 					item.builtIn ? null : (

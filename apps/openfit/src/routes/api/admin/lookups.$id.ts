@@ -33,7 +33,7 @@ async function isBuiltIn(
 	return Boolean(row?.catalogKey);
 }
 
-function refuse(action: "renamed" | "deleted"): Response {
+function builtInRefusal(action: "renamed" | "deleted"): Response {
 	return Response.json(
 		{ error: `Built-in entries can't be ${action}` },
 		{ status: 403 },
@@ -56,7 +56,7 @@ export const Route = createFileRoute("/api/admin/lookups/$id")({
 					const body = await parseJsonBody(request, adminLookupMutationSchema);
 					const table = getLookupTable(body.type);
 					if (await isBuiltIn(table, id)) {
-						return refuse("renamed");
+						return builtInRefusal("renamed");
 					}
 					await db
 						.update(table)
@@ -90,7 +90,7 @@ export const Route = createFileRoute("/api/admin/lookups/$id")({
 					);
 					const table = getLookupTable(type);
 					if (await isBuiltIn(table, id)) {
-						return refuse("deleted");
+						return builtInRefusal("deleted");
 					}
 					await db.delete(table).where(eq(table.id, id));
 					return Response.json({ success: true });

@@ -56,21 +56,24 @@ export function useProfileSettingsForm({ onSaved }: { onSaved: () => void }) {
 			units?.weightUnits.find((unit) => unit.id === weightUnitId)?.name,
 		);
 
+	// A profile without a default unit never starts on a retired one.
+	const repetitionFallbacks = offeredLookups(units?.repetitionUnits ?? []);
+	const weightFallbacks = offeredLookups(units?.weightUnits ?? []);
+
 	const saved: ProfileSettings | undefined =
 		profile && units
 			? {
 					repetitionUnitId:
 						profile.defaultRepetitionUnitId ??
-						units.repetitionUnits.find(
+						repetitionFallbacks.find(
 							(unit) => unit.name === REPETITION_UNIT.repetitions,
 						)?.id ??
-						offeredLookups(units.repetitionUnits)[0]?.id ??
+						repetitionFallbacks[0]?.id ??
 						"",
 					weightUnitId:
 						profile.defaultWeightUnitId ??
-						units.weightUnits.find((unit) => unit.name === WEIGHT_UNIT.lb)
-							?.id ??
-						offeredLookups(units.weightUnits)[0]?.id ??
+						weightFallbacks.find((unit) => unit.name === WEIGHT_UNIT.lb)?.id ??
+						weightFallbacks[0]?.id ??
 						"",
 					theme: isTheme(profile.theme) ? profile.theme : ThemeEnum.system,
 					bodyWeight: profile.bodyWeight?.toString() ?? "",
