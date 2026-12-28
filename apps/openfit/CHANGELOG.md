@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.57
+
+### Patch Changes
+
+- c6c634c: Editing a workout in Logs no longer saves a two-digit year as 19xx. Saving a start or end date in such a year now says the year is wrong.
+
 ## 0.12.56
 
 ### Patch Changes
