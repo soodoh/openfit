@@ -303,6 +303,27 @@ describe("check-catalog-approval", () => {
 		});
 	});
 
+	it("expects a dropped manifest alias to be gone", () => {
+		const swing = {
+			...press,
+			catalogKey: "kettlebell-swing",
+			name: "Kettlebell Swing",
+		};
+		const manifest = [
+			manifestEntry({
+				...swing,
+				aliases: [
+					...swing.aliases,
+					{ alias: "American Kettlebell Swing", importDefault: true },
+				],
+			}),
+		];
+		const approvals = [
+			approvalOf(PRESS_ROW.replace("Made-Up Press", "Kettlebell Swing")),
+		];
+		expect(check({ approvals, manifest, files: [swing] }).status).toBe(0);
+	});
+
 	it("exits 2 when it is not given an approval file", () => {
 		const { status, output } = check({ approvals: [] });
 

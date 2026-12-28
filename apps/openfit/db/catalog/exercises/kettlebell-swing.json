@@ -15,10 +15,6 @@
 		{
 			"alias": "KB Swing",
 			"importDefault": true
-		},
-		{
-			"alias": "American Kettlebell Swing",
-			"importDefault": true
 		}
 	],
 	"loadType": "external",
@@ -29,7 +25,12 @@
 	"level": "intermediate",
 	"force": "pull",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Clear the space in front of you and stand with your feet about shoulder-width apart, the kettlebell on the floor a short step ahead.",
+		"Push your hips back and grip the handle with both hands, back flat.",
+		"Hike the kettlebell back between your thighs, then snap your hips forward to stand tall and let it float to chest height.",
+		"Let it fall, folding at your hips as it passes between your legs, and go into the next swing. To finish, slow it down and set it on the floor."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

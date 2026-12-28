@@ -17,7 +17,12 @@
 	"level": "beginner",
 	"force": "static",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Lie on one side with your legs straight and your feet stacked, and place your elbow directly under your shoulder with your forearm on the floor.",
+		"Tighten your abs and lift your hips until your body forms a straight line from head to feet.",
+		"Hold there while breathing steadily, without letting your hips sag or roll forward.",
+		"Lower your hips to the floor with control, then switch sides."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

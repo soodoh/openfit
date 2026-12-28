@@ -21,7 +21,12 @@
 	"level": "intermediate",
 	"force": "pull",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Set the bar in a rack just below shoulder height, with the safeties just below the lowest point it will reach, and add collars.",
+		"Rest the bar across your upper back, not on your neck, then lift it out and step back into a hip-width stance.",
+		"Bend your knees slightly, brace your core and push your hips back, lowering your chest with a flat back.",
+		"Stop before your back rounds, then drive your hips forward to stand up. Walk the bar back into the rack when you finish."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

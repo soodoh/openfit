@@ -25,7 +25,12 @@
 	"level": "expert",
 	"force": "pull",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"On a clear platform, load bumper plates and add collars. Stand with the bar over the middle of your feet, take a wide grip, lower your hips and flatten your back.",
+		"Push the floor away, keeping the bar close and your arms straight.",
+		"Once the bar reaches your hips, extend forcefully, then pull yourself under into a deep squat, catching it overhead on locked arms.",
+		"Stand, then lower the bar. If you miss in front, push the bar forward and jump back; if behind, let go and jump forward."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

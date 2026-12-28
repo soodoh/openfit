@@ -29,7 +29,12 @@
 	"level": "intermediate",
 	"force": "pull",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Hold a dumbbell in one hand and stand on the opposite leg with that knee slightly bent.",
+		"Hinge at your hip, lowering the dumbbell toward the floor as your free leg reaches straight behind you. Keep your back flat and your hips square to the floor.",
+		"When you feel a stretch in the back of your standing leg, push through that foot and bring your hips forward to stand tall.",
+		"Finish all your reps, then switch the dumbbell to your other hand and change legs."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

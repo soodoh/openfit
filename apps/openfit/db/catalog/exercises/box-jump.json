@@ -12,7 +12,12 @@
 	"level": "intermediate",
 	"force": "push",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Place a sturdy box on a level, non-slip floor and stand a short step away, facing it with your feet hip-width apart.",
+		"Swing your arms back as you dip into a shallow squat, then swing them forward and jump up onto the box.",
+		"Land softly with both feet fully on top and your knees bent, then stand up straight.",
+		"Step back down one foot at a time and reset before the next jump."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

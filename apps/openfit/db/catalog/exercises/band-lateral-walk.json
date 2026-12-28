@@ -25,7 +25,12 @@
 	"level": "beginner",
 	"force": "push",
 	"mechanic": "isolation",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Check a loop band for tears, then place it around both legs just above your knees or around your ankles.",
+		"Stand with your feet about hip-width apart so the band is lightly stretched, then bend your knees slightly and push your hips back a little.",
+		"Step one foot out to the side against the band, then bring the other foot in slowly, stopping before the band goes slack.",
+		"Keep your toes pointing forward and your torso still as you continue, then walk back the other way to work both sides."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

@@ -128,6 +128,7 @@ Write from your own knowledge of the movement. Don't open the old catalog's text
 - Cover the setup, the movement and the return, so that someone who has never seen the exercise could do it.
 - Match the approved muscles.
 - Include the safety step where there is one, such as setting the safeties or how to bail out.
+- Say how to put the load back where the way out isn't obvious: walking a bar back into the rack, or locking a machine before letting go.
 - Leave out sets, reps and weight, except where they define the exercise, as in Tabata. Make no claims about health, injury or fat loss.
 - **Training types**, such as Tempo Run, cover purpose, structure and effort in plain words, not heart rate zones.
 - **Sports and classes** have none by default: use `not-needed`. Write them only where there is a technique to cue, such as Shadow Boxing or Breathwork.

@@ -17,7 +17,12 @@
 	"level": "beginner",
 	"force": "push",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Hold a dumbbell vertically against your chest, with both hands cupped under its top end and your elbows pointing down.",
+		"Stand with your feet about shoulder-width apart and your toes turned out slightly.",
+		"Keep your chest up and the dumbbell close as you squat down, letting your knees travel in line with your toes.",
+		"When your thighs reach parallel or lower, push through your whole foot to stand up tall."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

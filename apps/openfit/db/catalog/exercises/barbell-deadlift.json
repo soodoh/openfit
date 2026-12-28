@@ -21,7 +21,12 @@
 	"level": "intermediate",
 	"force": "pull",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Secure the plates with collars and stand with your feet about hip-width apart, the bar over the middle of your feet.",
+		"Hinge at your hips and bend your knees to grip the bar just outside your legs. Lift your chest, flatten your back and brace your core.",
+		"Push the floor away and stand up straight, keeping the bar close to your legs.",
+		"Push your hips back to lower the bar, then bend your knees once it passes them and set it on the floor."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }
