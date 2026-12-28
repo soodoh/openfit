@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.46
+
+### Patch Changes
+
+- 514cf7d: In the date and time picker, Shift+Tab from the minute or AM/PM now goes back to the previous part of the time instead of jumping to the calendar.
+
 ## 0.12.45
 
 ### Patch Changes
