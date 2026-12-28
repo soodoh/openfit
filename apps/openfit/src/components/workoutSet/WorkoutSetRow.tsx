@@ -107,8 +107,9 @@ export const WorkoutSetRow = ({
 	// name an admin added, doesn't.
 	const longWeightUnit = set.weightUnit.name.length > 3;
 	// Most reps units don't fit beside their input in 84px either, so on phones
-	// each column asks for more and the two stack. From `sm` the line can't wrap,
-	// so a wider minimum would push the buttons after it onto Delete.
+	// each column asks for more, and they stack where the line can't hold both.
+	// From `sm` the line can't wrap, so a wider minimum would push the buttons
+	// after it onto Delete.
 	const columnMinWidth = "min-w-[min(100%,8.75rem)] sm:min-w-[84px]";
 	const [detailsOpen, setDetailsOpen] = useState(false);
 	const [restPopoverOpen, setRestPopoverOpen] = useState(false);
@@ -464,7 +465,7 @@ export const WorkoutSetRow = ({
 								{weightName}
 							</label>
 						)}
-						{/* As for reps, but from `sm` up too. */}
+						{/* A long weight unit wraps the same way, at every width. */}
 						<div
 							className={`flex items-center gap-0.5 ${longWeightUnit ? "flex-wrap" : ""}`}
 						>

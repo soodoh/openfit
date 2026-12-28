@@ -999,6 +999,23 @@ describe("WorkoutSetRow", () => {
 			menuMock.inline = true;
 		});
 
+		// Each with the padding and borders it puts around the row.
+		const routineDay = {
+			place: "a routine day",
+			view: ListView.EditTemplate,
+			gutter: 18,
+		};
+		const workoutPage = {
+			place: "a finished workout's page",
+			view: ListView.ViewSession,
+			gutter: 17,
+		};
+		const workoutDialog = {
+			place: "a finished workout's dialog",
+			view: ListView.ViewSession,
+			gutter: 26,
+		};
+
 		/** No two controls overlap, all of each unit shows and nothing scrolls. */
 		const expectRoomForEveryControl = (
 			screen: Awaited<ReturnType<typeof render>>,
@@ -1022,7 +1039,8 @@ describe("WorkoutSetRow", () => {
 			);
 
 			expect(overlaps).toEqual([]);
-			// A unit that spills out of its column ends up above or below Delete set.
+			// A unit can spill out of its column above or below Delete set, which the
+			// overlap check above misses.
 			const deleteLeft = screen
 				.getByRole("button", { name: "Delete set" })
 				.element()
@@ -1087,19 +1105,7 @@ describe("WorkoutSetRow", () => {
 
 		it.each(
 			[320, 375, 390].flatMap((width) =>
-				[
-					{ place: "a routine day", view: ListView.EditTemplate, gutter: 18 },
-					{
-						place: "a finished workout's page",
-						view: ListView.ViewSession,
-						gutter: 16,
-					},
-					{
-						place: "a finished workout's dialog",
-						view: ListView.ViewSession,
-						gutter: 26,
-					},
-				].flatMap((place) =>
+				[routineDay, workoutPage, workoutDialog].flatMap((place) =>
 					REPETITION_UNITS.flatMap((repUnit) =>
 						WEIGHT_UNITS.flatMap((weightUnit) =>
 							[
@@ -1117,7 +1123,7 @@ describe("WorkoutSetRow", () => {
 				),
 			),
 		)(
-			"shows all of $repUnit beside $weightUnit in $place at $width px resting $restTime s with RPE $rpe",
+			"shows all of $repUnit with $weightUnit in $place at $width px resting $restTime s with RPE $rpe",
 			async ({ view, width, gutter, repUnit, weightUnit, restTime, rpe }) => {
 				await page.viewport(width, 800);
 				const screen = await render(
@@ -1148,18 +1154,8 @@ describe("WorkoutSetRow", () => {
 		// asks for room.
 		it.each(
 			[
-				{
-					place: "a routine day",
-					view: ListView.EditTemplate,
-					width: 440,
-					gutter: 18,
-				},
-				{
-					place: "a finished workout's dialog",
-					view: ListView.ViewSession,
-					width: 448,
-					gutter: 26,
-				},
+				{ ...routineDay, width: 440 },
+				{ ...workoutDialog, width: 448 },
 			].flatMap((size) =>
 				["Seconds", "Repetitions"].map((repUnit) => ({ ...size, repUnit })),
 			),
