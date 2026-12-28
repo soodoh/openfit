@@ -1,0 +1,31 @@
+{
+	"catalogKey": "machine-deadlift",
+	"name": "Machine Deadlift",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Plate-Loaded Deadlift Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Leverage Deadlift",
+			"importDefault": true
+		},
+		{
+			"alias": "Plate-Loaded Deadlift",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes", "hamstrings", "lower-back"],
+	"secondaryMuscles": ["quadriceps", "forearms", "traps", "upper-back"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

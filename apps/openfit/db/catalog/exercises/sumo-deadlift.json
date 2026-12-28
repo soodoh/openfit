@@ -1,0 +1,23 @@
+{
+	"catalogKey": "sumo-deadlift",
+	"name": "Sumo Deadlift",
+	"category": "powerlifting",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Barbell Sumo Deadlift",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes", "quadriceps"],
+	"secondaryMuscles": ["adductors", "hamstrings", "lower-back", "forearms"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

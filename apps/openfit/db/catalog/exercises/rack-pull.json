@@ -1,0 +1,27 @@
+{
+	"catalogKey": "rack-pull",
+	"name": "Rack Pull",
+	"category": "powerlifting",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Rack Deadlift",
+			"importDefault": true
+		},
+		{
+			"alias": "Partial Deadlift",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes", "hamstrings", "lower-back"],
+	"secondaryMuscles": ["forearms", "traps", "upper-back"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

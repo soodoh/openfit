@@ -1,0 +1,31 @@
+{
+	"catalogKey": "band-hip-march",
+	"name": "Band Hip March",
+	"category": "strength",
+	"equipment": "resistance-band",
+	"aliases": [
+		{
+			"alias": "Banded Hip March",
+			"importDefault": true
+		},
+		{
+			"alias": "Banded Psoas March",
+			"importDefault": true
+		},
+		{
+			"alias": "Band Hip Flexion",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

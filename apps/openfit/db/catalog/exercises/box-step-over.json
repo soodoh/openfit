@@ -1,0 +1,23 @@
+{
+	"catalogKey": "box-step-over",
+	"name": "Box Step-Over",
+	"category": "strength",
+	"equipment": "plyo-box",
+	"aliases": [
+		{
+			"alias": "Dumbbell Box Step-Over",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

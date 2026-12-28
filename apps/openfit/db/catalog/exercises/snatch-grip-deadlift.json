@@ -1,0 +1,27 @@
+{
+	"catalogKey": "snatch-grip-deadlift",
+	"name": "Snatch-Grip Deadlift",
+	"category": "olympic-weightlifting",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Snatch Deadlift",
+			"importDefault": true
+		},
+		{
+			"alias": "Snatch-Grip Barbell Deadlift",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes", "hamstrings", "lower-back"],
+	"secondaryMuscles": ["quadriceps", "upper-back", "forearms", "traps"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

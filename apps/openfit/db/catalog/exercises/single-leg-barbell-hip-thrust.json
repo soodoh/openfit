@@ -1,0 +1,23 @@
+{
+	"catalogKey": "single-leg-barbell-hip-thrust",
+	"name": "Single-Leg Barbell Hip Thrust",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Barbell Single-Leg Hip Thrust",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes"],
+	"secondaryMuscles": ["hamstrings"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

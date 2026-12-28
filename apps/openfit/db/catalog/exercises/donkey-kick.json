@@ -1,0 +1,31 @@
+{
+	"catalogKey": "donkey-kick",
+	"name": "Donkey Kick",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Quadruped Hip Extension",
+			"importDefault": true
+		},
+		{
+			"alias": "Glute Kickback",
+			"importDefault": false
+		},
+		{
+			"alias": "Floor Glute Kickback",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes"],
+	"secondaryMuscles": ["hamstrings"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,23 @@
+{
+	"catalogKey": "cable-romanian-deadlift",
+	"name": "Cable Romanian Deadlift",
+	"category": "strength",
+	"equipment": "cable",
+	"aliases": [
+		{
+			"alias": "Cable RDL",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings", "glutes"],
+	"secondaryMuscles": ["lower-back"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

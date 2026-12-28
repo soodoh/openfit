@@ -1,0 +1,23 @@
+{
+	"catalogKey": "clean-deadlift",
+	"name": "Clean Deadlift",
+	"category": "olympic-weightlifting",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Clean-Grip Deadlift",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes", "hamstrings", "lower-back"],
+	"secondaryMuscles": ["quadriceps", "forearms", "traps", "upper-back"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

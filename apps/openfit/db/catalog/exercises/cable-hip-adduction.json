@@ -1,0 +1,27 @@
+{
+	"catalogKey": "cable-hip-adduction",
+	"name": "Cable Hip Adduction",
+	"category": "strength",
+	"equipment": "cable",
+	"aliases": [
+		{
+			"alias": "Standing Cable Hip Adduction",
+			"importDefault": true
+		},
+		{
+			"alias": "Hip Adduction",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["adductors"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

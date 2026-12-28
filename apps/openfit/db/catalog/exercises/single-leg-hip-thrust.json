@@ -1,0 +1,27 @@
+{
+	"catalogKey": "single-leg-hip-thrust",
+	"name": "Single-Leg Hip Thrust",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "One-Legged Hip Thrust",
+			"importDefault": true
+		},
+		{
+			"alias": "Single-Leg Bodyweight Hip Thrust",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes"],
+	"secondaryMuscles": ["hamstrings"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

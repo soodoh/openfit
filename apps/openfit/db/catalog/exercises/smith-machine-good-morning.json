@@ -1,0 +1,18 @@
+{
+	"catalogKey": "smith-machine-good-morning",
+	"name": "Smith Machine Good Morning",
+	"category": "strength",
+	"equipment": "smith-machine",
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings", "glutes"],
+	"secondaryMuscles": ["lower-back"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

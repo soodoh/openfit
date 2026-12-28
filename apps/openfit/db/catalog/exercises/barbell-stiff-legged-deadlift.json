@@ -1,0 +1,31 @@
+{
+	"catalogKey": "barbell-stiff-legged-deadlift",
+	"name": "Barbell Stiff-Legged Deadlift",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Stiff-Leg Deadlift",
+			"importDefault": true
+		},
+		{
+			"alias": "SLDL",
+			"importDefault": true
+		},
+		{
+			"alias": "Straight-Leg Deadlift",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings", "glutes"],
+	"secondaryMuscles": ["lower-back", "forearms", "traps", "upper-back"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

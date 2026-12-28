@@ -1,0 +1,23 @@
+{
+	"catalogKey": "prone-hip-extension",
+	"name": "Prone Hip Extension",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Prone Leg Raise",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes"],
+	"secondaryMuscles": ["hamstrings"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

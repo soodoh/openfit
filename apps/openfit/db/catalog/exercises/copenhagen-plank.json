@@ -1,0 +1,27 @@
+{
+	"catalogKey": "copenhagen-plank",
+	"name": "Copenhagen Plank",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Copenhagen Adduction",
+			"importDefault": true
+		},
+		{
+			"alias": "Adductor Plank",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["adductors"],
+	"secondaryMuscles": ["abdominals", "shoulders"],
+	"level": "intermediate",
+	"force": "static",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,27 @@
+{
+	"catalogKey": "single-arm-kettlebell-swing",
+	"name": "Single-Arm Kettlebell Swing",
+	"category": "strength",
+	"equipment": "kettlebell",
+	"aliases": [
+		{
+			"alias": "One-Arm Kettlebell Swing",
+			"importDefault": true
+		},
+		{
+			"alias": "KB Swing",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes", "hamstrings"],
+	"secondaryMuscles": ["lower-back", "forearms"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}
