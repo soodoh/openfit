@@ -1,0 +1,39 @@
+{
+	"catalogKey": "single-arm-dumbbell-row",
+	"name": "Single-Arm Dumbbell Row",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "One-Arm Dumbbell Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Dumbbell Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Kroc Row",
+			"importDefault": true
+		},
+		{
+			"alias": "DB Row",
+			"importDefault": true
+		},
+		{
+			"alias": "One-Arm Row",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats", "upper-back"],
+	"secondaryMuscles": ["biceps", "shoulders"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,31 @@
+{
+	"catalogKey": "close-grip-lat-pulldown",
+	"name": "Close-Grip Lat Pulldown",
+	"category": "strength",
+	"equipment": "cable",
+	"aliases": [
+		{
+			"alias": "Neutral-Grip Lat Pulldown",
+			"importDefault": true
+		},
+		{
+			"alias": "V-Bar Pulldown",
+			"importDefault": true
+		},
+		{
+			"alias": "Close-Grip Pulldown",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats"],
+	"secondaryMuscles": ["upper-back", "biceps"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

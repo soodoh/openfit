@@ -25,7 +25,13 @@
 	"level": "beginner",
 	"force": "push",
 	"mechanic": "isolation",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Set the shoulder pads slightly below your standing shoulder height, then select a load.",
+		"Step under the pads with the balls of your feet on the platform and your heels hanging off the edge, then straighten your legs to lift the weight.",
+		"Keeping your knees nearly straight, push through the balls of your feet to raise your heels as high as possible.",
+		"Pause, then lower your heels until you feel a stretch in your calves.",
+		"When you finish, bend your knees to set the weight down before stepping out."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

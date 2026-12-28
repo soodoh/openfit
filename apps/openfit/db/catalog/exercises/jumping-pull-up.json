@@ -1,0 +1,18 @@
+{
+	"catalogKey": "jumping-pull-up",
+	"name": "Jumping Pull-Up",
+	"category": "strength",
+	"equipment": "pull-up-bar",
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats"],
+	"secondaryMuscles": ["upper-back", "biceps", "forearms"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

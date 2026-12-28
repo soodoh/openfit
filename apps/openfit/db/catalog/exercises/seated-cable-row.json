@@ -1,0 +1,47 @@
+{
+	"catalogKey": "seated-cable-row",
+	"name": "Seated Cable Row",
+	"category": "strength",
+	"equipment": "cable",
+	"aliases": [
+		{
+			"alias": "Cable Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Low Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Close-Grip Cable Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Seated Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Straight-Bar Seated Cable Row",
+			"importDefault": true
+		},
+		{
+			"alias": "V-Grip Seated Cable Row",
+			"importDefault": true
+		},
+		{
+			"alias": "V-Bar Cable Row",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats", "upper-back"],
+	"secondaryMuscles": ["biceps", "shoulders"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

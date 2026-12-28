@@ -1,0 +1,39 @@
+{
+	"catalogKey": "machine-chest-press",
+	"name": "Machine Chest Press",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Chest Press Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Seated Chest Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Hammer Strength Chest Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Chest Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Iso-Lateral Chest Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["triceps", "shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

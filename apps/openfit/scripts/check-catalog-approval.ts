@@ -67,6 +67,16 @@ const KEPT_EXTERNAL = new Set([
 	"burpee-pull-up",
 ]);
 
+/**
+ * Manifest aliases that the maintainer dropped, by key, because they name
+ * another version than the instructions describe:
+ * https://github.com/soodoh/openfit/issues/550
+ */
+const DROPPED_ALIASES = new Map([
+	["barbell-pin-squat", "Anderson Squat"],
+	["kettlebell-swing", "American Kettlebell Swing"],
+]);
+
 type ApprovalRow = {
 	exercise: string;
 	level: string;
@@ -79,6 +89,7 @@ type ApprovalRow = {
 type ManifestEntry = Record<(typeof MANIFEST_FIELDS)[number], unknown> & {
 	catalogKey: string;
 	name: string;
+	aliases: { alias: string }[];
 	bodyweightCandidate: "full" | "partial" | null;
 };
 
@@ -262,6 +273,9 @@ function compare(
 		}
 		const expected = {
 			...entry,
+			aliases: entry.aliases.filter(
+				({ alias }) => alias !== DROPPED_ALIASES.get(key),
+			),
 			loadType:
 				entry.bodyweightCandidate === "full" && !KEPT_EXTERNAL.has(key)
 					? "bodyweight"

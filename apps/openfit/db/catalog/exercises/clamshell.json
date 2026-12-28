@@ -21,7 +21,12 @@
 	"level": "beginner",
 	"force": "push",
 	"mechanic": "isolation",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Lie on your side with your hips and knees bent, your legs stacked and your head resting on your lower arm.",
+		"Keep your feet touching and lift your top knee as far as you can without letting your hips roll backward.",
+		"Pause, then lower the knee slowly until your legs meet again.",
+		"Finish all your reps, then roll over and switch sides."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

@@ -17,7 +17,12 @@
 	"level": "beginner",
 	"force": null,
 	"mechanic": null,
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Lie face down with the foam roller under the front of your thighs and support yourself on your forearms.",
+		"Brace your midsection and use your arms to move your body slowly forward and back, so the roller travels between the top of your thighs and just above your knees.",
+		"Pause on any tender spot for a few slow breaths, keeping the roller off your kneecaps.",
+		"Shift more weight onto one leg for extra pressure, then do the same on the other."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

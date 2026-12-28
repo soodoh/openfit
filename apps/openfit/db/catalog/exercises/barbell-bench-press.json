@@ -25,7 +25,13 @@
 	"level": "intermediate",
 	"force": "push",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Set the safety bars just below chest height, or ask a spotter to help.",
+		"Lie with your eyes under the bar and your feet flat on the floor, then squeeze your shoulder blades together.",
+		"Grip the bar slightly wider than your shoulders with your thumbs around it, and lift it out over your shoulders.",
+		"Lower it under control to your mid-chest, then press it back up until your arms are straight.",
+		"To finish, guide the bar against the uprights and lower it into the hooks."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

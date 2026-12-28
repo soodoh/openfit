@@ -1,0 +1,27 @@
+{
+	"catalogKey": "seal-row",
+	"name": "Seal Row",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Bench Pull",
+			"importDefault": true
+		},
+		{
+			"alias": "Chest-Supported Barbell Row",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["upper-back", "lats"],
+	"secondaryMuscles": ["biceps", "shoulders", "forearms"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,27 @@
+{
+	"catalogKey": "decline-dumbbell-fly",
+	"name": "Decline Dumbbell Fly",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Decline Dumbbell Chest Fly",
+			"importDefault": true
+		},
+		{
+			"alias": "Decline Chest Fly",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

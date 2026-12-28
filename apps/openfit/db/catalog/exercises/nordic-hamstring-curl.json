@@ -25,7 +25,13 @@
 	"level": "intermediate",
 	"force": "pull",
 	"mechanic": "isolation",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Kneel on a pad with your ankles held down by a partner or hooked under an anchor that cannot move.",
+		"Hold your hands in front of your chest with your body straight from knees to head.",
+		"Keeping your hips straight, lean forward as slowly as you can, using your hamstrings to resist the fall.",
+		"When you can no longer hold yourself, catch the floor with your hands and lower your chest toward it.",
+		"Push off with your hands and pull with your hamstrings to return to upright."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

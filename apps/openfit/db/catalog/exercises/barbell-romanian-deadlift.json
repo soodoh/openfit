@@ -25,7 +25,12 @@
 	"level": "intermediate",
 	"force": "pull",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Set the bar in a rack at about mid-thigh height and secure the plates with collars. Grip it just outside your legs, stand up with it and step back, feet hip-width apart.",
+		"With your knees slightly bent, push your hips back and slide the bar down close to your thighs, keeping your back flat.",
+		"Stop when you feel a stretch in your hamstrings, before your back starts to round.",
+		"Drive your hips forward to stand tall again. Return the bar to the rack when you finish."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

@@ -1,0 +1,23 @@
+{
+	"catalogKey": "dumbbell-seal-row",
+	"name": "Dumbbell Seal Row",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Lying Dumbbell Row",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["upper-back", "lats"],
+	"secondaryMuscles": ["biceps", "shoulders"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

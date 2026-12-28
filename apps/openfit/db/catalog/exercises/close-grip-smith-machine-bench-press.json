@@ -1,0 +1,23 @@
+{
+	"catalogKey": "close-grip-smith-machine-bench-press",
+	"name": "Close-Grip Smith Machine Bench Press",
+	"category": "strength",
+	"equipment": "smith-machine",
+	"aliases": [
+		{
+			"alias": "Smith Machine Close-Grip Bench Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["triceps", "chest"],
+	"secondaryMuscles": ["shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

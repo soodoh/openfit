@@ -1,0 +1,27 @@
+{
+	"catalogKey": "ring-pull-up",
+	"name": "Ring Pull-Up",
+	"category": "strength",
+	"equipment": "rings-suspension",
+	"aliases": [
+		{
+			"alias": "TRX Pull-Up",
+			"importDefault": true
+		},
+		{
+			"alias": "Suspended Pull-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "bodyweight",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats"],
+	"secondaryMuscles": ["upper-back", "biceps", "forearms"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

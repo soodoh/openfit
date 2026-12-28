@@ -1,0 +1,27 @@
+{
+	"catalogKey": "band-assisted-pull-up",
+	"name": "Band-Assisted Pull-Up",
+	"category": "strength",
+	"equipment": "resistance-band",
+	"aliases": [
+		{
+			"alias": "Assisted Pull-Up",
+			"importDefault": false
+		},
+		{
+			"alias": "Banded Pull-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "assisted",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats"],
+	"secondaryMuscles": ["upper-back", "biceps", "forearms"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": "pull-up"
+}

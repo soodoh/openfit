@@ -1,0 +1,35 @@
+{
+	"catalogKey": "reverse-grip-lat-pulldown",
+	"name": "Reverse-Grip Lat Pulldown",
+	"category": "strength",
+	"equipment": "cable",
+	"aliases": [
+		{
+			"alias": "Underhand Lat Pulldown",
+			"importDefault": true
+		},
+		{
+			"alias": "Supinated Lat Pulldown",
+			"importDefault": true
+		},
+		{
+			"alias": "Reverse-Grip Pulldown",
+			"importDefault": true
+		},
+		{
+			"alias": "Underhand Pulldown",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats"],
+	"secondaryMuscles": ["biceps", "upper-back"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

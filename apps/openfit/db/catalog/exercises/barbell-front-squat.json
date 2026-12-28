@@ -21,7 +21,12 @@
 	"level": "intermediate",
 	"force": "push",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Set the rack's safety bars just below the bar's lowest point and add collars.",
+		"Rest the bar on the front of your shoulders with your fingertips under it and your elbows pointing forward, then lift it out of the rack and step back.",
+		"Keeping your elbows high and your chest up, squat straight down until your thighs are at least parallel to the floor.",
+		"Push through your whole foot to stand. If you get stuck, lower the bar to the safeties. When you finish, walk it back into the rack."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

@@ -1,0 +1,51 @@
+{
+	"catalogKey": "pec-deck",
+	"name": "Pec Deck",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Machine Fly",
+			"importDefault": true
+		},
+		{
+			"alias": "Machine Chest Fly",
+			"importDefault": true
+		},
+		{
+			"alias": "Butterfly Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Chest Fly",
+			"importDefault": true
+		},
+		{
+			"alias": "Pec Deck Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Pec Fly Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Machine Pec Fly",
+			"importDefault": true
+		},
+		{
+			"alias": "Pec Fly",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

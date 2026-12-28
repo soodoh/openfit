@@ -17,7 +17,12 @@
 	"level": "beginner",
 	"force": "push",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Set the machine's safety stops just below the bar's lowest point in your squat.",
+		"Stand under the bar with it across your upper back and your feet slightly in front of your hips, then lift it and rotate it to release the hooks.",
+		"Bend your hips and knees until your thighs are about parallel to the floor, keeping your heels down.",
+		"Push through your whole foot to stand up. When you finish, turn the bar until the hooks lock back onto the frame."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

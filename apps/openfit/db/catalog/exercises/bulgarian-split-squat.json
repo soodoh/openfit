@@ -21,7 +21,12 @@
 	"level": "intermediate",
 	"force": "push",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Stand a long stride in front of a steady bench, facing away from it, and rest the top of one foot on the seat.",
+		"Keep most of your weight on your front foot and lower your back knee straight down toward the floor, leaning your torso forward slightly.",
+		"When your front thigh is about parallel to the floor, push through your front foot to rise.",
+		"Finish your reps on that side, then switch legs."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

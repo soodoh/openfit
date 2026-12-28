@@ -1,0 +1,31 @@
+{
+	"catalogKey": "rack-chin",
+	"name": "Rack Chin",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Rack Chin-Up",
+			"importDefault": true
+		},
+		{
+			"alias": "Rack Pull-Up",
+			"importDefault": true
+		},
+		{
+			"alias": "Feet-Elevated Pull-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats"],
+	"secondaryMuscles": ["upper-back", "biceps", "forearms"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

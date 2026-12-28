@@ -17,7 +17,12 @@
 	"level": "intermediate",
 	"force": "pull",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Secure the plates with collars, then stand inside the trap bar with your feet about hip-width apart and the handles in line with the middle of your feet.",
+		"Push your hips back and bend your knees to grip the center of each handle. Keep your arms straight, lift your chest and brace with a flat back.",
+		"Push through your whole foot to stand tall, straightening your hips and knees together.",
+		"Bend at your hips and knees to lower the bar to the floor."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

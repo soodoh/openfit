@@ -1,0 +1,18 @@
+{
+	"catalogKey": "smith-machine-bench-press",
+	"name": "Smith Machine Bench Press",
+	"category": "strength",
+	"equipment": "smith-machine",
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["triceps", "shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

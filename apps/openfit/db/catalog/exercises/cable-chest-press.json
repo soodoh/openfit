@@ -1,0 +1,31 @@
+{
+	"catalogKey": "cable-chest-press",
+	"name": "Cable Chest Press",
+	"category": "strength",
+	"equipment": "cable",
+	"aliases": [
+		{
+			"alias": "Standing Cable Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Cable Bench Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Chest Press",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["triceps", "shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

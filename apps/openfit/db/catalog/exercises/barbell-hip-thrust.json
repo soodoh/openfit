@@ -17,7 +17,13 @@
 	"level": "intermediate",
 	"force": "push",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Set a bench against a wall so it cannot slide, load the bar, add collars and pad the middle.",
+		"Sit on the floor, upper back against the bench, and roll the padded bar over your legs into your hip crease.",
+		"Plant your feet hip-width apart and hold the bar steady.",
+		"Drive through your heels to lift your hips until your thighs and torso form a level line, with your chin tucked.",
+		"Lower your hips with control. To finish, set the bar on the floor and roll it off your legs."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

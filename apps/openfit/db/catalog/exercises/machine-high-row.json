@@ -1,0 +1,31 @@
+{
+	"catalogKey": "machine-high-row",
+	"name": "Machine High Row",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "High Row Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Hammer Strength High Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Iso-Lateral High Row",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats", "upper-back"],
+	"secondaryMuscles": ["biceps", "shoulders"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}
