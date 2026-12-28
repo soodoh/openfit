@@ -312,14 +312,18 @@ describe("DateTimePicker", () => {
 			vi.useRealTimers();
 		});
 
-		it("opens on the selected date's month, with the day selected", async () => {
+		// Opens the picker on a date eight months before the clock
+		async function openOnApril() {
 			const screen = await render(
 				<DateTimePicker value={new Date(2026, 3, 1, 8, 30)} />,
 			);
+			const trigger = screen.getByRole("button", { name: /Apr 1, 8:30 AM/i });
+			await userEvent.click(trigger);
+			return { screen, trigger };
+		}
 
-			await userEvent.click(
-				screen.getByRole("button", { name: /Apr 1, 8:30 AM/i }),
-			);
+		it("opens on the selected date's month, with the day selected", async () => {
+			const { screen } = await openOnApril();
 
 			await expect
 				.element(screen.getByRole("grid", { name: "April 2026" }))
@@ -344,12 +348,7 @@ describe("DateTimePicker", () => {
 		});
 
 		it("moves to the previous and next month", async () => {
-			const screen = await render(
-				<DateTimePicker value={new Date(2026, 3, 1, 8, 30)} />,
-			);
-			await userEvent.click(
-				screen.getByRole("button", { name: /Apr 1, 8:30 AM/i }),
-			);
+			const { screen } = await openOnApril();
 			const previous = screen.getByRole("button", { name: /previous month/i });
 			const next = screen.getByRole("button", { name: /next month/i });
 
@@ -368,11 +367,7 @@ describe("DateTimePicker", () => {
 		});
 
 		it("returns to the selected date's month when reopened", async () => {
-			const screen = await render(
-				<DateTimePicker value={new Date(2026, 3, 1, 8, 30)} />,
-			);
-			const trigger = screen.getByRole("button", { name: /Apr 1, 8:30 AM/i });
-			await userEvent.click(trigger);
+			const { screen, trigger } = await openOnApril();
 			await userEvent.click(
 				screen.getByRole("button", { name: /previous month/i }),
 			);
