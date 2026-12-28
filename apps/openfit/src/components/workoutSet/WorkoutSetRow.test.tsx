@@ -1033,7 +1033,6 @@ describe("WorkoutSetRow", () => {
 		it.each(
 			[
 				{ width: 320, gutter: 0 },
-				// A finished workout's page, and its dialog.
 				{ width: 320, gutter: 16 },
 				{ width: 320, gutter: 24 },
 				{ width: 375, gutter: 16 },
