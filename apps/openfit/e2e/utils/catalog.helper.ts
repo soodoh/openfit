@@ -85,6 +85,18 @@ export function createCustomExercise(
 	return createExercise(request, "/api/exercises", fields);
 }
 
+/** Creates a custom exercise for each label, in order, under a unique name. */
+export function createCustomExercises(
+	request: APIRequestContext,
+	...labels: string[]
+): Promise<Named[]> {
+	return Promise.all(
+		labels.map((label) =>
+			createCustomExercise(request, { name: uniqueName(label) }),
+		),
+	);
+}
+
 export const test = base.extend<{
 	/**
 	 * Adds an exercise to the shared library as the seeded administrator, and

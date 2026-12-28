@@ -3,6 +3,7 @@ import { expect, test } from "@/e2e/fixtures/base.fixture";
 import type { LogsPage } from "@/e2e/pages/logs.page";
 import { send } from "@/e2e/utils/api.helper";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
+import { createCustomExercises } from "@/e2e/utils/catalog.helper";
 import { follow } from "@/e2e/utils/journey.helper";
 import type { WorkoutResult } from "@/lib/api-types";
 import type { WorkoutSession } from "@/lib/types";
@@ -16,13 +17,7 @@ async function createFinishedWorkout(
 	user: string,
 ) {
 	await registerFreshUser(page, baseURL, user);
-	const {
-		page: [exercise],
-	} = await send<{ page: { id: string; name: string }[] }>(
-		page,
-		"get",
-		"/api/exercises?limit=1",
-	);
+	const [exercise] = await createCustomExercises(page.request, "Logged row");
 	const end = Date.now() - 60_000;
 	const session = await send<WorkoutSession>(page, "post", "/api/sessions", {
 		name: WORKOUT,

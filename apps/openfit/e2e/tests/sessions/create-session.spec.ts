@@ -1,13 +1,22 @@
 import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
-import {
-	expect as e2eExpect,
-	test as e2eTest,
-} from "@/e2e/fixtures/base.fixture";
+import { expect as e2eExpect } from "@/e2e/fixtures/base.fixture";
 import { withRoutine } from "@/e2e/utils/api.helper";
+import { test as catalogTest, uniqueName } from "@/e2e/utils/catalog.helper";
 import { textContrast } from "@/e2e/utils/contrast";
 import type { RoutineDay } from "@/lib/contracts/routine-day";
 import type { WorkoutSession } from "@/lib/types";
+
+const e2eTest = catalogTest.extend<{
+	/** A shared exercise, for the tests that log sets on the shared account. */
+	exercise: { id: string; name: string };
+}>({
+	exercise: async ({ addSharedExercise }, applyFixture) => {
+		await applyFixture(
+			await addSharedExercise({ name: uniqueName("Session curl") }),
+		);
+	},
+});
 
 async function createAndVerifySession(
 	page: Page,
@@ -174,12 +183,7 @@ e2eTest.describe("Create Session", () => {
 	e2eTest(
 		"reports a failed set type change above set details",
 		{ tag: "@webkit" },
-		async ({ page }) => {
-			const exercises = await page.request.get("/api/exercises?limit=1");
-			await e2eExpect(exercises).toBeOK();
-			const {
-				page: [exercise],
-			} = await exercises.json();
+		async ({ page, exercise }) => {
 			const creation = await page.request.post("/api/sessions", {
 				data: { name: `Set type recovery ${randomUUID()}` },
 			});
@@ -229,12 +233,7 @@ e2eTest.describe("Create Session", () => {
 	e2eTest(
 		"keeps a logged set's type and units read-only until it is unlogged",
 		{ tag: "@webkit" },
-		async ({ page }) => {
-			const exercises = await page.request.get("/api/exercises?limit=1");
-			await e2eExpect(exercises).toBeOK();
-			const {
-				page: [exercise],
-			} = await exercises.json();
+		async ({ page, exercise }) => {
 			const creation = await page.request.post("/api/sessions", {
 				data: { name: `Logged set ${randomUUID()}` },
 			});
@@ -285,12 +284,7 @@ e2eTest.describe("Create Session", () => {
 	e2eTest(
 		"keeps the set and rest timer button labels inside their borders",
 		{ tag: "@webkit" },
-		async ({ page }) => {
-			const exercises = await page.request.get("/api/exercises?limit=1");
-			await e2eExpect(exercises).toBeOK();
-			const {
-				page: [exercise],
-			} = await exercises.json();
+		async ({ page, exercise }) => {
 			const unitsResponse = await page.request.get("/api/lookups/units");
 			await e2eExpect(unitsResponse).toBeOK();
 			const { repetitionUnits } = await unitsResponse.json();
@@ -417,13 +411,7 @@ e2eTest.describe("Create Session", () => {
 	);
 	e2eTest(
 		"resumes logged progress and keeps workout controls reachable with a notification",
-		async ({ dashboardPage, page, hasTouch }) => {
-			const exercises = await page.request.get("/api/exercises?limit=1");
-			await e2eExpect(exercises).toBeOK();
-			const {
-				page: [exercise],
-			} = await exercises.json();
-			e2eExpect(exercise?.id).toBeTruthy();
+		async ({ dashboardPage, page, hasTouch, exercise }) => {
 			const unitsResponse = await page.request.get("/api/lookups/units");
 			await e2eExpect(unitsResponse).toBeOK();
 			const { repetitionUnits } = await unitsResponse.json();
@@ -759,7 +747,7 @@ e2eTest.describe("Create Session", () => {
 	);
 	e2eTest(
 		"returns to Logs after creation and can log with rest from the active detail",
-		async ({ page }) => {
+		async ({ page, exercise }) => {
 			const name = "Logs-origin workout";
 			await page.goto("/logs");
 			await page
@@ -778,13 +766,6 @@ e2eTest.describe("Create Session", () => {
 			e2eExpect(response.status()).toBe(201);
 			const session: WorkoutSession = await response.json();
 			try {
-				const exercisesResponse = await page.request.get(
-					"/api/exercises?limit=1",
-				);
-				await e2eExpect(exercisesResponse).toBeOK();
-				const {
-					page: [exercise],
-				} = await exercisesResponse.json();
 				const added = await page.request.post("/api/set-groups", {
 					data: { sessionId: session.id, exerciseId: exercise.id, numSets: 1 },
 				});
