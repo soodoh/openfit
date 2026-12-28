@@ -13,21 +13,13 @@ import type { Catalog } from "@/db/catalog/format";
 import { syncCatalog } from "@/db/catalog/sync";
 import { runMigrations } from "@/db/migrate";
 import { schema } from "@/db/schema";
+import { createCatalog } from "@/test/catalog";
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "openfit-catalog-sync-"));
 process.env.OPENFIT_DATA_DIR = dataDir;
 
 function sync(version: string, lookups: Partial<Catalog>): void {
-	syncCatalog({
-		version,
-		equipment: [],
-		muscleGroups: [],
-		categories: [],
-		repetitionUnits: [],
-		weightUnits: [],
-		exercises: [],
-		...lookups,
-	});
+	syncCatalog(createCatalog({ version, ...lookups }));
 }
 
 /** Everything that a sync can write. */
@@ -82,7 +74,9 @@ try {
 		],
 	});
 
-	// Swaps two names, splits, retires and removes equipment.
+	// Swaps two names, one with an administrator's own row under it, and splits,
+	// retires and removes equipment.
+	db.insert(schema.equipment).values({ id: "own", name: "SLED" }).run();
 	const equipment: Catalog["equipment"] = [
 		{ key: "barbell", name: "Sled" },
 		{ key: "sled", name: "Barbell", retired: true },
@@ -116,7 +110,7 @@ try {
 		})),
 		[
 			{ id: "sled", name: "Barbell", key: "sled", retired: true },
-			{ id: "bar", name: "Sled", key: "barbell", retired: false },
+			{ id: "own", name: "Sled", key: "barbell", retired: false },
 			{ id: "new", name: "Trap Bar", key: "trap-bar", retired: false },
 		],
 	);

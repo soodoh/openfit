@@ -1,6 +1,6 @@
+import { messageOf } from "@/db/error-message";
 import { schema } from "@/db/schema";
-import { messageOf } from "../error-message";
-import { runTransaction, type Transaction } from "../transaction";
+import { runTransaction, type Transaction } from "@/db/transaction";
 import type { Catalog } from "./format";
 import { removeUnusedLookups, syncLookups } from "./sync-lookups";
 
@@ -26,6 +26,23 @@ function saveVersion(tx: Transaction, version: string): void {
 		.run();
 }
 
+/** Syncs unless a newer catalog was synced before, and then returns its version. */
+function syncUnlessOlder(
+	tx: Transaction,
+	catalog: Catalog,
+): string | undefined {
+	const last = tx.select().from(schema.catalogSync).get()?.version;
+	if (isOlder(catalog.version, last ?? catalog.version)) {
+		return last;
+	}
+	syncLookups(tx, catalog);
+	removeUnusedLookups(tx, catalog);
+	if (last !== catalog.version) {
+		saveVersion(tx, catalog.version);
+	}
+	return undefined;
+}
+
 /**
  * Brings what is built in on this instance in line with `catalog`, all or
  * nothing: if it throws, the database is unchanged. A catalog older than the
@@ -33,30 +50,18 @@ function saveVersion(tx: Transaction, version: string): void {
  * nothing calls it yet.
  */
 export function syncCatalog(catalog: Catalog): void {
-	let last: string | undefined;
-	let skipped = false;
+	let newerVersion: string | undefined;
 	try {
-		runTransaction((tx) => {
-			last = tx.select().from(schema.catalogSync).get()?.version;
-			skipped = isOlder(catalog.version, last ?? catalog.version);
-			if (skipped) {
-				return;
-			}
-			syncLookups(tx, catalog);
-			removeUnusedLookups(tx, catalog);
-			if (last !== catalog.version) {
-				saveVersion(tx, catalog.version);
-			}
-		});
+		newerVersion = runTransaction((tx) => syncUnlessOlder(tx, catalog));
 	} catch (error) {
 		throw new Error(
 			`Could not sync the Exercise catalog ${catalog.version}, so nothing was changed: ${messageOf(error)}`,
 			{ cause: error },
 		);
 	}
-	if (skipped) {
+	if (newerVersion) {
 		console.warn(
-			`[openfit] The Exercise catalog of this version, ${catalog.version}, is older than the one last synced, ${last}, so it was not synced.`,
+			`[openfit] The Exercise catalog of this version, ${catalog.version}, is older than the one last synced, ${newerVersion}, so it was not synced.`,
 		);
 	}
 }

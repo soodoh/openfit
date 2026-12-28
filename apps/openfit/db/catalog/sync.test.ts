@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { createCatalog } from "@/test/catalog";
 import { database } from "@/test/db-mock";
 import type { Catalog } from "./format";
 
@@ -8,15 +9,7 @@ vi.mock("@/db", () => import("@/test/db-mock"));
 import { syncCatalog } from "./sync";
 
 function catalog(version: string, equipment: Catalog["equipment"]): Catalog {
-	return {
-		version,
-		equipment,
-		muscleGroups: [],
-		categories: [],
-		repetitionUnits: [],
-		weightUnits: [],
-		exercises: [],
-	};
+	return createCatalog({ version, equipment });
 }
 
 function savedNames(): string[] {

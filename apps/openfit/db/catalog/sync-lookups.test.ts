@@ -1,6 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
+import { createCatalog } from "@/test/catalog";
 import { database } from "@/test/db-mock";
 import type { Catalog } from "./format";
 
@@ -21,16 +22,7 @@ const { db, sqlite } = database;
 
 /** Syncs a made-up catalog that has only the given lookups. */
 function sync(lookups: Partial<Catalog>): void {
-	syncCatalog({
-		version: "1.0.0",
-		equipment: [],
-		muscleGroups: [],
-		categories: [],
-		repetitionUnits: [],
-		weightUnits: [],
-		exercises: [],
-		...lookups,
-	});
+	syncCatalog(createCatalog(lookups));
 }
 
 /** Every row of a lookup table by name, without the dates. */
@@ -462,8 +454,8 @@ describe("an administrator's own lookup with a built-in name", () => {
 
 		expect(saved("equipment")).toMatchObject([
 			{ id: "own bench", name: "Bench", key: null, retired: false },
-			{ name: "Prowler", key: "sled", retired: true },
 			{ id: "own", name: "Sled", key: null, retired: false },
+			{ name: "Sled (retired)", key: "sled", retired: true },
 		]);
 	});
 });
@@ -594,6 +586,52 @@ describe("a retired lookup", () => {
 			{ id, name: "Old Band", key: "bands", retired: true },
 		]);
 		expect(gymEquipment("Garage")).toEqual(["bands"]);
+	});
+});
+
+describe("a retired lookup whose new name an administrator already uses", () => {
+	const oldBand = { key: "bands", name: "Old Band", retired: true as const };
+
+	beforeEach(() => {
+		sync({
+			equipment: [
+				{ key: "bands", name: "Band" },
+				{ key: "loop", name: "Loop" },
+			],
+		});
+		addOwn("equipment", "own", "Old Band");
+	});
+
+	it.each([
+		["a new", "tube"],
+		["an existing", "loop"],
+	])("still gives its old name to %s built-in one", (_, key) => {
+		addGym("Garage", [idOf("equipment", "bands")]);
+		const lookups = { equipment: [{ key, name: "Band" }, oldBand] };
+
+		sync(lookups);
+		const written = rowsWritten();
+		sync(lookups);
+
+		expect(rowsWritten()).toBe(written);
+		expect(saved("equipment")).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({ name: "Band", key }),
+				expect.objectContaining({ name: "Old Band (retired)", key: "bands" }),
+				expect.objectContaining({ id: "own", name: "Old Band", key: null }),
+			]),
+		);
+	});
+
+	it("is removed when nothing uses it", () => {
+		sync({
+			equipment: [{ key: "loop", name: "Band" }, oldBand],
+		});
+
+		expect(saved("equipment").map(({ name }) => name)).toEqual([
+			"Band",
+			"Old Band",
+		]);
 	});
 });
 

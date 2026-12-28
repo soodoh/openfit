@@ -5,9 +5,9 @@ import {
 	SQLiteTable,
 } from "drizzle-orm/sqlite-core";
 import { nanoid } from "nanoid";
+import { messageOf } from "@/db/error-message";
 import { schema } from "@/db/schema";
-import { messageOf } from "../error-message";
-import type { Transaction } from "../transaction";
+import type { Transaction } from "@/db/transaction";
 import type {
 	CatalogEquipment,
 	CatalogLookup,
@@ -158,8 +158,9 @@ function syncTable(
 			entry.retired &&
 			rows.some((each) => each.catalogKey === null && each.name === entry.name);
 		const change = {
-			// A retired one is not worth taking a name from an administrator's own.
-			name: isTaken ? row.name : entry.name,
+			// An administrator's own row keeps its name. Another entry may need the
+			// retired one's old name, so it can't stay under that.
+			name: isTaken ? `${entry.name} (retired)` : entry.name,
 			catalogKey: entry.key,
 			retiredAt: entry.retired ? (row.retiredAt ?? new Date()) : null,
 		};
