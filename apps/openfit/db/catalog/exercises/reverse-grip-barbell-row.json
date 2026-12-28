@@ -1,0 +1,31 @@
+{
+	"catalogKey": "reverse-grip-barbell-row",
+	"name": "Reverse-Grip Barbell Row",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Underhand Barbell Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Yates Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Supinated Barbell Row",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats", "upper-back"],
+	"secondaryMuscles": ["biceps", "lower-back", "shoulders", "forearms"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

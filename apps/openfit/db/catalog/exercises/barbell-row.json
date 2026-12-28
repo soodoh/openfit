@@ -1,0 +1,31 @@
+{
+	"catalogKey": "barbell-row",
+	"name": "Barbell Row",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Bent-Over Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Bent-Over Barbell Row",
+			"importDefault": true
+		},
+		{
+			"alias": "BB Row",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats", "upper-back"],
+	"secondaryMuscles": ["biceps", "lower-back", "shoulders", "forearms"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

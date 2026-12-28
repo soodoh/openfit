@@ -1,0 +1,27 @@
+{
+	"catalogKey": "sternum-pull-up",
+	"name": "Sternum Pull-Up",
+	"category": "strength",
+	"equipment": "pull-up-bar",
+	"aliases": [
+		{
+			"alias": "Gironda Pull-Up",
+			"importDefault": true
+		},
+		{
+			"alias": "Gironda Sternum Pull-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "bodyweight",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats", "upper-back"],
+	"secondaryMuscles": ["biceps", "forearms"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

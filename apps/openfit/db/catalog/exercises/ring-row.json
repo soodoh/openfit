@@ -1,0 +1,39 @@
+{
+	"catalogKey": "ring-row",
+	"name": "Ring Row",
+	"category": "strength",
+	"equipment": "rings-suspension",
+	"aliases": [
+		{
+			"alias": "TRX Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Suspension Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Bodyweight Row",
+			"importDefault": false
+		},
+		{
+			"alias": "Suspension Low Row",
+			"importDefault": true
+		},
+		{
+			"alias": "TRX Low Row",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["upper-back", "lats"],
+	"secondaryMuscles": ["biceps", "shoulders", "forearms"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,27 @@
+{
+	"catalogKey": "single-arm-pull-up",
+	"name": "Single-Arm Pull-Up",
+	"category": "strength",
+	"equipment": "pull-up-bar",
+	"aliases": [
+		{
+			"alias": "One-Arm Pull-Up",
+			"importDefault": true
+		},
+		{
+			"alias": "One-Arm Chin-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "bodyweight",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats"],
+	"secondaryMuscles": ["biceps", "upper-back", "forearms"],
+	"level": "expert",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,27 @@
+{
+	"catalogKey": "band-squat-row",
+	"name": "Band Squat Row",
+	"category": "strength",
+	"equipment": "resistance-band",
+	"aliases": [
+		{
+			"alias": "Squat Row",
+			"importDefault": false
+		},
+		{
+			"alias": "Banded Squat Row",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes", "upper-back"],
+	"secondaryMuscles": ["lats", "biceps", "adductors", "shoulders"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

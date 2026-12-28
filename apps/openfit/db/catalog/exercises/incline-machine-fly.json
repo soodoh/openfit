@@ -1,0 +1,27 @@
+{
+	"catalogKey": "incline-machine-fly",
+	"name": "Incline Machine Fly",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Incline Fly",
+			"importDefault": false
+		},
+		{
+			"alias": "Incline Chest Fly",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

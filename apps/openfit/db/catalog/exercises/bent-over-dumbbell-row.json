@@ -1,0 +1,27 @@
+{
+	"catalogKey": "bent-over-dumbbell-row",
+	"name": "Bent-Over Dumbbell Row",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Two-Arm Dumbbell Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Bent-Over Row",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats", "upper-back"],
+	"secondaryMuscles": ["biceps", "lower-back", "shoulders"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

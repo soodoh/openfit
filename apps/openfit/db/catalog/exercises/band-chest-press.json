@@ -1,0 +1,31 @@
+{
+	"catalogKey": "band-chest-press",
+	"name": "Band Chest Press",
+	"category": "strength",
+	"equipment": "resistance-band",
+	"aliases": [
+		{
+			"alias": "Banded Chest Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Resistance Band Chest Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Chest Press",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["triceps", "shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

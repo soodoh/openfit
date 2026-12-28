@@ -1,0 +1,27 @@
+{
+	"catalogKey": "chest-supported-dumbbell-row",
+	"name": "Chest-Supported Dumbbell Row",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Incline Dumbbell Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Chest-Supported Row",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["upper-back", "lats"],
+	"secondaryMuscles": ["biceps", "shoulders"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

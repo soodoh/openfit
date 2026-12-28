@@ -1,0 +1,18 @@
+{
+	"catalogKey": "archer-pull-up",
+	"name": "Archer Pull-Up",
+	"category": "strength",
+	"equipment": "pull-up-bar",
+	"aliases": [],
+	"loadType": "bodyweight",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats"],
+	"secondaryMuscles": ["upper-back", "biceps", "forearms"],
+	"level": "expert",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}
