@@ -1,5 +1,24 @@
 # openfit
 
+## 0.12.50
+
+### Patch Changes
+
+- e78644b: The date and time picker's calendar now opens on the selected date's month instead of the current month.
+- 95834cb: Repetition units such as "Repetitions" and "Kilometers" no longer run under the weight input in the set rows of routine days and finished workouts on phones. Reps and weight now stack there, which makes those rows taller.
+
+## 0.12.49
+
+### Patch Changes
+
+- 58d4611: Edit Workout now saves changes to a finished workout that started and ended within the same minute, and no longer rounds a start or end time you didn't edit down to the minute.
+
+## 0.12.48
+
+### Patch Changes
+
+- 8c5e5fa: The Finish dialog now asks for your body weight when a workout with bodyweight or assisted sets has none. The volume includes it as you type, and finishing also saves it to your profile if that has none.
+
 ## 0.12.47
 
 ### Patch Changes

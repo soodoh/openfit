@@ -89,12 +89,7 @@ const layouts: { width: number; places: Place[] }[] = [
 			{
 				view: ListView.EditTemplate,
 				gutter: 18,
-				// #532: the reps unit runs under the weight input in these lb rows.
-				// Its criteria stop at 390px, but the overlap reaches this width.
-				rows: variants.filter(
-					({ repUnit, weightUnit, restAndRpe }) =>
-						weightUnit !== lb || (repUnit === seconds && restAndRpe),
-				),
+				rows: variants,
 			},
 		],
 	},

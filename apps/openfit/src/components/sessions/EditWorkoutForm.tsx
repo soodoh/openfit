@@ -55,19 +55,60 @@ function toTime(date: string, time: string): number | undefined {
 	return value.isValid() ? value.valueOf() : undefined;
 }
 
+/**
+ * One side's time: what to send, and what it would be after saving. Its fields
+ * only hold minutes, so while they are unchanged the saved time stands, seconds
+ * included, and none is sent.
+ */
+function readTime(
+	[date, time]: [string, string],
+	[initialDate, initialTime]: [string, string],
+	saved: string | null,
+) {
+	const edited = date !== initialDate || time !== initialTime;
+	const toSend = edited ? toTime(date, time) : undefined;
+	const kept = saved ? dayjs(saved).valueOf() : undefined;
+	return { edited, toSend, afterSave: edited ? toSend : kept };
+}
+
+function readTimes(draft: Draft, initial: Draft, session: WorkoutSession) {
+	return {
+		start: readTime(
+			[draft.startDate, draft.startTime],
+			[initial.startDate, initial.startTime],
+			session.startTime,
+		),
+		end: readTime(
+			[draft.endDate, draft.endTime],
+			[initial.endDate, initial.endTime],
+			session.endTime,
+		),
+	};
+}
+
 /** Field errors, in form order. The API can't clear an end time, so a saved end stays required. */
-function validate(draft: Draft, hadEnd: boolean): Errors {
+function validate(
+	draft: Draft,
+	{ start, end }: ReturnType<typeof readTimes>,
+	hadEnd: boolean,
+): Errors {
 	const errors: Errors = {};
 	if (!draft.name.trim()) errors.name = "Enter a workout name.";
-	const start = toTime(draft.startDate, draft.startTime);
-	if (start === undefined) errors.start = "Enter a start date and time.";
-	const end = toTime(draft.endDate, draft.endTime);
+	if (start.afterSave === undefined)
+		errors.start = "Enter a start date and time.";
 	const endStarted = Boolean(draft.endDate || draft.endTime);
-	if (end === undefined && (hadEnd || endStarted)) {
+	if (end.afterSave === undefined && (hadEnd || endStarted)) {
 		errors.end = hadEnd
 			? "Enter an end date and time."
 			: "Enter both an end date and time, or clear both.";
-	} else if (start !== undefined && end !== undefined && end <= start) {
+	} else if (
+		// Saved times that stay as they are don't block other changes: an imported
+		// workout can end the moment it starts.
+		(start.edited || end.edited) &&
+		start.afterSave !== undefined &&
+		end.afterSave !== undefined &&
+		end.afterSave <= start.afterSave
+	) {
 		errors.end = "End must be after the start.";
 	}
 	return errors;
@@ -121,7 +162,8 @@ export function EditWorkoutForm({
 	const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		if (pending) return;
-		const nextErrors = validate(draft, hadEnd);
+		const times = readTimes(draft, initial, session);
+		const nextErrors = validate(draft, times, hadEnd);
 		setErrors(nextErrors);
 		const bodyWeightChange = bodyWeight.read();
 		const firstInvalid = (["name", "start", "end"] as const).find(
@@ -144,8 +186,8 @@ export function EditWorkoutForm({
 				id: session.id,
 				name: draft.name.trim(),
 				notes: draft.notes,
-				startTime: toTime(draft.startDate, draft.startTime),
-				endTime: toTime(draft.endDate, draft.endTime),
+				startTime: times.start.toSend,
+				endTime: times.end.toSend,
 				impression: draft.rating,
 				...bodyWeightChange,
 			});
