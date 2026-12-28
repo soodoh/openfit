@@ -11,8 +11,9 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { DrizzleError, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { DATABASE_FILENAME, type StorageConfig } from "@/lib/config";
+import { messageOf } from "./error-message";
 import type { Database } from "./index";
 
 export type ResetBackupOptions = Pick<
@@ -254,14 +255,6 @@ function finishBackup(folder: BackupFolder, uploadsDir: string): void {
 			{ cause: error },
 		);
 	}
-}
-
-function messageOf(error: unknown): string {
-	if (error instanceof DrizzleError && error.cause) {
-		// Drizzle's own message names only the query, not what went wrong.
-		return messageOf(error.cause);
-	}
-	return error instanceof Error ? error.message : String(error);
 }
 
 /**

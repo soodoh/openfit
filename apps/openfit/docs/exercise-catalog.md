@@ -59,7 +59,7 @@ Every field except `retired` is required.
 | `unassistedVersion`                                           | For an assisted exercise, the key of the exercise it works towards. Otherwise `null`                                            |
 | `retired`                                                     | `true` once the catalog drops the exercise. Keep the file, because instances keep the history                                   |
 
-An entry in `lookups.ts` can be `retired: true` too, and then only retired exercises may use it. `splitFrom` on new equipment names the equipment it was split from.
+An entry in `lookups.ts` can be `retired: true` too, and then only retired exercises may use it. `splitFrom` on new equipment names the equipment it was split from, and must be there from the first release that has the new one. Gyms with the original are then given the new one, once.
 
 ## What the checks enforce
 

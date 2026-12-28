@@ -7,6 +7,7 @@ import {
 import type { RoutinesPage } from "@/e2e/pages/routines.page";
 import { send } from "@/e2e/utils/api.helper";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
+import { createCustomExercises } from "@/e2e/utils/catalog.helper";
 import type { WorkoutResult } from "@/lib/api-types";
 import type { Routine } from "@/lib/contracts/routine";
 import type { RoutineDay } from "@/lib/contracts/routine-day";
@@ -21,10 +22,12 @@ async function createEmptyDay(page: Page) {
 		routineId: routine.id,
 		description: "Paired day",
 	});
-	const response = await page.request.get("/api/exercises?limit=3");
-	await e2eExpect(response).toBeOK();
-	const { page: exercises }: { page: { id: string; name: string }[] } =
-		await response.json();
+	const exercises = await createCustomExercises(
+		page.request,
+		"Row",
+		"Curl",
+		"Raise",
+	);
 	return { routineName, dayId: day.id, exercises };
 }
 

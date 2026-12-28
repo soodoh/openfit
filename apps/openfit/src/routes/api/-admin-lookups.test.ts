@@ -182,6 +182,7 @@ describe("POST /api/admin/lookups", () => {
 				id: response.body.id,
 				name: "Cable Machine",
 				catalogKey: null,
+				retiredAt: null,
 				createdAt: expect.any(Date),
 			},
 		]);
