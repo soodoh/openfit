@@ -10,6 +10,7 @@ import { createWorkoutSet, createWorkoutSetGroup } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
 import "@/styles/globals.css";
 
+// The seeded unit names, as a lifter's set rows show them.
 const { repetitions, seconds } = REPETITION_UNIT;
 const { lb, bodyWeight } = WEIGHT_UNIT;
 
@@ -145,6 +146,7 @@ function SetRow({
 	);
 }
 
+// Captured in Light, the default: no theme class is set.
 test.for(layouts)("set rows: $width", async ({ width, places }) => {
 	// Tall enough that every row fits in the element capture.
 	await page.viewport(width, 2400);
