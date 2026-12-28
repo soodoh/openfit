@@ -114,4 +114,6 @@ Illustrations are files in `public/catalog-images/`, in a folder named after the
 
 [ADR 0001](../../../docs/adr/0001-resolve-catalog-illustrations-from-files.md) explains why they are not in the database. Images stored in `exercise_images` replace the whole illustration, and the API refuses to store catalog addresses there.
 
+[Making catalog illustrations](catalog-illustrations.md) covers how they are drawn, reviewed and recorded.
+
 In the Docker image they are a layer of their own, which stays the same while the files do.

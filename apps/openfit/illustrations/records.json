@@ -1,0 +1,87 @@
+{
+	"barbell-back-squat": {
+		"generated": "2026-12-28",
+		"promptVersions": [4, 4],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"barbell-bench-press": {
+		"generated": "2026-12-28",
+		"promptVersions": [4, 4],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"barbell-deadlift": {
+		"generated": "2026-12-28",
+		"promptVersions": [4, 4],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"box-jump": {
+		"generated": "2026-12-28",
+		"promptVersions": [4, 4],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"boxing": {
+		"generated": "2026-12-28",
+		"promptVersions": [4],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"dumbbell-lateral-raise": {
+		"generated": "2026-12-28",
+		"promptVersions": [4, 5],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"ez-bar-skull-crusher": {
+		"generated": "2026-12-28",
+		"promptVersions": [4, 5],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"farmers-carry": {
+		"generated": "2026-12-28",
+		"promptVersions": [4],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"hanging-leg-raise": {
+		"generated": "2026-12-28",
+		"promptVersions": [4, 4],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"kettlebell-swing": {
+		"generated": "2026-12-28",
+		"promptVersions": [4, 5],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"leg-press": {
+		"generated": "2026-12-28",
+		"promptVersions": [4, 5],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"machine-assisted-pull-up": {
+		"generated": "2026-12-28",
+		"promptVersions": [4, 4],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"pigeon-stretch": {
+		"generated": "2026-12-28",
+		"promptVersions": [4],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"quadriceps-foam-roll": {
+		"generated": "2026-12-28",
+		"promptVersions": [4],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"rowing-machine": {
+		"generated": "2026-12-28",
+		"promptVersions": [4],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"side-plank": {
+		"generated": "2026-12-28",
+		"promptVersions": [4],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"snatch": {
+		"generated": "2026-12-28",
+		"promptVersions": [2, 3],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	}
+}
