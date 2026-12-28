@@ -144,6 +144,35 @@ it("returns focus to a useful fallback when the opener is removed", async () => 
 		.toHaveFocus();
 });
 
+it("lets clicks through a closing backdrop after its exit animation ends", async () => {
+	const screen = await render(<EditName />);
+	await screen.getByRole("button", { name: "Edit gym" }).click();
+	await expect
+		.element(screen.getByRole("textbox", { name: "Name" }))
+		.toBeVisible();
+	const backdrop = document.querySelector<HTMLElement>(".tempo-backdrop-exit");
+	if (!backdrop) throw new Error("Backdrop not found");
+	// Read in the same task as `finish()`, before Radix handles `animationend`
+	// and while React still has the backdrop mounted.
+	const afterExit = new Promise((resolve) => {
+		const observer = new MutationObserver(() => {
+			if (backdrop.dataset.state !== "closed") return;
+			observer.disconnect();
+			backdrop.getAnimations()[0]?.finish();
+			resolve({
+				pointerEvents: getComputedStyle(backdrop).pointerEvents,
+				isConnected: backdrop.isConnected,
+			});
+		});
+		observer.observe(backdrop, { attributeFilter: ["data-state"] });
+	});
+	await userEvent.keyboard("{Escape}");
+	await expect(afterExit).resolves.toEqual({
+		pointerEvents: "none",
+		isConnected: true,
+	});
+});
+
 const FIELDS = Array.from({ length: 12 }, (_, index) => `Field ${index + 1}`);
 
 it("keeps the title and Close in view while a sheet reveals its lowest field and live region", async () => {
