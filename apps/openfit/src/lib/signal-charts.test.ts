@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ExerciseHistorySessionDto } from "./api-types";
 import {
+	assistedProgressAxis,
 	estimateAxis,
 	estimateSeries,
 	formatCompactNumber,
@@ -69,6 +70,37 @@ describe("signal-charts", () => {
 
 		it("never extends the weight scale below zero", () => {
 			expect(estimateAxis([2, 3]).min).toBe(0);
+		});
+	});
+
+	describe("assistedProgressAxis", () => {
+		it("runs from assistance below zero to added weight above it", () => {
+			expect(assistedProgressAxis([-60, -30, 0, 25])).toEqual({
+				min: -100,
+				max: 50,
+				ticks: [-100, -50, 0, 50],
+			});
+		});
+
+		it("always includes zero, at an edge when every value is on one side", () => {
+			expect(assistedProgressAxis([-60, -40])).toEqual({
+				min: -80,
+				max: 0,
+				ticks: [-80, -60, -40, -20, 0],
+			});
+			expect(assistedProgressAxis([10, 25])).toEqual({
+				min: 0,
+				max: 30,
+				ticks: [0, 10, 20, 30],
+			});
+		});
+
+		it("centers zero when every set is plain", () => {
+			expect(assistedProgressAxis([0, 0])).toEqual({
+				min: -5,
+				max: 5,
+				ticks: [-5, 0, 5],
+			});
 		});
 	});
 

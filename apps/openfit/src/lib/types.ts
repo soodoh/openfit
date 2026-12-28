@@ -15,6 +15,9 @@ import {
 
 export type {
 	AdminPage as PaginatedResponse,
+	AssistedProgress,
+	AssistedProgressExercise,
+	AssistedProgressPoint,
 	DashboardAnalytics,
 	ExerciseHistoryResponse,
 	ExerciseHistorySessionDto,

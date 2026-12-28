@@ -9,6 +9,7 @@ import {
 	Trophy,
 } from "lucide-react";
 import { type ReactElement, type ReactNode, useId } from "react";
+import { AssistedProgressionCard } from "@/components/progress/AssistedProgressionCard";
 import { EstimateProgressionCard } from "@/components/progress/EstimateProgressionCard";
 import { PersonalRecordBadge } from "@/components/progress/PersonalRecordBadge";
 import { formatRepsRecord, formatSetText } from "@/lib/exercise-metrics";
@@ -200,19 +201,26 @@ export function ExerciseHistoryTab({
 		);
 	}
 
+	const progression = history?.assistedProgress ? (
+		<AssistedProgressionCard progress={history.assistedProgress} />
+	) : null;
+
 	if (!history || history.sessions.length === 0) {
 		return (
-			<div className="text-center py-12 rounded-lg border border-dashed bg-muted/20">
-				<div className="w-10 h-10 rounded-full bg-muted/60 flex items-center justify-center mx-auto mb-3">
-					<History className="h-5 w-5 text-muted-foreground" />
+			<div className="space-y-5">
+				{progression}
+				<div className="text-center py-12 rounded-lg border border-dashed bg-muted/20">
+					<div className="w-10 h-10 rounded-full bg-muted/60 flex items-center justify-center mx-auto mb-3">
+						<History className="h-5 w-5 text-muted-foreground" />
+					</div>
+					<h4 className="text-sm font-medium text-foreground">
+						No workout history yet
+					</h4>
+					<p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
+						Complete a workout with this exercise to track personal bests and
+						progression over time.
+					</p>
 				</div>
-				<h4 className="text-sm font-medium text-foreground">
-					No workout history yet
-				</h4>
-				<p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
-					Complete a workout with this exercise to track personal bests and
-					progression over time.
-				</p>
 			</div>
 		);
 	}
@@ -222,6 +230,7 @@ export function ExerciseHistoryTab({
 	return (
 		<div className="space-y-5">
 			<PersonalBests personalBests={personalBests} sessions={sessions} />
+			{progression}
 
 			<section aria-labelledby={sessionsHeadingId} className="space-y-3">
 				<div className="flex items-center justify-between">

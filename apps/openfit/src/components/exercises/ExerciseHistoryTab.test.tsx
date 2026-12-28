@@ -318,6 +318,73 @@ describe("ExerciseHistoryTab for a bodyweight exercise", () => {
 	});
 });
 
+describe("ExerciseHistoryTab assisted progress", () => {
+	const assistedProgress: ExerciseHistoryResponse["assistedProgress"] = {
+		unit: "lb",
+		exercises: [
+			{
+				id: "band",
+				name: "Band pull-up",
+				archived: false,
+				loadType: "assisted",
+			},
+		],
+		points: [
+			{
+				sessionId: "a",
+				date: "2026-04-01T12:00:00.000Z",
+				exerciseId: "band",
+				weight: 60,
+				reps: 8,
+			},
+		],
+	};
+	const chartOf = (screen: Awaited<ReturnType<typeof renderHistory>>) =>
+		screen.getByRole("region", { name: "Assisted to unassisted progress" });
+
+	it("shows the chart between the records and the sessions", async () => {
+		const screen = await renderHistory({
+			exerciseId: "band",
+			personalBests: {
+				loadType: "assisted",
+				leastAssistance: null,
+				totalSessions: 1,
+			},
+			sessions: [eightReps("a", 60)],
+			assistedProgress,
+		});
+
+		await expect.element(chartOf(screen)).toBeVisible();
+		const top = (locator: Locator) =>
+			locator.element().getBoundingClientRect().top;
+		expect(top(chartOf(screen))).toBeGreaterThan(
+			top(screen.getByText("Least Assistance", { exact: true })),
+		);
+		expect(top(chartOf(screen))).toBeLessThan(
+			top(screen.getByRole("region", { name: "Recent sessions" })),
+		);
+	});
+
+	it("shows the chart with the empty state of an exercise without sessions", async () => {
+		const screen = await renderHistory({
+			...history([], null),
+			assistedProgress,
+		});
+
+		await expect.element(chartOf(screen)).toBeVisible();
+		await expect
+			.element(screen.getByText("No workout history yet"))
+			.toBeVisible();
+	});
+
+	it("shows no chart without any points", async () => {
+		const screen = await renderHistory(history(manySessions, null));
+
+		await expect.element(screen.getByText("Workout a")).toBeVisible();
+		await expect.element(chartOf(screen)).not.toBeInTheDocument();
+	});
+});
+
 describe("ExerciseHistoryTab estimates", () => {
 	it("plots dated estimates spaced by time with a gap for a session without one", async () => {
 		const screen = await renderHistory(

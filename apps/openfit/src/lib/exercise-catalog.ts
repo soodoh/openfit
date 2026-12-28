@@ -26,11 +26,13 @@ import {
 	type AdminExercise,
 	type CreateSharedExerciseInput,
 	type ExerciseDetail,
+	type ExerciseLink,
 	type ExerciseScope,
 	type ExerciseSummary,
 	serializeAdminExercise,
 	serializeExerciseDetail,
 	serializeExerciseSummary,
+	serializeLink,
 	type UpdateSharedExerciseInput,
 } from "@/lib/contracts/exercise";
 import { withFirstExerciseImageUrls } from "@/lib/data-loaders";
@@ -444,6 +446,41 @@ export async function getExerciseDetail(
 			exercise.loadType === "assisted" ? [] : exercise.assistedVersions,
 		storedUnassistedVersion: ownsExercise ? exercise.unassistedVersion : null,
 	});
+}
+
+/**
+ * The exercises whose sets make up one story of progress from assisted to
+ * unassisted, whichever of them `id` is: the unassisted version, then each
+ * assisted version by name. Only links the viewer is shown count. Empty without
+ * one, or when the unassisted version isn't a bodyweight exercise.
+ */
+export async function listAssistedProgression(
+	viewer: ExerciseViewer,
+	id: string,
+): Promise<ExerciseLink[]> {
+	const visible = visibleCatalogCondition(viewer);
+	const exercise = await db.query.exercises.findFirst({
+		where: and(eq(schema.exercises.id, id), visible),
+		with: { unassistedVersion: true },
+	});
+	const unassisted =
+		exercise?.loadType === "assisted"
+			? shownUnassistedVersion(exercise)
+			: exercise;
+	if (unassisted?.loadType !== "bodyweight") {
+		return [];
+	}
+	const assistedVersions = await db.query.exercises.findMany({
+		where: and(
+			eq(schema.exercises.unassistedVersionId, unassisted.id),
+			eq(schema.exercises.loadType, "assisted"),
+			visible,
+		),
+		orderBy: [asc(schema.exercises.name), asc(schema.exercises.id)],
+	});
+	return assistedVersions.length > 0
+		? [unassisted, ...assistedVersions].map(serializeLink)
+		: [];
 }
 
 export async function listSharedExercisesPage(
