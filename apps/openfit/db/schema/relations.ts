@@ -1,6 +1,7 @@
 import { relations } from "drizzle-orm";
 import { accounts, sessions, users } from "./auth";
 import {
+	exerciseAliases,
 	exerciseImages,
 	exerciseInstructions,
 	exercisePrimaryMuscles,
@@ -140,6 +141,7 @@ export const exercisesRelations = relations(exercises, ({ one, many }) => ({
 	secondaryMuscles: many(exerciseSecondaryMuscles),
 	instructions: many(exerciseInstructions),
 	images: many(exerciseImages),
+	aliases: many(exerciseAliases),
 	workoutSets: many(workoutSets),
 }));
 
@@ -187,6 +189,16 @@ export const exerciseImagesRelations = relations(exerciseImages, ({ one }) => ({
 		references: [exercises.id],
 	}),
 }));
+
+export const exerciseAliasesRelations = relations(
+	exerciseAliases,
+	({ one }) => ({
+		exercise: one(exercises, {
+			fields: [exerciseAliases.exerciseId],
+			references: [exercises.id],
+		}),
+	}),
+);
 
 // Routine relations
 export const routinesRelations = relations(routines, ({ one, many }) => ({

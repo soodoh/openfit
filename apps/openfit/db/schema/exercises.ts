@@ -1,11 +1,14 @@
+import { sql } from "drizzle-orm";
 import {
 	type AnySQLiteColumn,
 	index,
 	integer,
 	sqliteTable,
 	text,
+	uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { users } from "./auth";
+import { catalogKey } from "./catalog-key";
 import { categories, equipment, muscleGroups } from "./reference";
 
 export * from "./exercise-types";
@@ -15,6 +18,7 @@ export const exercises = sqliteTable(
 	{
 		id: text("id").primaryKey(),
 		name: text("name").notNull(),
+		catalogKey: catalogKey(),
 		equipmentId: text("equipment_id").references(() => equipment.id),
 		force: text("force", { enum: ["push", "pull", "static"] }),
 		level: text("level", { enum: ["beginner", "intermediate", "expert"] })
@@ -121,6 +125,33 @@ export const exerciseImages = sqliteTable(
 			.$defaultFn(() => new Date()),
 	},
 	(table) => [index("exercise_images_exercise_id_idx").on(table.exerciseId)],
+);
+
+// Other terms people type for an exercise, for search and import only
+export const exerciseAliases = sqliteTable(
+	"exercise_aliases",
+	{
+		id: text("id").primaryKey(),
+		exerciseId: text("exercise_id")
+			.notNull()
+			.references(() => exercises.id, { onDelete: "cascade" }),
+		alias: text("alias").notNull(),
+		/** The alias as it is matched. */
+		normalizedAlias: text("normalized_alias").notNull(),
+		/** Several exercises can share an alias; import resolves it to this one. */
+		isImportDefault: integer("is_import_default", { mode: "boolean" })
+			.notNull()
+			.default(false),
+	},
+	(table) => [
+		uniqueIndex("exercise_aliases_exercise_id_normalized_alias_unique").on(
+			table.exerciseId,
+			table.normalizedAlias,
+		),
+		uniqueIndex("exercise_aliases_import_default_unique")
+			.on(table.normalizedAlias)
+			.where(sql`${table.isImportDefault} = 1`),
+	],
 );
 
 /**

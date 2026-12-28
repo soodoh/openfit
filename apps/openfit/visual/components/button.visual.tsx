@@ -10,6 +10,7 @@ test("destructive button shows keyboard focus in dark mode", async () => {
 	const wasDark = rootClasses.contains("dark");
 	rootClasses.add("dark");
 	try {
+		// The capture is cropped to this section, padded so the focus ring shows.
 		const screen = await render(
 			<section
 				aria-label="Button specimen"
