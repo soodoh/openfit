@@ -306,6 +306,7 @@ function createLoadedSet({
 		repetitionUnit: {
 			name: REPETITION_UNIT.repetitions,
 			catalogKey: null,
+			retiredAt: null,
 			createdAt: FIXTURE_DATE,
 			...repetitionUnit,
 			id: repetitionUnitId,
@@ -313,6 +314,7 @@ function createLoadedSet({
 		weightUnit: {
 			name: WEIGHT_UNIT.lb,
 			catalogKey: null,
+			retiredAt: null,
 			createdAt: FIXTURE_DATE,
 			...weightUnit,
 			id: weightUnitId,
