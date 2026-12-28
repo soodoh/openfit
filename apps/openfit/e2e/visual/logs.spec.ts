@@ -6,6 +6,7 @@ import {
 	withVisualUser,
 } from "@/e2e/visual/visual-fixture";
 import type { WorkoutSession } from "@/lib/types";
+import { REPETITION_UNIT, WEIGHT_UNIT } from "@/lib/units";
 
 const now = new Date("2026-04-08T12:00:00Z");
 
@@ -35,8 +36,8 @@ async function withLogsFixture(
 				});
 			const categoryId = await lookup("categories", "Strength");
 			const muscleId = await lookup("muscleGroups", "Chest");
-			const reps = await lookup("repetitionUnits", "Reps");
-			const lb = await lookup("weightUnits", "lbs");
+			const reps = await lookup("repetitionUnits", REPETITION_UNIT.repetitions);
+			const lb = await lookup("weightUnits", WEIGHT_UNIT.lb);
 			const bench = await post<{ id: string }>("/api/exercises", {
 				name: "Barbell Bench Press",
 				level: "beginner",
