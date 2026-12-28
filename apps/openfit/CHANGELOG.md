@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.54
+
+### Patch Changes
+
+- d4a716c: Keep the RPE button clear of Delete set in routine day rows on touch tablets.
+
 ## 0.12.53
 
 ### Patch Changes
