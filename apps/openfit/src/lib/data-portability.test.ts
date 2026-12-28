@@ -1555,10 +1555,14 @@ describe("a file that can't be imported", () => {
 });
 
 describe("workouts in progress", () => {
-	const setFor = (completed = true) => ({
+	const setGroupFor = (completed = true) => ({
 		type: "NORMAL",
 		sets: [{ exerciseName: "ex_1", completed }],
 	});
+	const endTimesByName = (userId = "user_1") =>
+		Object.fromEntries(
+			savedSessions(userId).map((session) => [session.name, session.endTime]),
+		);
 
 	it("finishes imported open sessions at their start time when a workout is already in progress", async () => {
 		await addSession(database.db, {
@@ -1576,12 +1580,18 @@ describe("workouts in progress", () => {
 					name: "Imported open",
 					startTime: "2026-04-02T10:00:00.000Z",
 					endTime: null,
-					setGroups: [setFor(true), setFor(false)],
+					setGroups: [setGroupFor(true), setGroupFor(false)],
 				},
 				{
 					name: "Imported missing end",
 					startTime: "2026-04-03T10:00:00.000Z",
-					setGroups: [setFor(true)],
+					setGroups: [setGroupFor(true)],
+				},
+				{
+					name: "Imported invalid end",
+					startTime: "2026-04-04T10:00:00.000Z",
+					endTime: "not a date",
+					setGroups: [setGroupFor(false)],
 				},
 			],
 		});
@@ -1608,6 +1618,12 @@ describe("workouts in progress", () => {
 				startTime: new Date("2026-04-03T10:00:00.000Z"),
 				endTime: new Date("2026-04-03T10:00:00.000Z"),
 				setGroups: [{ sets: [{ completed: true }] }],
+			},
+			{
+				name: "Imported invalid end",
+				startTime: new Date("2026-04-04T10:00:00.000Z"),
+				endTime: new Date("2026-04-04T10:00:00.000Z"),
+				setGroups: [{ sets: [{ completed: false }] }],
 			},
 		]);
 	});
@@ -1636,17 +1652,11 @@ describe("workouts in progress", () => {
 			importJson("user_1", {
 				sessions: indices.map((index) => ({
 					...openSessions[index],
-					setGroups: [setFor(true)],
+					setGroups: [setGroupFor(true)],
 				})),
 			});
 
-			const endTimesByName = Object.fromEntries(
-				savedSessions("user_1").map((session) => [
-					session.name,
-					session.endTime,
-				]),
-			);
-			expect(endTimesByName).toEqual({
+			expect(endTimesByName()).toEqual({
 				Earliest: starts[0],
 				Middle: starts[1],
 				Latest: null,
@@ -1677,7 +1687,7 @@ describe("workouts in progress", () => {
 						name: "Open",
 						startTime: START.toISOString(),
 						...endTime,
-						setGroups: [setFor(false)],
+						setGroups: [setGroupFor(false)],
 					},
 				],
 			});
@@ -1725,11 +1735,7 @@ describe("workouts in progress", () => {
 				{ name: "Unparseable", startTime: "not a date", endTime: null },
 			],
 		});
-		expect(
-			Object.fromEntries(
-				savedSessions("user_1").map((s) => [s.name, s.endTime]),
-			),
-		).toEqual({ Earlier: earlier, Unparseable: null });
+		expect(endTimesByName()).toEqual({ Earlier: earlier, Unparseable: null });
 
 		database.reset();
 		await seedReferenceData(database.db);
@@ -1739,11 +1745,7 @@ describe("workouts in progress", () => {
 				{ name: "Later", startTime: later.toISOString(), endTime: null },
 			],
 		});
-		expect(
-			Object.fromEntries(
-				savedSessions("user_1").map((s) => [s.name, s.endTime]),
-			),
-		).toEqual({ Unparseable: NOW, Later: null });
+		expect(endTimesByName()).toEqual({ Unparseable: NOW, Later: null });
 	});
 
 	it("leaves valid finished sessions unchanged even when they start after the open session", () => {
@@ -1757,13 +1759,13 @@ describe("workouts in progress", () => {
 					name: "Finished",
 					startTime: finishedStart.toISOString(),
 					endTime: finishedEnd.toISOString(),
-					setGroups: [setFor(true)],
+					setGroups: [setGroupFor(true)],
 				},
 				{
 					name: "Open",
 					startTime: openStart.toISOString(),
 					endTime: null,
-					setGroups: [setFor(false)],
+					setGroups: [setGroupFor(false)],
 				},
 			],
 		});
@@ -1797,11 +1799,7 @@ describe("workouts in progress", () => {
 			`${blank},Blank duration,,ex_1`,
 		);
 
-		expect(
-			Object.fromEntries(
-				savedSessions("user_1").map((s) => [s.name, s.endTime]),
-			),
-		).toEqual({
+		expect(endTimesByName()).toEqual({
 			"Earlier open": new Date(earlier),
 			"Latest open": null,
 			"Blank duration": new Date(blank),

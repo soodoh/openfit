@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
@@ -24,6 +24,7 @@ import { insertRoutine, insertRoutineDay } from "@/lib/routines";
 import { REPETITION_UNIT, WEIGHT_UNIT } from "@/lib/units";
 import {
 	defaultUnitIds,
+	hasWorkoutInProgress,
 	type WorkoutOwner,
 	writePlan,
 } from "@/lib/workout-plan";
@@ -379,26 +380,11 @@ function parseDate(value: string | null | undefined): Date | null {
 	return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** Whether the user already has a workout in progress. */
-function hasWorkoutInProgress(tx: Transaction, userId: string): boolean {
-	return Boolean(
-		tx.query.workoutSessions
-			.findFirst({
-				columns: { id: true },
-				where: and(
-					eq(schema.workoutSessions.userId, userId),
-					isNull(schema.workoutSessions.endTime),
-				),
-			})
-			.sync(),
-	);
-}
-
 /**
  * The index of the single open session to keep unfinished, or -1 if none
  * should stay open. On a tie, the first one in the file wins.
  */
-function openSessionToKeep(
+function openSessionIndexToKeep(
 	sessions: ReadonlyArray<{ startTime: Date; endTime: Date | null }>,
 	hasInProgress: boolean,
 ): number {
@@ -482,7 +468,7 @@ export function importUserData(
 			startTime: parseDate(session.startTime) ?? now,
 			endTime: parseDate(session.endTime),
 		}));
-		const keepOpen = openSessionToKeep(
+		const keepOpen = openSessionIndexToKeep(
 			sessions,
 			hasWorkoutInProgress(tx, userId),
 		);
