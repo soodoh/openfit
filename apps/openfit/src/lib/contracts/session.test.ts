@@ -282,6 +282,8 @@ describe("session schemas", () => {
 		{ impression: 4, routine: { action: "update" } },
 		{ routine: { action: "create" } },
 		{ routine: { action: "create", name: "" } },
+		{ bodyWeight: 80.5, bodyWeightUnit: "kg" },
+		{ bodyWeight: null, bodyWeightUnit: null },
 	])("accepts finishing a session with %o", (fields) => {
 		const payload = { endTime: 1_775_991_600_000, notes: "", ...fields };
 		expect(finishSessionSchema.parse(payload)).toEqual(payload);
@@ -295,6 +297,13 @@ describe("session schemas", () => {
 		{ impression: 6 },
 		{ routine: { action: "delete" } },
 		{ routine: { action: "create", name: 42 } },
+		{ bodyWeight: 0, bodyWeightUnit: "kg" },
+		{ bodyWeight: -80, bodyWeightUnit: "kg" },
+		{ bodyWeight: "80", bodyWeightUnit: "kg" },
+		{ bodyWeight: 80 },
+		{ bodyWeightUnit: "kg" },
+		{ bodyWeight: 80, bodyWeightUnit: null },
+		{ bodyWeight: 12, bodyWeightUnit: "stone" },
 	])("rejects finishing a session with %o", (fields) => {
 		const payload = { endTime: 1_775_991_600_000, notes: "", ...fields };
 		expect(finishSessionSchema.safeParse(payload).success).toBe(false);

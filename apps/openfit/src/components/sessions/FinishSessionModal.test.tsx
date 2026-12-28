@@ -8,9 +8,11 @@ import {
 } from "@/lib/rest-timer-storage";
 import { getToastsSnapshot, toast } from "@/lib/toast";
 import {
+	createUserProfile,
 	createWorkoutSession,
 	type WorkoutSessionOverrides,
 } from "@/test/fixtures";
+import { queryResult } from "@/test/query-result";
 import {
 	FinishSessionModal,
 	formatElapsedDuration,
@@ -18,6 +20,7 @@ import {
 
 const mockNavigate = vi.fn();
 const mockFinishSession = vi.fn();
+const mockUseUserProfile = vi.fn<typeof import("@/hooks").useUserProfile>();
 
 vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => mockNavigate,
@@ -25,6 +28,7 @@ vi.mock("@tanstack/react-router", () => ({
 
 vi.mock("@/hooks", () => ({
 	useFinishSession: () => ({ mutateAsync: mockFinishSession }),
+	useUserProfile: () => mockUseUserProfile(),
 }));
 
 const baseSession = createWorkoutSession({
@@ -64,6 +68,7 @@ describe("FinishSessionModal", () => {
 		toast.clear();
 		clearRestTimerState(baseSession.id);
 		mockFinishSession.mockResolvedValue(createWorkoutSession());
+		mockUseUserProfile.mockReturnValue(queryResult.loaded(createUserProfile()));
 	});
 
 	it("renders workout stats, supports rating and notes edits, and cancels cleanly", async () => {
@@ -374,5 +379,212 @@ describe("FinishSessionModal", () => {
 			}),
 		);
 		expect(loadRestTimerState(baseSession.id)).toBeNull();
+	});
+});
+
+/** A workout of one completed set of pull-ups, without a body weight. */
+const pullUpSession = createWorkoutSession({
+	setGroups: [
+		{
+			sets: [
+				{
+					exercise: { loadType: "bodyweight" },
+					weight: 0,
+					reps: 10,
+					completed: true,
+				},
+			],
+		},
+	],
+});
+
+describe("FinishSessionModal body weight prompt", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		mockFinishSession.mockResolvedValue(createWorkoutSession());
+		mockUseUserProfile.mockReturnValue(queryResult.loaded(createUserProfile()));
+	});
+
+	const renderDialog = (session = pullUpSession) =>
+		render(
+			<FinishSessionModal session={session} open onOpenChange={vi.fn()} />,
+		);
+
+	it.each([
+		{ sets: "bodyweight", loadType: "bodyweight", completed: true, asks: 1 },
+		{ sets: "assisted", loadType: "assisted", completed: true, asks: 1 },
+		{ sets: "unlogged", loadType: "bodyweight", completed: false, asks: 0 },
+		{ sets: "external", loadType: "external", completed: true, asks: 0 },
+	] as const)(
+		"asks $asks time(s) for a workout with $sets sets",
+		async ({ loadType, completed, asks }) => {
+			const screen = await renderDialog(
+				createWorkoutSession({
+					setGroups: [{ sets: [{ exercise: { loadType }, completed }] }],
+				}),
+			);
+			await expect
+				.element(screen.getByRole("button", { name: "Finish Workout" }))
+				.toBeVisible();
+
+			expect(
+				screen.getByRole("textbox", { name: "Body weight" }).elements(),
+			).toHaveLength(asks);
+		},
+	);
+
+	it("doesn't ask when the session has a body weight", async () => {
+		const screen = await renderDialog({
+			...pullUpSession,
+			bodyWeight: 180,
+			bodyWeightUnit: "lb",
+		});
+
+		await expect.element(screen.getByText("1,800 lb")).toBeVisible();
+		await expect
+			.element(screen.getByRole("textbox", { name: "Body weight" }))
+			.not.toBeInTheDocument();
+	});
+
+	it.each([
+		{ defaultUnit: "kg", preselected: "kg" },
+		{ defaultUnit: "lb", preselected: "lb" },
+		{ defaultUnit: "Plates", preselected: "lb" },
+		{ defaultUnit: undefined, preselected: "lb" },
+	])(
+		"preselects $preselected for the default weight unit $defaultUnit",
+		async ({ defaultUnit, preselected }) => {
+			mockUseUserProfile.mockReturnValue(
+				queryResult.loaded(
+					createUserProfile({
+						defaultWeightUnit: defaultUnit
+							? { id: defaultUnit, name: defaultUnit }
+							: null,
+					}),
+				),
+			);
+			const screen = await renderDialog();
+
+			await expect
+				.element(screen.getByRole("combobox", { name: "Body weight unit" }))
+				.toHaveTextContent(preselected);
+		},
+	);
+
+	it("counts an entered body weight in the volume before finishing", async () => {
+		const screen = await renderDialog();
+		const field = screen.getByRole("textbox", { name: "Body weight" });
+		const volume = (label: string) =>
+			expect.element(screen.getByText(label, { exact: true })).toBeVisible();
+
+		await volume("—");
+		await field.fill("180");
+		await volume("1,800 lb");
+		await screen.getByRole("combobox", { name: "Body weight unit" }).click();
+		await screen.getByRole("option", { name: "kg" }).click();
+		await volume("3,968.3 lb");
+		await field.fill("heavy");
+		await volume("—");
+	});
+
+	it("sends the entered body weight, and counts it as unsaved", async () => {
+		const screen = await renderDialog();
+		await expect
+			.element(screen.getByRole("button", { name: "Close" }))
+			.toBeVisible();
+
+		await screen.getByRole("textbox", { name: "Body weight" }).fill("80,5");
+		await expect
+			.element(screen.getByRole("button", { name: "Cancel edits" }))
+			.toBeVisible();
+		await screen.getByRole("button", { name: "Finish Workout" }).click();
+
+		await vi.waitFor(() =>
+			expect(mockNavigate).toHaveBeenCalledWith({ to: "/logs" }),
+		);
+		expect(mockFinishSession).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ bodyWeight: 80.5, bodyWeightUnit: "lb" }),
+		);
+	});
+
+	it("finishes without a body weight when the field is left blank", async () => {
+		const screen = await renderDialog();
+
+		await screen.getByRole("button", { name: "Finish Workout" }).click();
+
+		await vi.waitFor(() =>
+			expect(mockNavigate).toHaveBeenCalledWith({ to: "/logs" }),
+		);
+		expect(mockFinishSession).toHaveBeenCalledExactlyOnceWith({
+			id: pullUpSession.id,
+			endTime: expect.any(Number),
+			notes: "",
+			impression: null,
+		});
+	});
+
+	it.each(["0", "-5", "heavy"])(
+		"shows an error and doesn't finish for %s",
+		async (entry) => {
+			const screen = await renderDialog();
+			const field = screen.getByRole("textbox", { name: "Body weight" });
+			const error = screen.getByText(
+				"Enter a body weight above 0, or leave it blank.",
+			);
+
+			await field.fill(entry);
+			await screen.getByRole("button", { name: "Finish Workout" }).click();
+
+			await expect.element(error).toBeVisible();
+			await expect.element(field).toHaveFocus();
+			expect(mockFinishSession).not.toHaveBeenCalled();
+
+			await field.fill("80");
+			await expect.element(error).not.toBeInTheDocument();
+		},
+	);
+
+	it("keeps the entry when finishing fails, and sends it again", async () => {
+		mockFinishSession.mockRejectedValueOnce(new Error("Network offline"));
+		const screen = await renderDialog();
+		const field = screen.getByRole("textbox", { name: "Body weight" });
+		const finish = screen.getByRole("button", { name: "Finish Workout" });
+
+		await field.fill("80");
+		await finish.click();
+		await expect
+			.element(screen.getByText(/Failed to finish workout/))
+			.toBeVisible();
+		await expect.element(field).toHaveValue("80");
+
+		await finish.click();
+		await vi.waitFor(() =>
+			expect(mockNavigate).toHaveBeenCalledWith({ to: "/logs" }),
+		);
+		expect(mockFinishSession).toHaveBeenLastCalledWith(
+			expect.objectContaining({ bodyWeight: 80, bodyWeightUnit: "lb" }),
+		);
+	});
+
+	it("starts blank when reopened", async () => {
+		const dialog = (open: boolean) => (
+			<FinishSessionModal
+				session={pullUpSession}
+				open={open}
+				onOpenChange={vi.fn()}
+			/>
+		);
+		const screen = await render(dialog(true));
+		const field = screen.getByRole("textbox", { name: "Body weight" });
+		await field.fill("0");
+		await screen.getByRole("button", { name: "Finish Workout" }).click();
+
+		await screen.rerender(dialog(false));
+		await screen.rerender(dialog(true));
+
+		await expect.element(field).toHaveValue("");
+		await expect
+			.element(screen.getByText(/Enter a body weight above 0/))
+			.not.toBeInTheDocument();
 	});
 });

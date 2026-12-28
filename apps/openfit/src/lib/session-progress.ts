@@ -25,6 +25,27 @@ export function getSessionProgress(
 }
 
 /**
+ * Whether the session has no body weight although its volume needs one: it has
+ * completed sets of a bodyweight or assisted exercise.
+ */
+export function isMissingBodyWeight({
+	setGroups,
+	bodyWeight,
+}: Pick<WorkoutSession, "setGroups" | "bodyWeight">): boolean {
+	return (
+		bodyWeight === null &&
+		setGroups.some((group) =>
+			group.sets.some(
+				(set) =>
+					set.completed &&
+					(set.exercise?.loadType === "bodyweight" ||
+						set.exercise?.loadType === "assisted"),
+			),
+		)
+	);
+}
+
+/**
  * The volume of a session's completed sets, warmups included. Each set counts
  * under its own unit, or under the body weight's when it is in "Body Weight".
  */

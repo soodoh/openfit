@@ -73,7 +73,12 @@ export const finishSessionSchema = object({
 			name: string().optional(),
 		}),
 	]).optional(),
-});
+	/**
+	 * Saved on the session, and on a profile that has none. Left out, the
+	 * session's stays as it was; `null` clears it.
+	 */
+	...bodyWeightRequestFields,
+}).refine(isBodyWeightPair, bodyWeightPairRule);
 export type FinishSessionInput = Input<typeof finishSessionSchema>;
 
 export const sessionListQuerySchema = object({
