@@ -67,7 +67,7 @@ function createClient(sqlite: DatabaseSync) {
  * better-sqlite3 session over `node:sqlite`; that driver's own entry point
  * can't be imported because the better-sqlite3 package isn't installed.
  */
-function createDrizzle(sqlite: DatabaseSync): AppDatabase {
+export function createDrizzle(sqlite: DatabaseSync): AppDatabase {
 	const { tables, tableNamesMap } = extractTablesRelationalConfig<
 		AppDatabase["_"]["schema"] & {}
 	>(schema, createTableRelationsHelpers);
