@@ -7,8 +7,9 @@ import {
 	text,
 	uniqueIndex,
 } from "drizzle-orm/sqlite-core";
+import type { ExerciseParts } from "@/db/catalog/exercise-parts";
 import { users } from "./auth";
-import { catalogKey } from "./catalog-key";
+import { catalogKey, retiredAt } from "./catalog-key";
 import { categories, equipment, muscleGroups } from "./reference";
 
 export * from "./exercise-types";
@@ -44,8 +45,10 @@ export const exercises = sqliteTable(
 			(): AnySQLiteColumn => exercises.id,
 			{ onDelete: "set null" },
 		),
-		/** Set when the exercise was retired because workout sets still use it. */
+		/** Set when an administrator or user removed it while workout sets still use it. */
 		archivedAt: integer("archived_at", { mode: "timestamp" }),
+		/** Apart from `archivedAt`, so that a removed one stays so if the catalog brings it back. */
+		retiredAt: retiredAt(),
 		createdAt: integer("created_at", { mode: "timestamp" })
 			.notNull()
 			.$defaultFn(() => new Date()),
@@ -153,6 +156,21 @@ export const exerciseAliases = sqliteTable(
 			.where(sql`${table.isImportDefault} = 1`),
 	],
 );
+
+/**
+ * What the last sync found in the **Exercise catalog** for a **Built-in
+ * exercise**. A part that differs from this is an administrator's edit, and one
+ * that is missing counts as not edited. In a table of its own, because
+ * exercises are read far more often than synced.
+ */
+export const exerciseSyncedParts = sqliteTable("exercise_synced_parts", {
+	exerciseId: text("exercise_id")
+		.primaryKey()
+		.references(() => exercises.id, { onDelete: "cascade" }),
+	parts: text("parts", { mode: "json" })
+		.$type<Partial<ExerciseParts>>()
+		.notNull(),
+});
 
 /**
  * Exercise catalog names this instance has already had. Seeding never creates them again, so

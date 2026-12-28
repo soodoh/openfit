@@ -56,7 +56,7 @@ describe("serializeSet", () => {
 		// No response may send these.
 		await db
 			.update(schema.exercises)
-			.set({ catalogKey: "cable-fly" })
+			.set({ catalogKey: "cable-fly", retiredAt: UPDATED })
 			.where(eq(schema.exercises.id, "archived"));
 		await db
 			.update(schema.repetitionUnits)

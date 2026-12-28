@@ -117,6 +117,7 @@ function createExerciseRow(overrides: Partial<ExerciseRow> = {}): ExerciseRow {
 		categoryId: "category-1",
 		createdByUserId: null,
 		archivedAt: null,
+		retiredAt: null,
 		unassistedVersionId: null,
 		createdAt: FIXTURE_DATE,
 		updatedAt: FIXTURE_DATE,
