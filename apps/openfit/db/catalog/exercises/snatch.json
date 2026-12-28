@@ -1,0 +1,31 @@
+{
+	"catalogKey": "snatch",
+	"name": "Snatch",
+	"category": "olympic-weightlifting",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Barbell Snatch",
+			"importDefault": true
+		},
+		{
+			"alias": "Full Snatch",
+			"importDefault": true
+		},
+		{
+			"alias": "Squat Snatch",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["full-body"],
+	"secondaryMuscles": [],
+	"level": "expert",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

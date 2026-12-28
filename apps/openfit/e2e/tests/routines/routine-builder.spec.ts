@@ -6,6 +6,7 @@ import {
 } from "@/e2e/fixtures/base.fixture";
 import { send } from "@/e2e/utils/api.helper";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
+import { createCustomExercises } from "@/e2e/utils/catalog.helper";
 import { waitForAnimations } from "@/e2e/utils/wait.helper";
 import type { Routine } from "@/lib/contracts/routine";
 import type { RoutineDay, RoutineDayDetail } from "@/lib/contracts/routine-day";
@@ -36,10 +37,12 @@ async function createRoutine(page: Page): Promise<Fixture> {
 		routineId: routine.id,
 		description: "Lower body",
 	});
-	const response = await page.request.get("/api/exercises?limit=3");
-	await e2eExpect(response).toBeOK();
-	const { page: exercises }: { page: Exercise[] } = await response.json();
-	e2eExpect(exercises).toHaveLength(3);
+	const exercises = await createCustomExercises(
+		page.request,
+		"Squat",
+		"Deadlift",
+		"Lunge",
+	);
 	for (const exercise of exercises) {
 		await send(page, "post", "/api/set-groups", {
 			routineDayId: lower.id,

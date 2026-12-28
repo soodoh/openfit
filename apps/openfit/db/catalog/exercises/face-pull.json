@@ -1,0 +1,27 @@
+{
+	"catalogKey": "face-pull",
+	"name": "Face Pull",
+	"category": "strength",
+	"equipment": "cable",
+	"aliases": [
+		{
+			"alias": "Rope Face Pull",
+			"importDefault": true
+		},
+		{
+			"alias": "Cable Face Pull",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders", "upper-back"],
+	"secondaryMuscles": ["biceps"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

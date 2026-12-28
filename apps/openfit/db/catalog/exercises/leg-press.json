@@ -1,0 +1,35 @@
+{
+	"catalogKey": "leg-press",
+	"name": "Leg Press",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "45-Degree Leg Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Sled Leg Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Leg Press Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Machine Leg Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

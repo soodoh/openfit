@@ -5,16 +5,18 @@ import {
 } from "@/e2e/fixtures/base.fixture";
 import { send } from "@/e2e/utils/api.helper";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
+import { createCustomExercises } from "@/e2e/utils/catalog.helper";
 import type { WorkoutResult } from "@/lib/api-types";
 import type { WorkoutSession } from "@/lib/types";
 
 /** A session with two sets of one exercise, then a superset holding one round. */
 async function createSession(page: Page) {
-	const response = await page.request.get("/api/exercises?limit=3");
-	await e2eExpect(response).toBeOK();
-	const {
-		page: [single, first, second],
-	}: { page: { id: string; name: string }[] } = await response.json();
+	const [single, first, second] = await createCustomExercises(
+		page.request,
+		"Squat",
+		"Row",
+		"Curl",
+	);
 	const session = await send<WorkoutSession>(page, "post", "/api/sessions", {
 		name: "Offline day",
 	});

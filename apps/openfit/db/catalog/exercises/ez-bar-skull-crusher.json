@@ -1,0 +1,35 @@
+{
+	"catalogKey": "ez-bar-skull-crusher",
+	"name": "EZ Bar Skull Crusher",
+	"category": "strength",
+	"equipment": "ez-curl-bar",
+	"aliases": [
+		{
+			"alias": "Lying Triceps Extension",
+			"importDefault": true
+		},
+		{
+			"alias": "Nose Breaker",
+			"importDefault": true
+		},
+		{
+			"alias": "Skull Crusher",
+			"importDefault": true
+		},
+		{
+			"alias": "Lying Tricep Extension",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["triceps"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

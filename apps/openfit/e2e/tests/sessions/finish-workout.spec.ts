@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@/e2e/fixtures/base.fixture";
 import { send } from "@/e2e/utils/api.helper";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
+import { createCustomExercises } from "@/e2e/utils/catalog.helper";
 import { follow } from "@/e2e/utils/journey.helper";
 import type { WorkoutResult } from "@/lib/api-types";
 import type { Routine } from "@/lib/contracts/routine";
@@ -62,12 +63,7 @@ test.describe("Finish a workout with its routine", { tag: "@webkit" }, () => {
 		await page.emulateMedia({ reducedMotion: "reduce" });
 		// Its own lifter, so the workout can't collide with another test's current one.
 		await registerFreshUser(page, baseURL, "finish", "Finish Tester");
-		({ page: exercises } = await send<{ page: Exercise[] }>(
-			page,
-			"get",
-			"/api/exercises?limit=2",
-		));
-		expect(exercises).toHaveLength(2);
+		exercises = await createCustomExercises(page.request, "Bench", "Fly");
 	});
 
 	/** The plan a routine day should hold after finishing a workout with both exercises. */
