@@ -1,7 +1,21 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
+import { getTableName, is } from "drizzle-orm";
+import {
+	type AnySQLiteColumn,
+	getTableConfig,
+	index,
+	integer,
+	primaryKey,
+	SQLiteTable,
+	sqliteTable,
+	text,
+	unique,
+} from "drizzle-orm/sqlite-core";
 import { describe, expect, it } from "vitest";
+import { createTestDatabase } from "@/test/test-db";
 
 type JournalEntry = { tag: string; when: number };
 
@@ -29,6 +43,137 @@ function migrationProblems(entries: JournalEntry[], files: string[]): string[] {
 		}
 	}
 	return problems;
+}
+
+type ColumnRow = { name: string; type: string; notnull: number };
+
+type ForeignKeyRow = {
+	id: number;
+	from: string;
+	table: string;
+	to: string;
+	on_delete: string;
+	on_update: string;
+};
+
+/** What a table should look like, or does: each part's name and its details. */
+type TableParts = Map<string, string>;
+
+function indexName(name: string): [string, string] {
+	return [`index ${name}`, "present"];
+}
+
+function column(
+	name: string,
+	type: string,
+	notNull: boolean,
+): [string, string] {
+	return [
+		`column ${name}`,
+		`${type.toLowerCase()}${notNull ? " not null" : ""}`,
+	];
+}
+
+function foreignKey(
+	columns: string[],
+	target: string,
+	targetColumns: string[],
+	onDelete = "no action",
+	onUpdate = "no action",
+): [string, string] {
+	return [
+		`foreign key (${columns.join(", ")})`,
+		`references ${target}(${targetColumns.join(", ")}) on delete ${onDelete.toLowerCase()} on update ${onUpdate.toLowerCase()}`,
+	];
+}
+
+function schemaParts(table: SQLiteTable): TableParts {
+	const { columns, foreignKeys, indexes, uniqueConstraints } =
+		getTableConfig(table);
+	return new Map([
+		...columns.map((each) =>
+			column(each.name, each.getSQLType(), each.notNull),
+		),
+		...foreignKeys.map((key) => {
+			const { columns, foreignTable, foreignColumns } = key.reference();
+			return foreignKey(
+				columns.map((each) => each.name),
+				getTableName(foreignTable),
+				foreignColumns.map((each) => each.name),
+				key.onDelete,
+				key.onUpdate,
+			);
+		}),
+		...indexes.map((each) => indexName(each.config.name)),
+		// `.unique()` on a column and `unique()` on a table become indexes too.
+		...columns.flatMap((each) =>
+			each.isUnique && each.uniqueName ? [indexName(each.uniqueName)] : [],
+		),
+		...uniqueConstraints.flatMap((each) => {
+			const name = each.getName();
+			return name ? [indexName(name)] : [];
+		}),
+	]);
+}
+
+function databaseParts(sqlite: DatabaseSync, table: string): TableParts {
+	const columns = sqlite
+		.prepare("select * from pragma_table_info(?)")
+		.all(table) as ColumnRow[];
+	const keys = sqlite
+		.prepare("select * from pragma_foreign_key_list(?) order by id, seq")
+		.all(table) as ForeignKeyRow[];
+	// A primary key's own index has no name in the schema.
+	const indexes = sqlite
+		.prepare("select name from pragma_index_list(?) where origin != 'pk'")
+		.all(table) as { name: string }[];
+	return new Map([
+		...columns.map((row) => column(row.name, row.type, row.notnull === 1)),
+		...[...Map.groupBy(keys, (row) => row.id).values()].map((key) =>
+			foreignKey(
+				key.map((row) => row.from),
+				key[0].table,
+				key.map((row) => row.to),
+				key[0].on_delete,
+				key[0].on_update,
+			),
+		),
+		...indexes.map((row) => indexName(row.name)),
+	]);
+}
+
+function differences(
+	owner: string,
+	expected: TableParts,
+	actual: TableParts,
+): string[] {
+	return [...new Set([...expected.keys(), ...actual.keys()])]
+		.filter((part) => expected.get(part) !== actual.get(part))
+		.map(
+			(part) =>
+				`${owner} ${part}: expected ${expected.get(part) ?? "none"}, got ${actual.get(part) ?? "none"}`,
+		);
+}
+
+/** Every way the migrated database differs from the Drizzle tables. */
+function schemaDrift(sqlite: DatabaseSync, tables: SQLiteTable[]): string[] {
+	const expected = new Map(tables.map((each) => [getTableName(each), each]));
+	const actual = sqlite
+		.prepare(
+			"select name from sqlite_master where type = 'table' and name not like 'sqlite_%'",
+		)
+		.all()
+		.map((row) => String(row.name));
+	const present = (names: Iterable<string>): TableParts =>
+		new Map(Array.from(names, (name) => [name, "present"]));
+	return [
+		...differences("table", present(expected.keys()), present(actual)),
+		...[...expected]
+			.filter(([name]) => actual.includes(name))
+			.flatMap(([name, table]) =>
+				differences(name, schemaParts(table), databaseParts(sqlite, name)),
+			),
+	];
 }
 
 describe("migrationProblems", () => {
@@ -103,5 +248,95 @@ describe("database migrations", () => {
 		const files = readdirSync(folder).filter((file) => file.endsWith(".sql"));
 
 		expect(migrationProblems(journal.entries, files)).toEqual([]);
+	});
+
+	it("build the tables of the Drizzle schema", async () => {
+		// The files drizzle-kit reads, so a table counts even if nothing exports it.
+		const modules = import.meta.glob<Record<string, unknown>>("./schema/*.ts", {
+			eager: true,
+		});
+		const tables = Object.values(modules)
+			.flatMap((module) => Object.values(module))
+			.filter((value) => is(value, SQLiteTable));
+		const database = await createTestDatabase();
+
+		expect(schemaDrift(database.sqlite, tables)).toEqual([]);
+		database.close();
+	});
+});
+
+describe("schemaDrift", () => {
+	it("reports a migration that lacks its ON DELETE clause", () => {
+		const lifts = sqliteTable("lifts", {
+			id: text("id").primaryKey(),
+			easierId: text("easier_id").references((): AnySQLiteColumn => lifts.id, {
+				onDelete: "set null",
+			}),
+		});
+		const sqlite = new DatabaseSync(":memory:");
+		sqlite.exec(`
+			CREATE TABLE lifts (id text PRIMARY KEY NOT NULL);
+			ALTER TABLE lifts ADD easier_id text REFERENCES lifts(id);
+		`);
+
+		expect(schemaDrift(sqlite, [lifts])).toEqual([
+			"lifts foreign key (easier_id): expected references lifts(id) on delete set null on update no action, got references lifts(id) on delete no action on update no action",
+		]);
+	});
+
+	it("reports columns whose name, type or NOT NULL differ", () => {
+		const lifts = sqliteTable("lifts", {
+			name: text("name").notNull(),
+			reps: integer("reps"),
+			notes: text("notes"),
+		});
+		const sqlite = new DatabaseSync(":memory:");
+		sqlite.exec("CREATE TABLE lifts (name text, reps real, comment text)");
+
+		expect(schemaDrift(sqlite, [lifts])).toEqual([
+			"lifts column name: expected text not null, got text",
+			"lifts column reps: expected integer, got real",
+			"lifts column notes: expected text, got none",
+			"lifts column comment: expected none, got text",
+		]);
+	});
+
+	it("reports indexes by name, those of unique constraints included", () => {
+		const lifts = sqliteTable(
+			"lifts",
+			{
+				gym: text("gym").notNull(),
+				name: text("name").notNull().unique(),
+				slug: text("slug"),
+			},
+			(table) => [
+				primaryKey({ columns: [table.gym, table.name] }),
+				unique("lifts_slug_key").on(table.slug),
+				index("lifts_gym_idx").on(table.gym),
+			],
+		);
+		const sqlite = new DatabaseSync(":memory:");
+		sqlite.exec(`
+			CREATE TABLE lifts (gym text NOT NULL, name text NOT NULL, slug text, PRIMARY KEY (gym, name));
+			CREATE INDEX lifts_name_idx ON lifts (name);
+		`);
+
+		expect(schemaDrift(sqlite, [lifts])).toEqual([
+			"lifts index lifts_gym_idx: expected present, got none",
+			"lifts index lifts_name_unique: expected present, got none",
+			"lifts index lifts_slug_key: expected present, got none",
+			"lifts index lifts_name_idx: expected none, got present",
+		]);
+	});
+
+	it("reports a table that only one side has", () => {
+		const lifts = sqliteTable("lifts", { name: text("name") });
+		const sqlite = new DatabaseSync(":memory:");
+		sqlite.exec("CREATE TABLE gyms (name text)");
+
+		expect(schemaDrift(sqlite, [lifts])).toEqual([
+			"table lifts: expected present, got none",
+			"table gyms: expected none, got present",
+		]);
 	});
 });
