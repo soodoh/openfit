@@ -65,6 +65,41 @@ import { useReorderFocus } from "./use-reorder-focus";
 import { useReorderableList } from "./use-reorderable-list";
 import { WorkoutSetRow } from "./WorkoutSetRow";
 
+/**
+ * The picture in a group's avatar. Not an `Avatar`, whose image can't load
+ * lazily.
+ */
+function AvatarPicture({ exercise }: { exercise: GroupExercise }): ReactNode {
+	const { name, imageUrl, builtIn } = exercise;
+	const [settledUrl, setSettledUrl] = useState<string>();
+	const settle = () => setSettledUrl(imageUrl ?? undefined);
+	const icon = (
+		<span className="flex size-full items-center justify-center bg-muted">
+			<ImageIcon className="h-4 w-4 text-muted-foreground" />
+		</span>
+	);
+	return (
+		<>
+			{/* A catalog illustration loads on the well instead */}
+			{!builtIn && imageUrl && settledUrl !== imageUrl && (
+				<span className="absolute inset-0">{icon}</span>
+			)}
+			<ExerciseImage
+				src={imageUrl}
+				builtIn={builtIn}
+				alt={name}
+				width={40}
+				height={40}
+				layout="fixed"
+				className="relative rounded-lg object-cover"
+				fallback={icon}
+				onLoad={settle}
+				onImageError={settle}
+			/>
+		</>
+	);
+}
+
 export const WorkoutSetGroup = ({
 	view,
 	setGroup,
@@ -357,23 +392,9 @@ export const WorkoutSetGroup = ({
 						className="tempo-focus tempo-touch-target flex items-center gap-2 flex-1 min-w-0 rounded-control text-left"
 					>
 						<div className="relative shrink-0">
-							{/* Not an Avatar, which loads its image before it can be lazy */}
-							<div className="flex size-10 overflow-hidden rounded-lg">
+							<div className="relative flex size-10 overflow-hidden rounded-lg">
 								{primaryExercise ? (
-									<ExerciseImage
-										src={primaryExercise.imageUrl}
-										builtIn={primaryExercise.builtIn}
-										alt={primaryExercise.name}
-										width={40}
-										height={40}
-										layout="fixed"
-										className="rounded-lg object-cover"
-										fallback={
-											<span className="flex size-full items-center justify-center bg-muted">
-												<ImageIcon className="h-4 w-4 text-muted-foreground" />
-											</span>
-										}
-									/>
+									<AvatarPicture exercise={primaryExercise} />
 								) : (
 									<span className="flex size-full items-center justify-center bg-destructive/10">
 										<AlertCircle className="h-4 w-4 text-destructive" />

@@ -20,7 +20,11 @@ export type ExerciseImageProps = DistributiveOmit<
 	onImageError?: (src: string) => void;
 };
 
-/** Catalog illustrations are transparent, so they go on the lifted well. */
+/**
+ * Catalog illustrations are transparent, so they go on the lifted well. Matches
+ * the addresses the server builds; its `isCatalogImageUrl` judges any spelling
+ * a request can send.
+ */
 export function isCatalogIllustration(url: string): boolean {
 	return url.startsWith(CATALOG_IMAGE_URL_PREFIX);
 }

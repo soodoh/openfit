@@ -251,6 +251,18 @@ describe("WorkoutSetGroup", () => {
 				.toBeVisible();
 		});
 
+		it("keeps the image icon until another exercise's image has loaded", async () => {
+			const screen = await renderGroup("/api/uploads/pull-up.webp", false);
+			const image = screen.getByRole("img", { name: "Pull-Up" });
+			await expect.element(image).toBeInTheDocument();
+			const icon = () => screen.container.querySelector("svg.lucide-image");
+			expect(icon()).not.toBeNull();
+
+			image.element().dispatchEvent(new Event("load"));
+
+			await expect.poll(icon).toBeNull();
+		});
+
 		it("keeps the image icon for another exercise without a picture", async () => {
 			const screen = await renderGroup(null, false);
 
