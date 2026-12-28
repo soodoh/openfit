@@ -1,0 +1,23 @@
+{
+	"catalogKey": "side-plank",
+	"name": "Side Plank",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Side Bridge",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["abdominals"],
+	"secondaryMuscles": ["abductors", "shoulders"],
+	"level": "beginner",
+	"force": "static",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

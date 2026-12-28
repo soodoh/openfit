@@ -1,0 +1,35 @@
+{
+	"catalogKey": "kettlebell-swing",
+	"name": "Kettlebell Swing",
+	"category": "strength",
+	"equipment": "kettlebell",
+	"aliases": [
+		{
+			"alias": "Two-Hand Kettlebell Swing",
+			"importDefault": true
+		},
+		{
+			"alias": "Russian Kettlebell Swing",
+			"importDefault": true
+		},
+		{
+			"alias": "KB Swing",
+			"importDefault": true
+		},
+		{
+			"alias": "American Kettlebell Swing",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes", "hamstrings"],
+	"secondaryMuscles": ["lower-back", "forearms"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

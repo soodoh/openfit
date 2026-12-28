@@ -1,0 +1,23 @@
+{
+	"catalogKey": "farmers-carry",
+	"name": "Farmer's Carry",
+	"category": "strongman",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Farmer's Walk",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["forearms", "traps"],
+	"secondaryMuscles": ["abdominals", "upper-back", "glutes"],
+	"level": "beginner",
+	"force": null,
+	"mechanic": null,
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

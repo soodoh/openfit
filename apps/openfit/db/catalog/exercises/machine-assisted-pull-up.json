@@ -1,0 +1,31 @@
+{
+	"catalogKey": "machine-assisted-pull-up",
+	"name": "Machine-Assisted Pull-Up",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Assisted Pull-Up",
+			"importDefault": true
+		},
+		{
+			"alias": "Assisted Pull-Up Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Assisted Chin-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "assisted",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats"],
+	"secondaryMuscles": ["upper-back", "biceps", "forearms"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": "pull-up"
+}
