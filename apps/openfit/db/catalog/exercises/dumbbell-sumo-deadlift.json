@@ -1,0 +1,18 @@
+{
+	"catalogKey": "dumbbell-sumo-deadlift",
+	"name": "Dumbbell Sumo Deadlift",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes", "quadriceps"],
+	"secondaryMuscles": ["adductors", "hamstrings", "lower-back"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

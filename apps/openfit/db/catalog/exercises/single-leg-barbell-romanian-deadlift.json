@@ -1,0 +1,27 @@
+{
+	"catalogKey": "single-leg-barbell-romanian-deadlift",
+	"name": "Single-Leg Barbell Romanian Deadlift",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Single-Leg Barbell RDL",
+			"importDefault": true
+		},
+		{
+			"alias": "Single-Leg Deadlift",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings", "glutes"],
+	"secondaryMuscles": ["lower-back", "forearms", "traps", "upper-back"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

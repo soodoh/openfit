@@ -1,0 +1,23 @@
+{
+	"catalogKey": "band-deadlift",
+	"name": "Band Deadlift",
+	"category": "strength",
+	"equipment": "resistance-band",
+	"aliases": [
+		{
+			"alias": "Banded Deadlift",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes", "hamstrings", "lower-back"],
+	"secondaryMuscles": ["quadriceps"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

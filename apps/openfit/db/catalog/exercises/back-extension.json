@@ -1,0 +1,39 @@
+{
+	"catalogKey": "back-extension",
+	"name": "Back Extension",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Hyperextension",
+			"importDefault": true
+		},
+		{
+			"alias": "45-Degree Back Extension",
+			"importDefault": true
+		},
+		{
+			"alias": "Roman Chair Back Extension",
+			"importDefault": true
+		},
+		{
+			"alias": "Weighted Back Extension",
+			"importDefault": true
+		},
+		{
+			"alias": "GHD Hip Extension",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lower-back"],
+	"secondaryMuscles": ["glutes", "hamstrings"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

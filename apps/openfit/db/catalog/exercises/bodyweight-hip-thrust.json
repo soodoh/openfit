@@ -1,0 +1,27 @@
+{
+	"catalogKey": "bodyweight-hip-thrust",
+	"name": "Bodyweight Hip Thrust",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Hip Thrust",
+			"importDefault": false
+		},
+		{
+			"alias": "Bench Hip Thrust",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes"],
+	"secondaryMuscles": ["hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

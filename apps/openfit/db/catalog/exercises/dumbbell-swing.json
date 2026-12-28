@@ -1,0 +1,18 @@
+{
+	"catalogKey": "dumbbell-swing",
+	"name": "Dumbbell Swing",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes", "hamstrings"],
+	"secondaryMuscles": ["lower-back", "forearms"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

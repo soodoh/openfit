@@ -1,0 +1,31 @@
+{
+	"catalogKey": "bodyweight-single-leg-romanian-deadlift",
+	"name": "Bodyweight Single-Leg Romanian Deadlift",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Bodyweight Single-Leg Deadlift",
+			"importDefault": true
+		},
+		{
+			"alias": "Bodyweight Single-Leg RDL",
+			"importDefault": true
+		},
+		{
+			"alias": "Single-Leg Deadlift",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings", "glutes"],
+	"secondaryMuscles": ["lower-back"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

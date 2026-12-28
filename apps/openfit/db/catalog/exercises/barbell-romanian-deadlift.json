@@ -1,0 +1,31 @@
+{
+	"catalogKey": "barbell-romanian-deadlift",
+	"name": "Barbell Romanian Deadlift",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "RDL",
+			"importDefault": true
+		},
+		{
+			"alias": "Romanian Deadlift",
+			"importDefault": true
+		},
+		{
+			"alias": "Barbell RDL",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings", "glutes"],
+	"secondaryMuscles": ["lower-back", "forearms", "traps", "upper-back"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,27 @@
+{
+	"catalogKey": "eccentric-heel-drop",
+	"name": "Eccentric Heel Drop",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Eccentric Calf Raise",
+			"importDefault": true
+		},
+		{
+			"alias": "Heel Drop",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["calves"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

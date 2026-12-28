@@ -1,0 +1,23 @@
+{
+	"catalogKey": "trap-bar-deadlift",
+	"name": "Trap Bar Deadlift",
+	"category": "strength",
+	"equipment": "trap-bar",
+	"aliases": [
+		{
+			"alias": "Hex Bar Deadlift",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["hamstrings", "lower-back", "forearms", "traps"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

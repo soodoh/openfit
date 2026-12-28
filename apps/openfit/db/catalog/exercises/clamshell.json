@@ -1,0 +1,27 @@
+{
+	"catalogKey": "clamshell",
+	"name": "Clamshell",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Clam",
+			"importDefault": true
+		},
+		{
+			"alias": "Banded Clamshell",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["abductors"],
+	"secondaryMuscles": ["glutes"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

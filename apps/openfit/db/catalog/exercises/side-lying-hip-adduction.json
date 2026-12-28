@@ -1,0 +1,23 @@
+{
+	"catalogKey": "side-lying-hip-adduction",
+	"name": "Side-Lying Hip Adduction",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Inner Thigh Leg Raise",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["adductors"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

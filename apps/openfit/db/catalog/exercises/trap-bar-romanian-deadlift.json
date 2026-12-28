@@ -1,0 +1,35 @@
+{
+	"catalogKey": "trap-bar-romanian-deadlift",
+	"name": "Trap Bar Romanian Deadlift",
+	"category": "strength",
+	"equipment": "trap-bar",
+	"aliases": [
+		{
+			"alias": "Trap Bar RDL",
+			"importDefault": true
+		},
+		{
+			"alias": "RDL",
+			"importDefault": false
+		},
+		{
+			"alias": "Hex Bar Romanian Deadlift",
+			"importDefault": true
+		},
+		{
+			"alias": "Romanian Deadlift",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings", "glutes"],
+	"secondaryMuscles": ["lower-back", "forearms", "traps", "upper-back"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

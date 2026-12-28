@@ -24,18 +24,25 @@ Judge the exercise by its main name and equipment, done in its most common form.
 Some muscles need a rule of their own:
 
 - `shoulders` is all three heads of the deltoid, and the rotator cuff.
-- `upper-back` is the rhomboids and the middle and lower trapezius. `traps` is the upper trapezius: list it where the shoulders are shrugged or the arms raised against a load, as in shrugs, upright rows and lateral raises, but not in ordinary rows and face pulls. Both also count where they hold up a heavy load hanging from the arms, as in deadlifts from the floor and carries.
+- `upper-back` is the rhomboids and the middle and lower trapezius. `traps` is the upper trapezius: list it where the shoulders are shrugged or the arms raised against a load, as in shrugs, upright rows and lateral raises, but not in ordinary rows and face pulls. See loads hanging from the arms, below.
 - `abdominals` includes the obliques and the deep core.
-- `forearms` counts where you hang from your hands or grip a heavy or fast-moving free weight, as in pull-ups, deadlifts, swings and carries. Leave it out where a weight is only held during a leg exercise, as in a dumbbell lunge or goblet squat.
+- `forearms` counts where you hang from your hands or grip a heavy or fast-moving free weight, as in pull-ups, deadlifts, swings and carries.
+- **Loads hanging from the arms:** `forearms`, `traps` and `upper-back` all count where a bar or machine handles hang from the arms, as in barbell, trap bar and Smith machine deadlifts, Romanian deadlifts and Barbell Hack Squat, and in carries. None of them count where dumbbells, kettlebells, bands or cables are only held during a squat, lunge or deadlift.
 - `lower-back` counts where it holds a loaded torso up, as in barbell squats and bent-over rows, but not where the torso is upright and lightly loaded, or supported.
 - Hip flexors have no muscle of their own. Where they do much of the work or are stretched, list `quadriceps` for them, because one of the quadriceps flexes the hip: secondary in a hanging leg raise, primary in a hip flexor stretch.
 
 Leg exercises:
 
-- **Squats, lunges, leg presses and step-ups** have `quadriceps` and `glutes` as primary, then `adductors` and `hamstrings`. When more than four secondary muscles qualify, drop `hamstrings` first.
-- **Knee-led versions** have `quadriceps` alone as primary, because raised heels, knees far forward or a held shin or back leave the knees most of the work: Heels-Elevated Goblet Squat, Hindu Squat, Spanish Squat, Wall Sit, Poliquin Step-Up.
+- **Squats, lunges, leg presses and step-ups** have `quadriceps` and `glutes` as primary, then `adductors` and `hamstrings`. When more than four secondary muscles qualify, drop `hamstrings` first, then `upper-back`.
+- **Knee-led versions** have `quadriceps` alone as primary, because raised heels, knees far forward or a held shin or back leave the knees most of the work: Heels-Elevated Goblet Squat, Hindu Squat, Spanish Squat, Wall Sit, Poliquin Step-Up. In a Sissy Squat only the knee moves under load, so it is `isolation` with no secondary muscles.
 - **Barbell and sandbag** lunges, split squats and step-ups add `lower-back`, as the squats do. Smith machine and other machine versions don't, because the rails support the load.
 - **Loads held high:** add `shoulders` when the load is held overhead, and `upper-back` when it is hugged or held in the elbows, as in sandbag and Zercher squats. A front rack adds neither.
+- **Deadlifts** have `glutes`, `hamstrings` and `lower-back` as primary, then `quadriceps`. Upright ones (sumo, trap bar, Jefferson) have `quadriceps` and `glutes` as primary instead; a wide or straddled stance adds `adductors`. When more than four secondary muscles qualify, drop `upper-back` first, then `traps`. Jefferson Deadlift follows the squat order, because it is closer to a Barbell Hack Squat.
+- **Romanian and stiff-legged deadlifts, good mornings, pull-throughs and swings** have `glutes` and `hamstrings` as primary, then `lower-back`, even with body weight only or on a Smith machine, because the torso leans over.
+- **Suitcase Deadlift** adds `abdominals` and `forearms`, because resisting the one-sided load is the point of it. Other one-sided lifts add neither for that.
+- **Back extensions** have `lower-back` as primary, then `glutes` and `hamstrings`. Reverse hyperextensions are the other way round.
+- **Hip thrusts and glute bridges** have `glutes` as primary, then `hamstrings`.
+- **Hip abduction**, including clamshells and lateral walks, has `abductors` as primary, then `glutes`.
 - **Leg curls** have `calves` as secondary, because the gastrocnemius, a calf muscle, also bends the knee.
 - **Shin exercises**, such as Tibialis Raise, have `calves` as primary, because the shin has no muscle of its own.
 
@@ -54,9 +61,11 @@ Name, category, equipment, aliases, load type, training type parent and watch ty
 | `intermediate` | Free-weight compounds that need bracing or a hinge, real strength relative to body weight, or balance on one side: Back Squat, Bench Press, Pull-Up, Dip, Bulgarian Split Squat, Kettlebell Swing, Box Jump | Needs a fitness base or a basic skill: Threshold Ride, Bouldering  |
 | `expert`       | High skill, explosive barbell work, advanced gymnastic leverage, or high-impact reactive jumps: Clean and Jerk, Muscle-Up, Pistol Squat, Depth Jump                                                         | Needs training or supervision to be safe: Freediving, Ice Climbing |
 
-Bodyweight, dumbbell and kettlebell lunges, split squats and step-ups are `beginner`, unless the rear foot is raised or the load is overhead. Leg curls with the hips raised and the feet on a ball, sliders or straps are `intermediate`.
-
 Simple single-joint barbell lifts, basic bodyweight holds and light carries are `beginner` too. Steady cardio, such as Walking or an exercise bike, is `beginner`.
+
+Free-weight hinges are `intermediate`, dumbbell and kettlebell ones included; band, cable, machine and Smith machine hinges are `beginner`. Hip thrusts and glute bridges are `beginner`, except with a barbell, and except hip thrusts on one leg.
+
+Bodyweight, dumbbell and kettlebell lunges, split squats and step-ups are `beginner`, unless the rear foot is raised or the load is overhead. Leg curls with the hips raised and the feet on a ball, sliders or straps are `intermediate`.
 
 ### Force and mechanic
 
@@ -78,6 +87,9 @@ Awkward cases:
 | Reverse flys, pull-aparts, pullovers, Y raises                             | `pull`   | They train the rowing and pulldown muscles                                                    |
 | Upright rows                                                               | `pull`   | The load is pulled up along the body                                                          |
 | Hip abduction, side-lying leg raises                                       | `push`   | The leg presses outwards                                                                      |
+| Clamshells, reverse clamshells                                             | `push`   | They follow hip abduction                                                                     |
+| Deadlifts that look like squats: sumo, trap bar, Jefferson                 | `pull`   | Every deadlift is `pull`; Barbell Hack Squat is a squat, so `push`                            |
+| Holds where the limbs move, such as Glute Bridge March                     | `static` | The listed muscles hold a position                                                            |
 | Hip adduction                                                              | `pull`   | The leg is drawn inwards                                                                      |
 | Hip thrusts, glute bridges                                                 | `push`   | The hips press the load up; there is no hinge to pull out of                                  |
 | Kickbacks, pull-throughs, back extensions                                  | `pull`   | They are hinges, or the top half of one. A triceps kickback is a triceps extension, so `push` |

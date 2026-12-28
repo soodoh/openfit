@@ -1,0 +1,27 @@
+{
+	"catalogKey": "band-hip-abduction",
+	"name": "Band Hip Abduction",
+	"category": "strength",
+	"equipment": "resistance-band",
+	"aliases": [
+		{
+			"alias": "Seated Band Hip Abduction",
+			"importDefault": true
+		},
+		{
+			"alias": "Standing Band Hip Abduction",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["abductors"],
+	"secondaryMuscles": ["glutes"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

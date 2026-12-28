@@ -1,0 +1,27 @@
+{
+	"catalogKey": "side-lying-leg-raise",
+	"name": "Side-Lying Leg Raise",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Side Leg Raise",
+			"importDefault": true
+		},
+		{
+			"alias": "Side-Lying Hip Abduction",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["abductors"],
+	"secondaryMuscles": ["glutes"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

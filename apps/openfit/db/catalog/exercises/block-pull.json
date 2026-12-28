@@ -1,0 +1,23 @@
+{
+	"catalogKey": "block-pull",
+	"name": "Block Pull",
+	"category": "powerlifting",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Block Deadlift",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes", "hamstrings", "lower-back"],
+	"secondaryMuscles": ["forearms", "traps", "upper-back", "quadriceps"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

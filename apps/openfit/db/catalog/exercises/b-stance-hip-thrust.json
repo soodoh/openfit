@@ -1,0 +1,27 @@
+{
+	"catalogKey": "b-stance-hip-thrust",
+	"name": "B-Stance Hip Thrust",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Kickstand Hip Thrust",
+			"importDefault": true
+		},
+		{
+			"alias": "Staggered-Stance Hip Thrust",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes"],
+	"secondaryMuscles": ["hamstrings"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

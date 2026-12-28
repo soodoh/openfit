@@ -1,0 +1,23 @@
+{
+	"catalogKey": "single-leg-glute-bridge",
+	"name": "Single-Leg Glute Bridge",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Single-Leg Bridge",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes"],
+	"secondaryMuscles": ["hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

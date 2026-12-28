@@ -1,0 +1,27 @@
+{
+	"catalogKey": "trap-bar-deficit-deadlift",
+	"name": "Trap Bar Deficit Deadlift",
+	"category": "strength",
+	"equipment": "trap-bar",
+	"aliases": [
+		{
+			"alias": "Deficit Trap Bar Deadlift",
+			"importDefault": true
+		},
+		{
+			"alias": "Hex Bar Deficit Deadlift",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["hamstrings", "lower-back", "forearms", "traps"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,27 @@
+{
+	"catalogKey": "dumbbell-stiff-legged-deadlift",
+	"name": "Dumbbell Stiff-Legged Deadlift",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Dumbbell Stiff-Leg Deadlift",
+			"importDefault": true
+		},
+		{
+			"alias": "Dumbbell Straight-Leg Deadlift",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings", "glutes"],
+	"secondaryMuscles": ["lower-back"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

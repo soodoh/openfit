@@ -1,0 +1,47 @@
+{
+	"catalogKey": "machine-hip-abduction",
+	"name": "Machine Hip Abduction",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Hip Abduction Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Abductor Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Thigh Abductor",
+			"importDefault": true
+		},
+		{
+			"alias": "Hip Abduction",
+			"importDefault": true
+		},
+		{
+			"alias": "Hip Abductor",
+			"importDefault": true
+		},
+		{
+			"alias": "Leg Abduction",
+			"importDefault": true
+		},
+		{
+			"alias": "Outer Thigh Machine",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["abductors"],
+	"secondaryMuscles": ["glutes"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

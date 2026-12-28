@@ -1,0 +1,18 @@
+{
+	"catalogKey": "barbell-glute-bridge",
+	"name": "Barbell Glute Bridge",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes"],
+	"secondaryMuscles": ["hamstrings"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

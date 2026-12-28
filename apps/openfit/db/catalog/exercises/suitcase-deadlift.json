@@ -1,0 +1,27 @@
+{
+	"catalogKey": "suitcase-deadlift",
+	"name": "Suitcase Deadlift",
+	"category": "strength",
+	"equipment": "kettlebell",
+	"aliases": [
+		{
+			"alias": "Kettlebell Suitcase Deadlift",
+			"importDefault": true
+		},
+		{
+			"alias": "Single-Arm Deadlift",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes", "hamstrings", "lower-back"],
+	"secondaryMuscles": ["quadriceps", "abdominals", "forearms"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

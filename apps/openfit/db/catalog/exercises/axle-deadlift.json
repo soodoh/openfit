@@ -1,0 +1,23 @@
+{
+	"catalogKey": "axle-deadlift",
+	"name": "Axle Deadlift",
+	"category": "strongman",
+	"equipment": "other",
+	"aliases": [
+		{
+			"alias": "Fat Bar Deadlift",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes", "hamstrings", "lower-back"],
+	"secondaryMuscles": ["forearms", "quadriceps", "traps", "upper-back"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

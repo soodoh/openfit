@@ -1,0 +1,31 @@
+{
+	"catalogKey": "cable-glute-kickback",
+	"name": "Cable Glute Kickback",
+	"category": "strength",
+	"equipment": "cable",
+	"aliases": [
+		{
+			"alias": "Glute Kickback",
+			"importDefault": true
+		},
+		{
+			"alias": "Cable Kickback",
+			"importDefault": true
+		},
+		{
+			"alias": "Cable Hip Extension",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes"],
+	"secondaryMuscles": ["hamstrings"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

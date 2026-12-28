@@ -1,0 +1,35 @@
+{
+	"catalogKey": "band-romanian-deadlift",
+	"name": "Band Romanian Deadlift",
+	"category": "strength",
+	"equipment": "resistance-band",
+	"aliases": [
+		{
+			"alias": "Band Stiff-Legged Deadlift",
+			"importDefault": true
+		},
+		{
+			"alias": "Band Straight-Leg Deadlift",
+			"importDefault": true
+		},
+		{
+			"alias": "Band RDL",
+			"importDefault": true
+		},
+		{
+			"alias": "Banded RDL",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings", "glutes"],
+	"secondaryMuscles": ["lower-back"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

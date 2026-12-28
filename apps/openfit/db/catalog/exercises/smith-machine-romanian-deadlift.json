@@ -1,0 +1,35 @@
+{
+	"catalogKey": "smith-machine-romanian-deadlift",
+	"name": "Smith Machine Romanian Deadlift",
+	"category": "strength",
+	"equipment": "smith-machine",
+	"aliases": [
+		{
+			"alias": "RDL",
+			"importDefault": false
+		},
+		{
+			"alias": "Smith Machine Stiff-Legged Deadlift",
+			"importDefault": true
+		},
+		{
+			"alias": "Romanian Deadlift",
+			"importDefault": false
+		},
+		{
+			"alias": "Smith Machine RDL",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings", "glutes"],
+	"secondaryMuscles": ["lower-back", "forearms", "traps", "upper-back"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

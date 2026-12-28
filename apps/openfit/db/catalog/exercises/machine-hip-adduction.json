@@ -1,0 +1,47 @@
+{
+	"catalogKey": "machine-hip-adduction",
+	"name": "Machine Hip Adduction",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Hip Adduction Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Adductor Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Thigh Adductor",
+			"importDefault": true
+		},
+		{
+			"alias": "Hip Adduction",
+			"importDefault": true
+		},
+		{
+			"alias": "Hip Adductor",
+			"importDefault": true
+		},
+		{
+			"alias": "Leg Adduction",
+			"importDefault": true
+		},
+		{
+			"alias": "Inner Thigh Machine",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["adductors"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}
