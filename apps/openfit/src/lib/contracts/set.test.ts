@@ -53,6 +53,19 @@ describe("serializeSet", () => {
 			.set({ createdAt: CREATED, updatedAt: UPDATED });
 		await db.update(schema.repetitionUnits).set({ createdAt: CREATED });
 		await db.update(schema.weightUnits).set({ createdAt: CREATED });
+		// No response may send these.
+		await db
+			.update(schema.exercises)
+			.set({ catalogKey: "cable-fly" })
+			.where(eq(schema.exercises.id, "archived"));
+		await db
+			.update(schema.repetitionUnits)
+			.set({ catalogKey: "repetitions" })
+			.where(eq(schema.repetitionUnits.id, "Repetitions"));
+		await db
+			.update(schema.weightUnits)
+			.set({ catalogKey: "kg" })
+			.where(eq(schema.weightUnits.id, "kg"));
 	});
 	afterAll(() => database.close());
 

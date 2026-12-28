@@ -108,6 +108,7 @@ function createExerciseRow(overrides: Partial<ExerciseRow> = {}): ExerciseRow {
 	return {
 		id: "exercise-1",
 		name: "Bench Press",
+		catalogKey: null,
 		equipmentId: null,
 		force: null,
 		level: "beginner",
@@ -304,12 +305,14 @@ function createLoadedSet({
 					},
 		repetitionUnit: {
 			name: REPETITION_UNIT.repetitions,
+			catalogKey: null,
 			createdAt: FIXTURE_DATE,
 			...repetitionUnit,
 			id: repetitionUnitId,
 		},
 		weightUnit: {
 			name: WEIGHT_UNIT.lb,
+			catalogKey: null,
 			createdAt: FIXTURE_DATE,
 			...weightUnit,
 			id: weightUnitId,

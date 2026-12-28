@@ -35,12 +35,18 @@ const lookupRows = (names: string[]) =>
 	names.map((name, index) => ({
 		id: `lookup_${99 - index}`,
 		name,
+		catalogKey: `key-${name}`,
 		createdAt: CREATED_AT,
 	}));
-/** A row as the route sends it. */
-const sent = (row: ReturnType<typeof lookupRows>[number]) => ({
-	...row,
-	createdAt: row.createdAt.toISOString(),
+/** A row as the route sends it: without its catalog key. */
+const sent = ({
+	id,
+	name,
+	createdAt,
+}: ReturnType<typeof lookupRows>[number]) => ({
+	id,
+	name,
+	createdAt: createdAt.toISOString(),
 });
 
 async function list(query: string) {
@@ -175,6 +181,7 @@ describe("POST /api/admin/lookups", () => {
 			{
 				id: response.body.id,
 				name: "Cable Machine",
+				catalogKey: null,
 				createdAt: expect.any(Date),
 			},
 		]);
