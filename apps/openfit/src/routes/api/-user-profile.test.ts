@@ -87,14 +87,17 @@ beforeEach(async () => {
 		.where(eq(schema.userProfiles.userId, "user_1"));
 	// No response may send these.
 	for (const table of [schema.repetitionUnits, schema.weightUnits]) {
-		await db.update(table).set({ catalogKey: sql`lower(${table.name})` });
+		await db.update(table).set({
+			catalogKey: sql`lower(${table.name})`,
+			retiredAt: SEEDED_AT,
+		});
 	}
 	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 });
 
 afterAll(() => database.close());
 
-/** A seeded unit as the route sends it: without its catalog key. */
+/** A seeded unit as the route sends it: without what only the sync uses. */
 const unit = (name: string) => ({
 	id: name,
 	name,

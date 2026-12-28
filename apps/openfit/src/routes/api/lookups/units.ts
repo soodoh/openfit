@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { asc } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
-import { withoutCatalogKey } from "@/db/schema/catalog-key";
+import { withoutCatalogColumns } from "@/db/schema/catalog-key";
 // GET /api/lookups/units - Get all units (repetition and weight)
 export const Route = createFileRoute("/api/lookups/units")({
 	server: {
@@ -10,11 +10,11 @@ export const Route = createFileRoute("/api/lookups/units")({
 			GET: async () => {
 				const [repetitionUnits, weightUnits] = await Promise.all([
 					db.query.repetitionUnits.findMany({
-						...withoutCatalogKey,
+						...withoutCatalogColumns,
 						orderBy: asc(schema.repetitionUnits.name),
 					}),
 					db.query.weightUnits.findMany({
-						...withoutCatalogKey,
+						...withoutCatalogColumns,
 						orderBy: asc(schema.weightUnits.name),
 					}),
 				]);

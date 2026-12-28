@@ -34,7 +34,7 @@
 		"pretest:run": "bun run catalog:build",
 		"test:run": "vitest run",
 		"test:shutdown": "bun scripts/verify-shutdown.ts",
-		"test:transactions": "bun scripts/verify-transactions.ts && bun scripts/verify-reset-backup.ts",
+		"test:transactions": "bun scripts/verify-transactions.ts && bun scripts/verify-reset-backup.ts && bun scripts/verify-catalog-sync.ts",
 		"pretest:coverage": "bun run catalog:build",
 		"test:coverage": "vitest run --coverage --fileParallelism=false",
 		"test:e2e": "playwright test",

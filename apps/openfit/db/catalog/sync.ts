@@ -1,0 +1,62 @@
+import { schema } from "@/db/schema";
+import { messageOf } from "../error-message";
+import { runTransaction, type Transaction } from "../transaction";
+import type { Catalog } from "./format";
+import { removeUnusedLookups, syncLookups } from "./sync-lookups";
+
+/** Its major, minor and patch numbers. */
+function parseVersion(version: string): number[] {
+	if (!/^\d+\.\d+\.\d+$/.test(version)) {
+		throw new Error(`"${version}" is not a version like 1.2.3`);
+	}
+	return version.split(".").map(Number);
+}
+
+function isOlder(version: string, than: string): boolean {
+	const numbers = parseVersion(version);
+	const others = parseVersion(than);
+	const index = numbers.findIndex((number, i) => number !== others[i]);
+	return index !== -1 && numbers[index] < others[index];
+}
+
+function saveVersion(tx: Transaction, version: string): void {
+	tx.insert(schema.catalogSync)
+		.values({ id: 1, version })
+		.onConflictDoUpdate({ target: schema.catalogSync.id, set: { version } })
+		.run();
+}
+
+/**
+ * Brings what is built in on this instance in line with `catalog`, all or
+ * nothing: if it throws, the database is unchanged. A catalog older than the
+ * last synced one is skipped with a warning. Only syncs the lookups so far, and
+ * nothing calls it yet.
+ */
+export function syncCatalog(catalog: Catalog): void {
+	let last: string | undefined;
+	let skipped = false;
+	try {
+		runTransaction((tx) => {
+			last = tx.select().from(schema.catalogSync).get()?.version;
+			skipped = isOlder(catalog.version, last ?? catalog.version);
+			if (skipped) {
+				return;
+			}
+			syncLookups(tx, catalog);
+			removeUnusedLookups(tx, catalog);
+			if (last !== catalog.version) {
+				saveVersion(tx, catalog.version);
+			}
+		});
+	} catch (error) {
+		throw new Error(
+			`Could not sync the Exercise catalog ${catalog.version}, so nothing was changed: ${messageOf(error)}`,
+			{ cause: error },
+		);
+	}
+	if (skipped) {
+		console.warn(
+			`[openfit] The Exercise catalog of this version, ${catalog.version}, is older than the one last synced, ${last}, so it was not synced.`,
+		);
+	}
+}
