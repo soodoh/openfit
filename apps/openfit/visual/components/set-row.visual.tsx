@@ -18,38 +18,53 @@ type Variant = {
 	repUnit: typeof repetitions | typeof seconds;
 	weightUnit: typeof lb | typeof bodyWeight;
 	/** A saved rest time and RPE, or neither. */
-	effort: boolean;
+	restAndRpe: boolean;
 };
 
 /** Every unit pair with and without rest and RPE, spread over the load types. */
 const variants: Variant[] = [
-	{ loadType: "external", repUnit: repetitions, weightUnit: lb, effort: true },
+	{
+		loadType: "external",
+		repUnit: repetitions,
+		weightUnit: lb,
+		restAndRpe: true,
+	},
 	{
 		loadType: "external",
 		repUnit: seconds,
 		weightUnit: bodyWeight,
-		effort: false,
+		restAndRpe: false,
 	},
 	{
 		loadType: "bodyweight",
 		repUnit: repetitions,
 		weightUnit: bodyWeight,
-		effort: true,
+		restAndRpe: true,
 	},
-	{ loadType: "bodyweight", repUnit: seconds, weightUnit: lb, effort: false },
+	{
+		loadType: "bodyweight",
+		repUnit: seconds,
+		weightUnit: lb,
+		restAndRpe: false,
+	},
 	{
 		loadType: "bodyweight",
 		repUnit: seconds,
 		weightUnit: bodyWeight,
-		effort: true,
+		restAndRpe: true,
 	},
-	{ loadType: "assisted", repUnit: repetitions, weightUnit: lb, effort: false },
-	{ loadType: "assisted", repUnit: seconds, weightUnit: lb, effort: true },
+	{
+		loadType: "assisted",
+		repUnit: repetitions,
+		weightUnit: lb,
+		restAndRpe: false,
+	},
+	{ loadType: "assisted", repUnit: seconds, weightUnit: lb, restAndRpe: true },
 	{
 		loadType: "assisted",
 		repUnit: repetitions,
 		weightUnit: bodyWeight,
-		effort: false,
+		restAndRpe: false,
 	},
 ];
 
@@ -74,10 +89,11 @@ const layouts: { width: number; places: Place[] }[] = [
 			{
 				view: ListView.EditTemplate,
 				gutter: 18,
-				// #532: the reps unit runs under the weight input in some lb rows.
+				// #532: the reps unit runs under the weight input in these lb rows.
+				// Its criteria stop at 390px, but the overlap reaches this width.
 				rows: variants.filter(
-					({ repUnit, weightUnit, effort }) =>
-						weightUnit !== lb || (repUnit === seconds && effort),
+					({ repUnit, weightUnit, restAndRpe }) =>
+						weightUnit !== lb || (repUnit === seconds && restAndRpe),
 				),
 			},
 		],
@@ -88,13 +104,13 @@ const layouts: { width: number; places: Place[] }[] = [
 			// A routine day beside the day list, where the row can't wrap.
 			{
 				view: ListView.EditTemplate,
-				gutter: 144,
+				gutter: 147,
 				// #534: the reps unit runs into the weight column.
 				rows: variants.filter(
-					({ repUnit, effort }) => repUnit === seconds && !effort,
+					({ repUnit, restAndRpe }) => repUnit === seconds && !restAndRpe,
 				),
 			},
-			{ view: ListView.ViewSession, gutter: 59, rows: variants },
+			{ view: ListView.ViewSession, gutter: 60, rows: variants },
 		],
 	},
 ];
@@ -102,7 +118,7 @@ const layouts: { width: number; places: Place[] }[] = [
 function SetRow({
 	view,
 	index,
-	variant: { loadType, repUnit, weightUnit, effort },
+	variant: { loadType, repUnit, weightUnit, restAndRpe },
 }: {
 	view: Place["view"];
 	index: number;
@@ -113,8 +129,8 @@ function SetRow({
 		order: index,
 		reps: repUnit === seconds ? 45 : 12,
 		weight: weightUnit === lb ? 62.5 : 1,
-		restTime: effort ? 75 : 0,
-		rpe: effort ? 8.5 : null,
+		restTime: restAndRpe ? 75 : 0,
+		rpe: restAndRpe ? 8.5 : null,
 		exercise: { loadType },
 		repetitionUnit: { name: repUnit },
 		weightUnit: { name: weightUnit },
