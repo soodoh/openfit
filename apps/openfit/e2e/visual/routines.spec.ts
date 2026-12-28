@@ -7,6 +7,7 @@ import {
 	withVisualUser,
 } from "@/e2e/visual/visual-fixture";
 import type { RoutineDayDetail } from "@/lib/contracts/routine-day";
+import { REPETITION_UNIT, WEIGHT_UNIT } from "@/lib/units";
 
 const now = new Date("2026-04-08T12:00:00Z");
 
@@ -27,8 +28,8 @@ async function withRoutineBuilder(
 		async ({ post, lookup }) => {
 			const categoryId = await lookup("categories", "Strength");
 			const muscleId = await lookup("muscleGroups", "Quadriceps");
-			const reps = await lookup("repetitionUnits", "Reps");
-			const lb = await lookup("weightUnits", "lbs");
+			const reps = await lookup("repetitionUnits", REPETITION_UNIT.repetitions);
+			const lb = await lookup("weightUnits", WEIGHT_UNIT.lb);
 			const exercise = (name: string) =>
 				post<{ id: string }>("/api/exercises", {
 					name,
