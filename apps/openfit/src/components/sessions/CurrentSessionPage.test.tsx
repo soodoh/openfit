@@ -9,11 +9,15 @@ import {
 } from "@/lib/rest-timer-storage";
 import type { Units } from "@/lib/types";
 import { createWorkoutSession } from "@/test/fixtures";
+import { queryResult } from "@/test/query-result";
 import { CurrentSessionPage } from "./CurrentSessionPage";
 
 const mockNavigate = vi.fn();
 const mockMutateAsync = vi.fn();
-vi.mock("@tanstack/react-query", () => ({ useIsMutating: () => 0 }));
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-query")>()),
+	useIsMutating: () => 0,
+}));
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({ children, to, ...props }: { children: ReactNode; to: string }) => (
 		<a href={to} {...props} rel="noreferrer">
@@ -24,6 +28,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@/hooks", () => ({
 	useFinishSession: () => ({ mutateAsync: mockMutateAsync }),
+	useUserProfile: () => queryResult.loaded(null),
 }));
 vi.mock("@/components/workoutSet/WorkoutList", () => ({
 	WorkoutList: () => <div data-testid="workout-list" />,

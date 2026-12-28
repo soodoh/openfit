@@ -856,8 +856,9 @@ describe("Logs", () => {
 				name: "Leg day",
 				notes: "Heavy squats",
 				impression: 3,
-				startTime: new Date("2026-05-19T17:10").valueOf(),
-				endTime: new Date("2026-05-19T18:14").valueOf(),
+				// Untouched, so the saved times stay.
+				startTime: undefined,
+				endTime: undefined,
 			});
 			await expect
 				.element(screen.getByRole("button", { name: "Edit workout" }))

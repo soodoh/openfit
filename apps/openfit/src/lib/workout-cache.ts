@@ -400,7 +400,10 @@ export async function saveProfileBodyWeight<Result>(
 	return result;
 }
 
-/** Like `saveSessionEdit`, for finishing a workout, which can also change routines. */
+/**
+ * Like `saveSessionEdit`, for finishing a workout, which can also change routines
+ * and give the profile a body weight.
+ */
 export function saveFinishedSession(
 	queryClient: QueryClient,
 	request: () => Promise<WorkoutSession>,
@@ -408,10 +411,11 @@ export function saveFinishedSession(
 	return saveSessionEdit(queryClient, async () => {
 		const session = await request();
 		// Here, so that it doesn't wait for Logs. Even if this request had no routine
-		// step: an earlier attempt whose response was lost may have had one.
+		// step or body weight: an earlier attempt whose response was lost may have.
 		void refresh(queryClient, [
 			queryKeys.routines.all,
 			queryKeys.routineDays.all,
+			queryKeys.userProfile.all,
 		]);
 		return session;
 	});

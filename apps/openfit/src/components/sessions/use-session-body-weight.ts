@@ -12,7 +12,7 @@ import { displayWeightUnit } from "@/lib/personal-records";
 import type { WeightUnitName } from "@/lib/units";
 
 /**
- * The body weight in a form with a session's details. It starts as the session's
+ * The body weight in a form for a session. It starts as the session's
  * own, or as the profile's for a new session. Until the user changes it, it
  * follows what is saved and isn't sent: a session keeps its own, and the server
  * gives a new one the profile's.
@@ -20,8 +20,18 @@ import type { WeightUnitName } from "@/lib/units";
 export function useSessionBodyWeight(
 	/** Left out for a new session. */
 	session: BodyWeight | undefined,
-	/** Called when the user changes the entry, with whether it differs from what is saved. */
-	onChange?: (changed: boolean) => void,
+	{
+		onChange,
+		hint,
+		ignoreProfileUnit = false,
+	}: {
+		/** Called when the user changes the entry, with whether it differs from what is saved. */
+		onChange?: (changed: boolean) => void;
+		/** Replaces the hint of a form with a session's details. */
+		hint?: string;
+		/** Preselects the default weight unit over the profile's body weight unit. */
+		ignoreProfileUnit?: boolean;
+	} = {},
 ) {
 	// biome-ignore lint/plugin: without a profile a new session's hint says it hasn't loaded, and an existing session without one only preselects lb, which the field shows
 	const { data: profile } = useUserProfile();
@@ -38,7 +48,7 @@ export function useSessionBodyWeight(
 		unit:
 			saved?.bodyWeightUnit ??
 			chosenUnit ??
-			profile?.bodyWeightUnit ??
+			(ignoreProfileUnit ? undefined : profile?.bodyWeightUnit) ??
 			displayWeightUnit(profile?.defaultWeightUnit?.name),
 	};
 	const isChanged = (next: BodyWeightEntry) =>
@@ -61,9 +71,11 @@ export function useSessionBodyWeight(
 			...entry,
 			onValueChange: (value: string) => change({ ...entry, value }),
 			onUnitChange: (unit: WeightUnitName) => change({ ...entry, unit }),
-			hint: saved
-				? "Optional. Changes here don't affect your profile."
-				: "Your profile hasn't loaded. Leave this blank to use its body weight.",
+			hint:
+				hint ??
+				(saved
+					? "Optional. Changes here don't affect your profile."
+					: "Your profile hasn't loaded. Leave this blank to use its body weight."),
 			error,
 			inputRef,
 		},

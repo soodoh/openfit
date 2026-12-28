@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.48
+
+### Patch Changes
+
+- 8c5e5fa: The Finish dialog now asks for your body weight when a workout with bodyweight or assisted sets has none. The volume includes it as you type, and finishing also saves it to your profile if that has none.
+
 ## 0.12.47
 
 ### Patch Changes
