@@ -10,7 +10,7 @@ import { createWorkoutSet, createWorkoutSetGroup } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
 import "@/styles/globals.css";
 
-// The seeded unit names, as a lifter's set rows show them.
+// Seeded unit names, as a lifter's set rows show them.
 const { repetitions, seconds } = REPETITION_UNIT;
 const { lb, bodyWeight } = WEIGHT_UNIT;
 
