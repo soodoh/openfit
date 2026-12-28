@@ -78,11 +78,22 @@ async function fetchExercise(id: string): Promise<ExerciseDetail | null> {
 	}
 	return fetchJson<ExerciseDetail>(response, "Failed to fetch exercise");
 }
+type ExerciseSearchFilters = {
+	equipmentIds?: string[];
+	limit: number;
+	/** Only exercises that a custom, or a shared, exercise can have as its unassisted version. */
+	unassistedVersionFor?: "custom" | "shared";
+	excludeExerciseId?: string;
+};
 // Search exercises (simple list, not paginated)
 async function searchExercises(
 	term: string,
-	equipmentIds?: string[],
-	limit = 20,
+	{
+		equipmentIds,
+		limit,
+		unassistedVersionFor,
+		excludeExerciseId,
+	}: ExerciseSearchFilters,
 	signal?: AbortSignal,
 ): Promise<ExerciseSummary[]> {
 	const params = new URLSearchParams();
@@ -93,6 +104,12 @@ async function searchExercises(
 		for (const id of equipmentIds) {
 			params.append("equipmentIds", id);
 		}
+	}
+	if (unassistedVersionFor) {
+		params.set("unassistedVersionFor", unassistedVersionFor);
+	}
+	if (excludeExerciseId) {
+		params.set("exclude", excludeExerciseId);
 	}
 	params.set("limit", String(limit));
 	const response = await fetch(`/api/exercises/search?${params}`, { signal });
@@ -170,16 +187,21 @@ export function useExercise(
 export function useExerciseSearch(
 	term: string,
 	equipmentIds?: string[],
-	options?: { enabled?: boolean; limit?: number },
+	{
+		enabled = true,
+		limit = 20,
+		...options
+	}: { enabled?: boolean } & Partial<
+		Omit<ExerciseSearchFilters, "equipmentIds">
+	> = {},
 ): UseQueryResult<ExerciseSummary[]> {
-	const limit = options?.limit ?? 20;
-	const queryKey = queryKeys.exercises.search(term, { equipmentIds, limit });
+	const filters = { ...options, equipmentIds, limit };
+	const queryKey = queryKeys.exercises.search(term, filters);
 	return useQuery({
 		queryKey,
-		queryFn: async ({ signal }) =>
-			searchExercises(term, equipmentIds, limit, signal),
-		enabled: options?.enabled ?? true,
-		// Hold the results while only the term changes. Another equipment filter
+		queryFn: async ({ signal }) => searchExercises(term, filters, signal),
+		enabled,
+		// Hold the results while only the term changes. Another filter
 		// must not show them: they could include exercises it rules out
 		placeholderData: (previousData, previousQuery) =>
 			hashKey(previousQuery?.queryKey.slice(-1) ?? []) ===

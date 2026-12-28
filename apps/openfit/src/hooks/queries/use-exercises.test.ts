@@ -305,6 +305,26 @@ describe("use-exercises queries", () => {
 		).toEqual(results);
 	});
 
+	it("searches for an unassisted version", async () => {
+		const fetchMock = mockJsonSuccess([exercise]);
+		vi.stubGlobal("fetch", fetchMock);
+		const { wrapper } = createTestQueryWrapper();
+
+		const { result } = await renderHook(
+			() =>
+				useExerciseSearch("", undefined, {
+					unassistedVersionFor: "shared",
+					excludeExerciseId: "band",
+				}),
+			{ wrapper },
+		);
+		await vi.waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+		const { searchParams } = getFetchRequest(fetchMock).url;
+		expect(searchParams.get("unassistedVersionFor")).toBe("shared");
+		expect(searchParams.get("exclude")).toBe("band");
+	});
+
 	it("keeps exercise search enabled even when the search term is empty", async () => {
 		const results = [exercise];
 		const fetchMock = mockJsonSuccess(results);

@@ -141,6 +141,42 @@ describe("GET /api/exercises/search", () => {
 		]);
 	});
 
+	it("offers only exercises that can be the unassisted version of another", async () => {
+		await database.db.insert(schema.exercises).values(
+			[
+				{ id: "pullup", name: "Pull-up" },
+				{ id: "band", name: "Band pull-up", loadType: "assisted" as const },
+				{ id: "old", name: "Old pull-up", archivedAt: new Date() },
+				{ id: "mine", name: "My pull-up", createdByUserId: "user_1" },
+				{ id: "edited", name: "Edited pull-up", createdByUserId: "user_1" },
+				{ id: "theirs", name: "Their pull-up", createdByUserId: "user_2" },
+			].map((exercise) => ({ ...exercise, categoryId: "strength" })),
+		);
+		fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
+		const search = async (query: string) => {
+			const response = await handlers.GET({
+				request: new Request(
+					`http://localhost/api/exercises/search?q=pull-up&${query}`,
+				),
+			});
+			expect(response.status).toBe(200);
+			const items = (await response.json()) as Array<{ id: string }>;
+			return items.map(({ id }) => id);
+		};
+
+		await expect(
+			search("unassistedVersionFor=custom&exclude=edited"),
+		).resolves.toEqual(["mine", "pullup"]);
+		await expect(
+			search("unassistedVersionFor=shared&exclude=band"),
+		).resolves.toEqual(["pullup"]);
+		await expect(search("exclude=edited")).resolves.toEqual([
+			"band",
+			"mine",
+			"pullup",
+		]);
+	});
+
 	it("returns 500 when searching exercises fails unexpectedly", async () => {
 		const { sqlite } = database;
 		sqlite.exec("alter table exercises rename to exercises_away");

@@ -35,6 +35,11 @@ describe("exercise serializers", () => {
 		loadType: "assisted",
 		categoryId: "strength",
 	};
+	const NO_LINKS = {
+		unassistedVersion: null,
+		assistedVersions: [],
+		storedUnassistedVersion: null,
+	};
 	const BARE_FIELDS = {
 		id: "bare",
 		name: "Plank",
@@ -109,7 +114,14 @@ describe("exercise serializers", () => {
 			throw new Error("exercise was not saved");
 		}
 		const imageUrls = row.images.map(({ path }) => path);
-		return { ...row, imageUrls, imageUrl: imageUrls[0] };
+		return {
+			...row,
+			imageUrls,
+			imageUrl: imageUrls[0],
+			unassistedVersion: null,
+			assistedVersions: [],
+			storedUnassistedVersion: null,
+		};
 	}
 
 	it("returns a summary with the exercise's own fields, primary muscles and image", () => {
@@ -141,6 +153,7 @@ describe("exercise serializers", () => {
 			secondaryMuscleIds: ["Shoulders"],
 			instructions: ["Kneel on the pad", "Press up"],
 			imageUrls: ["/api/uploads/dip-1.png", "/api/uploads/dip-2.png"],
+			...NO_LINKS,
 		});
 		expect(serializeExerciseDetail(bare)).toStrictEqual({
 			...BARE_FIELDS,
@@ -151,7 +164,39 @@ describe("exercise serializers", () => {
 			secondaryMuscleIds: [],
 			instructions: [],
 			imageUrls: [],
+			...NO_LINKS,
 		});
+	});
+
+	it("returns only the id, name and archived state of a linked exercise", () => {
+		const link = { id: "full", name: "Assisted Dip", archived: true };
+
+		const detail = serializeExerciseDetail({
+			...bare,
+			unassistedVersion: full,
+			assistedVersions: [full],
+			storedUnassistedVersion: full,
+		});
+		expect(detail).toMatchObject({
+			unassistedVersion: link,
+			assistedVersions: [link],
+			storedUnassistedVersion: link,
+		});
+		expect(detail.unassistedVersion).toStrictEqual(link);
+		expect(
+			serializeAdminExercise({ ...bare, storedUnassistedVersion: full })
+				.storedUnassistedVersion,
+		).toStrictEqual(link);
+	});
+
+	it("leaves the id of the stored link out of every response's own fields", () => {
+		for (const serialize of [
+			serializeExerciseSummary,
+			serializeExerciseDetail,
+			serializeAdminExercise,
+		]) {
+			expect(serialize(full)).not.toHaveProperty("unassistedVersionId");
+		}
 	});
 
 	it("returns an admin exercise with named relations and whether it is archived", () => {
@@ -169,6 +214,7 @@ describe("exercise serializers", () => {
 				{ id: "Triceps", name: "Triceps" },
 			],
 			secondaryMuscles: [{ id: "Shoulders", name: "Shoulders" }],
+			storedUnassistedVersion: null,
 		});
 		expect(serializeAdminExercise(bare)).toStrictEqual({
 			...BARE_FIELDS,
@@ -181,6 +227,7 @@ describe("exercise serializers", () => {
 			category: { id: "strength", name: "Strength" },
 			primaryMuscles: [],
 			secondaryMuscles: [],
+			storedUnassistedVersion: null,
 		});
 	});
 
@@ -218,6 +265,7 @@ describe("exercise schemas", () => {
 		force: "push",
 		mechanic: "compound",
 		loadType: "external",
+		unassistedVersionId: "dip",
 		secondaryMuscleIds: ["triceps"],
 		instructions: ["Lie on the bench", "Press the barbell upward"],
 	};
@@ -319,9 +367,14 @@ describe("exercise schemas", () => {
 	);
 
 	it.each([...createSchemas, ...updateSchemas])(
-		"clears only the equipment, force and mechanic of a %s exercise with null",
+		"clears only the equipment, force, mechanic and unassisted version of a %s exercise with null",
 		(_, schema) => {
-			const cleared = { equipmentId: null, force: null, mechanic: null };
+			const cleared = {
+				equipmentId: null,
+				force: null,
+				mechanic: null,
+				unassistedVersionId: null,
+			};
 			expect(schema.parse({ ...full, ...cleared })).toEqual({
 				...full,
 				...cleared,

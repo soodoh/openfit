@@ -106,6 +106,8 @@ const exportCustomExerciseSchema = object({
 		.optional(),
 	// Files exported before load types existed leave it out.
 	loadType: zodEnum(ExerciseLoadTypeEnum).optional().default("external"),
+	/** The name of the exercise that an assisted one is linked to. */
+	unassistedVersion: string().trim().nullable().optional(),
 	primaryMuscles: array(string().trim().min(1)).optional().default([]),
 	secondaryMuscles: array(string().trim().min(1)).optional().default([]),
 	instructions: array(string().trim().min(1)).optional().default([]),

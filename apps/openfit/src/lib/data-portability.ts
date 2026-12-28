@@ -15,7 +15,9 @@ import {
 import {
 	insertExercise,
 	isLoadedExerciseVisible,
+	linkUnassistedVersionIfAllowed,
 	listVisibleExerciseNames,
+	shownUnassistedVersion,
 } from "@/lib/exercise-catalog";
 import { ExpectedFailure } from "@/lib/expected-failure";
 import { insertRoutine, insertRoutineDay } from "@/lib/routines";
@@ -143,6 +145,7 @@ export function exportUserData(userId: string, format: DataFormat): string {
 				primaryMuscles: { with: { muscleGroup: true } },
 				secondaryMuscles: { with: { muscleGroup: true } },
 				instructions: { orderBy: asc(schema.exerciseInstructions.order) },
+				unassistedVersion: true,
 			},
 		})
 		.sync();
@@ -181,6 +184,7 @@ export function exportUserData(userId: string, format: DataFormat): string {
 			force: exercise.force,
 			mechanic: exercise.mechanic,
 			loadType: exercise.loadType,
+			unassistedVersion: shownUnassistedVersion(exercise)?.name,
 			primaryMuscles: exercise.primaryMuscles.map(
 				(entry) => entry.muscleGroup.name,
 			),
@@ -303,6 +307,10 @@ function createResolver(tx: Transaction, userId: string) {
 		}
 	}
 	let createdExercises = 0;
+	const requestedLinks: Array<{
+		exercise: { id: string; loadType: ExportLoadType };
+		targetName: string;
+	}> = [];
 
 	return {
 		createdExercises: () => createdExercises,
@@ -334,7 +342,30 @@ function createResolver(tx: Transaction, userId: string) {
 			);
 			exerciseIds.set(key, id);
 			createdExercises += 1;
+			if (details?.unassistedVersion && details.loadType) {
+				requestedLinks.push({
+					exercise: { id, loadType: details.loadType },
+					targetName: details.unassistedVersion,
+				});
+			}
 			return id;
+		},
+		/**
+		 * Links the created exercises to their unassisted versions. Call it last,
+		 * because anything in the file can create a target. This creates none.
+		 */
+		linkUnassistedVersions(): void {
+			for (const { exercise, targetName } of requestedLinks) {
+				const targetId = exerciseIds.get(normalizeName(targetName));
+				if (targetId) {
+					linkUnassistedVersionIfAllowed(
+						tx,
+						{ role: "user", userId },
+						exercise,
+						targetId,
+					);
+				}
+			}
 		},
 		weightUnitId: (name: string | null | undefined) =>
 			weightUnits.findId(name) ?? defaultUnits.weightUnitId,
@@ -422,6 +453,7 @@ export function importUserData(
 				.run();
 			writeSetGroups({ type: "session", id }, session.setGroups);
 		}
+		resolver.linkUnassistedVersions();
 
 		return {
 			importedSessions: data.sessions.length,

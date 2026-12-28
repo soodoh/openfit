@@ -43,7 +43,7 @@ export type ExerciseViewer = {
 export type ExerciseActor =
 	{ role: "admin" } | { role: "user"; userId: string };
 
-export type ExerciseCatalogErrorCode = "NOT_FOUND" | "FORBIDDEN";
+export type ExerciseCatalogErrorCode = "NOT_FOUND" | "FORBIDDEN" | "INVALID";
 
 export class ExerciseCatalogError extends Error {
 	constructor(
@@ -53,6 +53,19 @@ export class ExerciseCatalogError extends Error {
 		super(message);
 		this.name = "ExerciseCatalogError";
 	}
+}
+
+const ERROR_STATUS: Record<ExerciseCatalogErrorCode, number> = {
+	NOT_FOUND: 404,
+	FORBIDDEN: 403,
+	INVALID: 400,
+};
+
+export function catalogErrorResponse(error: ExerciseCatalogError): Response {
+	return Response.json(
+		{ error: error.message },
+		{ status: ERROR_STATUS[error.code] },
+	);
 }
 
 export type ExerciseWriteOptions = {
@@ -77,6 +90,8 @@ export type SearchExercisesParams = {
 	/** Require at least one matching primary muscle. Omit for any; empty array matches nothing without querying. */
 	primaryMuscleIds?: string[];
 	excludeExerciseId?: string;
+	/** Only exercises that a custom, or a shared, exercise can have as its unassisted version. */
+	unassistedVersionFor?: "custom" | "shared";
 	limit?: number;
 };
 
@@ -88,6 +103,7 @@ type ExerciseFilterOptions = {
 	categoryId?: string;
 	primaryMuscleIds?: string[];
 	excludeExerciseId?: string;
+	unassistedVersionFor?: "custom" | "shared";
 };
 
 function sharedCatalogCondition(): SQL {
@@ -144,6 +160,85 @@ export function isExerciseVisible(
 	return exercise !== undefined;
 }
 
+/**
+ * The exercise's stored link, unless the load types of the two don't fit it. It
+ * then stays stored, and is back once they do.
+ */
+export function shownUnassistedVersion<
+	T extends Pick<DbExercise, "loadType">,
+>(exercise: {
+	loadType: DbExercise["loadType"];
+	unassistedVersion: T | null;
+}): T | null {
+	const { loadType, unassistedVersion } = exercise;
+	return loadType === "assisted" && unassistedVersion?.loadType !== "assisted"
+		? unassistedVersion
+		: null;
+}
+
+/**
+ * Step: why the actor may not newly link their exercise to `targetId`, or
+ * undefined if they may. One they can't use is reported like one that doesn't
+ * exist. Links made earlier aren't held to this: a target may since have been
+ * archived or made assisted.
+ */
+function linkProblem(
+	tx: Transaction,
+	actor: ExerciseActor,
+	exercise: { id?: string; loadType?: DbExercise["loadType"] },
+	targetId: string,
+): ExerciseCatalogError | undefined {
+	const target = tx.query.exercises
+		.findFirst({
+			where: and(
+				eq(schema.exercises.id, targetId),
+				// An administrator's own custom exercises are no target for a shared one.
+				visibleCatalogCondition({ userId: createdByUserIdFor(actor) }),
+			),
+		})
+		.sync();
+	if (!target) {
+		return new ExerciseCatalogError(
+			"NOT_FOUND",
+			"Unassisted version not found",
+		);
+	}
+	const invalid = (message: string) =>
+		new ExerciseCatalogError("INVALID", message);
+	if (exercise.loadType !== "assisted") {
+		return invalid("Only an assisted exercise can have an unassisted version");
+	}
+	if (target.id === exercise.id) {
+		return invalid("An exercise can't be its own unassisted version");
+	}
+	if (target.loadType === "assisted") {
+		return invalid("The unassisted version can't be an assisted exercise");
+	}
+	if (target.archivedAt) {
+		return invalid("The unassisted version can't be an archived exercise");
+	}
+	return undefined;
+}
+
+/**
+ * Step: links an exercise the actor just created to its unassisted version, or
+ * leaves it without one if the link isn't allowed.
+ */
+export function linkUnassistedVersionIfAllowed(
+	tx: Transaction,
+	actor: ExerciseActor,
+	exercise: { id: string; loadType: DbExercise["loadType"] },
+	targetId: string,
+): void {
+	if (linkProblem(tx, actor, exercise, targetId)) {
+		return;
+	}
+	tx.update(schema.exercises)
+		.set({ unassistedVersionId: targetId })
+		.where(eq(schema.exercises.id, exercise.id))
+		.run();
+}
+
 function buildExerciseFilterCondition(
 	viewer: ExerciseViewer,
 	filters: ExerciseFilterOptions,
@@ -190,6 +285,12 @@ function buildExerciseFilterCondition(
 	}
 	if (filters.excludeExerciseId) {
 		conditions.push(ne(schema.exercises.id, filters.excludeExerciseId));
+	}
+	if (filters.unassistedVersionFor) {
+		conditions.push(ne(schema.exercises.loadType, "assisted"));
+	}
+	if (filters.unassistedVersionFor === "shared") {
+		conditions.push(sharedCatalogCondition());
 	}
 	if (filters.search) {
 		conditions.push(like(schema.exercises.name, `%${filters.search}%`));
@@ -281,6 +382,7 @@ export async function searchExercises(
 		equipmentIds: params.equipmentIds,
 		primaryMuscleIds: params.primaryMuscleIds,
 		excludeExerciseId: params.excludeExerciseId,
+		unassistedVersionFor: params.unassistedVersionFor,
 	});
 
 	const exercises = await db.query.exercises.findMany({
@@ -307,13 +409,30 @@ export async function getExerciseDetail(
 			secondaryMuscles: true,
 			instructions: { orderBy: asc(schema.exerciseInstructions.order) },
 			images: { orderBy: asc(schema.exerciseImages.order) },
+			unassistedVersion: true,
+			assistedVersions: {
+				where: and(
+					eq(schema.exercises.loadType, "assisted"),
+					visibleCatalogCondition(viewer),
+				),
+				orderBy: [asc(schema.exercises.name), asc(schema.exercises.id)],
+			},
 		},
 	});
 	if (!exercise) {
 		return null;
 	}
 
-	return serializeExerciseDetail(withImageUrls(exercise));
+	const canEdit =
+		exercise.createdByUserId !== null &&
+		exercise.createdByUserId === viewer.userId;
+	return serializeExerciseDetail({
+		...withImageUrls(exercise),
+		unassistedVersion: shownUnassistedVersion(exercise),
+		assistedVersions:
+			exercise.loadType === "assisted" ? [] : exercise.assistedVersions,
+		storedUnassistedVersion: canEdit ? exercise.unassistedVersion : null,
+	});
 }
 
 export async function listSharedExercisesPage(
@@ -350,6 +469,7 @@ export async function listSharedExercisesPage(
 			images: {
 				orderBy: [asc(schema.exerciseImages.order)],
 			},
+			unassistedVersion: true,
 		},
 		where,
 		orderBy: [asc(schema.exercises.name), asc(schema.exercises.id)],
@@ -358,7 +478,12 @@ export async function listSharedExercisesPage(
 	});
 
 	return {
-		items: rows.map((row) => serializeAdminExercise(withImageUrls(row))),
+		items: rows.map((row) =>
+			serializeAdminExercise({
+				...withImageUrls(row),
+				storedUnassistedVersion: row.unassistedVersion,
+			}),
+		),
 		total: totalResult?.count ?? 0,
 		page: params.page,
 		pageSize: params.pageSize,
@@ -405,6 +530,10 @@ export function insertExercise(
 	input: CreateSharedExerciseInput,
 ): string {
 	const exerciseId = createId();
+	if (input.unassistedVersionId) {
+		const problem = linkProblem(tx, actor, input, input.unassistedVersionId);
+		if (problem) throw problem;
+	}
 
 	tx.insert(schema.exercises)
 		.values({
@@ -414,6 +543,7 @@ export function insertExercise(
 			force: input.force ?? null,
 			mechanic: input.mechanic ?? null,
 			loadType: input.loadType,
+			unassistedVersionId: input.unassistedVersionId ?? null,
 			equipmentId: input.equipmentId ?? null,
 			categoryId: input.categoryId,
 			createdByUserId: createdByUserIdFor(actor),
@@ -509,12 +639,28 @@ export async function updateExercise(
 			);
 		}
 
+		const { unassistedVersionId } = input;
+		if (
+			unassistedVersionId &&
+			unassistedVersionId !== existing.unassistedVersionId
+		) {
+			const loadType = input.loadType ?? existing.loadType;
+			const problem = linkProblem(
+				tx,
+				actor,
+				{ id, loadType },
+				unassistedVersionId,
+			);
+			if (problem) throw problem;
+		}
+
 		const updates = {
 			...(input.name !== undefined ? { name: input.name } : {}),
 			...(input.level !== undefined ? { level: input.level } : {}),
 			...(input.force !== undefined ? { force: input.force } : {}),
 			...(input.mechanic !== undefined ? { mechanic: input.mechanic } : {}),
 			...(input.loadType !== undefined ? { loadType: input.loadType } : {}),
+			...(unassistedVersionId !== undefined ? { unassistedVersionId } : {}),
 			...(input.equipmentId !== undefined
 				? { equipmentId: input.equipmentId }
 				: {}),

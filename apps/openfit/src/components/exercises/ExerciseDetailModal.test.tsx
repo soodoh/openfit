@@ -67,6 +67,7 @@ vi.mock("@/hooks", () => ({
 	useUpdateUserExercise: () => ({ mutateAsync: hooks.update }),
 	useCreateUserExercise: () => ({ mutateAsync: vi.fn() }),
 	useDeleteUserExercise: () => ({ mutateAsync: hooks.remove }),
+	useExerciseSearch: () => queryResult.disabled(),
 	useCategories: () =>
 		queryResult.loaded([{ id: "strength", name: "strength" }]),
 	useEquipment: () => queryResult.loaded([{ id: "barbell", name: "barbell" }]),
@@ -474,6 +475,131 @@ describe("ExerciseDetailModal", () => {
 			.toBeVisible();
 	});
 
+	describe("with a linked exercise", () => {
+		const pullUp = { id: "pullup", name: "Pull-up" };
+		const band = { id: "band", name: "Band pull-up" };
+		const machine = { id: "machine", name: "Machine pull-up" };
+
+		beforeEach(() => {
+			stored = {
+				pullup: createExerciseDetail({
+					...pullUp,
+					assistedVersions: [band, { ...machine, archivedAt: new Date() }],
+				}),
+				band: createExerciseDetail({
+					...band,
+					loadType: "assisted",
+					unassistedVersion: pullUp,
+					createdByUserId: "user-1",
+				}),
+			};
+			hooks.useExerciseHistory.mockImplementation(() =>
+				queryResult.loaded(noHistory),
+			);
+		});
+
+		it("lists every assisted version, and labels an archived one, without any history", async () => {
+			const { dialog } = await openDetail(
+				{ ...pullUp, imageUrl: null },
+				{ initialView: "history" },
+			);
+
+			await expect
+				.element(dialog.getByText("No workout history yet"))
+				.toBeVisible();
+			const links = dialog.getByRole("region", { name: "Assisted versions" });
+			await expect
+				.element(links.getByRole("button", { name: "Band pull-up" }))
+				.toBeVisible();
+			await expect
+				.element(
+					links.getByRole("button", { name: "Machine pull-up Archived" }),
+				)
+				.toBeVisible();
+		});
+
+		it("opens the other exercise's History, and goes back", async () => {
+			const { dialog, opener } = await openDetail({ ...band, imageUrl: null });
+			await userEvent.click(dialog.getByRole("tab", { name: "History" }));
+			const title = (name: string) =>
+				dialog.getByRole("heading", { name, exact: true });
+			const back = dialog.getByRole("button", { name: /^Back to/ });
+			await expect.element(back).not.toBeInTheDocument();
+
+			await userEvent.click(
+				dialog
+					.getByRole("region", { name: "Unassisted version" })
+					.getByRole("button", { name: "Pull-up" }),
+			);
+
+			await expect.element(title("Pull-up")).toHaveFocus();
+			await expect
+				.element(dialog.getByRole("tab", { name: "History" }))
+				.toHaveAttribute("aria-selected", "true");
+			expect(hooks.useExerciseHistory).toHaveBeenLastCalledWith("pullup", {
+				enabled: true,
+			});
+
+			await expect.element(back).toHaveTextContent("Back to Band pull-up");
+			await userEvent.click(back);
+
+			await expect.element(title("Band pull-up")).toHaveFocus();
+			await expect.element(back).not.toBeInTheDocument();
+			await userEvent.keyboard("{Escape}");
+			await expect.element(dialog).not.toBeInTheDocument();
+			await expect.element(opener).toHaveFocus();
+		});
+
+		it("protects unsaved edits of a followed exercise, then still goes back", async () => {
+			const { dialog } = await openDetail(
+				{ ...pullUp, imageUrl: null },
+				{ initialView: "history" },
+			);
+			await userEvent.click(
+				dialog.getByRole("button", { name: "Band pull-up" }),
+			);
+			await userEvent.click(
+				dialog.getByRole("button", { name: "Edit exercise" }),
+			);
+			const edit = page.getByRole("dialog", { name: "Edit custom exercise" });
+			const name = edit.getByRole("textbox", { name: "Name (required)" });
+			await name.fill("Purple band pull-up");
+			const back = page.getByRole("button", { name: "Back to Pull-up" });
+			await expect.element(back).not.toBeInTheDocument();
+
+			await userEvent.keyboard("{Escape}");
+			await expect.element(name).toHaveValue("Purple band pull-up");
+
+			await userEvent.click(edit.getByRole("button", { name: "Cancel edits" }));
+			await userEvent.click(back);
+			await expect
+				.element(dialog.getByRole("heading", { name: "Pull-up", exact: true }))
+				.toBeVisible();
+		});
+
+		it("returns focus to the opener when only the followed exercise is deleted", async () => {
+			const onDeleted = vi.fn();
+			const { dialog, opener } = await openDetail(
+				{ ...pullUp, imageUrl: null },
+				{ initialView: "history", onDeleted },
+			);
+			await userEvent.click(
+				dialog.getByRole("button", { name: "Band pull-up" }),
+			);
+			await userEvent.click(
+				dialog.getByRole("button", { name: "Delete", exact: true }),
+			);
+			await userEvent.click(
+				page.getByRole("button", { name: "Delete exercise" }),
+			);
+
+			await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+			expect(hooks.remove).toHaveBeenCalledWith("band");
+			expect(onDeleted).not.toHaveBeenCalled();
+			await expect.element(opener).toHaveFocus();
+		});
+	});
+
 	it("offers Edit exercise and Delete only on the user's custom exercise", async () => {
 		const { dialog } = await openDetail(benchRow);
 		await expect
@@ -729,6 +855,38 @@ describe("ExerciseDetailModal", () => {
 				.element(dialog.getByRole("tabpanel", { name: "History" }))
 				.toBeVisible();
 			await expect.element(dialog.getByText(errorText)).not.toBeInTheDocument();
+		});
+
+		it("says on History that links are missing, and shows them after a retry", async () => {
+			api.answer(
+				DETAIL,
+				failure,
+				succeedWith(
+					createExerciseDetail({
+						...landmineFields,
+						loadType: "assisted",
+						unassistedVersion: { id: "press", name: "Press" },
+					}),
+				),
+			);
+			const { dialog } = await openDetail(landmineRow, {
+				initialView: "history",
+			});
+			const error = dialog.getByText(
+				"Could not load links to other versions of this exercise.",
+			);
+			await expect.element(error).toBeVisible();
+
+			await userEvent.click(
+				dialog.getByRole("button", { name: "Retry loading links" }),
+			);
+
+			await expect
+				.element(dialog.getByRole("button", { name: "Press" }))
+				.toBeVisible();
+			await expect.element(error).not.toBeInTheDocument();
+			const tabpanel = dialog.getByRole("tabpanel", { name: "History" });
+			expect(tabpanel.element().contains(document.activeElement)).toBe(true);
 		});
 
 		it.each([

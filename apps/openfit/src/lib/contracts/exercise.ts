@@ -22,6 +22,8 @@ const exerciseSchema = object({
 	level: trimmedEnum(ExerciseLevelEnum),
 	mechanic: trimmedEnum(ExerciseMechanicEnum).nullable(),
 	loadType: trimmedEnum(ExerciseLoadTypeEnum),
+	/** Only an assisted exercise can be given one. */
+	unassistedVersionId: nonEmptyString.nullable(),
 	categoryId: nonEmptyString,
 	primaryMuscleIds: nonEmptyString.array(),
 	secondaryMuscleIds: nonEmptyString.array(),
@@ -43,6 +45,7 @@ export const createCustomExerciseSchema = customExerciseSchema.partial({
 	force: true,
 	mechanic: true,
 	loadType: true,
+	unassistedVersionId: true,
 	secondaryMuscleIds: true,
 	instructions: true,
 });
@@ -65,6 +68,7 @@ export const createSharedExerciseSchema = sharedExerciseSchema.partial({
 	level: true,
 	mechanic: true,
 	loadType: true,
+	unassistedVersionId: true,
 	primaryMuscleIds: true,
 	secondaryMuscleIds: true,
 	instructions: true,
@@ -100,10 +104,22 @@ export type LoadedExercise<Muscle = LoadedMuscle> = ExerciseRow & {
 	imageUrls: string[];
 };
 
+/** A linked exercise, as far as its own link shows it. */
+export type LoadedLink = Pick<ExerciseRow, "id" | "name" | "archivedAt">;
+
+/** The exercises an exercise is linked with, as far as the viewer may see them. */
+export type LoadedLinks = {
+	unassistedVersion: LoadedLink | null;
+	assistedVersions: LoadedLink[];
+	/** Also there while the load types don't fit. Null if the viewer can't edit the exercise. */
+	storedUnassistedVersion: LoadedLink | null;
+};
+
 /** A loaded exercise whose category, equipment and muscles are loaded too. */
 export type LoadedAdminExercise = LoadedExercise<LoadedNamedMuscle> & {
 	equipment: LookupItem | null;
 	category: LookupItem;
+	storedUnassistedVersion: LoadedLink | null;
 };
 
 /** What every response says about the exercise itself. */
@@ -138,6 +154,11 @@ function serializeLookupItem({ id, name }: LookupItem) {
 	return { id, name };
 }
 
+function serializeLink({ id, name, archivedAt }: LoadedLink) {
+	return { id, name, archived: archivedAt !== null };
+}
+export type ExerciseLink = ReturnType<typeof serializeLink>;
+
 /** An exercise's own fields, for any response that contains it. */
 export function serializeExerciseFields(exercise: ExerciseRow) {
 	return {
@@ -162,10 +183,19 @@ export function serializeExerciseSummary(exercise: LoadedExerciseSummary) {
 export type ExerciseSummary = ReturnType<typeof serializeExerciseSummary>;
 
 /** An exercise as its own GET returns it. */
-export function serializeExerciseDetail(exercise: LoadedExercise) {
+export function serializeExerciseDetail(
+	exercise: LoadedExercise & LoadedLinks,
+) {
+	const { unassistedVersion, assistedVersions, storedUnassistedVersion } =
+		exercise;
 	return {
 		...serializeExerciseFields(exercise),
 		...serializeContent(exercise),
+		unassistedVersion: unassistedVersion && serializeLink(unassistedVersion),
+		assistedVersions: assistedVersions.map(serializeLink),
+		/** For the edit form, which keeps a link that is hidden for now. */
+		storedUnassistedVersion:
+			storedUnassistedVersion && serializeLink(storedUnassistedVersion),
 	};
 }
 export type ExerciseDetail = ReturnType<typeof serializeExerciseDetail>;
@@ -181,6 +211,9 @@ export function serializeAdminExercise(exercise: LoadedAdminExercise) {
 			? serializeLookupItem(exercise.equipment)
 			: null,
 		category: serializeLookupItem(exercise.category),
+		storedUnassistedVersion:
+			exercise.storedUnassistedVersion &&
+			serializeLink(exercise.storedUnassistedVersion),
 		primaryMuscles: exercise.primaryMuscles.map(({ muscleGroup }) =>
 			serializeLookupItem(muscleGroup),
 		),

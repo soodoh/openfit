@@ -59,6 +59,10 @@ _Avoid_: Weight type, exercise type
 An exercise whose logged weight is assistance, so less is better. It is a separate exercise from its unassisted version.
 _Avoid_: Negative weight, counterweight exercise
 
+**Unassisted version**:
+The exercise an **Assisted exercise** works towards, linked from it. Several assisted exercises can share one, and each exercise keeps its own history and personal records.
+_Avoid_: Parent exercise, base exercise, variation
+
 **Bodyweight exercise**:
 An exercise that lifts the user's whole body, so its logged weight is only what is added to it. Plain and weighted sets belong to the same exercise.
 _Avoid_: Weighted exercise, no-equipment exercise

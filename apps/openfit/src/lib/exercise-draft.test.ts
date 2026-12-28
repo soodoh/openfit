@@ -237,6 +237,66 @@ describe("createExerciseDraft", () => {
 		).toEqual(["Set up", "Press", "Rack the bar"]);
 	});
 
+	describe("the unassisted version", () => {
+		const pullUp = { id: "pullup", name: "Pull-up", archived: false };
+		const dip = { id: "dip", name: "Dip", archived: false };
+		const linked = createExerciseDetail({
+			name: "Band Pull-up",
+			loadType: "assisted",
+			primaryMuscleIds: ["back"],
+			unassistedVersion: pullUp,
+		});
+
+		it("is requested only once it differs from the stored one", () => {
+			const draft = createExerciseDraft(linked);
+			expect(draft).toMatchObject({ unassistedVersion: pullUp, dirty: false });
+			expect(draft.request).not.toHaveProperty("unassistedVersionId");
+
+			const changed = draft.set({ unassistedVersion: dip });
+			expect(changed.dirty).toBe(true);
+			expect(changed.request).toHaveProperty("unassistedVersionId", "dip");
+
+			const cleared = changed.set({ unassistedVersion: null });
+			expect(cleared.dirty).toBe(true);
+			expect(cleared.request).toHaveProperty("unassistedVersionId", null);
+
+			const restored = cleared.set({ unassistedVersion: pullUp });
+			expect(restored.dirty).toBe(false);
+			expect(restored.request).not.toHaveProperty("unassistedVersionId");
+		});
+
+		it("keeps the stored one when the exercise stops being assisted", () => {
+			const draft = createExerciseDraft(linked).set({
+				unassistedVersion: dip,
+				loadType: "external",
+			});
+
+			expect(draft.request).toMatchObject({ loadType: "external" });
+			expect(draft.request).not.toHaveProperty("unassistedVersionId");
+		});
+
+		it("shows a stored one again when the exercise is made assisted again", () => {
+			const draft = createExerciseDraft(
+				createExerciseDetail({
+					loadType: "external",
+					primaryMuscleIds: ["back"],
+					storedUnassistedVersion: pullUp,
+				}),
+			).set({ loadType: "assisted" });
+
+			expect(draft.unassistedVersion).toEqual(pullUp);
+			expect(draft.request).not.toHaveProperty("unassistedVersionId");
+		});
+
+		it("is no unsaved change while the exercise isn't assisted", () => {
+			const draft = createExerciseDraft()
+				.set({ loadType: "assisted", unassistedVersion: dip })
+				.set({ loadType: "external" });
+
+			expect(draft.dirty).toBe(false);
+		});
+	});
+
 	it("leaves the earlier draft unchanged by every edit", () => {
 		const draft = createExerciseDraft(benchPress);
 		const [firstStep] = draft.steps;

@@ -17,6 +17,7 @@ vi.mock("@/lib/auth", () => ({
 import { schema } from "@/db/schema";
 import type { ExerciseHistoryResponse } from "@/lib/api-types";
 import type { BodyWeight } from "@/lib/body-weight";
+import { updateExercise } from "@/lib/exercise-catalog";
 import ExerciseHistoryRoute from "@/routes/api/exercises.$id.history";
 import {
 	addProfile,
@@ -335,6 +336,37 @@ describe("GET /api/exercises/$id/history", () => {
 			expect(liftedBests(history).maxWeight?.sessionId).toBe("sess_kg");
 			expect(recordSessions(history)).toEqual(["sess_kg"]);
 		});
+	});
+
+	it("is the same before and after two exercises are linked", async () => {
+		const { db } = database;
+		await db
+			.update(schema.exercises)
+			.set({ loadType: "assisted" })
+			.where(eq(schema.exercises.id, "ex_2"));
+		await addSession(db, {
+			id: "both",
+			userId: "user_1",
+			startTime: day("01"),
+			bodyWeight: 80,
+			bodyWeightUnit: "kg",
+			groups: [
+				[{ exerciseId: "ex_1", order: 0, weight: 60, reps: 5 }],
+				[{ exerciseId: "ex_2", order: 0, weight: 20, reps: 8 }],
+			],
+		});
+		const read = async () => [
+			await getHistory("ex_1"),
+			await getHistory("ex_2"),
+		];
+		const before = await read();
+		expect(before.map(({ sessions }) => sessions.length)).toEqual([1, 1]);
+
+		await updateExercise({ role: "admin" }, "ex_2", {
+			unassistedVersionId: "ex_1",
+		});
+
+		await expect(read()).resolves.toEqual(before);
 	});
 
 	it("ignores unfinished sessions", async () => {
