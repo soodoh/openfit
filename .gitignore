@@ -34,6 +34,9 @@
 /apps/openfit/visual-results
 /apps/openfit/e2e/.auth
 
+# Exercise catalog, built by apps/openfit/scripts/build-catalog.ts
+/apps/openfit/db/catalog/catalog.generated.json*
+
 # production
 /.output
 /apps/openfit/.output

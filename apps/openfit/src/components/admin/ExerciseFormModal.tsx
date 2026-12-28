@@ -150,12 +150,21 @@ export function ExerciseFormModal({
 				image.type === "new" || image.url !== originalImages[index],
 		);
 	const isEditMode = Boolean(exercise);
+	// An edit saves only what changed, so only that counts as unsaved.
+	const unsaved =
+		imagesDirty ||
+		(isEditMode ? Object.keys(draft.changes).length > 0 : draft.dirty);
 	const { title, description, submitLabel } = getExerciseFormText(isEditMode);
 	const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		setError(undefined);
+		// The API rejects an empty update.
+		if (isEditMode && !unsaved) {
+			onClose();
+			return;
+		}
 		// Taken before the uploads: edits made meanwhile must not change what is sent.
-		const { missing, request } = draft;
+		const { missing, request, changes } = draft;
 		if (!request) {
 			setError(MISSING_FIELD_ERRORS[missing[0]]);
 			return;
@@ -183,13 +192,14 @@ export function ExerciseFormModal({
 				}
 			}
 			setUploadProgress(undefined);
-			const args = { ...request, imageUrls };
 			await (exercise
 				? updateExerciseMutation.mutateAsync({
 						id: exercise.id,
-						...args,
+						...changes,
+						// Saving them replaces every image row.
+						...(imagesDirty ? { imageUrls } : {}),
 					})
-				: createExerciseMutation.mutateAsync(args));
+				: createExerciseMutation.mutateAsync({ ...request, imageUrls }));
 			onClose();
 		} catch (caughtError) {
 			setError(
@@ -220,7 +230,7 @@ export function ExerciseFormModal({
 			<DialogContent
 				mobile="tall"
 				returnFocusRef={returnFocusRef}
-				dirty={draft.dirty || imagesDirty || isPending}
+				dirty={unsaved || isPending}
 				scroll="body"
 				className="gap-4 p-6 sm:max-w-[600px]"
 			>

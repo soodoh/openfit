@@ -297,6 +297,75 @@ describe("createExerciseDraft", () => {
 		});
 	});
 
+	describe("changes", () => {
+		it("lists nothing for an untouched exercise", () => {
+			expect(createExerciseDraft(benchPress).changes).toEqual({});
+		});
+
+		it("lists only the fields that differ from the starting exercise", () => {
+			const draft = createExerciseDraft(benchPress).set({
+				name: "Paused Bench Press",
+			});
+
+			expect(draft.changes).toEqual({ name: "Paused Bench Press" });
+			expect(draft.set({ name: "Bench Press" }).changes).toEqual({});
+		});
+
+		it.each(["equipmentId", "force", "mechanic"] as const)(
+			"lists a cleared %s as null",
+			(field) => {
+				const draft = createExerciseDraft(benchPress).set({ [field]: "" });
+
+				expect(draft.changes).toEqual({ [field]: null });
+			},
+		);
+
+		it("lists a cleared unassisted version as null", () => {
+			const draft = createExerciseDraft(
+				createExerciseDetail({
+					loadType: "assisted",
+					primaryMuscleIds: ["back"],
+					unassistedVersion: { id: "pullup", name: "Pull-up" },
+				}),
+			).set({ unassistedVersion: null });
+
+			expect(draft.changes).toEqual({ unassistedVersionId: null });
+		});
+
+		it("compares each muscle role as a set", () => {
+			const reordered = createExerciseDraft(benchPress)
+				.toggleMuscle("secondary", "triceps")
+				.toggleMuscle("secondary", "triceps");
+			expect(reordered.muscleIds.secondary).toEqual(["shoulders", "triceps"]);
+			expect(reordered.changes).toEqual({});
+
+			expect(reordered.toggleMuscle("primary", "back").changes).toEqual({
+				primaryMuscleIds: ["chest", "back"],
+			});
+			expect(reordered.toggleMuscle("secondary", "triceps").changes).toEqual({
+				secondaryMuscleIds: ["shoulders"],
+			});
+		});
+
+		it("lists instructions only when their saved text differs", () => {
+			const padded = createExerciseDraft(benchPress).addStep();
+			expect(padded.setStep(padded.steps[0].id, " Set up ").changes).toEqual(
+				{},
+			);
+
+			expect(padded.setStep(padded.steps[2].id, "Rack").changes).toEqual({
+				instructions: ["Set up", "Press", "Rack"],
+			});
+		});
+
+		it("lists a cleared name while the draft cannot be requested", () => {
+			const draft = createExerciseDraft(benchPress).set({ name: " " });
+
+			expect(draft.request).toBeUndefined();
+			expect(draft.changes).toEqual({ name: "" });
+		});
+	});
+
 	it("leaves the earlier draft unchanged by every edit", () => {
 		const draft = createExerciseDraft(benchPress);
 		const [firstStep] = draft.steps;
