@@ -180,25 +180,17 @@ test("an administrator adds, edits and safely deletes equipment", async ({
 	}
 });
 
-test("Admin rows stay reachable by touch at 320px", async ({
+test("Admin rows stay reachable by touch at 320px @webkit", async ({
 	adminPage,
 	page,
 	hasTouch,
+	addSharedExercise,
 }) => {
 	test.skip(!hasTouch, "Touch rows are checked with touch input.");
+	const { name } = await addSharedExercise({ name: uniqueName("Touch row") });
 	await page.setViewportSize({ width: 320, height: 640 });
 	await adminPage.goto();
 	await expect(adminPage.collectionPicker).toHaveText(/Exercises/);
-	const list = adminPage
-		.collection("Exercises")
-		.getByRole("list", { name: "Exercises" });
-	const first = list.getByRole("listitem").first();
-	await expect(first).toBeVisible();
-	const edit = first.getByRole("button", { name: /^Edit exercise / });
-	const more = first.getByRole("button", { name: /^More actions for / });
-	const editBox = await expectTouchTarget(edit, 320);
-	const moreBox = await expectTouchTarget(more, 320);
-	expect(editBox.x + editBox.width).toBeLessThanOrEqual(moreBox.x);
 	for (const control of [
 		adminPage.pages("Exercises").getByRole("button", { name: "Next page" }),
 		adminPage.pages("Exercises").getByRole("combobox", { name: "Page" }),
@@ -206,6 +198,17 @@ test("Admin rows stay reachable by touch at 320px", async ({
 		await control.scrollIntoViewIfNeeded();
 		await expectTouchTarget(control, 320);
 	}
+	// A whole page of rows, before the search narrows it to one.
+	expect(
+		await page.evaluate(() => document.documentElement.scrollWidth),
+	).toBeLessThanOrEqual(320);
+	await adminPage.search("Exercises").fill(name);
+	const row = adminPage.record("Exercises", name);
+	const edit = row.getByRole("button", { name: `Edit exercise ${name}` });
+	const more = row.getByRole("button", { name: `More actions for ${name}` });
+	const editBox = await expectTouchTarget(edit, 320);
+	const moreBox = await expectTouchTarget(more, 320);
+	expect(editBox.x + editBox.width).toBeLessThanOrEqual(moreBox.x);
 	expect(
 		await page.evaluate(() => document.documentElement.scrollWidth),
 	).toBeLessThanOrEqual(320);

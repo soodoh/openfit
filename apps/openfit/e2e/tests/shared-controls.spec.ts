@@ -164,18 +164,17 @@ test.describe("phone sheets above a soft keyboard", { tag: "@webkit" }, () => {
 
 	test("keeps Replace exercise's title and Close put and Replace reachable", async ({
 		page,
+		addSharedExercise,
 	}) => {
+		const exercise = await addSharedExercise({
+			name: uniqueName("Sheet fly"),
+		});
 		const name = `Replace sheet ${randomUUID()}`;
 		await withRoutine(page, name, async (routine) => {
 			const day = await page.request.post("/api/routine-days", {
 				data: { routineId: routine.id, description: "Push day" },
 			});
 			await expect(day).toBeOK();
-			const exercises = await page.request.get("/api/exercises?limit=1");
-			await expect(exercises).toBeOK();
-			const {
-				page: [exercise],
-			}: { page: { id: string }[] } = await exercises.json();
 			await expect(
 				await page.request.post("/api/set-groups", {
 					data: {
