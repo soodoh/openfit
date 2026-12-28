@@ -96,9 +96,9 @@ export function EditWorkoutForm({
 		(Object.keys(initial) as Array<keyof Draft>).some(
 			(key) => next[key] !== initial[key],
 		);
-	const bodyWeight = useSessionBodyWeight(session, (changed) =>
-		onDirtyChange(changed || differs(draft)),
-	);
+	const bodyWeight = useSessionBodyWeight(session, {
+		onChange: (changed) => onDirtyChange(changed || differs(draft)),
+	});
 
 	useEffect(() => {
 		form.current?.querySelector<HTMLInputElement>("input")?.focus();

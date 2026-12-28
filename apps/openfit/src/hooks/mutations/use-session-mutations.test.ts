@@ -118,7 +118,7 @@ describe("use-session-mutations", () => {
 		).toEqual(finishedResponse);
 	});
 
-	it("finishes a session with one request, and refreshes routines", async () => {
+	it("finishes a session with one request, and refreshes routines and the profile", async () => {
 		const fetchMock = mockJsonSuccess(finishedResponse);
 		vi.stubGlobal("fetch", fetchMock);
 		const { queryClient, wrapper } = createTestQueryWrapper(
@@ -126,6 +126,9 @@ describe("use-session-mutations", () => {
 		);
 		const routines = queryKeys.routines.lists();
 		queryClient.setQueryData(routines, []);
+		// The finish can fill the profile's body weight.
+		const profile = queryKeys.userProfile.current();
+		queryClient.setQueryData(profile, null);
 		const input = {
 			endTime: 1769943600000,
 			notes: "Heavy bench work",
@@ -152,6 +155,7 @@ describe("use-session-mutations", () => {
 			queryClient.getQueryData(queryKeys.sessions.detail("session-1")),
 		).toEqual(finishedResponse);
 		expect(queryClient.getQueryState(routines)?.isInvalidated).toBe(true);
+		expect(queryClient.getQueryState(profile)?.isInvalidated).toBe(true);
 	});
 
 	it("deletes a session and drops it from the cache", async () => {

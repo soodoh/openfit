@@ -1,3 +1,4 @@
+import { isExternalLoad } from "@/lib/exercise-metrics";
 import { setVolumeInUnit } from "@/lib/personal-records";
 import type { WorkoutSession, WorkoutSetGroup } from "@/lib/types";
 import { isMassUnit, type WeightUnitName } from "@/lib/units";
@@ -22,6 +23,24 @@ export function getSessionProgress(
 		totalSets: sets.length,
 		nextSetId: sets.find((set) => !set.completed)?.id,
 	};
+}
+
+/**
+ * Whether the session has no body weight although its volume needs one: it has
+ * completed sets of a bodyweight or assisted exercise.
+ */
+export function isMissingBodyWeight({
+	setGroups,
+	bodyWeight,
+}: Pick<WorkoutSession, "setGroups" | "bodyWeight">): boolean {
+	return (
+		bodyWeight === null &&
+		setGroups.some((group) =>
+			group.sets.some(
+				(set) => set.completed && !isExternalLoad(set.exercise?.loadType),
+			),
+		)
+	);
 }
 
 /**
