@@ -73,39 +73,24 @@ type Place = {
 	view: Exclude<ListView, typeof ListView.CurrentSession>;
 	/** From each edge of the viewport to the row. */
 	gutter: number;
-	rows: Variant[];
 };
 
-// A variant left out of a place overlaps there. Put it back once its issue is fixed.
 const layouts: { width: number; places: Place[] }[] = [
 	{
 		width: 320,
 		// A finished workout's dialog, the narrowest the row gets.
-		places: [{ view: ListView.ViewSession, gutter: 26, rows: variants }],
+		places: [{ view: ListView.ViewSession, gutter: 26 }],
 	},
 	{
 		width: 440,
-		places: [
-			{
-				view: ListView.EditTemplate,
-				gutter: 18,
-				rows: variants,
-			},
-		],
+		places: [{ view: ListView.EditTemplate, gutter: 18 }],
 	},
 	{
 		width: 768,
 		places: [
-			// A routine day beside the day list, where the row can't wrap.
-			{
-				view: ListView.EditTemplate,
-				gutter: 147,
-				// #534: the reps unit runs into the weight column.
-				rows: variants.filter(
-					({ repUnit, restAndRpe }) => repUnit === seconds && !restAndRpe,
-				),
-			},
-			{ view: ListView.ViewSession, gutter: 60, rows: variants },
+			// A routine day beside the day list.
+			{ view: ListView.EditTemplate, gutter: 147 },
+			{ view: ListView.ViewSession, gutter: 60 },
 		],
 	},
 ];
@@ -168,11 +153,11 @@ test.for(layouts)("set rows: $width", async ({ width, places }) => {
 			<QueryClientProvider client={createTestQueryClient()}>
 				{/* The pointer rests over the rows, and hover would tint one of them. */}
 				<main className="pointer-events-none space-y-4 bg-background py-4 text-foreground">
-					{places.map(({ view, gutter, rows }) => (
+					{places.map(({ view, gutter }) => (
 						// The border is the last pixel of the gutter on each side.
 						<div key={view} style={{ paddingInline: gutter - 1 }}>
 							<div className="divide-y border bg-card">
-								{rows.map((variant, index) => (
+								{variants.map((variant, index) => (
 									<SetRow
 										// biome-ignore lint/suspicious/noArrayIndexKey: the rows never move.
 										key={index}

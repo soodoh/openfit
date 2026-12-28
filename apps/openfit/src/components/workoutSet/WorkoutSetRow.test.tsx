@@ -1,14 +1,19 @@
 import "@/styles/globals.css";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { cdp, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { Toaster } from "@/components/ui/Toaster";
 import type { SetOrigin } from "@/hooks/mutations/use-set-mutations";
 import { toast } from "@/lib/toast";
 import type { Units, WorkoutSession, WorkoutSet } from "@/lib/types";
 import { ListView, SetType } from "@/lib/types";
-import { REPETITION_UNITS, WEIGHT_UNIT, WEIGHT_UNITS } from "@/lib/units";
+import {
+	REPETITION_UNIT,
+	REPETITION_UNITS,
+	WEIGHT_UNIT,
+	WEIGHT_UNITS,
+} from "@/lib/units";
 import {
 	createWorkoutSession,
 	createWorkoutSet,
@@ -1011,6 +1016,17 @@ describe("WorkoutSetRow", () => {
 			gutter: 26,
 		};
 
+		/**
+		 * The room beside a routine day's row once the builder shows the day list
+		 * too: the dialog's margins and border, the list's share of it, the day's
+		 * padding and the set list's border.
+		 */
+		const twoPaneGutter = (width: number) => {
+			const dialog = Math.min(width - 32, 1024) - 2;
+			const dayList = Math.max(208, dialog / 3.5);
+			return (width - (dialog - dayList - 48 - 2)) / 2;
+		};
+
 		/** No two controls overlap, all of each unit shows and nothing scrolls. */
 		const expectRoomForEveryControl = (
 			screen: Awaited<ReturnType<typeof render>>,
@@ -1045,6 +1061,11 @@ describe("WorkoutSetRow", () => {
 					.getByRole("button", { name, exact: true })
 					.element();
 				expect(unit.scrollWidth).toBeLessThanOrEqual(unit.clientWidth);
+				// A unit can spill out of its column onto the next column's caption,
+				// which isn't a control.
+				expect(unit.getBoundingClientRect().right).toBeLessThanOrEqual(
+					(unit.parentElement as Element).getBoundingClientRect().right,
+				);
 				expect(unit.getBoundingClientRect().right).toBeLessThanOrEqual(
 					deleteLeft,
 				);
@@ -1060,8 +1081,8 @@ describe("WorkoutSetRow", () => {
 				{ width: 320, gutter: workoutDialog.gutter },
 				{ width: 375, gutter: 16 },
 				{ width: 390, gutter: 16 },
-				// A routine day beside the day list, where the row can't wrap.
-				{ width: 768, gutter: 144 },
+				// A routine day beside the day list.
+				{ width: 768, gutter: twoPaneGutter(768) },
 			].flatMap((size) =>
 				[
 					{ loadType: "external" as const, restTime: 75, rpe: 8.5 },
@@ -1179,5 +1200,69 @@ describe("WorkoutSetRow", () => {
 				});
 			},
 		);
+
+		describe.each(["fine", "coarse"])("with a %s pointer", (pointer) => {
+			const emulateTouch = (enabled: boolean) =>
+				cdp().send("Emulation.setTouchEmulationEnabled", { enabled });
+
+			beforeEach(async () => {
+				await emulateTouch(pointer === "coarse");
+			});
+
+			afterEach(async () => {
+				await emulateTouch(false);
+			});
+
+			it.each(
+				[768, 800, 840, 885, 930].flatMap((width) =>
+					[REPETITION_UNIT.repetitions, REPETITION_UNIT.seconds].flatMap(
+						(repUnit) =>
+							WEIGHT_UNITS.flatMap((weightUnit) =>
+								[
+									{ restTime: 75, rpe: 8.5 },
+									{ restTime: 0, rpe: null },
+								].map((set) => ({ ...set, width, repUnit, weightUnit })),
+							),
+					),
+				),
+			)(
+				"shows all of $repUnit with $weightUnit in a routine day beside the day list at $width px resting $restTime s with RPE $rpe",
+				async ({ width, repUnit, weightUnit, restTime, rpe }) => {
+					expect(matchMedia("(any-pointer: coarse)").matches).toBe(
+						pointer === "coarse",
+					);
+					await page.viewport(width, 800);
+					const screen = await render(
+						<div style={{ paddingInline: twoPaneGutter(width) }}>
+							<WorkoutSetRow
+								view={ListView.EditTemplate}
+								set={buildSet({
+									restTime,
+									rpe,
+									// A captioned weight column lines up differently.
+									exercise: {
+										loadType:
+											weightUnit === WEIGHT_UNIT.bodyWeight
+												? "bodyweight"
+												: "external",
+									},
+									repetitionUnit: { id: "reps-unit", name: repUnit },
+									weightUnit: { id: "weight-unit", name: weightUnit },
+								})}
+								setNum={1}
+								units={mockUnits}
+								origin={origin}
+							/>
+						</div>,
+					);
+					await document.fonts.ready;
+
+					expectRoomForEveryControl(screen, {
+						width,
+						unitNames: [repUnit, weightUnit],
+					});
+				},
+			);
+		});
 	});
 });

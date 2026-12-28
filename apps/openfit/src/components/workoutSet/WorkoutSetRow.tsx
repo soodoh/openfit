@@ -103,14 +103,13 @@ export const WorkoutSetRow = ({
 	// These rows have no visible labels, but a weight that isn't the load lifted
 	// has to say what it is.
 	const captioned = !isExternalLoad(set.exercise?.loadType);
-	// "kg" and "lbs" fit beside the input in 84px; "Body Weight", or a longer
-	// name an admin added, doesn't.
+	// "kg" and "lbs" fit beside the input in a narrow column; "Body Weight", or a
+	// longer name an admin added, doesn't.
 	const longWeightUnit = set.weightUnit.name.length > 3;
-	// Most reps units don't fit beside their input in 84px either, so on phones
-	// each column asks for more, and they stack where the line can't hold both.
-	// From `sm` the line can't wrap, so a wider minimum would push the buttons
-	// after it onto Delete.
-	const columnMinWidth = "min-w-[min(100%,8.75rem)] sm:min-w-[84px]";
+	// On phones each column asks for room for its input with a unit beside it, and
+	// they stack where the line can't hold both. From `sm` a column is never
+	// narrower than what it holds, so the line wraps only where that doesn't fit.
+	const columnMinWidth = "min-w-[min(100%,8.75rem)] sm:min-w-min";
 	const [detailsOpen, setDetailsOpen] = useState(false);
 	const [restPopoverOpen, setRestPopoverOpen] = useState(false);
 	const [rpePopoverOpen, setRpePopoverOpen] = useState(false);
@@ -437,7 +436,7 @@ export const WorkoutSetRow = ({
 					</div>
 				)}
 				<div
-					className={`flex flex-wrap sm:flex-nowrap gap-1.5 sm:gap-2 min-w-0 ${captioned ? "items-end" : "items-center"}`}
+					className={`flex flex-wrap gap-1.5 sm:gap-2 min-w-0 ${captioned ? "items-end" : "items-center"}`}
 				>
 					{/* In a column too narrow for both, the unit goes under the input. */}
 					<div
