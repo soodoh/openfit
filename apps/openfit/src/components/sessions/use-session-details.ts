@@ -148,18 +148,22 @@ export function useSessionDetails(
 	const { name, notes, impression } = entries;
 	const startChanged = !isSame("start", entries, saved);
 	const endChanged = !isSame("end", entries, saved);
-	// An unchanged time keeps its seconds, which the entry doesn't have.
-	const start = toEntry(entries.start);
-	if (!startChanged) start.value = savedStart;
-	const end = toEntry(entries.end);
-	if (!endChanged) end.value = savedEnd;
+	// An unchanged time keeps the seconds of the saved one, which an entry drops.
+	const start = {
+		...toEntry(entries.start),
+		...(!startChanged && { value: savedStart }),
+	};
+	const end = {
+		...toEntry(entries.end),
+		...(!endChanged && { value: savedEnd }),
+	};
 
 	const read = (): Invalid | Create | Update => {
 		const errors: SessionDetailsErrors = {};
 		if (!name.trim()) errors.name = "required";
 		if (!start.value) errors.start = "required";
 		if (!end.value) {
-			// The API can't clear an end, and a finished session without one would reopen.
+			// The API can't clear a saved end, so it can't be saved as blank.
 			if (savedEnd) errors.end = "required";
 			else if (!isBlank(entries.end)) errors.end = "incomplete";
 		} else if (

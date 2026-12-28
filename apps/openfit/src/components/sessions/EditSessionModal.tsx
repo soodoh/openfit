@@ -123,9 +123,9 @@ export const EditSessionModal = ({
 		if (startBlocked) {
 			return;
 		}
-		const read = readDetails();
-		if (read.kind === "invalid") {
-			setError(firstError(read.errors));
+		const result = readDetails();
+		if (result.kind === "invalid") {
+			setError(firstError(result.errors));
 			return;
 		}
 		const bodyWeightChange = bodyWeight.read();
@@ -135,20 +135,20 @@ export const EditSessionModal = ({
 		}
 		setIsPending(true);
 		try {
-			if (read.kind === "update") {
+			if (result.kind === "update") {
 				await updateSessionMutation.mutateAsync({
-					...read.request,
+					...result.request,
 					...bodyWeightChange,
 				});
 				onClose();
 			} else {
 				await createSessionMutation.mutateAsync({
 					templateId: workoutTemplate?.id,
-					...read.request,
+					...result.request,
 					...bodyWeightChange,
 				});
 				onClose();
-				if (read.request.endTime === undefined) {
+				if (result.request.endTime === undefined) {
 					void navigate({
 						to: "/workout",
 						...(workoutOrigin ? { state: { workoutOrigin } } : {}),

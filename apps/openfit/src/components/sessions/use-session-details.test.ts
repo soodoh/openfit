@@ -28,7 +28,7 @@ const changedElsewhere = finished({
 	endTime: new Date("2026-03-08T09:30:20"),
 });
 
-/** The draft of an existing session, and `refetch` to show it as saved by then. */
+/** The draft of an existing session, and `refetch` to rerender it as newly saved. */
 async function renderUpdate(session: WorkoutSession = finished()) {
 	const { result, rerender, act } = await renderHook(
 		(shown: WorkoutSession = session) => useSessionDetails(shown),

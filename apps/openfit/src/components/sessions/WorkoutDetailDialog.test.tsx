@@ -156,7 +156,7 @@ describe("WorkoutDetailDialog", () => {
 		await expect.element(stat(blank)).toHaveTextContent("Not recorded");
 	});
 
-	/** Opens the edit form of a workout, and `refetch` to show it as saved by then. */
+	/** Opens the edit form of a workout, and `refetch` to rerender it as newly saved. */
 	async function openEditForm(overrides: WorkoutSessionOverrides = {}) {
 		const show = (saved: WorkoutSessionOverrides) =>
 			hooks.useSession.mockReturnValue(queryResult.loaded(workout(saved)));

@@ -71,8 +71,9 @@ export function EditWorkoutForm({
 		form.current?.querySelector<HTMLInputElement>("input")?.focus();
 	}, []);
 
-	// A refetch can change this as well as the user. A layout effect reports it before
-	// the next event, so an immediate Escape can't discard the draft.
+	// Reported from an effect, as a refetch can make the draft match what is saved
+	// without a change event. It is a layout effect so that the dialog knows before an
+	// immediate Escape, which could otherwise discard the draft.
 	const dirty = pending || changed || bodyWeight.changed;
 	useLayoutEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
@@ -87,12 +88,13 @@ export function EditWorkoutForm({
 	const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		if (pending) return;
-		const read = readDetails();
-		const nextErrors = read.kind === "invalid" ? fieldErrors(read.errors) : {};
+		const result = readDetails();
+		const nextErrors =
+			result.kind === "invalid" ? fieldErrors(result.errors) : {};
 		setErrors(nextErrors);
 		// Read even if other fields are invalid, so all errors show together.
 		const bodyWeightChange = bodyWeight.read();
-		if (read.kind === "invalid") {
+		if (result.kind === "invalid") {
 			const firstInvalid = (["name", "start", "end"] as const).find(
 				(field) => nextErrors[field],
 			);
@@ -108,7 +110,7 @@ export function EditWorkoutForm({
 		setPending(true);
 		try {
 			await updateSession.mutateAsync({
-				...read.request,
+				...result.request,
 				...bodyWeightChange,
 			});
 			setPending(false);
