@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
-import { withoutCatalogKey } from "@/db/schema/catalog-key";
+import { withoutCatalogColumns } from "@/db/schema/catalog-key";
 import { runTransaction } from "@/db/transaction";
 import { workoutErrorResponse } from "@/lib/api-resource-helpers";
 import {
@@ -28,8 +28,8 @@ export const Route = createFileRoute("/api/user-profile")({
 				const profile = await db.query.userProfiles.findFirst({
 					where: eq(schema.userProfiles.userId, session.user.id),
 					with: {
-						defaultRepetitionUnit: withoutCatalogKey,
-						defaultWeightUnit: withoutCatalogKey,
+						defaultRepetitionUnit: withoutCatalogColumns,
+						defaultWeightUnit: withoutCatalogColumns,
 						defaultGym: true,
 					},
 				});
@@ -112,8 +112,8 @@ export const Route = createFileRoute("/api/user-profile")({
 					const updated = await db.query.userProfiles.findFirst({
 						where: eq(schema.userProfiles.id, profileId),
 						with: {
-							defaultRepetitionUnit: withoutCatalogKey,
-							defaultWeightUnit: withoutCatalogKey,
+							defaultRepetitionUnit: withoutCatalogColumns,
+							defaultWeightUnit: withoutCatalogColumns,
 							defaultGym: true,
 						},
 					});

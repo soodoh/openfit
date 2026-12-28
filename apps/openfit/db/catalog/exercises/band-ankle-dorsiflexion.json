@@ -1,0 +1,23 @@
+{
+	"catalogKey": "band-ankle-dorsiflexion",
+	"name": "Band Ankle Dorsiflexion",
+	"category": "strength",
+	"equipment": "resistance-band",
+	"aliases": [
+		{
+			"alias": "Resisted Ankle Dorsiflexion",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["calves"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

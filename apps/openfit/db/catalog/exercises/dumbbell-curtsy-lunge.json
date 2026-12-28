@@ -1,0 +1,18 @@
+{
+	"catalogKey": "dumbbell-curtsy-lunge",
+	"name": "Dumbbell Curtsy Lunge",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["abductors", "adductors", "hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,23 @@
+{
+	"catalogKey": "smith-machine-lunge",
+	"name": "Smith Machine Lunge",
+	"category": "strength",
+	"equipment": "smith-machine",
+	"aliases": [
+		{
+			"alias": "Smith Machine Reverse Lunge",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

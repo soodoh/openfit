@@ -1,0 +1,31 @@
+{
+	"catalogKey": "standing-machine-calf-raise",
+	"name": "Standing Machine Calf Raise",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Standing Calf Raise",
+			"importDefault": true
+		},
+		{
+			"alias": "Calf Raise Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Calf Raise",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["calves"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,23 @@
+{
+	"catalogKey": "reverse-nordic-curl",
+	"name": "Reverse Nordic Curl",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Reverse Nordic",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps"],
+	"secondaryMuscles": [],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,27 @@
+{
+	"catalogKey": "glute-ham-raise",
+	"name": "Glute-Ham Raise",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "GHR",
+			"importDefault": true
+		},
+		{
+			"alias": "GHD Raise",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings"],
+	"secondaryMuscles": ["glutes", "calves", "lower-back"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}
