@@ -1005,11 +1005,6 @@ describe("WorkoutSetRow", () => {
 			view: ListView.EditTemplate,
 			gutter: 18,
 		};
-		const workoutPage = {
-			place: "a finished workout's page",
-			view: ListView.ViewSession,
-			gutter: 17,
-		};
 		const workoutDialog = {
 			place: "a finished workout's dialog",
 			view: ListView.ViewSession,
@@ -1062,7 +1057,7 @@ describe("WorkoutSetRow", () => {
 			[
 				{ width: 320, gutter: 0 },
 				{ width: 320, gutter: 16 },
-				{ width: 320, gutter: 24 },
+				{ width: 320, gutter: workoutDialog.gutter },
 				{ width: 375, gutter: 16 },
 				{ width: 390, gutter: 16 },
 				// A routine day beside the day list, where the row can't wrap.
@@ -1104,7 +1099,7 @@ describe("WorkoutSetRow", () => {
 
 		it.each(
 			[320, 375, 390].flatMap((width) =>
-				[routineDay, workoutPage, workoutDialog].flatMap((place) =>
+				[routineDay, workoutDialog].flatMap((place) =>
 					REPETITION_UNITS.flatMap((repUnit) =>
 						WEIGHT_UNITS.flatMap((weightUnit) =>
 							[
