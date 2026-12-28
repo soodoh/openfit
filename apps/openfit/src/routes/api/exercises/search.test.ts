@@ -196,6 +196,146 @@ describe("GET /api/exercises/search", () => {
 		expect(items.map(({ id }) => id)).toEqual(["Squat", "Back Squat"]);
 	});
 
+	const searchIds = async (q: string) => {
+		const response = await handlers.GET({
+			request: new Request(
+				`http://localhost/api/exercises/search?q=${encodeURIComponent(q)}`,
+			),
+		});
+		expect(response.status).toBe(200);
+		const items = (await response.json()) as Array<{ id: string }>;
+		return items.map(({ id }) => id);
+	};
+
+	it("finds a built-in exercise by its alias, without returning the alias", async () => {
+		await database.db.insert(schema.exercises).values({
+			id: "rdl",
+			name: "Barbell Romanian Deadlift",
+			catalogKey: "barbell-romanian-deadlift",
+			categoryId: "strength",
+		});
+		await database.db.insert(schema.exerciseAliases).values({
+			id: "alias_1",
+			exerciseId: "rdl",
+			alias: "RDL",
+			normalizedAlias: "rdl",
+		});
+
+		const response = await handlers.GET({
+			request: new Request("http://localhost/api/exercises/search?q=RDL"),
+		});
+
+		const body = await response.text();
+		expect(JSON.parse(body)).toEqual([expect.objectContaining({ id: "rdl" })]);
+		expect(body).not.toContain("RDL");
+	});
+
+	it("finds a built-in exercise by its name, ignoring case, hyphens and spaces", async () => {
+		await database.db.insert(schema.exercises).values({
+			id: "pullup",
+			name: "Close-Grip Pull-Up",
+			catalogKey: "close-grip-pull-up",
+			categoryId: "strength",
+		});
+
+		for (const q of ["pullup", "PULL UP", "close grip pullup", "closegrip"]) {
+			await expect(searchIds(q)).resolves.toEqual(["pullup"]);
+		}
+	});
+
+	it("lists each exercise once that shares an alias", async () => {
+		await database.db.insert(schema.exercises).values(
+			["Barbell Romanian Deadlift", "Dumbbell Romanian Deadlift"].map(
+				(name) => ({
+					id: name,
+					name,
+					catalogKey: name.toLowerCase().replaceAll(" ", "-"),
+					categoryId: "strength",
+				}),
+			),
+		);
+		await database.db.insert(schema.exerciseAliases).values(
+			[
+				["Barbell Romanian Deadlift", "RDL", "rdl"],
+				["Barbell Romanian Deadlift", "Barbell RDL", "barbellrdl"],
+				["Dumbbell Romanian Deadlift", "RDL", "rdl"],
+			].map(([exerciseId = "", alias = "", normalizedAlias = ""]) => ({
+				id: `${exerciseId} ${alias}`,
+				exerciseId,
+				alias,
+				normalizedAlias,
+			})),
+		);
+
+		for (const q of ["rdl", "R-D L"]) {
+			await expect(searchIds(q)).resolves.toEqual([
+				"Barbell Romanian Deadlift",
+				"Dumbbell Romanian Deadlift",
+			]);
+		}
+	});
+
+	it("takes `%`, `_`, and a search of only hyphens or spaces literally", async () => {
+		await database.db.insert(schema.exercises).values({
+			id: "extension",
+			name: "Lying Triceps Extension",
+			catalogKey: "lying-triceps-extension",
+			categoryId: "strength",
+		});
+		await database.db.insert(schema.exerciseAliases).values({
+			id: "alias_1",
+			exerciseId: "extension",
+			alias: "Skull Crusher",
+			normalizedAlias: "skullcrusher",
+		});
+
+		await expect(searchIds("skull crush")).resolves.toEqual(["extension"]);
+		for (const q of ["sk%l", "sk_ll", "-", "- -", "--"]) {
+			await expect(searchIds(q)).resolves.toEqual([]);
+		}
+	});
+
+	it("matches an exercise without a catalog key by its unbroken name only", async () => {
+		await database.db.insert(schema.exercises).values({
+			id: "pullup",
+			name: "Wide Pull-Up",
+			categoryId: "strength",
+		});
+		await database.db.insert(schema.exerciseAliases).values({
+			id: "alias_1",
+			exerciseId: "pullup",
+			alias: "Lat Builder",
+			normalizedAlias: "latbuilder",
+		});
+
+		for (const q of ["pull-up", "WIDE PULL", "%up", "w_de"]) {
+			await expect(searchIds(q)).resolves.toEqual(["pullup"]);
+		}
+		for (const q of ["pullup", "pull up", "widepull", "lat builder"]) {
+			await expect(searchIds(q)).resolves.toEqual([]);
+		}
+	});
+
+	it("offers a built-in unassisted version first by its full name, however it is typed", async () => {
+		await database.db.insert(schema.exercises).values(
+			["Archer Pull-Up", "Commando Pull-Up", "Pull-Up"].map((name) => ({
+				id: name,
+				name,
+				catalogKey: name.toLowerCase().replaceAll(" ", "-"),
+				categoryId: "strength",
+			})),
+		);
+
+		const response = await handlers.GET({
+			request: new Request(
+				"http://localhost/api/exercises/search?q=pull%20up&unassistedVersionFor=custom&limit=2",
+			),
+		});
+
+		const items = (await response.json()) as Array<{ id: string }>;
+		expect(items.map(({ id }) => id)).toEqual(["Pull-Up", "Archer Pull-Up"]);
+	});
+
 	it("returns 500 when searching exercises fails unexpectedly", async () => {
 		const { sqlite } = database;
 		sqlite.exec("alter table exercises rename to exercises_away");
