@@ -32,12 +32,18 @@ const lookupRows = (names: string[]) =>
 	names.map((name, index) => ({
 		id: `lookup_${99 - index}`,
 		name,
+		catalogKey: `key-${name}`,
 		createdAt: CREATED_AT,
 	}));
-/** A row as the routes send it. */
-const sent = (row: ReturnType<typeof lookupRows>[number]) => ({
-	...row,
-	createdAt: row.createdAt.toISOString(),
+/** A row as the routes send it: without its catalog key. */
+const sent = ({
+	id,
+	name,
+	createdAt,
+}: ReturnType<typeof lookupRows>[number]) => ({
+	id,
+	name,
+	createdAt: createdAt.toISOString(),
 });
 
 beforeEach(() => database.reset());

@@ -83,6 +83,7 @@ container=$(docker create --platform linux/amd64 --init --shm-size=1g \
     mkdir -p "visual-results/$suite"
     if [[ $mode == none ]]; then export CI=true; fi
     if [[ $suite == components ]]; then
+      bun run catalog:build
       exec bun run vitest run --config vitest.visual.config.ts --update="$mode" "$@"
     fi
 

@@ -169,6 +169,8 @@ Use the [production Docker E2E runner](docs/production-e2e.md) to reproduce CI l
 
 See [the visual testing guide](docs/visual-testing.md) for the pinned compare-only workflow and how to update reviewed references.
 
+See [Exercise catalog files](docs/exercise-catalog.md) for the format of the built-in exercises, its checks and the build script.
+
 ### Creating a Changeset
 
 This project uses [Changesets](https://github.com/changesets/changesets) for version management. When making changes that should be included in a release, create a changeset:
