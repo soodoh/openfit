@@ -1000,18 +1000,43 @@ function createRoutineFromSession(
 	});
 }
 
+/** Step: gives the user's profile this body weight if it has none. */
+function fillProfileBodyWeight(
+	tx: Transaction,
+	userId: string,
+	{ bodyWeight, bodyWeightUnit }: BodyWeight,
+): void {
+	tx.update(schema.userProfiles)
+		.set({ bodyWeight, bodyWeightUnit, updatedAt: new Date() })
+		.where(
+			and(
+				eq(schema.userProfiles.userId, userId),
+				isNull(schema.userProfiles.bodyWeight),
+			),
+		)
+		.run();
+}
+
 /**
  * Operation: finishes a session and, when `routine` is given, updates the
- * routine day it came from or saves its plan as a new routine.
+ * routine day it came from or saves its plan as a new routine. A given body
+ * weight also goes on a profile that has none.
  *
- * Safe to retry: finishing a finished session saves the notes and rating again,
- * but keeps its end time and skips the routine step, which the attempt that
- * finished it already took.
+ * Safe to retry: finishing a finished session saves the notes, rating and body
+ * weight again, but keeps its end time and skips the routine step, which the
+ * attempt that finished it already took.
  */
 export async function finishSession(
 	userId: string,
 	id: string,
-	{ endTime, notes, impression, routine }: FinishSessionInput,
+	{
+		endTime,
+		notes,
+		impression,
+		routine,
+		bodyWeight,
+		bodyWeightUnit,
+	}: FinishSessionInput,
 ) {
 	runTransaction((tx) => {
 		const session = requireOwnedSession(tx, userId, id);
@@ -1020,10 +1045,15 @@ export async function finishSession(
 				endTime: session.endTime ?? new Date(endTime),
 				notes: notes.trim(),
 				impression,
+				bodyWeight,
+				bodyWeightUnit,
 				updatedAt: new Date(),
 			})
 			.where(eq(schema.workoutSessions.id, id))
 			.run();
+		if (bodyWeight && bodyWeightUnit) {
+			fillProfileBodyWeight(tx, userId, { bodyWeight, bodyWeightUnit });
+		}
 		if (session.endTime || !routine) {
 			return;
 		}

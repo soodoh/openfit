@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import {
 	afterAll,
 	afterEach,
@@ -868,6 +869,119 @@ describe("POST /api/sessions/:id/finish", () => {
 			status: 500,
 			body: { error: "Failed to finish session" },
 		});
+	});
+	describe("with a body weight", () => {
+		const GIVEN = { bodyWeight: 80.5, bodyWeightUnit: "kg" };
+		const BLANK = { bodyWeight: null, bodyWeightUnit: null };
+		const BODY = { endTime: END.getTime(), notes: "" };
+
+		const profile = (userId = "user_1") =>
+			database.db.query.userProfiles.findFirst({
+				columns: { bodyWeight: true, bodyWeightUnit: true },
+				where: eq(schema.userProfiles.userId, userId),
+			});
+
+		it("saves it on the session and on a profile that has none", async () => {
+			await addProfile(database.db, "user_1", "lb");
+			await addProfile(database.db, "user_2", "lb");
+
+			await expect(
+				finish("active", { ...BODY, ...GIVEN }),
+			).resolves.toMatchObject({ status: 200, body: GIVEN });
+
+			await expect(read("active")).resolves.toMatchObject({ body: GIVEN });
+			await expect(profile()).resolves.toEqual(GIVEN);
+			await expect(profile("user_2")).resolves.toEqual(BLANK);
+		});
+
+		it("never overwrites the profile's", async () => {
+			const saved = { bodyWeight: 180, bodyWeightUnit: "lb" } as const;
+			await addProfile(database.db, "user_1", "lb", null, saved);
+
+			await expect(
+				finish("active", { ...BODY, ...GIVEN }),
+			).resolves.toMatchObject({ status: 200, body: GIVEN });
+
+			await expect(profile()).resolves.toEqual(saved);
+		});
+
+		it("saves none when left out", async () => {
+			await addProfile(database.db, "user_1", "lb");
+
+			await expect(finish("active", BODY)).resolves.toMatchObject({
+				status: 200,
+				body: BLANK,
+			});
+
+			await expect(profile()).resolves.toEqual(BLANK);
+		});
+
+		it("saves it once when the finish is repeated", async () => {
+			await addProfile(database.db, "user_1", "lb");
+			const first = await finish("active", { ...BODY, ...GIVEN });
+
+			await expect(
+				finish("active", { ...BODY, ...GIVEN }),
+			).resolves.toMatchObject({ status: 200, body: GIVEN });
+
+			expect(first.status).toBe(200);
+			await expect(profile()).resolves.toEqual(GIVEN);
+		});
+
+		it("saves neither when the finish fails", async () => {
+			await addProfile(database.db, "user_1", "lb");
+
+			await expect(
+				finish("active", {
+					...BODY,
+					...GIVEN,
+					routine: { action: "update" },
+				}),
+			).resolves.toMatchObject({ status: 400 });
+
+			await expect(read("active")).resolves.toMatchObject({
+				body: { endTime: null, ...BLANK },
+			});
+			await expect(profile()).resolves.toEqual(BLANK);
+		});
+
+		it("doesn't finish when the profile can't be saved", async () => {
+			await addProfile(database.db, "user_1", "lb");
+			database.sqlite.exec(
+				"create temp trigger fail_profile before update on user_profiles begin select raise(abort, 'boom'); end",
+			);
+
+			try {
+				await expect(
+					finish("active", { ...BODY, ...GIVEN }),
+				).resolves.toMatchObject({ status: 500 });
+			} finally {
+				database.sqlite.exec("drop trigger fail_profile");
+			}
+
+			await expect(read("active")).resolves.toMatchObject({
+				body: { endTime: null, ...BLANK },
+			});
+		});
+
+		it.each(INVALID_BODY_WEIGHTS)(
+			"is rejected for $request",
+			async (invalid) => {
+				await addProfile(database.db, "user_1", "lb");
+
+				await expect(
+					finish("active", { ...BODY, ...invalid.body }),
+				).resolves.toMatchObject({
+					status: 400,
+					body: { error: "Invalid request body" },
+				});
+
+				await expect(read("active")).resolves.toMatchObject({
+					body: { endTime: null, ...BLANK },
+				});
+				await expect(profile()).resolves.toEqual(BLANK);
+			},
+		);
 	});
 });
 
