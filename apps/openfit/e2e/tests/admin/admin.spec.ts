@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { APIRequestContext, Locator } from "@playwright/test";
-import { expect, test } from "@/e2e/fixtures/base.fixture";
+import { expect } from "@/e2e/fixtures/base.fixture";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
+import { test, uniqueName } from "@/e2e/utils/catalog.helper";
 
 async function expectTouchTarget(control: Locator, width: number) {
 	const box = await control.boundingBox();
@@ -47,8 +48,11 @@ test("an administrator searches and pages the exercise ledger", async ({
 	adminPage,
 	page,
 	isMobile,
+	addSharedExercise,
 }) => {
 	test.skip(isMobile, "The desktop ledger is a precise-pointer layout.");
+	const prefix = uniqueName("Ledger");
+	const { name } = await addSharedExercise({ name: `${prefix} Press` });
 	await adminPage.goto();
 	const exercises = adminPage.collection("Exercises");
 	const table = exercises.getByRole("table", { name: "Exercises" });
@@ -79,28 +83,17 @@ test("an administrator searches and pages the exercise ledger", async ({
 	await pages.getByRole("button", { name: "Next page" }).click();
 	await expect(range).toHaveText(/^Showing 21–40 of \d+$/);
 
-	await adminPage.search("Exercises").fill("Barbell Bench Press");
-	await expect(range).toHaveText(/^Showing 1–\d+ of \d+$/);
-	const bench = adminPage.record(
-		"Exercises",
-		"Barbell Bench Press - Medium Grip",
-	);
-	await expect(bench).toBeVisible();
-	await expect(
-		bench.getByRole("button", {
-			name: "Edit exercise Barbell Bench Press - Medium Grip",
-		}),
-	).toHaveText("Edit");
+	await adminPage.search("Exercises").fill(prefix);
+	await expect(range).toHaveText("Showing 1–1 of 1");
+	const record = adminPage.record("Exercises", name);
+	await expect(record).toBeVisible();
+	const edit = record.getByRole("button", { name: `Edit exercise ${name}` });
+	await expect(edit).toHaveText("Edit");
 
 	// The exercise editor keeps its fields and returns focus to the row's Edit.
-	const edit = bench.getByRole("button", {
-		name: "Edit exercise Barbell Bench Press - Medium Grip",
-	});
 	await edit.click();
 	const form = page.getByRole("dialog", { name: "Edit Exercise" });
-	await expect(form.getByLabel("Name *")).toHaveValue(
-		"Barbell Bench Press - Medium Grip",
-	);
+	await expect(form.getByLabel("Name *")).toHaveValue(name);
 	await page.keyboard.press("Escape");
 	await expect(form).toBeHidden();
 	await expect(edit).toBeFocused();

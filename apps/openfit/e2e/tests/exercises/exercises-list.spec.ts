@@ -1,13 +1,31 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@/e2e/fixtures/base.fixture";
+import { expect } from "@/e2e/fixtures/base.fixture";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
+import {
+	test as catalogTest,
+	pickEquipment,
+	uniqueName,
+} from "@/e2e/utils/catalog.helper";
 import { expectSeparateTargets } from "@/e2e/utils/journey.helper";
 
 /**
- * Exercises library journeys against the seeded catalog. Signed-in journeys register their own
- * user, so history and custom exercises start empty and never touch the shared account.
+ * Exercises library journeys. Signed-in journeys register their own user, so history and
+ * custom exercises start empty and never touch the shared account.
  */
-const BENCH = "Barbell Bench Press - Medium Grip";
+const test = catalogTest.extend<{ press: { name: string; equipment: string } }>(
+	{
+		/** A shared chest press, on equipment the instance already has. */
+		press: async ({ addSharedExercise, request }, applyFixture) => {
+			const [equipment] = await pickEquipment(request, 1);
+			const { name } = await addSharedExercise({
+				name: uniqueName("Press"),
+				equipmentId: equipment.id,
+				instructions: ["Press the weight up.", "Lower it under control."],
+			});
+			await applyFixture({ name, equipment: equipment.name });
+		},
+	},
+);
 
 test.describe("Exercises as a guest", () => {
 	test.use({ storageState: { cookies: [], origins: [] } });
@@ -15,6 +33,7 @@ test.describe("Exercises as a guest", () => {
 	test("searches, filters and reads Overview without personal controls", async ({
 		page,
 		exercisesPage,
+		press,
 	}) => {
 		await exercisesPage.goto();
 		await expect(exercisesPage.results).toBeVisible();
@@ -26,16 +45,18 @@ test.describe("Exercises as a guest", () => {
 			page.getByRole("button", { name: /^History for / }),
 		).toHaveCount(0);
 
-		await exercisesPage.search("Bench Press - Medium");
+		await exercisesPage.search(press.name);
 		await exercisesPage.selectFilter("Muscle", "Chest");
-		await exercisesPage.selectFilter("Equipment", "Barbell");
-		await expect(exercisesPage.searchInput).toHaveValue("Bench Press - Medium");
+		await exercisesPage.selectFilter("Equipment", press.equipment);
+		await expect(exercisesPage.searchInput).toHaveValue(press.name);
 		await expect(page.getByRole("combobox", { name: "Gym" })).toHaveCount(0);
 
-		const row = exercisesPage.row(BENCH);
-		await expect(row).toHaveAccessibleDescription("Chest · Barbell · Beginner");
+		const row = exercisesPage.row(press.name);
+		await expect(row).toHaveAccessibleDescription(
+			`Chest · ${press.equipment} · Beginner`,
+		);
 		await row.click();
-		const detail = exercisesPage.detail(BENCH);
+		const detail = exercisesPage.detail(press.name);
 		await expect(detail).toBeVisible();
 		await expect(detail.getByText("Compound", { exact: true })).toBeVisible();
 		await expect(detail.getByRole("tab")).toHaveCount(0);
@@ -97,6 +118,7 @@ test.describe("Exercises when signed in", () => {
 	test("says the session could not be checked and signs in on retry", async ({
 		page,
 		exercisesPage,
+		press,
 	}) => {
 		let failing = true;
 		await page.route("**/api/auth/get-session**", (route) =>
@@ -108,9 +130,9 @@ test.describe("Exercises when signed in", () => {
 		await expect(message).toBeVisible();
 		await expect(exercisesPage.newExerciseButton).toHaveCount(0);
 
-		await exercisesPage.search(BENCH);
-		await exercisesPage.row(BENCH).click();
-		const detail = exercisesPage.detail(BENCH);
+		await exercisesPage.search(press.name);
+		await exercisesPage.row(press.name).click();
+		const detail = exercisesPage.detail(press.name);
 		await expect(
 			detail.getByText("Could not check your session."),
 		).toBeVisible();
@@ -131,12 +153,13 @@ test.describe("Exercises when signed in", () => {
 
 	test("keeps the search while filters are applied, removed and cleared", async ({
 		exercisesPage,
+		press,
 	}) => {
 		await exercisesPage.goto();
-		await exercisesPage.search("Bench Press");
+		await exercisesPage.search(press.name);
 		await exercisesPage.selectFilter("Muscle", "Chest");
-		await exercisesPage.selectFilter("Equipment", "Barbell");
-		await expect(exercisesPage.row(BENCH)).toBeVisible();
+		await exercisesPage.selectFilter("Equipment", press.equipment);
+		await expect(exercisesPage.row(press.name)).toBeVisible();
 
 		const sheet = await exercisesPage.usesFilterSheet();
 		if (sheet) {
@@ -145,11 +168,13 @@ test.describe("Exercises when signed in", () => {
 			);
 			await expect(exercisesPage.filtersButton).toBeFocused();
 		}
-		await exercisesPage.removeFilterButton("Equipment", "Barbell").click();
+		await exercisesPage
+			.removeFilterButton("Equipment", press.equipment)
+			.click();
 		await expect(
 			exercisesPage.removeFilterButton("Muscle", "Chest"),
 		).toBeFocused();
-		await expect(exercisesPage.searchInput).toHaveValue("Bench Press");
+		await expect(exercisesPage.searchInput).toHaveValue(press.name);
 		if (sheet) {
 			await expect(exercisesPage.filtersButton).toHaveAccessibleName(
 				"Filters, 1 applied",
@@ -208,12 +233,13 @@ test.describe("Exercises when signed in", () => {
 	test("opens History directly from its own action and returns focus to it", async ({
 		page,
 		exercisesPage,
+		press,
 	}) => {
 		await exercisesPage.goto();
-		await exercisesPage.search(BENCH);
-		const history = exercisesPage.historyButton(BENCH);
+		await exercisesPage.search(press.name);
+		const history = exercisesPage.historyButton(press.name);
 		await history.click();
-		const detail = exercisesPage.detail(BENCH);
+		const detail = exercisesPage.detail(press.name);
 		await expect(detail.getByRole("tab", { name: "History" })).toHaveAttribute(
 			"aria-selected",
 			"true",
@@ -227,7 +253,7 @@ test.describe("Exercises when signed in", () => {
 		await expect(detail).toBeHidden();
 		await expect(history).toBeFocused();
 
-		const row = exercisesPage.row(BENCH);
+		const row = exercisesPage.row(press.name);
 		await row.click();
 		await expect(detail.getByRole("tab", { name: "Overview" })).toHaveAttribute(
 			"aria-selected",
@@ -369,7 +395,7 @@ test.describe("Exercises on a touch screen", { tag: "@webkit" }, () => {
 		exercisesPage,
 	}) => {
 		await exercisesPage.goto();
-		await exercisesPage.search("Bench Press");
+		await exercisesPage.search("press");
 		await expect(exercisesPage.filterRail).toBeHidden();
 		await exercisesPage.filtersButton.click();
 		const sheet = exercisesPage.filterSheet;
@@ -395,22 +421,23 @@ test.describe("Exercises on a touch screen", { tag: "@webkit" }, () => {
 		await sheet.getByRole("button", { name: "Apply filters" }).click();
 		await expect(exercisesPage.filtersButton).toHaveAccessibleName("Filters");
 		await expect(exercisesPage.appliedFilters).toHaveCount(0);
-		await expect(exercisesPage.searchInput).toHaveValue("Bench Press");
+		await expect(exercisesPage.searchInput).toHaveValue("press");
 	});
 
 	test("keeps row, History and browse controls at least 44px and apart", async ({
 		page,
 		exercisesPage,
+		press,
 	}) => {
 		await exercisesPage.goto();
-		await exercisesPage.search("Bench Press");
-		await expect(exercisesPage.row(BENCH)).toBeVisible();
+		await exercisesPage.search(press.name);
+		await expect(exercisesPage.row(press.name)).toBeVisible();
 		await expectSeparateTargets([
 			exercisesPage.newExerciseButton,
 			exercisesPage.filtersButton,
 			page.getByRole("button", { name: "Clear search" }),
-			exercisesPage.row(BENCH),
-			exercisesPage.historyButton(BENCH),
+			exercisesPage.row(press.name),
+			exercisesPage.historyButton(press.name),
 		]);
 
 		// Touch-capable wider layouts keep the rail and the same separate row actions.
@@ -419,8 +446,8 @@ test.describe("Exercises on a touch screen", { tag: "@webkit" }, () => {
 		await expectSeparateTargets([
 			exercisesPage.newExerciseButton,
 			exercisesPage.filterRail.getByRole("combobox", { name: "Equipment" }),
-			exercisesPage.row(BENCH),
-			exercisesPage.historyButton(BENCH),
+			exercisesPage.row(press.name),
+			exercisesPage.historyButton(press.name),
 		]);
 	});
 });
