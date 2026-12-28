@@ -49,6 +49,23 @@ export function estimateAxis(values: number[]): RangeAxis {
 	return { min, max, ticks: ticksBetween(min, max, step) };
 }
 
+/**
+ * Scale for progress from assisted to added weight, where assistance is below
+ * zero. Zero always has a tick, and only sides with values get room.
+ */
+export function assistedProgressAxis(values: number[]): RangeAxis {
+	const low = Math.min(0, ...values);
+	const high = Math.max(0, ...values);
+	const step = Math.max(5, niceStep(high - low || 10));
+	const isPlain = low === high;
+	/** The end of the scale on one side of zero, a little past its furthest value. */
+	const reach = (extent: number) =>
+		extent > 0 || isPlain ? Math.ceil((extent + step * 0.2) / step) * step : 0;
+	const min = 0 - reach(-low);
+	const max = reach(high);
+	return { min, max, ticks: ticksBetween(min, max, step) };
+}
+
 const compactFormat = new Intl.NumberFormat("en-US", {
 	maximumFractionDigits: 1,
 });

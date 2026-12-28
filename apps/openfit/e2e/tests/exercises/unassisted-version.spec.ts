@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@/e2e/fixtures/base.fixture";
+import type { ExercisesPage } from "@/e2e/pages/exercises.page";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
 import { exerciseLogger } from "@/e2e/utils/exercise-log.helper";
 
@@ -38,12 +39,8 @@ async function followAndReturn(page: Page, from: string, to: string) {
 	await expect(page.getByRole("dialog")).toBeHidden();
 }
 
-test("links an assisted exercise to its unassisted version and moves between them everywhere @webkit", async ({
-	page,
-	dashboardPage,
-	exercisesPage,
-	workoutPage,
-}) => {
+/** Creates the assisted exercise from the Exercises page, linked to Pullups. */
+async function createLinkedBand(page: Page, exercisesPage: ExercisesPage) {
 	await exercisesPage.goto();
 	await exercisesPage.newExerciseButton.click();
 	const form = page.getByRole("dialog", { name: "New custom exercise" });
@@ -64,6 +61,15 @@ test("links an assisted exercise to its unassisted version and moves between the
 	await expect(field).toHaveText(PULL_UPS);
 	await form.getByRole("button", { name: "Create exercise" }).click();
 	await expect(form).toBeHidden();
+}
+
+test("links an assisted exercise to its unassisted version and moves between them everywhere @webkit", async ({
+	page,
+	dashboardPage,
+	exercisesPage,
+	workoutPage,
+}) => {
+	await createLinkedBand(page, exercisesPage);
 
 	// Neither exercise has any history yet.
 	await exercisesPage.search(PULL_UPS);
@@ -109,4 +115,49 @@ test("links an assisted exercise to its unassisted version and moves between the
 	await expect(
 		detail.getByRole("button", { name: PULL_UPS, exact: true }),
 	).toHaveCount(0);
+});
+
+test("charts progress from assisted to weighted sets on both exercises @webkit", async ({
+	page,
+	exercisesPage,
+}) => {
+	await createLinkedBand(page, exercisesPage);
+	const logBand = await exerciseLogger(page, BAND);
+	await logBand("Heavy band", { daysAgo: 8, weight: 60, reps: 8 });
+	await logBand("Light band", { daysAgo: 6, weight: 30, reps: 8 });
+	const logPullUps = await exerciseLogger(page, PULL_UPS);
+	await logPullUps("No band", { daysAgo: 4, weight: 0, reps: 8 });
+	await logPullUps("Belt", { daysAgo: 2, weight: 25, reps: 5 });
+
+	const expectChart = async (name: string) => {
+		const chart = exercisesPage
+			.detail(name)
+			.getByRole("region", { name: "Assisted to unassisted progress" });
+		await expect(chart.getByRole("img")).toHaveAccessibleName(
+			/Latest \+25 lb × 5, Pullups/,
+		);
+		await chart.getByText("Session values", { exact: true }).click();
+		await expect(
+			chart.getByRole("table", { name: "Session values" }).locator("tbody td"),
+		).toHaveText([
+			PULL_UPS,
+			"+25 lb × 5",
+			PULL_UPS,
+			"8 reps",
+			BAND,
+			"30 lb assist × 8",
+			BAND,
+			"60 lb assist × 8",
+		]);
+	};
+
+	await exercisesPage.goto();
+	await exercisesPage.search(PULL_UPS);
+	await exercisesPage.historyButton(PULL_UPS).click();
+	await expectChart(PULL_UPS);
+	await exercisesPage
+		.detail(PULL_UPS)
+		.getByRole("button", { name: BAND, exact: true })
+		.click();
+	await expectChart(BAND);
 });

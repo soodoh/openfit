@@ -24,6 +24,7 @@ import { updateExercise } from "@/lib/exercise-catalog";
 import AnalyticsRoute from "@/routes/api/dashboard/analytics";
 import ExerciseHistoryRoute from "@/routes/api/exercises.$id.history";
 import {
+	addExercise,
 	addProfile,
 	addSession,
 	type SeedSet,
@@ -385,6 +386,176 @@ describe("GET /api/exercises/$id/history", () => {
 		});
 
 		await expect(read()).resolves.toEqual(before);
+	});
+
+	describe("assisted progress", () => {
+		const setExercise = (
+			id: string,
+			values: Partial<typeof schema.exercises.$inferInsert>,
+		) =>
+			database.db
+				.update(schema.exercises)
+				.set(values)
+				.where(eq(schema.exercises.id, id));
+
+		/** A finished session of one lb set for each exercise given. */
+		const addSets = (
+			date: Date,
+			sets: Record<string, Partial<SeedSet>>,
+			userId = "user_1",
+		) =>
+			addSession(database.db, {
+				id: `${userId}_${date.toISOString().slice(0, 10)}`,
+				userId,
+				startTime: date,
+				groups: Object.entries(sets).map(([exerciseId, set]) => [
+					{ exerciseId, order: 0, reps: 8, weightUnit: "lb", ...set },
+				]),
+			});
+
+		/** What the chart of an exercise shows, with each point as `exercise weight × reps`. */
+		const chartOf = async (exerciseId: string) => {
+			const { assistedProgress } = await getHistory(exerciseId);
+			return (
+				assistedProgress && {
+					...assistedProgress,
+					exercises: assistedProgress.exercises.map(({ id }) => id),
+					points: assistedProgress.points.map(
+						({ exerciseId: id, weight, reps }) => `${id} ${weight} × ${reps}`,
+					),
+				}
+			);
+		};
+
+		/** `ex_2` is the assisted version of `ex_1`. */
+		beforeEach(async () => {
+			await setExercise("ex_1", { loadType: "bodyweight" });
+			await setExercise("ex_2", {
+				loadType: "assisted",
+				unassistedVersionId: "ex_1",
+			});
+		});
+
+		it("is the same for both exercises, while the rest of each history stays its own", async () => {
+			await addSets(day("01"), { ex_2: { weight: 60 } });
+			await addSets(day("02"), { ex_2: { weight: 30 } });
+			await addSets(day("03"), { ex_1: { weight: 0 } });
+			await addSets(day("04"), { ex_1: { weight: 25, reps: 5 } });
+
+			const unassisted = await getHistory("ex_1");
+			const assisted = await getHistory("ex_2");
+
+			await expect(chartOf("ex_1")).resolves.toEqual({
+				unit: "lb",
+				exercises: ["ex_1", "ex_2"],
+				points: ["ex_2 60 × 8", "ex_2 30 × 8", "ex_1 0 × 8", "ex_1 25 × 5"],
+			});
+			expect(assisted.assistedProgress).toEqual(unassisted.assistedProgress);
+			for (const [history, days] of [
+				[unassisted, ["04", "03"]],
+				[assisted, ["02", "01"]],
+			] as const) {
+				expect(history.sessions.map(({ sessionId }) => sessionId)).toEqual(
+					days.map((date) => `user_1_2026-04-${date}`),
+				);
+				expect(history.personalBests.totalSessions).toBe(2);
+			}
+			expect(unassisted.personalBests).toMatchObject({
+				heaviestAddedWeight: { value: 25 },
+			});
+			expect(assisted.personalBests).toMatchObject({
+				leastAssistance: { value: 30 },
+			});
+		});
+
+		it("shows on a linked exercise without any sessions of its own", async () => {
+			await addSets(day("01"), { ex_2: { weight: 60 } });
+
+			const history = await getHistory("ex_1");
+
+			expect(history.sessions).toEqual([]);
+			expect(history.assistedProgress?.points).toHaveLength(1);
+		});
+
+		it("covers more than the 20 sessions listed", async () => {
+			for (let index = 1; index <= 25; index += 1) {
+				await addSets(new Date(Date.UTC(2026, 1, index, 10)), {
+					ex_1: { weight: index },
+				});
+			}
+
+			const history = await getHistory("ex_1");
+
+			expect(history.sessions).toHaveLength(20);
+			expect(history.assistedProgress?.points).toHaveLength(25);
+		});
+
+		it("includes every assisted version, and labels an archived one", async () => {
+			await addExercise(database.db, {
+				id: "old_band",
+				name: "Old band",
+				loadType: "assisted",
+				unassistedVersionId: "ex_1",
+				archivedAt: day("01"),
+			});
+			await addSets(day("01"), {
+				old_band: { weight: 80 },
+				ex_2: { weight: 60 },
+			});
+
+			for (const id of ["ex_1", "ex_2", "old_band"]) {
+				expect((await getHistory(id)).assistedProgress?.exercises).toEqual([
+					{
+						id: "old_band",
+						name: "Old band",
+						archived: true,
+						loadType: "assisted",
+					},
+					{ id: "ex_2", name: "ex_2", archived: false, loadType: "assisted" },
+				]);
+			}
+		});
+
+		it("needs a bodyweight unassisted version, and then includes past sessions", async () => {
+			await setExercise("ex_1", { loadType: "external" });
+			await addSets(day("01"), { ex_2: { weight: 60 } });
+			await addSets(day("02"), { ex_1: { weight: 25 } });
+			await expect(chartOf("ex_1")).resolves.toBeUndefined();
+			await expect(chartOf("ex_2")).resolves.toBeUndefined();
+
+			await setExercise("ex_1", { loadType: "bodyweight" });
+			await expect(chartOf("ex_2")).resolves.toMatchObject({
+				points: ["ex_2 60 × 8", "ex_1 25 × 8"],
+			});
+		});
+
+		it("is left out for exercises that aren't linked, or whose link is hidden", async () => {
+			await addSets(day("01"), { ex_1: {}, ex_2: { weight: 60 } });
+			await expect(chartOf("ex_1")).resolves.toBeDefined();
+
+			await setExercise("ex_2", { loadType: "external" });
+			await expect(chartOf("ex_1")).resolves.toBeUndefined();
+			await expect(chartOf("ex_2")).resolves.toBeUndefined();
+
+			await setExercise("ex_2", {
+				loadType: "assisted",
+				unassistedVersionId: null,
+			});
+			await expect(chartOf("ex_1")).resolves.toBeUndefined();
+			await expect(chartOf("ex_2")).resolves.toBeUndefined();
+		});
+
+		it("plots only the viewer's finished sessions", async () => {
+			await addSets(day("01"), { ex_2: { weight: 60 } });
+			await addSets(day("02"), { ex_2: { weight: 10 } }, "user_2");
+			await addLbSession("live", day("03"), [{ weight: 50 }], {
+				endTime: null,
+			});
+
+			await expect(chartOf("ex_1")).resolves.toMatchObject({
+				points: ["ex_2 60 × 8"],
+			});
+		});
 	});
 
 	it("ignores unfinished sessions", async () => {

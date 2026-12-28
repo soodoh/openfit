@@ -463,6 +463,48 @@ describe("a shared exercise that another user's custom exercise links to", () =>
 		expect(content.toLowerCase()).not.toContain("secret");
 	});
 
+	/** Both users train the bodyweight `ex_1`, and `user_1` has old sets of the secret one. */
+	it("never shows on the assisted progress chart, except to the owner", async () => {
+		const { db, sqlite } = database;
+		sqlite.exec(
+			"update exercises set load_type = 'bodyweight' where id = 'ex_1'",
+		);
+		await addExercise(db, {
+			id: "own_band",
+			name: "Own band pull-up",
+			loadType: "assisted",
+			unassistedVersionId: "ex_1",
+			createdByUserId: "user_1",
+		});
+		for (const userId of ["user_1", "user_2"]) {
+			await addSession(db, {
+				id: `${userId}_chart`,
+				userId,
+				startTime: new Date(),
+				groups: ["ex_1", "own_band", "secret_band"].map((exerciseId) => [
+					{ exerciseId, order: 0 },
+				]),
+			});
+		}
+		const charted = async (id: string) =>
+			JSON.parse(
+				await get(HistoryRoute, "", id),
+			).assistedProgress?.exercises.map(({ name }: { name: string }) => name);
+
+		for (const id of ["ex_1", "own_band"]) {
+			await expect(charted(id)).resolves.toEqual(["ex_1", "Own band pull-up"]);
+			const content = await get(HistoryRoute, "", id);
+			expect(content.toLowerCase()).not.toContain("secret");
+		}
+		await expect(charted("secret_band")).resolves.toBeUndefined();
+
+		fixture.getSession.mockResolvedValue({ user: { id: "user_2" } });
+		await expect(charted("ex_1")).resolves.toEqual([
+			"ex_1",
+			"Secret band pull-up",
+		]);
+	});
+
 	it("shows in its detail to the owner", async () => {
 		fixture.getSession.mockResolvedValue({ user: { id: "user_2" } });
 

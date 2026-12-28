@@ -134,11 +134,101 @@ const history: ExerciseHistoryResponse = {
 	],
 };
 
+/** One charted set of the assisted capture. */
+function assistedPoint(
+	date: string,
+	exerciseId: string,
+	weight: number,
+	reps: number,
+) {
+	return {
+		sessionId: date,
+		date: `${date}T12:00:00.000Z`,
+		exerciseId,
+		weight,
+		reps,
+	};
+}
+
+// Two assisted versions, plain and weighted sets, across a new year. Mar 2 has
+// a set of two exercises.
+const assistedHistory: ExerciseHistoryResponse = {
+	exerciseId: "pull-up",
+	personalBests: {
+		loadType: "bodyweight",
+		heaviestAddedWeight: {
+			value: 25,
+			reps: 5,
+			unit: "lb",
+			date: "2026-04-06T12:00:00.000Z",
+			sessionId: "2026-04-06",
+		},
+		mostReps: {
+			reps: 9,
+			addedWeight: 0,
+			unit: "lb",
+			date: "2026-03-23T12:00:00.000Z",
+			sessionId: "2026-03-23",
+		},
+		totalSessions: 4,
+	},
+	sessions: [
+		session("2026-04-06", "Pull Day", "2026-04-06", 25, 5, 0),
+		session("2026-03-23", "Pull Day", "2026-03-23", 0, 9, 0),
+	],
+	assistedProgress: {
+		unit: "lb",
+		exercises: [
+			{
+				id: "pull-up",
+				name: "Pull-up",
+				archived: false,
+				loadType: "bodyweight",
+			},
+			{
+				id: "band",
+				name: "Band pull-up",
+				archived: false,
+				loadType: "assisted",
+			},
+			{
+				id: "machine",
+				name: "Machine pull-up",
+				archived: true,
+				loadType: "assisted",
+			},
+		],
+		points: [
+			assistedPoint("2025-11-17", "machine", 90, 8),
+			assistedPoint("2025-12-01", "machine", 75, 8),
+			assistedPoint("2025-12-22", "machine", 60, 8),
+			assistedPoint("2026-01-05", "band", 60, 8),
+			assistedPoint("2026-01-26", "band", 45, 7),
+			assistedPoint("2026-02-16", "band", 30, 8),
+			assistedPoint("2026-03-02", "band", 30, 10),
+			assistedPoint("2026-03-02", "pull-up", 0, 3),
+			assistedPoint("2026-03-23", "pull-up", 0, 9),
+			assistedPoint("2026-04-06", "pull-up", 25, 5),
+		],
+	},
+};
+
+const REGIONS = {
+	progress: { name: "Weekly volume", disclosure: "Weekly values" },
+	history: { name: "Est. 1RM progression", disclosure: "Session estimates" },
+	assisted: {
+		name: "Assisted to unassisted progress",
+		disclosure: "Session values",
+	},
+} as const;
+
 const matrix = [
 	{ surface: "progress", palette: "light", width: 1280, open: false },
 	{ surface: "progress", palette: "dark", width: 390, open: true },
 	{ surface: "history", palette: "light", width: 390, open: true },
 	{ surface: "history", palette: "dark", width: 1280, open: false },
+	{ surface: "assisted", palette: "light", width: 390, open: true },
+	{ surface: "assisted", palette: "dark", width: 1280, open: false },
 ] as const;
 
 function color(element: Element, property: "color" | "fill"): string {
@@ -182,7 +272,7 @@ test.for(matrix)(
 					) : (
 						<div className="mx-auto max-w-[512px]">
 							<ExerciseHistoryTab
-								history={history}
+								history={surface === "assisted" ? assistedHistory : history}
 								isLoading={false}
 								isError={false}
 							/>
@@ -192,7 +282,7 @@ test.for(matrix)(
 			);
 			await document.fonts.ready;
 			const region = screen.getByRole("region", {
-				name: surface === "progress" ? "Weekly volume" : "Est. 1RM progression",
+				name: REGIONS[surface].name,
 			});
 			const chart = region.getByRole("img");
 			await expect.element(chart).toBeVisible();
@@ -200,19 +290,21 @@ test.for(matrix)(
 			const surfaceColor = getComputedStyle(region.element()).backgroundColor;
 
 			// Essential marks and labels on the opaque plot surface.
-			const mark = svg.querySelector(
-				surface === "progress" ? '[data-mark="bar"]' : "[data-segment]",
+			const marks = svg.querySelectorAll(
+				'[data-mark="bar"], [data-segment], [data-line]',
 			);
 			const tick = svg.querySelector("[data-tick]");
-			if (!mark || !tick) throw new Error("Missing chart marks");
-			expectContrast(
-				"Series mark",
-				surface === "progress"
-					? color(mark, "fill")
-					: getComputedStyle(mark).stroke,
-				surfaceColor,
-				3,
-			);
+			if (marks.length === 0 || !tick) throw new Error("Missing chart marks");
+			for (const mark of marks) {
+				expectContrast(
+					"Series mark",
+					surface === "progress"
+						? color(mark, "fill")
+						: getComputedStyle(mark).stroke,
+					surfaceColor,
+					3,
+				);
+			}
 			expectContrast("Tick label", color(tick, "fill"), surfaceColor, 4.5);
 			if (surface === "progress") {
 				const zero = svg.querySelector('[data-mark="zero"]');
@@ -235,16 +327,15 @@ test.for(matrix)(
 					getComputedStyle(badgeSurface).backgroundColor,
 					4.5,
 				);
-			} else {
+			} else if (surface === "history") {
 				const record = svg.querySelector("[data-record]");
 				if (!record) throw new Error("Missing PR mark");
 				expectContrast("PR diamond", color(record, "fill"), surfaceColor, 3);
 			}
 
-			const summary = region.getByText(
-				surface === "progress" ? "Weekly values" : "Session estimates",
-				{ exact: true },
-			);
+			const summary = region.getByText(REGIONS[surface].disclosure, {
+				exact: true,
+			});
 			expectContrast(
 				"Disclosure label",
 				color(summary.element(), "color"),
