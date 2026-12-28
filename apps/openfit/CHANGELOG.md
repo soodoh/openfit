@@ -1,5 +1,11 @@
 # openfit
 
+## 0.12.52
+
+### Patch Changes
+
+- ce1c9b1: A click right after a dialog closes now reaches the page instead of being swallowed by the fading backdrop.
+
 ## 0.12.51
 
 ### Patch Changes
