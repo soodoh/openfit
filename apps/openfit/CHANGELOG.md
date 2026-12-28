@@ -1,5 +1,17 @@
 # openfit
 
+## 0.12.47
+
+### Patch Changes
+
+- f70bf2d: New Session now asks for a start date and time when it has been cleared, instead of using the current time, which could save a session that ends before it starts.
+
+## 0.12.46
+
+### Patch Changes
+
+- 514cf7d: In the date and time picker, Shift+Tab from the minute or AM/PM now goes back to the previous part of the time instead of jumping to the calendar.
+
 ## 0.12.45
 
 ### Patch Changes
