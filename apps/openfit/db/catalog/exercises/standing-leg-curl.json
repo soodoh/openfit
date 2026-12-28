@@ -1,0 +1,35 @@
+{
+	"catalogKey": "standing-leg-curl",
+	"name": "Standing Leg Curl",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Standing Hamstring Curl",
+			"importDefault": true
+		},
+		{
+			"alias": "Hamstring Curl",
+			"importDefault": false
+		},
+		{
+			"alias": "Leg Curl",
+			"importDefault": false
+		},
+		{
+			"alias": "Kneeling Leg Curl",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings"],
+	"secondaryMuscles": ["calves"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

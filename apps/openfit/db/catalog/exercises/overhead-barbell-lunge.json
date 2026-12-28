@@ -1,0 +1,31 @@
+{
+	"catalogKey": "overhead-barbell-lunge",
+	"name": "Overhead Barbell Lunge",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Barbell Overhead Lunge",
+			"importDefault": true
+		},
+		{
+			"alias": "Overhead Walking Lunge",
+			"importDefault": true
+		},
+		{
+			"alias": "Overhead Lunge",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "shoulders", "hamstrings", "lower-back"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

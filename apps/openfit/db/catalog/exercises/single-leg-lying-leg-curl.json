@@ -1,0 +1,31 @@
+{
+	"catalogKey": "single-leg-lying-leg-curl",
+	"name": "Single-Leg Lying Leg Curl",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Single-Leg Leg Curl",
+			"importDefault": true
+		},
+		{
+			"alias": "One-Legged Leg Curl",
+			"importDefault": true
+		},
+		{
+			"alias": "Single-Leg Hamstring Curl",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings"],
+	"secondaryMuscles": ["calves"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

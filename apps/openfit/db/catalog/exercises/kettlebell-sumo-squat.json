@@ -1,0 +1,27 @@
+{
+	"catalogKey": "kettlebell-sumo-squat",
+	"name": "Kettlebell Sumo Squat",
+	"category": "strength",
+	"equipment": "kettlebell",
+	"aliases": [
+		{
+			"alias": "Sumo Squat",
+			"importDefault": false
+		},
+		{
+			"alias": "Kettlebell Plie Squat",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

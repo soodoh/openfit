@@ -1,0 +1,23 @@
+{
+	"catalogKey": "split-squat",
+	"name": "Split Squat",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Bodyweight Split Squat",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

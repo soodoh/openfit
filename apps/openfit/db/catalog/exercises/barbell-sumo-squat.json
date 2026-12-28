@@ -1,0 +1,27 @@
+{
+	"catalogKey": "barbell-sumo-squat",
+	"name": "Barbell Sumo Squat",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Wide-Stance Barbell Squat",
+			"importDefault": true
+		},
+		{
+			"alias": "Sumo Squat",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "lower-back", "hamstrings"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

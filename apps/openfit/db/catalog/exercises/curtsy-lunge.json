@@ -1,0 +1,23 @@
+{
+	"catalogKey": "curtsy-lunge",
+	"name": "Curtsy Lunge",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Bodyweight Curtsy Lunge",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["abductors", "adductors", "hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

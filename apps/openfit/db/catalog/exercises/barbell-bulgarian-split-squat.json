@@ -1,0 +1,27 @@
+{
+	"catalogKey": "barbell-bulgarian-split-squat",
+	"name": "Barbell Bulgarian Split Squat",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "BSS",
+			"importDefault": false
+		},
+		{
+			"alias": "Barbell Rear-Foot-Elevated Split Squat",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings", "lower-back"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

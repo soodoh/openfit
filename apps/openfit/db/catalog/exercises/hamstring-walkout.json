@@ -1,0 +1,23 @@
+{
+	"catalogKey": "hamstring-walkout",
+	"name": "Hamstring Walkout",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Glute Bridge Walkout",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings"],
+	"secondaryMuscles": ["glutes", "calves"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

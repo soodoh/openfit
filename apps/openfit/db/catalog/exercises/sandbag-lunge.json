@@ -1,0 +1,23 @@
+{
+	"catalogKey": "sandbag-lunge",
+	"name": "Sandbag Lunge",
+	"category": "strongman",
+	"equipment": "other",
+	"aliases": [
+		{
+			"alias": "Sandbag Walking Lunge",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings", "lower-back", "upper-back"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}
