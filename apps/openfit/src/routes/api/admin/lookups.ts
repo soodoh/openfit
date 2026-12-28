@@ -43,7 +43,11 @@ export const Route = createFileRoute("/api/admin/lookups")({
 						.from(table)
 						.where(conditions);
 					const items = await db
-						.select()
+						.select({
+							id: table.id,
+							name: table.name,
+							createdAt: table.createdAt,
+						})
 						.from(table)
 						.where(conditions)
 						.orderBy(asc(table.name))

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
 import type { BodyWeight } from "@/lib/body-weight";
@@ -85,10 +85,21 @@ beforeEach(async () => {
 			updatedAt: SEEDED_AT,
 		})
 		.where(eq(schema.userProfiles.userId, "user_1"));
+	// No response may send these.
+	for (const table of [schema.repetitionUnits, schema.weightUnits]) {
+		await db.update(table).set({ catalogKey: sql`lower(${table.name})` });
+	}
 	fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
 });
 
 afterAll(() => database.close());
+
+/** A seeded unit as the route sends it: without its catalog key. */
+const unit = (name: string) => ({
+	id: name,
+	name,
+	createdAt: expect.any(String),
+});
 
 describe("GET /api/user-profile", () => {
 	it("returns null when there is no session", async () => {
@@ -110,10 +121,8 @@ describe("GET /api/user-profile", () => {
 				...SEEDED,
 				createdAt: SEEDED_AT.toISOString(),
 				updatedAt: SEEDED_AT.toISOString(),
-				defaultRepetitionUnit: expect.objectContaining({
-					name: "Repetitions",
-				}),
-				defaultWeightUnit: expect.objectContaining({ name: "kg" }),
+				defaultRepetitionUnit: unit("Repetitions"),
+				defaultWeightUnit: unit("kg"),
 				defaultGym: expect.objectContaining({
 					id: "gym_1",
 					name: "Home Gym",
@@ -181,10 +190,10 @@ describe("PATCH /api/user-profile", () => {
 		expect(body).toMatchObject({
 			...changes,
 			defaultGymId: "gym_1",
-			defaultRepetitionUnit: { name: "Seconds" },
-			defaultWeightUnit: { name: "lb" },
 			defaultGym: { id: "gym_1" },
 		});
+		expect(body.defaultRepetitionUnit).toEqual(unit("Seconds"));
+		expect(body.defaultWeightUnit).toEqual(unit("lb"));
 		const profile = await saved();
 		expect(profile).toEqual({
 			...SEEDED,

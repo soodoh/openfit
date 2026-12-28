@@ -155,19 +155,29 @@ function createDrizzle(sqlite: DatabaseSync): AppDatabase {
 	return db;
 }
 
-/**
- * A fresh in-memory SQLite database with every production migration applied.
- * Route and adapter tests get it as `@/db` from `@/test/db-mock` instead of
- * mocking Drizzle.
- */
-export async function createTestDatabase(): Promise<TestDatabase> {
-	const { DatabaseSync } = await import("node:sqlite");
-	const sqlite = new DatabaseSync(":memory:");
+/** Applies, in order, the production migrations whose file name `include` picks. */
+export function applyMigrations(
+	sqlite: DatabaseSync,
+	include: (name: string) => boolean,
+): void {
 	for (const name of readdirSync(MIGRATIONS)
-		.filter((name) => name.endsWith(".sql"))
+		.filter((name) => name.endsWith(".sql") && include(name))
 		.sort()) {
 		sqlite.exec(readFileSync(new URL(name, MIGRATIONS), "utf8"));
 	}
+}
+
+/**
+ * A fresh in-memory SQLite database with every production migration applied, or
+ * only those `include` picks, to test a later one. Route and adapter tests get it
+ * as `@/db` from `@/test/db-mock` instead of mocking Drizzle.
+ */
+export async function createTestDatabase(
+	include: (name: string) => boolean = () => true,
+): Promise<TestDatabase> {
+	const { DatabaseSync } = await import("node:sqlite");
+	const sqlite = new DatabaseSync(":memory:");
+	applyMigrations(sqlite, include);
 	sqlite.exec("PRAGMA foreign_keys=ON");
 	return {
 		db: createDrizzle(sqlite),

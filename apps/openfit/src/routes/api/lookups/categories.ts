@@ -8,6 +8,7 @@ export const Route = createFileRoute("/api/lookups/categories")({
 		handlers: {
 			GET: async () => {
 				const categories = await db.query.categories.findMany({
+					columns: { catalogKey: false },
 					orderBy: asc(schema.categories.name),
 				});
 				return Response.json(categories);

@@ -16,6 +16,9 @@ import { fillActiveSessionBodyWeight } from "@/lib/workout-plan";
 
 // GET /api/user-profile - Get current user's profile
 // PATCH /api/user-profile - Update current user's profile
+/** A profile's unit as it is sent. */
+const withoutCatalogKey = { columns: { catalogKey: false } } as const;
+
 export const Route = createFileRoute("/api/user-profile")({
 	server: {
 		handlers: {
@@ -27,8 +30,8 @@ export const Route = createFileRoute("/api/user-profile")({
 				const profile = await db.query.userProfiles.findFirst({
 					where: eq(schema.userProfiles.userId, session.user.id),
 					with: {
-						defaultRepetitionUnit: true,
-						defaultWeightUnit: true,
+						defaultRepetitionUnit: withoutCatalogKey,
+						defaultWeightUnit: withoutCatalogKey,
 						defaultGym: true,
 					},
 				});
@@ -111,8 +114,8 @@ export const Route = createFileRoute("/api/user-profile")({
 					const updated = await db.query.userProfiles.findFirst({
 						where: eq(schema.userProfiles.id, profileId),
 						with: {
-							defaultRepetitionUnit: true,
-							defaultWeightUnit: true,
+							defaultRepetitionUnit: withoutCatalogKey,
+							defaultWeightUnit: withoutCatalogKey,
 							defaultGym: true,
 						},
 					});
