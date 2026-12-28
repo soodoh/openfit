@@ -1,0 +1,27 @@
+{
+	"catalogKey": "dumbbell-sumo-squat",
+	"name": "Dumbbell Sumo Squat",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Sumo Squat",
+			"importDefault": true
+		},
+		{
+			"alias": "Plie Squat",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

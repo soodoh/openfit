@@ -1,0 +1,27 @@
+{
+	"catalogKey": "overhead-dumbbell-squat",
+	"name": "Overhead Dumbbell Squat",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Dumbbell Overhead Squat",
+			"importDefault": true
+		},
+		{
+			"alias": "Single-Arm Overhead Squat",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "shoulders", "hamstrings"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

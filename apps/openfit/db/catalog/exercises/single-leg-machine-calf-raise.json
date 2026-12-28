@@ -1,0 +1,23 @@
+{
+	"catalogKey": "single-leg-machine-calf-raise",
+	"name": "Single-Leg Machine Calf Raise",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Single-Leg Standing Machine Calf Raise",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["calves"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

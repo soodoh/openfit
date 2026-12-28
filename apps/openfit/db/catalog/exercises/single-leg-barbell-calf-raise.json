@@ -1,0 +1,23 @@
+{
+	"catalogKey": "single-leg-barbell-calf-raise",
+	"name": "Single-Leg Barbell Calf Raise",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Single-Leg Standing Barbell Calf Raise",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["calves"],
+	"secondaryMuscles": [],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

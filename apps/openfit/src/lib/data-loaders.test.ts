@@ -9,13 +9,20 @@ import {
 } from "@/test/workout-seed";
 
 vi.mock("@/db", () => import("@/test/db-mock"));
+vi.mock("@/db/catalog/illustrations.generated.json", () => ({
+	default: {
+		"bench-press": {
+			slides: ["/catalog-images/bench-press/1.webp?v=aa"],
+			thumbnail: "/catalog-images/bench-press/thumb.webp?v=bb",
+		},
+	},
+}));
 
 import {
-	getFirstExerciseImageUrls,
 	getSessionsWithData,
 	getSessionWithData,
-	withFirstExerciseImageUrls,
 	withSessionsData,
+	withThumbnailUrls,
 } from "./data-loaders";
 
 /** The result of `load`, and how many queries it ran. */
@@ -51,38 +58,59 @@ beforeEach(async () => {
 
 afterAll(() => database.close());
 
-describe("getFirstExerciseImageUrls", () => {
-	it("finds the first image of many exercises with one query", async () => {
+describe("withThumbnailUrls", () => {
+	it("adds the first image of many exercises with one query", async () => {
 		await expect(
 			countQueries(() =>
-				getFirstExerciseImageUrls(["ex_1", "ex_2", "no_image", "ex_1"]),
+				withThumbnailUrls([
+					{ id: "ex_1", name: "Bench Press", catalogKey: null },
+					{ id: "ex_2", name: "Squat", catalogKey: null },
+					{ id: "no_image", name: "Plank", catalogKey: null },
+				]),
 			),
 		).resolves.toEqual({
-			result: new Map([
-				["ex_1", "ex_1_first.webp"],
-				["ex_2", "ex_2_first.webp"],
-			]),
+			result: [
+				{
+					id: "ex_1",
+					name: "Bench Press",
+					catalogKey: null,
+					imageUrl: "ex_1_first.webp",
+				},
+				{
+					id: "ex_2",
+					name: "Squat",
+					catalogKey: null,
+					imageUrl: "ex_2_first.webp",
+				},
+				{
+					id: "no_image",
+					name: "Plank",
+					catalogKey: null,
+					imageUrl: undefined,
+				},
+			],
 			queries: 1,
 		});
 	});
 
 	it("runs no query without exercises", async () => {
-		await expect(
-			countQueries(() => getFirstExerciseImageUrls([])),
-		).resolves.toEqual({ result: new Map(), queries: 0 });
+		await expect(countQueries(() => withThumbnailUrls([]))).resolves.toEqual({
+			result: [],
+			queries: 0,
+		});
 	});
-});
 
-describe("withFirstExerciseImageUrls", () => {
-	it("adds first images to items and leaves missing ones undefined", async () => {
+	it("falls back to the catalog's thumbnail only without uploaded images", async () => {
 		await expect(
-			withFirstExerciseImageUrls([
-				{ id: "ex_1", name: "Bench Press" },
-				{ id: "no_image", name: "Plank" },
+			withThumbnailUrls([
+				{ id: "no_image", catalogKey: "bench-press" },
+				{ id: "ex_1", catalogKey: "bench-press" },
+				{ id: "no_files", catalogKey: "plank" },
 			]),
-		).resolves.toEqual([
-			{ id: "ex_1", name: "Bench Press", imageUrl: "ex_1_first.webp" },
-			{ id: "no_image", name: "Plank", imageUrl: undefined },
+		).resolves.toMatchObject([
+			{ imageUrl: "/catalog-images/bench-press/thumb.webp?v=bb" },
+			{ imageUrl: "ex_1_first.webp" },
+			{ imageUrl: undefined },
 		]);
 	});
 });
@@ -116,6 +144,24 @@ describe("getSessionWithData", () => {
 				},
 			],
 		});
+	});
+});
+
+describe("the exercise of a set", () => {
+	it("has the catalog's thumbnail without uploaded images, and not its key", async () => {
+		await addExercise(database.db, {
+			id: "built_in",
+			name: "Barbell Bench Press",
+			catalogKey: "bench-press",
+		});
+		await saveSession("session", [{ exerciseId: "built_in", order: 0 }]);
+
+		const session = await getSessionWithData("session");
+		const exercise = session?.setGroups[0]?.sets[0]?.exercise;
+		expect(exercise).toMatchObject({
+			imageUrl: "/catalog-images/bench-press/thumb.webp?v=bb",
+		});
+		expect(exercise).not.toHaveProperty("catalogKey");
 	});
 });
 

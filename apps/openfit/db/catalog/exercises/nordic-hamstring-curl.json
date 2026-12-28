@@ -1,0 +1,31 @@
+{
+	"catalogKey": "nordic-hamstring-curl",
+	"name": "Nordic Hamstring Curl",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Nordic Curl",
+			"importDefault": true
+		},
+		{
+			"alias": "Natural Glute-Ham Raise",
+			"importDefault": true
+		},
+		{
+			"alias": "Russian Leg Curl",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings"],
+	"secondaryMuscles": ["calves"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

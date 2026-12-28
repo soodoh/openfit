@@ -1,0 +1,27 @@
+{
+	"catalogKey": "suspension-leg-curl",
+	"name": "Suspension Leg Curl",
+	"category": "strength",
+	"equipment": "rings-suspension",
+	"aliases": [
+		{
+			"alias": "TRX Hamstring Curl",
+			"importDefault": true
+		},
+		{
+			"alias": "TRX Leg Curl",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings"],
+	"secondaryMuscles": ["glutes", "calves"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

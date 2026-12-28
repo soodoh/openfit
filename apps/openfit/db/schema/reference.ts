@@ -4,12 +4,13 @@ import {
 	sqliteTable,
 	text,
 } from "drizzle-orm/sqlite-core";
-import { catalogKey } from "./catalog-key";
+import { catalogKey, retiredAt } from "./catalog-key";
 
 export const repetitionUnits = sqliteTable("repetition_units", {
 	id: text("id").primaryKey(),
 	name: text("name").notNull().unique(),
 	catalogKey: catalogKey(),
+	retiredAt: retiredAt(),
 	createdAt: integer("created_at", { mode: "timestamp" })
 		.notNull()
 		.$defaultFn(() => new Date()),
@@ -19,6 +20,7 @@ export const weightUnits = sqliteTable("weight_units", {
 	id: text("id").primaryKey(),
 	name: text("name").notNull().unique(),
 	catalogKey: catalogKey(),
+	retiredAt: retiredAt(),
 	createdAt: integer("created_at", { mode: "timestamp" })
 		.notNull()
 		.$defaultFn(() => new Date()),
@@ -28,6 +30,7 @@ export const equipment = sqliteTable("equipment", {
 	id: text("id").primaryKey(),
 	name: text("name").notNull().unique(),
 	catalogKey: catalogKey(),
+	retiredAt: retiredAt(),
 	createdAt: integer("created_at", { mode: "timestamp" })
 		.notNull()
 		.$defaultFn(() => new Date()),
@@ -37,6 +40,7 @@ export const muscleGroups = sqliteTable("muscle_groups", {
 	id: text("id").primaryKey(),
 	name: text("name").notNull().unique(),
 	catalogKey: catalogKey(),
+	retiredAt: retiredAt(),
 	createdAt: integer("created_at", { mode: "timestamp" })
 		.notNull()
 		.$defaultFn(() => new Date()),
@@ -46,6 +50,7 @@ export const categories = sqliteTable("categories", {
 	id: text("id").primaryKey(),
 	name: text("name").notNull().unique(),
 	catalogKey: catalogKey(),
+	retiredAt: retiredAt(),
 	createdAt: integer("created_at", { mode: "timestamp" })
 		.notNull()
 		.$defaultFn(() => new Date()),
@@ -74,6 +79,23 @@ export const seededLookups = sqliteTable(
 	},
 	(table) => [primaryKey({ columns: [table.type, table.name] })],
 );
+
+/** The **Exercise catalog** this instance last synced. Has at most one row. */
+export const catalogSync = sqliteTable("catalog_sync", {
+	id: integer("id").primaryKey(),
+	/** The OpenFit version the catalog came with. */
+	version: text("version").notNull(),
+});
+
+/**
+ * Split equipment that gyms with the original have been given. It outlives the
+ * equipment, so that they don't get it again if the catalog retires it and
+ * brings it back.
+ */
+export const catalogEquipmentSplits = sqliteTable("catalog_equipment_splits", {
+	/** The key of the new equipment. */
+	catalogKey: text("catalog_key").primaryKey(),
+});
 
 export type RepetitionUnit = typeof repetitionUnits.$inferSelect;
 export type NewRepetitionUnit = typeof repetitionUnits.$inferInsert;
