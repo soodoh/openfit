@@ -7,7 +7,10 @@ import {
 	saveRestTimerState,
 } from "@/lib/rest-timer-storage";
 import { getToastsSnapshot, toast } from "@/lib/toast";
-import { createWorkoutSession } from "@/test/fixtures";
+import {
+	createWorkoutSession,
+	type WorkoutSessionOverrides,
+} from "@/test/fixtures";
 import {
 	FinishSessionModal,
 	formatElapsedDuration,
@@ -88,6 +91,79 @@ describe("FinishSessionModal", () => {
 
 		expect(onOpenChange).toHaveBeenCalledWith(false);
 		expect(mockFinishSession).not.toHaveBeenCalled();
+	});
+
+	it.each<{ kind: string; session: WorkoutSessionOverrides; label: string }>([
+		{
+			kind: "plain, weighted and assisted sets at 180 lb",
+			session: {
+				bodyWeight: 180,
+				bodyWeightUnit: "lb",
+				setGroups: [
+					{
+						sets: [
+							{ exercise: { loadType: "bodyweight" }, weight: 0, reps: 12 },
+							{ exercise: { loadType: "bodyweight" }, weight: 25, reps: 5 },
+							{ exercise: { loadType: "assisted" }, weight: 60, reps: 8 },
+						],
+					},
+				],
+			},
+			// 2,160 + 1,025 + 960.
+			label: "4,145 lb",
+		},
+		{
+			kind: "a set in lb and one in Body Weight at 80 kg",
+			session: {
+				bodyWeight: 80,
+				bodyWeightUnit: "kg",
+				setGroups: [
+					{
+						sets: [
+							{ exercise: { loadType: "bodyweight" }, weight: 25, reps: 8 },
+							{
+								exercise: { loadType: "bodyweight" },
+								weight: 500,
+								weightUnit: { id: "bw", name: "Body Weight" },
+								reps: 10,
+							},
+						],
+					},
+				],
+			},
+			label: "1,611 lb · 800 kg",
+		},
+		{
+			kind: "sets without a body weight, from added weight only",
+			session: {
+				setGroups: [
+					{
+						sets: [
+							{ exercise: { loadType: "bodyweight" }, weight: 0, reps: 12 },
+							{ exercise: { loadType: "bodyweight" }, weight: 25, reps: 5 },
+							{ exercise: { loadType: "assisted" }, weight: 60, reps: 8 },
+						],
+					},
+				],
+			},
+			label: "125 lb",
+		},
+	])("shows the volume of $kind", async ({ session, label }) => {
+		const setGroups = session.setGroups?.map((group) => ({
+			...group,
+			sets: group.sets?.map((set) => ({ ...set, completed: true })),
+		}));
+		const screen = await render(
+			<FinishSessionModal
+				session={createWorkoutSession({ ...session, setGroups })}
+				open
+				onOpenChange={vi.fn()}
+			/>,
+		);
+
+		await expect
+			.element(screen.getByText(label, { exact: true }))
+			.toBeVisible();
 	});
 
 	it("shows template sync option unchecked by default and syncs when checked", async () => {

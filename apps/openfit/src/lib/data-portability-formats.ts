@@ -20,10 +20,9 @@ import {
 	bodyWeightPairRule,
 	bodyWeightRequestFields,
 	isBodyWeightPair,
-	isBodyWeightUnit,
 	NO_BODY_WEIGHT,
 } from "@/lib/body-weight";
-import { WEIGHT_UNIT } from "@/lib/units";
+import { isMassUnit, WEIGHT_UNIT } from "@/lib/units";
 
 /**
  * Text conversion for `data-portability.ts`, the only module that may import
@@ -395,7 +394,7 @@ function parseCsvBodyWeight(
 	unit: string,
 ): BodyWeight {
 	const bodyWeight = parseOptionalNumber(rawValue);
-	return bodyWeight !== null && bodyWeight > 0 && isBodyWeightUnit(unit)
+	return bodyWeight !== null && bodyWeight > 0 && isMassUnit(unit)
 		? { bodyWeight, bodyWeightUnit: unit }
 		: NO_BODY_WEIGHT;
 }

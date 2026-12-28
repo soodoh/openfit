@@ -1199,6 +1199,26 @@ describe("EditSessionModal clearing a saved value", () => {
 		await expect.element(endRequired).not.toBeInTheDocument();
 	});
 
+	it("requires a start time, without a request", async () => {
+		const onClose = await renderModal(finished);
+		const startRequired = page.getByText("Enter a start date and time.");
+
+		await page.getByRole("button", { name: "Clear Start Time" }).click();
+		await save.click();
+
+		await expect.element(startRequired).toBeVisible();
+		expect(mockUpdateSession).not.toHaveBeenCalled();
+		expect(onClose).not.toHaveBeenCalled();
+
+		await page
+			.getByRole("button", { name: "Set Start Time valid", exact: true })
+			.click();
+		await expect(savedUpdate()).resolves.toMatchObject({
+			startTime: Date.parse("2026-03-10T09:00:00.000Z"),
+		});
+		await expect.element(startRequired).not.toBeInTheDocument();
+	});
+
 	it("saves a session that had no end time without one", async () => {
 		await renderModal({ ...finished, endTime: null });
 

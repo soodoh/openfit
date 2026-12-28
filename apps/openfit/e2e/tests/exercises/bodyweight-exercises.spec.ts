@@ -23,7 +23,7 @@ test("sets records for most reps and heaviest added weight on a bodyweight exerc
 	await loadType.click();
 	await page.getByRole("option", { name: "Bodyweight", exact: true }).click();
 	await expect(loadType).toHaveAccessibleDescription(
-		/only the weight you add.*pull-ups and dips/,
+		/only the weight you add.*full body weight.*pull-ups and dips/,
 	);
 	await form
 		.getByRole("group", { name: "Primary muscles (required)" })

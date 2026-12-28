@@ -1,5 +1,18 @@
 # openfit
 
+## 0.12.44
+
+### Patch Changes
+
+- ea20c19: The "Body Weight" unit no longer runs under the buttons beside it in the set rows of routine days and finished workouts on narrow screens.
+- 198b806: Edit Session now asks for a start date and time when it has been cleared, instead of closing and keeping the old one.
+
+## 0.12.43
+
+### Patch Changes
+
+- 9f305dd: Clearing part of the time in the date and time picker no longer crashes it. The last complete time is kept.
+
 ## 0.12.42
 
 ### Patch Changes

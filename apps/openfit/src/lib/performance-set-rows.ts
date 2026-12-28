@@ -2,8 +2,10 @@ import { and, asc, desc, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
 import type { ExerciseLoadType } from "@/db/schema/exercises";
+import type { BodyWeight } from "@/lib/body-weight";
 
-export type PerformanceSetRow = {
+/** A completed set, with the body weight recorded on its session. */
+export type PerformanceSetRow = BodyWeight & {
 	setId: string;
 	exerciseId: string;
 	order: number;
@@ -68,6 +70,8 @@ export async function loadPerformanceSetRows(
 			sessionId: schema.workoutSessions.id,
 			sessionName: schema.workoutSessions.name,
 			sessionStartTime: schema.workoutSessions.startTime,
+			bodyWeight: schema.workoutSessions.bodyWeight,
+			bodyWeightUnit: schema.workoutSessions.bodyWeightUnit,
 		})
 		.from(schema.workoutSets)
 		.innerJoin(
