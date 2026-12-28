@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import { messageOf } from "@/db/error-message";
+import { explainFailure } from "@/db/error-message";
 import { schema } from "@/db/schema";
 import type { Transaction } from "@/db/transaction";
 import { compareParts, type ExerciseParts, muscleSet } from "./exercise-parts";
@@ -70,14 +70,7 @@ function findBuiltIns(tx: Transaction): BuiltIns {
 }
 
 function save(key: string, write: () => void): void {
-	try {
-		write();
-	} catch (error) {
-		throw new Error(
-			`exercise "${key}" could not be saved: ${messageOf(error)}`,
-			{ cause: error },
-		);
-	}
+	explainFailure(`exercise "${key}" could not be saved`, write);
 }
 
 /**
@@ -214,9 +207,12 @@ function loadExercises(
 						},
 						load: {
 							loadType: row.loadType,
+							// The app keeps a link stored, but unused, after an
+							// administrator changes the load type.
 							unassistedVersion:
-								row.unassistedVersionId &&
-								builtIns.exercises.keyOf(row.unassistedVersionId),
+								row.loadType === "assisted" && row.unassistedVersionId
+									? builtIns.exercises.keyOf(row.unassistedVersionId)
+									: null,
 						},
 					},
 				},
@@ -273,14 +269,14 @@ function saveInstructions(
 
 /**
  * Brings one exercise in line with the catalog, except for the parts that were
- * edited. Says whether the catalog's name for it is new here.
+ * edited. Returns the new name it took from the catalog, if any.
  */
 function syncExercise(
 	tx: Transaction,
 	entry: CatalogExercise,
 	{ row, current, lastSynced }: SavedExercise,
 	builtIns: BuiltIns,
-): { isRenamed: boolean } {
+): string | undefined {
 	const { outdated, synced } = compareParts(
 		current,
 		lastSynced ?? {},
@@ -331,7 +327,7 @@ function syncExercise(
 			})
 			.run();
 	}
-	return { isRenamed: name !== undefined };
+	return name;
 }
 
 /** Makes the aliases of these exercises the ones that the catalog gives them. */
@@ -437,9 +433,9 @@ function findNameClashes(tx: Transaction, builtInNames: string[]): NameClash[] {
 
 /**
  * Creates, updates, retires and brings back the built-in exercises. Returns the
- * clashes between names that are new here and those of instance exercises. Runs
- * after the lookups are synced. An exercise whose key is not in the catalog is
- * left alone, and a retired one that isn't here is not created.
+ * clashes of instance exercises with the ones that are new, renamed or back.
+ * Runs after the lookups are synced. An exercise whose key is not in the catalog
+ * is left alone, and a retired one that isn't here is not created.
  */
 export function syncExercises(
 	tx: Transaction,
@@ -473,9 +469,12 @@ export function syncExercises(
 		const exercise = saved.get(entry.catalogKey);
 		if (exercise) {
 			save(entry.catalogKey, () => {
-				const { isRenamed } = syncExercise(tx, entry, exercise, builtIns);
-				if (!entry.retired && (isRenamed || added.has(entry.catalogKey))) {
-					newNames.push(entry.name);
+				const { row } = exercise;
+				const newName = syncExercise(tx, entry, exercise, builtIns);
+				const isNewHere = added.has(entry.catalogKey) || row.retiredAt !== null;
+				const isHidden = entry.retired || row.archivedAt !== null;
+				if (!isHidden && (newName !== undefined || isNewHere)) {
+					newNames.push(newName ?? row.name);
 				}
 			});
 		}

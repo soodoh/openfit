@@ -10,6 +10,10 @@ import type {
  * A **Built-in exercise** in the parts that an administrator's edits are kept
  * by: a sync takes over or leaves each one as a whole. Lookups and exercises
  * are named by `catalogKey`, because the id of a built-in lookup can change.
+ *
+ * Stored for every exercise as last synced. A new part has no such value yet and
+ * counts as not edited, but a new field in an existing part would make that part
+ * differ everywhere, so give it a part of its own or fill in the stored ones.
  */
 export type ExerciseParts = {
 	name: string;

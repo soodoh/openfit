@@ -663,6 +663,22 @@ it("lets go of a retired lookup in the same sync that ends its last use", () => 
 });
 
 describe("unassisted links", () => {
+	it("don't count while the load type hides them, as after an administrator's change of it", () => {
+		sync([row, pullUp]);
+		// The app keeps the link stored, for when the load type is changed back.
+		edit("row", { loadType: "external" });
+		const external: Exercise = {
+			...row,
+			loadType: "external",
+			unassistedVersion: null,
+		};
+
+		sync([external, pullUp]);
+		sync([{ ...external, loadType: "bodyweight" }, pullUp]);
+
+		expect(savedByKey("row")).toMatchObject({ loadType: "bodyweight" });
+	});
+
 	it("keeps an administrator's link to an exercise that isn't built in", () => {
 		sync([row, pullUp]);
 		addOwnExercise("own", "Ring Row");
@@ -828,6 +844,35 @@ describe("a built-in exercise with the name of one that isn't built in", () => {
 			expect.stringContaining('"Pull-Up"'),
 		);
 	});
+
+	it("is named in the log when the catalog brings it back", () => {
+		sync([{ ...chinUp, retired: true }]);
+		addOwnExercise("own", "Chin-Up");
+		sync([{ ...chinUp, retired: true }]);
+		expect(console.warn).not.toHaveBeenCalled();
+
+		sync([chinUp]);
+
+		expect(console.warn).toHaveBeenCalledExactlyOnceWith(
+			expect.stringContaining('"Chin-Up"'),
+		);
+	});
+
+	it.each([
+		["renamed", { name: "Mine" }],
+		["removed", { archivedAt: new Date(0) }],
+	])(
+		"is not named in the log when it comes back but an administrator %s it",
+		(_, change) => {
+			edit("chin-up", change);
+			sync([{ ...chinUp, retired: true }]);
+			addOwnExercise("own", "Chin-Up");
+
+			sync([chinUp]);
+
+			expect(console.warn).not.toHaveBeenCalled();
+		},
+	);
 
 	it("is not named in the log when the sync fails", () => {
 		addOwnExercise("own", "Pull-Up");

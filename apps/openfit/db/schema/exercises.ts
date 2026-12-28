@@ -45,7 +45,7 @@ export const exercises = sqliteTable(
 			(): AnySQLiteColumn => exercises.id,
 			{ onDelete: "set null" },
 		),
-		/** Set when an administrator or user removed it while workout sets still use it. */
+		/** Set when an administrator or user removed the exercise, but it had to be kept. */
 		archivedAt: integer("archived_at", { mode: "timestamp" }),
 		/** Apart from `archivedAt`, so that a removed one stays so if the catalog brings it back. */
 		retiredAt: retiredAt(),
