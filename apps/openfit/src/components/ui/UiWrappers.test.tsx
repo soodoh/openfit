@@ -32,13 +32,6 @@ import {
 	DropdownMenuSubTrigger,
 } from "./DropdownMenu";
 import { PopoverContent } from "./Popover";
-import {
-	SheetContent,
-	SheetDescription,
-	SheetFooter,
-	SheetHeader,
-	SheetTitle,
-} from "./Sheet";
 
 vi.mock("@radix-ui/react-popover", () => ({
 	Anchor: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -287,30 +280,6 @@ describe("shared ui wrappers", () => {
 		await expect
 			.element(screen.getByText("Popover body"))
 			.toHaveAttribute("data-side-offset", "4");
-	});
-
-	it("renders sheet content with the requested side and close control", async () => {
-		const screen = await render(
-			<SheetContent side="left" className="custom-sheet">
-				<SheetHeader>
-					<SheetTitle>Sheet title</SheetTitle>
-					<SheetDescription>Sheet description</SheetDescription>
-				</SheetHeader>
-				<SheetFooter>Actions</SheetFooter>
-			</SheetContent>,
-		);
-		const { container } = screen;
-
-		await expect.element(screen.getByText("Sheet title")).toBeInTheDocument();
-		await expect
-			.element(screen.getByText("Sheet description"))
-			.toBeInTheDocument();
-		await expect
-			.element(screen.getByRole("button", { name: "Close" }))
-			.toBeInTheDocument();
-		await expect
-			.element(container.querySelector<HTMLElement>(".custom-sheet"))
-			.toBeInTheDocument();
 	});
 
 	it("renders dropdown menu item variants and indicators", async () => {

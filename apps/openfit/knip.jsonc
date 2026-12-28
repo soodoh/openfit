@@ -1,0 +1,18 @@
+{
+	"$schema": "./node_modules/knip/schema-jsonc.json",
+	// `lint` runs `knip --production --files`: a source file that only tests
+	// import is unused. Only patterns ending in `!` count in production mode.
+	// Knip's Vite plugin recognises src/router.tsx, src/server.ts and
+	// src/routeTree.gen.ts, which imports every route.
+	"entry": [
+		// A Nitro plugin, named in vite.config.ts's `nitro({ plugins })`, which
+		// Knip doesn't read.
+		"src/lib/startup-plugin.ts!"
+	],
+	// src/test holds the helpers that only tests are meant to import.
+	"project": ["src/**/*.{ts,tsx}!", "!src/test/**!"],
+	// Loading its config reads .env.local and the password file named there, so
+	// lint would fail where that file is missing. E2E tests aren't production
+	// entries, so the check needs nothing from it.
+	"playwright": false
+}
