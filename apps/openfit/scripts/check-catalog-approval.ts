@@ -5,8 +5,9 @@
 //   bun scripts/check-catalog-approval.ts --manifest <manifest.json> \
 //     [--exercises db/catalog/exercises] <approval.md>...
 //
-// It reports every exercise file, so pass the approval of every batch. Exits 1
-// on a difference or an unreadable table row, and 2 when it can't run.
+// It reports every exercise file, so pass the approval of every batch, oldest
+// first: a later row for an exercise replaces an earlier one. Exits 1 on a
+// difference or an unreadable table row, and 2 when it can't run.
 //
 // It imports only Node's own modules, so that a reviewer can run a copy of the
 // base branch's version against another branch's JSON files, without installing
@@ -99,7 +100,8 @@ function muscles(cell: string): string[] | undefined {
 	return keys.every((key) => MUSCLE.test(key)) ? keys : undefined;
 }
 
-function optional(cell: string, values: string[]): string | null | undefined {
+/** `null` for an empty cell, and `undefined` for one that can't be read. */
+function choice(cell: string, values: string[]): string | null | undefined {
 	if (cell === EMPTY) {
 		return null;
 	}
@@ -117,8 +119,8 @@ function readRow(line: string): ApprovalRow | undefined {
 		level,
 		primaryMuscles: muscles(primary),
 		secondaryMuscles: muscles(secondary),
-		force: optional(force, FORCES),
-		mechanic: optional(mechanic, MECHANICS),
+		force: choice(force, FORCES),
+		mechanic: choice(mechanic, MECHANICS),
 	};
 	return exercise &&
 		LEVELS.includes(level) &&
@@ -127,10 +129,21 @@ function readRow(line: string): ApprovalRow | undefined {
 		: undefined;
 }
 
+/** Whether a table that isn't headed as an approval table was meant as one. */
+function resemblesApproval(header: string[]): boolean {
+	const names = COLUMNS.slice(1).map((column) => column.toLowerCase());
+	return (
+		header.filter((cell) =>
+			names.some((name) => cell.toLowerCase().includes(name)),
+		).length > 1
+	);
+}
+
 /**
  * The rows of every approval table in a Markdown file. A table ends at a blank
  * line. Tables about something else are passed over, but a line that looks like
- * part of an approval table and can't be read is an error.
+ * part of an approval table and can't be read is an error, so that no
+ * correction is left out unnoticed.
  */
 function readApproval(path: string): {
 	rows: ApprovalRow[];
@@ -139,13 +152,15 @@ function readApproval(path: string): {
 	const lines = readFileSync(path, "utf8").split(/\r?\n/);
 	const rows: ApprovalRow[] = [];
 	const errors: string[] = [];
-	const unreadable = (index: number) =>
-		errors.push(
-			`${path}:${index + 1}: unreadable table row: ${lines[index].trim()}`,
-		);
+	const fail = (index: number, problem = "unreadable table row") =>
+		errors.push(`${path}:${index + 1}: ${problem}: ${lines[index].trim()}`);
 
 	for (let start = 0; start < lines.length; start++) {
 		if (!lines[start].trim().startsWith("|")) {
+			// A row written without its outer pipes, or quoted.
+			if (lines[start].split("|").length >= COLUMNS.length) {
+				fail(start);
+			}
 			continue;
 		}
 		let end = start;
@@ -158,21 +173,23 @@ function readApproval(path: string): {
 			cells(lines[start + 1]).every((cell) => /^:?-+:?$/.test(cell));
 
 		if (hasDelimiter && isDeepStrictEqual(header, COLUMNS)) {
+			const exercises = new Set<string>();
+			if (end - start === 2) {
+				fail(start, "approval table with no rows");
+			}
 			for (let index = start + 2; index < end; index++) {
 				const row = readRow(lines[index]);
-				if (row) {
-					rows.push(row);
+				if (!row) {
+					fail(index);
+				} else if (exercises.has(row.exercise)) {
+					fail(index, `second row for ${row.exercise}`);
 				} else {
-					unreadable(index);
+					exercises.add(row.exercise);
+					rows.push(row);
 				}
 			}
-		} else if (
-			// Rows cut off from their header, or an approval table with a
-			// header that is slightly wrong.
-			!hasDelimiter ||
-			header.filter((cell) => COLUMNS.slice(1).includes(cell)).length > 1
-		) {
-			unreadable(start);
+		} else if (!hasDelimiter || resemblesApproval(header)) {
+			fail(start);
 		}
 		start = end;
 	}
@@ -213,13 +230,8 @@ function compare(
 	const byKey = new Map(manifest.map((entry) => [entry.catalogKey, entry]));
 
 	const approved = new Set<string>();
-	const seen = new Set<string>();
-	for (const row of rows) {
-		if (seen.has(row.exercise)) {
-			differences.push(`${row.exercise}: has more than one approval row`);
-			continue;
-		}
-		seen.add(row.exercise);
+	const latest = new Map(rows.map((row) => [row.exercise, row]));
+	for (const row of latest.values()) {
 		const key = byName.get(row.exercise)?.catalogKey;
 		if (key === undefined) {
 			differences.push(`${row.exercise}: approved, but not in the manifest`);

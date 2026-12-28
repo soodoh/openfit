@@ -186,12 +186,24 @@ describe("check-catalog-approval", () => {
 		).toBe(0);
 	});
 
-	it("reports an exercise approved twice", () => {
+	it("lets a later approval correct an earlier row", () => {
+		const correction = approvalOf(PRESS_ROW.replace("beginner", "expert"));
+
 		expect(
-			check({
-				approvals: [approvalOf(PRESS_ROW, STRETCH_ROW), approvalOf(PRESS_ROW)],
-			}).output,
-		).toContain("Made-Up Press: has more than one approval row");
+			check({ approvals: [approvalOf(PRESS_ROW, STRETCH_ROW), correction] })
+				.output,
+		).toBe(
+			'Made-Up Press: level: approved "expert", actual "beginner"\nDifferences: 1\n',
+		);
+	});
+
+	it("fails on a table with two rows for one exercise", () => {
+		expect(
+			check({ approvals: [approvalOf(PRESS_ROW, STRETCH_ROW, PRESS_ROW)] }),
+		).toEqual({
+			status: 1,
+			output: `approval-0.md:7: second row for Made-Up Press: ${PRESS_ROW}\n`,
+		});
 	});
 
 	describe("load type", () => {
@@ -246,19 +258,27 @@ describe("check-catalog-approval", () => {
 	});
 
 	it.each([
-		[
-			"rows cut off from their header",
-			`${approvalOf(PRESS_ROW)}\n${STRETCH_ROW}`,
-		],
+		["rows cut off from their header", STRETCH_ROW],
 		[
 			"a table with a header that is slightly wrong",
 			`${HEADER.replace("Mechanic", "Mechanics")}\n${STRETCH_ROW}`,
 		],
-	])("fails on %s", (_, approval) => {
-		const { status, output } = check({ approvals: [approval] });
+		[
+			"a table with a bold header",
+			`${HEADER.replace(/[A-Z]\w+/g, "**$&**")}\n${STRETCH_ROW}`,
+		],
+		["a table with no rows", HEADER],
+		["a table without outer pipes", HEADER.replace(/^\| | \|$/gm, "")],
+		["a row without outer pipes", STRETCH_ROW.slice(2, -2)],
+		["a quoted row", `> ${STRETCH_ROW}`],
+	])("fails on %s", (_, addition) => {
+		const { status, output } = check({
+			approvals: [`${approvalOf(PRESS_ROW, STRETCH_ROW)}\n${addition}\n`],
+		});
 
 		expect(status).toBe(1);
-		expect(output).toContain("unreadable table row");
+		// The addition starts on the tenth line.
+		expect(output).toContain("approval-0.md:10: ");
 	});
 
 	it("passes over tables about something else", () => {

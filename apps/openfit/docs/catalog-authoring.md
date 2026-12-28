@@ -133,7 +133,7 @@ The 20 illustration pilot exercises are approved first.
 1. Two agents map every exercise from this guide. Neither sees the other's answers or the old catalog's.
 2. A third agent suggests an answer, with a reason, wherever they disagree.
 3. The maintainer approves the whole batch in compact tables. Disagreements and differences from the old catalog come first.
-4. Before opening the pull request, check that the files hold what was approved. The approval is a comment on [#550](https://github.com/soodoh/openfit/issues/550) whose title starts with `## Approved:`, with a `| Exercise | Level | Primary | Secondary | Force | Mechanic |` table where `–` means empty. In `apps/openfit`, save every approval and the manifest, then compare them:
+4. Before opening the pull request, check that the files hold what was approved. The approval is a comment on [#550](https://github.com/soodoh/openfit/issues/550) whose title starts with `## Approved:`, with a `| Exercise | Level | Primary | Secondary | Force | Mechanic |` table where `–` means empty. To correct an approved value, post a new approval with the exercise's whole row: it replaces the earlier one. In `apps/openfit`, save every approval and the manifest, then compare them:
 
    ```bash
    gh api repos/soodoh/openfit/issues/550/comments --paginate \
