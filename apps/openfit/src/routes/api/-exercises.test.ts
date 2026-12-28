@@ -166,6 +166,7 @@ describe("GET /api/exercises", () => {
 					loadType: "external",
 					categoryId: "strength",
 					createdByUserId: null,
+					builtIn: false,
 					archivedAt: null,
 					createdAt: "2026-04-12T09:59:00.000Z",
 					updatedAt: "2026-04-12T11:01:00.000Z",

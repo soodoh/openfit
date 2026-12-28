@@ -118,6 +118,7 @@ describe("GET /api/routine-days/:id", () => {
 			loadType: "external",
 			categoryId: "strength",
 			createdByUserId: null,
+			builtIn: false,
 			archivedAt: null,
 			...TIMESTAMPS,
 			imageUrl,
