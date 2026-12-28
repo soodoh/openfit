@@ -33,6 +33,7 @@ vi.mock("@dnd-kit/sortable", () => ({
 		attributes: {},
 		listeners: {},
 		setNodeRef: vi.fn(),
+		setActivatorNodeRef: vi.fn(),
 		transform: null,
 		transition: undefined,
 	}),
@@ -41,6 +42,9 @@ vi.mock("@dnd-kit/sortable", () => ({
 vi.mock("@dnd-kit/utilities", () => ({
 	CSS: {
 		Transform: {
+			toString: () => "",
+		},
+		Translate: {
 			toString: () => "",
 		},
 	},
@@ -1214,7 +1218,7 @@ describe("WorkoutSetRow", () => {
 			});
 
 			it.each(
-				[768, 800, 840, 885, 930].flatMap((width) =>
+				[768, 780, 800, 840, 885, 930].flatMap((width) =>
 					[REPETITION_UNIT.repetitions, REPETITION_UNIT.seconds].flatMap(
 						(repUnit) =>
 							WEIGHT_UNITS.flatMap((weightUnit) =>
@@ -1255,6 +1259,16 @@ describe("WorkoutSetRow", () => {
 								setNum={1}
 								units={mockUnits}
 								origin={origin}
+								// A routine day's rows lead with the reorder grip.
+								placement={{
+									label: "set 2 in Bench Press",
+									positions: [
+										{ id: "set-0", label: "Set 1" },
+										{ id: "set-1", label: "Set 2" },
+									],
+									index: 1,
+									moveTo: vi.fn(),
+								}}
 							/>
 						</div>,
 					);
