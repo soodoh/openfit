@@ -37,6 +37,18 @@ vi.mock("./Popover", async (importOriginal) => {
 	};
 });
 
+// Swaps the mocks above for the real components until the next test
+async function showRealPopoverAndCalendar() {
+	popoverMock.inline = false;
+	const actual =
+		await vi.importActual<typeof import("./Calendar")>("./Calendar");
+	mockCalendar.mockImplementation(
+		(props: ComponentProps<typeof actual.Calendar>) => (
+			<actual.Calendar {...props} />
+		),
+	);
+}
+
 // Passes each change back as the value, as the session form does
 function ControlledPicker({
 	initialValue,
@@ -63,6 +75,7 @@ const timeInput = ({ container }: { container: HTMLElement }) =>
 describe("DateTimePicker", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		popoverMock.inline = true;
 		mockCalendar.mockImplementation(
 			({ onSelect }: { onSelect?: (date: Date | undefined) => void }) => (
 				<div>
@@ -288,25 +301,94 @@ describe("DateTimePicker", () => {
 		await expect.element(time).toHaveValue("17:05");
 	});
 
-	describe("keyboard focus in the popover", () => {
+	describe("calendar month", () => {
 		beforeEach(async () => {
-			popoverMock.inline = false;
-			// The calendar opens on the current month, so put the value in it
 			vi.useFakeTimers({ toFake: ["Date"] });
-			vi.setSystemTime(new Date(2026, 3, 15));
-			const actual =
-				await vi.importActual<typeof import("./Calendar")>("./Calendar");
-			mockCalendar.mockImplementation(
-				(props: ComponentProps<typeof actual.Calendar>) => (
-					<actual.Calendar {...props} />
-				),
-			);
+			vi.setSystemTime(new Date(2026, 11, 15));
+			await showRealPopoverAndCalendar();
 		});
 
 		afterEach(() => {
-			popoverMock.inline = true;
 			vi.useRealTimers();
 		});
+
+		it("opens on the selected date's month, with the day selected", async () => {
+			const screen = await render(
+				<DateTimePicker value={new Date(2026, 3, 1, 8, 30)} />,
+			);
+
+			await userEvent.click(
+				screen.getByRole("button", { name: /Apr 1, 8:30 AM/i }),
+			);
+
+			await expect
+				.element(screen.getByRole("grid", { name: "April 2026" }))
+				.toBeInTheDocument();
+			await expect
+				.element(
+					screen.getByRole("button", { name: /April 1st, 2026, selected/ }),
+				)
+				.toBeInTheDocument();
+		});
+
+		it("opens on the current month while there is no value", async () => {
+			const screen = await render(<DateTimePicker />);
+
+			await userEvent.click(
+				screen.getByRole("button", { name: "Pick a date" }),
+			);
+
+			await expect
+				.element(screen.getByRole("grid", { name: "December 2026" }))
+				.toBeInTheDocument();
+		});
+
+		it("moves to the previous and next month", async () => {
+			const screen = await render(
+				<DateTimePicker value={new Date(2026, 3, 1, 8, 30)} />,
+			);
+			await userEvent.click(
+				screen.getByRole("button", { name: /Apr 1, 8:30 AM/i }),
+			);
+			const previous = screen.getByRole("button", { name: /previous month/i });
+			const next = screen.getByRole("button", { name: /next month/i });
+
+			await userEvent.click(previous);
+
+			await expect
+				.element(screen.getByRole("grid", { name: "March 2026" }))
+				.toBeInTheDocument();
+
+			await userEvent.click(next);
+			await userEvent.click(next);
+
+			await expect
+				.element(screen.getByRole("grid", { name: "May 2026" }))
+				.toBeInTheDocument();
+		});
+
+		it("returns to the selected date's month when reopened", async () => {
+			const screen = await render(
+				<DateTimePicker value={new Date(2026, 3, 1, 8, 30)} />,
+			);
+			const trigger = screen.getByRole("button", { name: /Apr 1, 8:30 AM/i });
+			await userEvent.click(trigger);
+			await userEvent.click(
+				screen.getByRole("button", { name: /previous month/i }),
+			);
+
+			await userEvent.keyboard("{Escape}");
+			await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
+			await userEvent.click(trigger);
+
+			await expect
+				.element(screen.getByRole("grid", { name: "April 2026" }))
+				.toBeInTheDocument();
+		});
+	});
+
+	describe("keyboard focus in the popover", () => {
+		beforeEach(showRealPopoverAndCalendar);
 
 		// Opening the popover puts the caret in the hour segment
 		async function openPicker() {
