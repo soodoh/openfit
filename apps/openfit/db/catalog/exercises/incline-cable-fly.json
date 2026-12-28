@@ -1,0 +1,35 @@
+{
+	"catalogKey": "incline-cable-fly",
+	"name": "Incline Cable Fly",
+	"category": "strength",
+	"equipment": "cable",
+	"aliases": [
+		{
+			"alias": "Incline Bench Cable Fly",
+			"importDefault": true
+		},
+		{
+			"alias": "Incline Chest Fly",
+			"importDefault": false
+		},
+		{
+			"alias": "Cable Fly",
+			"importDefault": false
+		},
+		{
+			"alias": "Incline Fly",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

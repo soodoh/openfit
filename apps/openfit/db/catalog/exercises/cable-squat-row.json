@@ -1,0 +1,27 @@
+{
+	"catalogKey": "cable-squat-row",
+	"name": "Cable Squat Row",
+	"category": "strength",
+	"equipment": "cable",
+	"aliases": [
+		{
+			"alias": "Squat Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Squat to Row",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes", "upper-back"],
+	"secondaryMuscles": ["lats", "biceps", "adductors", "shoulders"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

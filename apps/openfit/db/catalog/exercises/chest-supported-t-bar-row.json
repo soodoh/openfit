@@ -1,0 +1,27 @@
+{
+	"catalogKey": "chest-supported-t-bar-row",
+	"name": "Chest-Supported T-Bar Row",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "T-Bar Row Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Chest-Supported Row",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["upper-back", "lats"],
+	"secondaryMuscles": ["biceps", "shoulders"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

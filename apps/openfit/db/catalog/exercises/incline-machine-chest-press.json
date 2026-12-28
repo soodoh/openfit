@@ -1,0 +1,35 @@
+{
+	"catalogKey": "incline-machine-chest-press",
+	"name": "Incline Machine Chest Press",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Incline Chest Press Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Hammer Strength Incline Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Machine Incline Chest Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Machine Incline Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["shoulders", "triceps"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

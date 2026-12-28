@@ -1,0 +1,23 @@
+{
+	"catalogKey": "behind-the-neck-lat-pulldown",
+	"name": "Behind-the-Neck Lat Pulldown",
+	"category": "strength",
+	"equipment": "cable",
+	"aliases": [
+		{
+			"alias": "Behind-the-Neck Pulldown",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats"],
+	"secondaryMuscles": ["upper-back", "biceps"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

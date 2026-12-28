@@ -1,0 +1,23 @@
+{
+	"catalogKey": "towel-pull-up",
+	"name": "Towel Pull-Up",
+	"category": "strength",
+	"equipment": "pull-up-bar",
+	"aliases": [
+		{
+			"alias": "Towel Grip Pull-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "bodyweight",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats", "forearms"],
+	"secondaryMuscles": ["upper-back", "biceps"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

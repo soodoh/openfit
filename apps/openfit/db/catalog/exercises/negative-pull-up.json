@@ -1,0 +1,27 @@
+{
+	"catalogKey": "negative-pull-up",
+	"name": "Negative Pull-Up",
+	"category": "strength",
+	"equipment": "pull-up-bar",
+	"aliases": [
+		{
+			"alias": "Eccentric Pull-Up",
+			"importDefault": true
+		},
+		{
+			"alias": "Negative Chin-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "bodyweight",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats"],
+	"secondaryMuscles": ["upper-back", "biceps", "forearms"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

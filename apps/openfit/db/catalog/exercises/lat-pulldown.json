@@ -1,0 +1,39 @@
+{
+	"catalogKey": "lat-pulldown",
+	"name": "Lat Pulldown",
+	"category": "strength",
+	"equipment": "cable",
+	"aliases": [
+		{
+			"alias": "Pulldown",
+			"importDefault": true
+		},
+		{
+			"alias": "Lat Pull",
+			"importDefault": true
+		},
+		{
+			"alias": "Wide-Grip Lat Pulldown",
+			"importDefault": true
+		},
+		{
+			"alias": "Wide-Grip Pulldown",
+			"importDefault": true
+		},
+		{
+			"alias": "Cable Lat Pulldown",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats"],
+	"secondaryMuscles": ["upper-back", "biceps"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,39 @@
+{
+	"catalogKey": "dumbbell-bench-press",
+	"name": "Dumbbell Bench Press",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Dumbbell Chest Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Neutral-Grip Dumbbell Bench Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Chest Press",
+			"importDefault": false
+		},
+		{
+			"alias": "DB Bench Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Flat Dumbbell Bench Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["triceps", "shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

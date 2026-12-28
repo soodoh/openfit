@@ -1,0 +1,27 @@
+{
+	"catalogKey": "decline-dumbbell-bench-press",
+	"name": "Decline Dumbbell Bench Press",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Decline Dumbbell Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Decline Bench Press",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["triceps", "shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

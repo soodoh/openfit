@@ -1,0 +1,27 @@
+{
+	"catalogKey": "t-bar-row",
+	"name": "T-Bar Row",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Two-Arm Landmine Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Landmine Row",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats", "upper-back"],
+	"secondaryMuscles": ["biceps", "lower-back", "shoulders", "forearms"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

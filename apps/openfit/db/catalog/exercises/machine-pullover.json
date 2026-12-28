@@ -1,0 +1,31 @@
+{
+	"catalogKey": "machine-pullover",
+	"name": "Machine Pullover",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Nautilus Pullover",
+			"importDefault": true
+		},
+		{
+			"alias": "Lat Pullover Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Pullover",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats"],
+	"secondaryMuscles": ["chest"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

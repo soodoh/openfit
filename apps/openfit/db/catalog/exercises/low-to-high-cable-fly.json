@@ -1,0 +1,31 @@
+{
+	"catalogKey": "low-to-high-cable-fly",
+	"name": "Low-to-High Cable Fly",
+	"category": "strength",
+	"equipment": "cable",
+	"aliases": [
+		{
+			"alias": "Low Cable Fly",
+			"importDefault": true
+		},
+		{
+			"alias": "Low Cable Crossover",
+			"importDefault": true
+		},
+		{
+			"alias": "Low Cable Fly Crossover",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

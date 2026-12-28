@@ -1,0 +1,31 @@
+{
+	"catalogKey": "machine-lat-pulldown",
+	"name": "Machine Lat Pulldown",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Plate-Loaded Lat Pulldown",
+			"importDefault": true
+		},
+		{
+			"alias": "Hammer Strength Pulldown",
+			"importDefault": true
+		},
+		{
+			"alias": "Vertical Traction",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats"],
+	"secondaryMuscles": ["upper-back", "biceps"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

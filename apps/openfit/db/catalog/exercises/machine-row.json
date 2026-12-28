@@ -1,0 +1,59 @@
+{
+	"catalogKey": "machine-row",
+	"name": "Machine Row",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Seated Row Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Chest-Supported Machine Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Hammer Strength Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Chest-Supported Row",
+			"importDefault": false
+		},
+		{
+			"alias": "Low Row",
+			"importDefault": false
+		},
+		{
+			"alias": "Seated Row",
+			"importDefault": false
+		},
+		{
+			"alias": "Machine Seated Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Iso-Lateral Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Iso-Lateral Low Row",
+			"importDefault": true
+		},
+		{
+			"alias": "D.Y. Row",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats", "upper-back"],
+	"secondaryMuscles": ["biceps", "shoulders"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

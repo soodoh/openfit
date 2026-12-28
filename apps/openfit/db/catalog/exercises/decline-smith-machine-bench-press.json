@@ -1,0 +1,27 @@
+{
+	"catalogKey": "decline-smith-machine-bench-press",
+	"name": "Decline Smith Machine Bench Press",
+	"category": "strength",
+	"equipment": "smith-machine",
+	"aliases": [
+		{
+			"alias": "Smith Machine Decline Bench Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Decline Bench Press",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["triceps", "shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

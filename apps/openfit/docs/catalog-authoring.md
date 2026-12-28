@@ -4,11 +4,11 @@ How to choose an exercise's muscles, level, force and mechanic, write its instru
 
 ## Metadata
 
-Judge the exercise by its main name and equipment, done in its most common form. An alias adds no muscles and doesn't raise the level. Work through a whole family together (all rows, all squats), so that similar exercises get matching answers and each difference has a reason. An assisted or lighter version keeps the same muscles, and an assisted one is a level lower.
+Judge the exercise by its main name and equipment, done in its most common form. An alias adds no muscles and doesn't raise the level. Work through a whole family together (all rows, all squats), so that similar exercises get matching answers and each difference has a reason. An assisted or lighter version keeps the same muscles, and an assisted one is a level lower. Help from the legs counts as assistance and adds no muscles, as in Jumping Pull-Up and Rack Chin. A lowering-only version, such as Negative Pull-Up, takes the full load, so it keeps the level.
 
 ### Muscles
 
-- **Primary** muscles drive the movement and usually limit the set. Give one or two. Use three only when three regions really share the work, as in a deadlift: `glutes`, `hamstrings` and `lower-back`.
+- **Primary** muscles drive the movement and usually limit the set. Give one or two, the most worked first. Use three only when three regions really share the work, as in a deadlift: `glutes`, `hamstrings` and `lower-back`.
 - **Secondary** muscles clearly help move the load. Give at most four, the most worked first.
 - **Leave out stabilisers**: muscles that only keep the body still, guide the load or move a joint a little, such as the abdominals in a standing curl. In a hold or a carry, keeping still is the exercise, so those muscles count.
 - **Stretches and foam rolling:** primary is the muscle stretched or rolled.
@@ -27,7 +27,7 @@ Some muscles need a rule of their own:
 - `upper-back` is the rhomboids and the middle and lower trapezius. `traps` is the upper trapezius: list it where the shoulders are shrugged or the arms raised against a load, as in shrugs, upright rows and lateral raises, but not in ordinary rows and face pulls. See loads hanging from the arms, below.
 - `abdominals` includes the obliques and the deep core.
 - `forearms` counts where you hang from your hands or grip a heavy or fast-moving free weight, as in pull-ups, deadlifts, swings and carries.
-- **Loads hanging from the arms:** `forearms`, `traps` and `upper-back` all count where a bar or machine handles hang from the arms, as in barbell, trap bar and Smith machine deadlifts, Romanian deadlifts and Barbell Hack Squat, and in carries. None of them count where dumbbells, kettlebells, bands or cables are only held during a squat, lunge or deadlift.
+- **Loads hanging from the arms:** `forearms`, `traps` and `upper-back` all count where a bar or machine handles hang from the arms, as in barbell, trap bar and Smith machine deadlifts, Romanian deadlifts and Barbell Hack Squat, and in carries. None of them count where dumbbells, kettlebells, bands or cables are only held during a squat, lunge or deadlift. Rows follow their own rule, below.
 - `lower-back` counts where it holds a loaded torso up, as in barbell squats and bent-over rows, but not where the torso is upright and lightly loaded, or supported.
 - Hip flexors have no muscle of their own. Where they do much of the work or are stretched, list `quadriceps` for them, because one of the quadriceps flexes the hip: secondary in a hanging leg raise, primary in a hip flexor stretch.
 
@@ -45,6 +45,17 @@ Leg exercises:
 - **Hip abduction**, including clamshells and lateral walks, has `abductors` as primary, then `glutes`.
 - **Leg curls** have `calves` as secondary, because the gastrocnemius, a calf muscle, also bends the knee.
 - **Shin exercises**, such as Tibialis Raise, have `calves` as primary, because the shin has no muscle of its own.
+
+Chest and back exercises:
+
+- **Chest presses** have `chest` as primary, then `triceps` and `shoulders`. Put `shoulders` first on an incline, with a wide or reverse grip, and in plate presses. Close-grip bench presses have `triceps` and `chest` as primary; floor and pin presses don't.
+- **Chest flys** have `chest` as primary, then `shoulders`.
+- **Pullovers** with a dumbbell or barbell have `lats` and `chest` as primary, then `triceps`. Machine Pullover has `lats`, then `chest`, because the pads take the load at the elbows. Straight-Arm Pulldown has `lats`, then `triceps`.
+- **Rows** have `lats` and `upper-back` as primary, then `biceps` and `shoulders`, for the rear deltoid. Put `upper-back` first with a wide grip, or where a horizontal or chest-supported torso pulls to the chest, as in Pendlay, seal and inverted rows. Machine Row follows Seated Cable Row.
+  - Add `lower-back` where the torso leans over without support, including on a Smith machine, but not in seated or standing cable, band and machine rows.
+  - Add `forearms` with a barbell, a landmine or a Smith machine, or where you hang from your hands, but not with dumbbells, kettlebells, cables, bands or other machines.
+- **Squat rows** have `quadriceps`, `glutes` and `upper-back` as primary, then `lats`, `biceps`, `adductors` and `shoulders`.
+- **Pull-ups and pulldowns** have `lats` as primary, then `upper-back` and `biceps`, and no `shoulders`. An underhand grip puts `biceps` first. Pull-ups add `forearms`; pulldowns don't. Sternum Pull-Up adds `upper-back` as primary, and Towel Pull-Up `forearms`. In L-Sit Pull-Up, `abdominals` and `quadriceps` replace `forearms`, because the leg hold is the point of it.
 
 ### Values from the manifest
 
@@ -66,6 +77,8 @@ Simple single-joint barbell lifts, basic bodyweight holds and light carries are 
 Free-weight hinges are `intermediate`, dumbbell and kettlebell ones included; band, cable, machine and Smith machine hinges are `beginner`. Hip thrusts and glute bridges are `beginner`, except with a barbell, and except hip thrusts on one leg.
 
 Bodyweight, dumbbell and kettlebell lunges, split squats and step-ups are `beginner`, unless the rear foot is raised or the load is overhead. Leg curls with the hips raised and the feet on a ball, sliders or straps are `intermediate`.
+
+Barbell bench and floor presses are `intermediate`. Dumbbell, kettlebell, Smith machine, cable and machine ones are `beginner`, except Single-Arm Dumbbell Bench Press, where the one-sided load must be balanced on a bench. Free-weight rows with an unsupported torso are `intermediate`; supported, Smith machine, cable, band and machine rows are `beginner`. Pull-ups that put most of the load on one arm, such as Archer Pull-Up, are `expert`.
 
 ### Force and mechanic
 
@@ -96,6 +109,7 @@ Awkward cases:
 | Snatches, cleans, high pulls, swings                                       | `pull`   | The pull from the floor or the hinge makes the lift                                           |
 | Jerks, push presses, thrusters                                             | `push`   | The drive overhead makes the lift                                                             |
 | Lifts that pull and then press: Clean and Jerk, Clean and Press, Muscle-Up | `pull`   | The first part decides                                                                        |
+| Squat rows                                                                 | `pull`   | The row makes the lift; the squat adds to it                                                  |
 | Slams                                                                      | `pull`   | The ball is pulled down                                                                       |
 | Backward overhead and rotational throws                                    | `pull`   | They are a hinge and a twist                                                                  |
 | Other throws, such as Chest Pass and Wall Ball                             | `push`   | The ball is pushed away                                                                       |
@@ -104,7 +118,7 @@ Awkward cases:
 | Side bends, rollouts, neck flexion and extension, tibialis raises          | `pull`   | Like a crunch or a curl, they draw one part of the body towards another                       |
 | Pallof Press                                                               | `static` | The trunk resists turning; the arms only move the handle                                      |
 
-**Mechanic** is `compound` when two or more joints move under load, and `isolation` when one does. Count the spine as one joint. Hinges, back extensions and hip thrusts are `compound`, although the knees barely move; a glute kickback is `isolation`. In a hold, count the joints the listed muscles are holding: a plank held by the trunk alone is `isolation`.
+**Mechanic** is `compound` when two or more joints move under load, and `isolation` when one does. Count the spine as one joint. Hinges, back extensions and hip thrusts are `compound`, although the knees barely move; a glute kickback is `isolation`. The shoulder and shoulder blade count as one joint, so flys, pullovers and Scapular Pull-Up are `isolation`. In a hold, count the joints the listed muscles are holding: a plank held by the trunk alone is `isolation`.
 
 ## Instructions
 

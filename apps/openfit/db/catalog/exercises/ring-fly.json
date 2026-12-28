@@ -1,0 +1,27 @@
+{
+	"catalogKey": "ring-fly",
+	"name": "Ring Fly",
+	"category": "strength",
+	"equipment": "rings-suspension",
+	"aliases": [
+		{
+			"alias": "TRX Chest Fly",
+			"importDefault": true
+		},
+		{
+			"alias": "Ring Chest Fly",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["shoulders"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,55 @@
+{
+	"catalogKey": "cable-crossover",
+	"name": "Cable Crossover",
+	"category": "strength",
+	"equipment": "cable",
+	"aliases": [
+		{
+			"alias": "Cable Fly",
+			"importDefault": true
+		},
+		{
+			"alias": "High-to-Low Cable Fly",
+			"importDefault": true
+		},
+		{
+			"alias": "Chest Fly",
+			"importDefault": false
+		},
+		{
+			"alias": "Pec Fly",
+			"importDefault": false
+		},
+		{
+			"alias": "Cable Chest Fly",
+			"importDefault": true
+		},
+		{
+			"alias": "Seated Cable Fly",
+			"importDefault": true
+		},
+		{
+			"alias": "Single-Arm Cable Fly",
+			"importDefault": true
+		},
+		{
+			"alias": "Decline Cable Fly",
+			"importDefault": true
+		},
+		{
+			"alias": "Single-Arm Cable Crossover",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

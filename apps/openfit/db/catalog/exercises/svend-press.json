@@ -1,0 +1,27 @@
+{
+	"catalogKey": "svend-press",
+	"name": "Svend Press",
+	"category": "strength",
+	"equipment": "weight-plate",
+	"aliases": [
+		{
+			"alias": "Plate Squeeze",
+			"importDefault": true
+		},
+		{
+			"alias": "Plate Squeeze Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["shoulders", "triceps"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,31 @@
+{
+	"catalogKey": "band-lat-pulldown",
+	"name": "Band Lat Pulldown",
+	"category": "strength",
+	"equipment": "resistance-band",
+	"aliases": [
+		{
+			"alias": "Banded Lat Pulldown",
+			"importDefault": true
+		},
+		{
+			"alias": "Kneeling Band Pulldown",
+			"importDefault": true
+		},
+		{
+			"alias": "Underhand Band Lat Pulldown",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats"],
+	"secondaryMuscles": ["upper-back", "biceps"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}
