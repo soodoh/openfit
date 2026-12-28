@@ -78,6 +78,7 @@ describe("use-admin queries", () => {
 					category: { id: "category-1", name: "Chest" },
 					primaryMuscles: [{ id: "muscle-1", name: "Chest" }],
 					secondaryMuscles: [],
+					storedUnassistedVersion: null,
 				},
 			],
 			total: 1,

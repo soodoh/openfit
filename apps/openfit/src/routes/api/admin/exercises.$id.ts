@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { requireAdmin } from "@/lib/auth-middleware";
 import { updateSharedExerciseSchema } from "@/lib/contracts/exercise";
 import {
+	catalogErrorResponse,
 	deleteExercise,
 	ExerciseCatalogError,
 	updateExercise,
@@ -27,11 +28,8 @@ export const Route = createFileRoute("/api/admin/exercises/$id")({
 					if (error instanceof Response) {
 						return error;
 					}
-					if (
-						error instanceof ExerciseCatalogError &&
-						error.code === "NOT_FOUND"
-					) {
-						return Response.json({ error: error.message }, { status: 404 });
+					if (error instanceof ExerciseCatalogError) {
+						return catalogErrorResponse(error);
 					}
 					return Response.json(
 						{ error: "Failed to update exercise" },
@@ -54,11 +52,8 @@ export const Route = createFileRoute("/api/admin/exercises/$id")({
 					if (error instanceof Response) {
 						return error;
 					}
-					if (
-						error instanceof ExerciseCatalogError &&
-						error.code === "NOT_FOUND"
-					) {
-						return Response.json({ error: error.message }, { status: 404 });
+					if (error instanceof ExerciseCatalogError) {
+						return catalogErrorResponse(error);
 					}
 					return Response.json(
 						{ error: "Failed to delete exercise" },

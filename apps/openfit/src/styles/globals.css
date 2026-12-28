@@ -217,7 +217,9 @@
 @utility tempo-backdrop-exit {
 	&[data-state="closed"] {
 		@media (prefers-reduced-motion: no-preference) {
-			animation: tempo-backdrop-exit 120ms ease-in;
+			/* `forwards` keeps it click-through until React unmounts it: without
+			   it, Radix's inline `pointer-events: auto` applies again. */
+			animation: tempo-backdrop-exit 120ms ease-in forwards;
 		}
 	}
 }

@@ -1,5 +1,24 @@
 # openfit
 
+## 0.12.52
+
+### Patch Changes
+
+- ce1c9b1: A click right after a dialog closes now reaches the page instead of being swallowed by the fading backdrop.
+
+## 0.12.51
+
+### Patch Changes
+
+- 08a1d6c: An assisted exercise can now be linked to its unassisted version. Set the link when you create or edit a custom exercise, or, as an administrator, a shared one. The History tab of each exercise then leads to the other. JSON export and import keep the links of custom exercises.
+
+## 0.12.50
+
+### Patch Changes
+
+- e78644b: The date and time picker's calendar now opens on the selected date's month instead of the current month.
+- 95834cb: Repetition units such as "Repetitions" and "Kilometers" no longer run under the weight input in the set rows of routine days and finished workouts on phones. Reps and weight now stack there, which makes those rows taller.
+
 ## 0.12.49
 
 ### Patch Changes

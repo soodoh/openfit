@@ -222,6 +222,24 @@ describe("query schemas", () => {
 		});
 	});
 
+	it("parses a search for an unassisted version", () => {
+		expect(
+			exerciseSearchQuerySchema.parse({
+				unassistedVersionFor: "shared",
+				exclude: " band ",
+			}),
+		).toEqual({
+			q: "",
+			unassistedVersionFor: "shared",
+			exclude: "band",
+			limit: 20,
+		});
+		expect(
+			exerciseSearchQuerySchema.safeParse({ unassistedVersionFor: "any" })
+				.success,
+		).toBe(false);
+	});
+
 	it("requires primary muscle ids to be arrays of non-empty ids", () => {
 		expect(
 			similarExercisesQuerySchema.safeParse({

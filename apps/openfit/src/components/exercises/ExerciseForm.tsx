@@ -44,6 +44,7 @@ import {
 	LOAD_TYPE_OPTIONS,
 	loadTypeHint,
 } from "./exercise-format";
+import { UnassistedVersionField } from "./UnassistedVersionField";
 
 const NONE = "__none__";
 const FORCE_OPTIONS: Array<{ id: ExerciseForce; name: string }> = [
@@ -406,6 +407,18 @@ export function ExerciseForm({
 							</p>
 						) : null}
 					</div>
+					{draft.loadType === "assisted" ? (
+						<div className="sm:col-span-2">
+							<UnassistedVersionField
+								value={draft.unassistedVersion}
+								onChange={(unassistedVersion) =>
+									setFields({ unassistedVersion })
+								}
+								scope="custom"
+								exerciseId={exercise?.id}
+							/>
+						</div>
+					) : null}
 				</div>
 				<OptionsFeedback
 					lists={[

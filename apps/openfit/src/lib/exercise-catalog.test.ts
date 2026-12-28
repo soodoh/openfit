@@ -531,6 +531,7 @@ describe("exercise catalog visibility and reads", () => {
 					category: { id: "strength", name: "Strength" },
 					primaryMuscles: [{ id: "chest", name: "Chest" }],
 					secondaryMuscles: [{ id: "triceps", name: "Triceps" }],
+					storedUnassistedVersion: null,
 				},
 			],
 			total: 2,

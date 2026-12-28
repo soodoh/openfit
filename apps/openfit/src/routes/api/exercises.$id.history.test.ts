@@ -15,8 +15,13 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 import { schema } from "@/db/schema";
-import type { ExerciseHistoryResponse } from "@/lib/api-types";
+import type {
+	DashboardAnalytics,
+	ExerciseHistoryResponse,
+} from "@/lib/api-types";
 import type { BodyWeight } from "@/lib/body-weight";
+import { updateExercise } from "@/lib/exercise-catalog";
+import AnalyticsRoute from "@/routes/api/dashboard/analytics";
 import ExerciseHistoryRoute from "@/routes/api/exercises.$id.history";
 import {
 	addProfile,
@@ -45,6 +50,17 @@ async function getHistory(exerciseId = "ex_1") {
 	const response = await get(exerciseId);
 	expect(response.status).toBe(200);
 	return (await response.json()) as ExerciseHistoryResponse;
+}
+
+async function getAnalytics(): Promise<DashboardAnalytics> {
+	const analyticsHandlers = AnalyticsRoute.options.server?.handlers as {
+		GET: (args: { request: Request }) => Promise<Response>;
+	};
+	const response = await analyticsHandlers.GET({
+		request: new Request("http://localhost/"),
+	});
+	expect(response.status).toBe(200);
+	return response.json();
 }
 
 const day = (date: string) => new Date(`2026-04-${date}T10:00:00.000Z`);
@@ -335,6 +351,40 @@ describe("GET /api/exercises/$id/history", () => {
 			expect(liftedBests(history).maxWeight?.sessionId).toBe("sess_kg");
 			expect(recordSessions(history)).toEqual(["sess_kg"]);
 		});
+	});
+
+	it("is the same, like the dashboard's records and volume, before and after two exercises are linked", async () => {
+		const { db } = database;
+		await db
+			.update(schema.exercises)
+			.set({ loadType: "assisted" })
+			.where(eq(schema.exercises.id, "ex_2"));
+		await addSession(db, {
+			id: "both",
+			userId: "user_1",
+			startTime: day("01"),
+			bodyWeight: 80,
+			bodyWeightUnit: "kg",
+			groups: [
+				[{ exerciseId: "ex_1", order: 0, weight: 60, reps: 5 }],
+				[{ exerciseId: "ex_2", order: 0, weight: 20, reps: 8 }],
+			],
+		});
+		const read = async () => ({
+			histories: [await getHistory("ex_1"), await getHistory("ex_2")],
+			analytics: await getAnalytics(),
+		});
+		const before = await read();
+		expect(before.histories.map(({ sessions }) => sessions.length)).toEqual([
+			1, 1,
+		]);
+		expect(before.analytics.personalRecords).toHaveLength(2);
+
+		await updateExercise({ role: "admin" }, "ex_2", {
+			unassistedVersionId: "ex_1",
+		});
+
+		await expect(read()).resolves.toEqual(before);
 	});
 
 	it("ignores unfinished sessions", async () => {

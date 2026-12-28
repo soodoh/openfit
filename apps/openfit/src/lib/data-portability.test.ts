@@ -717,6 +717,160 @@ describe("JSON", () => {
 	});
 });
 
+describe("links to unassisted versions", () => {
+	const assisted = (name: string, unassistedVersion?: string | null) => ({
+		name,
+		loadType: "assisted",
+		unassistedVersion,
+	});
+	/** The user's custom exercises by name, with the name each links to. */
+	const links = (userId = "user_1") =>
+		Object.fromEntries(
+			database.db.query.exercises
+				.findMany({
+					where: eq(schema.exercises.createdByUserId, userId),
+					with: { unassistedVersion: true },
+				})
+				.sync()
+				.map((exercise) => [
+					exercise.name,
+					exercise.unassistedVersion?.name ?? null,
+				]),
+		);
+	const exportedLinks = () =>
+		Object.fromEntries(
+			JSON.parse(exportUserData("user_1", "json")).customExercises.map(
+				(exercise: { name: string; unassistedVersion?: string }) => [
+					exercise.name,
+					exercise.unassistedVersion,
+				],
+			),
+		);
+
+	it("survive a round trip, also to an exercise later in the file", async () => {
+		const { db } = database;
+		const own = { createdByUserId: "user_1" };
+		await addExercise(db, { id: "z", name: "Z pull-up", ...own });
+		await addExercise(db, {
+			id: "a",
+			name: "A band pull-up",
+			loadType: "assisted",
+			unassistedVersionId: "z",
+			...own,
+		});
+		await addExercise(db, {
+			id: "b",
+			name: "B band dip",
+			loadType: "assisted",
+			unassistedVersionId: "ex_1",
+			...own,
+		});
+		const content = exportUserData("user_1", "json");
+		expect(JSON.parse(content).version).toBe(1);
+
+		importUserData("user_2", { format: "json", content });
+
+		expect(links("user_2")).toEqual({
+			"A band pull-up": "Z pull-up",
+			"B band dip": "ex_1",
+			"Z pull-up": null,
+		});
+		expect(links("user_1")).toEqual(links("user_2"));
+	});
+
+	it("leaves a link out of the export while its load types don't fit", async () => {
+		const { db } = database;
+		const own = { createdByUserId: "user_1", unassistedVersionId: "target" };
+		await addExercise(db, { id: "target", name: "Target" });
+		await addExercise(db, {
+			id: "band",
+			name: "Band",
+			loadType: "assisted",
+			...own,
+		});
+		await addExercise(db, { id: "was_assisted", name: "Was assisted", ...own });
+		expect(exportedLinks()).toEqual({ Band: "Target" });
+
+		await db
+			.update(schema.exercises)
+			.set({ loadType: "assisted" })
+			.where(eq(schema.exercises.id, "target"));
+		expect(exportedLinks()).toEqual({});
+	});
+
+	it("matches the target whatever the case and spaces of its name", () => {
+		importJson("user_1", { customExercises: [assisted("Band", "  EX_1 ")] });
+
+		expect(links()).toEqual({ Band: "ex_1" });
+	});
+
+	it("finds a target that only a session of the file creates", () => {
+		importJson("user_1", {
+			customExercises: [assisted("Band", "Pull-up")],
+			sessions: [sessionUsing("Pull-up")],
+		});
+
+		expect(links()).toEqual({ Band: "Pull-up", "Pull-up": null });
+	});
+
+	it("imports without a link when the target is missing or doesn't fit", async () => {
+		const { db } = database;
+		await addExercise(db, {
+			id: "archived",
+			name: "Archived",
+			archivedAt: START,
+		});
+		await addExercise(db, {
+			id: "theirs",
+			name: "Theirs",
+			createdByUserId: "user_2",
+		});
+
+		const result = importJson("user_1", {
+			customExercises: [
+				assisted("No target"),
+				assisted("Null target", null),
+				assisted("Missing target", "Nowhere"),
+				assisted("Archived target", "Archived"),
+				assisted("Their target", "Theirs"),
+				assisted("Assisted target", "No target"),
+				assisted("Itself", "Itself"),
+				{ name: "Not assisted", unassistedVersion: "ex_1" },
+			],
+		});
+
+		expect(result.createdExercises).toBe(8);
+		expect(Object.values(links())).toEqual(Array(8).fill(null));
+	});
+
+	it("never changes the link of an exercise that already exists", async () => {
+		await addExercise(database.db, {
+			id: "band",
+			name: "Band",
+			loadType: "assisted",
+			unassistedVersionId: "ex_1",
+			createdByUserId: "user_1",
+		});
+		await addExercise(database.db, {
+			id: "machine",
+			name: "Machine",
+			loadType: "assisted",
+			createdByUserId: "user_1",
+		});
+
+		importJson("user_1", {
+			customExercises: [assisted("Band", "ex_2"), assisted("Machine", "ex_2")],
+		});
+		expect(links()).toEqual({ Band: "ex_1", Machine: null });
+
+		// The second entry finds the exercise that the first one created.
+		importJson("user_1", {
+			customExercises: [assisted("New"), assisted("new", "ex_2")],
+		});
+		expect(links()).toMatchObject({ New: null });
+	});
+});
+
 describe("CSV", () => {
 	it("exports one line per set, newest session first", async () => {
 		const { db } = database;
