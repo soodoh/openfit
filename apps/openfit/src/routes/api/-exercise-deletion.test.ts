@@ -1,7 +1,12 @@
+import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema } from "@/db/schema";
 import { database } from "@/test/db-mock";
-import { addSession, seedReferenceData } from "@/test/workout-seed";
+import {
+	addExercise,
+	addSession,
+	seedReferenceData,
+} from "@/test/workout-seed";
 
 const fixture = vi.hoisted(() => ({
 	getSession: vi.fn(),
@@ -21,6 +26,7 @@ import SearchRoute from "@/routes/api/exercises/search";
 import SimilarRoute from "@/routes/api/exercises/similar";
 import ExerciseRoute from "@/routes/api/exercises.$id";
 import ExerciseHistoryRoute from "@/routes/api/exercises.$id.history";
+import ExportRoute from "@/routes/api/export";
 import ImportRoute from "@/routes/api/import";
 import RoutineDayRoute from "@/routes/api/routine-days.$id";
 import SessionRoute from "@/routes/api/sessions.$id";
@@ -212,8 +218,8 @@ describe("deleting an exercise", () => {
 			"/api/admin/exercises?page=1&pageSize=10",
 		);
 		expect(admin.body.items).toEqual([
-			expect.objectContaining({ id: "ex_1", archived: true }),
-			expect.objectContaining({ id: "ex_2", archived: false }),
+			expect.objectContaining({ id: "ex_1", removed: true, retired: false }),
+			expect.objectContaining({ id: "ex_2", removed: false, retired: false }),
 		]);
 	});
 
@@ -289,8 +295,202 @@ describe("deleting an exercise", () => {
 	);
 });
 
+describe("deleting a built-in exercise", () => {
+	it("archives it even when nothing uses it, and keeps its images and details", async () => {
+		const { db } = database;
+		await addExercise(db, {
+			id: "squat",
+			name: "Squat",
+			catalogKey: "squat",
+			equipment: "Barbell",
+			primaryMuscles: ["Quadriceps"],
+			secondaryMuscles: ["Glutes"],
+			instructions: ["Sit down", "Stand up"],
+		});
+		await db.insert(schema.exerciseImages).values({
+			id: "squat_image",
+			exerciseId: "squat",
+			path: "/api/uploads/squat.jpg",
+			order: 0,
+		});
+		const read = () =>
+			call(ExerciseRoute, "GET", "/api/exercises/squat", { id: "squat" });
+		const before = await read();
+
+		await expect(deleteAsAdmin("squat")).resolves.toEqual({
+			status: 200,
+			body: { success: true },
+		});
+
+		const after = await read();
+		expect(after.body).toEqual({
+			...before.body,
+			archivedAt: expect.any(String),
+		});
+		expect(after.body.imageUrls).toEqual(["/api/uploads/squat.jpg"]);
+	});
+});
+
+describe("an exercise the catalog has retired", () => {
+	const retiredAt = new Date("2026-03-01T00:00:00.000Z");
+
+	beforeEach(async () => {
+		const { db } = database;
+		await db.insert(schema.muscleGroups).values({ id: "chest", name: "Chest" });
+		for (const exercise of [
+			{ id: "retired", retiredAt },
+			{ id: "removed", archivedAt: retiredAt },
+			{ id: "both", archivedAt: retiredAt, retiredAt },
+			{ id: "shown" },
+		]) {
+			await db.insert(schema.exercises).values({
+				...exercise,
+				name: exercise.id,
+				catalogKey: exercise.id,
+				categoryId: "strength",
+			});
+			await db.insert(schema.exercisePrimaryMuscles).values({
+				id: `${exercise.id}_chest`,
+				exerciseId: exercise.id,
+				muscleGroupId: "chest",
+			});
+		}
+		await db
+			.delete(schema.exercises)
+			.where(inArray(schema.exercises.id, ["ex_1", "ex_2", "custom"]));
+		signIn("user_1");
+	});
+
+	const ids = (items: Array<{ id: string }>) => items.map(({ id }) => id);
+
+	it("is left out of browsing, search and similar exercises, like a removed one", async () => {
+		const browse = await call(ExercisesRoute, "GET", "/api/exercises");
+		expect(ids(browse.body.page)).toEqual(["shown"]);
+		const search = await call(SearchRoute, "GET", "/api/exercises/search");
+		expect(ids(search.body)).toEqual(["shown"]);
+		const similar = await call(
+			SimilarRoute,
+			"GET",
+			"/api/exercises/similar?primaryMuscleIds=chest",
+		);
+		expect(ids(similar.body)).toEqual(["shown"]);
+	});
+
+	it("stays readable by id and in history and routines, as archived", async () => {
+		await addSession(database.db, {
+			id: "logged",
+			userId: "user_1",
+			startTime: new Date("2026-01-01T10:00:00Z"),
+			groups: [[{ exerciseId: "retired", order: 0, weight: 60, reps: 5 }]],
+		});
+		await addRoutineSet("retired");
+		const archived = { name: "retired", archivedAt: retiredAt.toISOString() };
+
+		const detail = await call(ExerciseRoute, "GET", "/api/exercises/retired", {
+			id: "retired",
+		});
+		expect(detail.body).toMatchObject(archived);
+		const session = await call(SessionRoute, "GET", "/api/sessions/logged", {
+			id: "logged",
+		});
+		expect(session.body.setGroups[0].sets[0].exercise).toMatchObject(archived);
+		const day = await call(RoutineDayRoute, "GET", "/api/routine-days/day", {
+			id: "day",
+		});
+		expect(day.body.setGroups[0].sets[0].exercise).toMatchObject(archived);
+		const history = await call(
+			ExerciseHistoryRoute,
+			"GET",
+			"/api/exercises/retired/history",
+			{ id: "retired" },
+		);
+		expect(history.body.sessions).toHaveLength(1);
+		const exported = await call(ExportRoute, "GET", "/api/export?format=json");
+		expect(exported.body.sessions[0].setGroups[0].sets[0].exerciseName).toBe(
+			"retired",
+		);
+	});
+
+	const addAssisted = (unassistedVersionId: string) => {
+		signIn("admin");
+		return call(
+			AdminExercisesRoute,
+			"POST",
+			"/api/admin/exercises",
+			{},
+			{
+				name: "Band version",
+				categoryId: "strength",
+				loadType: "assisted",
+				unassistedVersionId,
+			},
+		);
+	};
+
+	it("can't newly be linked as an unassisted version", async () => {
+		await expect(addAssisted("retired")).resolves.toEqual({
+			status: 400,
+			body: { error: "The unassisted version can't be an archived exercise" },
+		});
+	});
+
+	it("is labelled archived where it is already linked", async () => {
+		await database.db.insert(schema.exercises).values({
+			id: "assisted",
+			name: "Assisted",
+			categoryId: "strength",
+			loadType: "assisted",
+			unassistedVersionId: "retired",
+		});
+
+		const detail = await call(ExerciseRoute, "GET", "/api/exercises/assisted", {
+			id: "assisted",
+		});
+
+		expect(detail.body.unassistedVersion).toEqual({
+			id: "retired",
+			name: "retired",
+			archived: true,
+		});
+	});
+
+	it("is told apart from a removed one in the admin list", async () => {
+		signIn("admin");
+		const admin = await call(
+			AdminExercisesRoute,
+			"GET",
+			"/api/admin/exercises?page=1&pageSize=10",
+		);
+
+		expect(admin.body.items).toEqual(
+			[
+				{ id: "both", removed: true, retired: true },
+				{ id: "removed", removed: true, retired: false },
+				{ id: "retired", removed: false, retired: true },
+				{ id: "shown", removed: false, retired: false },
+			].map((item) => expect.objectContaining({ ...item, builtIn: true })),
+		);
+	});
+
+	it("records an administrator's removal apart from the retirement", async () => {
+		await expect(deleteAsAdmin("retired")).resolves.toMatchObject({
+			status: 200,
+		});
+
+		const [row] = await database.db
+			.select()
+			.from(schema.exercises)
+			.where(eq(schema.exercises.id, "retired"));
+		expect(row).toMatchObject({
+			retiredAt,
+			archivedAt: expect.any(Date),
+		});
+	});
+});
+
 describe("importing workouts that name an archived exercise", () => {
-	const importCustom = () => {
+	const importCustom = () => importNamed("Landmine Press");
+	const importNamed = (name: string) => {
 		signIn("user_1");
 		return call(
 			ImportRoute,
@@ -299,8 +499,7 @@ describe("importing workouts that name an archived exercise", () => {
 			{},
 			{
 				format: "csv",
-				content:
-					"Date,Workout Name,Exercise,Weight,Reps\n2026-04-01,Push,Landmine Press,40,10",
+				content: `Date,Workout Name,Exercise,Weight,Reps\n2026-04-01,Push,${name},40,10`,
 			},
 		);
 	};
@@ -330,6 +529,29 @@ describe("importing workouts that name an archived exercise", () => {
 
 		expect(setIds("replacement")).toHaveLength(1);
 		expect(setIds("custom")).toEqual(["logged_group_0_set_0"]);
+	});
+
+	it("prefers an active exercise to one the catalog has retired", async () => {
+		await database.db.insert(schema.exercises).values([
+			{
+				id: "retired",
+				name: "Bench Press",
+				catalogKey: "bench-press",
+				categoryId: "strength",
+				retiredAt: new Date(),
+			},
+			{
+				id: "active",
+				name: "Bench Press",
+				categoryId: "strength",
+				createdByUserId: "user_1",
+			},
+		]);
+
+		await importNamed("Bench Press");
+
+		expect(setIds("active")).toHaveLength(1);
+		expect(setIds("retired")).toEqual([]);
 	});
 
 	it("continues the archived exercise's history when nothing active matches", async () => {

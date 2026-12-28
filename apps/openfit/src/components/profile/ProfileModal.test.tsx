@@ -261,6 +261,34 @@ describe("ProfileModal", () => {
 			.toBeChecked();
 	});
 
+	it("offers a retired default unit only to the profile that has it", async () => {
+		hooks.useUnits.mockReturnValue(
+			queryResult.loaded({
+				repetitionUnits: [
+					{ id: "reps", name: "Repetitions", retired: true },
+					{ id: "seconds", name: "Seconds" },
+					{ id: "laps", name: "Laps", retired: true },
+				],
+				weightUnits: units.weightUnits,
+			}),
+		);
+		const { dialog } = await openProfile();
+
+		await userEvent.click(
+			dialog.getByRole("combobox", { name: "Default repetition unit" }),
+		);
+
+		await expect
+			.element(page.getByRole("option", { name: "Repetitions" }))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole("option", { name: "Seconds" }))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole("option", { name: "Laps" }))
+			.not.toBeInTheDocument();
+	});
+
 	describe("body weight", () => {
 		const invalid = "Enter a body weight above 0, or leave it blank.";
 

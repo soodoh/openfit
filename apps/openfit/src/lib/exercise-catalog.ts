@@ -35,6 +35,7 @@ import {
 	type ExerciseLink,
 	type ExerciseScope,
 	type ExerciseSummary,
+	isArchived,
 	serializeAdminExercise,
 	serializeExerciseDetail,
 	serializeExerciseSummary,
@@ -121,12 +122,15 @@ function sharedCatalogCondition(): SQL {
 }
 
 /**
- * Archived exercises are left out of browsing and pickers. They stay readable by
- * id, and in the admin list, where one can still block deleting its category or
- * equipment.
+ * Archived exercises, whether removed or retired by the catalog, are left out of
+ * browsing and pickers. They stay readable by id, and in the admin list, where
+ * one can still block deleting its category or equipment.
  */
-function activeCatalogCondition(): SQL {
-	return isNull(schema.exercises.archivedAt);
+function activeCatalogCondition(): SQL | undefined {
+	return and(
+		isNull(schema.exercises.archivedAt),
+		isNull(schema.exercises.retiredAt),
+	);
 }
 
 function visibleCatalogCondition(viewer: ExerciseViewer): SQL | undefined {
@@ -235,7 +239,7 @@ function linkProblem(
 	if (target.loadType === "assisted") {
 		return invalid("The unassisted version can't be an assisted exercise");
 	}
-	if (target.archivedAt) {
+	if (isArchived(target)) {
 		return invalid("The unassisted version can't be an archived exercise");
 	}
 	return undefined;
@@ -633,7 +637,7 @@ export function listVisibleExerciseNames(
 			.where(visibleCatalogCondition(viewer))
 			// SQLite sorts NULL first.
 			.orderBy(
-				asc(schema.exercises.archivedAt),
+				sql`coalesce(${schema.exercises.archivedAt}, ${schema.exercises.retiredAt}) asc`,
 				asc(schema.exercises.createdByUserId),
 			)
 			.all()
@@ -919,7 +923,9 @@ export async function deleteExercise(
 				where: eq(schema.workoutSets.exerciseId, id),
 			})
 			.sync();
-		if (setUsingExercise) {
+		// A built-in one is only hidden: a sync would add a deleted one again, and
+		// the links to it would be gone.
+		if (setUsingExercise || existing.catalogKey !== null) {
 			if (!existing.archivedAt) {
 				tx.update(schema.exercises)
 					.set({ archivedAt: new Date() })

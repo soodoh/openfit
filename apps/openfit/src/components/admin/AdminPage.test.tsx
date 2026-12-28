@@ -56,6 +56,11 @@ const exercises = [
 	}),
 ];
 
+/** A lookup an administrator added. */
+function ownLookup(id: string, name: string) {
+	return { id, name, builtIn: false, retired: false };
+}
+
 function result<Row>(
 	items: Row[],
 	total = items.length,
@@ -205,8 +210,8 @@ describe("Admin ledger", () => {
 	it("validates a lookup edit inline, keeps the draft after a failed save and returns focus to Edit", async () => {
 		hooks.useAdminLookupPaginated.mockReturnValue(
 			result([
-				{ id: "bench", name: "Adjustable Bench" },
-				{ id: "rope", name: "Jump Rope" },
+				ownLookup("bench", "Adjustable Bench"),
+				ownLookup("rope", "Jump Rope"),
 			]),
 		);
 		hooks.updateLookup
@@ -344,27 +349,66 @@ describe("Admin ledger", () => {
 			.toHaveFocus();
 	});
 
-	it("labels an archived exercise and offers Edit but not Delete", async () => {
+	it.each([
+		{ state: "removed", removed: true, retired: false, badges: ["Removed"] },
+		{ state: "retired", removed: false, retired: true, badges: ["Retired"] },
+		{
+			state: "removed and retired",
+			removed: true,
+			retired: true,
+			badges: ["Removed", "Retired"],
+		},
+	])(
+		"labels a $state exercise and offers Edit but not Delete",
+		async ({ removed, retired, badges }) => {
+			hooks.useAdminExercisesPaginated.mockReturnValue(
+				result([{ ...exercises[0], removed, retired }, exercises[1]]),
+			);
+			const screen = await render(<AdminPage />);
+			const table = screen.getByRole("table", { name: "Exercises" });
+			const bench = table.getByRole("row", { name: /Barbell Bench Press/ });
+			const walk = table.getByRole("row", { name: /Walk/ });
+			for (const badge of ["Removed", "Retired"]) {
+				const label = bench.getByText(badge, { exact: true });
+				if (badges.includes(badge)) {
+					await expect.element(label).toBeVisible();
+				} else {
+					await expect.element(label).not.toBeInTheDocument();
+				}
+				await expect
+					.element(walk.getByText(badge, { exact: true }))
+					.not.toBeInTheDocument();
+			}
+			await expect
+				.element(
+					bench.getByRole("button", {
+						name: "Edit exercise Barbell Bench Press",
+					}),
+				)
+				.toBeVisible();
+			await expect
+				.element(bench.getByRole("button", { name: /More actions/ }))
+				.not.toBeInTheDocument();
+		},
+	);
+
+	it("says that deleting a built-in exercise archives it", async () => {
 		hooks.useAdminExercisesPaginated.mockReturnValue(
-			result([{ ...exercises[0], archived: true }, exercises[1]]),
+			result([{ ...exercises[0], builtIn: true }]),
 		);
 		const screen = await render(<AdminPage />);
-		const table = screen.getByRole("table", { name: "Exercises" });
-		const bench = table.getByRole("row", { name: /Barbell Bench Press/ });
-		await expect.element(bench.getByText("Archived")).toBeVisible();
+		await userEvent.click(
+			screen.getByRole("button", {
+				name: "More actions for Barbell Bench Press",
+			}),
+		);
+		await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+
 		await expect
-			.element(
-				bench.getByRole("button", {
-					name: "Edit exercise Barbell Bench Press",
-				}),
-			)
-			.toBeVisible();
-		await expect
-			.element(bench.getByRole("button", { name: /More actions/ }))
-			.not.toBeInTheDocument();
-		await expect
-			.element(table.getByRole("row", { name: /Walk/ }).getByText("Archived"))
-			.not.toBeInTheDocument();
+			.element(screen.getByRole("alertdialog", { name: "Delete exercise?" }))
+			.toHaveAccessibleDescription(
+				"“Barbell Bench Press” is built in, so it is archived rather than deleted. It is hidden from browsing and selection, and its images, details and logged sets are kept. This action cannot be undone.",
+			);
 	});
 
 	it("keeps Users to a direct Edit role with a labeled role choice", async () => {
@@ -564,7 +608,7 @@ describe("Admin ledger", () => {
 
 	it("deletes a lookup after confirmation and keeps focus in the collection", async () => {
 		hooks.useAdminLookupPaginated.mockReturnValue(
-			result([{ id: "kg", name: "kg" }]),
+			result([ownLookup("kg", "kg")]),
 		);
 		hooks.deleteLookup.mockResolvedValue({ success: true });
 		const screen = await render(<AdminPage />);
@@ -593,5 +637,29 @@ describe("Admin ledger", () => {
 		await expect
 			.element(screen.getByRole("heading", { name: "Weight Units", level: 2 }))
 			.toHaveFocus();
+	});
+
+	it("marks a built-in lookup and offers no Edit or Delete for it", async () => {
+		hooks.useAdminLookupPaginated.mockReturnValue(
+			result([
+				{ ...ownLookup("barbell", "Barbell"), builtIn: true },
+				ownLookup("sandbag", "Sandbag"),
+			]),
+		);
+		const screen = await render(<AdminPage />);
+		await userEvent.click(screen.getByRole("tab", { name: "Equipment" }));
+		const table = screen.getByRole("table", { name: "Equipment" });
+		const builtIn = table.getByRole("row", { name: /Barbell/ });
+		const own = table.getByRole("row", { name: /Sandbag/ });
+
+		await expect.element(builtIn.getByText("Built-in")).toBeVisible();
+		await expect.element(builtIn.getByRole("button")).not.toBeInTheDocument();
+		await expect.element(own.getByText("Built-in")).not.toBeInTheDocument();
+		await expect
+			.element(own.getByRole("button", { name: "Edit equipment Sandbag" }))
+			.toBeVisible();
+		await expect
+			.element(own.getByRole("button", { name: "More actions for Sandbag" }))
+			.toBeVisible();
 	});
 });

@@ -174,3 +174,41 @@ describe("DELETE /api/admin/lookups/:id", () => {
 		});
 	});
 });
+
+describe.each([
+	{ type: "equipment", table: schema.equipment },
+	{ type: "categories", table: schema.categories },
+	{ type: "muscleGroups", table: schema.muscleGroups },
+	{ type: "repetitionUnits", table: schema.repetitionUnits },
+	{ type: "weightUnits", table: schema.weightUnits },
+])("a built-in lookup in $type", ({ type, table }) => {
+	const builtIn = { id: "built_in", name: "kg", catalogKey: "kg" };
+	const names = () =>
+		database.db.select({ id: table.id, name: table.name }).from(table);
+
+	beforeEach(() => database.db.insert(table).values(builtIn));
+
+	it("can't be renamed", async () => {
+		await expect(
+			update("built_in", { type, name: "kilograms" }),
+		).resolves.toEqual({
+			status: 403,
+			body: { error: "Built-in entries can't be renamed" },
+		});
+		await expect(names()).resolves.toContainEqual({
+			id: "built_in",
+			name: "kg",
+		});
+	});
+
+	it("can't be deleted, even when nothing uses it", async () => {
+		await expect(remove("built_in", `?type=${type}`)).resolves.toEqual({
+			status: 403,
+			body: { error: "Built-in entries can't be deleted" },
+		});
+		await expect(names()).resolves.toContainEqual({
+			id: "built_in",
+			name: "kg",
+		});
+	});
+});

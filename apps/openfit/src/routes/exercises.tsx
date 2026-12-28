@@ -44,6 +44,7 @@ import {
 import { useGymEquipmentFilter } from "@/hooks/use-gym-equipment-filter";
 import { type InlineRetryState, useQueryRetry } from "@/hooks/use-inline-retry";
 import { useNextPage } from "@/hooks/use-next-page";
+import { offeredLookups } from "@/lib/lookups";
 import type { ExerciseSummary } from "@/lib/types";
 
 function isLevel(value: string | undefined): value is ExerciseLevel {
@@ -174,9 +175,9 @@ function ExercisesContent(): JSX.Element {
 	const filterOptions: ExerciseFilterOptions = {
 		gyms: isAuthenticated ? userGyms : [],
 		defaultGymId: profile?.defaultGymId,
-		equipment: equipmentOptions,
-		muscles: muscleOptions,
-		categories: categoryOptions,
+		equipment: offeredLookups(equipmentOptions, [filters.equipmentId]),
+		muscles: offeredLookups(muscleOptions, [filters.primaryMuscleId]),
+		categories: offeredLookups(categoryOptions, [filters.categoryId]),
 	};
 	const applied = appliedFilters(filters, filterOptions);
 	const hasFilters = applied.length > 0;

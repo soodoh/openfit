@@ -21,6 +21,25 @@ function getLookupTable(type: keyof typeof tableMap) {
 	return tableMap[type];
 }
 
+/** The **Exercise catalog** owns its rows, so they stay as it ships them. */
+async function isBuiltIn(
+	table: ReturnType<typeof getLookupTable>,
+	id: string,
+): Promise<boolean> {
+	const [row] = await db
+		.select({ catalogKey: table.catalogKey })
+		.from(table)
+		.where(eq(table.id, id));
+	return Boolean(row?.catalogKey);
+}
+
+function refuse(action: "renamed" | "deleted"): Response {
+	return Response.json(
+		{ error: `Built-in entries can't be ${action}` },
+		{ status: 403 },
+	);
+}
+
 export const Route = createFileRoute("/api/admin/lookups/$id")({
 	server: {
 		handlers: {
@@ -36,6 +55,9 @@ export const Route = createFileRoute("/api/admin/lookups/$id")({
 					const { id } = params;
 					const body = await parseJsonBody(request, adminLookupMutationSchema);
 					const table = getLookupTable(body.type);
+					if (await isBuiltIn(table, id)) {
+						return refuse("renamed");
+					}
 					await db
 						.update(table)
 						.set({ name: body.name })
@@ -67,6 +89,9 @@ export const Route = createFileRoute("/api/admin/lookups/$id")({
 						adminLookupDeleteQuerySchema,
 					);
 					const table = getLookupTable(type);
+					if (await isBuiltIn(table, id)) {
+						return refuse("deleted");
+					}
 					await db.delete(table).where(eq(table.id, id));
 					return Response.json({ success: true });
 				} catch (error) {

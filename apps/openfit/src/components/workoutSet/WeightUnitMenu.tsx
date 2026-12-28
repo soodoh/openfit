@@ -6,6 +6,7 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@/components/ui/DropdownMenu";
+import { offeredLookups } from "@/lib/lookups";
 import type { Units, WeightUnit } from "@/lib/types";
 export const WeightUnitMenu = ({
 	id,
@@ -37,7 +38,7 @@ export const WeightUnitMenu = ({
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent>
-				{units.weightUnits.map((unit) => (
+				{offeredLookups(units.weightUnits).map((unit) => (
 					<DropdownMenuItem
 						key={`weight-unit-${id}-${unit.id}`}
 						onClick={() => {

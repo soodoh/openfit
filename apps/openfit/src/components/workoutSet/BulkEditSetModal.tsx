@@ -16,6 +16,7 @@ import { InlineFeedback } from "@/components/ui/InlineFeedback";
 import { Input } from "@/components/ui/Input";
 import { useBulkEditSetGroup } from "@/hooks";
 import { weightLabel } from "@/lib/exercise-metrics";
+import { offeredLookups } from "@/lib/lookups";
 import { parseSetInput } from "@/lib/set-input";
 import type { Units, WorkoutSetGroup } from "@/lib/types";
 
@@ -142,7 +143,7 @@ function BulkEditForm({
 							}
 						>
 							<option value="">Keep current</option>
-							{units.repetitionUnits.map((unit) => (
+							{offeredLookups(units.repetitionUnits).map((unit) => (
 								<option key={unit.id} value={unit.id}>
 									{unit.name}
 								</option>
@@ -169,7 +170,7 @@ function BulkEditForm({
 							}
 						>
 							<option value="">Keep current</option>
-							{units.weightUnits.map((unit) => (
+							{offeredLookups(units.weightUnits).map((unit) => (
 								<option key={unit.id} value={unit.id}>
 									{unit.name}
 								</option>

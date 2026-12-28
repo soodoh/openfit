@@ -1293,4 +1293,43 @@ describe("WorkoutSetRow", () => {
 			);
 		});
 	});
+
+	it("names a retired unit that the set uses but offers no retired ones", async () => {
+		// The mocked menus list their items in the row, which needs the room.
+		await page.viewport(1024, 896);
+		const screen = await render(
+			<WorkoutSetRow
+				view={ListView.EditTemplate}
+				set={buildSet({
+					repetitionUnit: { id: "laps", name: "Laps" },
+					weightUnit: { id: "stone", name: "st" },
+				})}
+				setNum={1}
+				units={{
+					repetitionUnits: [
+						...mockUnits.repetitionUnits,
+						{ id: "laps", name: "Laps", retired: true },
+					],
+					weightUnits: [
+						...mockUnits.weightUnits,
+						{ id: "stone", name: "st", retired: true },
+					],
+				}}
+				origin={origin}
+			/>,
+		);
+
+		for (const [retired, offered] of [
+			["Laps", "Reps"],
+			["st", "kg"],
+		]) {
+			await expect
+				.element(screen.getByRole("button", { name: offered, exact: true }))
+				.toBeVisible();
+			// Only the menu's trigger, which names the set's unit.
+			expect(
+				screen.getByRole("button", { name: retired, exact: true }).elements(),
+			).toHaveLength(1);
+		}
+	});
 });

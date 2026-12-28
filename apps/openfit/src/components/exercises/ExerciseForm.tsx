@@ -36,6 +36,7 @@ import {
 	type ExerciseDraftFields,
 	type RequiredExerciseField,
 } from "@/lib/exercise-draft";
+import { offeredLookups } from "@/lib/lookups";
 import type { ExerciseDetail } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { LEVEL_OPTIONS } from "./ExerciseFilters";
@@ -233,9 +234,17 @@ export function ExerciseForm({
 	const categoryQuery = useCategories();
 	const equipmentQuery = useEquipment();
 	const muscleQuery = useMuscleGroups();
-	const categories = categoryQuery.data ?? [];
-	const equipment = equipmentQuery.data ?? [];
-	const muscles = muscleQuery.data ?? [];
+	// Retired ones only where the saved exercise has them, so a change can be undone.
+	const categories = offeredLookups(categoryQuery.data ?? [], [
+		exercise?.categoryId,
+	]);
+	const equipment = offeredLookups(equipmentQuery.data ?? [], [
+		exercise?.equipmentId,
+	]);
+	const muscles = offeredLookups(muscleQuery.data ?? [], [
+		...(exercise?.primaryMuscleIds ?? []),
+		...(exercise?.secondaryMuscleIds ?? []),
+	]);
 	const ids = useId();
 	const nameRef = useRef<HTMLInputElement>(null);
 	const categoryRef = useRef<HTMLButtonElement>(null);

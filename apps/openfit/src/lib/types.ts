@@ -45,20 +45,19 @@ export type LookupItem = {
 	id: string;
 	name: string;
 };
-export type RepetitionUnit = LookupItem & {
+export type ReferenceLookup = LookupItem & {
 	createdAt?: Date;
+	/** Retired by the Exercise catalog: offer it only where it is in use. */
+	retired?: boolean;
 };
-export type WeightUnit = LookupItem & {
-	createdAt?: Date;
-};
-export type Equipment = LookupItem & {
-	createdAt?: Date;
-};
-export type MuscleGroup = LookupItem & {
-	createdAt?: Date;
-};
-export type Category = LookupItem & {
-	createdAt?: Date;
+export type RepetitionUnit = ReferenceLookup;
+export type WeightUnit = ReferenceLookup;
+export type Equipment = ReferenceLookup;
+export type MuscleGroup = ReferenceLookup;
+export type Category = ReferenceLookup;
+export type AdminLookup = ReferenceLookup & {
+	/** From the Exercise catalog, so it can't be renamed or deleted. */
+	builtIn: boolean;
 };
 export type AdminPaginationParams = {
 	page: number;

@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
-import type { LookupItem } from "@/hooks";
+import { badgeVariants } from "@/components/ui/Badge";
 import {
 	useAdminLookupPaginated,
 	useCreateLookup,
 	useDeleteLookup,
 	useUpdateLookup,
 } from "@/hooks";
+import type { AdminLookup } from "@/lib/types";
 import { AdminCollection } from "./AdminCollection";
 import { DeleteRecordDialog } from "./DeleteRecordDialog";
 import { LookupFormModal } from "./LookupFormModal";
@@ -34,8 +35,8 @@ export function LookupTable({
 	const headingRef = useRef<HTMLHeadingElement>(null);
 	const triggerRef = useRef<HTMLElement | null>(null);
 	const [formModalOpen, setFormModalOpen] = useState(false);
-	const [editItem, setEditItem] = useState<LookupItem | undefined>(undefined);
-	const [deleteItem, setDeleteItem] = useState<LookupItem | undefined>(
+	const [editItem, setEditItem] = useState<AdminLookup | undefined>(undefined);
+	const [deleteItem, setDeleteItem] = useState<AdminLookup | undefined>(
 		undefined,
 	);
 	const query = useAdminLookupPaginated(lookupType, paging.params);
@@ -79,21 +80,35 @@ export function LookupTable({
 				paging={paging}
 				nameHeader="Name"
 				getName={(item) => item.name}
-				renderActions={(item) => (
-					<RecordActions
-						name={item.name}
-						editLabel={`Edit ${noun} ${item.name}`}
-						onEdit={(trigger) => {
-							triggerRef.current = trigger;
-							setEditItem(item);
-							setFormModalOpen(true);
-						}}
-						onDelete={(trigger) => {
-							triggerRef.current = trigger;
-							setDeleteItem(item);
-						}}
-					/>
-				)}
+				renderNameBadge={(item) =>
+					item.builtIn ? (
+						<span
+							className={badgeVariants({
+								variant: "outline",
+								className: "ms-2 px-2 py-0",
+							})}
+						>
+							Built-in
+						</span>
+					) : null
+				}
+				renderActions={(item) =>
+					item.builtIn ? null : (
+						<RecordActions
+							name={item.name}
+							editLabel={`Edit ${noun} ${item.name}`}
+							onEdit={(trigger) => {
+								triggerRef.current = trigger;
+								setEditItem(item);
+								setFormModalOpen(true);
+							}}
+							onDelete={(trigger) => {
+								triggerRef.current = trigger;
+								setDeleteItem(item);
+							}}
+						/>
+					)
+				}
 			/>
 
 			<LookupFormModal

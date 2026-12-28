@@ -4,6 +4,7 @@ import { asc, count, like } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth-middleware";
+import { serializeAdminLookup } from "@/lib/contracts/lookup";
 import { parseJsonBody, parseSearchParams } from "@/lib/request-helpers";
 import {
 	adminLookupListQuerySchema,
@@ -47,6 +48,8 @@ export const Route = createFileRoute("/api/admin/lookups")({
 							id: table.id,
 							name: table.name,
 							createdAt: table.createdAt,
+							catalogKey: table.catalogKey,
+							retiredAt: table.retiredAt,
 						})
 						.from(table)
 						.where(conditions)
@@ -54,7 +57,7 @@ export const Route = createFileRoute("/api/admin/lookups")({
 						.limit(pageSize)
 						.offset((page - 1) * pageSize);
 					return Response.json({
-						items,
+						items: items.map(serializeAdminLookup),
 						total: totalResult.count,
 						page,
 						pageSize,
