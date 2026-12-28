@@ -801,18 +801,24 @@ function toEndTime(value: number | string | undefined): Date | null {
 	return date && !Number.isNaN(date.getTime()) ? date : null;
 }
 
+/** Step: whether the user already has a workout in progress. */
+export function hasWorkoutInProgress(tx: Transaction, userId: string): boolean {
+	return Boolean(
+		tx.query.workoutSessions
+			.findFirst({
+				columns: { id: true },
+				where: and(
+					eq(schema.workoutSessions.userId, userId),
+					isNull(schema.workoutSessions.endTime),
+				),
+			})
+			.sync(),
+	);
+}
+
 /** A user has one workout in progress at a time. */
 function requireNoWorkoutInProgress(tx: Transaction, userId: string): void {
-	const inProgress = tx.query.workoutSessions
-		.findFirst({
-			columns: { id: true },
-			where: and(
-				eq(schema.workoutSessions.userId, userId),
-				isNull(schema.workoutSessions.endTime),
-			),
-		})
-		.sync();
-	if (inProgress) {
+	if (hasWorkoutInProgress(tx, userId)) {
 		throw new ExpectedFailure("conflict", "A workout is already in progress");
 	}
 }

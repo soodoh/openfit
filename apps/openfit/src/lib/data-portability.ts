@@ -24,6 +24,7 @@ import { insertRoutine, insertRoutineDay } from "@/lib/routines";
 import { REPETITION_UNIT, WEIGHT_UNIT } from "@/lib/units";
 import {
 	defaultUnitIds,
+	hasWorkoutInProgress,
 	type WorkoutOwner,
 	writePlan,
 } from "@/lib/workout-plan";
@@ -379,6 +380,32 @@ function parseDate(value: string | null | undefined): Date | null {
 	return Number.isNaN(date.getTime()) ? null : date;
 }
 
+/**
+ * The index of the single open session to keep unfinished, or -1 if none
+ * should stay open. On a tie, the first one in the file wins.
+ */
+function openSessionIndexToKeep(
+	sessions: ReadonlyArray<{ startTime: Date; endTime: Date | null }>,
+	hasInProgress: boolean,
+): number {
+	if (hasInProgress) {
+		return -1;
+	}
+	let keep = -1;
+	for (const [index, session] of sessions.entries()) {
+		if (session.endTime !== null) {
+			continue;
+		}
+		if (
+			keep === -1 ||
+			session.startTime.getTime() > sessions[keep].startTime.getTime()
+		) {
+			keep = index;
+		}
+	}
+	return keep;
+}
+
 /** Adds a file's records to a user's data, all or nothing. */
 export function importUserData(
 	userId: string,
@@ -435,7 +462,18 @@ export function importUserData(
 			}
 		}
 
-		for (const session of data.sessions) {
+		const now = new Date();
+		const sessions = data.sessions.map((session) => ({
+			...session,
+			startTime: parseDate(session.startTime) ?? now,
+			endTime: parseDate(session.endTime),
+		}));
+		const keepOpen = openSessionIndexToKeep(
+			sessions,
+			hasWorkoutInProgress(tx, userId),
+		);
+
+		for (const [index, session] of sessions.entries()) {
 			const id = nanoid();
 			tx.insert(schema.workoutSessions)
 				.values({
@@ -444,8 +482,9 @@ export function importUserData(
 					name: session.name,
 					notes: session.notes ?? "",
 					impression: session.impression,
-					startTime: parseDate(session.startTime) ?? new Date(),
-					endTime: parseDate(session.endTime),
+					startTime: session.startTime,
+					endTime:
+						session.endTime ?? (index === keepOpen ? null : session.startTime),
 					// Blank stays blank: the profile's body weight isn't this session's.
 					bodyWeight: session.bodyWeight,
 					bodyWeightUnit: session.bodyWeightUnit,
