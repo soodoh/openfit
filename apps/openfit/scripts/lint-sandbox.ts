@@ -1,6 +1,6 @@
 /**
  * Runs Biome with the repository's own configuration over sample source, so a
- * Biome upgrade or a config change can't silently turn a plugin rule off.
+ * Biome upgrade or a config change can't silently turn a lint rule off.
  */
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
