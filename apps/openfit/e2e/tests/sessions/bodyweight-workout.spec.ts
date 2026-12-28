@@ -3,22 +3,24 @@ import { expect, test } from "@/e2e/fixtures/base.fixture";
 import type { WorkoutPage } from "@/e2e/pages/workout.page";
 import { send } from "@/e2e/utils/api.helper";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
+import { createCustomExercise, uniqueName } from "@/e2e/utils/catalog.helper";
 import { follow } from "@/e2e/utils/journey.helper";
 import type { WorkoutSession } from "@/lib/types";
 
-const PULL_UPS = "Pullups";
+/** The bodyweight exercise each test's user has. */
+let pullUps: { id: string; name: string };
 
 test.beforeEach(async ({ page, baseURL }) => {
 	await registerFreshUser(page, baseURL, "bodyweight-workout");
+	pullUps = await createCustomExercise(page.request, {
+		name: uniqueName("Pull-up"),
+		muscle: "Lats",
+		loadType: "bodyweight",
+	});
 });
 
 /** Adds sets of pull-ups to the session. */
 async function addPullUps(page: Page, sessionId: string, numSets: number) {
-	const { page: found } = await send<{
-		page: { id: string; name: string }[];
-	}>(page, "get", `/api/exercises?search=${PULL_UPS}`);
-	const pullUps = found.find(({ name }) => name === PULL_UPS);
-	if (!pullUps) throw new Error(`Missing seeded exercise ${PULL_UPS}`);
 	await send(page, "post", "/api/set-groups", {
 		sessionId,
 		exerciseId: pullUps.id,
@@ -32,7 +34,7 @@ async function logSet(
 	{ weight, reps }: { weight: string; reps: string },
 ) {
 	const set = workoutPage.activeWorkout.getByRole("group", {
-		name: `set ${number} for ${PULL_UPS}`,
+		name: `set ${number} for ${pullUps.name}`,
 	});
 	await set.getByRole("textbox", { name: "Added weight (lb)" }).fill(weight);
 	await set.getByRole("textbox", { name: "Reps" }).fill(reps);
@@ -88,7 +90,7 @@ test("counts the body weight of a pull-up workout from start to review", async (
 	const volume = page.getByRole("region", { name: "Weekly volume" });
 	const metrics = page
 		.getByRole("region", { name: "Personal records" })
-		.getByRole("button", { name: new RegExp(PULL_UPS) })
+		.getByRole("button", { name: new RegExp(pullUps.name) })
 		.locator("[data-record-metric]");
 	const expectVolume = async (total: string) => {
 		// The 30-day total, then the chart.
@@ -143,10 +145,10 @@ test("counts the body weight of a pull-up workout from start to review", async (
 	await expectRecords();
 
 	await exercisesPage.goto();
-	await exercisesPage.search(PULL_UPS);
-	await exercisesPage.historyButton(PULL_UPS).click();
+	await exercisesPage.search(pullUps.name);
+	await exercisesPage.historyButton(pullUps.name).click();
 	const workout = exercisesPage
-		.detail(PULL_UPS)
+		.detail(pullUps.name)
 		.getByRole("region", { name: "Recent sessions" })
 		.getByRole("listitem")
 		.filter({ hasText: "Pull day" });

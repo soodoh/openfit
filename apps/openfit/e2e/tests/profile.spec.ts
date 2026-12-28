@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
+import { pickEquipment } from "@/e2e/utils/catalog.helper";
 import { expectHeaderStaysWhileRevealing } from "@/e2e/utils/journey.helper";
 
 async function openProfile(page: Page) {
@@ -16,8 +17,11 @@ async function addGym(page: Page, profile: Locator, name: string) {
 	await profile.getByRole("button", { name: "Add gym", exact: true }).click();
 	const form = page.getByRole("dialog", { name: "Add gym", exact: true });
 	await form.getByRole("textbox", { name: "Gym name" }).fill(name);
-	await form.getByRole("textbox", { name: "Find equipment" }).fill("Barbell");
-	await form.getByRole("button", { name: "Barbell", exact: true }).click();
+	const [equipment] = await pickEquipment(page.request, 1);
+	await form
+		.getByRole("textbox", { name: "Find equipment" })
+		.fill(equipment.name);
+	await form.getByRole("button", { name: equipment.name, exact: true }).click();
 	await form.getByRole("button", { name: "Add gym", exact: true }).click();
 	await expect(
 		profile.getByRole("button", { name: `Actions for ${name}` }),
@@ -81,9 +85,9 @@ test("keeps Profile and gym form headers in view while revealing lower fields", 
 	await profile.getByRole("button", { name: "Add gym", exact: true }).click();
 	const form = page.getByRole("dialog", { name: "Add gym", exact: true });
 	const search = form.getByRole("textbox", { name: "Find equipment" });
-	for (const equipment of ["Barbell", "Dumbbell", "Kettlebells", "Cable"]) {
-		await search.fill(equipment);
-		await form.getByRole("button", { name: equipment, exact: true }).click();
+	for (const { name } of await pickEquipment(page.request, 4)) {
+		await search.fill(name);
+		await form.getByRole("button", { name, exact: true }).click();
 	}
 	await search.fill("a");
 	await expectHeaderStaysWhileRevealing(form, "Add gym", search);

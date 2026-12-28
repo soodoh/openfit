@@ -1,0 +1,23 @@
+{
+	"catalogKey": "pigeon-stretch",
+	"name": "Pigeon Stretch",
+	"category": "mobility",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Pigeon Pose",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes"],
+	"secondaryMuscles": ["quadriceps"],
+	"level": "beginner",
+	"force": null,
+	"mechanic": null,
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

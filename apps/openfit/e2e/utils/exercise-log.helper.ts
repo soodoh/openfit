@@ -27,13 +27,13 @@ export async function exerciseLogger(page: Page, exerciseName: string) {
 	await send(page, "patch", "/api/user-profile", {
 		defaultWeightUnitId: weightUnitId,
 	});
-	const {
-		page: [exercise],
-	} = await send<{ page: Named[] }>(
+	const { page: found } = await send<{ page: Named[] }>(
 		page,
 		"get",
-		`/api/exercises?search=${encodeURIComponent(exerciseName)}`,
+		`/api/exercises?limit=100&search=${encodeURIComponent(exerciseName)}`,
 	);
+	const exercise = found.find(({ name }) => name === exerciseName);
+	if (!exercise) throw new Error(`Missing exercise ${exerciseName}`);
 
 	return async (
 		sessionName: string,
