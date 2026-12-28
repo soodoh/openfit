@@ -16,7 +16,7 @@ import {
 	createJsonErrorResponse,
 	createJsonSuccessResponse,
 } from "@/test/fetch";
-import { createAdminExercise } from "@/test/fixtures";
+import { createAdminExercise, createExerciseSummary } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import { queryResult } from "@/test/query-result";
 import { ExerciseFormModal } from "./ExerciseFormModal";
@@ -63,6 +63,7 @@ const lookups = vi.hoisted(() => ({
 	useAdminCategories: vi.fn<Hooks["useAdminCategories"]>(),
 	useAdminEquipment: vi.fn<Hooks["useAdminEquipment"]>(),
 	useAdminMuscleGroups: vi.fn<Hooks["useAdminMuscleGroups"]>(),
+	useExerciseSearch: vi.fn<Hooks["useExerciseSearch"]>(),
 }));
 type Screen = Awaited<ReturnType<typeof render>>;
 
@@ -223,6 +224,7 @@ vi.mock("@/hooks", () => ({
 	useAdminUpdateExercise: () => ({
 		mutateAsync: mockUpdateExercise,
 	}),
+	useExerciseSearch: lookups.useExerciseSearch,
 	useUploadFile: () => ({
 		mutateAsync: mockUploadFile,
 	}),
@@ -239,6 +241,9 @@ describe("ExerciseFormModal", () => {
 		);
 		lookups.useAdminMuscleGroups.mockImplementation(() =>
 			queryResult.loaded(adminDataSeed.muscleGroups),
+		);
+		lookups.useExerciseSearch.mockImplementation(() =>
+			queryResult.loaded([createExerciseSummary({ id: "dip", name: "Dip" })]),
 		);
 		imageSeed = [
 			{ type: "existing", url: "/existing.jpg" },
@@ -861,6 +866,58 @@ describe("ExerciseFormModal", () => {
 			});
 		},
 	);
+
+	it("links an assisted exercise to a shared one, and clears the link", async () => {
+		imageSeed = [];
+		const assisted = createAdminExercise({
+			id: "band",
+			name: "Band Dip",
+			loadType: "assisted",
+			primaryMuscleIds: ["muscle-1"],
+			storedUnassistedVersion: { id: "bench", name: "Bench Dip" },
+		});
+		const screen = await render(
+			<ExerciseFormModal open onClose={vi.fn()} exercise={assisted} />,
+		);
+		const field = screen.getByRole("combobox", { name: "Unassisted version" });
+		await expect.element(field).toHaveTextContent("Bench Dip");
+		expect(lookups.useExerciseSearch).toHaveBeenLastCalledWith("", undefined, {
+			enabled: false,
+			unassistedVersionFor: "shared",
+			excludeExerciseId: "band",
+		});
+		const save = () => userEvent.click(button(screen, "Save Changes"));
+
+		await userEvent.click(button(screen, "Dip"));
+		await expect.element(field).toHaveTextContent("Dip");
+		await save();
+		await vi.waitFor(() =>
+			expect(mockUpdateExercise).toHaveBeenLastCalledWith(
+				expect.objectContaining({ id: "band", unassistedVersionId: "dip" }),
+			),
+		);
+
+		// The first None button belongs to a select: this one is inside the field's list.
+		await userEvent.click(button(screen, "None").last());
+		await expect.element(field).toHaveTextContent("None");
+		await save();
+		await vi.waitFor(() =>
+			expect(mockUpdateExercise).toHaveBeenLastCalledWith(
+				expect.objectContaining({ id: "band", unassistedVersionId: null }),
+			),
+		);
+	});
+
+	it("offers no unassisted version unless the exercise is assisted", async () => {
+		const screen = await render(
+			<ExerciseFormModal open onClose={vi.fn()} exercise={benchPress} />,
+		);
+
+		await expect.element(nameField(screen)).toBeVisible();
+		await expect
+			.element(screen.getByRole("combobox", { name: "Unassisted version" }))
+			.not.toBeInTheDocument();
+	});
 
 	it("marks the dialog dirty while an edit differs from the exercise", async () => {
 		imageSeed = [];

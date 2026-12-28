@@ -82,6 +82,8 @@ export type SeedExercise = {
 	mechanic?: ExerciseMechanic;
 	/** `"external"` by default. */
 	loadType?: ExerciseLoadType;
+	/** The id of an exercise that was added before this one. */
+	unassistedVersionId?: string;
 	archivedAt?: Date;
 	/** Equipment and muscles by name; each is added if it doesn't exist yet. */
 	equipment?: string;

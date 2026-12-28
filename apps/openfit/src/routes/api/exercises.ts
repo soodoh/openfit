@@ -1,7 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getOptionalSession, requireAuth } from "@/lib/auth-middleware";
 import { createCustomExerciseSchema } from "@/lib/contracts/exercise";
-import { browseExercises, createExercise } from "@/lib/exercise-catalog";
+import {
+	browseExercises,
+	catalogErrorResponse,
+	createExercise,
+	ExerciseCatalogError,
+} from "@/lib/exercise-catalog";
 import { parseJsonBody, parseSearchParams } from "@/lib/request-helpers";
 import { exercisesListQuerySchema } from "@/lib/request-schemas";
 
@@ -43,6 +48,9 @@ export const Route = createFileRoute("/api/exercises")({
 				} catch (error) {
 					if (error instanceof Response) {
 						return error;
+					}
+					if (error instanceof ExerciseCatalogError) {
+						return catalogErrorResponse(error);
 					}
 					return Response.json(
 						{ error: "Failed to create exercise" },

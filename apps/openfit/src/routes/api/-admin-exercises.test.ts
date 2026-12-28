@@ -150,6 +150,7 @@ describe("GET /api/admin/exercises", () => {
 					category: { id: "strength", name: "Strength" },
 					primaryMuscles: [{ id: "chest", name: "Chest" }],
 					secondaryMuscles: [{ id: "triceps", name: "Triceps" }],
+					storedUnassistedVersion: null,
 				},
 			],
 			total: 1,

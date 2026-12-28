@@ -2,7 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { requireAdmin } from "@/lib/auth-middleware";
 import { createSharedExerciseSchema } from "@/lib/contracts/exercise";
 import {
+	catalogErrorResponse,
 	createExercise,
+	ExerciseCatalogError,
 	listSharedExercisesPage,
 } from "@/lib/exercise-catalog";
 import { parseJsonBody, parseSearchParams } from "@/lib/request-helpers";
@@ -40,6 +42,9 @@ export const Route = createFileRoute("/api/admin/exercises")({
 				} catch (error) {
 					if (error instanceof Response) {
 						return error;
+					}
+					if (error instanceof ExerciseCatalogError) {
+						return catalogErrorResponse(error);
 					}
 					return Response.json(
 						{ error: "Failed to create exercise" },

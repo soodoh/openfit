@@ -130,6 +130,12 @@ export const exercisesRelations = relations(exercises, ({ one, many }) => ({
 		fields: [exercises.createdByUserId],
 		references: [users.id],
 	}),
+	unassistedVersion: one(exercises, {
+		fields: [exercises.unassistedVersionId],
+		references: [exercises.id],
+		relationName: "unassistedVersion",
+	}),
+	assistedVersions: many(exercises, { relationName: "unassistedVersion" }),
 	primaryMuscles: many(exercisePrimaryMuscles),
 	secondaryMuscles: many(exerciseSecondaryMuscles),
 	instructions: many(exerciseInstructions),

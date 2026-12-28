@@ -6,7 +6,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { queryKeys } from "@/lib/query-keys";
 import { failWith, holdAnswer, stubFetch, succeedWith } from "@/test/fetch";
-import { createExerciseDetail } from "@/test/fixtures";
+import { createExerciseDetail, createExerciseSummary } from "@/test/fixtures";
 import { createTestQueryClient } from "@/test/query-client";
 import { CustomExerciseModal } from "./CustomExerciseModal";
 import { ExerciseForm } from "./ExerciseForm";
@@ -20,6 +20,7 @@ const hooks = vi.hoisted(() => ({
 // The option lists are the real queries, over a stubbed fetch.
 vi.mock("@/hooks", async () => ({
 	...(await import("@/hooks/queries/use-lookups")),
+	...(await import("@/hooks/queries/use-exercises")),
 	useCreateUserExercise: () => ({ mutateAsync: hooks.create }),
 	useUpdateUserExercise: () => ({ mutateAsync: hooks.update }),
 }));
@@ -688,5 +689,183 @@ describe("CustomExerciseModal", () => {
 				primaryMuscleIds: ["shoulders"],
 			}),
 		);
+	});
+
+	describe("the unassisted version", () => {
+		const SEARCH = "/api/exercises/search";
+		const pullUp = createExerciseSummary({ id: "pullup", name: "Pull-up" });
+		const dip = createExerciseSummary({ id: "dip", name: "Dip" });
+		const field = page.getByRole("combobox", { name: "Unassisted version" });
+		const searchBox = page.getByPlaceholder("Search exercises...");
+		const option = (name: string) =>
+			page.getByRole("option", { name, exact: true });
+
+		beforeEach(() => {
+			api.answer(SEARCH, (url) =>
+				Response.json(
+					[dip, pullUp].filter(({ name }) =>
+						name
+							.toLowerCase()
+							.includes((url.searchParams.get("q") ?? "").toLowerCase()),
+					),
+				),
+			);
+		});
+
+		async function chooseLoadType(name: string) {
+			await userEvent.click(page.getByRole("combobox", { name: "Load type" }));
+			await userEvent.click(option(name));
+		}
+
+		/** The edit form of an assisted exercise that is linked to `Pull-up`. */
+		async function editLinked(
+			overrides: Parameters<typeof createExerciseDetail>[0] = {},
+		) {
+			const onDirtyChange = vi.fn();
+			await page.viewport(1280, 800);
+			await renderWithClient(
+				<ExerciseForm
+					exercise={createExerciseDetail({
+						id: "band",
+						name: "Band pull-up",
+						categoryId: "strength",
+						loadType: "assisted",
+						primaryMuscleIds: ["shoulders"],
+						unassistedVersion: { id: "pullup", name: "Pull-up" },
+						...overrides,
+					})}
+					onCancel={vi.fn()}
+					onSaved={vi.fn()}
+					onDirtyChange={onDirtyChange}
+				/>,
+			);
+			return onDirtyChange;
+		}
+
+		async function save() {
+			await userEvent.click(page.getByRole("button", { name: "Save changes" }));
+			expect(hooks.update).toHaveBeenCalledOnce();
+			return hooks.update.mock.lastCall?.[0];
+		}
+
+		it("is offered for an assisted exercise only, searched and saved", async () => {
+			const { dialog } = await openForm();
+			await expect.element(field).not.toBeInTheDocument();
+			await dialog
+				.getByRole("textbox", { name: "Name (required)" })
+				.fill("Band pull-up");
+			await userEvent.click(
+				dialog.getByRole("combobox", { name: "Category (required)" }),
+			);
+			await userEvent.click(option("Strength"));
+			await userEvent.click(
+				dialog
+					.getByRole("group", { name: "Primary muscles (required)" })
+					.getByRole("button", { name: "Shoulders" }),
+			);
+			await chooseLoadType("Assisted");
+			await expect.element(field).toHaveTextContent("None");
+
+			await userEvent.click(field);
+			await searchBox.fill("pull");
+			await expect.element(option("Dip")).not.toBeInTheDocument();
+			await userEvent.keyboard("{Enter}");
+
+			await expect.element(field).toHaveTextContent("Pull-up");
+			expect(
+				api.calls(SEARCH).at(-1)?.searchParams.get("unassistedVersionFor"),
+			).toBe("custom");
+			await userEvent.click(
+				dialog.getByRole("button", { name: "Create exercise" }),
+			);
+			expect(hooks.create).toHaveBeenCalledWith(
+				expect.objectContaining({
+					loadType: "assisted",
+					unassistedVersionId: "pullup",
+				}),
+			);
+		});
+
+		it("is changed on an edited exercise, which isn't offered itself", async () => {
+			const onDirtyChange = await editLinked();
+			await expect.element(field).toHaveTextContent("Pull-up");
+			expect(onDirtyChange).not.toHaveBeenCalledWith(true);
+
+			await userEvent.click(field);
+			await userEvent.click(option("Dip"));
+
+			expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+			expect(api.calls(SEARCH).at(-1)?.searchParams.get("exclude")).toBe(
+				"band",
+			);
+			await expect(save()).resolves.toMatchObject({
+				unassistedVersionId: "dip",
+			});
+		});
+
+		it("is cleared with None", async () => {
+			await editLinked();
+
+			await userEvent.click(field);
+			await userEvent.click(option("None"));
+
+			await expect.element(field).toHaveTextContent("None");
+			await expect(save()).resolves.toMatchObject({
+				unassistedVersionId: null,
+			});
+		});
+
+		it("keeps a link to an archived exercise through other edits", async () => {
+			await editLinked({
+				unassistedVersion: {
+					id: "pullup",
+					name: "Pull-up",
+					archivedAt: new Date(),
+				},
+			});
+			await expect.element(field).toHaveTextContent("Pull-up (archived)");
+
+			await page
+				.getByRole("textbox", { name: "Name (required)" })
+				.fill("Purple band pull-up");
+
+			await expect(save()).resolves.not.toHaveProperty("unassistedVersionId");
+		});
+
+		it("says that exercises are loading, and when none match", async () => {
+			const results = holdAnswer();
+			api.answer(SEARCH, results, succeedWith([]));
+			await editLinked();
+			await userEvent.click(field);
+			const loading = page.getByText("Loading exercises…");
+			await expect.element(loading).toBeVisible();
+
+			results.release(succeedWith([pullUp]));
+			await expect.element(option("Pull-up")).toBeVisible();
+			await expect.element(loading).not.toBeInTheDocument();
+
+			await searchBox.fill("curl");
+			await expect.element(page.getByText("No exercises found")).toBeVisible();
+			await expect.element(option("None")).not.toBeInTheDocument();
+		});
+
+		it("says that the search failed and offers its results after a retry", async () => {
+			api.answer(SEARCH, failWith(), succeedWith([pullUp]));
+			await editLinked();
+			await userEvent.click(field);
+			await expect
+				.element(page.getByText("Could not load exercises."))
+				.toBeVisible();
+			await expect
+				.element(page.getByText("No exercises found"))
+				.not.toBeInTheDocument();
+
+			await userEvent.click(
+				page.getByRole("button", { name: "Retry loading exercises" }),
+			);
+
+			await expect.element(option("Pull-up")).toBeVisible();
+			await expect.element(searchBox).toHaveFocus();
+		});
 	});
 });

@@ -1,0 +1,2 @@
+ALTER TABLE `exercises` ADD `unassisted_version_id` text REFERENCES exercises(id) ON DELETE set null;--> statement-breakpoint
+CREATE INDEX `exercises_unassisted_version_id_idx` ON `exercises` (`unassisted_version_id`);

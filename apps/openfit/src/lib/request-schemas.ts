@@ -171,6 +171,11 @@ export const exercisesListQuerySchema = object({
 export const exerciseSearchQuerySchema = object({
 	q: trimmedStringQueryParam,
 	equipmentIds: optionalStringArrayQueryParam,
+	exclude: optionalNonEmptyStringQueryParam,
+	unassistedVersionFor: union([
+		literal("custom"),
+		literal("shared"),
+	]).optional(),
 	limit: integerQueryParam({
 		defaultValue: 20,
 		min: 1,
