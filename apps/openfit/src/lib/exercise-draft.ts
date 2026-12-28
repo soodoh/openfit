@@ -196,26 +196,26 @@ function comparable(state: DraftState): string {
 	]);
 }
 
+/** The request fields whose order means nothing. */
+const SET_FIELDS: ReadonlySet<string> = new Set<keyof ExerciseDraftRequest>([
+	"primaryMuscleIds",
+	"secondaryMuscleIds",
+]);
+
 /** The request's fields whose value differs from the starting one. */
 function changedRequestFields(
 	initial: ExerciseDraftRequest,
 	current: ExerciseDraftRequest,
 ): Partial<ExerciseDraftRequest> {
-	const comparableValue = (
-		key: string,
-		value: ExerciseDraftRequest[keyof ExerciseDraftRequest],
-	) =>
+	const before: Partial<Record<string, unknown>> = initial;
+	const serialize = (key: string, value: unknown) =>
 		JSON.stringify(
-			Array.isArray(value) && key !== "instructions"
-				? [...value].sort()
-				: value,
+			SET_FIELDS.has(key) && Array.isArray(value) ? value.toSorted() : value,
 		);
 
 	return Object.fromEntries(
 		Object.entries(current).filter(
-			([key, value]) =>
-				comparableValue(key, value) !==
-				comparableValue(key, initial[key as keyof ExerciseDraftRequest]),
+			([key, value]) => serialize(key, value) !== serialize(key, before[key]),
 		),
 	);
 }
