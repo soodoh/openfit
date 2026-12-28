@@ -62,12 +62,6 @@ export type Catalog = CatalogLookups & {
 	exercises: CatalogExercise[];
 };
 
-/**
- * Where the files of `public/catalog-images/` are served. `vite.config.ts` sets
- * their cache header under the same address, which it can't import from here.
- */
-export const CATALOG_IMAGE_URL_PREFIX = "/catalog-images/";
-
 /** The addresses of an exercise's catalog illustration. */
 export type CatalogIllustration = {
 	/** The start pose, or the only one, and then the end pose. */

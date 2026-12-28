@@ -18,7 +18,7 @@ import {
 	stubFetch,
 	succeedWith,
 } from "@/test/fetch";
-import { createExerciseDetail } from "@/test/fixtures";
+import { createExerciseDetail, createExerciseSummary } from "@/test/fixtures";
 import { createTestQueryWrapper } from "@/test/query-client";
 import { queryResult } from "@/test/query-result";
 import { regainWindowFocus } from "@/test/window-focus";
@@ -80,7 +80,8 @@ vi.mock("@/hooks", () => ({
 }));
 
 /** What an opener passes: the exercise as its own row shows it. */
-type OpenedExercise = Pick<ExerciseSummary, "id" | "name" | "imageUrl">;
+type OpenedExercise = Pick<ExerciseSummary, "id" | "name" | "imageUrl"> &
+	Partial<Pick<ExerciseSummary, "builtIn">>;
 
 const bench = createExerciseDetail({
 	id: "bench",
@@ -396,6 +397,92 @@ describe("ExerciseDetailModal", () => {
 		expect(
 			dialog.element().querySelector("svg.lucide-dumbbell"),
 		).not.toBeNull();
+	});
+
+	describe("of a built-in exercise", () => {
+		const slides = [
+			"/catalog-images/pull-up/1.webp?v=aa",
+			"/catalog-images/pull-up/2.webp?v=bb",
+		];
+		const thumbnail = "/catalog-images/pull-up/thumb.webp?v=cc";
+		const pullUp = createExerciseDetail({
+			id: "pull-up",
+			name: "Pull-Up",
+			catalogKey: "pull-up",
+			imageUrls: slides,
+			imageUrl: thumbnail,
+		});
+		const pullUpRow = createExerciseSummary({
+			id: "pull-up",
+			name: "Pull-Up",
+			catalogKey: "pull-up",
+			imageUrl: thumbnail,
+		});
+		const header = (dialog: ReturnType<typeof page.getByRole>) =>
+			dialog.getByRole("img", { name: "Pull-Up", exact: true });
+		const slide = (dialog: ReturnType<typeof page.getByRole>, number: number) =>
+			dialog.getByAltText(`Pull-Up - image ${number}`);
+		const fail = (image: ReturnType<typeof page.getByRole>) =>
+			image.element().dispatchEvent(new Event("error"));
+
+		it("shows the thumbnail in the header and the slides only in the gallery", async () => {
+			stored["pull-up"] = pullUp;
+			const { dialog } = await openDetail(pullUpRow, { signedIn: false });
+
+			await expect
+				.element(header(dialog))
+				.toHaveAttribute("data-src", thumbnail);
+			await expect
+				.element(slide(dialog, 1))
+				.toHaveAttribute("data-src", slides[0]);
+			await expect
+				.element(slide(dialog, 2))
+				.toHaveAttribute("data-src", slides[1]);
+		});
+
+		it("shows the placeholder in the header and the gallery's space without an illustration", async () => {
+			stored["pull-up"] = createExerciseDetail({
+				id: "pull-up",
+				name: "Pull-Up",
+				catalogKey: "pull-up",
+			});
+			const { dialog } = await openDetail(
+				{ ...pullUpRow, imageUrl: null },
+				{ signedIn: false },
+			);
+
+			const placeholders = dialog.getByTestId("exercise-placeholder");
+			await expect.element(placeholders.nth(1)).toBeVisible();
+			await expect.element(dialog.getByRole("img")).not.toBeInTheDocument();
+		});
+
+		it("shows the placeholder where a file fails to load", async () => {
+			stored["pull-up"] = pullUp;
+			const { dialog } = await openDetail(pullUpRow, { signedIn: false });
+			const placeholders = dialog.getByTestId("exercise-placeholder");
+
+			fail(header(dialog));
+			await expect.element(header(dialog)).not.toBeInTheDocument();
+			await expect.element(placeholders).toBeVisible();
+
+			fail(slide(dialog, 2));
+			await expect.element(slide(dialog, 2)).not.toBeInTheDocument();
+			await expect.element(placeholders.nth(1)).toBeInTheDocument();
+			await expect
+				.element(slide(dialog, 1))
+				.toHaveAttribute("data-src", slides[0]);
+		});
+
+		it("shows the row's thumbnail, and no gallery, until the details load", async () => {
+			const { dialog } = await openDetail(pullUpRow, { signedIn: false });
+
+			await expect
+				.element(header(dialog))
+				.toHaveAttribute("data-src", thumbnail);
+			await expect
+				.element(dialog.getByTestId("exercise-placeholder"))
+				.not.toBeInTheDocument();
+		});
 	});
 
 	it("opens directly on History and loads history only while it is selected", async () => {

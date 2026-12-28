@@ -159,6 +159,7 @@ describe("the exercise of a set", () => {
 		const session = await getSessionWithData("session");
 		const exercise = session?.setGroups[0]?.sets[0]?.exercise;
 		expect(exercise).toMatchObject({
+			builtIn: true,
 			imageUrl: "/catalog-images/bench-press/thumb.webp?v=bb",
 		});
 		expect(exercise).not.toHaveProperty("catalogKey");

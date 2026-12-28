@@ -255,6 +255,29 @@ describe("AutocompleteExercise", () => {
 		);
 	});
 
+	it("shows the placeholder for a built-in exercise without an illustration", async () => {
+		mockUseExerciseSearch.mockReturnValue(
+			queryResult.loaded([
+				createExerciseSummary({
+					id: "exercise-3",
+					name: "Pull-Up",
+					catalogKey: "pull-up",
+				}),
+			]),
+		);
+		const screen = await render(<ExerciseHarness />);
+
+		await screen.getByPlaceholder("Search exercises...").click();
+
+		await expect
+			.element(
+				screen
+					.getByRole("button", { name: "Pull-Up" })
+					.getByTestId("exercise-placeholder"),
+			)
+			.toBeVisible();
+	});
+
 	it("uses the default gym filter and selects the first result with Enter", async () => {
 		const screen = await render(<ExerciseHarness />);
 

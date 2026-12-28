@@ -129,6 +129,7 @@ describe("serializeSet", () => {
 				archivedAt: "2026-04-12T11:00:00.000Z",
 				createdAt: "2026-04-12T10:00:00.000Z",
 				updatedAt: "2026-04-12T11:00:00.000Z",
+				builtIn: true,
 				imageUrl: "first.webp",
 			},
 			repetitionUnit: {

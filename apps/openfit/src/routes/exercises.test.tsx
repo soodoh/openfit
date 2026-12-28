@@ -132,7 +132,8 @@ const equipmentResult = queryResult.loaded([
 let catalog: ExerciseSummary[];
 
 /** The full exercise behind a list row. */
-function detailOf({ imageUrl, ...summary }: ExerciseSummary): ExerciseDetail {
+function detailOf(summary: ExerciseSummary): ExerciseDetail {
+	const { imageUrl } = summary;
 	return {
 		...summary,
 		secondaryMuscleIds: [],
@@ -224,6 +225,34 @@ describe("Exercises browser", () => {
 			.toBeVisible();
 		await expect.element(pressRow.getByText("Custom")).toBeVisible();
 		await expect.element(benchRow.getByText("Custom")).not.toBeInTheDocument();
+	});
+
+	it("shows the placeholder in the row of a built-in exercise without an illustration", async () => {
+		catalog = [
+			createExerciseSummary({
+				id: "pull-up",
+				name: "Pull-Up",
+				catalogKey: "pull-up",
+			}),
+			press,
+		];
+		await renderPage();
+		const rows = page
+			.getByRole("list", { name: "Exercises" })
+			.getByRole("listitem");
+
+		await expect
+			.element(
+				rows.filter({ hasText: "Pull-Up" }).getByTestId("exercise-placeholder"),
+			)
+			.toBeVisible();
+		await expect
+			.element(
+				rows
+					.filter({ hasText: "Landmine Press" })
+					.getByTestId("exercise-placeholder"),
+			)
+			.not.toBeInTheDocument();
 	});
 
 	it("does not call an exercise bodyweight when the equipment names fail to load", async () => {

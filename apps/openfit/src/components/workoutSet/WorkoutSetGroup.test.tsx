@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -19,6 +20,13 @@ const mockCreateSet = vi.fn();
 const mockBulkEditSetGroup = vi.fn();
 const mockUpdateSetGroup = vi.fn();
 const mockDeleteSetGroup = vi.fn();
+
+// Requests no file, so that only a test decides whether one fails to load
+vi.mock("@unpic/react", () => ({
+	Image: ({ src, ...props }: ComponentProps<"img">) => (
+		<img {...props} alt={props.alt} data-src={src} />
+	),
+}));
 
 vi.mock("@/hooks", () => ({
 	useCreateSet: () => ({
@@ -197,6 +205,63 @@ describe("WorkoutSetGroup", () => {
 		await expect
 			.element(screen.getByRole("button", { name: "Add Set" }))
 			.not.toBeInTheDocument();
+	});
+
+	describe("the avatar", () => {
+		const thumbnail = "/catalog-images/pull-up/thumb.webp?v=cc";
+		const renderGroup = (imageUrl: string | null, builtIn: boolean) =>
+			render(
+				<WorkoutSetGroup
+					view={ListView.CurrentSession}
+					setGroup={buildSetGroup({
+						exercise: {
+							id: "exercise-1",
+							name: "Pull-Up",
+							catalogKey: builtIn ? "pull-up" : null,
+							imageUrl,
+						},
+						completed: false,
+					})}
+					isReorderActive={false}
+					units={mockUnits}
+					owner={{ type: "session", id: "session-1" }}
+					position={0}
+				/>,
+			);
+
+		it("loads a catalog illustration's thumbnail lazily, on the well", async () => {
+			const screen = await renderGroup(thumbnail, true);
+
+			const image = screen.getByRole("img", { name: "Pull-Up" });
+			await expect.element(image).toHaveAttribute("data-src", thumbnail);
+			await expect.element(image).toHaveAttribute("loading", "lazy");
+			await expect.element(image).toHaveClass("bg-illustration-well");
+		});
+
+		it("shows a built-in exercise the placeholder when its file fails", async () => {
+			const screen = await renderGroup(thumbnail, true);
+
+			screen
+				.getByRole("img", { name: "Pull-Up" })
+				.element()
+				.dispatchEvent(new Event("error"));
+
+			await expect
+				.element(screen.getByTestId("exercise-placeholder"))
+				.toBeVisible();
+		});
+
+		it("keeps the image icon for another exercise without a picture", async () => {
+			const screen = await renderGroup(null, false);
+
+			await expect
+				.element(screen.getByRole("button", { name: "Tools for Pull-Up" }))
+				.toBeVisible();
+			expect(screen.container.querySelector("svg.lucide-image")).not.toBeNull();
+			await expect
+				.element(screen.getByTestId("exercise-placeholder"))
+				.not.toBeInTheDocument();
+		});
 	});
 
 	it("adds sets and opens bulk edit/comment/delete controls", async () => {

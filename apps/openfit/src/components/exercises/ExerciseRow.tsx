@@ -57,6 +57,7 @@ export function ExerciseRow({
 				<span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-inset bg-primary/10 sm:size-12 dark:bg-foreground/10">
 					<ExerciseImage
 						src={exercise.imageUrl}
+						builtIn={exercise.builtIn}
 						alt=""
 						width={48}
 						height={48}

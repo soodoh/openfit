@@ -464,13 +464,12 @@ export async function getExerciseDetail(
 	const ownsExercise =
 		exercise.createdByUserId !== null &&
 		exercise.createdByUserId === viewer.userId;
-	const exerciseWithImages = withImageUrls(exercise);
+	const { imageUrls: uploads, ...exerciseWithImages } = withImageUrls(exercise);
+	const illustration = findCatalogIllustration(exercise.catalogKey);
 	return serializeExerciseDetail({
 		...exerciseWithImages,
-		imageUrls:
-			exerciseWithImages.imageUrls.length > 0
-				? exerciseWithImages.imageUrls
-				: (findCatalogIllustration(exercise.catalogKey)?.slides ?? []),
+		imageUrls: uploads.length > 0 ? uploads : (illustration?.slides ?? []),
+		imageUrl: uploads[0] ?? illustration?.thumbnail,
 		unassistedVersion: shownUnassistedVersion(exercise),
 		assistedVersions:
 			exercise.loadType === "assisted" ? [] : exercise.assistedVersions,

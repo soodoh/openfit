@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-	CATALOG_IMAGE_URL_PREFIX,
-	type CatalogExercise,
-	type CatalogIllustration,
-	type IllustrationManifest,
+import type {
+	CatalogExercise,
+	CatalogIllustration,
+	IllustrationManifest,
 } from "./format";
+import { CATALOG_IMAGE_URL_PREFIX } from "./image-url";
 
 /** A file of `public/catalog-images/`, with its path in there. */
 export type IllustrationFile = { path: string; bytes: Buffer };

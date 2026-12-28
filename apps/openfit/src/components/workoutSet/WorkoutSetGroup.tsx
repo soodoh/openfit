@@ -22,9 +22,9 @@ import {
 } from "lucide-react";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { ExerciseDetailModal } from "@/components/exercises/ExerciseDetailModal";
+import { ExerciseImage } from "@/components/exercises/ExerciseImage";
 import { ReplaceExerciseModal } from "@/components/exercises/ReplaceExerciseModal";
 import { DeleteSetGroupModal } from "@/components/routines/DeleteSetGroupModal";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import {
 	Collapsible,
@@ -357,24 +357,29 @@ export const WorkoutSetGroup = ({
 						className="tempo-focus tempo-touch-target flex items-center gap-2 flex-1 min-w-0 rounded-control text-left"
 					>
 						<div className="relative shrink-0">
-							<Avatar className="h-10 w-10 rounded-lg">
+							{/* Not an Avatar, which loads its image before it can be lazy */}
+							<div className="flex size-10 overflow-hidden rounded-lg">
 								{primaryExercise ? (
-									<>
-										<AvatarImage
-											src={primaryExercise.imageUrl ?? undefined}
-											alt={primaryExercise.name}
-											className="rounded-lg object-cover"
-										/>
-										<AvatarFallback className="rounded-lg bg-muted">
-											<ImageIcon className="h-4 w-4 text-muted-foreground" />
-										</AvatarFallback>
-									</>
+									<ExerciseImage
+										src={primaryExercise.imageUrl}
+										builtIn={primaryExercise.builtIn}
+										alt={primaryExercise.name}
+										width={40}
+										height={40}
+										layout="fixed"
+										className="rounded-lg object-cover"
+										fallback={
+											<span className="flex size-full items-center justify-center bg-muted">
+												<ImageIcon className="h-4 w-4 text-muted-foreground" />
+											</span>
+										}
+									/>
 								) : (
-									<AvatarFallback className="rounded-lg bg-destructive/10">
+									<span className="flex size-full items-center justify-center bg-destructive/10">
 										<AlertCircle className="h-4 w-4 text-destructive" />
-									</AvatarFallback>
+									</span>
 								)}
-							</Avatar>
+							</div>
 							{isSuperset && (
 								<span
 									aria-hidden="true"
