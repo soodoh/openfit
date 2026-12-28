@@ -60,7 +60,7 @@ Use Bun for package management and scripts:
 
 - Follow Conventional Commits (`feat:`, `fix:`, `chore:`, `ci:`, `refactor:`), matching existing history.
 - Keep commits focused and descriptive; include schema or seed updates when behavior depends on them.
-- PRs should include: clear summary, linked issue (if any), testing notes, and UI screenshots for visual changes.
+- PRs should include: clear summary, linked issue (if any), and testing notes. For visual changes, name the committed visual references that show the result, or say which changed state no reference covers. Add screenshots only if you can attach images.
 - `main` requires the `CI gate` and `PR title` checks. Squash merges use the PR title as the commit subject, so it must pass commitlint. `CI gate` runs `scripts/ci-gate.sh`; test changes to it, or to `apps/openfit/scripts/visual-test.sh`, with `bun run test:workflow`.
 - Non-`deps` `feat`/`fix` PRs touching shipped `apps/openfit` files (`src/` excluding `*.test.{ts,tsx}`, `db/` excluding `*.test.ts`, `public/`, `Dockerfile`, `package.json`, `scripts/start.ts`) must add a `.changeset/*.md` targeting `"openfit"` (even when `.changeset/` is absent from a ticket's planned files); check locally with `bash scripts/ci-gate.sh changeset origin/main HEAD "<pr-title>"`.
 
