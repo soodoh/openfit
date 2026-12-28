@@ -4,7 +4,7 @@ import {
 	ExerciseLevelEnum,
 	ExerciseLoadTypeEnum,
 	ExerciseMechanicEnum,
-} from "../schema/exercise-types";
+} from "@/db/schema/exercise-types";
 import type { CatalogLookups } from "./lookups";
 
 /** What a `catalogKey` looks like, for exercises and lookups alike. */

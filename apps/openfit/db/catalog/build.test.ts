@@ -169,7 +169,7 @@ describe("the approval tables", () => {
 
 | Exercise | Key | Equipment | Level | Primary | Secondary | Force | Mechanic | Load type | Aliases | Other |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Running | running | Bodyweight | beginner | Cardio |  |  |  | external |  | retired; watch: running (outdoor), RUNNING |
+| Running | running | None | beginner | Cardio |  |  |  | external |  | retired; watch: running (outdoor), RUNNING |
 
 ## Instructions
 

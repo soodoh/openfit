@@ -1,4 +1,4 @@
-import { exercises as oldCatalog } from "../seedData/exercises";
+import { exercises as oldCatalog } from "@/db/seedData/exercises";
 import {
 	CATALOG_KEY,
 	type CatalogExercise,
@@ -45,6 +45,32 @@ const NAME_ABBREVIATIONS = new Set([
 	"JM",
 ]);
 
+/** Abbreviations to reject however they are capitalised. */
+const BANNED_ABBREVIATIONS = new Set([
+	"BB",
+	"BSS",
+	"BW",
+	"DB",
+	"KB",
+	"OHP",
+	"RDL",
+]);
+
+/** Last words that end in "s" and are right as they are. */
+const NAMES_IN_S = new Set([
+	"Aerobics",
+	"Arts",
+	"Biceps",
+	"Elbows",
+	"Gymnastics",
+	"Knees",
+	"Pilates",
+	"Ropes",
+	"Strides",
+	"Tennis",
+	"Triceps",
+]);
+
 const NAME_RULES: { pattern: RegExp; problem: (match: string[]) => string }[] =
 	[
 		{
@@ -65,7 +91,7 @@ const NAME_RULES: { pattern: RegExp; problem: (match: string[]) => string }[] =
 		},
 		{
 			pattern:
-				/\b(?:One[- ]?(?:Arm|Leg)|Single[- ]?(?:Arm|Leg)(?=(?:ed|ged)\b))/i,
+				/\b(?:(?:One|1)[- ]?(?:Arm|Leg)|Single[- ]?(?:Arm|Leg)(?=(?:ed|ged)\b))/i,
 			problem: () => 'must say "Single-Arm" or "Single-Leg"',
 		},
 		{
@@ -78,16 +104,6 @@ const NAME_RULES: { pattern: RegExp; problem: (match: string[]) => string }[] =
 		},
 		{ pattern: /\bFlye\b/i, problem: () => 'must say "Fly"' },
 		{
-			pattern: /\b(?:DB|BB|KB|BW|RDL|OHP|BSS)\b/i,
-			problem: ([match]) => `must not use the abbreviation "${match}"`,
-		},
-		{
-			// Only the common movements, because some names are plural ("Battle Ropes").
-			pattern:
-				/\b(?:Bridges|Carries|Crunches|Curls|Deadlifts|Dips|Extensions|Flies|Flyes|Jumps|Kickbacks|Lunges|Planks|Presses|Pulldowns|Raises|Rows|Shrugs|Squats|Swings|Throws|Thrusts|Ups)$/i,
-			problem: () => "must be singular",
-		},
-		{
 			// "Overhead Press" is a movement, so there the equipment comes first.
 			pattern:
 				/\b(Barbell|Dumbbell|EZ Bar|Trap Bar|Cable|Smith Machine|Machine|Kettlebell|Band) (Incline|Decline|Seated|Standing|Lying|Bent-Over|Close-Grip|Reverse-Grip|Wide-Grip|Single-Arm|Single-Leg|Chest-Supported|Overhead(?! Press\b))\b/,
@@ -98,9 +114,9 @@ const NAME_RULES: { pattern: RegExp; problem: (match: string[]) => string }[] =
 
 /** Phrases that instructions must not have, as reported and as matched. */
 const BANNED_PHRASES: [string, RegExp][] = [
-	["Tip:", /\btips?:/i],
-	["Note:", /\bnotes?:/i],
-	["starting position", /\bstarting position\b/i],
+	["Tip:", /\btips? ?:/i],
+	["Note:", /\bnotes? ?:/i],
+	["starting position", /\bstarting[ -]positions?\b/i],
 	[
 		"recommended amount of repetitions",
 		/\brecommended (?:amount|number) of rep(?:etition)?s\b/i,
@@ -113,6 +129,9 @@ const BANNED_PHRASES: [string, RegExp][] = [
  * with your knees bent and".
  */
 const COPIED_PHRASE_WORDS = 10;
+
+/** A whole sentence that the old catalog has too is copied from this length. */
+const COPIED_SENTENCE_WORDS = 7;
 
 function titleCase(word: string): string {
 	return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
@@ -239,15 +258,16 @@ function checkName(name: string): string[] {
 		}
 	}
 	for (const word of words) {
-		const abbreviation = /^[A-Z]{2,}$/.test(word);
-		const problem = `must not use the abbreviation "${word}"`;
 		if (
-			abbreviation &&
-			!NAME_ABBREVIATIONS.has(word) &&
-			!problems.includes(problem)
+			BANNED_ABBREVIATIONS.has(word.toUpperCase()) ||
+			(/^[A-Z]{2,}$/.test(word) && !NAME_ABBREVIATIONS.has(word))
 		) {
-			problems.push(problem);
+			problems.push(`must not use the abbreviation "${word}"`);
 		}
+	}
+	const last = words.at(-1) ?? "";
+	if (/[^s]s$/.test(last) && !NAMES_IN_S.has(last)) {
+		problems.push("must be singular");
 	}
 	return problems.map((problem) => `name "${name}" ${problem}`);
 }
@@ -269,7 +289,7 @@ function checkMuscles(exercise: CatalogExercise): string[] {
 	if (secondary.length > 4) {
 		problems.push("must have at most 4 secondary muscles");
 	}
-	if (all.includes("full-body") && (all.length > 1 || secondary.length > 0)) {
+	if (all.includes("full-body") && all.length > 1) {
 		problems.push('"full-body" must be the only muscle, and primary');
 	}
 	if (primary.includes("cardio")) {
@@ -297,7 +317,7 @@ function checkLinks(
 	byKey: ReadonlyMap<string, CatalogExercise>,
 ): string[] {
 	const problems: string[] = [];
-	const target = (field: "trainingTypeOf" | "unassistedVersion") => {
+	const resolveLink = (field: "trainingTypeOf" | "unassistedVersion") => {
 		const key = exercise[field];
 		if (key === null) {
 			return undefined;
@@ -312,13 +332,13 @@ function checkLinks(
 		return byKey.get(key);
 	};
 
-	const parent = target("trainingTypeOf");
+	const parent = resolveLink("trainingTypeOf");
 	if (parent?.trainingTypeOf) {
 		problems.push(
 			`trainingTypeOf "${parent.catalogKey}" is a training type itself`,
 		);
 	}
-	const unassisted = target("unassistedVersion");
+	const unassisted = resolveLink("unassistedVersion");
 	if (exercise.unassistedVersion !== null && exercise.loadType !== "assisted") {
 		problems.push("only an assisted exercise can have an unassistedVersion");
 	}
@@ -331,18 +351,24 @@ function checkLinks(
 }
 
 /** The words of a text as compared with other texts: no case or punctuation. */
-function comparedWords(steps: readonly string[]): string[] {
+function comparedWords(text: string): string[] {
 	return (
-		steps
-			.join(" ")
+		text
 			.toLowerCase()
 			.replace(/['’]/g, "")
 			.match(/[\p{L}\p{N}]+/gu) ?? []
 	);
 }
 
-function phrasesOf(words: readonly string[]): string[] {
-	const phrases: string[] = [];
+/** Every part of a text that would be a copy if the old catalog has it too. */
+function copyablePhrases(steps: readonly string[]): string[] {
+	const text = steps.join(" ");
+	const phrases = text
+		.split(/(?<=[.!?]) /)
+		.map(comparedWords)
+		.filter((sentence) => sentence.length >= COPIED_SENTENCE_WORDS)
+		.map((sentence) => sentence.join(" "));
+	const words = comparedWords(text);
 	for (let end = COPIED_PHRASE_WORDS; end <= words.length; end += 1) {
 		phrases.push(words.slice(end - COPIED_PHRASE_WORDS, end).join(" "));
 	}
@@ -353,9 +379,7 @@ let oldPhrases: Set<string> | undefined;
 
 function isOldPhrase(phrase: string): boolean {
 	oldPhrases ??= new Set(
-		oldCatalog.flatMap(({ instructions }) =>
-			phrasesOf(comparedWords(instructions)),
-		),
+		oldCatalog.flatMap(({ instructions }) => copyablePhrases(instructions)),
 	);
 	return oldPhrases.has(phrase);
 }
@@ -390,7 +414,7 @@ function checkInstructions(exercise: CatalogExercise): string[] {
 			problems.push(`instructions must not say "${phrase}"`);
 		}
 	}
-	const copied = phrasesOf(comparedWords(steps)).find(isOldPhrase);
+	const copied = copyablePhrases(steps).find(isOldPhrase);
 	if (copied) {
 		problems.push(`instructions share "${copied}" with the old catalog`);
 	}
@@ -471,7 +495,7 @@ export function checkCatalog(
 		}
 
 		if (exercise.instructions.length > 0) {
-			const text = comparedWords(exercise.instructions).join(" ");
+			const text = comparedWords(exercise.instructions.join(" ")).join(" ");
 			const sameText = byText.get(text);
 			if (sameText) {
 				report(`instructions are the same as ${sameText}'s`);

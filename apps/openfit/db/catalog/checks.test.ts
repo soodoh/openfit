@@ -249,6 +249,8 @@ describe("names", () => {
 		"Knees to Elbows",
 		"CrossFit",
 		"HIIT",
+		"Battle Ropes",
+		"Dance Fitness",
 	])("accepts %s", (name) => {
 		expect(nameProblems(name)).toEqual([]);
 	});
@@ -269,6 +271,7 @@ describe("names", () => {
 		["Single Arm Cable Row", 'must hyphenate "Single-Arm"'],
 		["Close Grip Barbell Bench Press", 'must hyphenate "Close-Grip"'],
 		["One-Arm Cable Row", 'must say "Single-Arm" or "Single-Leg"'],
+		["1-Arm Cable Row", 'must say "Single-Arm" or "Single-Leg"'],
 		["One-Legged Squat", 'must say "Single-Arm" or "Single-Leg"'],
 		["Single-Legged Squat", 'must say "Single-Arm" or "Single-Leg"'],
 		["Cable Tricep Pushdown", 'must say "Biceps" or "Triceps"'],
@@ -277,6 +280,7 @@ describe("names", () => {
 		["Dumbbell Flyes", "must be singular"],
 		["Walking Lunges", "must be singular"],
 		["Weighted Pull-Ups", "must be singular"],
+		["Triceps Pushdowns", "must be singular"],
 		["Dumbbell Flye", 'must say "Fly"'],
 		[
 			"Dumbbell Incline Bench Press",
@@ -603,8 +607,10 @@ describe("instructions", () => {
 
 	it.each([
 		["Tip: keep your back flat.", "Tip:"],
+		["Tip : keep your back flat.", "Tip:"],
 		["NOTE: keep your back flat.", "Note:"],
 		["This is your Starting Position.", "starting position"],
+		["Return to the starting-position.", "starting position"],
 		[
 			"Do the recommended amount of repetitions.",
 			"recommended amount of repetitions",
@@ -638,6 +644,18 @@ describe("instructions", () => {
 			),
 		).toEqual([
 			'pull-up.json: instructions share "flex your hips and spine to raise your torso toward" with the old catalog',
+		]);
+	});
+
+	it("rejects a shorter sentence copied whole from the old catalog", () => {
+		// From "3/4 Sit-Up" in the old catalog.
+		expect(
+			textProblems(
+				words(25),
+				"Find a mat. Lie down on the floor, and secure your feet.",
+			),
+		).toEqual([
+			'pull-up.json: instructions share "lie down on the floor and secure your feet" with the old catalog',
 		]);
 	});
 

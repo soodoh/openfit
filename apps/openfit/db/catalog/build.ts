@@ -69,9 +69,7 @@ function metadataRow(exercise: CatalogExercise, catalog: Catalog): string[] {
 	return [
 		exercise.name,
 		exercise.catalogKey,
-		exercise.equipment
-			? nameOf(catalog.equipment, exercise.equipment)
-			: "Bodyweight",
+		exercise.equipment ? nameOf(catalog.equipment, exercise.equipment) : "None",
 		exercise.level,
 		muscles(exercise.primaryMuscles),
 		muscles(exercise.secondaryMuscles),

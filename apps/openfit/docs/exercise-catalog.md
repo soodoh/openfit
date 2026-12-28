@@ -47,7 +47,7 @@ Every field except `retired` is required.
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `catalogKey`                                                  | Lowercase words joined by hyphens. Permanent once released, also when the name changes                                          |
 | `name`                                                        | See [names](#names-and-aliases)                                                                                                 |
-| `category`, `equipment`, `primaryMuscles`, `secondaryMuscles` | Keys from `lookups.ts`. `equipment` is `null` for bodyweight exercises, sports and outdoor activities                           |
+| `category`, `equipment`, `primaryMuscles`, `secondaryMuscles` | Keys from `lookups.ts`. `equipment` is `null` for exercises that need none, sports and outdoor activities                       |
 | `aliases`                                                     | Other terms people type. `importDefault` marks the exercise that an import of a shared alias picks                              |
 | `loadType`                                                    | `external`, `assisted` or `bodyweight`                                                                                          |
 | `trainingTypeOf`                                              | The key of the exercise this is a way of doing, such as `running` for Tempo Run, or `null`                                      |
@@ -69,7 +69,7 @@ An entry in `lookups.ts` can be `retired: true` too, and then only retired exerc
 
 - Names are unique, retired exercises included, and in Title Case with only letters, digits, spaces, hyphens and straight apostrophes (`90/90` is the exception).
 - `Pull-Up`, `Push-Up`, `Sit-Up`, `Step-Up`, `Single-Arm` and `Close-Grip` are hyphenated. It is `Single-Arm`, not `One-Arm`; `Triceps`, not `Tricep`; `EZ Bar`, not `EZ Curl Bar`.
-- Modifiers come before the equipment: `Incline Dumbbell Bench Press`. Names are singular.
+- Modifiers come before the equipment: `Incline Dumbbell Bench Press`. Names are singular; `NAMES_IN_S` lists the last words that may end in "s".
 - No abbreviations, except the few in `NAME_ABBREVIATIONS`.
 - An alias never equals an exercise's name, and at most one exercise is the import default for it. Give every shared alias a default once all its exercises are in.
 
@@ -90,6 +90,6 @@ An entry in `lookups.ts` can be `retired: true` too, and then only retired exerc
 
 - 2 to 5 steps and 25 to 90 words in total.
 - No "Tip:", "Note:", "starting position" or "recommended amount of repetitions".
-- No two exercises have the same text, and no text shares 10 words in a row with the old catalog.
+- No two exercises have the same text, and none shares 10 words in a row, or a whole sentence of 7 words or more, with the old catalog.
 
-A script can't check everything. The [authoring standards](https://github.com/soodoh/openfit/issues/484#issuecomment-8132181585) and [naming rules](https://github.com/soodoh/openfit/issues/166#issuecomment-8060253640) cover the rest.
+A script can't check everything: it accepts any of the three levels, for example, whether or not the level fits. The [authoring standards](https://github.com/soodoh/openfit/issues/484#issuecomment-8132181585) and [naming rules](https://github.com/soodoh/openfit/issues/166#issuecomment-8060253640) cover the rest.
