@@ -62,6 +62,11 @@ export type ExerciseDraft = Readonly<ExerciseDraftFields> & {
 	readonly steps: readonly ExerciseDraftStep[];
 	/** Whether any value differs from the starting exercise. */
 	readonly dirty: boolean;
+	/**
+	 * What differs from the starting exercise in the request, for saving only that.
+	 * Muscles are compared as sets. It can hold a value a required field rejects.
+	 */
+	readonly changes: Partial<ExerciseDraftRequest>;
 	/** The required fields without a value, in form order. */
 	readonly missing: readonly RequiredExerciseField[];
 	/** `undefined` exactly while something is missing. */
@@ -109,20 +114,21 @@ export function createExerciseDraft(
 		nextStepId: instructions.length,
 		storedUnassistedVersionId: exercise?.storedUnassistedVersion?.id ?? null,
 	};
-	return toDraft(initial, comparable(initial));
+	return toDraft(initial, initial);
 }
 
-function toDraft(state: DraftState, baseline: string): ExerciseDraft {
+function toDraft(state: DraftState, initial: DraftState): ExerciseDraft {
 	const { fields, muscleIds, steps, nextStepId } = state;
 	const missing = missingFields(state);
 	const change = (next: Partial<DraftState>) =>
-		toDraft({ ...state, ...next }, baseline);
+		toDraft({ ...state, ...next }, initial);
 
 	return {
 		...fields,
 		muscleIds,
 		steps,
-		dirty: comparable(state) !== baseline,
+		dirty: comparable(state) !== comparable(initial),
+		changes: changedRequestFields(toRequest(initial), toRequest(state)),
 		missing,
 		request: missing.length === 0 ? toRequest(state) : undefined,
 		set: (changes) => change({ fields: { ...fields, ...changes } }),
@@ -188,6 +194,30 @@ function comparable(state: DraftState): string {
 		state.muscleIds,
 		state.steps.map(({ text }) => text),
 	]);
+}
+
+/** The request's fields whose value differs from the starting one. */
+function changedRequestFields(
+	initial: ExerciseDraftRequest,
+	current: ExerciseDraftRequest,
+): Partial<ExerciseDraftRequest> {
+	const comparableValue = (
+		key: string,
+		value: ExerciseDraftRequest[keyof ExerciseDraftRequest],
+	) =>
+		JSON.stringify(
+			Array.isArray(value) && key !== "instructions"
+				? [...value].sort()
+				: value,
+		);
+
+	return Object.fromEntries(
+		Object.entries(current).filter(
+			([key, value]) =>
+				comparableValue(key, value) !==
+				comparableValue(key, initial[key as keyof ExerciseDraftRequest]),
+		),
+	);
 }
 
 function missingFields({
