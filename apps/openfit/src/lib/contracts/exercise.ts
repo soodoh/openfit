@@ -157,7 +157,7 @@ function serializeLookupItem({ id, name }: LookupItem) {
 	return { id, name };
 }
 
-function serializeLink({ id, name, archivedAt }: LoadedLink) {
+export function serializeLink({ id, name, archivedAt }: LoadedLink) {
 	return { id, name, archived: archivedAt !== null };
 }
 export type ExerciseLink = ReturnType<typeof serializeLink>;

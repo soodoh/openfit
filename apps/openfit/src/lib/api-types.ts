@@ -1,5 +1,6 @@
 import type { Role, Theme } from "@/db/schema/user-data";
 import type { BodyWeight } from "@/lib/body-weight";
+import type { ExerciseLink } from "@/lib/contracts/exercise";
 import type { RoutineDayDetail } from "@/lib/contracts/routine-day";
 import type { WorkoutSession } from "@/lib/contracts/session";
 
@@ -129,10 +130,39 @@ export type ExerciseHistorySessionDto = {
 	holdsE1rmRecord: boolean;
 };
 
+/** An exercise with points on the assisted progress chart. */
+export type AssistedProgressExercise = ExerciseLink & {
+	/** Says whether its points' weights are assistance or added weight. */
+	loadType: "assisted" | "bodyweight";
+};
+
+/** The set that represents one exercise in one session. */
+export type AssistedProgressPoint = {
+	sessionId: string;
+	date: string;
+	exerciseId: string;
+	/** Assistance or added weight, never negative; 0 for a plain set. */
+	weight: number;
+	reps: number;
+};
+
+/** Progress from the assisted versions of an exercise to the exercise itself. */
+export type AssistedProgress = {
+	/** The unit of every weight. */
+	unit: string;
+	/** The unassisted exercise first. Those without a point are left out. */
+	exercises: AssistedProgressExercise[];
+	/** Oldest first, and within a session the unassisted exercise last. */
+	points: AssistedProgressPoint[];
+};
+
 export type ExerciseHistoryResponse = {
 	exerciseId: string;
 	personalBests: ExercisePersonalBests;
+	/** The newest sessions only. */
 	sessions: ExerciseHistorySessionDto[];
+	/** Covers every session. Left out when there is nothing to chart. */
+	assistedProgress?: AssistedProgress;
 };
 
 export type LastPerformanceSetDto = {

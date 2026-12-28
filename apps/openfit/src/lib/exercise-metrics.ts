@@ -20,6 +20,14 @@ const LOAD_WORDING = {
 	{ label: string; word: (weight: string) => string }
 >;
 
+/** A weight with its unit, saying what it means for the exercise's load type. */
+export function formatLoad(
+	weight: string,
+	loadType: ExerciseLoadType | undefined,
+): string {
+	return LOAD_WORDING[loadType ?? "external"].word(weight);
+}
+
 /**
  * Whether a set's weight is the load being lifted. A hidden exercise has no load
  * type, and its sets are taken to be.
@@ -65,7 +73,7 @@ export function formatSetText(
 	}
 
 	const weight = weightUnit ? `${set.weight} ${weightUnit}` : `${set.weight}`;
-	const weightPart = LOAD_WORDING[loadType ?? "external"].word(weight);
+	const weightPart = formatLoad(weight, loadType);
 	const repPart = isDefaultRepUnit
 		? `${set.reps}`
 		: `${set.reps} ${rawRepUnit}`;
