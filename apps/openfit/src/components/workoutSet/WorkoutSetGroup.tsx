@@ -74,7 +74,7 @@ function AvatarPicture({ exercise }: { exercise: GroupExercise }): ReactNode {
 	const [settledUrl, setSettledUrl] = useState<string>();
 	const settle = () => setSettledUrl(imageUrl ?? undefined);
 	const icon = (
-		<span className="flex size-full items-center justify-center bg-muted">
+		<span className="flex size-full items-center justify-center rounded-lg bg-muted">
 			<ImageIcon className="h-4 w-4 text-muted-foreground" />
 		</span>
 	);
@@ -392,11 +392,11 @@ export const WorkoutSetGroup = ({
 						className="tempo-focus tempo-touch-target flex items-center gap-2 flex-1 min-w-0 rounded-control text-left"
 					>
 						<div className="relative shrink-0">
-							<div className="relative flex size-10 overflow-hidden rounded-lg">
+							<div className="relative flex size-10 shrink-0 overflow-hidden rounded-lg">
 								{primaryExercise ? (
 									<AvatarPicture exercise={primaryExercise} />
 								) : (
-									<span className="flex size-full items-center justify-center bg-destructive/10">
+									<span className="flex size-full items-center justify-center rounded-lg bg-destructive/10">
 										<AlertCircle className="h-4 w-4 text-destructive" />
 									</span>
 								)}
