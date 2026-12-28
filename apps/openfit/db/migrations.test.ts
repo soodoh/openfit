@@ -56,31 +56,44 @@ type ForeignKeyRow = {
 	on_update: string;
 };
 
-/** What a table should look like, or does: each part's name and its details. */
+/** A column, foreign key, index or table: its name and its details. */
+type Part = [name: string, details: string];
+
+/** What a table should look like, or does. */
 type TableParts = Map<string, string>;
 
-function indexName(name: string): [string, string] {
-	return [`index ${name}`, "present"];
+/** Keeps every part of a name, so a second foreign key on a column shows. */
+function tableParts(parts: Part[]): TableParts {
+	return new Map(
+		[...Map.groupBy(parts, ([name]) => name)].map(([name, same]) => [
+			name,
+			same
+				.map(([, details]) => details)
+				.sort()
+				.join(" and "),
+		]),
+	);
 }
 
-function column(
-	name: string,
-	type: string,
-	notNull: boolean,
-): [string, string] {
+/** For parts that have no details to compare. */
+function presentParts(names: string[]): Part[] {
+	return names.map((name) => [name, "present"]);
+}
+
+function columnPart(name: string, type: string, notNull: boolean): Part {
 	return [
 		`column ${name}`,
 		`${type.toLowerCase()}${notNull ? " not null" : ""}`,
 	];
 }
 
-function foreignKey(
+function foreignKeyPart(
 	columns: string[],
 	target: string,
 	targetColumns: string[],
 	onDelete = "no action",
 	onUpdate = "no action",
-): [string, string] {
+): Part {
 	return [
 		`foreign key (${columns.join(", ")})`,
 		`references ${target}(${targetColumns.join(", ")}) on delete ${onDelete.toLowerCase()} on update ${onUpdate.toLowerCase()}`,
@@ -90,13 +103,19 @@ function foreignKey(
 function schemaParts(table: SQLiteTable): TableParts {
 	const { columns, foreignKeys, indexes, uniqueConstraints } =
 		getTableConfig(table);
-	return new Map([
+	// `.unique()` on a column and `unique()` on a table become indexes too.
+	const indexNames = [
+		...indexes.map((each) => each.config.name),
+		...columns.map((each) => (each.isUnique ? each.uniqueName : undefined)),
+		...uniqueConstraints.map((each) => each.getName()),
+	].filter((name) => name !== undefined);
+	return tableParts([
 		...columns.map((each) =>
-			column(each.name, each.getSQLType(), each.notNull),
+			columnPart(each.name, each.getSQLType(), each.notNull),
 		),
 		...foreignKeys.map((key) => {
 			const { columns, foreignTable, foreignColumns } = key.reference();
-			return foreignKey(
+			return foreignKeyPart(
 				columns.map((each) => each.name),
 				getTableName(foreignTable),
 				foreignColumns.map((each) => each.name),
@@ -104,15 +123,7 @@ function schemaParts(table: SQLiteTable): TableParts {
 				key.onUpdate,
 			);
 		}),
-		...indexes.map((each) => indexName(each.config.name)),
-		// `.unique()` on a column and `unique()` on a table become indexes too.
-		...columns.flatMap((each) =>
-			each.isUnique && each.uniqueName ? [indexName(each.uniqueName)] : [],
-		),
-		...uniqueConstraints.flatMap((each) => {
-			const name = each.getName();
-			return name ? [indexName(name)] : [];
-		}),
+		...presentParts(indexNames.map((name) => `index ${name}`)),
 	]);
 }
 
@@ -127,10 +138,10 @@ function databaseParts(sqlite: DatabaseSync, table: string): TableParts {
 	const indexes = sqlite
 		.prepare("select name from pragma_index_list(?) where origin != 'pk'")
 		.all(table) as { name: string }[];
-	return new Map([
-		...columns.map((row) => column(row.name, row.type, row.notnull === 1)),
+	return tableParts([
+		...columns.map((row) => columnPart(row.name, row.type, row.notnull === 1)),
 		...[...Map.groupBy(keys, (row) => row.id).values()].map((key) =>
-			foreignKey(
+			foreignKeyPart(
 				key.map((row) => row.from),
 				key[0].table,
 				key.map((row) => row.to),
@@ -138,7 +149,7 @@ function databaseParts(sqlite: DatabaseSync, table: string): TableParts {
 				key[0].on_update,
 			),
 		),
-		...indexes.map((row) => indexName(row.name)),
+		...presentParts(indexes.map((row) => `index ${row.name}`)),
 	]);
 }
 
@@ -155,7 +166,10 @@ function differences(
 		);
 }
 
-/** Every way the migrated database differs from the Drizzle tables. */
+/**
+ * How the database differs from the Drizzle tables in table names, column names,
+ * types and NOT NULL, foreign keys and index names. Nothing else is compared.
+ */
 function schemaDrift(sqlite: DatabaseSync, tables: SQLiteTable[]): string[] {
 	const expected = new Map(tables.map((each) => [getTableName(each), each]));
 	const actual = sqlite
@@ -164,10 +178,12 @@ function schemaDrift(sqlite: DatabaseSync, tables: SQLiteTable[]): string[] {
 		)
 		.all()
 		.map((row) => String(row.name));
-	const present = (names: Iterable<string>): TableParts =>
-		new Map(Array.from(names, (name) => [name, "present"]));
 	return [
-		...differences("table", present(expected.keys()), present(actual)),
+		...differences(
+			"table",
+			tableParts(presentParts([...expected.keys()])),
+			tableParts(presentParts(actual)),
+		),
 		...[...expected]
 			.filter(([name]) => actual.includes(name))
 			.flatMap(([name, table]) =>
@@ -281,6 +297,25 @@ describe("schemaDrift", () => {
 
 		expect(schemaDrift(sqlite, [lifts])).toEqual([
 			"lifts foreign key (easier_id): expected references lifts(id) on delete set null on update no action, got references lifts(id) on delete no action on update no action",
+		]);
+	});
+
+	it("reports a second foreign key on the same column", () => {
+		const gyms = sqliteTable("gyms", { id: text("id").primaryKey() });
+		const lifts = sqliteTable("lifts", {
+			gymId: text("gym_id").references(() => gyms.id, { onDelete: "cascade" }),
+		});
+		const sqlite = new DatabaseSync(":memory:");
+		sqlite.exec(`
+			CREATE TABLE gyms (id text PRIMARY KEY NOT NULL);
+			CREATE TABLE lifts (
+				gym_id text REFERENCES gyms(id),
+				FOREIGN KEY (gym_id) REFERENCES gyms(id) ON DELETE cascade
+			);
+		`);
+
+		expect(schemaDrift(sqlite, [gyms, lifts])).toEqual([
+			"lifts foreign key (gym_id): expected references gyms(id) on delete cascade on update no action, got references gyms(id) on delete cascade on update no action and references gyms(id) on delete no action on update no action",
 		]);
 	});
 
