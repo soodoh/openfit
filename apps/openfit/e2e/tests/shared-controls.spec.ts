@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { AdminPage } from "@/e2e/pages/admin.page";
 import { withRoutine } from "@/e2e/utils/api.helper";
+import { pickEquipment, test, uniqueName } from "@/e2e/utils/catalog.helper";
 import { expectHeaderStaysWhileRevealing } from "@/e2e/utils/journey.helper";
 
 test("keeps the gym draft and equipment recovery in one named overlay", async ({
@@ -45,10 +46,11 @@ test("keeps the gym draft and equipment recovery in one named overlay", async ({
 	await expect(
 		form.getByRole("status").filter({ hasText: "No equipment matches" }),
 	).toBeVisible();
-	await search.fill("Barbell");
-	await form.getByRole("button", { name: "Barbell", exact: true }).click();
+	const [equipment] = await pickEquipment(page.request, 1);
+	await search.fill(equipment.name);
+	await form.getByRole("button", { name: equipment.name, exact: true }).click();
 	await expect(
-		form.getByRole("button", { name: "Remove Barbell" }),
+		form.getByRole("button", { name: `Remove ${equipment.name}` }),
 	).toBeVisible();
 	await expect(search).not.toHaveAttribute("aria-invalid", "true");
 	await expect(page.getByRole("dialog")).toHaveCount(1);
@@ -214,21 +216,26 @@ test.describe("phone sheets above a soft keyboard", { tag: "@webkit" }, () => {
 
 	test("keeps the Admin exercise editor's title and Close put and Save reachable", async ({
 		page,
+		addSharedExercise,
 	}) => {
+		const { name } = await addSharedExercise({
+			name: uniqueName("Sheet press"),
+			instructions: [
+				"Lie on the bench and take the bar at shoulder width.",
+				"Lower it to the chest under control.",
+				"Press it back up until the arms are straight.",
+			],
+		});
 		const admin = new AdminPage(page);
 		await admin.goto();
 		await admin.openCollection("Exercises");
-		await admin.search("Exercises").fill("Barbell Bench Press - Medium Grip");
+		await admin.search("Exercises").fill(name);
 		await admin
-			.record("Exercises", "Barbell Bench Press - Medium Grip")
-			.getByRole("button", {
-				name: "Edit exercise Barbell Bench Press - Medium Grip",
-			})
+			.record("Exercises", name)
+			.getByRole("button", { name: `Edit exercise ${name}` })
 			.click();
 		const sheet = page.getByRole("dialog", { name: "Edit Exercise" });
-		await expect(sheet.getByLabel("Name *")).toHaveValue(
-			"Barbell Bench Press - Medium Grip",
-		);
+		await expect(sheet.getByLabel("Name *")).toHaveValue(name);
 		await expectHeaderStaysWhileRevealing(
 			sheet,
 			"Edit Exercise",
