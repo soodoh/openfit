@@ -1,10 +1,10 @@
-import dayjs from "dayjs";
 import { Star } from "lucide-react";
 import {
 	type ReactNode,
 	type SubmitEvent,
 	useEffect,
 	useId,
+	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
@@ -18,100 +18,27 @@ import { Textarea } from "@/components/ui/Textarea";
 import { useUpdateSession } from "@/hooks";
 import type { WorkoutSession } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { DAY_KEY } from "@/lib/workout-logs";
 import { useSessionBodyWeight } from "./use-session-body-weight";
+import {
+	type SessionDetailsErrors,
+	useSessionDetails,
+} from "./use-session-details";
 
-type Draft = {
-	name: string;
-	startDate: string;
-	startTime: string;
-	endDate: string;
-	endTime: string;
-	rating: number | undefined;
-	notes: string;
-};
-type Field = "name" | "start" | "end";
+type Field = keyof SessionDetailsErrors;
 type Errors = Partial<Record<Field | "save", string>>;
 
-const TIME = "HH:mm";
+const END_ERRORS = {
+	required: "Enter an end date and time.",
+	incomplete: "Enter both an end date and time, or clear both.",
+	notAfterStart: "End must be after the start.",
+} satisfies Record<NonNullable<SessionDetailsErrors["end"]>, string>;
 
-function draftFrom(session: WorkoutSession): Draft {
-	const start = dayjs(session.startTime);
-	const end = session.endTime ? dayjs(session.endTime) : undefined;
+function fieldErrors({ name, start, end }: SessionDetailsErrors): Errors {
 	return {
-		name: session.name,
-		startDate: start.format(DAY_KEY),
-		startTime: start.format(TIME),
-		endDate: end?.format(DAY_KEY) ?? "",
-		endTime: end?.format(TIME) ?? "",
-		rating: session.impression ?? undefined,
-		notes: session.notes,
+		...(name && { name: "Enter a workout name." }),
+		...(start && { start: "Enter a start date and time." }),
+		...(end && { end: END_ERRORS[end] }),
 	};
-}
-
-function toTime(date: string, time: string): number | undefined {
-	if (!date || !time) return undefined;
-	const value = dayjs(`${date}T${time}`);
-	return value.isValid() ? value.valueOf() : undefined;
-}
-
-/**
- * One side's time: what to send, and what it would be after saving. Its fields
- * only hold minutes, so while they are unchanged the saved time stands, seconds
- * included, and none is sent.
- */
-function readTime(
-	[date, time]: [string, string],
-	[initialDate, initialTime]: [string, string],
-	saved: string | null,
-) {
-	const edited = date !== initialDate || time !== initialTime;
-	const toSend = edited ? toTime(date, time) : undefined;
-	const kept = saved ? dayjs(saved).valueOf() : undefined;
-	return { edited, toSend, afterSave: edited ? toSend : kept };
-}
-
-function readTimes(draft: Draft, initial: Draft, session: WorkoutSession) {
-	return {
-		start: readTime(
-			[draft.startDate, draft.startTime],
-			[initial.startDate, initial.startTime],
-			session.startTime,
-		),
-		end: readTime(
-			[draft.endDate, draft.endTime],
-			[initial.endDate, initial.endTime],
-			session.endTime,
-		),
-	};
-}
-
-/** Field errors, in form order. The API can't clear an end time, so a saved end stays required. */
-function validate(
-	draft: Draft,
-	{ start, end }: ReturnType<typeof readTimes>,
-	hadEnd: boolean,
-): Errors {
-	const errors: Errors = {};
-	if (!draft.name.trim()) errors.name = "Enter a workout name.";
-	if (start.afterSave === undefined)
-		errors.start = "Enter a start date and time.";
-	const endStarted = Boolean(draft.endDate || draft.endTime);
-	if (end.afterSave === undefined && (hadEnd || endStarted)) {
-		errors.end = hadEnd
-			? "Enter an end date and time."
-			: "Enter both an end date and time, or clear both.";
-	} else if (
-		// Saved times that stay as they are don't block other changes: an imported
-		// workout can end the moment it starts.
-		(start.edited || end.edited) &&
-		start.afterSave !== undefined &&
-		end.afterSave !== undefined &&
-		end.afterSave <= start.afterSave
-	) {
-		errors.end = "End must be after the start.";
-	}
-	return errors;
 }
 
 export function EditWorkoutForm({
@@ -126,31 +53,30 @@ export function EditWorkoutForm({
 	onDirtyChange: (dirty: boolean) => void;
 }): ReactNode {
 	const id = useId();
-	const [initial] = useState(() => draftFrom(session));
-	const [draft, setDraft] = useState(initial);
+	const {
+		details,
+		changed,
+		change,
+		read: readDetails,
+	} = useSessionDetails(session);
+	const { name, notes, impression, start, end } = details;
+	const bodyWeight = useSessionBodyWeight(session);
 	const [errors, setErrors] = useState<Errors>({});
 	const [pending, setPending] = useState(false);
 	const form = useRef<HTMLFormElement>(null);
 	const updateSession = useUpdateSession();
 	const hadEnd = Boolean(session.endTime);
-	const differs = (next: Draft) =>
-		(Object.keys(initial) as Array<keyof Draft>).some(
-			(key) => next[key] !== initial[key],
-		);
-	const bodyWeight = useSessionBodyWeight(session, {
-		onChange: (changed) => onDirtyChange(changed || differs(draft)),
-	});
 
 	useEffect(() => {
 		form.current?.querySelector<HTMLInputElement>("input")?.focus();
 	}, []);
 
-	// Report changes in the same event, so an immediate Escape can't discard the draft.
-	const update = <K extends keyof Draft>(key: K, value: Draft[K]) => {
-		const next = { ...draft, [key]: value };
-		setDraft(next);
-		onDirtyChange(differs(next) || bodyWeight.changed);
-	};
+	// Reported from an effect, as a refetch can make the draft match what is saved
+	// without a change event. It is a layout effect so that the dialog knows before an
+	// immediate Escape, which could otherwise discard the draft.
+	const dirty = pending || changed || bodyWeight.changed;
+	useLayoutEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
+
 	const fieldError = (field: Field) =>
 		errors[field]
 			? {
@@ -162,14 +88,16 @@ export function EditWorkoutForm({
 	const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		if (pending) return;
-		const times = readTimes(draft, initial, session);
-		const nextErrors = validate(draft, times, hadEnd);
+		const result = readDetails();
+		const nextErrors =
+			result.kind === "invalid" ? fieldErrors(result.errors) : {};
 		setErrors(nextErrors);
+		// Read even if other fields are invalid, so all errors show together.
 		const bodyWeightChange = bodyWeight.read();
-		const firstInvalid = (["name", "start", "end"] as const).find(
-			(field) => nextErrors[field],
-		);
-		if (firstInvalid) {
+		if (result.kind === "invalid") {
+			const firstInvalid = (["name", "start", "end"] as const).find(
+				(field) => nextErrors[field],
+			);
 			form.current
 				?.querySelector<HTMLElement>(`[data-field="${firstInvalid}"]`)
 				?.focus();
@@ -180,31 +108,20 @@ export function EditWorkoutForm({
 			return;
 		}
 		setPending(true);
-		onDirtyChange(true);
 		try {
 			await updateSession.mutateAsync({
-				id: session.id,
-				name: draft.name.trim(),
-				notes: draft.notes,
-				startTime: times.start.toSend,
-				endTime: times.end.toSend,
-				impression: draft.rating,
+				...result.request,
 				...bodyWeightChange,
 			});
 			setPending(false);
 			onSaved();
 		} catch {
 			setPending(false);
-			onDirtyChange(differs(draft) || bodyWeight.changed);
 			setErrors({
 				save: "Couldn't save this workout. Check your connection and try again.",
 			});
 		}
 	};
-
-	const ratingOptions = session.impression
-		? [1, 2, 3, 4, 5]
-		: [0, 1, 2, 3, 4, 5];
 
 	return (
 		<form
@@ -219,8 +136,8 @@ export function EditWorkoutForm({
 					<Input
 						id={`${id}-name`}
 						data-field="name"
-						value={draft.name}
-						onChange={(event) => update("name", event.target.value)}
+						value={name}
+						onChange={(event) => change("name", event.target.value)}
 						{...fieldError("name")}
 					/>
 					<InlineFeedback id={`${id}-name-error`} message={errors.name} error />
@@ -240,8 +157,13 @@ export function EditWorkoutForm({
 								id={`${id}-start-date`}
 								type="date"
 								data-field="start"
-								value={draft.startDate}
-								onChange={(event) => update("startDate", event.target.value)}
+								value={start.date}
+								onChange={(event) =>
+									change("start", {
+										date: event.target.value,
+										time: start.time,
+									})
+								}
 								{...fieldError("start")}
 							/>
 						</div>
@@ -255,8 +177,13 @@ export function EditWorkoutForm({
 							<Input
 								id={`${id}-start-time`}
 								type="time"
-								value={draft.startTime}
-								onChange={(event) => update("startTime", event.target.value)}
+								value={start.time}
+								onChange={(event) =>
+									change("start", {
+										date: start.date,
+										time: event.target.value,
+									})
+								}
 								{...fieldError("start")}
 							/>
 						</div>
@@ -289,8 +216,10 @@ export function EditWorkoutForm({
 								id={`${id}-end-date`}
 								type="date"
 								data-field="end"
-								value={draft.endDate}
-								onChange={(event) => update("endDate", event.target.value)}
+								value={end.date}
+								onChange={(event) =>
+									change("end", { date: event.target.value, time: end.time })
+								}
 								{...fieldError("end")}
 							/>
 						</div>
@@ -304,8 +233,10 @@ export function EditWorkoutForm({
 							<Input
 								id={`${id}-end-time`}
 								type="time"
-								value={draft.endTime}
-								onChange={(event) => update("endTime", event.target.value)}
+								value={end.time}
+								onChange={(event) =>
+									change("end", { date: end.date, time: event.target.value })
+								}
 								{...fieldError("end")}
 							/>
 						</div>
@@ -318,8 +249,8 @@ export function EditWorkoutForm({
 				<fieldset className="space-y-2">
 					<legend className="text-sm font-medium">Rating</legend>
 					<div className="flex flex-wrap items-center gap-1">
-						{ratingOptions.map((value) => {
-							const checked = (draft.rating ?? 0) === value;
+						{[0, 1, 2, 3, 4, 5].map((value) => {
+							const checked = (impression ?? 0) === value;
 							return (
 								<label
 									key={value}
@@ -336,7 +267,7 @@ export function EditWorkoutForm({
 										name={`${id}-rating`}
 										value={value}
 										checked={checked}
-										onChange={() => update("rating", value || undefined)}
+										onChange={() => change("impression", value || undefined)}
 										// The transparent input covers the whole target, so taps land on it.
 										className="absolute inset-0 m-0 cursor-pointer appearance-none rounded-control opacity-0"
 									/>
@@ -348,7 +279,7 @@ export function EditWorkoutForm({
 												aria-hidden="true"
 												className={cn(
 													"size-6",
-													value <= (draft.rating ?? 0)
+													value <= (impression ?? 0)
 														? "fill-amber-400 text-amber-400"
 														: "text-muted-foreground",
 												)}
@@ -375,8 +306,8 @@ export function EditWorkoutForm({
 						id={`${id}-notes`}
 						rows={4}
 						maxLength={5000}
-						value={draft.notes}
-						onChange={(event) => update("notes", event.target.value)}
+						value={notes}
+						onChange={(event) => change("notes", event.target.value)}
 						className="resize-none"
 					/>
 				</div>

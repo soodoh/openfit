@@ -21,12 +21,9 @@ export function useSessionBodyWeight(
 	/** Left out for a new session. */
 	session: BodyWeight | undefined,
 	{
-		onChange,
 		hint,
 		ignoreProfileUnit = false,
 	}: {
-		/** Called when the user changes the entry, with whether it differs from what is saved. */
-		onChange?: (changed: boolean) => void;
 		/** Replaces the hint of a form with a session's details. */
 		hint?: string;
 		/** Preselects the default weight unit over the profile's body weight unit. */
@@ -56,13 +53,11 @@ export function useSessionBodyWeight(
 	const changed = isChanged(entry);
 
 	const change = (next: BodyWeightEntry) => {
-		const differs = isChanged(next);
 		// An entry that matches what is saved keeps following it. So a blank one
 		// can't clear a body weight that loads later, which the user never saw.
-		setDraft(differs ? next : undefined);
+		setDraft(isChanged(next) ? next : undefined);
 		setChosenUnit(next.unit);
 		setError(undefined);
-		onChange?.(differs);
 	};
 
 	return {
