@@ -19,8 +19,15 @@ vi.mock("@/lib/auth", () => ({
 	auth: { api: { getSession: fixture.getSession } },
 }));
 
+import AdminExercisesRoute from "@/routes/api/admin/exercises";
 import AnalyticsRoute from "@/routes/api/dashboard/analytics";
 import RecentSessionsRoute from "@/routes/api/dashboard/recent-sessions";
+import ExercisesRoute from "@/routes/api/exercises";
+import LastPerformanceRoute from "@/routes/api/exercises/last-performance";
+import SearchRoute from "@/routes/api/exercises/search";
+import SimilarRoute from "@/routes/api/exercises/similar";
+import ExerciseRoute from "@/routes/api/exercises.$id";
+import HistoryRoute from "@/routes/api/exercises.$id.history";
 import ExportRoute from "@/routes/api/export";
 import ImportRoute from "@/routes/api/import";
 import RoutineDayRoute from "@/routes/api/routine-days.$id";
@@ -393,5 +400,72 @@ describe("sets that already use another user's custom exercise", () => {
 		},
 	])("$name returns no exercise or image for them", async ({ read }) => {
 		expect(exercisesOf(await read())).toEqual(HIDDEN);
+	});
+});
+
+/** Another user's assisted exercise is linked to `ex_1`, which `user_1` also trains. */
+describe("a shared exercise that another user's custom exercise links to", () => {
+	const get = async (route: unknown, query = "", id = "ex_1") => {
+		const response = await handler(
+			route,
+			"GET",
+		)({
+			request: new Request(`http://localhost/?${query}`),
+			params: { id },
+		});
+		expect(response.status).toBe(200);
+		return response.text();
+	};
+
+	beforeEach(async () => {
+		const { db } = database;
+		await db
+			.insert(schema.userProfiles)
+			.values({ id: "admin_profile", userId: "user_1", role: "ADMIN" });
+		await db.insert(schema.muscleGroups).values({ id: "back", name: "Back" });
+		await addExercise(db, {
+			id: "secret_band",
+			name: "Secret band pull-up",
+			loadType: "assisted",
+			unassistedVersionId: "ex_1",
+			createdByUserId: "user_2",
+			primaryMuscles: ["back"],
+		});
+		await db.insert(schema.exercisePrimaryMuscles).values({
+			id: "ex_1_back",
+			exerciseId: "ex_1",
+			muscleGroupId: "back",
+		});
+	});
+
+	const RESPONSES = [
+		{ name: "its detail", read: () => get(ExerciseRoute) },
+		{ name: "its history", read: () => get(HistoryRoute) },
+		{ name: "the exercise list", read: () => get(ExercisesRoute) },
+		{ name: "a search", read: () => get(SearchRoute) },
+		{
+			name: "similar exercises",
+			read: () => get(SimilarRoute, "primaryMuscleIds=back"),
+		},
+		{
+			name: "its last performance",
+			read: () => get(LastPerformanceRoute, "exerciseIds=ex_1"),
+		},
+		{ name: "a workout with it", read: () => get(SessionRoute, "", "mine") },
+		{ name: "the admin list", read: () => get(AdminExercisesRoute) },
+		{ name: "an export", read: () => get(ExportRoute, "format=json") },
+	];
+
+	it.each(RESPONSES)("never shows in $name", async ({ read }) => {
+		const content = await read();
+
+		expect(content).toContain("ex_1");
+		expect(content.toLowerCase()).not.toContain("secret");
+	});
+
+	it("shows in its detail to the owner", async () => {
+		fixture.getSession.mockResolvedValue({ user: { id: "user_2" } });
+
+		await expect(get(ExerciseRoute)).resolves.toContain("Secret band pull-up");
 	});
 });

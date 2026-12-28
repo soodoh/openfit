@@ -138,6 +138,9 @@ function detailOf({ imageUrl, ...summary }: ExerciseSummary): ExerciseDetail {
 		secondaryMuscleIds: [],
 		instructions: [],
 		imageUrls: imageUrl ? [imageUrl] : [],
+		unassistedVersion: null,
+		assistedVersions: [],
+		storedUnassistedVersion: null,
 	};
 }
 

@@ -40,6 +40,7 @@ describe("exercise schema indexes", () => {
 		expect(getDeclaredSingleColumnIndexes(schema.exercises)).toEqual([
 			"created_by_user_id",
 			"name",
+			"unassisted_version_id",
 		]);
 
 		const visibilityPlan = explainQueryPlan(

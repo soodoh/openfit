@@ -416,6 +416,68 @@ describe("GET / PATCH / DELETE /api/exercises/:id", () => {
 		});
 	});
 
+	it("answers a rejected unassisted version the same way on POST and PATCH", async () => {
+		await database.db.insert(schema.exercises).values([
+			{
+				id: "ex_mine",
+				name: "My Lift",
+				categoryId: "strength",
+				loadType: "assisted",
+				createdByUserId: "user_1",
+			},
+			{
+				id: "ex_theirs",
+				name: "Secret Lift",
+				categoryId: "strength",
+				createdByUserId: "user_2",
+			},
+		]);
+		fixture.getSession.mockResolvedValue({ user: { id: "user_1" } });
+		const request = (method: string, body: unknown) =>
+			new Request("http://localhost/api/exercises", {
+				method,
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(body),
+			});
+		const answers = async (unassistedVersionId: string) => {
+			const responses = await Promise.all([
+				listHandlers.POST({
+					request: request("POST", {
+						name: "New Lift",
+						level: "beginner",
+						categoryId: "strength",
+						loadType: "assisted",
+						primaryMuscleIds: ["chest"],
+						unassistedVersionId,
+					}),
+				}),
+				detailHandlers.PATCH({
+					request: request("PATCH", { unassistedVersionId }),
+					params: { id: "ex_mine" },
+				}),
+			]);
+			return Promise.all(
+				responses.map(async (response) => ({
+					status: response.status,
+					body: await response.json(),
+				})),
+			);
+		};
+
+		const notFound = {
+			status: 404,
+			body: { error: "Unassisted version not found" },
+		};
+		await expect(answers("missing")).resolves.toEqual([notFound, notFound]);
+		await expect(answers("ex_theirs")).resolves.toEqual([notFound, notFound]);
+		const assisted = {
+			status: 400,
+			body: { error: "The unassisted version can't be an assisted exercise" },
+		};
+		const [created] = await answers("ex_mine");
+		expect(created).toEqual(assisted);
+	});
+
 	it("enforces auth, 404, 403, and deletes own custom exercise with orphan upload cleanup", async () => {
 		const { db } = database;
 		const orphanPath = join(uploadsDir, "custom-orphan.png");

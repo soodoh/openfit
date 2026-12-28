@@ -1,5 +1,5 @@
 import { Image } from "@unpic/react";
-import { Dumbbell, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Dumbbell, Pencil, Trash2 } from "lucide-react";
 import {
 	type ReactNode,
 	type RefObject,
@@ -39,6 +39,7 @@ import { useExerciseLookups } from "@/lib/use-exercise-lookups";
 import { DeleteExerciseConfirmation } from "./DeleteExerciseConfirmation";
 import { ExerciseForm } from "./ExerciseForm";
 import { ExerciseHistoryTab } from "./ExerciseHistoryTab";
+import { ExerciseLinks } from "./ExerciseLinks";
 import { formatDisplayName } from "./exercise-format";
 import { useFailedImageUrls } from "./use-failed-image-urls";
 
@@ -49,6 +50,8 @@ type MinimalExercise = {
 };
 type View = "overview" | "history";
 type Task = "edit" | "delete";
+/** An exercise opened through a link, and the name of the one the link was on. */
+type FollowedLink = { exercise: MinimalExercise; from: string };
 
 function isView(value: string): value is View {
 	return value === "overview" || value === "history";
@@ -182,7 +185,7 @@ type DetailProps = {
 };
 
 function ExerciseDialog({
-	exercise: exerciseProp,
+	exercise: openedExercise,
 	open,
 	onClose,
 	initialView = "overview",
@@ -190,6 +193,9 @@ function ExerciseDialog({
 	onDeleted,
 }: DetailProps): ReactNode {
 	const { isAuthenticated } = useAuth();
+	const [followed, setFollowed] = useState<FollowedLink[]>([]);
+	const lastFollowed = followed.at(-1);
+	const currentExercise = lastFollowed?.exercise ?? openedExercise;
 	const [view, setView] = useState<View>(initialView);
 	const [task, setTask] = useState<Task>();
 	const [taskBusy, setTaskBusy] = useState(false);
@@ -198,15 +204,24 @@ function ExerciseDialog({
 	const editRef = useRef<HTMLButtonElement>(null);
 	const deleteRef = useRef<HTMLButtonElement>(null);
 	const overviewRef = useRef<HTMLDivElement>(null);
+	const historyRef = useRef<HTMLDivElement>(null);
 	const selectedTabRef = useRef<HTMLButtonElement>(null);
+	const titleRef = useRef<HTMLHeadingElement>(null);
+	const focusTitle = useRef(false);
 
-	const detail = useExercise(open ? exerciseProp.id : undefined);
-	const detailRetry = useQueryRetry(detail, { focusRef: overviewRef });
-	const historyQuery = useExerciseHistory(open ? exerciseProp.id : undefined, {
-		enabled: open && isAuthenticated && view === "history",
+	const detail = useExercise(open ? currentExercise.id : undefined);
+	const detailRetry = useQueryRetry(detail, {
+		focusRef: view === "history" ? historyRef : overviewRef,
+		resetKey: currentExercise.id,
 	});
+	const historyQuery = useExerciseHistory(
+		open ? currentExercise.id : undefined,
+		{
+			enabled: open && isAuthenticated && view === "history",
+		},
+	);
 	const exercise = detail.data;
-	const displayName = exercise?.name ?? exerciseProp.name;
+	const displayName = exercise?.name ?? currentExercise.name;
 	const { hasFailed, markFailed } = useFailedImageUrls();
 	const imageUrls = useMemo(
 		() =>
@@ -215,7 +230,7 @@ function ExerciseDialog({
 			),
 		[exercise?.imageUrls, hasFailed],
 	);
-	const thumbnail = [imageUrls[0], exerciseProp.imageUrl].find(
+	const thumbnail = [imageUrls[0], currentExercise.imageUrl].find(
 		(url): url is string => Boolean(url) && !hasFailed(url),
 	);
 
@@ -230,6 +245,20 @@ function ExerciseDialog({
 		(focusAfterTask === "edit" ? editRef : deleteRef).current?.focus();
 		setFocusAfterTask(undefined);
 	}, [task, focusAfterTask]);
+
+	useEffect(() => {
+		if (!focusTitle.current) return;
+		// The control that was pressed is gone, and the title names what is shown now.
+		focusTitle.current = false;
+		titleRef.current?.focus();
+	});
+
+	const showHistoryOf = (next: FollowedLink[]) => {
+		setFollowed(next);
+		setView("history");
+		setStatus(undefined);
+		focusTitle.current = true;
+	};
 
 	const endTask = (status?: string) => {
 		if (!task) return;
@@ -301,7 +330,8 @@ function ExerciseDialog({
 				onPendingChange={handleBusy}
 				onDeleted={() => {
 					toast.success(`${exercise.name} deleted`);
-					onDeleted?.();
+					// Whatever opened the dialog is still there unless its own exercise is deleted.
+					if (exercise.id === openedExercise.id) onDeleted?.();
 					onClose();
 				}}
 			/>
@@ -345,16 +375,40 @@ function ExerciseDialog({
 							<TabsContent value="overview">{overview}</TabsContent>
 						</DialogBody>
 						<DialogBody asChild className="mt-0 px-6 py-5">
-							<TabsContent value="history">
-								<ExerciseHistoryTab
-									history={historyQuery.data}
-									// This query can be disabled, and a disabled query stays pending
-									isLoading={
-										historyQuery.isPending &&
-										historyQuery.fetchStatus !== "idle"
-									}
-									isError={historyQuery.isError}
-								/>
+							{/* Another exercise starts at the top, not where this one was scrolled to */}
+							<TabsContent key={currentExercise.id} value="history">
+								<div
+									ref={historyRef}
+									tabIndex={-1}
+									className="tempo-focus space-y-5"
+								>
+									<RetryFeedback
+										state={detailRetry}
+										errorText="Could not load links to related exercises."
+										loadingText="Loading links…"
+										label="Retry loading links"
+									/>
+									{exercise ? (
+										<ExerciseLinks
+											exercise={exercise}
+											onFollow={(link) =>
+												showHistoryOf([
+													...followed,
+													{ exercise: link, from: displayName },
+												])
+											}
+										/>
+									) : null}
+									<ExerciseHistoryTab
+										history={historyQuery.data}
+										// This query can be disabled, and a disabled query stays pending
+										isLoading={
+											historyQuery.isPending &&
+											historyQuery.fetchStatus !== "idle"
+										}
+										isError={historyQuery.isError}
+									/>
+								</div>
 							</TabsContent>
 						</DialogBody>
 					</Tabs>
@@ -418,6 +472,19 @@ function ExerciseDialog({
 				className="sm:h-[min(48rem,calc(100dvh-4rem))] sm:max-w-[40rem]"
 			>
 				<DialogHeader className="shrink-0 border-b px-6 pt-5 pb-4">
+					{lastFollowed && !task ? (
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							onClick={() => showHistoryOf(followed.slice(0, -1))}
+							// Leaves room for Close, in the same corner
+							className="-ms-2 mb-1 max-w-[calc(100%-4rem)] self-start"
+						>
+							<ArrowLeft aria-hidden="true" />
+							<span className="truncate">Back to {lastFollowed.from}</span>
+						</Button>
+					) : null}
 					<div className="flex items-center gap-3">
 						{task ? null : (
 							<div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-inset bg-primary/10 dark:bg-foreground/10">
@@ -444,7 +511,11 @@ function ExerciseDialog({
 							<p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase wrap-anywhere">
 								{kicker}
 							</p>
-							<DialogTitle className="text-xl leading-tight font-bold wrap-anywhere">
+							<DialogTitle
+								ref={titleRef}
+								tabIndex={-1}
+								className="tempo-focus text-xl leading-tight font-bold wrap-anywhere"
+							>
 								{title}
 							</DialogTitle>
 							<DialogDescription className="sr-only">

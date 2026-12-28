@@ -236,6 +236,48 @@ describe("PATCH /api/admin/exercises/:id", () => {
 		});
 	});
 
+	it("links a shared exercise to a shared one, never to a custom one", async () => {
+		const band = await createExercise({ name: "Band Dip" });
+		const dip = await createExercise({ name: "Dip" });
+		await database.db.insert(schema.exercises).values({
+			id: "admins_custom",
+			name: "Admin's Own Dip",
+			categoryId: "strength",
+			createdByUserId: "admin_1",
+		});
+		const storedLink = async () => {
+			const response = await listHandlers.GET({
+				request: new Request("http://localhost/api/admin/exercises"),
+			});
+			const { items } = (await response.json()) as {
+				items: Array<{ id: string; storedUnassistedVersion: unknown }>;
+			};
+			return items.find(({ id }) => id === band)?.storedUnassistedVersion;
+		};
+
+		const linked = await patchExercise(band, {
+			loadType: "assisted",
+			unassistedVersionId: dip,
+		});
+		expect(linked.status).toBe(200);
+		await expect(storedLink()).resolves.toEqual({
+			id: dip,
+			name: "Dip",
+			archived: false,
+		});
+
+		const custom = await patchExercise(band, {
+			unassistedVersionId: "admins_custom",
+		});
+		expect(custom.status).toBe(404);
+		await expect(custom.json()).resolves.toEqual({
+			error: "Unassisted version not found",
+		});
+		const itself = await patchExercise(band, { unassistedVersionId: band });
+		expect(itself.status).toBe(400);
+		await expect(storedLink()).resolves.toMatchObject({ id: dip });
+	});
+
 	it("returns 500 on unexpected errors and preserves uploads", async () => {
 		writeUploadFile("keep-on-error.png");
 		const id = await createExercise({

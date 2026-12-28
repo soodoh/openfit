@@ -85,6 +85,13 @@
 			"when": 1798404285095,
 			"tag": "0011_session_body_weight",
 			"breakpoints": true
+		},
+		{
+			"idx": 12,
+			"version": "6",
+			"when": 1798420182179,
+			"tag": "0012_unassisted_version",
+			"breakpoints": true
 		}
 	]
 }

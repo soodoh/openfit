@@ -4,8 +4,9 @@ import type {
 	ExerciseLoadType,
 	ExerciseMechanic,
 } from "@/db/schema/exercises";
+import type { ExerciseLink } from "@/lib/contracts/exercise";
 
-/** The single-value fields of a draft. An empty string means nothing is chosen. */
+/** The single-value fields of a draft. An empty string or null means nothing is chosen. */
 export type ExerciseDraftFields = {
 	name: string;
 	categoryId: string;
@@ -14,6 +15,8 @@ export type ExerciseDraftFields = {
 	force: ExerciseForce | "";
 	mechanic: ExerciseMechanic | "";
 	loadType: ExerciseLoadType;
+	/** Counts only while the load type is `assisted`. */
+	unassistedVersion: ExerciseLink | null;
 };
 
 export type ExerciseMuscleRole = "primary" | "secondary";
@@ -28,6 +31,8 @@ export type ExerciseDraftRequest = {
 	force: ExerciseForce | null;
 	mechanic: ExerciseMechanic | null;
 	loadType: ExerciseLoadType;
+	/** Left out to keep the stored one, which may be archived or not fit by now. */
+	unassistedVersionId?: string | null;
 	primaryMuscleIds: string[];
 	secondaryMuscleIds: string[];
 	instructions: string[];
@@ -42,6 +47,7 @@ export type ExerciseDraftSource = {
 	equipmentId?: string | null;
 	force?: ExerciseForce | null;
 	mechanic?: ExerciseMechanic | null;
+	storedUnassistedVersion?: ExerciseLink | null;
 	primaryMuscleIds?: readonly string[];
 	secondaryMuscleIds?: readonly string[];
 	instructions?: readonly string[];
@@ -74,6 +80,7 @@ type DraftState = {
 	readonly muscleIds: ExerciseDraft["muscleIds"];
 	readonly steps: ExerciseDraft["steps"];
 	readonly nextStepId: number;
+	readonly storedUnassistedVersionId: string | null;
 };
 
 /** Starts a draft from an exercise to edit, or from the defaults for a new one. */
@@ -92,6 +99,7 @@ export function createExerciseDraft(
 			force: exercise?.force ?? "",
 			mechanic: exercise?.mechanic ?? "",
 			loadType: exercise?.loadType ?? "external",
+			unassistedVersion: exercise?.storedUnassistedVersion ?? null,
 		},
 		muscleIds: {
 			primary: exercise?.primaryMuscleIds ?? [],
@@ -99,6 +107,7 @@ export function createExerciseDraft(
 		},
 		steps: instructions.map((text, id) => ({ id, text })),
 		nextStepId: instructions.length,
+		storedUnassistedVersionId: exercise?.storedUnassistedVersion?.id ?? null,
 	};
 	return toDraft(initial, comparable(initial));
 }
@@ -158,9 +167,27 @@ function withMuscleToggled(
 		: { primary: without(muscleIds.primary), secondary: added };
 }
 
+/** The link to save, or undefined to leave the stored one as it is. */
+function changedUnassistedVersionId({
+	fields: { loadType, unassistedVersion },
+	storedUnassistedVersionId,
+}: DraftState): string | null | undefined {
+	const id = unassistedVersion?.id ?? null;
+	return loadType === "assisted" && id !== storedUnassistedVersionId
+		? id
+		: undefined;
+}
+
 /** The draft's values as a string. Step ids are not values. */
-function comparable({ fields, muscleIds, steps }: DraftState): string {
-	return JSON.stringify([fields, muscleIds, steps.map(({ text }) => text)]);
+function comparable(state: DraftState): string {
+	const { unassistedVersion: _, ...fields } = state.fields;
+	return JSON.stringify([
+		fields,
+		// Nothing for no change, but null for a cleared link.
+		[changedUnassistedVersionId(state)].filter((id) => id !== undefined),
+		state.muscleIds,
+		state.steps.map(({ text }) => text),
+	]);
 }
 
 function missingFields({
@@ -174,11 +201,9 @@ function missingFields({
 	return missing;
 }
 
-function toRequest({
-	fields,
-	muscleIds,
-	steps,
-}: DraftState): ExerciseDraftRequest {
+function toRequest(state: DraftState): ExerciseDraftRequest {
+	const { fields, muscleIds, steps } = state;
+	const unassistedVersionId = changedUnassistedVersionId(state);
 	return {
 		name: fields.name.trim(),
 		categoryId: fields.categoryId,
@@ -187,6 +212,7 @@ function toRequest({
 		force: fields.force || null,
 		mechanic: fields.mechanic || null,
 		loadType: fields.loadType,
+		...(unassistedVersionId === undefined ? {} : { unassistedVersionId }),
 		primaryMuscleIds: [...muscleIds.primary],
 		secondaryMuscleIds: [...muscleIds.secondary],
 		instructions: steps.map(({ text }) => text.trim()).filter(Boolean),

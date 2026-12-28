@@ -12,13 +12,17 @@ export const Route = createFileRoute("/api/exercises/search")({
 				try {
 					const session = await getOptionalSession(request);
 					const { searchParams } = new URL(request.url);
-					const { q, equipmentIds, limit } = parseSearchParams(
-						searchParams,
-						exerciseSearchQuerySchema,
-					);
+					const { q, equipmentIds, exclude, unassistedVersionFor, limit } =
+						parseSearchParams(searchParams, exerciseSearchQuerySchema);
 					const results = await searchExercises(
 						{ userId: session?.user.id ?? null },
-						{ search: q, equipmentIds, limit },
+						{
+							search: q,
+							equipmentIds,
+							excludeExerciseId: exclude,
+							unassistedVersionFor,
+							limit,
+						},
 					);
 					return Response.json(results);
 				} catch (error) {

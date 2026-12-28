@@ -7,6 +7,8 @@ import type {
 import type { WorkoutSession as WorkoutSessionRow } from "@/db/schema/workouts";
 import {
 	type LoadedAdminExercise,
+	type LoadedLink,
+	type LoadedLinks,
 	serializeAdminExercise,
 	serializeExerciseDetail,
 	serializeExerciseSummary,
@@ -114,14 +116,21 @@ function createExerciseRow(overrides: Partial<ExerciseRow> = {}): ExerciseRow {
 		categoryId: "category-1",
 		createdByUserId: null,
 		archivedAt: null,
+		unassistedVersionId: null,
 		createdAt: FIXTURE_DATE,
 		updatedAt: FIXTURE_DATE,
 		...overrides,
 	};
 }
 
-/** Database row fields of an exercise, with its muscles and instructions. */
+type LinkOverride = Pick<LoadedLink, "id" | "name"> & Partial<LoadedLink>;
+
+/** Database row fields of an exercise, with its muscles, instructions and links. */
 type ExerciseOverrides = Partial<ExerciseRow> & {
+	/** Also the stored link, unless that is given. */
+	unassistedVersion?: LinkOverride;
+	assistedVersions?: LinkOverride[];
+	storedUnassistedVersion?: LinkOverride | null;
 	primaryMuscleIds?: string[];
 	secondaryMuscleIds?: string[];
 	instructions?: string[];
@@ -133,16 +142,26 @@ function createLoadedExercise({
 	secondaryMuscleIds = [],
 	instructions = [],
 	imageUrls = [],
+	unassistedVersion,
+	assistedVersions = [],
+	storedUnassistedVersion = unassistedVersion,
 	...overrides
-}: ExerciseOverrides & { imageUrls?: string[] }): LoadedAdminExercise {
+}: ExerciseOverrides & { imageUrls?: string[] }): LoadedAdminExercise &
+	LoadedLinks {
 	const row = createExerciseRow(overrides);
 	const named = (id: string) => ({ id, name: id });
 	const toMuscle = (id: string) => ({
 		muscleGroupId: id,
 		muscleGroup: named(id),
 	});
+	const toLink = (link: LinkOverride) => ({ archivedAt: null, ...link });
 	return {
 		...row,
+		unassistedVersion: unassistedVersion ? toLink(unassistedVersion) : null,
+		assistedVersions: assistedVersions.map(toLink),
+		storedUnassistedVersion: storedUnassistedVersion
+			? toLink(storedUnassistedVersion)
+			: null,
 		equipment: row.equipmentId ? named(row.equipmentId) : null,
 		category: named(row.categoryId),
 		primaryMuscles: primaryMuscleIds.map(toMuscle),

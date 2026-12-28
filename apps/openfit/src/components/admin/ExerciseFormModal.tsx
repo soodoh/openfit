@@ -14,6 +14,7 @@ import {
 	LOAD_TYPE_OPTIONS,
 	loadTypeHint,
 } from "@/components/exercises/exercise-format";
+import { UnassistedVersionField } from "@/components/exercises/UnassistedVersionField";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import {
@@ -410,6 +411,17 @@ export function ExerciseFormModal({
 									</p>
 								)}
 							</div>
+
+							{draft.loadType === "assisted" && (
+								<UnassistedVersionField
+									value={draft.unassistedVersion}
+									onChange={(unassistedVersion) =>
+										setFields({ unassistedVersion })
+									}
+									scope="shared"
+									exerciseId={exercise?.id}
+								/>
+							)}
 
 							{/* Primary Muscles */}
 							<div className="space-y-2">

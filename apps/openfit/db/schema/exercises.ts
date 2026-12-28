@@ -1,4 +1,10 @@
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+	type AnySQLiteColumn,
+	index,
+	integer,
+	sqliteTable,
+	text,
+} from "drizzle-orm/sqlite-core";
 import { users } from "./auth";
 import { categories, equipment, muscleGroups } from "./reference";
 
@@ -26,6 +32,14 @@ export const exercises = sqliteTable(
 		createdByUserId: text("created_by_user_id").references(() => users.id, {
 			onDelete: "cascade",
 		}),
+		/**
+		 * The exercise an assisted one works towards. It stays stored, but unused, while
+		 * the load types of the two don't fit, so read it through `exercise-catalog.ts`.
+		 */
+		unassistedVersionId: text("unassisted_version_id").references(
+			(): AnySQLiteColumn => exercises.id,
+			{ onDelete: "set null" },
+		),
 		/** Set when the exercise was retired because workout sets still use it. */
 		archivedAt: integer("archived_at", { mode: "timestamp" }),
 		createdAt: integer("created_at", { mode: "timestamp" })
@@ -38,6 +52,7 @@ export const exercises = sqliteTable(
 	(table) => [
 		index("exercises_created_by_user_id_idx").on(table.createdByUserId),
 		index("exercises_name_idx").on(table.name),
+		index("exercises_unassisted_version_id_idx").on(table.unassistedVersionId),
 	],
 );
 
