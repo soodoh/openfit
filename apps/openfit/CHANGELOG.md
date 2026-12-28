@@ -1,5 +1,12 @@
 # openfit
 
+## 0.12.50
+
+### Patch Changes
+
+- e78644b: The date and time picker's calendar now opens on the selected date's month instead of the current month.
+- 95834cb: Repetition units such as "Repetitions" and "Kilometers" no longer run under the weight input in the set rows of routine days and finished workouts on phones. Reps and weight now stack there, which makes those rows taller.
+
 ## 0.12.49
 
 ### Patch Changes
