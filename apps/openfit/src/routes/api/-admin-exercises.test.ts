@@ -207,6 +207,25 @@ describe("POST /api/admin/exercises", () => {
 		);
 	});
 
+	it("returns 400 for a catalog illustration's address as an image", async () => {
+		const response = await handlers.POST({
+			request: new Request("http://localhost/api/admin/exercises", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					name: "Bench Press",
+					categoryId: "strength",
+					imageUrls: ["/catalog-images/bench-press/1.webp?v=aa"],
+				}),
+			}),
+		});
+
+		expect(response.status).toBe(400);
+		await expect(response.json()).resolves.toEqual({
+			error: "Catalog illustrations can't be saved as an exercise's images",
+		});
+	});
+
 	it("creates a shared instance exercise and returns 200 with its id", async () => {
 		const response = await handlers.POST({
 			request: new Request("http://localhost/api/admin/exercises", {

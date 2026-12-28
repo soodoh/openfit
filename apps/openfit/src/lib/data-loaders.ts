@@ -1,16 +1,24 @@
 import { and, asc, eq, inArray, min, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
+import type { Exercise as ExerciseRow } from "@/db/schema/exercises";
 import type { WorkoutSession as WorkoutSessionRow } from "@/db/schema/workouts";
+import { findCatalogIllustration } from "@/lib/catalog-illustrations";
 import { serializeRoutineDayDetail } from "@/lib/contracts/routine-day";
 import { serializeSession, type WorkoutSession } from "@/lib/contracts/session";
 import type { LoadedSetGroup } from "@/lib/contracts/set-group";
 import { isLoadedExerciseVisible } from "@/lib/exercise-catalog";
 
-export async function getFirstExerciseImageUrls(
-	exerciseIds: string[],
+type IllustratedExercise = Pick<ExerciseRow, "id" | "catalogKey">;
+
+/**
+ * The image that stands for each exercise, by its id: the first uploaded one or,
+ * without uploads, the thumbnail the catalog ships.
+ */
+async function getThumbnailUrls(
+	exercises: IllustratedExercise[],
 ): Promise<Map<string, string>> {
-	const uniqueExerciseIds = Array.from(new Set(exerciseIds));
+	const uniqueExerciseIds = Array.from(new Set(exercises.map(({ id }) => id)));
 	if (uniqueExerciseIds.length === 0) {
 		return new Map();
 	}
@@ -40,19 +48,22 @@ export async function getFirstExerciseImageUrls(
 		)
 		.orderBy(asc(schema.exerciseImages.exerciseId));
 
-	return new Map(
+	const uploads = new Map(
 		firstImages.map((image) => [image.exerciseId, image.path] as const),
+	);
+	return new Map(
+		exercises.flatMap(({ id, catalogKey }) => {
+			const url =
+				uploads.get(id) ?? findCatalogIllustration(catalogKey)?.thumbnail;
+			return url ? [[id, url] as const] : [];
+		}),
 	);
 }
 
-export async function withFirstExerciseImageUrls<
-	T extends {
-		id: string;
-	},
->(items: T[]): Promise<Array<T & { imageUrl: string | undefined }>> {
-	const imageUrls = await getFirstExerciseImageUrls(
-		items.map((item) => item.id),
-	);
+export async function withFirstExerciseImageUrls<T extends IllustratedExercise>(
+	items: T[],
+): Promise<Array<T & { imageUrl: string | undefined }>> {
+	const imageUrls = await getThumbnailUrls(items);
 
 	return items.map((item) => ({
 		...item,
@@ -101,8 +112,8 @@ export async function getSetGroupsWithSets(
 				? set.exercise
 				: null,
 	}));
-	const exerciseImageUrls = await getFirstExerciseImageUrls(
-		visibleSets.flatMap((set) => (set.exercise ? [set.exercise.id] : [])),
+	const exerciseImageUrls = await getThumbnailUrls(
+		visibleSets.flatMap((set) => (set.exercise ? [set.exercise] : [])),
 	);
 	const setsWithImages = visibleSets.map((set) => ({
 		...set,

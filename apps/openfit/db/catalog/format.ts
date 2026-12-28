@@ -61,3 +61,19 @@ export type Catalog = CatalogLookups & {
 	/** Sorted by key, with the retired ones among them. */
 	exercises: CatalogExercise[];
 };
+
+/** Where the files of `public/catalog-images/` are served. */
+export const CATALOG_IMAGE_URL_PREFIX = "/catalog-images/";
+
+/** The addresses of an exercise's catalog illustration. */
+export type CatalogIllustration = {
+	/** The start pose, or the only one, and then the end pose. */
+	slides: string[];
+	thumbnail: string;
+};
+
+/**
+ * The file the server finds illustrations in, by `catalogKey`. Exercises
+ * without an illustration are left out.
+ */
+export type IllustrationManifest = Record<string, CatalogIllustration>;

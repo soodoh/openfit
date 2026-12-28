@@ -1,19 +1,26 @@
-// Checks the Exercise catalog and builds the single file that seeding uses,
-// db/catalog/catalog.generated.json. It is not committed: the scripts in
-// package.json that need it build it first. See docs/exercise-catalog.md.
+// Checks the Exercise catalog and its illustrations, and builds two files in
+// db/catalog/: catalog.generated.json, which seeding will use, and
+// illustrations.generated.json, which the server finds illustrations in. They
+// are not committed: the scripts in package.json that need them build them
+// first. See docs/exercise-catalog.md.
 //
-//   bun scripts/build-catalog.ts            build the file
+//   bun scripts/build-catalog.ts            build the files
 //   bun scripts/build-catalog.ts --tables   print tables to read and approve
 import { fileURLToPath } from "node:url";
 import {
 	buildCatalog,
 	readExerciseFiles,
 	renderTables,
-	writeCatalog,
+	writeGenerated,
 } from "@/db/catalog/build";
+import {
+	buildIllustrationManifest,
+	readIllustrationFiles,
+} from "@/db/catalog/illustrations";
 import { version } from "../package.json";
 
-const catalogDir = new URL("../db/catalog/", import.meta.url);
+const pathOf = (path: string) =>
+	fileURLToPath(new URL(path, new URL("../", import.meta.url)));
 const args = process.argv.slice(2);
 
 if (args.length > 1 || (args.length === 1 && args[0] !== "--tables")) {
@@ -23,18 +30,23 @@ if (args.length > 1 || (args.length === 1 && args[0] !== "--tables")) {
 
 try {
 	const catalog = buildCatalog(
-		readExerciseFiles(fileURLToPath(new URL("exercises/", catalogDir))),
+		readExerciseFiles(pathOf("db/catalog/exercises/")),
 		version,
 	);
 	if (args[0] === "--tables") {
 		process.stdout.write(renderTables(catalog));
 	} else {
-		writeCatalog(
-			catalog,
-			fileURLToPath(new URL("catalog.generated.json", catalogDir)),
+		const illustrations = buildIllustrationManifest(
+			readIllustrationFiles(pathOf("public/catalog-images/")),
+			catalog.exercises,
+		);
+		writeGenerated(catalog, pathOf("db/catalog/catalog.generated.json"));
+		writeGenerated(
+			illustrations,
+			pathOf("db/catalog/illustrations.generated.json"),
 		);
 		console.log(
-			`Built the Exercise catalog ${version} with ${catalog.exercises.length} exercises.`,
+			`Built the Exercise catalog ${version} with ${catalog.exercises.length} exercises, ${Object.keys(illustrations).length} of them illustrated.`,
 		);
 	}
 } catch (error) {

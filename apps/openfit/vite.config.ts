@@ -23,7 +23,19 @@ export default defineConfig(({ mode }) => {
 		plugins: [
 			tailwindcss(),
 			tanstackStart(),
-			nitro({ preset: "bun", plugins: ["./src/lib/startup-plugin.ts"] }),
+			nitro({
+				preset: "bun",
+				plugins: ["./src/lib/startup-plugin.ts"],
+				// The catalog's illustrations: their addresses change with their content,
+				// so browsers may keep them for a year.
+				publicAssets: [
+					{
+						baseURL: "catalog-images",
+						dir: "public/catalog-images",
+						maxAge: 60 * 60 * 24 * 365,
+					},
+				],
+			}),
 			viteReact(),
 		],
 	};

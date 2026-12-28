@@ -14,7 +14,7 @@ import {
 	buildCatalog,
 	readExerciseFiles,
 	renderTables,
-	writeCatalog,
+	writeGenerated,
 } from "./build";
 import type { CatalogExercise } from "./format";
 import { CATALOG_LOOKUPS } from "./lookups";
@@ -107,7 +107,7 @@ function build() {
 describe("the combined file", () => {
 	it("holds the version, the lookups and every exercise, retired ones included", () => {
 		save(RUNNING, PULL_UP, ASSISTED);
-		writeCatalog(build(), outFile);
+		writeGenerated(build(), outFile);
 		expect(JSON.parse(readFileSync(outFile, "utf8"))).toEqual({
 			version: "1.2.3",
 			...CATALOG_LOOKUPS,
@@ -120,9 +120,9 @@ describe("the combined file", () => {
 	});
 
 	it("replaces an earlier one and leaves nothing else behind", () => {
-		writeCatalog(build(), outFile);
+		writeGenerated(build(), outFile);
 		save(PULL_UP);
-		writeCatalog(build(), outFile);
+		writeGenerated(build(), outFile);
 		expect(JSON.parse(readFileSync(outFile, "utf8")).exercises).toHaveLength(1);
 		expect(readdirSync(root).sort()).toEqual([
 			"catalog.generated.json",
