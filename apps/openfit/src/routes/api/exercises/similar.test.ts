@@ -140,6 +140,50 @@ describe("GET /api/exercises/similar", () => {
 		expect(items[0]?.primaryMuscleIds).toEqual(["chest", "triceps"]);
 	});
 
+	it("finds built-in exercises by alias and unbroken-or-not name, within the other filters", async () => {
+		const { db } = database;
+		await db.insert(schema.exercises).values(
+			[
+				{ id: "barbell_rdl", name: "Barbell Romanian Deadlift" },
+				{ id: "dumbbell_rdl", name: "Dumbbell Romanian Deadlift" },
+				{ id: "pullup", name: "Pull-Up", equipmentId: null },
+			].map((exercise) => ({
+				equipmentId: "barbell",
+				...exercise,
+				catalogKey: exercise.id.replace("_", "-"),
+				categoryId: "strength",
+			})),
+		);
+		await db.insert(schema.exercisePrimaryMuscles).values(
+			["barbell_rdl", "dumbbell_rdl", "pullup"].map((exerciseId) => ({
+				id: `pm_${exerciseId}`,
+				exerciseId,
+				muscleGroupId: "chest",
+			})),
+		);
+		await db.insert(schema.exerciseAliases).values(
+			["barbell_rdl", "dumbbell_rdl"].map((exerciseId) => ({
+				id: `alias_${exerciseId}`,
+				exerciseId,
+				alias: "RDL",
+				normalizedAlias: "rdl",
+			})),
+		);
+		const search = async (q: string) => {
+			const response = await handlers.GET({
+				request: new Request(
+					`http://localhost/api/exercises/similar?q=${q}&primaryMuscleIds=chest&equipmentIds=barbell&exclude=dumbbell_rdl`,
+				),
+			});
+			expect(response.status).toBe(200);
+			const items = (await response.json()) as Array<{ id: string }>;
+			return items.map(({ id }) => id);
+		};
+
+		await expect(search("RDL")).resolves.toEqual(["barbell_rdl"]);
+		await expect(search("pullup")).resolves.toEqual(["pullup"]);
+	});
+
 	it("returns 500 when loading similar exercises fails unexpectedly", async () => {
 		const { sqlite } = database;
 		sqlite.exec("alter table exercises rename to exercises_away");
