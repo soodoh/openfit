@@ -4,7 +4,7 @@
  * finds one left by an interrupted start knows how far it got:
  *
  * 1. `reset-backup-<date>.copying`: the database copy may be partial.
- * 2. `.copied`: the copy is complete, and the migrations run next.
+ * 2. `.migrating`: the copy is complete. The reset may or may not be applied.
  * 3. `.moving-uploads`: the reset is applied. The old uploads have been moved
  *    once the folder holds `uploads/`.
  * 4. No suffix: finished, and never touched again.
@@ -27,7 +27,8 @@ export type ResetBackupOptions = Pick<
 	migrate: () => void;
 };
 
-type UnfinishedStep = "copying" | "copied" | "moving-uploads";
+const UNFINISHED_STEPS = ["copying", "migrating", "moving-uploads"] as const;
+type UnfinishedStep = (typeof UNFINISHED_STEPS)[number];
 type BackupFolder = {
 	/** The folder's path once the backup is finished. */
 	finished: string;
@@ -36,8 +37,9 @@ type BackupFolder = {
 	step: UnfinishedStep | "finished";
 };
 
-const FOLDER_NAME =
-	/^(reset-backup-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\dZ(?:-\d+)?)(?:\.(copying|copied|moving-uploads))?$/;
+const FOLDER_NAME = new RegExp(
+	`^(reset-backup-\\d{4}-\\d\\d-\\d\\dT\\d\\d-\\d\\d-\\d\\dZ(?:-\\d+)?)(?:\\.(${UNFINISHED_STEPS.join("|")}))?$`,
+);
 
 function findBackupFolders(dataDir: string): BackupFolder[] {
 	if (!fs.existsSync(dataDir)) {
@@ -57,7 +59,11 @@ function findBackupFolders(dataDir: string): BackupFolder[] {
 	return folders.sort((a, b) => a.finished.localeCompare(b.finished));
 }
 
-/** The finished backups in the data directory, oldest first, as full paths. */
+/**
+ * The finished backups in the data directory, oldest first, as full paths. Each
+ * holds a complete database copy. It lacks `uploads/` if the database was put
+ * back or replaced before they were moved.
+ */
 export function listResetBackups(dataDir: string): string[] {
 	return findBackupFolders(dataDir)
 		.filter(({ step }) => step === "finished")
@@ -125,16 +131,15 @@ function discard(folder: BackupFolder): void {
 
 /**
  * Deals with what earlier starts left, when the database is not one they reset:
- * it is still old, or somebody replaced it. Uploads now belong to this database,
- * so no earlier backup may take them any more.
+ * it is still old, or somebody put back or replaced it. The live uploads belong
+ * to this database, so an earlier backup is finished without them.
  */
-function settleEarlierBackups(dataDir: string, age: "new" | "old"): void {
+function settleEarlierBackups(dataDir: string): void {
 	for (const folder of findBackupFolders(dataDir)) {
-		const superseded = folder.step === "copied" && age === "old";
-		if (folder.step === "copying" || superseded) {
+		if (folder.step === "copying") {
 			discard(folder);
 		} else if (folder.step !== "finished") {
-			// The only copy of a database that was reset or removed since.
+			// This may be the only copy of what the database held back then.
 			advance(folder, "finished");
 		}
 	}
@@ -151,41 +156,59 @@ function newBackupFolder(dataDir: string): BackupFolder {
 	return { finished, current: `${finished}.copying`, step: "copying" };
 }
 
-/** Finds, before the reset, a layout whose uploads could not be moved after it. */
-function checkUploadsCanMove({
-	dataDir,
-	uploadsDir,
-}: Pick<ResetBackupOptions, "dataDir" | "uploadsDir">): void {
-	const uploads = fs.lstatSync(uploadsDir, { throwIfNoEntry: false });
-	if (
-		uploads &&
-		!(uploads.isDirectory() && uploads.dev === fs.statSync(dataDir).dev)
-	) {
-		throw new Error(
-			`"${uploadsDir}" must be a plain folder on the same volume as "${dataDir}", not a link or a mount of its own`,
-		);
+/**
+ * Finds out before the reset whether the uploads could be moved after it, by
+ * renaming them onto a folder that isn't empty. That always fails, but for
+ * another reason if they are a link, a mount, or not this user's to move.
+ */
+function checkUploadsCanMove(folder: BackupFolder, uploadsDir: string): void {
+	const occupied = path.join(folder.current, "uploads-check");
+	fs.mkdirSync(path.join(occupied, "occupied"), { recursive: true });
+	try {
+		fs.renameSync(uploadsDir, occupied);
+	} catch (error) {
+		const { code } = error as NodeJS.ErrnoException;
+		// ENOENT: there are no uploads.
+		if (code !== "ENOTEMPTY" && code !== "EEXIST" && code !== "ENOENT") {
+			throw new Error(
+				`"${uploadsDir}" can't be moved (${messageOf(error)}). It must be a plain folder that OpenFit's user can write to, not a link or a mount of its own`,
+				{ cause: error },
+			);
+		}
 	}
+	fs.rmSync(occupied, { recursive: true });
 }
 
-function copyDatabase(db: ResetBackupOptions["db"], dataDir: string): void {
+function startBackup({
+	db,
+	dataDir,
+	uploadsDir,
+}: Pick<ResetBackupOptions, "db" | "dataDir" | "uploadsDir">): BackupFolder {
 	fs.mkdirSync(dataDir, { recursive: true });
 	const folder = newBackupFolder(dataDir);
 	// It holds password hashes and sign-in tokens.
 	fs.mkdirSync(folder.current, { mode: 0o700 });
 	try {
+		checkUploadsCanMove(folder, uploadsDir);
 		const copy = path.join(folder.current, DATABASE_FILENAME);
 		// Unlike a file copy, this includes the write-ahead log.
 		db.run(sql`VACUUM INTO ${copy}`);
 		syncToDisk(copy);
 		syncFolder(folder.current);
-		advance(folder, "copied");
+		advance(folder, "migrating");
+		return folder;
 	} catch (error) {
-		try {
-			discard(folder);
-		} catch {
-			// The next start discards it; report why the copy failed.
-		}
+		tryToDiscard(folder);
 		throw error;
+	}
+}
+
+/** For use while another error is being reported, which matters more. */
+function tryToDiscard(folder: BackupFolder): void {
+	try {
+		discard(folder);
+	} catch {
+		// The next start deals with it.
 	}
 }
 
@@ -205,7 +228,7 @@ function moveUploads(folder: BackupFolder, uploadsDir: string): void {
 
 function finishBackup(folder: BackupFolder, uploadsDir: string): void {
 	try {
-		if (folder.step === "copied") {
+		if (folder.step === "migrating") {
 			advance(folder, "moving-uploads");
 		}
 		moveUploads(folder, uploadsDir);
@@ -228,8 +251,9 @@ function messageOf(error: unknown): string {
  * finishes the backup of a start that was interrupted. Call it before the
  * server accepts requests, so that no new upload can be moved.
  *
- * Throws with nothing changed if the database can't be copied, and after the
- * reset if the uploads can't be moved; the next call then tries that again.
+ * Throws with nothing changed if the database can't be copied or a migration
+ * fails. Throws after the reset if the uploads can't be moved; the next call then
+ * tries that again.
  */
 export function migrateWithResetBackup({
 	db,
@@ -239,26 +263,34 @@ export function migrateWithResetBackup({
 	migrate,
 }: ResetBackupOptions): void {
 	const age = readInstanceAge(db, resetMigration);
+	let started: BackupFolder | undefined;
 	if (age !== "reset") {
 		try {
-			settleEarlierBackups(dataDir, age);
+			settleEarlierBackups(dataDir);
 			if (age === "old") {
-				checkUploadsCanMove({ dataDir, uploadsDir });
-				copyDatabase(db, dataDir);
+				started = startBackup({ db, dataDir, uploadsDir });
 			}
 		} catch (error) {
 			throw new Error(
-				`Could not back up "${dataDir}" before the one-time reset, so nothing was changed: ${messageOf(error)}. Check its free space and permissions, then start OpenFit again.`,
+				`Could not prepare the backup in "${dataDir}" before the one-time reset, so nothing was changed: ${messageOf(error)}. Fix this, then start OpenFit again.`,
 				{ cause: error },
 			);
 		}
 	}
 
-	migrate();
-
-	if (readInstanceAge(db, resetMigration) !== "reset") {
-		throw new Error("The migrations did not include the one-time reset.");
+	try {
+		migrate();
+		if (readInstanceAge(db, resetMigration) !== "reset") {
+			throw new Error("The migrations did not include the one-time reset.");
+		}
+	} catch (error) {
+		// Without this, every failing start would leave another copy.
+		if (started && readInstanceAge(db, resetMigration) === "old") {
+			tryToDiscard(started);
+		}
+		throw error;
 	}
+
 	for (const folder of findBackupFolders(dataDir)) {
 		if (folder.step === "copying") {
 			discard(folder);

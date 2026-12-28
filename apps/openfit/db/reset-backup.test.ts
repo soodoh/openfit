@@ -28,6 +28,9 @@ let sqlite: DatabaseSync;
 /** Writes the first `count` migrations as a version of OpenFit ships them. */
 function migrationsFolder(count: number): string {
 	const folder = path.join(root, `migrations-${count}`);
+	if (fs.existsSync(folder)) {
+		return folder;
+	}
 	fs.mkdirSync(path.join(folder, "meta"), { recursive: true });
 	const shipped = MIGRATIONS.slice(0, count);
 	for (const { when, sql } of shipped) {
@@ -135,6 +138,13 @@ function otherEntries(): string[] {
 		.filter((name) => !/^(openfit\.db(-wal|-shm)?|uploads)$/.test(name));
 }
 
+/** What an interrupted or failed database copy leaves behind. */
+function writePartialCopy(): void {
+	const copying = otherEntries().filter((name) => name.endsWith(".copying"));
+	expect(copying).toHaveLength(1);
+	fs.writeFileSync(path.join(dataDir, copying[0], "openfit.db"), "SQLite");
+}
+
 class Killed extends Error {}
 
 /**
@@ -142,7 +152,7 @@ class Killed extends Error {}
  * it does afterwards reaches the disk, not even its cleanup. Returns whether
  * the start got that far.
  */
-function startAndKill(step: number): boolean {
+function startAndKill(step: number, { failMigrations = false } = {}): boolean {
 	const db = createDrizzle(sqlite);
 	const folder = migrationsFolder(3);
 	let steps = 0;
@@ -164,7 +174,7 @@ function startAndKill(step: number): boolean {
 			}
 			return change(...args);
 		};
-	const { mkdirSync, renameSync, rmSync, writeFileSync } = fs;
+	const { mkdirSync, renameSync, rmSync } = fs;
 	const spies = [
 		vi.spyOn(fs, "mkdirSync").mockImplementation(killAt(mkdirSync) as never),
 		vi.spyOn(fs, "renameSync").mockImplementation(killAt(renameSync)),
@@ -183,12 +193,16 @@ function startAndKill(step: number): boolean {
 				run: killAt(
 					(query: SQL) => db.run(query),
 					() => {
-						const [copying] = otherEntries();
-						writeFileSync(path.join(dataDir, copying, "openfit.db"), "SQLite");
+						writePartialCopy();
 					},
 				),
 			},
-			migrate: killAt(() => migrate(db as never, { migrationsFolder: folder })),
+			migrate: killAt(() => {
+				if (failMigrations) {
+					throw new Error("migration failed");
+				}
+				migrate(db as never, { migrationsFolder: folder });
+			}),
 		});
 		return false;
 	} catch (error) {
@@ -215,7 +229,7 @@ function removeDataDir(): void {
 }
 
 beforeEach(() => {
-	// As with the database's own syncing.
+	// Slow, and like the database's own syncing it only matters in a power cut.
 	vi.spyOn(fs, "fsyncSync").mockImplementation(() => {});
 	root = fs.mkdtempSync(path.join(os.tmpdir(), "openfit-reset-backup-"));
 	dataDir = path.join(root, "data");
@@ -348,14 +362,15 @@ describe("migrateWithResetBackup", () => {
 		it("changes nothing on a full disk, and works once there is space", () => {
 			const db = createDrizzle(sqlite);
 			const run = () => {
-				const [copying] = otherEntries();
-				fs.writeFileSync(path.join(dataDir, copying, "openfit.db"), "SQLite");
+				writePartialCopy();
 				throw new Error("database or disk is full");
 			};
 
 			expect(() =>
 				startNewVersion({ db: { values: db.values.bind(db), run } }),
-			).toThrow(/Could not back up .* nothing was changed.*disk is full/);
+			).toThrow(
+				/Could not prepare the backup .* nothing was changed.*disk is full/,
+			);
 			expectNothingChanged();
 
 			startNewVersion();
@@ -370,29 +385,45 @@ describe("migrateWithResetBackup", () => {
 				fs.chmodSync(dataDir, 0o500);
 
 				expect(() => startNewVersion()).toThrow(
-					/Could not back up .* nothing was changed.*EACCES/,
+					/Could not prepare the backup .* nothing was changed.*EACCES/,
 				);
 				expectNothingChanged();
 			},
 		);
 
-		it("changes nothing when uploads are a link, which could not be moved after the reset", () => {
+		it("changes nothing when the uploads are a link, which could not be moved after the reset", () => {
 			const elsewhere = path.join(root, "elsewhere");
 			fs.renameSync(uploadsDir, elsewhere);
 			fs.symlinkSync(elsewhere, uploadsDir);
 
 			expect(() => startNewVersion()).toThrow(
-				/nothing was changed.*must be a plain folder/,
+				/nothing was changed.*uploads" can't be moved.*must be a plain folder/,
 			);
 			expectNothingChanged();
 		});
+
+		it.skipIf(process.getuid?.() === 0)(
+			"changes nothing when the uploads belong to somebody else",
+			() => {
+				fs.chmodSync(uploadsDir, 0o500);
+				try {
+					expect(() => startNewVersion()).toThrow(
+						/nothing was changed.*uploads" can't be moved.*EACCES/,
+					);
+				} finally {
+					fs.chmodSync(uploadsDir, 0o700);
+				}
+				expectNothingChanged();
+			},
+		);
 	});
 
 	describe("when the uploads can't be moved", () => {
 		function failToMoveUploads(): void {
 			const { renameSync } = fs;
 			const spy = vi.spyOn(fs, "renameSync").mockImplementation((from, to) => {
-				if (from === uploadsDir) {
+				// Only after the reset; the check before it finds nothing wrong.
+				if (from === uploadsDir && appliedMigrations().includes(RESET)) {
 					throw new Error("EACCES: permission denied");
 				}
 				renameSync(from, to);
@@ -442,7 +473,8 @@ describe("migrateWithResetBackup", () => {
 		});
 	});
 
-	describe("when a start is interrupted", () => {
+	// Each test goes through many starts, which takes a while on a busy machine.
+	describe("when a start is interrupted", { timeout: 30_000 }, () => {
 		function prepare(): void {
 			removeDataDir();
 			createDataDir();
@@ -463,10 +495,18 @@ describe("migrateWithResetBackup", () => {
 			upload("new.jpg");
 			startNewVersion();
 
-			expect(backups()).toEqual([
-				{ workouts: expected, uploads: ["bench.jpg"] },
-			]);
-			expect(otherEntries()).toHaveLength(1);
+			const all = listResetBackups(dataDir);
+			expect(contentsOf(all[all.length - 1])).toEqual({
+				workouts: expected,
+				uploads: ["bench.jpg"],
+			});
+			// A start killed during the migrations can't tell whether they were
+			// applied, so its copy is kept too.
+			for (const extra of all.slice(0, -1)) {
+				expect(databaseCopyIn(extra)).toEqual(["Leg day"]);
+				expect(fs.readdirSync(extra)).toEqual(["openfit.db"]);
+			}
+			expect(otherEntries()).toHaveLength(all.length);
 			expect(workoutsIn(sqlite)).toEqual([]);
 			expect(fs.readdirSync(uploadsDir)).toEqual(["new.jpg"]);
 		}
@@ -494,21 +534,13 @@ describe("migrateWithResetBackup", () => {
 				first += 1;
 			}
 			expect(first).toBeGreaterThan(8);
-		}, 30_000);
+		});
 
 		it("never takes a partial copy for a backup, or moves uploads, if the database was then replaced", () => {
-			let step = 0;
+			let step = 1;
 			let kept = 0;
-			for (;;) {
-				prepare();
-				// Leaves a complete copy, which the interrupted start discards.
-				startNewVersionThatFailsToMigrate();
-				if (step > 0) {
-					startAndKill(step);
-				}
-				if (appliedMigrations().includes(RESET)) {
-					break;
-				}
+			// Failing migrations make the start discard its complete copy as well.
+			for (prepare(); killWhileMigrationsFail(step); prepare()) {
 				removeDatabase();
 				openDatabase();
 
@@ -524,8 +556,31 @@ describe("migrateWithResetBackup", () => {
 				step += 1;
 			}
 			// Both kinds were met: complete copies and partial ones.
-			expect(kept).toBeGreaterThan(1);
-			expect(kept).toBeLessThan(step);
+			expect(kept).toBeGreaterThan(0);
+			expect(kept).toBeLessThan(step - 1);
+		});
+
+		it("keeps the copy if the reset was applied and an older database is put back", () => {
+			prepare();
+			// Killed right after the reset, before anything could record it.
+			let step = 1;
+			while (startAndKill(step) && !appliedMigrations().includes(RESET)) {
+				prepare();
+				step += 1;
+			}
+			removeDatabase();
+			openDatabase();
+			startOldVersion();
+			logWorkout("From an older backup");
+
+			startNewVersion();
+
+			const [first, second] = listResetBackups(dataDir);
+			expect(databaseCopyIn(first)).toEqual(["Leg day"]);
+			expect(contentsOf(second)).toEqual({
+				workouts: ["From an older backup"],
+				uploads: ["bench.jpg"],
+			});
 		});
 
 		it("doesn't collect copies while the migrations keep failing", () => {
@@ -533,10 +588,19 @@ describe("migrateWithResetBackup", () => {
 			startNewVersionThatFailsToMigrate();
 			startNewVersionThatFailsToMigrate();
 
-			expect(otherEntries()).toHaveLength(1);
-			expect(listResetBackups(dataDir)).toEqual([]);
+			expect(otherEntries()).toEqual([]);
 			expectNextStartToFinish();
 		});
+
+		function killWhileMigrationsFail(step: number): boolean {
+			try {
+				return startAndKill(step, { failMigrations: true });
+			} catch (error) {
+				// It ran to its end without being killed.
+				expect(error).toEqual(new Error("migration failed"));
+				return false;
+			}
+		}
 
 		function startNewVersionThatFailsToMigrate(): void {
 			expect(() =>
