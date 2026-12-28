@@ -1239,6 +1239,9 @@ describe("WorkoutSetRow", () => {
 								set={buildSet({
 									restTime,
 									rpe,
+									// About the longest values a set commonly holds.
+									reps: 120,
+									weight: 102.5,
 									// A captioned weight column lines up differently.
 									exercise: {
 										loadType:
@@ -1261,6 +1264,17 @@ describe("WorkoutSetRow", () => {
 						width,
 						unitNames: [repUnit, weightUnit],
 					});
+					// Rest time and RPE move to a second line together, or not at all.
+					const top = (name: RegExp) =>
+						screen
+							.getByRole("button", { name })
+							.element()
+							.getBoundingClientRect().top;
+					expect(top(/rest time/i)).toBe(top(/RPE/));
+					// Neither value is cut off in a column squeezed to fit its unit.
+					for (const input of screen.getByRole("textbox").elements()) {
+						expect(input.scrollWidth).toBeLessThanOrEqual(input.clientWidth);
+					}
 				},
 			);
 		});

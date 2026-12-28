@@ -109,6 +109,8 @@ export const WorkoutSetRow = ({
 	// On phones each column asks for room for its input with a unit beside it, and
 	// they stack where the line can't hold both. From `sm` a column is never
 	// narrower than what it holds, so the line wraps only where that doesn't fit.
+	// The inputs' minimums there keep "120" and "102.5" whole; they are important
+	// to outrank the 44px one a touch target sets.
 	const columnMinWidth = "min-w-[min(100%,8.75rem)] sm:min-w-min";
 	const [detailsOpen, setDetailsOpen] = useState(false);
 	const [restPopoverOpen, setRestPopoverOpen] = useState(false);
@@ -449,7 +451,7 @@ export const WorkoutSetRow = ({
 							aria-label="Reps"
 							disabled={logger.readOnly}
 							defaultValue={set.reps}
-							className="h-9 px-1.5 sm:px-3 text-sm text-right font-medium flex-1 min-w-11 tempo-numeric"
+							className="h-9 px-1.5 sm:px-3 text-sm text-right font-medium flex-1 min-w-11 sm:min-w-14! tempo-numeric"
 							onBlur={(event) => logger.saveField(event.target, "reps")}
 						/>
 						{repUnitMenu}
@@ -476,15 +478,18 @@ export const WorkoutSetRow = ({
 								aria-label={captioned ? undefined : weightName}
 								disabled={logger.readOnly}
 								defaultValue={set.weight}
-								className="h-9 px-1.5 sm:px-3 text-sm text-right font-medium flex-1 min-w-11 tempo-numeric"
+								className="h-9 px-1.5 sm:px-3 text-sm text-right font-medium flex-1 min-w-11 sm:min-w-18! tempo-numeric"
 								onBlur={(event) => logger.saveField(event.target, "weight")}
 							/>
 							{weightUnitMenu}
 						</div>
 					</div>
 
-					{restPopover}
-					{effortPopover}
+					{/* From `sm` the two wrap together; on phones each wraps alone. */}
+					<div className="contents sm:flex sm:gap-2">
+						{restPopover}
+						{effortPopover}
+					</div>
 				</div>
 			</div>
 
