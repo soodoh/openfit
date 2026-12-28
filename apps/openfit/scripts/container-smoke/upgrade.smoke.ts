@@ -86,7 +86,7 @@ async function request(
 	return response;
 }
 
-async function call<T>(
+async function requestJson<T>(
 	deployment: Deployment,
 	path: string,
 	options?: ApiRequest,
@@ -104,13 +104,15 @@ async function authenticate(
 		method: "POST",
 		json: { email: EMAIL, password, name: "Upgrade Smoke" },
 	});
-	const cookie = response.headers
+	const cookies = response.headers
 		.getSetCookie()
-		.map((header) => header.split(";")[0])
-		.join("; ");
-	expect(cookie).toContain("session_token=");
-	deployment.redact(cookie.slice(cookie.indexOf("=") + 1));
-	return cookie;
+		.map((header) => header.split(";")[0] ?? "");
+	for (const cookie of cookies) {
+		deployment.redact(cookie.slice(cookie.indexOf("=") + 1));
+	}
+	const header = cookies.join("; ");
+	expect(header).toContain("session_token=");
+	return header;
 }
 
 interface Workout {
@@ -145,7 +147,7 @@ async function addData(
 	cookie: string,
 ): Promise<AddedData> {
 	const firstId = async (path: string) => {
-		const [first] = await call<{ id: string }[]>(deployment, path);
+		const [first] = await requestJson<{ id: string }[]>(deployment, path);
 		if (!first) {
 			throw new Error(`${path} is empty`);
 		}
@@ -153,7 +155,7 @@ async function addData(
 	};
 	const muscleId = await firstId("/api/lookups/muscle-groups");
 	const post = <T>(path: string, json: unknown) =>
-		call<T>(deployment, path, { method: "POST", cookie, json });
+		requestJson<T>(deployment, path, { method: "POST", cookie, json });
 	const patch = (path: string, json: unknown) =>
 		request(deployment, path, { method: "PATCH", cookie, json });
 
@@ -175,7 +177,9 @@ async function addData(
 	});
 	// What that answers differs between releases; the workout reads the same.
 	const [set] = setsOf(
-		await call<Workout>(deployment, `/api/sessions/${session.id}`, { cookie }),
+		await requestJson<Workout>(deployment, `/api/sessions/${session.id}`, {
+			cookie,
+		}),
 	);
 	await patch(`/api/sets/${set?.id}`, {
 		reps: 8,
@@ -190,11 +194,15 @@ async function addData(
 		"file",
 		new File([UPLOADED_IMAGE], "upload.png", { type: "image/png" }),
 	);
-	const upload = await call<{ path: string }>(deployment, "/api/upload", {
-		method: "POST",
-		cookie,
-		form,
-	});
+	const upload = await requestJson<{ path: string }>(
+		deployment,
+		"/api/upload",
+		{
+			method: "POST",
+			cookie,
+			form,
+		},
+	);
 
 	return {
 		exerciseId: exercise.id,
@@ -253,7 +261,7 @@ describe("upgrade on a kept volume", () => {
 
 			const cookie = await authenticate(deployment, "sign-in", password);
 
-			const workout = await call<Workout>(
+			const workout = await requestJson<Workout>(
 				deployment,
 				`/api/sessions/${added.sessionId}`,
 				{ cookie },
@@ -271,7 +279,7 @@ describe("upgrade on a kept volume", () => {
 			]);
 
 			expect(
-				await call(deployment, `/api/exercises/${added.exerciseId}`, {
+				await requestJson(deployment, `/api/exercises/${added.exerciseId}`, {
 					cookie,
 				}),
 			).toMatchObject({

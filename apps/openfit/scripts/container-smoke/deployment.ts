@@ -1,4 +1,4 @@
-// Harness for the container contract smoke test.
+// Harness for the container smoke tests.
 //
 // Each Deployment is one Compose project built from the reference
 // `deploy/compose.yaml` plus an optional override. Secret files and bind-mounted
@@ -34,8 +34,8 @@ const STAGE_ROOT = process.env.OPENFIT_SMOKE_STAGE_ROOT ?? "/tmp/openfit-smoke";
 
 const REMOTE_HOST = remoteDaemonHost(process.env.DOCKER_HOST);
 
-// Every deployment skips the exercise image downloads, so no test needs the
-// network or waits for 1,700 images.
+// Every deployment skips the exercise image downloads, so no test waits for
+// 1,700 images from the network.
 const BASE_OVERRIDE = [
 	"services:",
 	`  ${SERVICE}:`,
@@ -180,7 +180,7 @@ export class Deployment {
 	/** The project's stage path on the Docker daemon host. */
 	readonly stagePath: string;
 	readonly secretValues: Readonly<Record<SecretName, string>>;
-	readonly #image: string;
+	readonly #helperImage: string;
 	readonly #composeFiles: string[];
 	readonly #env: Record<string, string | undefined>;
 	readonly #clientDir: string;
@@ -197,7 +197,7 @@ export class Deployment {
 	}) {
 		this.project = fields.project;
 		this.stagePath = `${STAGE_ROOT}/${fields.project}`;
-		this.#image = fields.image;
+		this.#helperImage = fields.image;
 		this.#composeFiles = fields.composeFiles;
 		this.#env = fields.env;
 		this.#clientDir = fields.clientDir;
@@ -287,7 +287,7 @@ export class Deployment {
 				"sh",
 				"--volume",
 				`${STAGE_ROOT}:/stage`,
-				this.#image,
+				this.#helperImage,
 				"-euc",
 				script,
 			],
