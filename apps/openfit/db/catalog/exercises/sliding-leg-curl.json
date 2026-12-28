@@ -1,0 +1,27 @@
+{
+	"catalogKey": "sliding-leg-curl",
+	"name": "Sliding Leg Curl",
+	"category": "strength",
+	"equipment": "other",
+	"aliases": [
+		{
+			"alias": "Slider Hamstring Curl",
+			"importDefault": true
+		},
+		{
+			"alias": "Glider Leg Curl",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["hamstrings"],
+	"secondaryMuscles": ["glutes", "calves"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

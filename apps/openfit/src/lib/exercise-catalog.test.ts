@@ -14,6 +14,17 @@ import { runTransaction } from "@/db/transaction";
 import { database } from "@/test/db-mock";
 
 vi.mock("@/db", () => import("@/test/db-mock"));
+vi.mock("@/db/catalog/illustrations.generated.json", () => ({
+	default: {
+		"pull-up": {
+			slides: [
+				"/catalog-images/pull-up/1.webp?v=aa",
+				"/catalog-images/pull-up/2.webp?v=bb",
+			],
+			thumbnail: "/catalog-images/pull-up/thumb.webp?v=cc",
+		},
+	},
+}));
 
 import {
 	browseExercises,
@@ -65,6 +76,7 @@ async function seedReferenceData() {
 type SeedExerciseOptions = {
 	id: string;
 	name: string;
+	catalogKey?: string;
 	categoryId?: string;
 	equipmentId?: string | null;
 	level?: "beginner" | "intermediate" | "expert";
@@ -83,6 +95,7 @@ async function seedExercise(options: SeedExerciseOptions) {
 	await db.insert(schema.exercises).values({
 		id: options.id,
 		name: options.name,
+		catalogKey: options.catalogKey ?? null,
 		categoryId: options.categoryId ?? "strength",
 		equipmentId: options.equipmentId ?? null,
 		level: options.level ?? "beginner",
@@ -553,6 +566,114 @@ describe("exercise catalog visibility and reads", () => {
 				secondaryMuscleIds: [],
 			}),
 		]);
+	});
+});
+
+describe("catalog illustrations", () => {
+	const VIEWER = { userId: "user_1" };
+	const UPLOAD = "/api/uploads/pull-up.webp";
+
+	async function readImages(id: string) {
+		const [browsed, searched, detail, admin] = await Promise.all([
+			browseExercises(VIEWER),
+			searchExercises(VIEWER),
+			getExerciseDetail(VIEWER, id),
+			listSharedExercisesPage({ page: 1, pageSize: 10 }),
+		]);
+		const byId = (exercise: { id: string }) => exercise.id === id;
+		return {
+			browsed: browsed.page.find(byId)?.imageUrl,
+			searched: searched.find(byId)?.imageUrl,
+			detail: detail?.imageUrls,
+			admin: admin.items.find(byId)?.imageUrls,
+		};
+	}
+
+	it("shows the thumbnail in lists and the slides in details, and no uploads to admins", async () => {
+		await seedExercise({
+			id: "built_in",
+			name: "Pull-Up",
+			catalogKey: "pull-up",
+		});
+		await expect(readImages("built_in")).resolves.toEqual({
+			browsed: "/catalog-images/pull-up/thumb.webp?v=cc",
+			searched: "/catalog-images/pull-up/thumb.webp?v=cc",
+			detail: [
+				"/catalog-images/pull-up/1.webp?v=aa",
+				"/catalog-images/pull-up/2.webp?v=bb",
+			],
+			admin: [],
+		});
+	});
+
+	it("shows uploaded images instead of the whole set, until they are removed", async () => {
+		await seedExercise({
+			id: "built_in",
+			name: "Pull-Up",
+			catalogKey: "pull-up",
+			imageUrls: [UPLOAD],
+		});
+		await expect(readImages("built_in")).resolves.toEqual({
+			browsed: UPLOAD,
+			searched: UPLOAD,
+			detail: [UPLOAD],
+			admin: [UPLOAD],
+		});
+
+		await updateExercise(
+			{ role: "admin" },
+			"built_in",
+			{ imageUrls: [] },
+			{ uploadsDir },
+		);
+		await expect(readImages("built_in")).resolves.toMatchObject({
+			browsed: "/catalog-images/pull-up/thumb.webp?v=cc",
+			admin: [],
+		});
+	});
+
+	it("shows no image for an exercise without files or without a key", async () => {
+		await seedExercise({ id: "no_files", name: "Dip", catalogKey: "dip" });
+		await seedExercise({ id: "no_key", name: "Pull-Up" });
+		const none = { browsed: null, searched: null, detail: [], admin: [] };
+		await expect(readImages("no_files")).resolves.toEqual(none);
+		await expect(readImages("no_key")).resolves.toEqual(none);
+	});
+
+	it("refuses to store a catalog address, and then saves nothing", async () => {
+		await seedExercise({
+			id: "built_in",
+			name: "Pull-Up",
+			catalogKey: "pull-up",
+			imageUrls: [UPLOAD],
+		});
+		const imageUrls = [UPLOAD, "/catalog-images/pull-up/1.webp?v=aa"];
+		const refusal = {
+			code: "INVALID",
+			message: "Catalog illustrations can't be saved as an exercise's images",
+		};
+		await expect(
+			updateExercise({ role: "admin" }, "built_in", {
+				name: "Chin-Up",
+				imageUrls,
+			}),
+		).rejects.toMatchObject(refusal);
+		await expect(
+			createExercise(
+				{ role: "admin" },
+				{ name: "Chin-Up", categoryId: "strength", imageUrls },
+			),
+		).rejects.toMatchObject(refusal);
+
+		const { db } = database;
+		await expect(
+			db.select({ name: schema.exercises.name }).from(schema.exercises),
+		).resolves.toEqual([{ name: "Pull-Up" }]);
+		await expect(
+			db
+				.select({ path: schema.exerciseImages.path })
+				.from(schema.exerciseImages),
+		).resolves.toEqual([{ path: UPLOAD }]);
 	});
 });
 

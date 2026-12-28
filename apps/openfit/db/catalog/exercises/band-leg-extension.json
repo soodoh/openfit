@@ -1,0 +1,23 @@
+{
+	"catalogKey": "band-leg-extension",
+	"name": "Band Leg Extension",
+	"category": "strength",
+	"equipment": "resistance-band",
+	"aliases": [
+		{
+			"alias": "Banded Leg Extension",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

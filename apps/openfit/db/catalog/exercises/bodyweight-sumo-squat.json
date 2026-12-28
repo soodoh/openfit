@@ -1,0 +1,27 @@
+{
+	"catalogKey": "bodyweight-sumo-squat",
+	"name": "Bodyweight Sumo Squat",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Sumo Squat",
+			"importDefault": false
+		},
+		{
+			"alias": "Bodyweight Plie Squat",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

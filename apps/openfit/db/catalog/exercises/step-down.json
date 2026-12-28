@@ -1,0 +1,27 @@
+{
+	"catalogKey": "step-down",
+	"name": "Step-Down",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Lateral Step-Down",
+			"importDefault": true
+		},
+		{
+			"alias": "Eccentric Step-Down",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

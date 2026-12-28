@@ -53,13 +53,22 @@ RUN bun install --frozen-lockfile --ignore-scripts
 
 # Copy source and build the openfit workspace
 COPY . .
-RUN bun run build:openfit
+# The image takes the illustrations from their own stage instead.
+RUN bun run build:openfit && rm -r apps/openfit/.output/public/catalog-images
 # Bundle the start script with the app modules it imports (config, migrations,
 # seed, auth), so the runtime image needs no source; npm packages stay external.
 RUN bun build apps/openfit/scripts/start.ts --target=bun --packages=external \
   --outfile=apps/openfit/.start/start.js
 
-# Stage 3: Runtime
+# Stage 3: The catalog's illustrations, for a layer of their own, so that updating
+# the app doesn't download them again. That takes the same layer from every build,
+# also without a build cache, so the files and folders all get one fixed date.
+FROM oven/bun:${BUN_VERSION}-alpine AS illustrations
+
+COPY apps/openfit/public/catalog-images /layer/app/.output/public/catalog-images
+RUN find /layer -exec touch -d @0 {} +
+
+# Stage 4: Runtime
 FROM oven/bun:${BUN_VERSION}-alpine AS runner
 
 # tini forwards signals to the server and reaps zombies as PID 1.
@@ -67,6 +76,8 @@ RUN apk add --no-cache tini
 
 WORKDIR /app
 
+# --link keeps the layer the same when the layers below it change.
+COPY --link --from=illustrations /layer/ /
 COPY --from=deps /repo/node_modules ./node_modules
 COPY --from=builder /repo/apps/openfit/package.json ./package.json
 COPY --from=builder /repo/apps/openfit/.output ./.output

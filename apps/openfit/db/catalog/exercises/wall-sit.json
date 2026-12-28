@@ -1,0 +1,23 @@
+{
+	"catalogKey": "wall-sit",
+	"name": "Wall Sit",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Wall Squat",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps"],
+	"secondaryMuscles": ["glutes"],
+	"level": "beginner",
+	"force": "static",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

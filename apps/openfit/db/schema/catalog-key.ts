@@ -1,4 +1,4 @@
-import { text } from "drizzle-orm/sqlite-core";
+import { integer, text } from "drizzle-orm/sqlite-core";
 
 /**
  * The permanent identity of what the **Exercise catalog** ships: a lowercase
@@ -8,5 +8,12 @@ export function catalogKey() {
 	return text("catalog_key").unique();
 }
 
-/** Query options for a row sent to the browser, which doesn't get its key. */
-export const withoutCatalogKey = { columns: { catalogKey: false } } as const;
+/** When a sync first found that the **Exercise catalog** had retired this row. */
+export function retiredAt() {
+	return integer("retired_at", { mode: "timestamp" });
+}
+
+/** Query options for a lookup sent to the browser, without what only the sync uses. */
+export const withoutCatalogColumns = {
+	columns: { catalogKey: false, retiredAt: false },
+} as const;

@@ -1,0 +1,27 @@
+{
+	"catalogKey": "bodyweight-calf-raise",
+	"name": "Bodyweight Calf Raise",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Standing Calf Raise",
+			"importDefault": false
+		},
+		{
+			"alias": "Calf Raise",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["calves"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

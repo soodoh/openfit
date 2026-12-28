@@ -1,0 +1,31 @@
+{
+	"catalogKey": "seated-calf-raise",
+	"name": "Seated Calf Raise",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Seated Calf Raise Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Soleus Raise",
+			"importDefault": true
+		},
+		{
+			"alias": "Plate-Loaded Seated Calf Raise",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["calves"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

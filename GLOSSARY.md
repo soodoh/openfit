@@ -48,7 +48,7 @@ A private exercise created by an individual user for their own training, separat
 _Avoid_: User exercise, personal workout
 
 **Training type**:
-A built-in exercise that is a particular way of doing another one, such as Tempo Run for Running. It shares that exercise's illustration.
+A built-in exercise that is a particular way of doing another one, such as Tempo Run for Running. It shares that exercise's illustration unless it has its own.
 _Avoid_: Session type, workout type, variation
 
 **Load type**:

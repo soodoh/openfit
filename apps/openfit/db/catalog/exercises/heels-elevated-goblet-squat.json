@@ -1,0 +1,27 @@
+{
+	"catalogKey": "heels-elevated-goblet-squat",
+	"name": "Heels-Elevated Goblet Squat",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Cyclist Squat",
+			"importDefault": true
+		},
+		{
+			"alias": "Heel-Elevated Goblet Squat",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps"],
+	"secondaryMuscles": ["glutes", "adductors"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}
