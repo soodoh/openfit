@@ -184,6 +184,8 @@ export class Deployment {
 	readonly #composeFiles: string[];
 	readonly #env: Record<string, string | undefined>;
 	readonly #clientDir: string;
+	/** Values that `redactedLogs` never prints. */
+	readonly #sensitive: Set<string>;
 
 	private constructor(fields: {
 		project: string;
@@ -200,6 +202,7 @@ export class Deployment {
 		this.#env = fields.env;
 		this.#clientDir = fields.clientDir;
 		this.secretValues = fields.secretValues;
+		this.#sensitive = new Set(Object.values(fields.secretValues));
 	}
 
 	static async create(options: DeploymentOptions): Promise<Deployment> {
@@ -331,13 +334,26 @@ export class Deployment {
 
 	compose(
 		args: readonly string[],
-		options?: { timeoutMs?: number },
+		options?: { stdin?: string; timeoutMs?: number },
 	): Promise<CommandResult> {
 		const files = this.#composeFiles.flatMap((file) => ["--file", file]);
 		return runCommand(
 			["docker", "compose", "--project-name", this.project, ...files, ...args],
-			{ env: this.#env, timeoutMs: options?.timeoutMs },
+			{ env: this.#env, ...options },
 		);
+	}
+
+	/**
+	 * Replaces the running service with `image` the way an upgrade does: the
+	 * containers go, while the named volume and the secret files stay.
+	 */
+	async switchImage(image: string): Promise<void> {
+		const stopped = await this.compose(["down"]);
+		if (stopped.exitCode !== 0) {
+			throw new Error(`compose down failed:\n${stopped.stderr}`);
+		}
+		this.#env.OPENFIT_IMAGE = image;
+		await this.up();
 	}
 
 	async up(): Promise<void> {
@@ -397,18 +413,16 @@ export class Deployment {
 			await new Promise((done) => setTimeout(done, 500));
 		}
 		throw new Error(
-			`${path} did not answer 200 within ${timeoutMs}ms (last: ${last}).\n${await this.logs()}`,
+			`${path} did not answer 200 within ${timeoutMs}ms (last: ${last}).\n${await this.redactedLogs()}`,
 		);
 	}
 
-	/** Runs a command in the running service container. */
-	async exec(command: readonly string[]): Promise<string> {
-		const result = await this.compose([
-			"exec",
-			"--no-TTY",
-			SERVICE,
-			...command,
-		]);
+	/** Runs a command in the running service container, feeding it `stdin`. */
+	async exec(command: readonly string[], stdin?: string): Promise<string> {
+		const result = await this.compose(
+			["exec", "--no-TTY", SERVICE, ...command],
+			{ stdin },
+		);
 		if (result.exitCode !== 0) {
 			throw new Error(`exec ${command.join(" ")} failed:\n${result.stderr}`);
 		}
@@ -423,6 +437,20 @@ export class Deployment {
 			SERVICE,
 		]);
 		return `${result.stdout}${result.stderr}`;
+	}
+
+	/** Keeps a value the test made, such as a password, out of `redactedLogs`. */
+	redact(value: string): void {
+		this.#sensitive.add(value);
+	}
+
+	/** The service logs without secrets, safe to print when a test fails. */
+	async redactedLogs(): Promise<string> {
+		let logs = await this.logs();
+		for (const value of this.#sensitive) {
+			logs = logs.replaceAll(value, "[redacted]");
+		}
+		return logs;
 	}
 
 	/** Removes containers, the named volume, the staged files, and the client overrides. */
