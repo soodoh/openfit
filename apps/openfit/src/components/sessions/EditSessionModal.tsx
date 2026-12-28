@@ -115,8 +115,9 @@ export const EditSessionModal = ({
 			setError("Please enter valid dates");
 			return;
 		}
-		// Left out of an update, the saved start time would be kept.
-		if (session && !startTime) {
+		// Left out, an update would keep the saved start time and a new session would
+		// start now, which can be after its end time.
+		if (!startTime) {
 			setError("Enter a start date and time.");
 			return;
 		}
@@ -140,7 +141,7 @@ export const EditSessionModal = ({
 				await updateSessionMutation.mutateAsync({
 					id: session.id,
 					name,
-					startTime: startTime?.getTime(),
+					startTime: startTime.getTime(),
 					endTime: endTime?.getTime(),
 					notes,
 					// `null` clears a saved rating; left out, there is none to change.
@@ -152,7 +153,7 @@ export const EditSessionModal = ({
 				await createSessionMutation.mutateAsync({
 					templateId: workoutTemplate?.id,
 					name,
-					startTime: startTime?.getTime() ?? Date.now(),
+					startTime: startTime.getTime(),
 					endTime: endTime?.getTime(),
 					notes,
 					impression: impression ?? undefined,

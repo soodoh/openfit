@@ -217,6 +217,58 @@ describe("EditSessionModal", () => {
 		expect(mockCreateSession).not.toHaveBeenCalled();
 	});
 
+	it.each([
+		["without", false],
+		["with", true],
+	])(
+		"requires a start time for a new session %s an end time, without a request",
+		async (_, hasEndTime) => {
+			const onClose = vi.fn();
+			const screen = await render(<EditSessionModal open onClose={onClose} />);
+			const click = (name: string) =>
+				screen.getByRole("button", { name, exact: true }).click();
+			const startRequired = screen.getByText("Enter a start date and time.");
+
+			await click("Clear Start Time");
+			if (hasEndTime) await click("Set End Time valid");
+			await click("Create Session");
+
+			await expect.element(startRequired).toBeVisible();
+			expect(mockCreateSession).not.toHaveBeenCalled();
+			expect(onClose).not.toHaveBeenCalled();
+
+			await click("Set Start Time valid");
+			await click("Create Session");
+
+			await vi.waitFor(() =>
+				expect(mockCreateSession).toHaveBeenCalledExactlyOnceWith(
+					expect.objectContaining({
+						startTime: Date.parse("2026-03-10T09:00:00.000Z"),
+					}),
+				),
+			);
+			await expect.element(startRequired).not.toBeInTheDocument();
+		},
+	);
+
+	it("checks the end time against a start time picked again", async () => {
+		const screen = await render(<EditSessionModal open onClose={vi.fn()} />);
+		const click = (name: string) =>
+			screen.getByRole("button", { name, exact: true }).click();
+
+		await click("Clear Start Time");
+		await click("Set End Time valid");
+		await click("Create Session");
+		// Later than the end time
+		await click("Set Start Time invalid");
+		await click("Create Session");
+
+		await expect
+			.element(screen.getByText("End time must be after start time"))
+			.toBeVisible();
+		expect(mockCreateSession).not.toHaveBeenCalled();
+	});
+
 	it("shows an error when save fails", async () => {
 		mockCreateSession.mockRejectedValueOnce(new Error("save failed"));
 		const onClose = vi.fn();
