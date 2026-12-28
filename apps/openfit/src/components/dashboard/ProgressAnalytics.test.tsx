@@ -326,7 +326,7 @@ describe("ProgressAnalytics", () => {
 			).toBe("zero");
 		});
 
-		it("shows workouts without weighted volume instead of an empty grid", async () => {
+		it("shows workouts without volume instead of an empty grid", async () => {
 			const weeklyVolume = sampleAnalytics.weeklyVolume.map((bucket) => ({
 				...bucket,
 				volume: 0,
@@ -338,7 +338,7 @@ describe("ProgressAnalytics", () => {
 			});
 			const card = screen.getByRole("region", { name: "Weekly volume" });
 			await expect
-				.element(card.getByText("No weighted volume in this period"))
+				.element(card.getByText("No volume in this period"))
 				.toBeInTheDocument();
 			await expect
 				.element(card.getByText("14 completed sessions added no volume."))
@@ -360,11 +360,7 @@ describe("ProgressAnalytics", () => {
 			});
 			const card = screen.getByRole("region", { name: "Weekly volume" });
 			await expect
-				.element(
-					card.getByText(
-						"Finish a workout with weighted sets to see weekly volume here.",
-					),
-				)
+				.element(card.getByText("Finish a workout to see weekly volume here."))
 				.toBeVisible();
 		});
 

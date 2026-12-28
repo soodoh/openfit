@@ -1,23 +1,41 @@
-import { type ReactNode, useState } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { type ComponentProps, type ReactNode, useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { DateTimePicker } from "./DateTimePicker";
 
 const mockCalendar = vi.fn();
+// Most tests render the popover's contents inline; keyboard focus needs the real one
+const popoverMock = vi.hoisted(() => ({ inline: true }));
 
 vi.mock("./Calendar", () => ({
 	Calendar: (props: { onSelect?: (date: Date | undefined) => void }) =>
 		mockCalendar(props),
 }));
 
-vi.mock("./Popover", () => ({
-	Popover: ({ children }: { children: ReactNode }) => <>{children}</>,
-	PopoverContent: ({ children }: { children: ReactNode }) => (
-		<div data-testid="popover-content">{children}</div>
-	),
-	PopoverTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
-}));
+vi.mock("./Popover", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("./Popover")>();
+	return {
+		Popover: ({ children }: { children: ReactNode }) =>
+			popoverMock.inline ? (
+				children
+			) : (
+				<actual.Popover>{children}</actual.Popover>
+			),
+		PopoverContent: (props: ComponentProps<typeof actual.PopoverContent>) =>
+			popoverMock.inline ? (
+				<div data-testid="popover-content">{props.children}</div>
+			) : (
+				<actual.PopoverContent {...props} />
+			),
+		PopoverTrigger: (props: ComponentProps<typeof actual.PopoverTrigger>) =>
+			popoverMock.inline ? (
+				props.children
+			) : (
+				<actual.PopoverTrigger {...props} />
+			),
+	};
+});
 
 // Passes each change back as the value, as the session form does
 function ControlledPicker({
@@ -268,5 +286,105 @@ describe("DateTimePicker", () => {
 		await screen.rerender(picker(new Date(2026, 3, 1, 17, 5)));
 
 		await expect.element(time).toHaveValue("17:05");
+	});
+
+	describe("keyboard focus in the popover", () => {
+		beforeEach(async () => {
+			popoverMock.inline = false;
+			// The calendar opens on the current month, so put the value in it
+			vi.useFakeTimers({ toFake: ["Date"] });
+			vi.setSystemTime(new Date(2026, 3, 15));
+			const actual =
+				await vi.importActual<typeof import("./Calendar")>("./Calendar");
+			mockCalendar.mockImplementation(
+				(props: ComponentProps<typeof actual.Calendar>) => (
+					<actual.Calendar {...props} />
+				),
+			);
+		});
+
+		afterEach(() => {
+			popoverMock.inline = true;
+			vi.useRealTimers();
+		});
+
+		// Opening the popover puts the caret in the hour segment
+		async function openPicker() {
+			const screen = await render(
+				<ControlledPicker
+					initialValue={new Date(2026, 3, 1, 8, 30)}
+					onChange={vi.fn()}
+				/>,
+			);
+			await userEvent.click(
+				screen.getByRole("button", { name: /Apr 1, 8:30 AM/i }),
+			);
+			const dialog = screen.getByRole("dialog");
+			await expect.element(dialog).toBeInTheDocument();
+			const time = timeInput({
+				container: dialog.element() as HTMLElement,
+			});
+			await expect.element(time).toHaveFocus();
+			return { screen, dialog, time };
+		}
+
+		// The digits typed show which segment has the caret
+		it("moves back from the minute to the hour on Shift+Tab", async () => {
+			const { time } = await openPicker();
+
+			await userEvent.tab();
+			await userEvent.tab({ shift: true });
+			await userEvent.keyboard("11");
+
+			await expect.element(time).toHaveValue("11:30");
+		});
+
+		it("moves back from AM/PM to the minute on Shift+Tab", async () => {
+			const { time } = await openPicker();
+
+			await userEvent.tab();
+			await userEvent.tab();
+			await userEvent.tab({ shift: true });
+			await userEvent.keyboard("45");
+
+			await expect.element(time).toHaveValue("08:45");
+		});
+
+		it("wraps between the time input and the last element", async () => {
+			const { screen, dialog, time } = await openPicker();
+			const lastTabbable = screen.getByRole("button", {
+				name: /April 1st, 2026/,
+			});
+
+			await userEvent.tab({ shift: true });
+
+			await expect.element(lastTabbable).toHaveFocus();
+			await expect.element(dialog).toBeInTheDocument();
+
+			await userEvent.tab();
+
+			await expect.element(time).toHaveFocus();
+			await userEvent.keyboard("11");
+			await expect.element(time).toHaveValue("11:30");
+		});
+
+		it("moves through the segments and on to the calendar on Tab", async () => {
+			const { screen, time } = await openPicker();
+
+			// Minute, AM/PM, then Chromium's button for its time dropdown
+			await userEvent.tab();
+			await userEvent.tab();
+			await userEvent.tab();
+			await expect.element(time).toHaveFocus();
+			await userEvent.tab();
+
+			await expect
+				.element(screen.getByRole("button", { name: /previous month/i }))
+				.toHaveFocus();
+
+			await userEvent.tab({ shift: true });
+
+			await expect.element(time).toHaveFocus();
+		});
 	});
 });

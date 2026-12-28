@@ -9,8 +9,8 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/Select";
-import { BODY_WEIGHT_UNITS, isBodyWeightUnit } from "@/lib/body-weight";
-import type { WeightUnitName } from "@/lib/units";
+import { BODY_WEIGHT_UNITS } from "@/lib/body-weight";
+import { isMassUnit, type WeightUnitName } from "@/lib/units";
 
 /**
  * A body weight and its lb or kg unit. The caller holds the entry as typed and
@@ -58,7 +58,7 @@ export function BodyWeightField({
 				<Select
 					value={unit}
 					onValueChange={(next) => {
-						if (isBodyWeightUnit(next)) onUnitChange(next);
+						if (isMassUnit(next)) onUnitChange(next);
 					}}
 				>
 					<SelectTrigger aria-label="Body weight unit" className="h-11 w-24">

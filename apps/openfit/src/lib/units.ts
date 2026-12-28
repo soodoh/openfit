@@ -42,6 +42,11 @@ export const REPETITION_UNITS = [
 /** A measurable mass unit name (`"lb"` or `"kg"`). */
 export type WeightUnitName = typeof WEIGHT_UNIT.lb | typeof WEIGHT_UNIT.kg;
 
+/** Whether a weight unit measures mass, unlike "Body Weight". */
+export function isMassUnit(name: string | null): name is WeightUnitName {
+	return name === WEIGHT_UNIT.lb || name === WEIGHT_UNIT.kg;
+}
+
 /** Any weight unit name seeded by `db/seed.ts`. */
 export type SeededWeightUnitName =
 	WeightUnitName | typeof WEIGHT_UNIT.bodyWeight;

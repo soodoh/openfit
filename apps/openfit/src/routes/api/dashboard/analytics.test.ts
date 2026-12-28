@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import {
 	afterAll,
 	afterEach,
@@ -24,6 +25,7 @@ vi.mock("@/lib/auth", () => ({
 
 import { schema } from "@/db/schema";
 import type { DashboardAnalytics } from "@/lib/api-types";
+import type { BodyWeight } from "@/lib/body-weight";
 import DashboardAnalyticsRoute from "@/routes/api/dashboard/analytics";
 import {
 	addExercise,
@@ -60,6 +62,7 @@ function addLbSession(
 		userId?: string;
 		endTime?: Date | null;
 		exerciseId?: string;
+		bodyWeight?: BodyWeight;
 	} = {},
 ) {
 	const exerciseId = overrides.exerciseId ?? "ex_1";
@@ -68,6 +71,7 @@ function addLbSession(
 		userId: overrides.userId ?? "user_1",
 		startTime,
 		endTime: overrides.endTime,
+		...overrides.bodyWeight,
 		groups: [
 			sets.map((set, order) => ({
 				exerciseId,
@@ -280,7 +284,7 @@ describe("GET /api/dashboard/analytics", () => {
 		);
 	});
 
-	it("returns only least assistance and no volume for an assisted exercise", async () => {
+	it("returns only least assistance for an assisted exercise, and no volume without a body weight", async () => {
 		await addExercise(database.db, {
 			id: "ex_assisted",
 			name: "Assisted Pull-Up",
@@ -370,6 +374,68 @@ describe("GET /api/dashboard/analytics", () => {
 		]);
 		expect(analytics.sessionPrCounts).toEqual({ sess_more: 1 });
 		expect(analytics.totalVolume30d).toBe(0);
+	});
+
+	it("counts the body weight saved on the session, never the profile's, and keeps records the same", async () => {
+		await addExercise(database.db, {
+			id: "ex_pull_up",
+			name: "Pull-Up",
+			loadType: "bodyweight",
+		});
+		await addExercise(database.db, {
+			id: "ex_assisted",
+			name: "Assisted Pull-Up",
+			loadType: "assisted",
+		});
+		await addProfile(database.db, "user_1", "lb", null, {
+			bodyWeight: 180,
+			bodyWeightUnit: "lb",
+		});
+		const bodyWeight = { bodyWeight: 180, bodyWeightUnit: "lb" } as const;
+		await addLbSession(
+			"sess_pull_ups",
+			day("06"),
+			[
+				{ reps: 12, weight: 0 },
+				{ reps: 5, weight: 25 },
+			],
+			{ exerciseId: "ex_pull_up", bodyWeight },
+		);
+		await addLbSession("sess_assisted", day("07"), [{ reps: 8, weight: 60 }], {
+			exerciseId: "ex_assisted",
+			bodyWeight,
+		});
+		const saveBodyWeight = (saved: BodyWeight) =>
+			database.db
+				.update(schema.workoutSessions)
+				.set(saved)
+				.where(eq(schema.workoutSessions.id, "sess_pull_ups"));
+
+		const before = await getAnalytics();
+		// 180 × 12, 205 × 5 and 120 × 8.
+		expect(before.totalVolume30d).toBe(4145);
+		expect(before.weeklyVolume[7].volume).toBe(4145);
+		expect(before.personalRecords).toHaveLength(2);
+
+		await database.db
+			.update(schema.userProfiles)
+			.set({ bodyWeight: 250, bodyWeightUnit: "kg" });
+		expect(await getAnalytics()).toEqual(before);
+
+		// 200 × 12, 225 × 5 and 120 × 8.
+		await saveBodyWeight({ bodyWeight: 200, bodyWeightUnit: "lb" });
+		const edited = await getAnalytics();
+		expect(edited.totalVolume30d).toBe(4485);
+
+		// Only 25 × 5, and 120 × 8.
+		await saveBodyWeight({ bodyWeight: null, bodyWeightUnit: null });
+		const cleared = await getAnalytics();
+		expect(cleared.totalVolume30d).toBe(1085);
+
+		for (const analytics of [edited, cleared]) {
+			expect(analytics.personalRecords).toEqual(before.personalRecords);
+			expect(analytics.sessionPrCounts).toEqual(before.sessionPrCounts);
+		}
 	});
 
 	it("isolates users so other users' sessions never affect records, counts, volume, or muscles", async () => {

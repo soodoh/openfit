@@ -1,6 +1,12 @@
 import type { ExerciseLoadType } from "@/db/schema/exercise-types";
+import type { BodyWeight } from "@/lib/body-weight";
 import type { PerformanceSetRow } from "@/lib/performance-set-rows";
-import { REPETITION_UNIT, WEIGHT_UNIT, type WeightUnitName } from "@/lib/units";
+import {
+	isMassUnit,
+	REPETITION_UNIT,
+	WEIGHT_UNIT,
+	type WeightUnitName,
+} from "@/lib/units";
 
 export type { WeightUnitName };
 
@@ -45,11 +51,10 @@ export type ExerciseRecords =
 
 /**
  * One session's performance of one exercise, in the ledger's weight unit. Only
- * an exercise with an external load has bests. An assisted exercise has no
- * volume, and a bodyweight exercise only that of its added weight.
+ * an exercise with an external load has bests.
  */
 export type SessionBests = Record<LiftedRecordMetric, number | null> & {
-	/** Volume of every lb or kg set counted in Repetitions, warmups included. */
+	/** Volume of every set, warmups included, as `setVolumeInUnit` counts it. */
 	totalVolume: number;
 };
 
@@ -167,11 +172,14 @@ function measure(
 	};
 }
 
-/** The fields of a set that decide its load and volume. */
+/** The fields of a set that decide its load. */
 type LoadedSet = Pick<
 	PerformanceSetRow,
 	"reps" | "weight" | "weightUnitName" | "repetitionUnitName" | "loadType"
 >;
+
+/** The fields of a set that decide its volume, with its session's body weight. */
+type VolumeSet = LoadedSet & BodyWeight;
 
 /** Whether the set has a positive number of reps, counted in Repetitions. */
 function hasRepetitions(row: LoadedSet): boolean {
@@ -187,35 +195,40 @@ function loadedUnit(row: LoadedSet): WeightUnitName | null {
 	if (!hasRepetitions(row) || !Number.isFinite(row.weight) || row.weight <= 0) {
 		return null;
 	}
-	if (
-		row.weightUnitName === WEIGHT_UNIT.lb ||
-		row.weightUnitName === WEIGHT_UNIT.kg
-	) {
-		return row.weightUnitName;
-	}
-	return null;
+	return isMassUnit(row.weightUnitName) ? row.weightUnitName : null;
 }
 
 /**
- * Exact volume of one set in `unit` (warmups included), or 0 when not a
- * weighted repetition set. Assistance is not weight moved, so it adds none. A
- * bodyweight exercise counts only its added weight.
+ * Exact volume of one set in `unit`, warmups included: the weight moved × reps,
+ * or 0 when its reps aren't counted in Repetitions. The weight moved depends on
+ * the exercise's load type:
+ * - external: the logged weight.
+ * - assisted: the session's body weight less the assistance, never below 0; 0
+ *   without a body weight.
+ * - bodyweight: the session's body weight, if known, plus the added weight.
+ * A weight in the "Body Weight" unit adds no weight to a bodyweight exercise,
+ * and makes a set of any other exercise count for 0.
  */
-export function setVolumeInUnit(row: LoadedSet, unit: WeightUnitName): number {
-	const rowUnit = loadedUnit(row);
-	if (rowUnit === null) {
+export function setVolumeInUnit(row: VolumeSet, unit: WeightUnitName): number {
+	if (!hasRepetitions(row)) {
 		return 0;
 	}
+	const logged = isMassUnit(row.weightUnitName)
+		? convertWeight(row.weight, row.weightUnitName, unit)
+		: null;
+	const bodyWeight =
+		row.bodyWeight === null || row.bodyWeightUnit === null
+			? null
+			: convertWeight(row.bodyWeight, row.bodyWeightUnit, unit);
 	switch (row.loadType) {
-		case "assisted":
-			return 0;
 		case "external":
+			return calculateSetVolume(logged ?? 0, row.reps);
+		case "assisted":
+			return logged === null || bodyWeight === null
+				? 0
+				: calculateSetVolume(bodyWeight - logged, row.reps);
 		case "bodyweight":
-			return convertWeight(
-				calculateSetVolume(row.weight, row.reps),
-				rowUnit,
-				unit,
-			);
+			return calculateSetVolume((bodyWeight ?? 0) + (logged ?? 0), row.reps);
 	}
 }
 

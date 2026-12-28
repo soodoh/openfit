@@ -77,7 +77,7 @@ test("sets a record for less assistance, never for more, once the exercise is as
 	await expect(metrics).toContainText("Least assistance");
 	await expect(metrics).toContainText("40 lb × 8");
 
-	// The active workout counts the set, but not its assistance as volume.
+	// Without a body weight, the active workout counts the set but no volume for it.
 	await logSession("Today's dips", { daysAgo: 0, weight: 35, reps: 8 });
 	await page.goto("/workout");
 	await workoutPage.clickFinishSession();

@@ -6,6 +6,7 @@ vi.mock("@/db", () => import("@/test/db-mock"));
 import { loadPerformanceSetRows } from "@/lib/performance-set-rows";
 import {
 	addExercise,
+	addProfile,
 	addSession,
 	seedReferenceData,
 } from "@/test/workout-seed";
@@ -113,6 +114,35 @@ describe("loadPerformanceSetRows", () => {
 		expect(rows.map((row) => [row.exerciseId, row.loadType])).toEqual([
 			["ex_1", "external"],
 			["ex_assisted", "assisted"],
+		]);
+	});
+
+	it("gives each row its own session's body weight, whatever the profile says", async () => {
+		const { db } = database;
+		await addProfile(db, "user_1", "lb", null, {
+			bodyWeight: 200,
+			bodyWeightUnit: "lb",
+		});
+		await addSession(db, {
+			id: "sess_known",
+			userId: "user_1",
+			startTime: day("01"),
+			bodyWeight: 80.5,
+			bodyWeightUnit: "kg",
+			groups: [[{ exerciseId: "ex_1", order: 0 }]],
+		});
+		await addSession(db, {
+			id: "sess_unknown",
+			userId: "user_1",
+			startTime: day("02"),
+			groups: [[{ exerciseId: "ex_1", order: 0 }]],
+		});
+
+		const rows = await loadPerformanceSetRows("user_1");
+
+		expect(rows).toMatchObject([
+			{ sessionId: "sess_unknown", bodyWeight: null, bodyWeightUnit: null },
+			{ sessionId: "sess_known", bodyWeight: 80.5, bodyWeightUnit: "kg" },
 		]);
 	});
 

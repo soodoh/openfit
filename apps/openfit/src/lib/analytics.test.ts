@@ -21,6 +21,8 @@ function makeRow(input: RowInput): PerformanceSetRow {
 		weightUnitName: "lb",
 		repetitionUnitName: "Repetitions",
 		loadType: "external",
+		bodyWeight: null,
+		bodyWeightUnit: null,
 		sessionName: input.sessionId,
 		...input,
 	};
@@ -401,7 +403,7 @@ describe("computeDashboardAnalytics", () => {
 		]);
 	});
 
-	it("gives an assisted exercise only a least assistance record and no volume, and still counts its sets", () => {
+	it("gives an assisted exercise only a least assistance record, and no volume without a body weight, and still counts its sets", () => {
 		const assisted = {
 			exerciseId: "ex-pull-up",
 			loadType: "assisted",
@@ -485,7 +487,7 @@ describe("computeDashboardAnalytics", () => {
 		expect(result.personalRecords).toEqual([]);
 	});
 
-	it("gives a bodyweight exercise the records it has, and the volume of its added weight", () => {
+	it("gives a bodyweight exercise the records it has, and without a body weight the volume of its added weight", () => {
 		const on = (
 			date: string,
 			exerciseId: string,
@@ -558,6 +560,38 @@ describe("computeDashboardAnalytics", () => {
 		expect(result.sessionPrCounts).toEqual({ "s-07": 1 });
 		// Added weight only: 25 × 5, and the 25 × 8 warmup.
 		expect(result.totalVolume30d).toBe(325);
+	});
+
+	it("adds each session's own body weight to weekly and 30-day volume, in the display unit", () => {
+		const rows = [
+			makeRow({
+				sessionId: "s-lb",
+				sessionStartTime: new Date("2026-03-31T10:00:00.000Z"),
+				loadType: "bodyweight",
+				weight: 0,
+				reps: 12,
+				bodyWeight: 180,
+				bodyWeightUnit: "lb",
+			}),
+			makeRow({
+				sessionId: "s-kg",
+				sessionStartTime: new Date("2026-04-07T10:00:00.000Z"),
+				loadType: "bodyweight",
+				weight: 25,
+				reps: 8,
+				bodyWeight: 80,
+				bodyWeightUnit: "kg",
+			}),
+		];
+
+		const inLb = computeDashboardAnalytics(rows, { unit: "lb", now });
+		expect(inLb.weeklyVolume[6].volume).toBe(2160);
+		expect(inLb.weeklyVolume[7].volume).toBe(1611);
+		expect(inLb.totalVolume30d).toBe(3771);
+
+		const inKg = computeDashboardAnalytics(rows, { unit: "kg", now });
+		expect(inKg.weeklyVolume[6].volume).toBe(979.8);
+		expect(inKg.weeklyVolume[7].volume).toBe(730.7);
 	});
 
 	it("lists assisted and bodyweight exercises by date with the rest, and on the same date after them by name", () => {
