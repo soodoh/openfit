@@ -3,7 +3,6 @@ import { type ReactNode, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import {
 	Command,
-	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
@@ -18,7 +17,7 @@ import {
 import { RetryFeedback } from "@/components/ui/RetryFeedback";
 import { useExerciseSearch } from "@/hooks";
 import { useQueryRetry } from "@/hooks/use-inline-retry";
-import type { ExerciseLink } from "@/lib/contracts/exercise";
+import type { ExerciseLink, ExerciseScope } from "@/lib/contracts/exercise";
 import { cn } from "@/lib/utils";
 
 const NONE = "__none__";
@@ -27,13 +26,13 @@ const NONE = "__none__";
 export function UnassistedVersionField({
 	value,
 	onChange,
-	linkedFrom,
+	scope,
 	exerciseId,
 }: {
 	value: ExerciseLink | null;
 	onChange: (value: ExerciseLink | null) => void;
-	/** Whether the form is for a custom or a shared exercise, which can link only to shared ones. */
-	linkedFrom: "custom" | "shared";
+	/** Of the exercise in the form. A shared one can link only to other shared ones. */
+	scope: ExerciseScope;
 	/** The exercise being edited, which can't be its own unassisted version. */
 	exerciseId?: string;
 }): ReactNode {
@@ -42,13 +41,15 @@ export function UnassistedVersionField({
 	const searchRef = useRef<HTMLInputElement>(null);
 	const [open, setOpen] = useState(false);
 	const [term, setTerm] = useState("");
-	const search = useExerciseSearch(term.trim(), undefined, {
+	const query = term.trim();
+	const search = useExerciseSearch(query, undefined, {
 		enabled: open,
-		unassistedVersionFor: linkedFrom,
+		unassistedVersionFor: scope,
 		excludeExerciseId: exerciseId,
 	});
-	const retry = useQueryRetry(search, { focusRef: searchRef, resetKey: term });
+	const retry = useQueryRetry(search, { focusRef: searchRef, resetKey: query });
 	const options = retry.shown ? undefined : search.data;
+	const status = options?.length === 0 ? "No exercises found" : undefined;
 	const choose = (next: ExerciseLink | null) => {
 		onChange(next);
 		setOpen(false);
@@ -98,12 +99,19 @@ export function UnassistedVersionField({
 							onValueChange={setTerm}
 							placeholder="Search exercises..."
 						/>
-						<div className={cn("px-3", retry.shown && "py-2")}>
+						<div
+							className={cn(
+								"px-3",
+								(retry.shown || search.isPending || status) && "py-2",
+							)}
+						>
 							<RetryFeedback
 								state={retry}
 								errorText="Could not load exercises."
 								loadingText="Loading exercises…"
 								label="Retry loading exercises"
+								pending={search.isPending}
+								message={status}
 							/>
 						</div>
 						{/* The dialog behind would otherwise keep the list from scrolling */}
@@ -111,16 +119,9 @@ export function UnassistedVersionField({
 							onWheel={(event) => event.stopPropagation()}
 							onTouchMove={(event) => event.stopPropagation()}
 						>
-							{retry.shown ? null : (
-								<CommandEmpty>
-									{search.isPending
-										? "Loading exercises..."
-										: "No exercises found"}
-								</CommandEmpty>
-							)}
 							<CommandGroup>
 								{/* Not among search results, where Enter would choose it first */}
-								{term.trim() ? null : (
+								{query ? null : (
 									<CommandItem value={NONE} onSelect={() => choose(null)}>
 										{check(value === null)}
 										None

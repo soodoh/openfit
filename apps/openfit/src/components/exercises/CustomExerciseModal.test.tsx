@@ -832,6 +832,23 @@ describe("CustomExerciseModal", () => {
 			await expect(save()).resolves.not.toHaveProperty("unassistedVersionId");
 		});
 
+		it("says that exercises are loading, and when none match", async () => {
+			const results = holdAnswer();
+			api.answer(SEARCH, results, succeedWith([]));
+			await editLinked();
+			await userEvent.click(field);
+			const loading = page.getByText("Loading exercises…");
+			await expect.element(loading).toBeVisible();
+
+			results.release(succeedWith([pullUp]));
+			await expect.element(option("Pull-up")).toBeVisible();
+			await expect.element(loading).not.toBeInTheDocument();
+
+			await searchBox.fill("curl");
+			await expect.element(page.getByText("No exercises found")).toBeVisible();
+			await expect.element(option("None")).not.toBeInTheDocument();
+		});
+
 		it("says that the search failed and offers its results after a retry", async () => {
 			api.answer(SEARCH, failWith(), succeedWith([pullUp]));
 			await editLinked();

@@ -118,9 +118,7 @@ describe("exercise serializers", () => {
 			...row,
 			imageUrls,
 			imageUrl: imageUrls[0],
-			unassistedVersion: null,
-			assistedVersions: [],
-			storedUnassistedVersion: null,
+			...NO_LINKS,
 		};
 	}
 

@@ -414,7 +414,7 @@ export function ExerciseForm({
 								onChange={(unassistedVersion) =>
 									setFields({ unassistedVersion })
 								}
-								linkedFrom="custom"
+								scope="custom"
 								exerciseId={exercise?.id}
 							/>
 						</div>

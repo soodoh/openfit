@@ -195,7 +195,7 @@ function ExerciseDialog({
 	const { isAuthenticated } = useAuth();
 	const [followed, setFollowed] = useState<FollowedLink[]>([]);
 	const lastFollowed = followed.at(-1);
-	const exerciseProp = lastFollowed?.exercise ?? openedExercise;
+	const currentExercise = lastFollowed?.exercise ?? openedExercise;
 	const [view, setView] = useState<View>(initialView);
 	const [task, setTask] = useState<Task>();
 	const [taskBusy, setTaskBusy] = useState(false);
@@ -209,16 +209,19 @@ function ExerciseDialog({
 	const titleRef = useRef<HTMLHeadingElement>(null);
 	const focusTitle = useRef(false);
 
-	const detail = useExercise(open ? exerciseProp.id : undefined);
+	const detail = useExercise(open ? currentExercise.id : undefined);
 	const detailRetry = useQueryRetry(detail, {
 		focusRef: view === "history" ? historyRef : overviewRef,
-		resetKey: exerciseProp.id,
+		resetKey: currentExercise.id,
 	});
-	const historyQuery = useExerciseHistory(open ? exerciseProp.id : undefined, {
-		enabled: open && isAuthenticated && view === "history",
-	});
+	const historyQuery = useExerciseHistory(
+		open ? currentExercise.id : undefined,
+		{
+			enabled: open && isAuthenticated && view === "history",
+		},
+	);
 	const exercise = detail.data;
-	const displayName = exercise?.name ?? exerciseProp.name;
+	const displayName = exercise?.name ?? currentExercise.name;
 	const { hasFailed, markFailed } = useFailedImageUrls();
 	const imageUrls = useMemo(
 		() =>
@@ -227,7 +230,7 @@ function ExerciseDialog({
 			),
 		[exercise?.imageUrls, hasFailed],
 	);
-	const thumbnail = [imageUrls[0], exerciseProp.imageUrl].find(
+	const thumbnail = [imageUrls[0], currentExercise.imageUrl].find(
 		(url): url is string => Boolean(url) && !hasFailed(url),
 	);
 
@@ -373,7 +376,7 @@ function ExerciseDialog({
 						</DialogBody>
 						<DialogBody asChild className="mt-0 px-6 py-5">
 							{/* Another exercise starts at the top, not where this one was scrolled to */}
-							<TabsContent key={exerciseProp.id} value="history">
+							<TabsContent key={currentExercise.id} value="history">
 								<div
 									ref={historyRef}
 									tabIndex={-1}
@@ -381,7 +384,7 @@ function ExerciseDialog({
 								>
 									<RetryFeedback
 										state={detailRetry}
-										errorText="Could not load links to other versions of this exercise."
+										errorText="Could not load links to related exercises."
 										loadingText="Loading links…"
 										label="Retry loading links"
 									/>

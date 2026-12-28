@@ -14,6 +14,9 @@ import {
 import { serializeTimestamp } from "@/lib/serialize-timestamp";
 import type { LookupItem } from "@/lib/types";
 
+/** Whether an exercise is a user's own custom one, or shared with everyone. */
+export type ExerciseScope = "custom" | "shared";
+
 /** Every field a request can give, in the order a 400 response lists issues. */
 const exerciseSchema = object({
 	name: nonEmptyString,
@@ -111,7 +114,7 @@ export type LoadedLink = Pick<ExerciseRow, "id" | "name" | "archivedAt">;
 export type LoadedLinks = {
 	unassistedVersion: LoadedLink | null;
 	assistedVersions: LoadedLink[];
-	/** Also there while the load types don't fit. Null if the viewer can't edit the exercise. */
+	/** Also there while the load types don't fit. Only for the owner of a custom exercise, else null. */
 	storedUnassistedVersion: LoadedLink | null;
 };
 

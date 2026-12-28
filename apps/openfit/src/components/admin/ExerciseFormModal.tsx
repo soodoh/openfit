@@ -418,7 +418,7 @@ export function ExerciseFormModal({
 									onChange={(unassistedVersion) =>
 										setFields({ unassistedVersion })
 									}
-									linkedFrom="shared"
+									scope="shared"
 									exerciseId={exercise?.id}
 								/>
 							)}

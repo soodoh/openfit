@@ -5,7 +5,11 @@ import type {
 } from "@tanstack/react-query";
 import { hashKey, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { CursorPage } from "@/lib/api-types";
-import type { ExerciseDetail, ExerciseSummary } from "@/lib/contracts/exercise";
+import type {
+	ExerciseDetail,
+	ExerciseScope,
+	ExerciseSummary,
+} from "@/lib/contracts/exercise";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchJson } from "@/lib/request-helpers";
 import type {
@@ -82,7 +86,7 @@ type ExerciseSearchFilters = {
 	equipmentIds?: string[];
 	limit: number;
 	/** Only exercises that a custom, or a shared, exercise can have as its unassisted version. */
-	unassistedVersionFor?: "custom" | "shared";
+	unassistedVersionFor?: ExerciseScope;
 	excludeExerciseId?: string;
 };
 // Search exercises (simple list, not paginated)

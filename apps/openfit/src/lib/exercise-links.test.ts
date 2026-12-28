@@ -178,7 +178,7 @@ describe("who sees a link", () => {
 		await expect(shownLinks("pullup", null)).resolves.toEqual(NO_LINKS);
 	});
 
-	it("gives the stored link only to a viewer who can edit the exercise", async () => {
+	it("gives the stored link only to the owner of a custom exercise, and in the admin list", async () => {
 		await link(ADMIN, "band", "pullup");
 		await link(USER_1, "my_band", "pullup");
 		const stored = { id: "pullup", name: "Pull-up", archived: false };

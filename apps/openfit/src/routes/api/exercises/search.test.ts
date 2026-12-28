@@ -166,7 +166,7 @@ describe("GET /api/exercises/search", () => {
 
 		await expect(
 			search("unassistedVersionFor=custom&exclude=edited"),
-		).resolves.toEqual(["mine", "pullup"]);
+		).resolves.toEqual(["pullup", "mine"]);
 		await expect(
 			search("unassistedVersionFor=shared&exclude=band"),
 		).resolves.toEqual(["pullup"]);
@@ -175,6 +175,25 @@ describe("GET /api/exercises/search", () => {
 			"mine",
 			"pullup",
 		]);
+	});
+
+	it("offers an unassisted version by its full name, however many longer names match", async () => {
+		await database.db.insert(schema.exercises).values(
+			["Back Squat", "Box Squat", "Front Squat", "Squat"].map((name) => ({
+				id: name,
+				name,
+				categoryId: "strength",
+			})),
+		);
+
+		const response = await handlers.GET({
+			request: new Request(
+				"http://localhost/api/exercises/search?q=squat&unassistedVersionFor=custom&limit=2",
+			),
+		});
+
+		const items = (await response.json()) as Array<{ id: string }>;
+		expect(items.map(({ id }) => id)).toEqual(["Squat", "Back Squat"]);
 	});
 
 	it("returns 500 when searching exercises fails unexpectedly", async () => {

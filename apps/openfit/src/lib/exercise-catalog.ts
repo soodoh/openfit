@@ -11,6 +11,7 @@ import {
 	ne,
 	or,
 	type SQL,
+	sql,
 } from "drizzle-orm";
 import { db } from "@/db";
 import { schema } from "@/db/schema";
@@ -25,6 +26,7 @@ import {
 	type AdminExercise,
 	type CreateSharedExerciseInput,
 	type ExerciseDetail,
+	type ExerciseScope,
 	type ExerciseSummary,
 	serializeAdminExercise,
 	serializeExerciseDetail,
@@ -91,7 +93,7 @@ export type SearchExercisesParams = {
 	primaryMuscleIds?: string[];
 	excludeExerciseId?: string;
 	/** Only exercises that a custom, or a shared, exercise can have as its unassisted version. */
-	unassistedVersionFor?: "custom" | "shared";
+	unassistedVersionFor?: ExerciseScope;
 	limit?: number;
 };
 
@@ -103,7 +105,7 @@ type ExerciseFilterOptions = {
 	categoryId?: string;
 	primaryMuscleIds?: string[];
 	excludeExerciseId?: string;
-	unassistedVersionFor?: "custom" | "shared";
+	unassistedVersionFor?: ExerciseScope;
 };
 
 function sharedCatalogCondition(): SQL {
@@ -286,6 +288,7 @@ function buildExerciseFilterCondition(
 	if (filters.excludeExerciseId) {
 		conditions.push(ne(schema.exercises.id, filters.excludeExerciseId));
 	}
+	// The same targets that `linkProblem` accepts.
 	if (filters.unassistedVersionFor) {
 		conditions.push(ne(schema.exercises.loadType, "assisted"));
 	}
@@ -385,9 +388,17 @@ export async function searchExercises(
 		unassistedVersionFor: params.unassistedVersionFor,
 	});
 
+	const byName = [asc(schema.exercises.name), asc(schema.exercises.id)];
 	const exercises = await db.query.exercises.findMany({
 		where,
-		orderBy: [asc(schema.exercises.name), asc(schema.exercises.id)],
+		// This picker has no other way past the limit, so a full name always comes first.
+		orderBy:
+			params.unassistedVersionFor && params.search
+				? [
+						sql`${schema.exercises.name} = ${params.search} collate nocase desc`,
+						...byName,
+					]
+				: byName,
 		limit,
 		with: {
 			primaryMuscles: true,
@@ -423,7 +434,7 @@ export async function getExerciseDetail(
 		return null;
 	}
 
-	const canEdit =
+	const ownsExercise =
 		exercise.createdByUserId !== null &&
 		exercise.createdByUserId === viewer.userId;
 	return serializeExerciseDetail({
@@ -431,7 +442,7 @@ export async function getExerciseDetail(
 		unassistedVersion: shownUnassistedVersion(exercise),
 		assistedVersions:
 			exercise.loadType === "assisted" ? [] : exercise.assistedVersions,
-		storedUnassistedVersion: canEdit ? exercise.unassistedVersion : null,
+		storedUnassistedVersion: ownsExercise ? exercise.unassistedVersion : null,
 	});
 }
 

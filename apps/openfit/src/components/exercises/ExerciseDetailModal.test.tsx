@@ -873,7 +873,7 @@ describe("ExerciseDetailModal", () => {
 				initialView: "history",
 			});
 			const error = dialog.getByText(
-				"Could not load links to other versions of this exercise.",
+				"Could not load links to related exercises.",
 			);
 			await expect.element(error).toBeVisible();
 
