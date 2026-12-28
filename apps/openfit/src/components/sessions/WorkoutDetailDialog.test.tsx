@@ -263,6 +263,149 @@ describe("WorkoutDetailDialog", () => {
 		});
 	});
 
+	describe("editing a finished workout's times", () => {
+		// Both in one clock minute, which the form's fields can't tell apart.
+		const START = new Date("2026-05-19T07:00:05");
+		const END = new Date("2026-05-19T07:00:40");
+
+		async function openEdit(overrides: WorkoutSessionOverrides) {
+			hooks.useSession.mockReturnValue(queryResult.loaded(workout(overrides)));
+			hooks.updateSession.mockResolvedValue(workout());
+			const view = await renderDetail().screen;
+			await view.getByRole("button", { name: "Edit workout" }).click();
+			const form = view.getByRole("dialog", { name: "Edit workout" });
+			return {
+				form,
+				save: form.getByRole("button", { name: "Save workout" }),
+			};
+		}
+		type Form = Awaited<ReturnType<typeof openEdit>>["form"];
+		const sentTimes = () => {
+			expect(hooks.updateSession).toHaveBeenCalledTimes(1);
+			const { startTime, endTime } = hooks.updateSession.mock.calls[0][0];
+			return { startTime, endTime };
+		};
+
+		it.each([
+			{
+				field: "name",
+				change: (form: Form) =>
+					form.getByRole("textbox", { name: "Workout name" }).fill("Push A"),
+				saved: { name: "Push A" },
+			},
+			{
+				field: "notes",
+				change: (form: Form) =>
+					form.getByRole("textbox", { name: /Notes/ }).fill("Short one"),
+				saved: { notes: "Short one" },
+			},
+			{
+				field: "rating",
+				change: (form: Form) =>
+					form.getByRole("radio", { name: "1 star", exact: true }).click(),
+				saved: { impression: 1 },
+			},
+			{
+				field: "body weight",
+				change: (form: Form) =>
+					form.getByRole("textbox", { name: "Body weight" }).fill("80"),
+				saved: { bodyWeight: 80 },
+			},
+		])(
+			"saves a new $field when the workout ran within one minute, leaving the times alone",
+			async ({ change, saved }) => {
+				const { form, save } = await openEdit({
+					startTime: START,
+					endTime: END,
+				});
+
+				await change(form);
+				await save.click();
+
+				expect(sentTimes()).toEqual({});
+				expect(hooks.updateSession).toHaveBeenCalledWith(
+					expect.objectContaining(saved),
+				);
+			},
+		);
+
+		it("saves other changes to a workout that ends the moment it starts", async () => {
+			const { form, save } = await openEdit({
+				startTime: START,
+				endTime: START,
+			});
+
+			await form.getByRole("textbox", { name: "Workout name" }).fill("Push A");
+			await save.click();
+
+			expect(sentTimes()).toEqual({});
+		});
+
+		it.each([
+			{
+				side: "start",
+				label: "Start time",
+				time: "06:59",
+				sent: { startTime: new Date("2026-05-19T06:59").getTime() },
+			},
+			{
+				side: "end",
+				label: "End time",
+				time: "07:01",
+				sent: { endTime: new Date("2026-05-19T07:01").getTime() },
+			},
+		])(
+			"sends only an edited $side, to the minute",
+			async ({ label, time, sent }) => {
+				const { form, save } = await openEdit({
+					startTime: START,
+					endTime: END,
+				});
+
+				await form.getByLabelText(label).fill(time);
+				await save.click();
+
+				expect(sentTimes()).toEqual(sent);
+			},
+		);
+
+		it("checks an edited start against the seconds of the saved end", async () => {
+			const { form, save } = await openEdit({
+				startTime: START,
+				endTime: new Date("2026-05-19T07:46:30"),
+			});
+
+			// 07:46:00 is before the saved 07:46:30, though both read 07:46.
+			await form.getByLabelText("Start time").fill("07:46");
+			await save.click();
+
+			expect(sentTimes()).toEqual({
+				startTime: new Date("2026-05-19T07:46").getTime(),
+			});
+		});
+
+		it.each([
+			{ side: "end", label: "End time", time: "07:00" },
+			{ side: "start", label: "Start time", time: "07:47" },
+		])(
+			"rejects an edited $side that leaves the end before the start",
+			async ({ label, time }) => {
+				const { form, save } = await openEdit({
+					startTime: START,
+					endTime: new Date("2026-05-19T07:46:30"),
+				});
+
+				await form.getByLabelText(label).fill(time);
+				await save.click();
+
+				await expect
+					.element(form.getByLabelText("End date"))
+					.toHaveAccessibleDescription("End must be after the start.");
+				expect(hooks.updateSession).not.toHaveBeenCalled();
+			},
+		);
+	});
+
 	it("shows a loading state until the workout arrives", async () => {
 		hooks.useSession.mockReturnValue(queryResult.loading());
 		const { screen } = renderDetail();
