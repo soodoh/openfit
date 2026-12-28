@@ -1,0 +1,27 @@
+{
+	"catalogKey": "bulgarian-split-squat",
+	"name": "Bulgarian Split Squat",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Bodyweight Bulgarian Split Squat",
+			"importDefault": true
+		},
+		{
+			"alias": "BSS",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

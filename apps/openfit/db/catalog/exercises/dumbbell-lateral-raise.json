@@ -1,0 +1,39 @@
+{
+	"catalogKey": "dumbbell-lateral-raise",
+	"name": "Dumbbell Lateral Raise",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Side Lateral Raise",
+			"importDefault": true
+		},
+		{
+			"alias": "Side Raise",
+			"importDefault": true
+		},
+		{
+			"alias": "Lat Raise",
+			"importDefault": true
+		},
+		{
+			"alias": "Lateral Raise",
+			"importDefault": true
+		},
+		{
+			"alias": "Seated Lateral Raise",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["traps"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

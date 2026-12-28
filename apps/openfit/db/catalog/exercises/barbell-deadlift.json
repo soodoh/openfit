@@ -1,0 +1,27 @@
+{
+	"catalogKey": "barbell-deadlift",
+	"name": "Barbell Deadlift",
+	"category": "powerlifting",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Deadlift",
+			"importDefault": true
+		},
+		{
+			"alias": "Conventional Deadlift",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["glutes", "hamstrings", "lower-back"],
+	"secondaryMuscles": ["quadriceps", "forearms", "traps", "upper-back"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}
