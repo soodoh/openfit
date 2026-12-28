@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, assert, beforeEach, describe, expect, it, vi } from "vitest";
+import { normalizeName } from "@/db/catalog/normalize-name";
 import { schema } from "@/db/schema";
 import { runTransaction } from "@/db/transaction";
 import { database } from "@/test/db-mock";
@@ -575,7 +576,7 @@ describe("built-in exercise search", () => {
 			id: `${exerciseId}_${alias}`,
 			exerciseId,
 			alias,
-			normalizedAlias: alias.toLowerCase(),
+			normalizedAlias: normalizeName(alias),
 		});
 	}
 
@@ -638,6 +639,26 @@ describe("built-in exercise search", () => {
 			search: "single leg romanian",
 		});
 		expect(unbroken.items.map((e) => e.id)).toEqual(["single-leg"]);
+	});
+
+	it("leaves the library and admin list unchanged for exercises without a key", async () => {
+		await seedExercise({ id: "unkeyed", name: "Wide Pull-Up" });
+		await seedAlias("unkeyed", "Lat Builder");
+
+		for (const [search, ids] of [
+			["wide pull-up", ["unkeyed"]],
+			["widepullup", []],
+			["lat builder", []],
+		] as const) {
+			const library = await browseExercises({ userId: null }, { search });
+			const admin = await listSharedExercisesPage({
+				page: 1,
+				pageSize: 10,
+				search,
+			});
+			expect(library.page.map((e) => e.id)).toEqual(ids);
+			expect(admin.items.map((e) => e.id)).toEqual(ids);
+		}
 	});
 });
 

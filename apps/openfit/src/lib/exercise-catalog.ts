@@ -260,7 +260,11 @@ export function linkUnassistedVersionIfAllowed(
 		.run();
 }
 
-/** An exercise's name as `normalizeName` would give it. Change the two together. */
+/**
+ * An exercise's name as `normalizeName` would give it, for names of the
+ * characters the catalog allows: SQLite lowercases only ASCII, and only plain
+ * spaces are removed. Change the two together.
+ */
 const normalizedExerciseName = sql`replace(replace(lower(${schema.exercises.name}), ' ', ''), '-', '')`;
 
 /**
