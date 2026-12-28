@@ -34,7 +34,8 @@ import { useFinishSession } from "@/hooks";
 import { clearRestTimerState } from "@/lib/rest-timer-storage";
 import {
 	getSessionProgress,
-	type SessionProgress,
+	getSessionVolume,
+	type VolumeByUnit,
 } from "@/lib/session-progress";
 import { toast } from "@/lib/toast";
 import type { WorkoutSession } from "@/lib/types";
@@ -54,7 +55,7 @@ export function formatElapsedDuration(
 }
 
 /** One subtotal per weight unit, such as "1,080 lb · 520 kg". */
-function formatVolume(volumeByUnit: SessionProgress["volumeByUnit"]): string {
+function formatVolume(volumeByUnit: VolumeByUnit): string {
 	const subtotals = Object.entries(volumeByUnit).map(
 		([unit, volume]) =>
 			`${volume.toLocaleString("en-US", { maximumFractionDigits: 1 })} ${unit}`,
@@ -104,14 +105,12 @@ export const FinishSessionModal = ({
 		}
 	}, [open, session.impression, session.notes, session.name]);
 
-	const { completedSets, totalSets, volumeByUnit } = getSessionProgress(
-		session.setGroups,
-	);
+	const { completedSets, totalSets } = getSessionProgress(session.setGroups);
 	const elapsedLabel = formatElapsedDuration(
 		session.startTime,
 		capturedEndTime,
 	);
-	const volumeLabel = formatVolume(volumeByUnit);
+	const volumeLabel = formatVolume(getSessionVolume(session));
 	const activeRating = hoveredStar ?? impression ?? 0;
 	const hasTemplate = Boolean(session.templateId);
 	const canSaveAsRoutine = !hasTemplate && session.setGroups.length > 0;

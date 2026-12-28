@@ -22,10 +22,6 @@ export const NO_BODY_WEIGHT: BodyWeight = {
 /** A body weight as a form holds it. The value is as typed; blank means unknown. */
 export type BodyWeightEntry = { value: string; unit: WeightUnitName };
 
-export function isBodyWeightUnit(value: string): value is WeightUnitName {
-	return value === WEIGHT_UNIT.lb || value === WEIGHT_UNIT.kg;
-}
-
 /**
  * What a body weight entry says: a weight, `null` for a blank one (unknown), or
  * `undefined` to reject it.
