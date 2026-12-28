@@ -31,12 +31,32 @@ import {
 } from "./ActiveWorkoutCheckFeedback";
 import { SelectTemplate } from "./SelectTemplate";
 import { useSessionBodyWeight } from "./use-session-body-weight";
-import { useSessionDetails } from "./use-session-details";
+import {
+	type SessionDetailsErrors,
+	useSessionDetails,
+} from "./use-session-details";
 
 function isEditingDescription(session: WorkoutSession | undefined): string {
 	return session
 		? "Update your workout session details"
 		: "Create a new workout session to track your exercises";
+}
+
+const END_ERRORS = {
+	required: "Enter an end date and time.",
+	incomplete: "Enter a valid end date and time.",
+	notAfterStart: "End time must be after start time",
+} satisfies Record<NonNullable<SessionDetailsErrors["end"]>, string>;
+
+/** The first error in form order, which is all the form's one error box shows. */
+function firstError({
+	name,
+	start,
+	end,
+}: SessionDetailsErrors): string | undefined {
+	if (name) return "Enter a session name.";
+	if (start) return "Enter a start date and time.";
+	return end && END_ERRORS[end];
 }
 
 export const EditSessionModal = ({
@@ -52,17 +72,14 @@ export const EditSessionModal = ({
 	defaultStartDate?: Date;
 	workoutOrigin?: WorkoutOrigin;
 }): ReactNode => {
-	// A new session's start time until changed: the given date, or when it was opened
-	const [newStartTime, setNewStartTime] = useState(
-		() => defaultStartDate ?? new Date(),
-	);
 	const {
 		details,
 		changed,
 		change,
+		read: readDetails,
 		reset: resetDetails,
-	} = useSessionDetails(session, newStartTime);
-	const { name, notes, impression, startTime, endTime } = details;
+	} = useSessionDetails(session, defaultStartDate);
+	const { name, notes, impression, start, end } = details;
 	const [workoutTemplate, setWorkoutTemplate] = useState<
 		RoutineDay | undefined
 	>(undefined);
@@ -79,7 +96,7 @@ export const EditSessionModal = ({
 	const updateSessionMutation = useUpdateSession();
 	const isEditing = Boolean(session);
 	// Only a new session without an end time is a workout in progress
-	const startsWorkout = !isEditing && !endTime;
+	const startsWorkout = !isEditing && !end.value;
 	const hasActiveSessionConflict = startsWorkout && Boolean(currentSession);
 	const awaitsCheck =
 		startsWorkout && !hasCheckedForActiveWorkout(currentCheck);
@@ -87,47 +104,28 @@ export const EditSessionModal = ({
 	const checkNoteId = useId();
 	const dialogDescription = isEditingDescription(session);
 	const submitLabel = session ? "Save Changes" : "Create Session";
-	// Reset the form when it opens or shows another session. A refetch of the same
-	// session must not, as that would drop what the user entered.
+	// Reset the form when it opens, shows another session or gets another default
+	// start, which changes `resetDetails`. A refetch of the same session must not, as
+	// that would drop what the user entered.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the session's id is what resets the form, though the effect doesn't read it
 	useEffect(() => {
 		if (open) {
-			setNewStartTime(defaultStartDate ?? new Date());
 			resetDetails();
 			setWorkoutTemplate(undefined);
 			resetBodyWeight();
 			setHoveredStar(undefined);
 			setError(undefined);
 		}
-	}, [open, session?.id, defaultStartDate, resetDetails, resetBodyWeight]);
+	}, [open, session?.id, resetDetails, resetBodyWeight]);
 	const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		setError(undefined);
 		if (startBlocked) {
 			return;
 		}
-		const isStartValid = !startTime || !Number.isNaN(startTime.getTime());
-		const isEndValid = !endTime || !Number.isNaN(endTime.getTime());
-		// Prevent negative durations (if both are valid dates)
-		const isDurationValid =
-			!startTime || !endTime || startTime.getTime() < endTime.getTime();
-		if (!isStartValid || !isEndValid) {
-			setError("Please enter valid dates");
-			return;
-		}
-		// Left out, an update would keep the saved start time and a new session would
-		// start now, which can be after its end time.
-		if (!startTime) {
-			setError("Enter a start date and time.");
-			return;
-		}
-		// Saving a finished session without its end would reopen the workout.
-		if (session?.endTime && !endTime) {
-			setError("Enter an end date and time.");
-			return;
-		}
-		if (!isDurationValid) {
-			setError("End time must be after start time");
+		const read = readDetails();
+		if (read.kind === "invalid") {
+			setError(firstError(read.errors));
 			return;
 		}
 		const bodyWeightChange = bodyWeight.read();
@@ -137,30 +135,20 @@ export const EditSessionModal = ({
 		}
 		setIsPending(true);
 		try {
-			if (session) {
+			if (read.kind === "update") {
 				await updateSessionMutation.mutateAsync({
-					id: session.id,
-					name,
-					startTime: startTime.getTime(),
-					endTime: endTime?.getTime(),
-					notes,
-					// `null` clears a saved rating; left out, there is none to change.
-					impression: impression ?? (session.impression ? null : undefined),
+					...read.request,
 					...bodyWeightChange,
 				});
 				onClose();
 			} else {
 				await createSessionMutation.mutateAsync({
 					templateId: workoutTemplate?.id,
-					name,
-					startTime: startTime.getTime(),
-					endTime: endTime?.getTime(),
-					notes,
-					impression: impression ?? undefined,
+					...read.request,
 					...bodyWeightChange,
 				});
 				onClose();
-				if (!endTime) {
+				if (read.request.endTime === undefined) {
 					void navigate({
 						to: "/workout",
 						...(workoutOrigin ? { state: { workoutOrigin } } : {}),
@@ -252,13 +240,13 @@ export const EditSessionModal = ({
 						<div key={session?.id} className="grid grid-cols-2 gap-3">
 							<DateTimePicker
 								label="Start Time"
-								value={startTime}
-								onChange={(newTime) => change("startTime", newTime)}
+								value={start.value}
+								onChange={(newTime) => change("start", newTime)}
 							/>
 							<DateTimePicker
 								label="End Time"
-								value={endTime}
-								onChange={(newTime) => change("endTime", newTime)}
+								value={end.value}
+								onChange={(newTime) => change("end", newTime)}
 							/>
 						</div>
 

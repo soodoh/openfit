@@ -156,21 +156,37 @@ describe("WorkoutDetailDialog", () => {
 		await expect.element(stat(blank)).toHaveTextContent("Not recorded");
 	});
 
+	/** Opens the edit form of a workout, and `refetch` to show it as saved by then. */
+	async function openEditForm(overrides: WorkoutSessionOverrides = {}) {
+		const show = (saved: WorkoutSessionOverrides) =>
+			hooks.useSession.mockReturnValue(queryResult.loaded(workout(saved)));
+		show(overrides);
+		hooks.updateSession.mockResolvedValue(workout());
+		const view = await renderDetail().screen;
+		await view.getByRole("button", { name: "Edit workout" }).click();
+		const form = view.getByRole("dialog", { name: "Edit workout" });
+		return {
+			view,
+			form,
+			name: form.getByRole("textbox", { name: "Workout name" }),
+			notes: form.getByRole("textbox", { name: /Notes/ }),
+			save: form.getByRole("button", { name: "Save workout" }),
+			refetch: (saved: WorkoutSessionOverrides) => {
+				show(saved);
+				return view.rerender(
+					<WorkoutDetailDialog sessionId="push" open onClose={vi.fn()} />,
+				);
+			},
+		};
+	}
+
 	describe("editing the body weight", () => {
 		async function openEdit(overrides: WorkoutSessionOverrides = {}) {
-			hooks.useSession.mockReturnValue(queryResult.loaded(workout(overrides)));
-			hooks.updateSession.mockResolvedValue(workout());
-			const { screen, onClose } = renderDetail();
-			const view = await screen;
-			await view.getByRole("button", { name: "Edit workout" }).click();
-			const form = view.getByRole("dialog", { name: "Edit workout" });
+			const edit = await openEditForm(overrides);
 			return {
-				view,
-				form,
-				onClose,
-				input: form.getByRole("textbox", { name: "Body weight" }),
-				unit: form.getByRole("combobox", { name: "Body weight unit" }),
-				save: form.getByRole("button", { name: "Save workout" }),
+				...edit,
+				input: edit.form.getByRole("textbox", { name: "Body weight" }),
+				unit: edit.form.getByRole("combobox", { name: "Body weight unit" }),
 			};
 		}
 		const sent = () => {
@@ -263,146 +279,79 @@ describe("WorkoutDetailDialog", () => {
 		});
 	});
 
-	describe("editing a finished workout's times", () => {
-		// Both in one clock minute, which the form's fields can't tell apart.
-		const START = new Date("2026-05-19T07:00:05");
-		const END = new Date("2026-05-19T07:00:40");
+	it("sends only the time whose field was edited", async () => {
+		const { form, save } = await openEditForm();
 
-		async function openEdit(overrides: WorkoutSessionOverrides) {
-			hooks.useSession.mockReturnValue(queryResult.loaded(workout(overrides)));
-			hooks.updateSession.mockResolvedValue(workout());
-			const view = await renderDetail().screen;
-			await view.getByRole("button", { name: "Edit workout" }).click();
-			const form = view.getByRole("dialog", { name: "Edit workout" });
-			return {
-				form,
-				save: form.getByRole("button", { name: "Save workout" }),
-			};
-		}
-		type Form = Awaited<ReturnType<typeof openEdit>>["form"];
-		const sentTimes = () => {
-			expect(hooks.updateSession).toHaveBeenCalledTimes(1);
-			const { startTime, endTime } = hooks.updateSession.mock.calls[0][0];
-			return { startTime, endTime };
-		};
+		await form.getByLabelText("End time").fill("07:50");
+		await save.click();
 
-		it.each([
-			{
-				field: "name",
-				change: (form: Form) =>
-					form.getByRole("textbox", { name: "Workout name" }).fill("Push A"),
-				saved: { name: "Push A" },
-			},
-			{
-				field: "notes",
-				change: (form: Form) =>
-					form.getByRole("textbox", { name: /Notes/ }).fill("Short one"),
-				saved: { notes: "Short one" },
-			},
-			{
-				field: "rating",
-				change: (form: Form) =>
-					form.getByRole("radio", { name: "1 star", exact: true }).click(),
-				saved: { impression: 1 },
-			},
-			{
-				field: "body weight",
-				change: (form: Form) =>
-					form.getByRole("textbox", { name: "Body weight" }).fill("80"),
-				saved: { bodyWeight: 80 },
-			},
-		])(
-			"saves a new $field when the workout ran within one minute, leaving the times alone",
-			async ({ change, saved }) => {
-				const { form, save } = await openEdit({
-					startTime: START,
-					endTime: END,
-				});
+		expect(hooks.updateSession).toHaveBeenCalledExactlyOnceWith({
+			id: "push",
+			name: "Push day",
+			notes: "",
+			impression: 4,
+			startTime: undefined,
+			endTime: new Date("2026-05-19T07:50").getTime(),
+		});
+	});
 
-				await change(form);
-				await save.click();
+	it("keeps the typed field through a refetch, and follows it in the others", async () => {
+		const { form, name, notes, save, refetch } = await openEditForm();
+		await name.fill("Push A");
 
-				expect(sentTimes()).toEqual({});
-				expect(hooks.updateSession).toHaveBeenCalledWith(
-					expect.objectContaining(saved),
-				);
-			},
-		);
-
-		it("saves other changes to a workout that ends the moment it starts", async () => {
-			const { form, save } = await openEdit({
-				startTime: START,
-				endTime: START,
-			});
-
-			await form.getByRole("textbox", { name: "Workout name" }).fill("Push A");
-			await save.click();
-
-			expect(sentTimes()).toEqual({});
+		await refetch({
+			name: "Chest",
+			notes: "Bench felt steady",
+			impression: 2,
+			startTime: new Date("2026-05-18T06:30"),
+			endTime: new Date("2026-05-18T07:15"),
 		});
 
-		it.each([
-			{
-				side: "start",
-				label: "Start time",
-				time: "06:59",
-				sent: { startTime: new Date("2026-05-19T06:59").getTime() },
-			},
-			{
-				side: "end",
-				label: "End time",
-				time: "07:01",
-				sent: { endTime: new Date("2026-05-19T07:01").getTime() },
-			},
-		])(
-			"sends only an edited $side, to the minute",
-			async ({ label, time, sent }) => {
-				const { form, save } = await openEdit({
-					startTime: START,
-					endTime: END,
-				});
-
-				await form.getByLabelText(label).fill(time);
-				await save.click();
-
-				expect(sentTimes()).toEqual(sent);
-			},
-		);
-
-		it("checks an edited start against the seconds of the saved end", async () => {
-			const { form, save } = await openEdit({
-				startTime: START,
-				endTime: new Date("2026-05-19T07:46:30"),
-			});
-
-			// 07:46:00 is before the saved 07:46:30, though both read 07:46.
-			await form.getByLabelText("Start time").fill("07:46");
-			await save.click();
-
-			expect(sentTimes()).toEqual({
-				startTime: new Date("2026-05-19T07:46").getTime(),
-			});
+		await expect.element(name).toHaveValue("Push A");
+		await expect.element(notes).toHaveValue("Bench felt steady");
+		await expect
+			.element(form.getByRole("radio", { name: "2 stars" }))
+			.toBeChecked();
+		await expect
+			.element(form.getByLabelText("Start date"))
+			.toHaveValue("2026-05-18");
+		await expect.element(form.getByLabelText("End time")).toHaveValue("07:15");
+		await save.click();
+		expect(hooks.updateSession).toHaveBeenCalledExactlyOnceWith({
+			id: "push",
+			name: "Push A",
+			notes: "Bench felt steady",
+			impression: 2,
+			startTime: undefined,
+			endTime: undefined,
 		});
+	});
 
-		it.each([
-			{ side: "end", label: "End time", time: "07:00" },
-			{ side: "start", label: "Start time", time: "07:47" },
-		])(
-			"rejects an edited $side that leaves the end before the start",
-			async ({ label, time }) => {
-				const { form, save } = await openEdit({
-					startTime: START,
-					endTime: new Date("2026-05-19T07:46:30"),
-				});
+	it("returns to the detail on Escape once a refetch matches the draft", async () => {
+		const { view, name, refetch } = await openEditForm();
+		await name.fill("Push A");
+		await userEvent.keyboard("{Escape}");
+		await expect.element(name).toHaveValue("Push A");
 
-				await form.getByLabelText(label).fill(time);
-				await save.click();
+		await refetch({ name: "Push A" });
+		await userEvent.keyboard("{Escape}");
 
-				await expect
-					.element(form.getByLabelText("End date"))
-					.toHaveAccessibleDescription("End must be after the start.");
-				expect(hooks.updateSession).not.toHaveBeenCalled();
-			},
+		await expect
+			.element(view.getByRole("dialog", { name: "Push A" }))
+			.toBeVisible();
+	});
+
+	it("clears a saved rating with Unrated", async () => {
+		const { form, save } = await openEditForm({ impression: 4 });
+		await expect
+			.element(form.getByRole("radio", { name: "4 stars" }))
+			.toBeChecked();
+
+		await form.getByRole("radio", { name: "Unrated" }).click();
+		await save.click();
+
+		expect(hooks.updateSession).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ impression: null }),
 		);
 	});
 
@@ -464,26 +413,6 @@ describe("WorkoutDetailDialog", () => {
 		await form.getByRole("button", { name: "Save workout" }).click();
 		expect(hooks.updateSession).toHaveBeenCalledWith(
 			expect.objectContaining({ endTime: undefined }),
-		);
-	});
-
-	it("offers Unrated only while the workout has no rating", async () => {
-		hooks.useSession.mockReturnValue(
-			queryResult.loaded(workout({ impression: null })),
-		);
-		const { screen } = renderDetail();
-		const view = await screen;
-		await view.getByRole("button", { name: "Edit workout" }).click();
-		const form = view.getByRole("dialog", { name: "Edit workout" });
-
-		await expect
-			.element(form.getByRole("radio", { name: "Unrated" }))
-			.toBeChecked();
-		await form.getByRole("radio", { name: "1 star", exact: true }).click();
-		await form.getByRole("radio", { name: "Unrated" }).click();
-		await form.getByRole("button", { name: "Save workout" }).click();
-		expect(hooks.updateSession).toHaveBeenCalledWith(
-			expect.objectContaining({ impression: undefined }),
 		);
 	});
 

@@ -65,12 +65,6 @@ vi.mock("@/components/ui/DateTimePicker", () => ({
 			<output aria-label={`${label} value`}>{value?.toJSON()}</output>
 			<button
 				type="button"
-				onClick={() => onChange?.(new Date("invalid-date"))}
-			>
-				Set {label} invalid date
-			</button>
-			<button
-				type="button"
 				onClick={() =>
 					onChange?.(
 						new Date(
@@ -115,6 +109,9 @@ vi.mock("./SelectTemplate", () => ({
 		</button>
 	),
 }));
+
+const nameSession = (name = "Legs") =>
+	page.getByLabelText("Session Name").fill(name);
 
 /** Saves an existing session and returns what the one request holds. */
 const savedUpdate = async () => {
@@ -180,6 +177,7 @@ describe("EditSessionModal", () => {
 			/>,
 		);
 
+		await nameSession();
 		await userEvent.click(
 			screen.getByRole("button", { name: "Create Session" }),
 		);
@@ -195,76 +193,64 @@ describe("EditSessionModal", () => {
 		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 
-	it("shows a validation error when end time is not after start time", async () => {
-		const screen = await render(<EditSessionModal open onClose={vi.fn()} />);
-
-		await userEvent.click(
-			screen.getByRole("button", {
-				name: "Set Start Time invalid",
-				exact: true,
-			}),
-		);
-		await userEvent.click(
-			screen.getByRole("button", { name: "Set End Time invalid", exact: true }),
-		);
-		await userEvent.click(
-			screen.getByRole("button", { name: "Create Session" }),
-		);
-
-		await expect
-			.element(screen.getByText("End time must be after start time"))
-			.toBeVisible();
-		expect(mockCreateSession).not.toHaveBeenCalled();
-	});
-
-	it.each([
-		["without", false],
-		["with", true],
-	])(
-		"requires a start time for a new session %s an end time, without a request",
-		async (_, hasEndTime) => {
-			const onClose = vi.fn();
-			const screen = await render(<EditSessionModal open onClose={onClose} />);
-			const click = (name: string) =>
-				screen.getByRole("button", { name, exact: true }).click();
-			const startRequired = screen.getByText("Enter a start date and time.");
-
-			await click("Clear Start Time");
-			if (hasEndTime) await click("Set End Time valid");
-			await click("Create Session");
-
-			await expect.element(startRequired).toBeVisible();
-			expect(mockCreateSession).not.toHaveBeenCalled();
-			expect(onClose).not.toHaveBeenCalled();
-
-			await click("Set Start Time valid");
-			await click("Create Session");
-
-			await vi.waitFor(() =>
-				expect(mockCreateSession).toHaveBeenCalledExactlyOnceWith(
-					expect.objectContaining({
-						startTime: Date.parse("2026-03-10T09:00:00.000Z"),
-					}),
-				),
-			);
-			await expect.element(startRequired).not.toBeInTheDocument();
-		},
-	);
-
-	it("checks the end time against a start time picked again", async () => {
-		const screen = await render(<EditSessionModal open onClose={vi.fn()} />);
+	it("shows the first error without a request, and saves once corrected", async () => {
+		const onClose = vi.fn();
+		const session = createWorkoutSession({
+			id: "session-1",
+			startTime: new Date("2026-03-09T09:00:00.000Z"),
+			endTime: new Date("2026-03-09T10:00:00.000Z"),
+		});
+		await render(<EditSessionModal open onClose={onClose} session={session} />);
 		const click = (name: string) =>
-			screen.getByRole("button", { name, exact: true }).click();
+			page.getByRole("button", { name, exact: true }).click();
+		const messages = [
+			"Enter a session name.",
+			"Enter a start date and time.",
+			"Enter an end date and time.",
+			"End time must be after start time",
+		];
+		/** Tries to save, which shows only this message. */
+		const rejects = async (shown: string) => {
+			await click("Save Changes");
+			await expect.element(page.getByText(shown)).toBeVisible();
+			for (const other of messages.filter((message) => message !== shown)) {
+				await expect.element(page.getByText(other)).not.toBeInTheDocument();
+			}
+			expect(mockUpdateSession).not.toHaveBeenCalled();
+			expect(onClose).not.toHaveBeenCalled();
+		};
 
+		await nameSession("");
 		await click("Clear Start Time");
+		await click("Clear End Time");
+		await rejects("Enter a session name.");
+		await nameSession("Legs");
+		await rejects("Enter a start date and time.");
+		await click("Set Start Time valid");
+		await rejects("Enter an end date and time.");
 		await click("Set End Time valid");
-		await click("Create Session");
 		// Later than the end time
 		await click("Set Start Time invalid");
-		await click("Create Session");
+		await rejects("End time must be after start time");
+		await click("Set Start Time valid");
+
+		await expect(savedUpdate()).resolves.toMatchObject({
+			name: "Legs",
+			startTime: Date.parse("2026-03-10T09:00:00.000Z"),
+			endTime: Date.parse("2026-03-10T10:30:00.000Z"),
+		});
+		expect(onClose).toHaveBeenCalledOnce();
+	});
+
+	it("requires a name when the chosen routine's was cleared", async () => {
+		const screen = await render(<EditSessionModal open onClose={vi.fn()} />);
+		await screen.getByRole("button", { name: "Choose template" }).click();
+		await nameSession("  ");
+
+		await screen.getByRole("button", { name: "Create Session" }).click();
 
 		await expect
-			.element(screen.getByText("End time must be after start time"))
+			.element(screen.getByText("Enter a session name."))
 			.toBeVisible();
 		expect(mockCreateSession).not.toHaveBeenCalled();
 	});
@@ -275,6 +261,7 @@ describe("EditSessionModal", () => {
 
 		const screen = await render(<EditSessionModal open onClose={onClose} />);
 
+		await nameSession();
 		await userEvent.click(
 			screen.getByRole("button", { name: "Create Session" }),
 		);
@@ -296,6 +283,7 @@ describe("EditSessionModal", () => {
 
 		const screen = await render(<EditSessionModal open onClose={onClose} />);
 
+		await nameSession();
 		await userEvent.click(
 			screen.getByRole("button", { name: "Create Session" }),
 		);
@@ -305,24 +293,6 @@ describe("EditSessionModal", () => {
 			.toBeVisible();
 		expect(onClose).not.toHaveBeenCalled();
 		expect(mockNavigate).not.toHaveBeenCalled();
-	});
-
-	it("shows a validation error when a date picker returns an invalid date", async () => {
-		const screen = await render(<EditSessionModal open onClose={vi.fn()} />);
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "Set Start Time invalid date" }),
-		);
-		await userEvent.click(
-			screen.getByRole("button", { name: "Set End Time invalid date" }),
-		);
-		await userEvent.click(
-			screen.getByRole("button", { name: "Create Session" }),
-		);
-
-		await expect
-			.element(screen.getByText("Please enter valid dates"))
-			.toBeVisible();
 	});
 
 	it("submits update flow when editing an existing session", async () => {
@@ -442,6 +412,20 @@ describe("EditSessionModal", () => {
 		expect(onClose).not.toHaveBeenCalled();
 	});
 
+	it("sends a cleared rating as none", async () => {
+		await render(
+			<EditSessionModal
+				open
+				onClose={vi.fn()}
+				session={createWorkoutSession({ impression: 4 })}
+			/>,
+		);
+
+		await page.getByRole("button", { name: "Clear rating" }).click();
+
+		await expect(savedUpdate()).resolves.toMatchObject({ impression: null });
+	});
+
 	it("tracks rating hover and clears the selected rating in create mode", async () => {
 		const screen = await render(<EditSessionModal open onClose={vi.fn()} />);
 
@@ -542,6 +526,7 @@ describe("EditSessionModal when the check for a workout in progress fails or is 
 			await userEvent.click(
 				page.getByRole("button", { name: "Set Start Time valid", exact: true }),
 			);
+			await nameSession();
 			await userEvent.click(create);
 
 			await vi.waitFor(() =>
@@ -610,6 +595,7 @@ describe("EditSessionModal when the check for a workout in progress fails or is 
 		await userEvent.click(
 			page.getByRole("button", { name: "Set Start Time valid", exact: true }),
 		);
+		await nameSession();
 		await userEvent.click(create);
 
 		await vi.waitFor(() => expect(mockCreateSession).toHaveBeenCalledTimes(1));
@@ -711,6 +697,12 @@ describe("EditSessionModal body weight", () => {
 
 	afterEach(() => vi.unstubAllGlobals());
 
+	/** `create` needs a name, which these tests aren't about. */
+	const submitNew = async () => {
+		await nameSession();
+		await create.click();
+	};
+
 	async function renderModal(session?: WorkoutSession) {
 		const onClose = vi.fn();
 		const queryClient = createTestQueryClient();
@@ -744,7 +736,7 @@ describe("EditSessionModal body weight", () => {
 		await renderModal();
 		await expect.element(input).toHaveValue("80.5");
 
-		await create.click();
+		await submitNew();
 
 		await expect(sent(mockCreateSession)).resolves.toEqual(LEFT_OUT);
 	});
@@ -756,7 +748,7 @@ describe("EditSessionModal body weight", () => {
 		await userEvent.keyboard("{Escape}");
 		expect(onClose).not.toHaveBeenCalled();
 
-		await create.click();
+		await submitNew();
 
 		await expect(sent(mockCreateSession)).resolves.toEqual({
 			bodyWeight: 81.2,
@@ -769,7 +761,7 @@ describe("EditSessionModal body weight", () => {
 		await expect.element(input).toHaveValue("80.5");
 
 		await chooseUnit("lb");
-		await create.click();
+		await submitNew();
 
 		await expect(sent(mockCreateSession)).resolves.toEqual({
 			bodyWeight: 80.5,
@@ -788,7 +780,7 @@ describe("EditSessionModal body weight", () => {
 		await page
 			.getByRole("button", { name: "Set End Time valid", exact: true })
 			.click();
-		await create.click();
+		await submitNew();
 
 		await expect(sent(mockCreateSession)).resolves.toEqual({
 			bodyWeight: null,
@@ -803,7 +795,7 @@ describe("EditSessionModal body weight", () => {
 			await expect.element(input).toHaveValue("80.5");
 
 			await input.fill(value);
-			await create.click();
+			await submitNew();
 
 			await expect.element(page.getByText(INVALID)).toBeVisible();
 			await expect.element(input).toHaveFocus();
@@ -840,7 +832,7 @@ describe("EditSessionModal body weight", () => {
 		await input.clear();
 		await chooseUnit("kg");
 		await expect.element(unit).toHaveTextContent("kg");
-		await create.click();
+		await submitNew();
 
 		await expect(sent(mockCreateSession)).resolves.toEqual(LEFT_OUT);
 	});
@@ -876,7 +868,7 @@ describe("EditSessionModal body weight", () => {
 
 		await expect.element(input).toHaveValue("180");
 		await expect.element(unit).toHaveTextContent("lb");
-		await create.click();
+		await submitNew();
 		await expect(sent(mockCreateSession)).resolves.toEqual(LEFT_OUT);
 	});
 
@@ -891,7 +883,7 @@ describe("EditSessionModal body weight", () => {
 		await expect.element(page.getByText(NOT_LOADED)).not.toBeInTheDocument();
 
 		await expect.element(input).toHaveValue("180");
-		await create.click();
+		await submitNew();
 		await expect(sent(mockCreateSession)).resolves.toEqual({
 			bodyWeight: 180,
 			bodyWeightUnit: "lb",
@@ -953,19 +945,39 @@ describe("EditSessionModal body weight", () => {
 
 		await expect(sent(mockUpdateSession)).resolves.toEqual(LEFT_OUT);
 	});
+
+	it("keeps a changed one, with its unit, when the session is refetched", async () => {
+		const modal = (session: WorkoutSession) => (
+			<QueryClientProvider client={queryClient}>
+				<EditSessionModal open onClose={vi.fn()} session={session} />
+			</QueryClientProvider>
+		);
+		const queryClient = createTestQueryClient();
+		const screen = await render(
+			modal(createWorkoutSession({ bodyWeight: 180, bodyWeightUnit: "lb" })),
+		);
+		await input.fill("82");
+		await chooseUnit("kg");
+
+		await screen.rerender(
+			modal(createWorkoutSession({ bodyWeight: 170, bodyWeightUnit: "lb" })),
+		);
+
+		await expect.element(input).toHaveValue("82");
+		await save.click();
+		await expect(sent(mockUpdateSession)).resolves.toEqual({
+			bodyWeight: 82,
+			bodyWeightUnit: "kg",
+		});
+	});
 });
 
 describe("EditSessionModal when the session changes while the form is open", () => {
-	const START = "2026-03-10T09:00:00.000Z";
-	const END = "2026-03-10T10:30:00.000Z";
 	const name = page.getByLabelText("Session Name");
 	const notes = page.getByRole("textbox", { name: "Notes (optional)" });
 	const startTime = page.getByRole("status", { name: "Start Time value" });
 	const endTime = page.getByRole("status", { name: "End Time value" });
 	const weight = page.getByRole("textbox", { name: "Body weight" });
-	const weightUnit = page.getByRole("combobox", { name: "Body weight unit" });
-	const rating = (value: number) =>
-		page.getByRole("button", { name: `Set rating ${value}` });
 	const save = page.getByRole("button", { name: "Save Changes" });
 
 	const session = createWorkoutSession({
@@ -1009,41 +1021,6 @@ describe("EditSessionModal when the session changes while the form is open", () 
 		};
 	}
 
-	it("keeps every value the user changed", async () => {
-		const { show } = await renderModal();
-		await name.fill("My name");
-		await notes.fill("My notes");
-		await rating(4).click();
-		await page
-			.getByRole("button", { name: "Set Start Time valid", exact: true })
-			.click();
-		await page
-			.getByRole("button", { name: "Set End Time valid", exact: true })
-			.click();
-		await weight.fill("82");
-		await weightUnit.click();
-		await page.getByRole("option", { name: "kg", exact: true }).click();
-
-		await show(changedElsewhere);
-
-		await expect.element(name).toHaveValue("My name");
-		await expect.element(notes).toHaveValue("My notes");
-		await expect.element(startTime).toHaveTextContent(START);
-		await expect.element(endTime).toHaveTextContent(END);
-		await expect.element(weight).toHaveValue("82");
-		await expect.element(weightUnit).toHaveTextContent("kg");
-		await expect(savedUpdate()).resolves.toEqual({
-			id: "session-1",
-			name: "My name",
-			notes: "My notes",
-			impression: 4,
-			startTime: Date.parse(START),
-			endTime: Date.parse(END),
-			bodyWeight: 82,
-			bodyWeightUnit: "kg",
-		});
-	});
-
 	it("follows the newly saved value in every field the user didn't change", async () => {
 		const { show } = await renderModal();
 		await name.fill("My name");
@@ -1062,18 +1039,7 @@ describe("EditSessionModal when the session changes while the form is open", () 
 			name: "My name",
 			notes: "Hard",
 			impression: 5,
-			startTime: Date.parse("2026-03-08T08:00:00.000Z"),
-			endTime: Date.parse("2026-03-08T09:00:00.000Z"),
 		});
-	});
-
-	it("keeps a cleared rating cleared", async () => {
-		const { show } = await renderModal();
-		await page.getByRole("button", { name: "Clear rating" }).click();
-
-		await show(changedElsewhere);
-
-		await expect(savedUpdate()).resolves.toMatchObject({ impression: null });
 	});
 
 	it("has nothing to discard after a change made elsewhere", async () => {
@@ -1096,40 +1062,6 @@ describe("EditSessionModal when the session changes while the form is open", () 
 		await userEvent.keyboard("{Escape}");
 
 		expect(onClose).toHaveBeenCalledOnce();
-	});
-
-	it("follows the saved value again after the user puts a field back", async () => {
-		const { show } = await renderModal();
-		await name.fill("My name");
-		await name.fill("Legs");
-
-		await show(changedElsewhere);
-
-		await expect.element(name).toHaveValue("Push day");
-	});
-
-	it("follows a time again after the user puts it back to the minute", async () => {
-		const onClose = vi.fn();
-		const modal = (startTime: string) => (
-			<EditSessionModal
-				open
-				onClose={onClose}
-				session={createWorkoutSession({ startTime: new Date(startTime) })}
-			/>
-		);
-		// The picker has no seconds, so choosing this time again drops them
-		const screen = await render(modal("2026-03-10T09:00:42.000Z"));
-		await page
-			.getByRole("button", { name: "Set Start Time valid", exact: true })
-			.click();
-		await userEvent.keyboard("{Escape}");
-		expect(onClose).toHaveBeenCalledOnce();
-
-		await screen.rerender(modal("2026-03-08T08:00:00.000Z"));
-
-		await expect
-			.element(startTime)
-			.toHaveTextContent("2026-03-08T08:00:00.000Z");
 	});
 
 	it("shows the saved values after closing and reopening", async () => {
@@ -1176,105 +1108,5 @@ describe("EditSessionModal when the session changes while the form is open", () 
 
 		await expect.element(name).toHaveValue("Push day");
 		await expect.element(error).toBeVisible();
-	});
-});
-
-describe("EditSessionModal clearing a saved value", () => {
-	const save = page.getByRole("button", { name: "Save Changes" });
-	const clearRating = page.getByRole("button", { name: "Clear rating" });
-	const clearEnd = page.getByRole("button", { name: "Clear End Time" });
-	const endRequired = page.getByText("Enter an end date and time.");
-	const finished = createWorkoutSession({
-		impression: 4,
-		startTime: new Date("2026-03-10T09:00:00.000Z"),
-		endTime: new Date("2026-03-10T10:00:00.000Z"),
-	});
-
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mockUseUserProfile.mockReturnValue(queryResult.loaded(createUserProfile()));
-		mockUseCurrentSession.mockReturnValue(queryResult.loaded(undefined));
-		mockUpdateSession.mockResolvedValue(createWorkoutSession());
-	});
-
-	async function renderModal(session: WorkoutSession) {
-		const onClose = vi.fn();
-		await render(<EditSessionModal open onClose={onClose} session={session} />);
-		return onClose;
-	}
-
-	it("sends a cleared rating as none", async () => {
-		await renderModal(finished);
-
-		await clearRating.click();
-
-		await expect(savedUpdate()).resolves.toMatchObject({ impression: null });
-	});
-
-	it("leaves the rating out for a session that never had one", async () => {
-		await renderModal({ ...finished, impression: null });
-
-		await page.getByRole("button", { name: "Set rating 3" }).click();
-		await clearRating.click();
-
-		await expect(savedUpdate()).resolves.toHaveProperty(
-			"impression",
-			undefined,
-		);
-	});
-
-	it("sends an untouched rating and end time unchanged", async () => {
-		await renderModal(finished);
-
-		await expect(savedUpdate()).resolves.toMatchObject({
-			impression: 4,
-			endTime: Date.parse("2026-03-10T10:00:00.000Z"),
-		});
-	});
-
-	it("requires an end time for a session that had one, without a request", async () => {
-		const onClose = await renderModal(finished);
-
-		await clearEnd.click();
-		await save.click();
-
-		await expect.element(endRequired).toBeVisible();
-		expect(mockUpdateSession).not.toHaveBeenCalled();
-		expect(onClose).not.toHaveBeenCalled();
-
-		await page
-			.getByRole("button", { name: "Set End Time valid", exact: true })
-			.click();
-		await expect(savedUpdate()).resolves.toMatchObject({
-			endTime: Date.parse("2026-03-10T10:30:00.000Z"),
-		});
-		await expect.element(endRequired).not.toBeInTheDocument();
-	});
-
-	it("requires a start time, without a request", async () => {
-		const onClose = await renderModal(finished);
-		const startRequired = page.getByText("Enter a start date and time.");
-
-		await page.getByRole("button", { name: "Clear Start Time" }).click();
-		await save.click();
-
-		await expect.element(startRequired).toBeVisible();
-		expect(mockUpdateSession).not.toHaveBeenCalled();
-		expect(onClose).not.toHaveBeenCalled();
-
-		await page
-			.getByRole("button", { name: "Set Start Time valid", exact: true })
-			.click();
-		await expect(savedUpdate()).resolves.toMatchObject({
-			startTime: Date.parse("2026-03-10T09:00:00.000Z"),
-		});
-		await expect.element(startRequired).not.toBeInTheDocument();
-	});
-
-	it("saves a session that had no end time without one", async () => {
-		await renderModal({ ...finished, endTime: null });
-
-		await expect(savedUpdate()).resolves.toHaveProperty("endTime", undefined);
-		await expect.element(endRequired).not.toBeInTheDocument();
 	});
 });

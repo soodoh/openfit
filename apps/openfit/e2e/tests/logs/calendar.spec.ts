@@ -245,6 +245,12 @@ e2eTest.describe("Workout Logs", () => {
 				await form.getByRole("button", { name: "Save workout" }).click();
 				await e2eExpect(detail.getByText("Easy pace")).toBeVisible();
 				await e2eExpect(detail.getByText("5 / 5")).toBeVisible();
+
+				// A saved rating can be cleared again.
+				await detail.getByRole("button", { name: "Edit workout" }).click();
+				await form.getByRole("radio", { name: "Unrated" }).check();
+				await form.getByRole("button", { name: "Save workout" }).click();
+				await e2eExpect(detail.getByText("Unrated")).toBeVisible();
 				await detail.getByRole("button", { name: "Close" }).click();
 				await e2eExpect(walk).toBeFocused();
 
