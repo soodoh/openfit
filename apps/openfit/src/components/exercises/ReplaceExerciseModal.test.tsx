@@ -208,6 +208,35 @@ describe("ReplaceExerciseModal", () => {
 			.toBeVisible();
 	});
 
+	it("shows the placeholder for a built-in exercise without an illustration", async () => {
+		mockUseSimilarExercises.mockReturnValue(
+			queryResult.loaded([
+				createExerciseSummary({
+					id: "exercise-3",
+					name: "Pull-Up",
+					catalogKey: "pull-up",
+				}),
+			]),
+		);
+
+		const screen = await render(
+			<ReplaceExerciseModal
+				open
+				onClose={vi.fn()}
+				currentExercise={{ id: "exercise-1", name: "Bench Press" }}
+				setGroupId="group-1"
+			/>,
+		);
+
+		await expect
+			.element(
+				screen
+					.getByRole("button", { name: "Pull-Up" })
+					.getByTestId("exercise-placeholder"),
+			)
+			.toBeVisible();
+	});
+
 	it("leaves out the targeted muscles when their names are not loaded", async () => {
 		mockGetMuscleGroupNames.mockReturnValue([]);
 		const screen = await render(

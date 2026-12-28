@@ -1,12 +1,12 @@
 // The manifest is for the server only: it would cost every visitor its download.
 // This import makes a build fail if browser code comes to import this module.
 import "@tanstack/react-start/server-only";
-import {
-	CATALOG_IMAGE_URL_PREFIX,
-	type CatalogIllustration,
-	type IllustrationManifest,
+import type {
+	CatalogIllustration,
+	IllustrationManifest,
 } from "@/db/catalog/format";
 import manifest from "@/db/catalog/illustrations.generated.json";
+import { CATALOG_IMAGE_URL_PREFIX } from "@/db/catalog/image-url";
 
 const illustrations = new Map(
 	Object.entries<CatalogIllustration>(manifest satisfies IllustrationManifest),

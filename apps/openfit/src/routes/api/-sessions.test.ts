@@ -621,6 +621,7 @@ describe("GET /api/sessions/:id", () => {
 								loadType: "external",
 								categoryId: "strength",
 								createdByUserId: "user_1",
+								builtIn: false,
 								archivedAt: "2026-04-12T11:00:00.000Z",
 								...serialized,
 								imageUrl: "fly.webp",

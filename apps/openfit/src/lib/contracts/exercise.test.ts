@@ -128,6 +128,7 @@ describe("exercise serializers", () => {
 			createdByUserId: "user_1",
 			archivedAt: "2026-04-13T08:00:00.000Z",
 			...TIMESTAMPS,
+			builtIn: false,
 			primaryMuscleIds: ["Chest", "Triceps"],
 			imageUrl: "/api/uploads/dip-1.png",
 		});
@@ -136,6 +137,7 @@ describe("exercise serializers", () => {
 			createdByUserId: null,
 			archivedAt: null,
 			...TIMESTAMPS,
+			builtIn: false,
 			primaryMuscleIds: [],
 			imageUrl: null,
 		});
@@ -147,10 +149,12 @@ describe("exercise serializers", () => {
 			createdByUserId: "user_1",
 			archivedAt: "2026-04-13T08:00:00.000Z",
 			...TIMESTAMPS,
+			builtIn: false,
 			primaryMuscleIds: ["Chest", "Triceps"],
 			secondaryMuscleIds: ["Shoulders"],
 			instructions: ["Kneel on the pad", "Press up"],
 			imageUrls: ["/api/uploads/dip-1.png", "/api/uploads/dip-2.png"],
+			imageUrl: "/api/uploads/dip-1.png",
 			...NO_LINKS,
 		});
 		expect(serializeExerciseDetail(bare)).toStrictEqual({
@@ -158,10 +162,12 @@ describe("exercise serializers", () => {
 			createdByUserId: null,
 			archivedAt: null,
 			...TIMESTAMPS,
+			builtIn: false,
 			primaryMuscleIds: [],
 			secondaryMuscleIds: [],
 			instructions: [],
 			imageUrls: [],
+			imageUrl: null,
 			...NO_LINKS,
 		});
 	});

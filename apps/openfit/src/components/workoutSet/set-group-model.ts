@@ -13,6 +13,7 @@ const UNKNOWN_EXERCISE = "Unknown exercise";
 export type GroupExercise = {
 	id: string;
 	name: string;
+	builtIn: boolean;
 	imageUrl: string | null | undefined;
 };
 

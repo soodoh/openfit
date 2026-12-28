@@ -36,9 +36,15 @@ import { useExercise, useExerciseHistory } from "@/hooks";
 import { useQueryRetry } from "@/hooks/use-inline-retry";
 import { toast } from "@/lib/toast";
 import { useExerciseLookups } from "@/lib/use-exercise-lookups";
+import { cn } from "@/lib/utils";
 import { DeleteExerciseConfirmation } from "./DeleteExerciseConfirmation";
 import { ExerciseForm } from "./ExerciseForm";
 import { ExerciseHistoryTab } from "./ExerciseHistoryTab";
+import {
+	ExerciseImage,
+	ExercisePlaceholder,
+	isCatalogIllustration,
+} from "./ExerciseImage";
 import { ExerciseLinks } from "./ExerciseLinks";
 import { formatDisplayName } from "./exercise-format";
 import { useFailedImageUrls } from "./use-failed-image-urls";
@@ -47,6 +53,7 @@ type MinimalExercise = {
 	id: string;
 	name: string;
 	imageUrl?: string | null | undefined;
+	builtIn?: boolean;
 };
 type View = "overview" | "history";
 type Task = "edit" | "delete";
@@ -59,15 +66,23 @@ function isView(value: string): value is View {
 
 function ExerciseGallery({
 	imageUrls,
+	builtIn,
 	displayName,
+	hasFailed,
 	onImageError,
 }: {
 	imageUrls: string[];
+	builtIn: boolean;
 	displayName: string;
+	hasFailed: (url: string) => boolean;
 	onImageError: (url: string) => void;
 }): ReactNode {
 	if (imageUrls.length === 0) {
-		return null;
+		return builtIn ? (
+			<div className="aspect-video overflow-hidden rounded-inset">
+				<ExercisePlaceholder />
+			</div>
+		) : null;
 	}
 	const hasMultipleImages = imageUrls.length > 1;
 	return (
@@ -76,15 +91,26 @@ function ExerciseGallery({
 				<CarouselContent className="ml-0">
 					{imageUrls.map((url, index) => (
 						<CarouselItem key={url} className="pl-0">
-							<div className="relative aspect-video overflow-hidden rounded-inset bg-muted">
-								<Image
-									src={url}
-									alt={`${displayName} - image ${index + 1}`}
-									layout="fullWidth"
-									aspectRatio={16 / 9}
-									className="object-contain"
-									onError={() => onImageError(url)}
-								/>
+							<div
+								className={cn(
+									"relative aspect-video overflow-hidden rounded-inset",
+									isCatalogIllustration(url)
+										? "bg-illustration-well"
+										: "bg-muted",
+								)}
+							>
+								{hasFailed(url) ? (
+									<ExercisePlaceholder />
+								) : (
+									<Image
+										src={url}
+										alt={`${displayName} - image ${index + 1}`}
+										layout="fullWidth"
+										aspectRatio={16 / 9}
+										className="object-contain"
+										onError={() => onImageError(url)}
+									/>
+								)}
 							</div>
 						</CarouselItem>
 					))}
@@ -223,16 +249,21 @@ function ExerciseDialog({
 	const exercise = detail.data;
 	const displayName = exercise?.name ?? currentExercise.name;
 	const { hasFailed, markFailed } = useFailedImageUrls();
+	const builtIn = exercise?.builtIn ?? currentExercise.builtIn ?? false;
+	// A built-in exercise's gallery keeps a failed file, to show the placeholder there
 	const imageUrls = useMemo(
 		() =>
 			(exercise?.imageUrls ?? []).filter(
-				(url) => url.length > 0 && !hasFailed(url),
+				(url) => url.length > 0 && (exercise?.builtIn || !hasFailed(url)),
 			),
-		[exercise?.imageUrls, hasFailed],
+		[exercise?.imageUrls, exercise?.builtIn, hasFailed],
 	);
-	const thumbnail = [imageUrls[0], currentExercise.imageUrl].find(
-		(url): url is string => Boolean(url) && !hasFailed(url),
-	);
+	// A built-in exercise's `imageUrls` can be full-size slides, so only its thumbnail
+	const thumbnail = (
+		builtIn
+			? [exercise ? exercise.imageUrl : currentExercise.imageUrl]
+			: [imageUrls[0], currentExercise.imageUrl]
+	).find((url): url is string => Boolean(url) && !hasFailed(url));
 
 	const { getEquipmentName, getMuscleGroupNames, getCategoryName } =
 		useExerciseLookups();
@@ -279,7 +310,9 @@ function ExerciseDialog({
 			/>
 			<ExerciseGallery
 				imageUrls={imageUrls}
+				builtIn={exercise?.builtIn ?? false}
 				displayName={displayName}
+				hasFailed={hasFailed}
 				onImageError={markFailed}
 			/>
 			<ExerciseFacts
@@ -488,23 +521,22 @@ function ExerciseDialog({
 					<div className="flex items-center gap-3">
 						{task ? null : (
 							<div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-inset bg-primary/10 dark:bg-foreground/10">
-								{thumbnail ? (
-									<Image
-										key={thumbnail}
-										src={thumbnail}
-										alt={displayName}
-										width={48}
-										height={48}
-										layout="fixed"
-										className="object-cover"
-										onError={() => markFailed(thumbnail)}
-									/>
-								) : (
-									<Dumbbell
-										aria-hidden="true"
-										className="size-6 text-primary dark:text-foreground"
-									/>
-								)}
+								<ExerciseImage
+									src={thumbnail}
+									builtIn={builtIn}
+									alt={displayName}
+									width={48}
+									height={48}
+									layout="fixed"
+									className="object-cover"
+									onImageError={markFailed}
+									fallback={
+										<Dumbbell
+											aria-hidden="true"
+											className="size-6 text-primary dark:text-foreground"
+										/>
+									}
+								/>
 							</div>
 						)}
 						<div className="min-w-0">

@@ -308,6 +308,7 @@ export const ReplaceExerciseModal = ({
 										<span className="h-10 w-10 rounded-full overflow-hidden bg-muted flex items-center justify-center shrink-0">
 											<ExerciseImage
 												src={option.imageUrl}
+												builtIn={option.builtIn}
 												alt={`${option.name} thumbnail`}
 												width={40}
 												height={40}

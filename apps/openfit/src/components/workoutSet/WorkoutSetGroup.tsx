@@ -22,9 +22,9 @@ import {
 } from "lucide-react";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { ExerciseDetailModal } from "@/components/exercises/ExerciseDetailModal";
+import { ExerciseImage } from "@/components/exercises/ExerciseImage";
 import { ReplaceExerciseModal } from "@/components/exercises/ReplaceExerciseModal";
 import { DeleteSetGroupModal } from "@/components/routines/DeleteSetGroupModal";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import {
 	Collapsible,
@@ -64,6 +64,41 @@ import {
 import { useReorderFocus } from "./use-reorder-focus";
 import { useReorderableList } from "./use-reorderable-list";
 import { WorkoutSetRow } from "./WorkoutSetRow";
+
+/**
+ * The picture in a group's avatar. Not an `Avatar`, whose image can't load
+ * lazily.
+ */
+function AvatarPicture({ exercise }: { exercise: GroupExercise }): ReactNode {
+	const { name, imageUrl, builtIn } = exercise;
+	const [settledUrl, setSettledUrl] = useState<string>();
+	const settle = () => setSettledUrl(imageUrl ?? undefined);
+	const icon = (
+		<span className="flex size-full items-center justify-center rounded-lg bg-muted">
+			<ImageIcon className="h-4 w-4 text-muted-foreground" />
+		</span>
+	);
+	return (
+		<>
+			{/* A catalog illustration loads on the well instead */}
+			{!builtIn && imageUrl && settledUrl !== imageUrl && (
+				<span className="absolute inset-0">{icon}</span>
+			)}
+			<ExerciseImage
+				src={imageUrl}
+				builtIn={builtIn}
+				alt={name}
+				width={40}
+				height={40}
+				layout="fixed"
+				className="relative rounded-lg object-cover"
+				fallback={icon}
+				onLoad={settle}
+				onImageError={settle}
+			/>
+		</>
+	);
+}
 
 export const WorkoutSetGroup = ({
 	view,
@@ -357,24 +392,15 @@ export const WorkoutSetGroup = ({
 						className="tempo-focus tempo-touch-target flex items-center gap-2 flex-1 min-w-0 rounded-control text-left"
 					>
 						<div className="relative shrink-0">
-							<Avatar className="h-10 w-10 rounded-lg">
+							<div className="relative flex size-10 shrink-0 overflow-hidden rounded-lg">
 								{primaryExercise ? (
-									<>
-										<AvatarImage
-											src={primaryExercise.imageUrl ?? undefined}
-											alt={primaryExercise.name}
-											className="rounded-lg object-cover"
-										/>
-										<AvatarFallback className="rounded-lg bg-muted">
-											<ImageIcon className="h-4 w-4 text-muted-foreground" />
-										</AvatarFallback>
-									</>
+									<AvatarPicture exercise={primaryExercise} />
 								) : (
-									<AvatarFallback className="rounded-lg bg-destructive/10">
+									<span className="flex size-full items-center justify-center rounded-lg bg-destructive/10">
 										<AlertCircle className="h-4 w-4 text-destructive" />
-									</AvatarFallback>
+									</span>
 								)}
-							</Avatar>
+							</div>
 							{isSuperset && (
 								<span
 									aria-hidden="true"

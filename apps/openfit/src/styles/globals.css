@@ -8,6 +8,7 @@
 	--color-card: var(--card);
 	--color-popover: var(--popover);
 	--color-muted: var(--muted);
+	--color-illustration-well: var(--illustration-well);
 	--color-foreground: var(--foreground);
 	--color-muted-foreground: var(--muted-foreground);
 	--color-quiet-foreground: var(--quiet-foreground);
@@ -369,6 +370,8 @@
 		--card: #ffffff;
 		--popover: #ffffff;
 		--muted: #ece7f5;
+		/* The lifted well behind transparent catalog illustrations. */
+		--illustration-well: #ece7f5;
 		--foreground: #251b36;
 		--muted-foreground: #544965;
 		--quiet-foreground: #675c78;
@@ -406,6 +409,7 @@
 		--card: #241e33;
 		--popover: #302842;
 		--muted: #211b2e;
+		--illustration-well: #3d3453;
 		--foreground: #f6f0ff;
 		--muted-foreground: #d0c4e1;
 		--quiet-foreground: #b2a4c5;

@@ -167,6 +167,8 @@ export function serializeExerciseFields(exercise: ExerciseRow) {
 	return {
 		...serializeCoreFields(exercise),
 		createdByUserId: exercise.createdByUserId,
+		/** From the Exercise catalog, which gives it a placeholder for a missing picture. */
+		builtIn: exercise.catalogKey !== null,
 		archivedAt: exercise.archivedAt
 			? serializeTimestamp(exercise.archivedAt)
 			: null,
@@ -187,13 +189,17 @@ export type ExerciseSummary = ReturnType<typeof serializeExerciseSummary>;
 
 /** An exercise as its own GET returns it. */
 export function serializeExerciseDetail(
-	exercise: LoadedExercise & LoadedLinks,
+	exercise: LoadedExercise &
+		LoadedLinks &
+		Pick<LoadedExerciseSummary, "imageUrl">,
 ) {
 	const { unassistedVersion, assistedVersions, storedUnassistedVersion } =
 		exercise;
 	return {
 		...serializeExerciseFields(exercise),
 		...serializeContent(exercise),
+		/** The thumbnail, which stands for the exercise; `imageUrls` are full size. */
+		imageUrl: exercise.imageUrl ?? null,
 		unassistedVersion: unassistedVersion && serializeLink(unassistedVersion),
 		assistedVersions: assistedVersions.map(serializeLink),
 		/** For the edit form, which keeps a link that is hidden for now. */

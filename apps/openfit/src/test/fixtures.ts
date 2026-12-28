@@ -184,11 +184,22 @@ export function createExerciseSummary({
 	});
 }
 
-/** A single exercise as the server sends it, in full. */
-export function createExerciseDetail(
-	overrides: ExerciseOverrides & { imageUrls?: string[] } = {},
-): ExerciseDetail {
-	return serializeExerciseDetail(createLoadedExercise(overrides));
+/**
+ * A single exercise as the server sends it, in full. Its thumbnail is the first
+ * image, as an upload is, unless one is given.
+ */
+export function createExerciseDetail({
+	imageUrl,
+	...overrides
+}: ExerciseOverrides & {
+	imageUrls?: string[];
+	imageUrl?: string | null;
+} = {}): ExerciseDetail {
+	const exercise = createLoadedExercise(overrides);
+	return serializeExerciseDetail({
+		...exercise,
+		imageUrl: imageUrl === undefined ? exercise.imageUrls[0] : imageUrl,
+	});
 }
 
 /** A shared exercise as the server sends it in the admin list. */

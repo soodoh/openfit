@@ -725,6 +725,38 @@ describe("catalog illustrations", () => {
 		});
 	});
 
+	it("gives details the thumbnail, and says which exercises are built in", async () => {
+		await seedExercise({
+			id: "built_in",
+			name: "Pull-Up",
+			catalogKey: "pull-up",
+		});
+		await seedExercise({
+			id: "uploaded",
+			name: "Chin-Up",
+			catalogKey: "chin-up",
+			imageUrls: [UPLOAD],
+		});
+		await seedExercise({ id: "no_key", name: "Dip" });
+		const read = async (id: string) => {
+			const detail = await getExerciseDetail(VIEWER, id);
+			return { builtIn: detail?.builtIn, imageUrl: detail?.imageUrl };
+		};
+
+		await expect(read("built_in")).resolves.toEqual({
+			builtIn: true,
+			imageUrl: "/catalog-images/pull-up/thumb.webp?v=cc",
+		});
+		await expect(read("uploaded")).resolves.toEqual({
+			builtIn: true,
+			imageUrl: UPLOAD,
+		});
+		await expect(read("no_key")).resolves.toEqual({
+			builtIn: false,
+			imageUrl: null,
+		});
+	});
+
 	it("shows no image for an exercise without files or without a key", async () => {
 		await seedExercise({ id: "no_files", name: "Dip", catalogKey: "dip" });
 		await seedExercise({ id: "no_key", name: "Pull-Up" });
