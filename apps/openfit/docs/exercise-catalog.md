@@ -2,7 +2,7 @@
 
 The Exercise catalog is written as one JSON file per exercise in `db/catalog/exercises/`, plus the shared equipment, muscles, categories and units in `db/catalog/lookups.ts`. `scripts/build-catalog.ts` checks them and combines them into `db/catalog/catalog.generated.json`, the file that seeding will use. The app does not read it yet. The same script checks the [illustrations](#illustrations).
 
-The files it builds are not committed, so content written in parallel doesn't conflict. `dev`, `build`, `typecheck`, the unit and visual tests, `db:init` and `db:seed` all build them first.
+The files it builds are not committed, so content written in parallel doesn't conflict. `dev`, `build`, `typecheck`, `db:init`, `db:seed` and the visual component tests run the script first. The unit tests build the files themselves, in Vitest's global setup (`db/catalog/global-setup.ts`), so `bunx vitest run <file>` works in a fresh checkout.
 
 ## Commands
 
@@ -14,7 +14,7 @@ bun run catalog:build                            # check everything and build bo
 bun scripts/build-catalog.ts --tables            # print Markdown tables to read and approve
 ```
 
-The test run also prints which exercises still need instructions.
+The test run also prints which exercises still need instructions. With invalid content, it stops before any test and prints the list of problems.
 
 ## An exercise file
 
