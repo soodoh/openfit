@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { SQL } from "drizzle-orm";
+import { DrizzleError, type SQL } from "drizzle-orm";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -317,6 +317,28 @@ describe("migrateWithResetBackup", () => {
 		expect(fs.readdirSync(uploadsDir)).toEqual([]);
 	});
 
+	it("keeps the uploads where renaming onto a folder that isn't empty works", () => {
+		// As mergerfs does when the two folders are on different disks.
+		const { renameSync, rmSync } = fs;
+		vi.spyOn(fs, "renameSync").mockImplementation((from, to) => {
+			try {
+				renameSync(from, to);
+			} catch (error) {
+				if ((error as NodeJS.ErrnoException).code !== "ENOTEMPTY") {
+					throw error;
+				}
+				rmSync(to, { recursive: true });
+				renameSync(from, to);
+			}
+		});
+		startOldVersion();
+		upload("bench.jpg");
+
+		startNewVersion();
+
+		expect(backups()).toEqual([{ workouts: [], uploads: ["bench.jpg"] }]);
+	});
+
 	it("makes a second backup after going back to the old version", () => {
 		// The same second, so that the two backups would share a name.
 		vi.useFakeTimers({ now: new Date("2027-01-02T03:04:05Z") });
@@ -363,7 +385,11 @@ describe("migrateWithResetBackup", () => {
 			const db = createDrizzle(sqlite);
 			const run = () => {
 				writePartialCopy();
-				throw new Error("database or disk is full");
+				// Drizzle hides SQLite's reason in the cause.
+				throw new DrizzleError({
+					message: "Failed to run the query 'VACUUM INTO ?'",
+					cause: new Error("database or disk is full"),
+				});
 			};
 
 			expect(() =>

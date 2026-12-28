@@ -11,7 +11,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { sql } from "drizzle-orm";
+import { DrizzleError, sql } from "drizzle-orm";
 import { DATABASE_FILENAME, type StorageConfig } from "@/lib/config";
 import type { Database } from "./index";
 
@@ -157,26 +157,41 @@ function newBackupFolder(dataDir: string): BackupFolder {
 }
 
 /**
- * Finds out before the reset whether the uploads could be moved after it, by
- * renaming them onto a folder that isn't empty. That always fails, but for
- * another reason if they are a link, a mount, or not this user's to move.
+ * Finds out before the reset whether the uploads could be moved after it.
+ * Never moves them, so that nothing can happen to them here.
  */
-function checkUploadsCanMove(folder: BackupFolder, uploadsDir: string): void {
-	const occupied = path.join(folder.current, "uploads-check");
-	fs.mkdirSync(path.join(occupied, "occupied"), { recursive: true });
+function checkUploadsCanMove(uploadsDir: string): void {
+	const uploads = fs.lstatSync(uploadsDir, { throwIfNoEntry: false });
+	if (!uploads) {
+		return;
+	}
 	try {
-		fs.renameSync(uploadsDir, occupied);
+		if (!uploads.isDirectory()) {
+			throw new Error("it is not a folder");
+		}
+		// Moving a folder to another parent also writes to the folder itself.
+		fs.accessSync(uploadsDir, fs.constants.W_OK);
+		checkIsNoMount(uploadsDir);
 	} catch (error) {
-		const { code } = error as NodeJS.ErrnoException;
-		// ENOENT: there are no uploads.
-		if (code !== "ENOTEMPTY" && code !== "EEXIST" && code !== "ENOENT") {
-			throw new Error(
-				`"${uploadsDir}" can't be moved (${messageOf(error)}). It must be a plain folder that OpenFit's user can write to, not a link or a mount of its own`,
-				{ cause: error },
-			);
+		throw new Error(
+			`"${uploadsDir}" can't be moved (${messageOf(error)}). It must be a plain folder that OpenFit's user can write to, not a link or a mount of its own`,
+			{ cause: error },
+		);
+	}
+}
+
+/**
+ * Tries to rename a folder into itself, which no system allows. The error is
+ * EINVAL for a plain folder, but EXDEV for a mount, also one on the same disk.
+ */
+function checkIsNoMount(folder: string): void {
+	try {
+		fs.renameSync(folder, path.join(folder, "mount-check"));
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "EINVAL") {
+			throw error;
 		}
 	}
-	fs.rmSync(occupied, { recursive: true });
 }
 
 function startBackup({
@@ -184,12 +199,12 @@ function startBackup({
 	dataDir,
 	uploadsDir,
 }: Pick<ResetBackupOptions, "db" | "dataDir" | "uploadsDir">): BackupFolder {
+	checkUploadsCanMove(uploadsDir);
 	fs.mkdirSync(dataDir, { recursive: true });
 	const folder = newBackupFolder(dataDir);
 	// It holds password hashes and sign-in tokens.
 	fs.mkdirSync(folder.current, { mode: 0o700 });
 	try {
-		checkUploadsCanMove(folder, uploadsDir);
 		const copy = path.join(folder.current, DATABASE_FILENAME);
 		// Unlike a file copy, this includes the write-ahead log.
 		db.run(sql`VACUUM INTO ${copy}`);
@@ -242,6 +257,10 @@ function finishBackup(folder: BackupFolder, uploadsDir: string): void {
 }
 
 function messageOf(error: unknown): string {
+	if (error instanceof DrizzleError && error.cause) {
+		// Drizzle's own message names only the query, not what went wrong.
+		return messageOf(error.cause);
+	}
 	return error instanceof Error ? error.message : String(error);
 }
 

@@ -64,8 +64,11 @@ try {
 	);
 
 	// SQLite refuses to copy inside a transaction, which stands for any failure.
-	// biome-ignore lint/plugin/no-unsafe-transaction: only there to make the copy fail
-	assert.throws(() => db.transaction(() => start(newVersion)), /VACUUM/);
+	assert.throws(
+		// biome-ignore lint/plugin/no-unsafe-transaction: only there to make the copy fail
+		() => db.transaction(() => start(newVersion)),
+		/nothing was changed: cannot VACUUM from within a transaction/,
+	);
 	assert.deepEqual(savedWorkouts(), ["Leg day"]);
 	assert.deepEqual(fs.readdirSync(uploadsDir), ["bench.jpg"]);
 	assert.deepEqual(listResetBackups(dataDir), []);
