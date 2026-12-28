@@ -1553,3 +1553,258 @@ describe("a file that can't be imported", () => {
 		},
 	);
 });
+
+describe("workouts in progress", () => {
+	const setFor = (completed = true) => ({
+		type: "NORMAL",
+		sets: [{ exerciseName: "ex_1", completed }],
+	});
+
+	it("finishes imported open sessions at their start time when a workout is already in progress", async () => {
+		await addSession(database.db, {
+			id: "active",
+			userId: "user_1",
+			name: "Active",
+			startTime: new Date("2026-04-01T09:00:00.000Z"),
+			endTime: null,
+			groups: [[{ exerciseId: "ex_1", order: 0, completed: false }]],
+		});
+
+		importJson("user_1", {
+			sessions: [
+				{
+					name: "Imported open",
+					startTime: "2026-04-02T10:00:00.000Z",
+					endTime: null,
+					setGroups: [setFor(true), setFor(false)],
+				},
+				{
+					name: "Imported missing end",
+					startTime: "2026-04-03T10:00:00.000Z",
+					setGroups: [setFor(true)],
+				},
+			],
+		});
+
+		expect(savedSessions("user_1")).toMatchObject([
+			{
+				id: "active",
+				name: "Active",
+				startTime: new Date("2026-04-01T09:00:00.000Z"),
+				endTime: null,
+				setGroups: [{ sets: [{ completed: false }] }],
+			},
+			{
+				name: "Imported open",
+				startTime: new Date("2026-04-02T10:00:00.000Z"),
+				endTime: new Date("2026-04-02T10:00:00.000Z"),
+				setGroups: [
+					{ sets: [{ completed: true }] },
+					{ sets: [{ completed: false }] },
+				],
+			},
+			{
+				name: "Imported missing end",
+				startTime: new Date("2026-04-03T10:00:00.000Z"),
+				endTime: new Date("2026-04-03T10:00:00.000Z"),
+				setGroups: [{ sets: [{ completed: true }] }],
+			},
+		]);
+	});
+
+	it.each([
+		{ order: "latest first", indices: [2, 1, 0] },
+		{ order: "latest middle", indices: [0, 2, 1] },
+		{ order: "latest last", indices: [0, 1, 2] },
+	])(
+		"keeps only the latest-started open session unfinished ($order)",
+		({ indices }) => {
+			const starts = [
+				new Date("2026-04-01T10:00:00.000Z"),
+				new Date("2026-04-02T10:00:00.000Z"),
+				new Date("2026-04-03T10:00:00.000Z"),
+			];
+			const openSessions = [
+				{ name: "Earliest", startTime: starts[0].toISOString(), endTime: null },
+				{ name: "Middle", startTime: starts[1].toISOString() },
+				{
+					name: "Latest",
+					startTime: starts[2].toISOString(),
+					endTime: "not a date",
+				},
+			];
+			importJson("user_1", {
+				sessions: indices.map((index) => ({
+					...openSessions[index],
+					setGroups: [setFor(true)],
+				})),
+			});
+
+			const endTimesByName = Object.fromEntries(
+				savedSessions("user_1").map((session) => [
+					session.name,
+					session.endTime,
+				]),
+			);
+			expect(endTimesByName).toEqual({
+				Earliest: starts[0],
+				Middle: starts[1],
+				Latest: null,
+			});
+			expect(savedSets("user_1")).toHaveLength(3);
+		},
+	);
+
+	it.each([
+		{ label: "null", endTime: { endTime: null } },
+		{ label: "missing", endTime: {} },
+		{ label: "unparseable", endTime: { endTime: "not a date" } },
+	])(
+		"keeps one open session with $label endTime unfinished when only another user has one in progress",
+		async ({ endTime }) => {
+			await addSession(database.db, {
+				id: "other_active",
+				userId: "user_2",
+				name: "Other active",
+				startTime: START,
+				endTime: null,
+				groups: [],
+			});
+
+			importJson("user_1", {
+				sessions: [
+					{
+						name: "Open",
+						startTime: START.toISOString(),
+						...endTime,
+						setGroups: [setFor(false)],
+					},
+				],
+			});
+
+			expect(savedSessions("user_1")).toMatchObject([
+				{
+					name: "Open",
+					startTime: START,
+					endTime: null,
+					setGroups: [{ sets: [{ completed: false }] }],
+				},
+			]);
+		},
+	);
+
+	it("keeps the first open session unfinished on a start time tie, including unparseable start times", () => {
+		importJson("user_1", {
+			sessions: [
+				{ name: "First", startTime: "not a date", endTime: null },
+				{ name: "Second", startTime: NOW.toISOString(), endTime: null },
+				{ name: "Third", startTime: "also invalid" },
+			],
+		});
+
+		const sessions = Object.fromEntries(
+			savedSessions("user_1").map((session) => [
+				session.name,
+				{ startTime: session.startTime, endTime: session.endTime },
+			]),
+		);
+		expect(sessions).toEqual({
+			First: { startTime: NOW, endTime: null },
+			Second: { startTime: NOW, endTime: NOW },
+			Third: { startTime: NOW, endTime: NOW },
+		});
+	});
+
+	it("compares stored start times when an open session's startTime falls back to now", async () => {
+		const earlier = new Date("2026-04-01T10:00:00.000Z");
+		const later = new Date("2026-06-01T10:00:00.000Z");
+
+		importJson("user_1", {
+			sessions: [
+				{ name: "Earlier", startTime: earlier.toISOString(), endTime: null },
+				{ name: "Unparseable", startTime: "not a date", endTime: null },
+			],
+		});
+		expect(
+			Object.fromEntries(
+				savedSessions("user_1").map((s) => [s.name, s.endTime]),
+			),
+		).toEqual({ Earlier: earlier, Unparseable: null });
+
+		database.reset();
+		await seedReferenceData(database.db);
+		importJson("user_1", {
+			sessions: [
+				{ name: "Unparseable", startTime: "not a date", endTime: null },
+				{ name: "Later", startTime: later.toISOString(), endTime: null },
+			],
+		});
+		expect(
+			Object.fromEntries(
+				savedSessions("user_1").map((s) => [s.name, s.endTime]),
+			),
+		).toEqual({ Unparseable: NOW, Later: null });
+	});
+
+	it("leaves valid finished sessions unchanged even when they start after the open session", () => {
+		const openStart = new Date("2026-04-01T10:00:00.000Z");
+		const finishedStart = new Date("2026-04-05T10:00:00.000Z");
+		const finishedEnd = new Date("2026-04-05T11:00:00.000Z");
+
+		importJson("user_1", {
+			sessions: [
+				{
+					name: "Finished",
+					startTime: finishedStart.toISOString(),
+					endTime: finishedEnd.toISOString(),
+					setGroups: [setFor(true)],
+				},
+				{
+					name: "Open",
+					startTime: openStart.toISOString(),
+					endTime: null,
+					setGroups: [setFor(false)],
+				},
+			],
+		});
+
+		expect(savedSessions("user_1")).toMatchObject([
+			{
+				name: "Finished",
+				startTime: finishedStart,
+				endTime: finishedEnd,
+				setGroups: [{ sets: [{ completed: true }] }],
+			},
+			{
+				name: "Open",
+				startTime: openStart,
+				endTime: null,
+				setGroups: [{ sets: [{ completed: false }] }],
+			},
+		]);
+	});
+
+	it("applies the rule to CSV sessions with overflowing durations while keeping blank duration finished", () => {
+		const earlier = "2026-04-01T10:00:00.000Z";
+		const latest = "2026-04-03T10:00:00.000Z";
+		const blank = "2026-04-04T10:00:00.000Z";
+
+		importCsv(
+			"user_1",
+			"Date,Workout Name,Duration,Exercise",
+			`${earlier},Earlier open,999999999999999,ex_1`,
+			`${latest},Latest open,999999999999999,ex_1`,
+			`${blank},Blank duration,,ex_1`,
+		);
+
+		expect(
+			Object.fromEntries(
+				savedSessions("user_1").map((s) => [s.name, s.endTime]),
+			),
+		).toEqual({
+			"Earlier open": new Date(earlier),
+			"Latest open": null,
+			"Blank duration": new Date(blank),
+		});
+	});
+});
