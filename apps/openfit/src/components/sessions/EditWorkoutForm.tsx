@@ -27,16 +27,22 @@ import {
 type Field = keyof SessionDetailsErrors;
 type Errors = Partial<Record<Field | "save", string>>;
 
+const START_ERRORS = {
+	required: "Enter a start date and time.",
+	wrongYear: "The start year is wrong. Enter all four digits, such as 2026.",
+} satisfies Record<NonNullable<SessionDetailsErrors["start"]>, string>;
+
 const END_ERRORS = {
 	required: "Enter an end date and time.",
 	incomplete: "Enter both an end date and time, or clear both.",
 	notAfterStart: "End must be after the start.",
+	wrongYear: "The end year is wrong. Enter all four digits, such as 2026.",
 } satisfies Record<NonNullable<SessionDetailsErrors["end"]>, string>;
 
 function fieldErrors({ name, start, end }: SessionDetailsErrors): Errors {
 	return {
 		...(name && { name: "Enter a workout name." }),
-		...(start && { start: "Enter a start date and time." }),
+		...(start && { start: START_ERRORS[start] }),
 		...(end && { end: END_ERRORS[end] }),
 	};
 }

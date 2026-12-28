@@ -46,6 +46,8 @@ const END_ERRORS = {
 	required: "Enter an end date and time.",
 	incomplete: "Enter a valid end date and time.",
 	notAfterStart: "End time must be after start time",
+	// The picker only supplies whole dates, so it has no year to get wrong.
+	wrongYear: "Enter a valid end date and time.",
 } satisfies Record<NonNullable<SessionDetailsErrors["end"]>, string>;
 
 /** The first error in form order, which is all the form's one error box shows. */

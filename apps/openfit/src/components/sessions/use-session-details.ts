@@ -13,7 +13,10 @@ type TimeEntry = {
 	date: string;
 	/** "HH:mm", "" while blank. */
 	time: string;
-	/** The exact saved time while unchanged, else the entered minute. Undefined while blank or incomplete. */
+	/**
+	 * The exact saved time while unchanged, else the entered minute. Undefined while
+	 * blank, incomplete or in a year that can't be saved.
+	 */
 	value: Date | undefined;
 };
 
@@ -36,10 +39,10 @@ type Entries = Omit<SessionDetails, "start" | "end"> & {
 
 export type SessionDetailsErrors = {
 	name?: "required";
-	/** Blank or incomplete. */
-	start?: "required";
+	/** "required" is blank or incomplete, "wrongYear" is a year of 0000-0099. */
+	start?: "required" | "wrongYear";
 	/** "required" is blank or incomplete with a saved end, "incomplete" is partly filled without one. */
-	end?: "required" | "incomplete" | "notAfterStart";
+	end?: "required" | "incomplete" | "notAfterStart" | "wrongYear";
 };
 
 type DetailKey = "name" | "notes" | "impression" | "startTime" | "endTime";
@@ -69,11 +72,17 @@ const MINUTE = 60_000;
 const isBlank = (time: TimeChange) =>
 	!time || (!(time instanceof Date) && !time.date && !time.time);
 
+/** A year of 0000-0099, which `Date` reads as 1900-1999 when given in parts. */
+const hasWrongYear = (date: string) => date.startsWith("00");
+
 function toEntry(time: TimeChange): TimeEntry {
 	if (time && !(time instanceof Date)) {
 		const { date, time: clock } = time;
 		// The text stays as typed: a year being typed isn't the one it parses to.
-		const value = date && clock ? dayjs(`${date}T${clock}`) : undefined;
+		const value =
+			date && clock && !hasWrongYear(date)
+				? dayjs(`${date}T${clock}`)
+				: undefined;
 		return {
 			date,
 			time: clock,
@@ -161,10 +170,13 @@ export function useSessionDetails(
 	const read = (): Invalid | Create | Update => {
 		const errors: SessionDetailsErrors = {};
 		if (!name.trim()) errors.name = "required";
-		if (!start.value) errors.start = "required";
+		if (!start.value) {
+			errors.start = hasWrongYear(start.date) ? "wrongYear" : "required";
+		}
 		if (!end.value) {
+			if (hasWrongYear(end.date)) errors.end = "wrongYear";
 			// The API can't clear a saved end, so it can't be saved as blank.
-			if (savedEnd) errors.end = "required";
+			else if (savedEnd) errors.end = "required";
 			else if (!isBlank(entries.end)) errors.end = "incomplete";
 		} else if (
 			// Saved times that stay as they are don't block other changes: an imported
