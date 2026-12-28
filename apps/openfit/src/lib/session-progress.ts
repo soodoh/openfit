@@ -1,3 +1,4 @@
+import { isExternalLoad } from "@/lib/exercise-metrics";
 import { setVolumeInUnit } from "@/lib/personal-records";
 import type { WorkoutSession, WorkoutSetGroup } from "@/lib/types";
 import { isMassUnit, type WeightUnitName } from "@/lib/units";
@@ -36,10 +37,7 @@ export function isMissingBodyWeight({
 		bodyWeight === null &&
 		setGroups.some((group) =>
 			group.sets.some(
-				(set) =>
-					set.completed &&
-					(set.exercise?.loadType === "bodyweight" ||
-						set.exercise?.loadType === "assisted"),
+				(set) => set.completed && !isExternalLoad(set.exercise?.loadType),
 			),
 		)
 	);

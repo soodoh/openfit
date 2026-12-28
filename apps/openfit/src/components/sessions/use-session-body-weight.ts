@@ -16,18 +16,22 @@ import type { WeightUnitName } from "@/lib/units";
  * own, or as the profile's for a new session. Until the user changes it, it
  * follows what is saved and isn't sent: a session keeps its own, and the server
  * gives a new one the profile's.
- *
- * The Finish dialog, which asks for a session that has none, gives its own hint
- * and preselects the default weight unit rather than the profile's body weight
- * unit.
  */
 export function useSessionBodyWeight(
 	/** Left out for a new session. */
 	session: BodyWeight | undefined,
-	/** Called when the user changes the entry, with whether it differs from what is saved. */
-	onChange?: (changed: boolean) => void,
-	/** Set by the Finish dialog. */
-	finishing?: { hint: string },
+	{
+		onChange,
+		hint,
+		ignoreProfileUnit = false,
+	}: {
+		/** Called when the user changes the entry, with whether it differs from what is saved. */
+		onChange?: (changed: boolean) => void;
+		/** Replaces the hint of a form with a session's details. */
+		hint?: string;
+		/** Preselects the default weight unit over the profile's body weight unit. */
+		ignoreProfileUnit?: boolean;
+	} = {},
 ) {
 	// biome-ignore lint/plugin: without a profile a new session's hint says it hasn't loaded, and an existing session without one only preselects lb, which the field shows
 	const { data: profile } = useUserProfile();
@@ -44,7 +48,7 @@ export function useSessionBodyWeight(
 		unit:
 			saved?.bodyWeightUnit ??
 			chosenUnit ??
-			(finishing ? undefined : profile?.bodyWeightUnit) ??
+			(ignoreProfileUnit ? undefined : profile?.bodyWeightUnit) ??
 			displayWeightUnit(profile?.defaultWeightUnit?.name),
 	};
 	const isChanged = (next: BodyWeightEntry) =>
@@ -68,7 +72,7 @@ export function useSessionBodyWeight(
 			onValueChange: (value: string) => change({ ...entry, value }),
 			onUnitChange: (unit: WeightUnitName) => change({ ...entry, unit }),
 			hint:
-				finishing?.hint ??
+				hint ??
 				(saved
 					? "Optional. Changes here don't affect your profile."
 					: "Your profile hasn't loaded. Leave this blank to use its body weight."),

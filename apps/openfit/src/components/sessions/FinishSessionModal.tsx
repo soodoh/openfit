@@ -69,6 +69,7 @@ function formatVolume(volumeByUnit: VolumeByUnit): string {
 
 const BODY_WEIGHT_PROMPT = {
 	hint: "Optional. Without it, your body weight isn't counted in the volume. It's also saved to your profile if that has none.",
+	ignoreProfileUnit: true,
 };
 
 export const FinishSessionModal = ({
@@ -99,11 +100,7 @@ export const FinishSessionModal = ({
 	const [isPending, setIsPending] = useState(false);
 	const submitting = useRef(false);
 	const [finishError, setFinishError] = useState<string>();
-	const bodyWeight = useSessionBodyWeight(
-		session,
-		undefined,
-		BODY_WEIGHT_PROMPT,
-	);
+	const bodyWeight = useSessionBodyWeight(session, BODY_WEIGHT_PROMPT);
 	const resetBodyWeight = bodyWeight.reset;
 	const asksBodyWeight = isMissingBodyWeight(session);
 
@@ -141,8 +138,8 @@ export const FinishSessionModal = ({
 
 	const handleFinish = async () => {
 		if (submitting.current) return;
-		const enteredBodyWeight = asksBodyWeight ? bodyWeight.read() : {};
-		if (!enteredBodyWeight) {
+		const entered = asksBodyWeight ? bodyWeight.read() : {};
+		if (!entered) {
 			bodyWeight.focus();
 			return;
 		}
@@ -156,7 +153,12 @@ export const FinishSessionModal = ({
 				endTime: Date.now(),
 				notes,
 				impression: impression ?? null,
-				...enteredBodyWeight,
+				// A blank entry is left out: finishing never clears a body weight.
+				...(entered.bodyWeight &&
+					entered.bodyWeightUnit && {
+						bodyWeight: entered.bodyWeight,
+						bodyWeightUnit: entered.bodyWeightUnit,
+					}),
 				...(updatesRoutine && { routine: { action: "update" } }),
 				...(createsRoutine && {
 					routine: { action: "create", name: newRoutineName },

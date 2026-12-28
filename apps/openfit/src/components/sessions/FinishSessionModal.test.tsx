@@ -507,21 +507,28 @@ describe("FinishSessionModal body weight prompt", () => {
 		);
 	});
 
-	it("finishes without a body weight when the field is left blank", async () => {
-		const screen = await renderDialog();
+	it.each([
+		{ blank: "untouched", entry: "" },
+		{ blank: "only spaces", entry: "  " },
+	])(
+		"finishes without a body weight when the field is $blank",
+		async ({ entry }) => {
+			const screen = await renderDialog();
 
-		await screen.getByRole("button", { name: "Finish Workout" }).click();
+			await screen.getByRole("textbox", { name: "Body weight" }).fill(entry);
+			await screen.getByRole("button", { name: "Finish Workout" }).click();
 
-		await vi.waitFor(() =>
-			expect(mockNavigate).toHaveBeenCalledWith({ to: "/logs" }),
-		);
-		expect(mockFinishSession).toHaveBeenCalledExactlyOnceWith({
-			id: pullUpSession.id,
-			endTime: expect.any(Number),
-			notes: "",
-			impression: null,
-		});
-	});
+			await vi.waitFor(() =>
+				expect(mockNavigate).toHaveBeenCalledWith({ to: "/logs" }),
+			);
+			expect(mockFinishSession).toHaveBeenCalledExactlyOnceWith({
+				id: pullUpSession.id,
+				endTime: expect.any(Number),
+				notes: "",
+				impression: null,
+			});
+		},
+	);
 
 	it.each(["0", "-5", "heavy"])(
 		"shows an error and doesn't finish for %s",
