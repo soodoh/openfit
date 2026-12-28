@@ -329,6 +329,36 @@ describe("useSessionDetails for an existing session", () => {
 			});
 		});
 
+		it.each(["start", "end"] as const)(
+			"rejects a %s year of 0000-0099, which would be saved as 19xx",
+			async (side) => {
+				const { result, change } = await renderUpdate();
+
+				for (const year of ["0000", "0026", "0099"]) {
+					await change(side, { date: `${year}-03-10`, time: "09:00" });
+
+					expect(result.current.details[side].value).toBeUndefined();
+					expect(result.current.read()).toEqual({
+						kind: "invalid",
+						errors: { [side]: "wrongYear" },
+					});
+				}
+			},
+		);
+
+		it("calls a wrong year what it is on the end of an unfinished session", async () => {
+			const { result, change } = await renderUpdate(
+				finished({ endTime: null }),
+			);
+
+			await change("end", { date: "0026-03-10", time: "10:00" });
+
+			expect(result.current.read()).toEqual({
+				kind: "invalid",
+				errors: { end: "wrongYear" },
+			});
+		});
+
 		it("keeps the text of a year that is still being typed", async () => {
 			const { result, change } = await renderUpdate();
 

@@ -392,6 +392,32 @@ describe("WorkoutDetailDialog", () => {
 		expect(hooks.updateSession).not.toHaveBeenCalled();
 	});
 
+	it.each([
+		{ label: "Start date", side: "start" },
+		{ label: "End date", side: "end" },
+	])(
+		"rejects a two-digit year in $label inline, keeping the text",
+		async ({ label, side }) => {
+			const { screen } = renderDetail();
+			const view = await screen;
+			await view.getByRole("button", { name: "Edit workout" }).click();
+			const form = view.getByRole("dialog", { name: "Edit workout" });
+			const date = form.getByLabelText(label);
+
+			await date.fill("0026-05-19");
+			await form.getByRole("button", { name: "Save workout" }).click();
+
+			await expect
+				.element(date)
+				.toHaveAccessibleDescription(
+					`The ${side} year is wrong. Enter all four digits, such as 2026.`,
+				);
+			await expect.element(date).toHaveFocus();
+			await expect.element(date).toHaveValue("0026-05-19");
+			expect(hooks.updateSession).not.toHaveBeenCalled();
+		},
+	);
+
 	it("asks for both end fields when an unfinished workout gets only one", async () => {
 		hooks.useSession.mockReturnValue(
 			queryResult.loaded(workout({ endTime: null })),
