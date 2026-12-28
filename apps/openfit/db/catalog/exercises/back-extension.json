@@ -33,7 +33,12 @@
 	"level": "beginner",
 	"force": "pull",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Adjust the back extension bench so the pad sits just below your hip bones, then lock it in place.",
+		"Lie face down, hook your ankles under the rollers and cross your arms over your chest. Check that you can bend freely at your hips.",
+		"Lower your upper body slowly toward the floor, keeping your back flat.",
+		"Squeeze your lower back and glutes to rise until your body forms a straight line, stopping before you arch backward."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

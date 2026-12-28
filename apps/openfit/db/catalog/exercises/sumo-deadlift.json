@@ -17,7 +17,12 @@
 	"level": "intermediate",
 	"force": "pull",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Secure the plates with collars. Take a wide stance with your toes turned out, clear of the plates, and the bar over the middle of your feet.",
+		"Bend your knees and lower your hips to grip the bar with your hands inside your legs. Push your knees out, lift your chest and brace with a flat back.",
+		"Drive through your feet to stand up straight, keeping the bar close.",
+		"Push your hips back and bend your knees to lower the bar to the floor."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

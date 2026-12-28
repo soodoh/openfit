@@ -29,7 +29,12 @@
 	"level": "beginner",
 	"force": "push",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Set any safety stops just below your lowest position. Sit with your back and hips flat against the pads and place your feet about shoulder-width apart on the platform.",
+		"Press the platform up until your legs are nearly straight, then release the safety handles.",
+		"Bend your knees to lower the platform toward you, stopping before your hips lift off the pad.",
+		"Push through your whole foot to extend your legs without locking your knees. Turn the safety handles back in before you take your feet off the platform."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

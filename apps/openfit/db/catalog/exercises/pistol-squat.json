@@ -17,7 +17,12 @@
 	"level": "expert",
 	"force": "push",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Clear the space behind you, or stand beside a sturdy post you can grab if you lose your balance.",
+		"Stand on one leg with the other leg held straight out in front of you and your arms reaching forward.",
+		"Sit your hips back and down slowly, keeping your standing heel flat and your raised foot off the floor, until you reach a full squat.",
+		"Press through your whole foot to stand back up. Finish your reps, then switch legs."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

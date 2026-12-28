@@ -17,7 +17,12 @@
 	"level": "beginner",
 	"force": null,
 	"mechanic": null,
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Place a dumbbell on the floor beside each foot and make sure the path ahead is clear.",
+		"Bend your hips and knees, grip the handles firmly and stand up with a flat back.",
+		"Walk forward with short, steady steps, keeping your shoulders level, your torso upright and the weights from swinging.",
+		"At the end, stop completely, then bend your hips and knees to set the dumbbells down."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

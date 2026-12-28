@@ -17,7 +17,12 @@
 	"level": "beginner",
 	"force": null,
 	"mechanic": null,
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Start on your hands and knees, then slide one knee forward behind the wrist on the same side and angle that shin across your body.",
+		"Slide your other leg straight back and lower your hips toward the floor, keeping them level.",
+		"Rest on your hands or fold forward over your front leg until you feel a stretch in the outer hip, easing off if your knee hurts.",
+		"Hold and breathe slowly, then press into your hands to come out and switch sides."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

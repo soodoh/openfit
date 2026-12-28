@@ -21,7 +21,11 @@
 	"level": "beginner",
 	"force": "pull",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Attach a rope to a cable pulley set at about upper-chest to face height. Hold one end in each hand, step back until the cable is tight and stand tall with your arms straight in front of you.",
+		"Pull the middle of the rope toward your face, moving your elbows out to the sides and separating your hands. Finish with your hands beside your ears and your shoulder blades squeezed together.",
+		"Straighten your arms slowly, without letting the weight pull you forward."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

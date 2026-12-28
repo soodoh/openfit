@@ -33,7 +33,12 @@
 	"level": "beginner",
 	"force": null,
 	"mechanic": null,
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Sit on the seat, strap your feet in across the widest part and take hold of the handle with an overhand grip.",
+		"Slide forward until your shins are close to vertical, with your arms straight and your body leaning slightly forward.",
+		"Push with your legs first, then lean back a little and pull the handle to your lower ribs.",
+		"Return in the opposite order by straightening your arms, tipping forward from the hips and then bending your knees to slide in. Keep the strokes smooth and connected."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

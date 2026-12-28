@@ -25,7 +25,11 @@
 	"level": "intermediate",
 	"force": "pull",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Hold the bar with your palms facing away and your hands a little wider than your shoulders. Hang with straight arms and your feet off the floor.",
+		"Brace your midsection, then draw your shoulders down and pull your elbows toward your ribs. Keep pulling without swinging or kicking until your chin is above the bar.",
+		"Lower yourself slowly until your arms are straight again."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

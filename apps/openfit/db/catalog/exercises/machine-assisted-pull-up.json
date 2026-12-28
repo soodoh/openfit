@@ -25,7 +25,13 @@
 	"level": "beginner",
 	"force": "pull",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Choose your assistance on the weight stack; a heavier setting makes the exercise easier.",
+		"Step up, grip the wide handles with your palms facing forward and carefully place one knee at a time on the pad.",
+		"Straighten your arms to lower yourself, then pull your elbows down toward your sides until your chin is level with your hands.",
+		"Lower yourself slowly until your arms are straight again.",
+		"To finish, hold the handles and move one foot at a time back to the step, letting the pad rise gently."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": "pull-up"
 }

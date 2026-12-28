@@ -37,7 +37,12 @@
 	"level": "intermediate",
 	"force": "push",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Set the safety bars just below the bar's lowest point in your squat and put collars on the bar.",
+		"Rest the bar across your upper back, grip it, lift it out of the rack and step back with your feet about shoulder-width apart.",
+		"Brace your midsection, then bend your hips and knees together until your thighs are at least parallel to the floor.",
+		"Drive through your whole foot to stand up. If you get stuck, lower the bar onto the safeties. When you finish, walk it back into the rack."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

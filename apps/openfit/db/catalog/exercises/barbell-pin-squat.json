@@ -7,10 +7,6 @@
 		{
 			"alias": "Pin Squat",
 			"importDefault": true
-		},
-		{
-			"alias": "Anderson Squat",
-			"importDefault": true
 		}
 	],
 	"loadType": "external",
@@ -21,7 +17,12 @@
 	"level": "intermediate",
 	"force": "push",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Set the rack's safety pins level with the bar's height at the squat depth you want to train, and add collars.",
+		"Take the bar from the hooks across your upper back and step back until you are centered over the pins.",
+		"Brace and squat down until the bar rests on both pins.",
+		"Pause there but stay braced, then push the floor away to stand up. If you can't rise, lower the bar to the pins and duck out. After your last rep, walk it back to the hooks."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

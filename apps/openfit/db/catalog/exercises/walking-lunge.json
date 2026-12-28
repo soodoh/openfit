@@ -17,7 +17,12 @@
 	"level": "beginner",
 	"force": "push",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Stand tall with your feet hip-width apart and a clear path in front of you.",
+		"Take a long step forward and bend both knees until your back knee is just above the floor, keeping your front heel down.",
+		"Push through your front foot to stand, bringing your back leg forward into the next lunge.",
+		"Keep moving forward, switching legs with each step."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

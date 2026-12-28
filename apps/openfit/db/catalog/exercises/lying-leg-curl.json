@@ -37,7 +37,12 @@
 	"level": "beginner",
 	"force": "pull",
 	"mechanic": "isolation",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Adjust the machine so the pad rests just above your heels and your knees line up with its pivot point, then select a load.",
+		"Lie face down with your knees just past the edge of the bench and hold the handles.",
+		"Keep your hips pressed into the bench as you bend your knees and curl the pad toward your glutes.",
+		"Pause, then lower the pad slowly until your legs are almost straight."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

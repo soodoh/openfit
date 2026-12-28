@@ -21,7 +21,11 @@
 	"level": "intermediate",
 	"force": "pull",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Hang from a pull-up bar with an overhand grip, your arms straight and your legs together. Tighten your abs and keep your shoulders pulled slightly down so your body stays still.",
+		"Raise your legs in front of you, keeping them as straight as you can, until they are at least level with your hips. Curl your pelvis up slightly at the top.",
+		"Lower your legs slowly and stop any swinging before you lift them again."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

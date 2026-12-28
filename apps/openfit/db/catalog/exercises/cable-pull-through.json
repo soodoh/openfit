@@ -17,7 +17,12 @@
 	"level": "beginner",
 	"force": "pull",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Attach a rope to a cable machine's lowest setting. Face away, reach between your legs to hold the rope and walk forward until the cable is tight.",
+		"Stand tall with your feet a little wider than your hips and your knees slightly bent.",
+		"Push your hips back and let the rope travel between your legs, keeping your back flat and your arms straight.",
+		"Squeeze your glutes and drive your hips forward until you are standing tall, without leaning back. To finish, step back until the weight rests, then let go."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

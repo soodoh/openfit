@@ -33,7 +33,11 @@
 	"level": "beginner",
 	"force": "push",
 	"mechanic": "isolation",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Stand tall with a dumbbell in each hand at your sides, palms facing in and elbows slightly bent.",
+		"Raise both arms out to the sides, leading with your elbows, until your hands are about level with your shoulders. Keep your torso still instead of swinging the weights up.",
+		"Lower the dumbbells slowly back to your sides."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

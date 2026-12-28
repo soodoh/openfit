@@ -21,7 +21,12 @@
 	"level": "intermediate",
 	"force": "static",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Lie on your side with your feet toward a steady bench, your elbow under your shoulder and your forearm on the floor.",
+		"Rest the inside of your top leg on the bench, supporting it at the knee for an easier hold or at the ankle for a harder one.",
+		"Press your top leg down into the bench to lift your hips until your body is straight, and bring your bottom leg up beneath the bench.",
+		"Hold while breathing steadily, then lower your hips and switch sides."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

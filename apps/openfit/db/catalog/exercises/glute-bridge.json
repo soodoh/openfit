@@ -17,7 +17,11 @@
 	"level": "beginner",
 	"force": "push",
 	"mechanic": "compound",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Lie on your back with your knees bent, your feet flat about hip-width apart and your arms resting at your sides.",
+		"Brace your midsection, then press through your heels and squeeze your glutes to raise your hips until your body forms a straight line from shoulders to knees.",
+		"Pause at the top without arching your lower back, then slowly lower your hips to the floor."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }

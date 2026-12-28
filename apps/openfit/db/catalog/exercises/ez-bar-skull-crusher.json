@@ -29,7 +29,13 @@
 	"level": "beginner",
 	"force": "push",
 	"mechanic": "isolation",
-	"instructions": [],
-	"noInstructionsReason": "missing",
+	"instructions": [
+		"Secure the plates with collars and sit on the end of a flat bench with the bar on your thighs.",
+		"Lie back, bringing the bar to your chest, then press it up over your shoulders with an overhand grip on the angled inner handles.",
+		"Keeping your upper arms still, bend your elbows and lower the bar slowly toward your forehead.",
+		"Straighten your elbows to bring the bar back over your shoulders.",
+		"When you are done, lower the bar to your chest and sit up with it."
+	],
+	"noInstructionsReason": null,
 	"unassistedVersion": null
 }
