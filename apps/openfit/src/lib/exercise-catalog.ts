@@ -464,12 +464,12 @@ export async function getExerciseDetail(
 	const ownsExercise =
 		exercise.createdByUserId !== null &&
 		exercise.createdByUserId === viewer.userId;
-	const uploads = withImageUrls(exercise);
+	const exerciseWithImages = withImageUrls(exercise);
 	return serializeExerciseDetail({
-		...uploads,
+		...exerciseWithImages,
 		imageUrls:
-			uploads.imageUrls.length > 0
-				? uploads.imageUrls
+			exerciseWithImages.imageUrls.length > 0
+				? exerciseWithImages.imageUrls
 				: (findCatalogIllustration(exercise.catalogKey)?.slides ?? []),
 		unassistedVersion: shownUnassistedVersion(exercise),
 		assistedVersions:

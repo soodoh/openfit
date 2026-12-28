@@ -27,7 +27,8 @@ export default defineConfig(({ mode }) => {
 				preset: "bun",
 				plugins: ["./src/lib/startup-plugin.ts"],
 				// The catalog's illustrations: their addresses change with their content,
-				// so browsers may keep them for a year.
+				// so browsers may keep them for a year. Keep the address in step with
+				// CATALOG_IMAGE_URL_PREFIX in db/catalog/format.ts.
 				publicAssets: [
 					{
 						baseURL: "catalog-images",

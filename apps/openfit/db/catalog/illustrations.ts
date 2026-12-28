@@ -26,13 +26,15 @@ type FileRules = { width: number; height: number; maxBytes: number };
 const MASTER: FileRules = { width: 800, height: 450, maxBytes: 40 * KB };
 const THUMBNAIL: FileRules = { width: 144, height: 144, maxBytes: 10 * KB };
 
-const OPTIONAL_FILE = "2.webp";
+const START_SLIDE = "1.webp";
+const END_SLIDE = "2.webp";
+const THUMBNAIL_FILE = "thumb.webp";
 
-/** The files an exercise can have. */
+/** The files an exercise can have. Only the end slide may be left out. */
 const FILES: ReadonlyMap<string, FileRules> = new Map([
-	["1.webp", MASTER],
-	[OPTIONAL_FILE, MASTER],
-	["thumb.webp", THUMBNAIL],
+	[START_SLIDE, MASTER],
+	[END_SLIDE, MASTER],
+	[THUMBNAIL_FILE, THUMBNAIL],
 ]);
 
 /** Every file in the folder, except the ones that aren't content. */
@@ -182,7 +184,7 @@ export function checkIllustrations(
 			);
 		}
 		for (const name of FILES.keys()) {
-			if (name !== OPTIONAL_FILE && !names.has(name)) {
+			if (name !== END_SLIDE && !names.has(name)) {
 				problems.push(`${key}/${name}: is missing`);
 			}
 		}
@@ -228,10 +230,10 @@ export function buildIllustrationManifest(
 	for (const [key, own] of groupByKey(files)) {
 		const addressOf = (name: string) =>
 			own.filter(({ path }) => path === `${key}/${name}`).map(toAddress);
-		const [thumbnail] = addressOf("thumb.webp");
+		const [thumbnail] = addressOf(THUMBNAIL_FILE);
 		if (thumbnail) {
 			illustrations.set(key, {
-				slides: [...addressOf("1.webp"), ...addressOf("2.webp")],
+				slides: [...addressOf(START_SLIDE), ...addressOf(END_SLIDE)],
 				thumbnail,
 			});
 		}
