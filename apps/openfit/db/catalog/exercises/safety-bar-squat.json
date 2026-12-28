@@ -1,0 +1,27 @@
+{
+	"catalogKey": "safety-bar-squat",
+	"name": "Safety Bar Squat",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "SSB Squat",
+			"importDefault": true
+		},
+		{
+			"alias": "Safety Squat Bar Squat",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "lower-back", "hamstrings"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

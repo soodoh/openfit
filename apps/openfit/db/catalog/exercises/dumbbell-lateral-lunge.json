@@ -1,0 +1,27 @@
+{
+	"catalogKey": "dumbbell-lateral-lunge",
+	"name": "Dumbbell Lateral Lunge",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Dumbbell Side Lunge",
+			"importDefault": true
+		},
+		{
+			"alias": "Weighted Lateral Lunge",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

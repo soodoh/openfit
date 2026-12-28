@@ -1,0 +1,35 @@
+{
+	"catalogKey": "bodyweight-box-squat",
+	"name": "Bodyweight Box Squat",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Box Squat",
+			"importDefault": false
+		},
+		{
+			"alias": "Squat to Box",
+			"importDefault": true
+		},
+		{
+			"alias": "Chair Squat",
+			"importDefault": true
+		},
+		{
+			"alias": "Sit-to-Stand",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

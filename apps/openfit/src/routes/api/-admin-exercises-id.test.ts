@@ -173,6 +173,19 @@ describe("PATCH /api/admin/exercises/:id", () => {
 		});
 	});
 
+	it("returns 400 for a catalog illustration's address as an image", async () => {
+		const id = await createExercise({ name: "Bench Press" });
+
+		const response = await patchExercise(id, {
+			imageUrls: ["/catalog-images/bench-press/1.webp?v=aa"],
+		});
+
+		expect(response.status).toBe(400);
+		await expect(response.json()).resolves.toEqual({
+			error: "Catalog illustrations can't be saved as an exercise's images",
+		});
+	});
+
 	it("updates a shared exercise and prunes replaced uploads", async () => {
 		writeUploadFile("old.png");
 		writeUploadFile("keep.png");

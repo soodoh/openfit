@@ -75,6 +75,8 @@ export type SeedSession = Partial<BodyWeight> & {
 export type SeedExercise = {
 	id: string;
 	name: string;
+	/** Only a built-in exercise has one. */
+	catalogKey?: string;
 	/** Omit for a shared exercise. */
 	createdByUserId?: string;
 	level?: ExerciseLevel;

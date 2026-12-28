@@ -1,0 +1,31 @@
+{
+	"catalogKey": "front-rack-barbell-lunge",
+	"name": "Front Rack Barbell Lunge",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Barbell Front Rack Lunge",
+			"importDefault": true
+		},
+		{
+			"alias": "Front Rack Lunge",
+			"importDefault": true
+		},
+		{
+			"alias": "Front Rack Walking Lunge",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings", "lower-back"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

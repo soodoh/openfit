@@ -1,0 +1,27 @@
+{
+	"catalogKey": "single-leg-calf-raise",
+	"name": "Single-Leg Calf Raise",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "One-Legged Calf Raise",
+			"importDefault": true
+		},
+		{
+			"alias": "Weighted Single-Leg Calf Raise",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["calves"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

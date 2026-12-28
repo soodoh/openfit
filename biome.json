@@ -44,7 +44,13 @@
 								"importNames": ["default"],
 								"message": "Use named imports from 'react' instead."
 							}
-						}
+						},
+						"patterns": [
+							{
+								"group": ["..", "../**"],
+								"message": "Use an alias import (`@/...`, `@/db/...`)."
+							}
+						]
 					}
 				}
 			}
@@ -78,6 +84,26 @@
 				"rules": {
 					"style": {
 						"noProcessEnv": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["apps/openfit/scripts/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"react": {
+										"importNames": ["default"],
+										"message": "Use named imports from 'react' instead."
+									}
+								}
+							}
+						}
 					}
 				}
 			}

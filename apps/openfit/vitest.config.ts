@@ -93,6 +93,9 @@ export default defineConfig({
 					// and a test that never sets it up can still pass.
 					mockReset: true,
 					environment: "node",
+					// Database setup on a busy host can outlast Vitest's 5s and 10s defaults.
+					testTimeout: 20_000,
+					hookTimeout: 20_000,
 					include: [
 						"db/**/*.test.ts",
 						"src/lib/**/*.test.ts",

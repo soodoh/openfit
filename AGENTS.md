@@ -40,7 +40,7 @@ Use Bun for package management and scripts:
 ## Coding Style & Naming Conventions
 
 - TypeScript with strict settings; use 2-space indentation and semicolons.
-- Prefer alias imports (`@/...`, `@/db/...`); relative imports outside same folder fail lint.
+- Prefer alias imports (`@/...`, `@/db/...`); imports of `..` or `../...` fail lint, except in `apps/openfit/scripts/`, which has no alias.
 - Under `src/components/`, Biome enforces PascalCase stems for `.tsx` files, including `ComponentName.test.tsx`. Use `use-*.ts` for hooks (`use-*.tsx` outside `src/components/`). Route filenames follow TanStack conventions (for example `gyms.$id.ts`).
 - Run `bun run lint` before opening a PR.
 - Follow `CODING_STANDARDS.md` for rules tooling can't enforce; code review checks against it.

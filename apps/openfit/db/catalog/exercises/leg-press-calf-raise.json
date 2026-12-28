@@ -1,0 +1,35 @@
+{
+	"catalogKey": "leg-press-calf-raise",
+	"name": "Leg Press Calf Raise",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Calf Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Calf Press on Leg Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Calf Press Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Toe Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["calves"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

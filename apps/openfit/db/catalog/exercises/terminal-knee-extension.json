@@ -1,0 +1,27 @@
+{
+	"catalogKey": "terminal-knee-extension",
+	"name": "Terminal Knee Extension",
+	"category": "strength",
+	"equipment": "resistance-band",
+	"aliases": [
+		{
+			"alias": "TKE",
+			"importDefault": true
+		},
+		{
+			"alias": "Banded TKE",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

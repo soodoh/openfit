@@ -1,0 +1,18 @@
+{
+	"catalogKey": "smith-machine-front-squat",
+	"name": "Smith Machine Front Squat",
+	"category": "strength",
+	"equipment": "smith-machine",
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}
