@@ -9,14 +9,15 @@ import { serializeSession, type WorkoutSession } from "@/lib/contracts/session";
 import type { LoadedSetGroup } from "@/lib/contracts/set-group";
 import { isLoadedExerciseVisible } from "@/lib/exercise-catalog";
 
-type IllustratedExercise = Pick<ExerciseRow, "id" | "catalogKey">;
+/** What finding an exercise's image takes. */
+type ExerciseIdentity = Pick<ExerciseRow, "id" | "catalogKey">;
 
 /**
  * The image that stands for each exercise, by its id: the first uploaded one or,
  * without uploads, the thumbnail the catalog ships.
  */
 async function getThumbnailUrls(
-	exercises: IllustratedExercise[],
+	exercises: ExerciseIdentity[],
 ): Promise<Map<string, string>> {
 	const uniqueExerciseIds = Array.from(new Set(exercises.map(({ id }) => id)));
 	if (uniqueExerciseIds.length === 0) {
@@ -60,7 +61,7 @@ async function getThumbnailUrls(
 	);
 }
 
-export async function withFirstExerciseImageUrls<T extends IllustratedExercise>(
+export async function withThumbnailUrls<T extends ExerciseIdentity>(
 	items: T[],
 ): Promise<Array<T & { imageUrl: string | undefined }>> {
 	const imageUrls = await getThumbnailUrls(items);

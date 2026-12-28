@@ -21,8 +21,8 @@ vi.mock("@/db/catalog/illustrations.generated.json", () => ({
 import {
 	getSessionsWithData,
 	getSessionWithData,
-	withFirstExerciseImageUrls,
 	withSessionsData,
+	withThumbnailUrls,
 } from "./data-loaders";
 
 /** The result of `load`, and how many queries it ran. */
@@ -58,11 +58,11 @@ beforeEach(async () => {
 
 afterAll(() => database.close());
 
-describe("withFirstExerciseImageUrls", () => {
+describe("withThumbnailUrls", () => {
 	it("adds the first image of many exercises with one query", async () => {
 		await expect(
 			countQueries(() =>
-				withFirstExerciseImageUrls([
+				withThumbnailUrls([
 					{ id: "ex_1", name: "Bench Press", catalogKey: null },
 					{ id: "ex_2", name: "Squat", catalogKey: null },
 					{ id: "no_image", name: "Plank", catalogKey: null },
@@ -94,14 +94,15 @@ describe("withFirstExerciseImageUrls", () => {
 	});
 
 	it("runs no query without exercises", async () => {
-		await expect(
-			countQueries(() => withFirstExerciseImageUrls([])),
-		).resolves.toEqual({ result: [], queries: 0 });
+		await expect(countQueries(() => withThumbnailUrls([]))).resolves.toEqual({
+			result: [],
+			queries: 0,
+		});
 	});
 
 	it("falls back to the catalog's thumbnail only without uploaded images", async () => {
 		await expect(
-			withFirstExerciseImageUrls([
+			withThumbnailUrls([
 				{ id: "no_image", catalogKey: "bench-press" },
 				{ id: "ex_1", catalogKey: "bench-press" },
 				{ id: "no_files", catalogKey: "plank" },

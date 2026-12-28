@@ -39,7 +39,7 @@ import {
 	serializeLink,
 	type UpdateSharedExerciseInput,
 } from "@/lib/contracts/exercise";
-import { withFirstExerciseImageUrls } from "@/lib/data-loaders";
+import { withThumbnailUrls } from "@/lib/data-loaders";
 import type { AdminPaginationParams } from "@/lib/types";
 import { UPLOAD_URL_PREFIX, unlinkOrphanedUploads } from "@/lib/uploads";
 
@@ -338,8 +338,8 @@ async function pruneOrphanedExerciseUploads(
 }
 
 /**
- * Step: rejects catalog addresses as an exercise's images. Only uploads are
- * stored, so that the catalog's illustration follows the installed version.
+ * Step: rejects catalog addresses as an exercise's images. They are never
+ * stored, so that the illustration follows the installed version.
  */
 function rejectCatalogImages(imageUrls: string[] | undefined): void {
 	if (imageUrls?.some(isCatalogImageUrl)) {
@@ -351,8 +351,8 @@ function rejectCatalogImages(imageUrls: string[] | undefined): void {
 }
 
 /**
- * The exercise with the URLs of its loaded images, which are uploads only, as
- * the serializers take them.
+ * The exercise with the URLs of its stored images, as the serializers take them.
+ * The catalog's illustration is never one of them.
  */
 function withImageUrls<T extends { images: Pick<ExerciseImage, "path">[] }>(
 	exercise: T,
@@ -393,7 +393,7 @@ export async function browseExercises(
 		exercises = exercises.slice(0, limit);
 	}
 
-	const exercisesWithImages = await withFirstExerciseImageUrls(exercises);
+	const exercisesWithImages = await withThumbnailUrls(exercises);
 	return {
 		page: exercisesWithImages.map(serializeExerciseSummary),
 		isDone: !hasMore,
@@ -438,7 +438,7 @@ export async function searchExercises(
 		},
 	});
 
-	const exercisesWithImages = await withFirstExerciseImageUrls(exercises);
+	const exercisesWithImages = await withThumbnailUrls(exercises);
 	return exercisesWithImages.map(serializeExerciseSummary);
 }
 

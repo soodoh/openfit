@@ -26,13 +26,14 @@ type FileRules = { width: number; height: number; maxBytes: number };
 const MASTER: FileRules = { width: 800, height: 450, maxBytes: 40 * KB };
 const THUMBNAIL: FileRules = { width: 144, height: 144, maxBytes: 10 * KB };
 
-/** The files an exercise can have. Only the second slide may be left out. */
+const OPTIONAL_FILE = "2.webp";
+
+/** The files an exercise can have. */
 const FILES: ReadonlyMap<string, FileRules> = new Map([
 	["1.webp", MASTER],
-	["2.webp", MASTER],
+	[OPTIONAL_FILE, MASTER],
 	["thumb.webp", THUMBNAIL],
 ]);
-const REQUIRED_FILES = ["1.webp", "thumb.webp"];
 
 /** Every file in the folder, except the ones that aren't content. */
 export function readIllustrationFiles(dir: string): IllustrationFile[] {
@@ -180,8 +181,8 @@ export function checkIllustrations(
 				).map((problem) => `${path}: ${problem}`),
 			);
 		}
-		for (const name of REQUIRED_FILES) {
-			if (!names.has(name)) {
+		for (const name of FILES.keys()) {
+			if (name !== OPTIONAL_FILE && !names.has(name)) {
 				problems.push(`${key}/${name}: is missing`);
 			}
 		}

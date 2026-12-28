@@ -112,6 +112,6 @@ Illustrations are files in `public/catalog-images/`, in a folder named after the
 
 `scripts/build-catalog.ts` writes the addresses to `db/catalog/illustrations.generated.json`, where the server finds them by `catalogKey` (`src/lib/catalog-illustrations.ts`). A training type without its own files has its parent's. Each address ends in a fingerprint of the file, so browsers keep it for a year and a changed file gets a new address. After changing a file, run `bun run catalog:build` or restart `dev`.
 
-[ADR 0001](../../../docs/adr/0001-resolve-catalog-illustrations-from-files.md) explains why they are not in the database: `exercise_images` holds uploads only, which replace the whole illustration, and the API refuses catalog addresses.
+[ADR 0001](../../../docs/adr/0001-resolve-catalog-illustrations-from-files.md) explains why they are not in the database. Images stored in `exercise_images` replace the whole illustration, and the API refuses to store catalog addresses there.
 
 In the Docker image they are a layer of their own, which stays the same while the files do.
