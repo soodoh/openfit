@@ -1,0 +1,27 @@
+{
+	"catalogKey": "reverse-grip-barbell-bench-press",
+	"name": "Reverse-Grip Barbell Bench Press",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Reverse-Grip Bench Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Underhand Bench Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["shoulders", "triceps"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

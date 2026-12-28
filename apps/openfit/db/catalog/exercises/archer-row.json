@@ -1,0 +1,23 @@
+{
+	"catalogKey": "archer-row",
+	"name": "Archer Row",
+	"category": "strength",
+	"equipment": "rings-suspension",
+	"aliases": [
+		{
+			"alias": "Ring Archer Row",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["upper-back", "lats"],
+	"secondaryMuscles": ["biceps", "shoulders", "forearms"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

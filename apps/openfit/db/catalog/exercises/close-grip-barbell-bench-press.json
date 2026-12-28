@@ -1,0 +1,27 @@
+{
+	"catalogKey": "close-grip-barbell-bench-press",
+	"name": "Close-Grip Barbell Bench Press",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Close-Grip Bench Press",
+			"importDefault": true
+		},
+		{
+			"alias": "CGBP",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["triceps", "chest"],
+	"secondaryMuscles": ["shoulders"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

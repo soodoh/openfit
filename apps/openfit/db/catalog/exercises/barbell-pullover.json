@@ -1,0 +1,27 @@
+{
+	"catalogKey": "barbell-pullover",
+	"name": "Barbell Pullover",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "EZ Bar Pullover",
+			"importDefault": true
+		},
+		{
+			"alias": "Pullover",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats", "chest"],
+	"secondaryMuscles": ["triceps"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

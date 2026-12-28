@@ -1,0 +1,27 @@
+{
+	"catalogKey": "scapular-pull-up",
+	"name": "Scapular Pull-Up",
+	"category": "strength",
+	"equipment": "pull-up-bar",
+	"aliases": [
+		{
+			"alias": "Scap Pull-Up",
+			"importDefault": true
+		},
+		{
+			"alias": "Scapular Shrug",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["upper-back"],
+	"secondaryMuscles": ["lats", "forearms"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

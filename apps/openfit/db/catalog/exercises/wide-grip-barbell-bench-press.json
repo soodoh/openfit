@@ -1,0 +1,23 @@
+{
+	"catalogKey": "wide-grip-barbell-bench-press",
+	"name": "Wide-Grip Barbell Bench Press",
+	"category": "powerlifting",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Wide-Grip Bench Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["shoulders", "triceps"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

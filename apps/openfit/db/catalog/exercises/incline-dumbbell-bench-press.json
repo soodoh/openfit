@@ -1,0 +1,35 @@
+{
+	"catalogKey": "incline-dumbbell-bench-press",
+	"name": "Incline Dumbbell Bench Press",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Incline Dumbbell Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Incline Bench Press",
+			"importDefault": false
+		},
+		{
+			"alias": "Incline DB Bench Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Incline DB Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["shoulders", "triceps"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

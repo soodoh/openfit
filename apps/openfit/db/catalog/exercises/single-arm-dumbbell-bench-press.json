@@ -1,0 +1,27 @@
+{
+	"catalogKey": "single-arm-dumbbell-bench-press",
+	"name": "Single-Arm Dumbbell Bench Press",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "One-Arm Dumbbell Bench Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Unilateral Dumbbell Bench Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["triceps", "shoulders"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

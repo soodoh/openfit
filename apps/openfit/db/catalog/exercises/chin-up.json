@@ -1,0 +1,31 @@
+{
+	"catalogKey": "chin-up",
+	"name": "Chin-Up",
+	"category": "strength",
+	"equipment": "pull-up-bar",
+	"aliases": [
+		{
+			"alias": "Weighted Chin-Up",
+			"importDefault": true
+		},
+		{
+			"alias": "Underhand Pull-Up",
+			"importDefault": true
+		},
+		{
+			"alias": "Supinated Pull-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "bodyweight",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats"],
+	"secondaryMuscles": ["biceps", "upper-back", "forearms"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

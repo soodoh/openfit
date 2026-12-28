@@ -1,0 +1,39 @@
+{
+	"catalogKey": "straight-arm-pulldown",
+	"name": "Straight-Arm Pulldown",
+	"category": "strength",
+	"equipment": "cable",
+	"aliases": [
+		{
+			"alias": "Cable Pullover",
+			"importDefault": true
+		},
+		{
+			"alias": "Lat Prayer",
+			"importDefault": true
+		},
+		{
+			"alias": "Lat Pushdown",
+			"importDefault": true
+		},
+		{
+			"alias": "Rope Straight-Arm Pulldown",
+			"importDefault": true
+		},
+		{
+			"alias": "Straight-Arm Lat Pulldown",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats"],
+	"secondaryMuscles": ["triceps"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

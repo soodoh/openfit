@@ -1,0 +1,31 @@
+{
+	"catalogKey": "high-cable-row",
+	"name": "High Cable Row",
+	"category": "strength",
+	"equipment": "cable",
+	"aliases": [
+		{
+			"alias": "Kneeling High Pulley Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Half-Kneeling Cable Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Single-Arm High Cable Row",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats", "upper-back"],
+	"secondaryMuscles": ["biceps", "shoulders"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,35 @@
+{
+	"catalogKey": "inverted-row",
+	"name": "Inverted Row",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Bodyweight Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Australian Pull-Up",
+			"importDefault": true
+		},
+		{
+			"alias": "Body Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Weighted Inverted Row",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["upper-back", "lats"],
+	"secondaryMuscles": ["biceps", "shoulders", "forearms"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

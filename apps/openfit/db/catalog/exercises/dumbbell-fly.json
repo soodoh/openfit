@@ -1,0 +1,35 @@
+{
+	"catalogKey": "dumbbell-fly",
+	"name": "Dumbbell Fly",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Dumbbell Flye",
+			"importDefault": true
+		},
+		{
+			"alias": "Chest Fly",
+			"importDefault": false
+		},
+		{
+			"alias": "Pec Fly",
+			"importDefault": false
+		},
+		{
+			"alias": "Dumbbell Chest Fly",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

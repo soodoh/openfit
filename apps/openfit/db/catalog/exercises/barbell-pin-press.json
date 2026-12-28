@@ -1,0 +1,31 @@
+{
+	"catalogKey": "barbell-pin-press",
+	"name": "Barbell Pin Press",
+	"category": "powerlifting",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Pin Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Pin Bench Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Dead Bench",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["triceps", "shoulders"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

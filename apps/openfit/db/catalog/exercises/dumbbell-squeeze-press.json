@@ -1,0 +1,35 @@
+{
+	"catalogKey": "dumbbell-squeeze-press",
+	"name": "Dumbbell Squeeze Press",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Hex Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Dumbbell Hex Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Close-Grip Dumbbell Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Crush Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["triceps", "shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

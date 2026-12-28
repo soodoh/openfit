@@ -1,0 +1,27 @@
+{
+	"catalogKey": "dumbbell-pullover",
+	"name": "Dumbbell Pullover",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Chest Pullover",
+			"importDefault": true
+		},
+		{
+			"alias": "Pullover",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats", "chest"],
+	"secondaryMuscles": ["triceps"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

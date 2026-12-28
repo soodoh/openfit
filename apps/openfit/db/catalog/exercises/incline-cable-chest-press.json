@@ -1,0 +1,31 @@
+{
+	"catalogKey": "incline-cable-chest-press",
+	"name": "Incline Cable Chest Press",
+	"category": "strength",
+	"equipment": "cable",
+	"aliases": [
+		{
+			"alias": "Incline Cable Bench Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Incline Cable Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Incline Bench Press",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["shoulders", "triceps"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

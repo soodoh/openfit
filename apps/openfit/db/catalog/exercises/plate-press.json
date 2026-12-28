@@ -1,0 +1,23 @@
+{
+	"catalogKey": "plate-press",
+	"name": "Plate Press",
+	"category": "strength",
+	"equipment": "weight-plate",
+	"aliases": [
+		{
+			"alias": "Standing Plate Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["shoulders", "triceps"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

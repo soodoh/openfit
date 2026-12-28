@@ -1,0 +1,18 @@
+{
+	"catalogKey": "spoto-press",
+	"name": "Spoto Press",
+	"category": "powerlifting",
+	"equipment": "barbell",
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["triceps", "shoulders"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,31 @@
+{
+	"catalogKey": "incline-smith-machine-bench-press",
+	"name": "Incline Smith Machine Bench Press",
+	"category": "strength",
+	"equipment": "smith-machine",
+	"aliases": [
+		{
+			"alias": "Smith Machine Incline Bench Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Smith Machine Incline Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Incline Bench Press",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["shoulders", "triceps"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

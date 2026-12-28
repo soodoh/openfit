@@ -1,0 +1,27 @@
+{
+	"catalogKey": "single-arm-lat-pulldown",
+	"name": "Single-Arm Lat Pulldown",
+	"category": "strength",
+	"equipment": "cable",
+	"aliases": [
+		{
+			"alias": "One-Arm Lat Pulldown",
+			"importDefault": true
+		},
+		{
+			"alias": "Iliac Lat Pulldown",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats"],
+	"secondaryMuscles": ["upper-back", "biceps"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}
