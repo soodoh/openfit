@@ -133,6 +133,17 @@ The 20 illustration pilot exercises are approved first.
 1. Two agents map every exercise from this guide. Neither sees the other's answers or the old catalog's.
 2. A third agent suggests an answer, with a reason, wherever they disagree.
 3. The maintainer approves the whole batch in compact tables. Disagreements and differences from the old catalog come first.
+4. Before opening the pull request, check that the files hold what was approved. The approval is a comment on [#550](https://github.com/soodoh/openfit/issues/550) whose title starts with `## Approved:`, with a `| Exercise | Level | Primary | Secondary | Force | Mechanic |` table where `–` means empty. In `apps/openfit`, save every approval and the manifest, then compare them:
+
+   ```bash
+   gh api repos/soodoh/openfit/issues/550/comments --paginate \
+     --jq '.[] | select(.user.login == "soodoh" and (.body | startswith("## Approved:"))) | .body + "\n"' >/tmp/approval.md
+   gh api "repos/soodoh/openfit/contents/docs/research/exercise-catalog-manifest/exercises.json?ref=412adeb1dd4016456b5f2c7db3759924e8ab74f4" \
+     -H "Accept: application/vnd.github.raw+json" >/tmp/manifest.json
+   bun scripts/check-catalog-approval.ts --manifest /tmp/manifest.json /tmp/approval.md
+   ```
+
+   It reports each difference in level, muscles, force, mechanic and the [values from the manifest](#values-from-the-manifest) except the unassisted version, and every file without an approval row. A reviewer can run a copy of the base branch's script against a pull request's files with `--exercises <directory>`, without installing anything.
 
 ### Instruction batches, about 50 exercises
 
