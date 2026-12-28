@@ -1,0 +1,18 @@
+{
+	"catalogKey": "tempo-squat",
+	"name": "Tempo Squat",
+	"category": "powerlifting",
+	"equipment": "barbell",
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "lower-back", "hamstrings"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

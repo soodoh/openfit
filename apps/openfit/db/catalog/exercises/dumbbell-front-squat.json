@@ -1,0 +1,18 @@
+{
+	"catalogKey": "dumbbell-front-squat",
+	"name": "Dumbbell Front Squat",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,27 @@
+{
+	"catalogKey": "standing-barbell-calf-raise",
+	"name": "Standing Barbell Calf Raise",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Barbell Calf Raise",
+			"importDefault": true
+		},
+		{
+			"alias": "Standing Calf Raise",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["calves"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

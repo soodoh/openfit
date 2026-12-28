@@ -1,0 +1,23 @@
+{
+	"catalogKey": "lateral-lunge",
+	"name": "Lateral Lunge",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Side Lunge",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

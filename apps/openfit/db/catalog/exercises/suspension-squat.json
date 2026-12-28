@@ -1,0 +1,27 @@
+{
+	"catalogKey": "suspension-squat",
+	"name": "Suspension Squat",
+	"category": "strength",
+	"equipment": "rings-suspension",
+	"aliases": [
+		{
+			"alias": "TRX Squat",
+			"importDefault": true
+		},
+		{
+			"alias": "Ring Squat",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["quadriceps", "glutes"],
+	"secondaryMuscles": ["adductors", "hamstrings"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}
