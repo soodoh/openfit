@@ -23,6 +23,10 @@ import type {
 import { runTransaction, type Transaction } from "@/db/transaction";
 import type { AdminPage, CursorPage } from "@/lib/api-types";
 import {
+	findCatalogIllustration,
+	isCatalogImageUrl,
+} from "@/lib/catalog-illustrations";
+import {
 	type AdminExercise,
 	type CreateSharedExerciseInput,
 	type ExerciseDetail,
@@ -35,7 +39,7 @@ import {
 	serializeLink,
 	type UpdateSharedExerciseInput,
 } from "@/lib/contracts/exercise";
-import { withFirstExerciseImageUrls } from "@/lib/data-loaders";
+import { withThumbnailUrls } from "@/lib/data-loaders";
 import type { AdminPaginationParams } from "@/lib/types";
 import { UPLOAD_URL_PREFIX, unlinkOrphanedUploads } from "@/lib/uploads";
 
@@ -333,7 +337,23 @@ async function pruneOrphanedExerciseUploads(
 	);
 }
 
-/** The exercise with the URLs of its loaded images, as the serializers take them. */
+/**
+ * Step: rejects catalog addresses as an exercise's images. They are never
+ * stored, so that the illustration follows the installed version.
+ */
+function rejectCatalogImages(imageUrls: string[] | undefined): void {
+	if (imageUrls?.some(isCatalogImageUrl)) {
+		throw new ExerciseCatalogError(
+			"INVALID",
+			"Catalog illustrations can't be saved as an exercise's images",
+		);
+	}
+}
+
+/**
+ * The exercise with the URLs of its stored images, as the serializers take them.
+ * The catalog's illustration is never one of them.
+ */
 function withImageUrls<T extends { images: Pick<ExerciseImage, "path">[] }>(
 	exercise: T,
 ): T & { imageUrls: string[] } {
@@ -373,7 +393,7 @@ export async function browseExercises(
 		exercises = exercises.slice(0, limit);
 	}
 
-	const exercisesWithImages = await withFirstExerciseImageUrls(exercises);
+	const exercisesWithImages = await withThumbnailUrls(exercises);
 	return {
 		page: exercisesWithImages.map(serializeExerciseSummary),
 		isDone: !hasMore,
@@ -418,7 +438,7 @@ export async function searchExercises(
 		},
 	});
 
-	const exercisesWithImages = await withFirstExerciseImageUrls(exercises);
+	const exercisesWithImages = await withThumbnailUrls(exercises);
 	return exercisesWithImages.map(serializeExerciseSummary);
 }
 
@@ -444,8 +464,13 @@ export async function getExerciseDetail(
 	const ownsExercise =
 		exercise.createdByUserId !== null &&
 		exercise.createdByUserId === viewer.userId;
+	const exerciseWithImages = withImageUrls(exercise);
 	return serializeExerciseDetail({
-		...withImageUrls(exercise),
+		...exerciseWithImages,
+		imageUrls:
+			exerciseWithImages.imageUrls.length > 0
+				? exerciseWithImages.imageUrls
+				: (findCatalogIllustration(exercise.catalogKey)?.slides ?? []),
 		unassistedVersion: shownUnassistedVersion(exercise),
 		assistedVersions:
 			exercise.loadType === "assisted" ? [] : exercise.assistedVersions,
@@ -581,6 +606,7 @@ export function insertExercise(
 	input: CreateSharedExerciseInput,
 ): string {
 	const exerciseId = createId();
+	rejectCatalogImages(input.imageUrls);
 	if (input.unassistedVersionId) {
 		const problem = linkProblem(tx, actor, input, input.unassistedVersionId);
 		if (problem) throw problem;
@@ -690,6 +716,7 @@ export async function updateExercise(
 			);
 		}
 
+		rejectCatalogImages(input.imageUrls);
 		const { unassistedVersionId } = input;
 		if (
 			unassistedVersionId &&

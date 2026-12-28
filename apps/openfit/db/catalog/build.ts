@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkCatalog, type ExerciseSource } from "./checks";
-import type { Catalog, CatalogExercise } from "./format";
+import type { Catalog, CatalogExercise, IllustrationManifest } from "./format";
 import { CATALOG_LOOKUPS, type CatalogLookup } from "./lookups";
 
 /** Everything in an `exercises/` folder except hidden files such as `.gitkeep`. */
@@ -34,12 +34,15 @@ export function buildCatalog(
 }
 
 /**
- * Writes the combined file. Commands that run side by side each build it, so
+ * Writes a generated file. Commands that run side by side each build it, so
  * it is put in place whole and none of them reads half a file.
  */
-export function writeCatalog(catalog: Catalog, file: string): void {
+export function writeGenerated(
+	content: Catalog | IllustrationManifest,
+	file: string,
+): void {
 	const partial = `${file}.${process.pid}`;
-	writeFileSync(partial, `${JSON.stringify(catalog)}\n`);
+	writeFileSync(partial, `${JSON.stringify(content)}\n`);
 	renameSync(partial, file);
 }
 
