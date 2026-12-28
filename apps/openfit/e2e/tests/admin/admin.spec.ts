@@ -109,7 +109,7 @@ test("an administrator adds, edits and safely deletes equipment", async ({
 	adminPage,
 	page,
 }) => {
-	const prefix = `E2E Admin ${randomUUID().slice(0, 8)}`;
+	const prefix = uniqueName("Admin");
 	const name = `${prefix} Rack`;
 	const renamed = `${prefix} Squat Rack`;
 	try {

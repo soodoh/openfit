@@ -1,21 +1,31 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "@/e2e/fixtures/base.fixture";
+import { expect } from "@/e2e/fixtures/base.fixture";
 import type { ExercisesPage } from "@/e2e/pages/exercises.page";
+import { send } from "@/e2e/utils/api.helper";
 import { registerFreshUser } from "@/e2e/utils/auth.helper";
-import { createCustomExercise, uniqueName } from "@/e2e/utils/catalog.helper";
+import { test as catalogTest, uniqueName } from "@/e2e/utils/catalog.helper";
 import { exerciseLogger } from "@/e2e/utils/exercise-log.helper";
 
 const BAND = "Band pull-up";
-/** The name of the bodyweight exercise each test's user has. */
-let pullUps: string;
+const test = catalogTest.extend<{ pullUps: string }>({
+	/** The name of a shared bodyweight pull-up. */
+	pullUps: async ({ addSharedExercise, page }, applyFixture) => {
+		const { name } = await addSharedExercise({
+			name: uniqueName("Pull-up"),
+			muscle: "Lats",
+			loadType: "bodyweight",
+		});
+		await applyFixture(name);
+		// Deleting an exercise that has logged sets only archives it.
+		const sessions = await send<{ id: string }[]>(page, "get", "/api/sessions");
+		for (const { id } of sessions) {
+			await expect(await page.request.delete(`/api/sessions/${id}`)).toBeOK();
+		}
+	},
+});
 
 test.beforeEach(async ({ page, baseURL }) => {
 	await registerFreshUser(page, baseURL, "unassisted-version");
-	({ name: pullUps } = await createCustomExercise(page.request, {
-		name: uniqueName("Pull-up"),
-		muscle: "Lats",
-		loadType: "bodyweight",
-	}));
 });
 
 /** From an open exercise, follows its link to `to` on History, then goes back. */
@@ -47,7 +57,11 @@ async function followAndReturn(page: Page, from: string, to: string) {
 }
 
 /** Creates the assisted exercise from the Exercises page, linked to the pull-up. */
-async function createLinkedBand(page: Page, exercisesPage: ExercisesPage) {
+async function createLinkedBand(
+	page: Page,
+	exercisesPage: ExercisesPage,
+	pullUps: string,
+) {
 	await exercisesPage.goto();
 	await exercisesPage.newExerciseButton.click();
 	const form = page.getByRole("dialog", { name: "New custom exercise" });
@@ -75,8 +89,9 @@ test("links an assisted exercise to its unassisted version and moves between the
 	dashboardPage,
 	exercisesPage,
 	workoutPage,
+	pullUps,
 }) => {
-	await createLinkedBand(page, exercisesPage);
+	await createLinkedBand(page, exercisesPage, pullUps);
 
 	// Neither exercise has any history yet.
 	await exercisesPage.search(pullUps);
@@ -127,8 +142,9 @@ test("links an assisted exercise to its unassisted version and moves between the
 test("charts progress from assisted to weighted sets on both exercises @webkit", async ({
 	page,
 	exercisesPage,
+	pullUps,
 }) => {
-	await createLinkedBand(page, exercisesPage);
+	await createLinkedBand(page, exercisesPage, pullUps);
 	const logBand = await exerciseLogger(page, BAND);
 	await logBand("Heavy band", { daysAgo: 8, weight: 60, reps: 8 });
 	await logBand("Light band", { daysAgo: 6, weight: 30, reps: 8 });

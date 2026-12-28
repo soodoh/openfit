@@ -1,6 +1,6 @@
 /**
- * The exercises and equipment a spec needs, so that none relies on what the
- * Exercise catalog happens to hold.
+ * The exercises and equipment a spec needs, so that none relies on which ones
+ * the Exercise catalog ships.
  */
 import { randomUUID } from "node:crypto";
 import type { APIRequestContext } from "@playwright/test";
@@ -116,6 +116,9 @@ export const test = base.extend<{
 			await expect
 				.soft(await admin.delete(`/api/admin/exercises/${id}`))
 				.toBeOK();
+			// One that workout sets use is only archived, and stays readable.
+			const left = await admin.get(`/api/exercises/${id}`);
+			expect.soft(left.status(), "shared exercise left behind").toBe(404);
 		}
 		await admin.dispose();
 	},
