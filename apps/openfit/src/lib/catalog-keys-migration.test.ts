@@ -130,6 +130,8 @@ it("keeps every row of a filled database, without catalog keys, and seeds it as 
 
 	// Seeding writes with today's schema, so it needs the later migrations too.
 	migrate((name) => name > CATALOG_KEYS);
+	// Those may add columns, so compare what seeding leaves with the rows as they are now.
+	const upToDate = readRows();
 	stubSeedEnvironment();
 	vi.spyOn(console, "log").mockImplementation(() => {});
 	const { seedDatabase } = await import("@/db/seed");
@@ -138,10 +140,10 @@ it("keeps every row of a filled database, without catalog keys, and seeds it as 
 
 	const seeded = readRows();
 	for (const table of KEYED_TABLES) {
-		expect(seeded[table]).toEqual(expect.arrayContaining(migrated[table]));
+		expect(seeded[table]).toEqual(expect.arrayContaining(upToDate[table]));
 		expect(seeded[table].filter((row) => row.catalog_key !== null)).toEqual([]);
 	}
-	expect(seeded.exercises.length).toBeGreaterThan(migrated.exercises.length);
+	expect(seeded.exercises.length).toBeGreaterThan(upToDate.exercises.length);
 	expect(
 		seeded.exercises.filter((row) => row.name === "Barbell Squat"),
 	).toHaveLength(1);
