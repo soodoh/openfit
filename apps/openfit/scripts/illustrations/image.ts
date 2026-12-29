@@ -14,6 +14,7 @@ const clamp = (value: number, max = 1) => Math.min(max, Math.max(0, value));
 
 async function readPixels(image: string | Buffer): Promise<Pixels> {
 	const { data, info } = await sharp(image)
+		.toColourspace("srgb")
 		.removeAlpha()
 		.raw()
 		.toBuffer({ resolveWithObject: true });

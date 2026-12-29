@@ -204,5 +204,405 @@
 		"illustrationPriority": 1,
 		"name": "Snatch",
 		"startScale": 0.65
+	},
+	{
+		"catalogKey": "incline-barbell-bench-press",
+		"name": "Incline Barbell Bench Press",
+		"illustrationPriority": 1,
+		"camera": "side view from slightly above",
+		"equipment": "one straight barbell with one round plate on each end, and one simple incline bench with a flat seat and a backrest sloping up at 45 degrees",
+		"start": "sitting on the incline bench, leaning back with the head, upper back and buttocks on the pads, the head higher than the hips, knees bent and both feet flat at floor level; both arms completely straight and vertical, holding the bar directly above the shoulders, hands slightly wider than the shoulders, palms facing towards the feet",
+		"end": "still leaning back on the incline bench; both elbows bent, the bar lowered to touch the chest level with the armpits, a hand's width below the collarbones, with the whole neck and both collarbones visible above it, forearms vertical, hands in the same places on the bar. The bench, head, torso, legs and feet have not moved",
+		"note": ""
+	},
+	{
+		"catalogKey": "decline-barbell-bench-press",
+		"name": "Decline Barbell Bench Press",
+		"illustrationPriority": 1,
+		"camera": "side view from slightly above",
+		"equipment": "one straight barbell with one round plate on each end, and one simple decline bench: a flat pad sloping down at about 20 degrees towards the head, with two short padded ankle rollers on a short post joined to its high end, the rollers a little lower than the knees",
+		"start": "lying face up on the sloping bench with the head at the low end and the hips higher than the head, head, back and buttocks on the pad; knees bent over the high end, shins pointing down, both ankles hooked under the padded rollers; both arms completely straight and vertical, holding the bar directly above the shoulders, hands slightly wider than the shoulders, palms facing towards the feet",
+		"end": "still lying face up on the sloping bench, head lower than the hips; both elbows bent, the bar lowered to touch the lower chest, forearms vertical, hands in the same places on the bar. The bench, head, torso, legs and feet have not moved",
+		"note": "The head is at the low end of the bench and the knees are at the high end."
+	},
+	{
+		"catalogKey": "close-grip-barbell-bench-press",
+		"name": "Close-Grip Barbell Bench Press",
+		"illustrationPriority": 1,
+		"camera": "side view from slightly above, turned a little towards the feet so both hands are visible",
+		"equipment": "one straight barbell with one round plate on each end, and one simple flat bench with two legs",
+		"start": "lying face up on the flat bench, head, upper back and buttocks on the pad, knees bent and both feet flat at floor level; both arms completely straight and vertical, holding the bar directly above the shoulders, hands exactly shoulder-width apart near the middle of the bar, palms facing towards the feet",
+		"end": "still lying face up on the bench; both elbows bent and close beside the ribs, the bar lowered to touch the lower chest, forearms vertical, hands still shoulder-width apart in the same places on the bar. The bench, head, torso, legs and feet have not moved",
+		"note": "The hands are only shoulder-width apart, with a long piece of empty bar between each hand and its plate."
+	},
+	{
+		"catalogKey": "barbell-floor-press",
+		"name": "Barbell Floor Press",
+		"illustrationPriority": 1,
+		"camera": "side view from slightly above",
+		"equipment": "one straight barbell with one round plate on each end",
+		"start": "lying face up directly on the ground, head, upper back and buttocks at floor level, knees bent and both feet flat at floor level; both arms completely straight and vertical, holding the bar directly above the shoulders, hands slightly wider than the shoulders, palms facing towards the feet",
+		"end": "still lying face up on the ground; both elbows bent to a right angle, the backs of both upper arms resting at floor level, forearms vertical, the bar held above the chest without touching it, hands in the same places on the bar. The head, torso, legs and feet have not moved",
+		"note": "There is no bench: the back, the buttocks and the feet are all at the same floor level."
+	},
+	{
+		"catalogKey": "dumbbell-bench-press",
+		"name": "Dumbbell Bench Press",
+		"illustrationPriority": 1,
+		"camera": "three-quarter view from the foot end, slightly above, so both arms are visible",
+		"equipment": "two dumbbells, one in each hand, and one simple flat bench with two legs",
+		"start": "lying face up on the flat bench, head, upper back and buttocks on the pad, knees bent and both feet flat at floor level; both arms completely straight and vertical, a dumbbell in each hand directly above the shoulders, palms facing towards the feet",
+		"end": "still lying face up on the bench; both elbows bent and pointing out to the sides, slightly below the level of the bench pad, forearms vertical, one dumbbell on each side of the chest at chest height, palms facing towards the feet. The bench, head, torso, legs and feet have not moved",
+		"note": ""
+	},
+	{
+		"catalogKey": "incline-dumbbell-bench-press",
+		"name": "Incline Dumbbell Bench Press",
+		"illustrationPriority": 1,
+		"camera": "three-quarter view from the foot end, slightly above, so both arms are visible",
+		"equipment": "two dumbbells, one in each hand, and one simple incline bench with a flat seat and a backrest sloping up at 45 degrees",
+		"start": "sitting on the incline bench, leaning back with the head, upper back and buttocks on the pads, the head higher than the hips, knees bent and both feet flat at floor level; both arms completely straight and vertical, a dumbbell in each hand directly above the shoulders, palms facing towards the feet",
+		"end": "still leaning back on the incline bench; both elbows bent and pointing down and out to the sides, forearms vertical, one dumbbell on each side of the upper chest at shoulder height, palms facing towards the feet. The bench, head, torso, legs and feet have not moved",
+		"note": ""
+	},
+	{
+		"catalogKey": "decline-dumbbell-bench-press",
+		"name": "Decline Dumbbell Bench Press",
+		"illustrationPriority": 1,
+		"camera": "three-quarter view from the foot end, slightly above, so both arms are visible",
+		"equipment": "two dumbbells, one in each hand, and one simple decline bench: a flat pad sloping down at about 20 degrees towards the head, with two short padded ankle rollers on a short post joined to its high end, the rollers a little lower than the knees",
+		"start": "lying face up on the sloping bench with the head at the low end and the hips higher than the head, head, back and buttocks on the pad; knees bent over the high end, shins pointing down, both ankles hooked under the padded rollers; both arms completely straight and vertical, a dumbbell in each hand directly above the shoulders, palms facing towards the feet",
+		"end": "still lying face up on the sloping bench, head lower than the hips; both elbows bent and pointing out to the sides, forearms vertical, one dumbbell on each side of the lower chest at chest height, palms facing towards the feet. The bench, head, torso, legs and feet have not moved",
+		"note": "The head is at the low end of the bench and the knees are at the high end."
+	},
+	{
+		"catalogKey": "dumbbell-floor-press",
+		"name": "Dumbbell Floor Press",
+		"illustrationPriority": 1,
+		"camera": "three-quarter view from the foot end, slightly above, so both arms are visible",
+		"equipment": "two dumbbells, one in each hand",
+		"start": "lying face up directly on the ground, head, upper back and buttocks at floor level, knees bent and both feet flat at floor level; both arms completely straight and vertical, a dumbbell in each hand directly above the shoulders, palms facing towards the feet",
+		"end": "still lying face up on the ground; both elbows bent to a right angle and pointing out to the sides, the backs of both upper arms resting at floor level, forearms vertical, one dumbbell above each elbow, palms facing towards the feet. The head, torso, legs and feet have not moved",
+		"note": "There is no bench: the back, the buttocks and the feet are all at the same floor level."
+	},
+	{
+		"catalogKey": "smith-machine-bench-press",
+		"name": "Smith Machine Bench Press",
+		"illustrationPriority": 1,
+		"camera": "three-quarter view from the foot end, slightly above, so both arms are visible",
+		"equipment": "one simple Smith machine: an open frame with two upright posts, one on the left and one on the right of the figure, and one straight horizontal bar that slides up and down on both posts, with one round plate on each end of the bar outside the posts; and one simple flat bench with two legs, standing between the posts",
+		"start": "lying face up on the flat bench, head, upper back and buttocks on the pad, knees bent and both feet flat at floor level; both arms completely straight, reaching up and holding the bar directly above the middle of the chest, hands slightly wider than the shoulders, palms facing towards the feet; the bar is joined to both posts",
+		"end": "still lying face up on the bench; both elbows bent, the bar has slid straight down the posts to touch the middle of the chest, forearms vertical, hands in the same places on the bar. The bar is still horizontal and joined to both posts. The posts, bench, head, torso, legs and feet have not moved",
+		"note": "The posts are taller than the bar in its highest position, and neither post covers the figure."
+	},
+	{
+		"catalogKey": "incline-smith-machine-bench-press",
+		"name": "Incline Smith Machine Bench Press",
+		"illustrationPriority": 1,
+		"camera": "three-quarter view from the foot end, slightly above, so both arms are visible",
+		"equipment": "one simple Smith machine: an open frame with two upright posts, one on the left and one on the right of the figure, and one straight horizontal bar that slides up and down on both posts, with one round plate on each end of the bar outside the posts; and one simple incline bench with a flat seat and a backrest sloping up at 45 degrees, standing between the posts",
+		"start": "sitting on the incline bench, leaning back with the head, upper back and buttocks on the pads, the head higher than the hips, knees bent and both feet flat at floor level; both arms completely straight, reaching up and holding the bar directly above the upper chest, hands slightly wider than the shoulders, palms facing towards the feet; the bar is joined to both posts",
+		"end": "still leaning back on the incline bench; both elbows bent, the bar has slid straight down the posts to touch the chest level with the armpits, a hand's width below the collarbones, with the whole neck and both collarbones visible above it, forearms vertical, hands in the same places on the bar. The bar is still horizontal and joined to both posts. The posts, bench, head, torso, legs and feet have not moved",
+		"note": "The posts are taller than the bar in its highest position, and neither post covers the figure."
+	},
+	{
+		"catalogKey": "decline-smith-machine-bench-press",
+		"name": "Decline Smith Machine Bench Press",
+		"illustrationPriority": 1,
+		"camera": "three-quarter view from the foot end, slightly above, so both arms are visible",
+		"equipment": "one simple Smith machine: an open frame with two upright posts, one on the left and one on the right of the figure, and one straight horizontal bar that slides up and down on both posts, with one round plate on each end of the bar outside the posts; and one simple decline bench standing between the posts: a flat pad sloping down at about 20 degrees towards the head, with two short padded ankle rollers on a short post joined to its high end, the rollers a little lower than the knees",
+		"start": "lying face up on the sloping bench with the head at the low end and the hips higher than the head, head, back and buttocks on the pad; knees bent over the high end, shins pointing down, both ankles hooked under the padded rollers; both arms completely straight, reaching up and holding the bar directly above the lower chest, hands slightly wider than the shoulders, palms facing towards the feet; the bar is joined to both posts",
+		"end": "still lying face up on the sloping bench, head lower than the hips; both elbows bent, the bar has slid straight down the posts to touch the lower chest, forearms vertical, hands in the same places on the bar. The bar is still horizontal and joined to both posts. The posts, bench, head, torso, legs and feet have not moved",
+		"note": "The head is at the low end of the bench and the knees are at the high end. The two upright posts of the Smith machine are taller than the bar in its highest position, and neither covers the figure."
+	},
+	{
+		"catalogKey": "machine-chest-press",
+		"name": "Machine Chest Press",
+		"illustrationPriority": 1,
+		"camera": "side view turned to the front, so both arms are visible",
+		"equipment": "one simple seated chest press machine: a seat with an upright backrest, an upright frame behind the backrest, and two press arms hinged at the top of the frame, one coming down on each side of the figure and ending in one handle at chest height",
+		"start": "sitting upright with the head, back and buttocks against the pads, knees bent to a right angle and both feet flat at floor level; both elbows bent and slightly behind the body, one hand gripping each handle beside the middle of the chest, palms facing down",
+		"end": "still sitting with the back against the backrest; both arms completely straight out in front at chest height, both press arms swung forward, one hand still gripping each handle, palms facing down. The seat, backrest, frame, torso, legs and feet have not moved",
+		"note": "Exactly two handles, each joined to its own press arm in both pictures."
+	},
+	{
+		"catalogKey": "incline-machine-chest-press",
+		"name": "Incline Machine Chest Press",
+		"illustrationPriority": 1,
+		"camera": "side view turned to the front, so both arms are visible",
+		"equipment": "one simple incline chest press machine: a seat with a backrest leaning back at 45 degrees, a tall upright frame behind the backrest, and two press arms hinged at the top of the frame, one coming forward and down on each side of the figure and ending in one handle at upper chest height",
+		"start": "sitting in the machine, leaning back with the head, back and buttocks on the pads, knees bent and both feet flat at floor level; both elbows bent and close to the sides of the body, one hand gripping each handle just in front of the shoulders, palms facing forward",
+		"end": "still leaning back on the backrest; both arms completely straight, reaching diagonally forward and up from the shoulders, hands at about the height of the top of the head, both press arms swung forward and up, one hand still gripping each handle. The seat, backrest, frame, torso, legs and feet have not moved",
+		"note": "Exactly two handles, each joined to its own press arm. The frame is taller than the hands in their highest position."
+	},
+	{
+		"catalogKey": "decline-machine-chest-press",
+		"name": "Decline Machine Chest Press",
+		"illustrationPriority": 1,
+		"camera": "side view turned to the front, so both arms are visible",
+		"equipment": "one simple decline chest press machine: a seat with a backrest leaning slightly back, a low frame behind the backrest, and two press arms hinged at the bottom of the frame, one coming up and forward on each side of the figure and ending in one handle at lower chest height",
+		"start": "sitting with the head, back and buttocks against the pads, knees bent and both feet flat at floor level; both elbows bent and behind the body, one hand gripping each handle beside the lower chest, palms facing down",
+		"end": "still sitting with the back against the backrest; both arms completely straight, reaching diagonally forward and down from the shoulders, hands above the thighs at about the height of the navel, both press arms swung forward and down, one hand still gripping each handle. The seat, backrest, frame, torso, legs and feet have not moved",
+		"note": "Exactly two handles, each joined to its own press arm in both pictures."
+	},
+	{
+		"catalogKey": "cable-chest-press",
+		"name": "Cable Chest Press",
+		"illustrationPriority": 1,
+		"camera": "three-quarter front view",
+		"equipment": "two simple upright cable columns standing behind the figure, one to the left and one to the right, each with one pulley at chest height; two cables, one running from each pulley to one single handle in the hand on the same side",
+		"start": "standing upright facing away from the cable columns, one foot in front of the other, knees slightly bent; both elbows bent, pointing out and back just below shoulder height, one handle in each hand beside the chest, palms facing down, each cable running back in a straight line from the handle to its pulley",
+		"end": "standing in the same place; both arms completely straight out in front at chest height, hands close together, one handle in each hand, palms facing down, each cable still running back in a straight line from the handle to its pulley. The torso, legs, feet and columns have not moved",
+		"note": "Exactly two cables, one on each side of the body, passing under the arms and never through the body."
+	},
+	{
+		"catalogKey": "incline-cable-chest-press",
+		"name": "Incline Cable Chest Press",
+		"illustrationPriority": 1,
+		"camera": "three-quarter front view",
+		"equipment": "two simple upright cable columns, one to the left and one to the right of the figure, each with one pulley near the bottom; two cables, one running from each pulley to one single handle in the hand on the same side; and one simple incline bench with a flat seat and a backrest sloping up at 45 degrees, standing midway between the columns",
+		"start": "sitting on the incline bench, leaning back with the head, upper back and buttocks on the pads, the head higher than the hips, knees bent and both feet flat at floor level; both elbows bent and pointing down and out to the sides, one handle in each hand beside the upper chest at shoulder height, palms facing towards the feet, each cable running down in a straight line from the handle to its low pulley",
+		"end": "still leaning back on the incline bench; both arms completely straight and vertical above the shoulders, hands close together, one handle in each hand, palms facing towards the feet, each cable running down in a straight line from the handle to its low pulley. The bench, head, torso, legs, feet and columns have not moved",
+		"note": "Exactly two cables, one on each side of the body. The columns are taller than the hands in their highest position. Both columns are plain posts: no cable runs up along them, and there is nothing at their tops."
+	},
+	{
+		"catalogKey": "band-chest-press",
+		"name": "Band Chest Press",
+		"illustrationPriority": 1,
+		"camera": "three-quarter front view",
+		"equipment": "one slim upright post standing behind the figure, and one long resistance band looped around the post at chest height, its two halves running forward, one past each side of the body, with one end held in each hand",
+		"start": "standing upright facing away from the post, one foot in front of the other, knees slightly bent; both elbows bent, pointing out and back just below shoulder height, one end of the band in each hand beside the chest, palms facing down, both halves of the band running straight back to the post",
+		"end": "standing in the same place; both arms completely straight out in front at chest height, hands close together, one end of the band in each hand, palms facing down, both halves of the band stretched longer and still running back to the post. The torso, legs, feet and post have not moved",
+		"note": "Exactly two band strands, one on each side of the body, passing under the arms and never through the body."
+	},
+	{
+		"catalogKey": "band-chest-fly",
+		"name": "Band Chest Fly",
+		"illustrationPriority": 1,
+		"camera": "three-quarter front view",
+		"equipment": "one slim upright post standing behind the figure, and one long resistance band looped around the post at chest height, its two halves running forward, one past each side of the body, with one end held in each hand",
+		"start": "standing upright facing away from the post, one foot in front of the other, knees slightly bent; both arms open wide, straight out to the left and right at shoulder height with only a very slight elbow bend, one end of the band in each hand, palms facing forward, both halves of the band running back to the post",
+		"end": "standing in the same place; both arms brought together straight out in front at chest height with the same very slight elbow bend, hands almost touching, palms facing each other, one end of the band in each hand, both halves of the band stretched longer and still running back to the post. The torso, legs, feet and post have not moved",
+		"note": "Exactly two band strands, one on each side of the body, never passing through the body."
+	},
+	{
+		"catalogKey": "pec-deck",
+		"name": "Pec Deck",
+		"illustrationPriority": 1,
+		"camera": "three-quarter front view",
+		"equipment": "one simple pec deck machine: a seat with an upright backrest, an upright frame behind it, and two swinging arms hinged at the top of the frame above the shoulders, one on each side, each ending in one tall vertical forearm pad with a handle at its top",
+		"start": "sitting upright with the head, back and buttocks against the pads, knees bent to a right angle and both feet flat at floor level; both arms open wide, upper arms straight out to the left and right level with the shoulders, elbows bent to a right angle, forearms vertical with the hands up, the palm side of each forearm against its pad, each hand gripping the handle, palms facing forward",
+		"end": "still sitting with the back against the backrest; both upper arms point straight forward level with the shoulders, elbows still bent to a right angle, forearms vertical and side by side in front of the face, palms facing each other, the two pads between the forearms and almost touching each other, each hand still gripping its handle. The seat, backrest, frame, torso, legs and feet have not moved",
+		"note": "Exactly two forearm pads, each joined to its own swinging arm in both pictures."
+	},
+	{
+		"catalogKey": "dumbbell-fly",
+		"name": "Dumbbell Fly",
+		"illustrationPriority": 1,
+		"camera": "three-quarter view from the foot end, slightly above, so both arms are visible",
+		"equipment": "two dumbbells, one in each hand, and one simple flat bench with two legs",
+		"start": "lying face up on the flat bench, head, upper back and buttocks on the pad, knees bent and both feet flat at floor level; both arms straight up above the chest with only a very slight elbow bend, a dumbbell in each hand, the two dumbbells side by side and almost touching, palms facing each other",
+		"end": "still lying face up on the bench; both arms opened wide to the left and right like a letter T, with the same very slight elbow bend, hands level with the chest, a dumbbell in each hand, palms facing up. The bench, head, torso, legs and feet have not moved",
+		"note": "In the lowered position the arms are long and almost straight; the forearms are not vertical."
+	},
+	{
+		"catalogKey": "incline-dumbbell-fly",
+		"name": "Incline Dumbbell Fly",
+		"illustrationPriority": 1,
+		"camera": "three-quarter front view from slightly above, from the foot end of the bench",
+		"equipment": "two dumbbells, one in each hand, and one simple incline bench with a flat seat and a backrest raised to 45 degrees",
+		"start": "sitting on the incline bench and leaning back, head, upper back and buttocks on the pads, knees bent and both feet flat at floor level on either side of the seat; both arms reach vertically up above the shoulders, almost straight, the two dumbbells side by side with a small gap between them, palms facing each other",
+		"end": "both arms opened wide out to the two sides in a big arc, elbows only slightly bent, both hands level with the shoulders, palms facing up, one dumbbell far out on each side. The head, back, buttocks and feet have not moved",
+		"note": "In the open position the arms stay long and nearly straight; the forearms are not vertical."
+	},
+	{
+		"catalogKey": "dumbbell-around-the-world",
+		"name": "Dumbbell Around the World",
+		"illustrationPriority": 1,
+		"camera": "high three-quarter view looking down on the bench from the foot end, so both arms are visible",
+		"equipment": "two dumbbells, one in each hand, and one simple flat bench with two legs",
+		"start": "lying face up on the flat bench, head, upper back and buttocks on the pad, knees bent and both feet flat at floor level; both arms almost straight and pointing down towards the feet, one on each side of the body at bench height, a dumbbell beside each hip, palms facing up",
+		"end": "still lying face up on the bench; both arms have swept out and round at bench height and now reach back past the head, almost straight, the two dumbbells close together beyond the top of the head, palms facing up. The head, back, buttocks and feet have not moved",
+		"note": "The arms stay low, level with the bench, in both positions; the dumbbells are never held above the chest."
+	},
+	{
+		"catalogKey": "cable-crossover",
+		"name": "Cable Crossover",
+		"illustrationPriority": 1,
+		"camera": "front view",
+		"equipment": "two simple upright cable columns, one at the far left and one at the far right, each with one pulley at the top, above head height; two cables, each running in a straight line from one pulley to one single handle; one handle in each hand",
+		"start": "standing midway between the two columns, facing the viewer, one foot a short step in front of the other, torso leaning slightly forward; both arms opened wide out to the sides with the elbows slightly bent, hands level with the shoulders, palms facing forward and down, each hand holding the handle of the cable on its own side",
+		"end": "both arms brought down and together in front of the body, elbows still slightly bent, the two hands almost touching in front of the hips, palms facing each other; each cable still runs straight from its high pulley to the handle in the hand on its own side. The feet, legs and torso have not moved",
+		"note": "Exactly two cables, one to each hand; they do not cross each other."
+	},
+	{
+		"catalogKey": "incline-cable-fly",
+		"name": "Incline Cable Fly",
+		"illustrationPriority": 1,
+		"camera": "three-quarter front view from slightly above, from the foot end of the bench",
+		"equipment": "one simple incline bench with a flat seat and a backrest raised to 45 degrees, placed midway between two simple upright cable columns, one on the left and one on the right, each taller than the figure's raised hands and with one pulley near its bottom; two cables, each running in a straight line from one low pulley to one single handle; one handle in each hand",
+		"start": "sitting on the incline bench and leaning back, head, upper back and buttocks on the pads, knees bent and both feet flat at floor level on either side of the seat; both arms opened wide out to the two sides, elbows only slightly bent, both hands level with the shoulders, palms facing up, each hand holding the handle of the cable on its own side",
+		"end": "both arms brought up and together in a big arc, almost straight, reaching vertically up above the shoulders, the two hands almost touching, palms facing each other; each cable still runs straight from its low pulley to the handle in the hand on its own side. The head, back, buttocks and feet have not moved",
+		"note": "Exactly two cables, one to each hand; they do not cross each other. Both columns are plain posts: no cable runs up along them, and there is nothing at their tops."
+	},
+	{
+		"catalogKey": "dumbbell-pullover",
+		"name": "Dumbbell Pullover",
+		"illustrationPriority": 1,
+		"camera": "side view from slightly above",
+		"equipment": "one single dumbbell held with both hands, and one simple flat bench with two legs",
+		"start": "lying face up along the flat bench, head, upper back and buttocks on the pad, head close to one end of the bench, knees bent and both feet flat at floor level; both arms almost straight and vertical, holding the one dumbbell directly above the chest; the dumbbell hangs upright, both palms pressed flat against the underside of its upper end",
+		"end": "both arms, still almost straight, have swung back over the head together, so that the upper arms are beside the ears and the dumbbell is beyond the end of the bench, level with the head. The head, back, buttocks and feet have not moved",
+		"note": "Exactly one dumbbell, shared by both hands."
+	},
+	{
+		"catalogKey": "bench-dip",
+		"name": "Bench Dip",
+		"illustrationPriority": 1,
+		"camera": "front view turned slightly to one side, looking at the chest, with the bench behind the figure from left to right, so both arms are fully visible, one on each side of the torso",
+		"equipment": "one simple flat bench with two legs, knee high, standing crosswise behind the figure, so that it is seen nearly end-on",
+		"start": "top of the dip: the bench is behind the body; both hands grip the front edge of the bench beside the hips, fingers pointing forward, both arms completely straight and carrying the body; the buttocks are just in front of the bench and slightly above its top, not resting on it; both legs reach forward, straight, with only the heels at floor level",
+		"end": "bottom of the dip: both elbows bent to a right angle and pointing straight back, upper arms level, the buttocks lowered in front of the bench to well below its top, just above floor level, torso upright and close to the bench. Both hands and both heels are in exactly the same places, legs still straight",
+		"note": "The buttocks never sit on the bench or on the ground."
+	},
+	{
+		"catalogKey": "machine-dip",
+		"name": "Machine Dip",
+		"illustrationPriority": 1,
+		"camera": "side view turned slightly to the front, so both arms are visible",
+		"equipment": "one simple seated dip machine: an upright frame with a seat and a vertical backrest, and two lever arms, one on each side of the seat, hinged to the frame behind the backrest and each ending in one handle beside the body",
+		"start": "sitting upright in the seat, back flat against the backrest, knees bent to a right angle, both feet flat at floor level; both elbows bent to a right angle and pointing straight back, each hand gripping one handle beside the lower ribs, palms facing the body",
+		"end": "both arms pushed down until completely straight at the sides, the hands and handles now beside the hips, level with the seat, palms still facing the body; both lever arms have tilted down with the hands. The torso, seat, backrest, legs and feet have not moved",
+		"note": "The figure stays seated; only the arms and the two lever arms move."
+	},
+	{
+		"catalogKey": "barbell-row",
+		"name": "Barbell Row",
+		"illustrationPriority": 1,
+		"camera": "side view turned slightly to the front, so both arms are visible",
+		"equipment": "one straight barbell with one round plate on each end",
+		"start": "standing with feet hip-width apart, knees slightly bent, bent forward at the hips with a flat back, the torso leaning far forward, a little above horizontal; both arms hanging completely straight down from the shoulders, both hands gripping the bar slightly wider than the shoulders with the palms facing the legs, the bar just below the knees and off the ground",
+		"end": "both elbows bent and pulled up until they are above the back, the bar touching the bottom of the ribs, palms still facing the legs. The torso is at exactly the same angle, and the hips, knees and feet have not moved",
+		"note": "Overhand grip: the backs of the hands face forward."
+	},
+	{
+		"catalogKey": "reverse-grip-barbell-row",
+		"name": "Reverse-Grip Barbell Row",
+		"illustrationPriority": 1,
+		"camera": "side view turned slightly to the front, so both arms are visible",
+		"equipment": "one straight barbell with one round plate on each end",
+		"start": "standing with feet hip-width apart, knees slightly bent, bent forward at the hips with a flat back, the torso leaning forward about halfway between upright and horizontal; both arms hanging completely straight down from the shoulders, both hands gripping the bar at shoulder width with the palms facing forward, away from the legs, the bar just above the knees",
+		"end": "both elbows bent and pulled back close beside the body until they are behind the back, the bar touching the waist, palms now facing up. The torso is at exactly the same angle, and the hips, knees and feet have not moved",
+		"note": "Underhand grip: the palms and the curled fingers face forward, the thumbs point outwards."
+	},
+	{
+		"catalogKey": "pendlay-row",
+		"name": "Pendlay Row",
+		"illustrationPriority": 1,
+		"camera": "side view turned slightly to the front, so both arms are visible",
+		"equipment": "one straight barbell with one large round plate on each end",
+		"start": "standing with feet hip-width apart, knees slightly bent, bent forward at the hips until the flat back is completely horizontal; the barbell rests with both plates at floor level below the shoulders; both arms completely straight down, both hands gripping the bar slightly wider than the shoulders with the palms facing the legs",
+		"end": "both elbows bent and pulled up until they are above the back, the bar touching the bottom of the chest, palms still facing the legs, both plates lifted clearly off the ground. The torso is still completely horizontal, and the hips, knees and feet have not moved",
+		"note": "In the start position the plates stand on the same level as the shoes."
+	},
+	{
+		"catalogKey": "seal-row",
+		"name": "Seal Row",
+		"illustrationPriority": 1,
+		"camera": "side view turned slightly to the front, so both arms are visible",
+		"equipment": "one straight barbell with one round plate on each end, and one simple flat bench on tall legs, hip high, with one leg at each far end and open space underneath",
+		"start": "lying face down along the high flat bench, chest, belly and thighs on the pad, legs straight and together, feet off the ground; both arms hanging completely straight down, one on each side of the bench, both hands gripping the bar slightly wider than the shoulders with the palms facing the feet; the bar runs crosswise under the bench below the chest, off the ground",
+		"end": "both elbows bent and pulled up past the sides of the bench until they are level with the back, the bar touching the underside of the bench below the chest, palms still facing the feet. The head, chest, legs and bench have not moved",
+		"note": "The bar is always underneath the bench, never on top of it or through it."
+	},
+	{
+		"catalogKey": "t-bar-row",
+		"name": "T-Bar Row",
+		"illustrationPriority": 1,
+		"camera": "side view turned slightly to the front, so both arms are visible",
+		"equipment": "one straight barbell used as a lever: its rear end is held in one small pivot at floor level behind the figure, its front end carries one round plate; and one V-shaped double handle hooked under the bar just behind the plate",
+		"start": "standing astride the bar, one foot on each side of it, knees slightly bent, bent forward at the hips with a flat back, the torso leaning far forward, a little above horizontal; both arms hanging completely straight down, each hand holding one side of the V-shaped handle, palms facing each other; the bar slopes up slightly from the pivot behind the feet to the plate in front, the plate just off the ground",
+		"end": "both elbows bent and pulled up close beside the body until they are above the back, palms still facing each other, the handle and the bar pulled up to just below the chest, the bar now sloping up more steeply from the same pivot. The torso is at exactly the same angle, and the feet and the pivot have not moved",
+		"note": "Exactly one plate, on the front end only; the bar runs lengthwise between the legs, not crosswise."
+	},
+	{
+		"catalogKey": "chest-supported-t-bar-row",
+		"name": "Chest-Supported T-Bar Row",
+		"illustrationPriority": 1,
+		"camera": "side view turned slightly to the front, so both arms are visible",
+		"equipment": "one simple chest-supported T-bar row machine: a frame with one chest pad sloping at 45 degrees, one foot platform at its lower rear end, and one lever arm below the pad, hinged to the frame near the foot platform, with one crosswise handlebar and one round plate at its front end",
+		"start": "leaning face down on the machine, chest and belly resting on the sloping pad, head above the top of the pad, legs almost straight, both feet flat on the foot platform; both arms reaching completely straight down past the sides of the pad, both hands gripping the handlebar slightly wider than the shoulders, palms facing the feet",
+		"end": "both elbows bent and pulled up past the sides of the pad until they are behind the back, the handlebar pulled up close to the underside of the chest pad, palms still facing the feet, the lever arm and its plate raised with it from the same hinge. The chest is still on the pad, and the legs, feet, pad and frame have not moved",
+		"note": "The lever arm and handlebar stay underneath the chest pad."
+	},
+	{
+		"catalogKey": "smith-machine-row",
+		"name": "Smith Machine Row",
+		"illustrationPriority": 1,
+		"camera": "three-quarter front view",
+		"equipment": "one simple Smith machine: an upright frame, taller than a standing person, with two vertical guide rails, and one straight horizontal bar that slides up and down on the two rails, with one round plate on each end",
+		"start": "standing inside the frame behind the bar, feet hip-width apart, knees slightly bent, bent forward at the hips with a flat back, the torso leaning far forward, a little above horizontal; both arms hanging completely straight down from the shoulders, both hands gripping the bar slightly wider than the shoulders with the palms facing the legs, the bar just below the knees",
+		"end": "both elbows bent and pulled up until they are above the back, the bar moved straight up the two rails to touch the bottom of the ribs, palms still facing the legs. The torso is at exactly the same angle, and the hips, knees, feet and frame have not moved",
+		"note": "The bar is joined to both vertical rails in both positions and stays horizontal."
+	},
+	{
+		"catalogKey": "bent-over-dumbbell-row",
+		"name": "Bent-Over Dumbbell Row",
+		"illustrationPriority": 1,
+		"camera": "side view turned slightly to the front, so both arms are visible",
+		"equipment": "two dumbbells, one in each hand",
+		"start": "standing with feet hip-width apart, knees slightly bent, bent forward at the hips with a flat back, the torso leaning far forward, a little above horizontal; both arms hanging completely straight down from the shoulders, a dumbbell in each hand just below knee height, palms facing each other",
+		"end": "both elbows bent and pulled up close beside the body until they are above the back, one dumbbell on each side of the bottom of the ribs, palms still facing each other. The torso is at exactly the same angle, and the hips, knees and feet have not moved",
+		"note": ""
+	},
+	{
+		"catalogKey": "single-arm-dumbbell-row",
+		"name": "Single-Arm Dumbbell Row",
+		"illustrationPriority": 1,
+		"camera": "side view turned slightly to the front, from the side of the arm that holds the dumbbell",
+		"equipment": "one single dumbbell, and one simple flat bench with two legs",
+		"start": "the far knee and far shin rest on the flat bench and the far hand is flat on the bench under its shoulder, that arm straight; the near leg stands beside the bench with its foot flat at floor level, knee slightly bent; the back is flat and horizontal; the near arm hangs completely straight down beside the bench, holding the dumbbell, palm facing the bench",
+		"end": "the near elbow is bent and pulled up close beside the body until it is above the back, the dumbbell beside the bottom of the ribs, palm still facing the body. The supporting arm, both legs and the horizontal back have not moved",
+		"note": "Exactly one dumbbell; the other hand is empty and presses flat on the bench."
+	},
+	{
+		"catalogKey": "chest-supported-dumbbell-row",
+		"name": "Chest-Supported Dumbbell Row",
+		"illustrationPriority": 1,
+		"camera": "side view turned slightly to the front, so both arms are visible",
+		"equipment": "two dumbbells, one in each hand, and one simple incline bench with a flat seat and a backrest raised to 45 degrees",
+		"start": "lying face down against the sloping backrest, chest and belly on the pad, head above its top edge, legs reaching back behind the bench on either side of the seat, knees slightly bent, the balls of both feet at floor level; both arms hanging completely straight down, one on each side of the backrest, a dumbbell in each hand off the ground, palms facing each other",
+		"end": "both elbows bent and pulled up close beside the body until they are behind the back, one dumbbell on each side of the bottom of the ribs, palms still facing each other. The chest is still on the pad, and the head, legs, feet and bench have not moved",
+		"note": "The figure faces the backrest with the chest on it; the back is not on the bench."
+	},
+	{
+		"catalogKey": "seated-cable-row",
+		"name": "Seated Cable Row",
+		"illustrationPriority": 1,
+		"camera": "side view turned slightly to the front, so both arms are visible",
+		"equipment": "one simple seated cable row station: a long low flat seat, two foot plates, and one short upright cable column just beyond the foot plates, with one pulley at the height of the seated figure's belly; one cable running in a straight horizontal line from the pulley to one small V-shaped double handle",
+		"start": "sitting upright on the low seat facing the cable column, both feet flat on the foot plates, knees slightly bent, back straight; both arms completely straight, reaching forward and slightly down, both hands at belly height above the shins, close together on the V-shaped handle, palms facing each other",
+		"end": "both elbows bent and pulled back close beside the body until they are behind the back, the handle touching the belly, palms still facing each other; the cable is still straight between the pulley and the handle. The upright torso, legs and feet have not moved",
+		"note": "Exactly one cable; it runs between the two lower legs and never through a limb."
+	},
+	{
+		"catalogKey": "wide-grip-seated-cable-row",
+		"name": "Wide-Grip Seated Cable Row",
+		"illustrationPriority": 1,
+		"camera": "side view turned slightly to the front, so both arms are visible",
+		"equipment": "one simple seated cable row station: a long low flat seat, two foot plates, and one short upright cable column just beyond the foot plates, with one pulley at the height of the seated figure's belly; one cable running in a straight horizontal line from the pulley to the middle of one long straight horizontal bar",
+		"start": "sitting upright on the low seat facing the cable column, both feet flat on the foot plates, knees slightly bent, back straight; both arms completely straight, reaching forward and slightly down, both hands at belly height above the shins, gripping the long bar clearly wider than the shoulders, palms facing down",
+		"end": "both elbows bent, pulled back and pointing out to the sides, the bar touching the body at the bottom of the ribs, hands still clearly wider than the shoulders, palms facing down; the cable is still straight between the pulley and the middle of the bar. The upright torso, legs and feet have not moved",
+		"note": "Exactly one cable, joined to the middle of the bar; it runs between the two lower legs and never through a limb. The bar has no plates."
+	},
+	{
+		"catalogKey": "single-arm-cable-row",
+		"name": "Single-Arm Cable Row",
+		"illustrationPriority": 1,
+		"camera": "side view turned slightly to the front, from the side of the arm that holds the handle",
+		"equipment": "one simple seated cable row station: a long low flat seat, two foot plates, and one short upright cable column just beyond the foot plates, with one pulley at the height of the seated figure's belly; one cable running in a straight horizontal line from the pulley to one single handle",
+		"start": "sitting upright on the low seat facing the cable column, both feet flat on the foot plates, knees slightly bent, back straight; the near arm is completely straight, reaching forward and slightly down, its hand at belly height above the shins, holding the handle, palm facing inwards; the far hand rests empty on the far thigh",
+		"end": "the near elbow is bent and pulled back close beside the body until it is behind the back, the handle beside the bottom of the ribs, palm still facing inwards; the cable is still straight between the pulley and the handle. The far hand is still on the far thigh, and the upright torso, legs and feet have not moved",
+		"note": "Only one hand holds the handle; the other hand stays on the thigh. Exactly one cable; it never runs through a limb."
 	}
 ]

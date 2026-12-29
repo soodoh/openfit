@@ -10,6 +10,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { checkIllustrations } from "@/db/catalog/illustrations";
 import poses from "../illustrations/poses.json";
 import {
 	cutOut,
@@ -40,25 +41,40 @@ async function finish(catalogKey: string, images: string[], out: string) {
 	const directory = join(out, catalogKey);
 	rmSync(directory, { recursive: true, force: true });
 	mkdirSync(directory, { recursive: true });
-	files.forEach((file, index) => {
-		writeFileSync(join(directory, `${index + 1}.webp`), file);
-	});
-	writeFileSync(join(directory, "thumb.webp"), thumbnail);
-	return slides.flatMap(({ problems }, index) =>
-		problems.map((problem) => `${catalogKey}, image ${index + 1}: ${problem}`),
-	);
+	const written = [
+		...files.map((bytes, index) => ({ name: `${index + 1}.webp`, bytes })),
+		{ name: "thumb.webp", bytes: thumbnail },
+	];
+	for (const { name, bytes } of written) {
+		writeFileSync(join(directory, name), bytes);
+	}
+	return [
+		...slides.flatMap(({ problems }, index) =>
+			problems.map(
+				(problem) => `${catalogKey}, image ${index + 1}: ${problem}`,
+			),
+		),
+		// The size limits and the rest of what CI checks.
+		...checkIllustrations(
+			written.map(({ name, bytes }) => ({
+				path: `${catalogKey}/${name}`,
+				bytes,
+			})),
+			[{ catalogKey, trainingTypeOf: null }],
+		),
+	];
 }
 
-const { positionals, values } = parseArgs({
-	allowPositionals: true,
-	options: { out: { type: "string", default: IMAGES } },
-});
-const [command, ...args] = positionals;
-
 try {
+	const { positionals, values } = parseArgs({
+		allowPositionals: true,
+		options: { out: { type: "string", default: IMAGES } },
+	});
+	const [command, ...args] = positionals;
 	if (command === "prompt" && (args[1] === "1" || args[1] === "2")) {
 		const slide = args[1] === "1" ? 1 : 2;
-		console.log(buildPrompt(findPose(args[0]), slide, args[2]));
+		// The correction also works without quotes.
+		console.log(buildPrompt(findPose(args[0]), slide, args.slice(2).join(" ")));
 	} else if (command === "make-room" && args.length === 3) {
 		writeFileSync(args[1], await makeRoom(args[0], Number(args[2])));
 	} else if (command === "finish" && args.length > 1) {
