@@ -6,15 +6,15 @@ An illustration is a plain lavender-grey figure with slate equipment, without hi
 
 ## Files
 
-| File                                | Content                                                                     |
-| ----------------------------------- | --------------------------------------------------------------------------- |
-| `illustrations/poses.json`          | What each picture shows: camera, equipment, start and end pose              |
-| `illustrations/style-reference.png` | The picture every start image takes its style from                          |
-| `illustrations/records.json`        | For each illustration: the date, the prompt version per image, the approval |
-| `scripts/illustrations/prompt.ts`   | The prompt. Raise `PROMPT_VERSION` with any change to its wording           |
-| `scripts/illustrate.ts`             | Commands to print a prompt, make room for an end pose, and finish images    |
+| File                                | Content                                                                      |
+| ----------------------------------- | ---------------------------------------------------------------------------- |
+| `illustrations/poses.json`          | What each picture shows: camera, equipment, start and end pose               |
+| `illustrations/style-reference.png` | The picture every start image takes its style from                           |
+| `illustrations/records.json`        | For each illustration: the date, the prompt version per image, the approval  |
+| `scripts/illustrations/prompt.ts`   | The prompt. Raise `PROMPT_VERSION` with any change to its wording            |
+| `scripts/illustrate.ts`             | Commands to print a prompt, make room for or shift a pose, and finish images |
 
-Prompt versions 1–4 were used in the pilot, before the prompt was committed. [ASSETS-LICENSE.md](../../../ASSETS-LICENSE.md) states the tool and the licence for the whole set.
+Prompt versions 1–4 were used in the pilot, before the prompt was committed; version 6 was used between versions 5 and 7 without a commit of its own. [ASSETS-LICENSE.md](../../../ASSETS-LICENSE.md) states the tool and the licence for the whole set.
 
 ## Steps
 

@@ -68,11 +68,18 @@ async function finish(catalogKey: string, images: string[], out: string) {
 }
 
 try {
-	const { positionals, values } = parseArgs({
-		allowPositionals: true,
-		options: { out: { type: "string", default: IMAGES } },
-	});
-	const [command, ...args] = positionals;
+	const [command, ...rest] = process.argv.slice(2);
+	// Only `finish` takes options; the other commands accept raw positionals
+	// such as negative pixel offsets for `shift` or hyphenated corrections.
+	const finishArgs =
+		command === "finish"
+			? parseArgs({
+					args: rest,
+					allowPositionals: true,
+					options: { out: { type: "string", default: IMAGES } },
+				})
+			: null;
+	const args = finishArgs?.positionals ?? rest;
 	if (command === "prompt" && (args[1] === "1" || args[1] === "2")) {
 		const slide = args[1] === "1" ? 1 : 2;
 		// The correction also works without quotes.
@@ -80,9 +87,14 @@ try {
 	} else if (command === "make-room" && args.length === 3) {
 		writeFileSync(args[1], await makeRoom(args[0], Number(args[2])));
 	} else if (command === "shift" && args.length === 3) {
-		writeFileSync(args[1], await shift(args[0], Number(args[2])));
-	} else if (command === "finish" && args.length > 1) {
-		const problems = await finish(args[0], args.slice(1), values.out);
+		const distance = /^-?\d+$/.test(args[2]) ? Number(args[2]) : Number.NaN;
+		writeFileSync(args[1], await shift(args[0], distance));
+	} else if (finishArgs && args.length > 1) {
+		const problems = await finish(
+			args[0],
+			args.slice(1),
+			finishArgs.values.out,
+		);
 		if (problems.length > 0) {
 			console.error(problems.join("\n"));
 			process.exitCode = 1;

@@ -63,7 +63,8 @@ describe("cutOut", () => {
 			),
 		);
 
-		const [r, g, b] = data.subarray((200 * width + 100) * 4);
+		const [r, g, b, alpha] = data.subarray((200 * width + 100) * 4);
+		expect(alpha).toBeGreaterThan(0);
 		expect(g).toBeLessThanOrEqual(Math.min(r, b));
 	});
 
@@ -134,7 +135,7 @@ describe("makeRoom", () => {
 });
 
 describe("shift", () => {
-	it.each([50, -50])("moves the subject %i pixels sideways", async (by) => {
+	it.each([50, 0, -50])("moves the subject %i pixels sideways", async (by) => {
 		const moved = await cutOut(await shift(await draw(FIGURE), by));
 
 		expect(moved.problems).toEqual([]);
@@ -142,4 +143,13 @@ describe("shift", () => {
 		expect(moved.subject.left).toBeCloseTo(280 + by, -1);
 		expect(moved.subject.top).toBeCloseTo(100, -1);
 	});
+
+	it.each([12.5, Number.NaN, Number.POSITIVE_INFINITY, 640, -640])(
+		"rejects invalid distance %s",
+		async (by) => {
+			await expect(shift(await draw(FIGURE), by)).rejects.toThrow(
+				"shift distance must be an integer between -639 and 639",
+			);
+		},
+	);
 });

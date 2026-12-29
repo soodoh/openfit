@@ -222,6 +222,11 @@ export async function shift(
 ): Promise<Buffer> {
 	const pixels = await readPixels(image);
 	const { width, height } = pixels;
+	if (!Number.isInteger(distance) || Math.abs(distance) >= width) {
+		throw new Error(
+			`shift distance must be an integer between ${-(width - 1)} and ${width - 1} (got ${distance})`,
+		);
+	}
 	const [r, g, b] = backgroundColour(pixels);
 	return sharp({
 		create: { width, height, channels: 3, background: { r, g, b } },
