@@ -133,13 +133,13 @@ test("workout detail and edit on desktop in dark", async ({
 			.click();
 		const detail = page.getByRole("dialog", { name: "Push day" });
 		await expect(detail.getByText("Barbell Bench Press")).toBeVisible();
-		await expect(page).toHaveScreenshot("logs-detail-dark.png");
+		await expect.soft(page).toHaveScreenshot("logs-detail-dark.png");
 
 		await detail.getByRole("button", { name: "Edit workout" }).click();
 		const form = page.getByRole("dialog", { name: "Edit workout" });
 		await expect(
 			form.getByRole("textbox", { name: "Workout name" }),
 		).toBeFocused();
-		await expect(page).toHaveScreenshot("logs-edit-dark.png");
+		await expect.soft(page).toHaveScreenshot("logs-edit-dark.png");
 	});
 });
