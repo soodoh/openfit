@@ -113,10 +113,9 @@ export async function cutOut(image: string | Buffer): Promise<CutOut> {
 				? clamp((data[pixel * 3 + channel] - (1 - mix) * background) / mix, 255)
 				: 0,
 		);
-		out.set(
-			[r, Math.min(g, Math.max(r, b)), b, Math.round(alpha * 255)],
-			pixel * 4,
-		);
+		// Green is the weakest channel of every colour in the palette, so any more
+		// of it is leftover background, which tints thin cables.
+		out.set([r, Math.min(g, r, b), b, Math.round(alpha * 255)], pixel * 4);
 		if (alpha > 0.05 && alpha < 0.95) {
 			faint++;
 		}
@@ -207,6 +206,39 @@ export async function makeRoom(
 				input: await sharp(image).resize(w, h).png().toBuffer(),
 				left: (width - w) >> 1,
 				top: Math.max(0, top),
+			},
+		])
+		.jpeg({ quality: 97, chromaSubsampling: "4:4:4" })
+		.toBuffer();
+}
+
+/**
+ * Slides an end image sideways, so that a foot that stays planted is where it
+ * was in the start image. `distance` is in pixels, to the right.
+ */
+export async function shift(
+	image: string | Buffer,
+	distance: number,
+): Promise<Buffer> {
+	const pixels = await readPixels(image);
+	const { width, height } = pixels;
+	const [r, g, b] = backgroundColour(pixels);
+	return sharp({
+		create: { width, height, channels: 3, background: { r, g, b } },
+	})
+		.composite([
+			{
+				input: await sharp(image)
+					.extract({
+						left: Math.max(0, -distance),
+						top: 0,
+						width: width - Math.abs(distance),
+						height,
+					})
+					.png()
+					.toBuffer(),
+				left: Math.max(0, distance),
+				top: 0,
 			},
 		])
 		.jpeg({ quality: 97, chromaSubsampling: "4:4:4" })

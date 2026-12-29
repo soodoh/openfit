@@ -1,6 +1,12 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { cutOut, makeRoom, renderMaster, renderThumbnail } from "./image";
+import {
+	cutOut,
+	makeRoom,
+	renderMaster,
+	renderThumbnail,
+	shift,
+} from "./image";
 
 const GREEN = "#00ff00";
 const GREY = "#a79db8";
@@ -48,6 +54,17 @@ describe("cutOut", () => {
 
 		expect(alphaAt(image, 100, 200)).toBeGreaterThan(100);
 		expect(alphaAt(image, 278, 200)).toBeLessThan(20);
+	});
+
+	it("removes the green tint that the background leaves on thin lines", async () => {
+		const { data, width } = await cutOut(
+			await draw(
+				`<rect x="60" y="200" width="150" height="2" fill="#6b7b70"/>${FIGURE}`,
+			),
+		);
+
+		const [r, g, b] = data.subarray((200 * width + 100) * 4);
+		expect(g).toBeLessThanOrEqual(Math.min(r, b));
 	});
 
 	it.each([
@@ -113,5 +130,16 @@ describe("makeRoom", () => {
 		expect(smaller).toMatchObject({ width: 640, height: 360 });
 		expect(smaller.subject.height).toBeCloseTo(100, -1);
 		expect(smaller.subject.top).toBeGreaterThan(200);
+	});
+});
+
+describe("shift", () => {
+	it.each([50, -50])("moves the subject %i pixels sideways", async (by) => {
+		const moved = await cutOut(await shift(await draw(FIGURE), by));
+
+		expect(moved.problems).toEqual([]);
+		expect(moved).toMatchObject({ width: 640, height: 360 });
+		expect(moved.subject.left).toBeCloseTo(280 + by, -1);
+		expect(moved.subject.top).toBeCloseTo(100, -1);
 	});
 });

@@ -3,6 +3,7 @@
 //
 //   bun scripts/illustrate.ts prompt <catalogKey> <1|2> [correction]
 //   bun scripts/illustrate.ts make-room <start image> <output> <scale>
+//   bun scripts/illustrate.ts shift <end image> <output> <pixels to the right>
 //   bun scripts/illustrate.ts finish <catalogKey> <start image> [end image] [--out <directory>]
 //
 // `finish` removes the background and writes 1.webp, 2.webp and thumb.webp. It
@@ -17,6 +18,7 @@ import {
 	makeRoom,
 	renderMaster,
 	renderThumbnail,
+	shift,
 } from "./illustrations/image";
 import { buildPrompt, type Pose } from "./illustrations/prompt";
 
@@ -77,6 +79,8 @@ try {
 		console.log(buildPrompt(findPose(args[0]), slide, args.slice(2).join(" ")));
 	} else if (command === "make-room" && args.length === 3) {
 		writeFileSync(args[1], await makeRoom(args[0], Number(args[2])));
+	} else if (command === "shift" && args.length === 3) {
+		writeFileSync(args[1], await shift(args[0], Number(args[2])));
 	} else if (command === "finish" && args.length > 1) {
 		const problems = await finish(args[0], args.slice(1), values.out);
 		if (problems.length > 0) {
@@ -85,7 +89,7 @@ try {
 		}
 	} else {
 		console.error(
-			"Usage: bun scripts/illustrate.ts prompt|make-room|finish … (see the top of this file)",
+			"Usage: bun scripts/illustrate.ts prompt|make-room|shift|finish … (see the top of this file)",
 		);
 		process.exitCode = 2;
 	}
