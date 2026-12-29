@@ -120,7 +120,7 @@ for (const theme of ["light", "dark"] as const) {
 						.getByText("Previous: 130 lb × 8"),
 				).toBeVisible();
 				await settle(page, theme);
-				await expect(page).toHaveScreenshot(`active-workout-${theme}.png`);
+				await expect.soft(page).toHaveScreenshot(`active-workout-${theme}.png`);
 
 				if (
 					theme === "dark" &&
@@ -134,7 +134,7 @@ for (const theme of ["light", "dark"] as const) {
 						review.getByText("1 set is unlogged.", { exact: false }),
 					).toBeVisible();
 					await expect(review.getByText("1,080 lb · 520 kg")).toBeVisible();
-					await expect(page).toHaveScreenshot("finish-review-dark.png");
+					await expect.soft(page).toHaveScreenshot("finish-review-dark.png");
 				}
 			},
 		);

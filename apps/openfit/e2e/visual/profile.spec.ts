@@ -110,12 +110,12 @@ test("Profile sections on desktop in dark", async ({
 		await expect(
 			profile.getByRole("list", { name: "Gyms" }).getByRole("listitem"),
 		).toHaveCount(2);
-		await expect(page).toHaveScreenshot("profile-equipment-dark.png");
+		await expect.soft(page).toHaveScreenshot("profile-equipment-dark.png");
 
 		await profile.getByRole("tab", { name: "Data" }).click();
 		await expect(
 			profile.getByRole("region", { name: "Import data" }),
 		).toBeVisible();
-		await expect(page).toHaveScreenshot("profile-data-dark.png");
+		await expect.soft(page).toHaveScreenshot("profile-data-dark.png");
 	});
 });
