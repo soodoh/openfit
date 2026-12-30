@@ -43,7 +43,7 @@ The reviewer is a model that did not draw the image. It describes what it sees b
 - **Background:** a floor, a shadow or text.
 - **Cut off:** the figure or equipment leaves the picture.
 - **Style:** a dark outline around the figure, gradients, or another kind of figure.
-- **Alignment:** the camera, the figure's size or fixed equipment jumps between the two images.
+- **Alignment:** the camera, the figure's size or fixed equipment jumps between the two images. Compare the two side by side, also when both were borrowed from other exercises: each can be fine alone and still not match.
 
 If the maintainer rejects something the reviewer passed, extend this list before the next sheet.
 
