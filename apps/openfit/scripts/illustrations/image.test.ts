@@ -56,6 +56,31 @@ describe("cutOut", () => {
 		expect(alphaAt(image, 278, 200)).toBeLessThan(20);
 	});
 
+	it("keeps a cable whole where it meets a shape", async () => {
+		const image = await cutOut(
+			await draw(
+				`<rect x="60" y="200" width="220" height="2" fill="${GREY}" opacity="0.6"/>${FIGURE}`,
+			),
+		);
+
+		const cable = Array.from({ length: 216 }, (_, i) =>
+			alphaAt(image, 64 + i, 200),
+		);
+		expect(Math.min(...cable)).toBeGreaterThan(50);
+	});
+
+	it("cuts the halo off a thin bar as evenly as off a thick one", async () => {
+		const bar = (y: number, height: number) =>
+			`<rect x="60" y="${y - 3}" width="150" height="${height + 6}" fill="${GREY}" opacity="0.35"/>` +
+			`<rect x="60" y="${y}" width="150" height="${height}" fill="${GREY}"/>`;
+		const image = await cutOut(await draw(bar(100, 5) + bar(200, 12) + FIGURE));
+
+		for (const y of [98, 106, 198, 213]) {
+			expect(alphaAt(image, 130, y)).toBe(0);
+		}
+		expect(alphaAt(image, 130, 102)).toBe(255);
+	});
+
 	it("removes the green tint that the background leaves on thin lines", async () => {
 		const { data, width } = await cutOut(
 			await draw(
@@ -75,12 +100,23 @@ describe("cutOut", () => {
 		],
 		[
 			"half-transparent",
-			`${FIGURE}<rect x="100" y="310" width="440" height="30" fill="#000" opacity="0.3"/>`,
+			`${FIGURE}<rect x="100" y="310" width="440" height="30" fill="#000" opacity="0.4"/>`,
 		],
 	])("reports that %s", async (problem, shapes) => {
 		const { problems } = await cutOut(await draw(shapes));
 
 		expect(problems.join()).toContain(problem);
+	});
+
+	it("removes a shadow too faint to be worth a report", async () => {
+		const image = await cutOut(
+			await draw(
+				`${FIGURE}<rect x="100" y="310" width="440" height="30" fill="#000" opacity="0.25"/>`,
+			),
+		);
+
+		expect(alphaAt(image, 200, 325)).toBe(0);
+		expect(image.problems).toEqual([]);
 	});
 
 	it("reports the wrong background and shape", async () => {

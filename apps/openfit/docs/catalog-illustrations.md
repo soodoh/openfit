@@ -14,7 +14,7 @@ An illustration is a plain lavender-grey figure with slate equipment, without hi
 | `scripts/illustrations/prompt.ts`   | The prompt. Raise `PROMPT_VERSION` with any change to its wording            |
 | `scripts/illustrate.ts`             | Commands to print a prompt, make room for or shift a pose, and finish images |
 
-Prompt versions 1–4 were used in the pilot, before the prompt was committed; version 6 was used between versions 5 and 7 without a commit of its own. [ASSETS-LICENSE.md](../../../ASSETS-LICENSE.md) states the tool and the licence for the whole set.
+Prompt versions 1–4 were used in the pilot, before the prompt was committed; version 6 was used between versions 5 and 7 without a commit of its own. Versions 6 and 7 differ only for exercises with a cable, so many records without one say 6 where 7 was used. [ASSETS-LICENSE.md](../../../ASSETS-LICENSE.md) states the tool and the licence for the whole set.
 
 ## Steps
 
@@ -43,7 +43,7 @@ The reviewer is a model that did not draw the image. It describes what it sees b
 - **Background:** a floor, a shadow or text.
 - **Cut off:** the figure or equipment leaves the picture.
 - **Style:** a dark outline around the figure, gradients, or another kind of figure.
-- **Alignment:** the camera, the figure's size or fixed equipment jumps between the two images.
+- **Alignment:** the camera, the figure's size or fixed equipment jumps between the two images. Compare the two side by side, also when both were borrowed from other exercises: each can be fine alone and still not match.
 
 If the maintainer rejects something the reviewer passed, extend this list before the next sheet.
 

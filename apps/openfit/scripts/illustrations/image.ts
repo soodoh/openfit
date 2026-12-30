@@ -40,33 +40,28 @@ function backgroundColour({ data, width, height }: Pixels): number[] {
 	});
 }
 
-/** For each pixel, whether any (or every) pixel within `radius` is set. */
-function spread(
-	source: Uint8Array,
+/** For each pixel, the highest value within `radius` pixels of it. */
+function highestNearby(
+	source: Float32Array,
 	{ width, height }: Pixels,
 	radius: number,
-	match: "any" | "every",
-): Uint8Array {
+): Float32Array {
 	const pass = (
-		from: Uint8Array,
+		from: Float32Array,
 		length: number,
 		lines: number,
 		step: number,
 		lineStep: number,
 	) => {
-		const to = new Uint8Array(from.length);
+		const to = new Float32Array(from.length);
 		for (let line = 0; line < lines; line++) {
-			const at = (i: number) =>
-				i < 0 || i >= length ? 0 : from[line * lineStep + i * step];
-			let sum = 0;
-			for (let i = 0; i < radius; i++) {
-				sum += at(i);
-			}
 			for (let i = 0; i < length; i++) {
-				sum += at(i + radius);
-				const set = match === "any" ? sum > 0 : sum === 2 * radius + 1;
-				to[line * lineStep + i * step] = set ? 1 : 0;
-				sum -= at(i - radius);
+				const end = Math.min(length - 1, i + radius);
+				let highest = 0;
+				for (let near = Math.max(0, i - radius); near <= end; near++) {
+					highest = Math.max(highest, from[line * lineStep + near * step]);
+				}
+				to[line * lineStep + i * step] = highest;
 			}
 		}
 		return to;
@@ -89,25 +84,23 @@ export async function cutOut(image: string | Buffer): Promise<CutOut> {
 		problems.push(`it is not 16:9 (${width}x${height})`);
 	}
 
-	/** How much of a pixel is subject, from 0 to 1. */
-	const cover = (pixel: number) =>
-		clamp(1 - greenness(data, pixel) / Math.max(1, range));
-	const solid = Uint8Array.from({ length: count }, (_, pixel) =>
-		cover(pixel) > 0.9 ? 1 : 0,
+	/** How much of each pixel is subject, from 0 to 1. */
+	const cover = Float32Array.from({ length: count }, (_, pixel) =>
+		clamp(1 - greenness(data, pixel) / Math.max(1, range)),
 	);
-	// Near anything at least 7 pixels thick, which cables and ropes are not.
-	const nearShape = spread(spread(solid, pixels, 3, "every"), pixels, 8, "any");
+	const strongest = highestNearby(cover, pixels, 4);
 
 	const out = Buffer.alloc(count * 4);
 	let [left, top, right, bottom] = [width, height, -1, -1];
 	let [opaque, faint] = [0, 0];
 	for (let pixel = 0; pixel < count; pixel++) {
-		const mix = cover(pixel);
+		const mix = cover[pixel];
 		// Edited images have a soft halo around shapes, so the faintest half of
-		// their edge is cut away. Thin lines keep theirs, or they would vanish.
-		const alpha = clamp(
-			nearShape[pixel] ? (mix - 0.5) / 0.4 : (mix - 0.15) / 0.45,
-		);
+		// their edge is cut away. A thin line is faint all over, so what counts is
+		// how faint a pixel is next to the strongest one nearby. A shadow has
+		// nothing strong nearby: a very faint one disappears, and a medium one
+		// stays faint, so that it is reported below. Look for darker ones by eye.
+		const alpha = clamp((mix / Math.max(strongest[pixel], 0.6) - 0.5) / 0.4);
 		const [r, g, b] = green.map((background, channel) =>
 			mix > 0.1
 				? clamp((data[pixel * 3 + channel] - (1 - mix) * background) / mix, 255)
