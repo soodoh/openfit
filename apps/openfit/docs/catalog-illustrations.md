@@ -14,7 +14,7 @@ An illustration is a plain lavender-grey figure with slate equipment, without hi
 | `scripts/illustrations/prompt.ts`   | The prompt. Raise `PROMPT_VERSION` with any change to its wording            |
 | `scripts/illustrate.ts`             | Commands to print a prompt, make room for or shift a pose, and finish images |
 
-Prompt versions 1–4 were used in the pilot, before the prompt was committed; version 6 was used between versions 5 and 7 without a commit of its own. [ASSETS-LICENSE.md](../../../ASSETS-LICENSE.md) states the tool and the licence for the whole set.
+Prompt versions 1–4 were used in the pilot, before the prompt was committed; version 6 was used between versions 5 and 7 without a commit of its own. Versions 6 and 7 differ only for exercises with a cable, so many records without one say 6 where 7 was used. [ASSETS-LICENSE.md](../../../ASSETS-LICENSE.md) states the tool and the licence for the whole set.
 
 ## Steps
 
