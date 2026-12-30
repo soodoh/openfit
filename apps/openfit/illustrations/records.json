@@ -4,15 +4,35 @@
 		"promptVersions": [6, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
 	},
+	"band-assisted-pull-up": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"band-chest-fly": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"band-chest-press": {
 		"generated": "2026-12-28",
 		"promptVersions": [5, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
 	},
+	"band-hip-thrust": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"band-lat-pulldown": {
 		"generated": "2026-12-28",
 		"promptVersions": [6, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
+	},
+	"band-lateral-walk": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
 	},
 	"band-row": {
 		"generated": "2026-12-28",
@@ -29,6 +49,16 @@
 		"promptVersions": [4, 4],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
 	},
+	"barbell-box-squat": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"barbell-bulgarian-split-squat": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"barbell-deadlift": {
 		"generated": "2026-12-28",
 		"promptVersions": [4, 4],
@@ -38,6 +68,11 @@
 		"generated": "2026-12-28",
 		"promptVersions": [5, 5],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
+	},
+	"barbell-glute-bridge": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
 	},
 	"barbell-good-morning": {
 		"generated": "2026-12-28",
@@ -54,15 +89,30 @@
 		"promptVersions": [6, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
 	},
+	"barbell-pullover": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"barbell-reverse-lunge": {
 		"generated": "2026-12-29",
 		"promptVersions": [6, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
 	},
+	"barbell-romanian-deadlift": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"barbell-row": {
 		"generated": "2026-12-28",
 		"promptVersions": [5, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
+	},
+	"barbell-split-squat": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
 	},
 	"barbell-step-up": {
 		"generated": "2026-12-29",
@@ -84,6 +134,21 @@
 		"promptVersions": [5, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
 	},
+	"block-pull": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"bodyweight-hip-thrust": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"bodyweight-squat": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"box-jump": {
 		"generated": "2026-12-28",
 		"promptVersions": [4, 4],
@@ -93,6 +158,11 @@
 		"generated": "2026-12-28",
 		"promptVersions": [4],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"bulgarian-split-squat": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
 	},
 	"cable-chest-press": {
 		"generated": "2026-12-28",
@@ -104,6 +174,26 @@
 		"promptVersions": [5, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
 	},
+	"cable-hip-abduction": {
+		"generated": "2026-12-29",
+		"promptVersions": [7, 7],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"cable-hip-adduction": {
+		"generated": "2026-12-29",
+		"promptVersions": [7, 7],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"cable-pull-through": {
+		"generated": "2026-12-29",
+		"promptVersions": [7, 7],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"cable-romanian-deadlift": {
+		"generated": "2026-12-29",
+		"promptVersions": [7, 7],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"chest-supported-dumbbell-row": {
 		"generated": "2026-12-28",
 		"promptVersions": [5, 6],
@@ -113,6 +203,16 @@
 		"generated": "2026-12-28",
 		"promptVersions": [6, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
+	},
+	"chin-up": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"clamshell": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
 	},
 	"close-grip-barbell-bench-press": {
 		"generated": "2026-12-28",
@@ -124,6 +224,16 @@
 		"promptVersions": [7, 7],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
 	},
+	"close-grip-smith-machine-bench-press": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"cossack-squat": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"decline-barbell-bench-press": {
 		"generated": "2026-12-28",
 		"promptVersions": [5, 6],
@@ -133,6 +243,26 @@
 		"generated": "2026-12-28",
 		"promptVersions": [5, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
+	},
+	"decline-machine-chest-press": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"decline-smith-machine-bench-press": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"deficit-deadlift": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"donkey-kick": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
 	},
 	"dumbbell-around-the-world": {
 		"generated": "2026-12-28",
@@ -179,6 +309,11 @@
 		"promptVersions": [6, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
 	},
+	"dumbbell-hip-thrust": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"dumbbell-lateral-raise": {
 		"generated": "2026-12-28",
 		"promptVersions": [4, 5],
@@ -219,6 +354,16 @@
 		"promptVersions": [6, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
 	},
+	"dumbbell-stiff-legged-deadlift": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"dumbbell-sumo-deadlift": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"dumbbell-sumo-squat": {
 		"generated": "2026-12-29",
 		"promptVersions": [6, 6],
@@ -239,6 +384,16 @@
 		"promptVersions": [4],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
 	},
+	"fire-hydrant": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"glute-bridge": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"hack-squat": {
 		"generated": "2026-12-29",
 		"promptVersions": [6, 6],
@@ -248,6 +403,21 @@
 		"generated": "2026-12-28",
 		"promptVersions": [4, 4],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"high-cable-row": {
+		"generated": "2026-12-30",
+		"promptVersions": [7, 7],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"incline-cable-chest-press": {
+		"generated": "2026-12-29",
+		"promptVersions": [7, 7],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"incline-cable-fly": {
+		"generated": "2026-12-29",
+		"promptVersions": [7, 7],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
 	},
 	"incline-dumbbell-bench-press": {
 		"generated": "2026-12-28",
@@ -264,15 +434,50 @@
 		"promptVersions": [5, 5],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
 	},
+	"inverted-row": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"kettlebell-deadlift": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"kettlebell-goblet-squat": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"kettlebell-romanian-deadlift": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"kettlebell-row": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"kettlebell-swing": {
 		"generated": "2026-12-28",
 		"promptVersions": [4, 5],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
 	},
+	"landmine-squat": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"lat-pulldown": {
 		"generated": "2026-12-28",
 		"promptVersions": [7, 7],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
+	},
+	"lateral-lunge": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
 	},
 	"leg-extension": {
 		"generated": "2026-12-29",
@@ -284,25 +489,85 @@
 		"promptVersions": [4, 5],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
 	},
+	"low-to-high-cable-fly": {
+		"generated": "2026-12-30",
+		"promptVersions": [7, 7],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"lunge": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"lying-leg-curl": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"machine-assisted-pull-up": {
 		"generated": "2026-12-28",
 		"promptVersions": [4, 4],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"machine-chest-press": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"machine-glute-kickback": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
 	},
 	"machine-high-row": {
 		"generated": "2026-12-28",
 		"promptVersions": [6, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
 	},
+	"machine-hip-abduction": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"machine-hip-adduction": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"machine-hip-thrust": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"machine-lat-pulldown": {
 		"generated": "2026-12-28",
 		"promptVersions": [6, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
 	},
+	"machine-pullover": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"machine-row": {
 		"generated": "2026-12-28",
 		"promptVersions": [6, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
+	},
+	"neutral-grip-pull-up": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"nordic-hamstring-curl": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"pause-deadlift": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
 	},
 	"pec-deck": {
 		"generated": "2026-12-28",
@@ -324,10 +589,40 @@
 		"promptVersions": [4],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
 	},
+	"pistol-squat": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"plate-press": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"pull-up": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"quadriceps-foam-roll": {
 		"generated": "2026-12-28",
 		"promptVersions": [4],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"rack-pull": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"renegade-row": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"reverse-grip-barbell-bench-press": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
 	},
 	"reverse-grip-barbell-row": {
 		"generated": "2026-12-28",
@@ -339,10 +634,25 @@
 		"promptVersions": [6, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
 	},
+	"reverse-lunge": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"ring-row": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"rowing-machine": {
 		"generated": "2026-12-28",
 		"promptVersions": [4],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"safety-bar-squat": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
 	},
 	"seal-row": {
 		"generated": "2026-12-28",
@@ -353,6 +663,11 @@
 		"generated": "2026-12-28",
 		"promptVersions": [5, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
+	},
+	"seated-calf-raise": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
 	},
 	"seated-leg-press": {
 		"generated": "2026-12-29",
@@ -369,6 +684,16 @@
 		"promptVersions": [4],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
 	},
+	"single-arm-cable-row": {
+		"generated": "2026-12-29",
+		"promptVersions": [7, 7],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"single-arm-dumbbell-bench-press": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"single-arm-dumbbell-row": {
 		"generated": "2026-12-28",
 		"promptVersions": [6, 6],
@@ -384,15 +709,45 @@
 		"promptVersions": [6, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
 	},
+	"single-leg-glute-bridge": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"single-leg-hip-thrust": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"single-leg-leg-press": {
 		"generated": "2026-12-29",
 		"promptVersions": [6, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
 	},
+	"sissy-squat": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8202090991"
+	},
 	"smith-machine-deadlift": {
 		"generated": "2026-12-29",
 		"promptVersions": [6, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
+	},
+	"smith-machine-front-squat": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"smith-machine-good-morning": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"smith-machine-hip-thrust": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
 	},
 	"smith-machine-romanian-deadlift": {
 		"generated": "2026-12-29",
@@ -404,6 +759,11 @@
 		"promptVersions": [5, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
 	},
+	"smith-machine-split-squat": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"smith-machine-squat": {
 		"generated": "2026-12-29",
 		"promptVersions": [6, 6],
@@ -413,6 +773,51 @@
 		"generated": "2026-12-28",
 		"promptVersions": [2, 3],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8159536437"
+	},
+	"snatch-grip-deadlift": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"standing-cable-row": {
+		"generated": "2026-12-30",
+		"promptVersions": [7, 7],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"standing-dumbbell-calf-raise": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"standing-machine-calf-raise": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"step-up": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"straight-arm-pulldown": {
+		"generated": "2026-12-30",
+		"promptVersions": [7, 7],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"suitcase-deadlift": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"sumo-deadlift": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"superman": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
 	},
 	"t-bar-row": {
 		"generated": "2026-12-28",
@@ -424,10 +829,35 @@
 		"promptVersions": [6, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
 	},
+	"trap-bar-romanian-deadlift": {
+		"generated": "2026-12-29",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
 	"v-squat": {
 		"generated": "2026-12-29",
 		"promptVersions": [6, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
+	},
+	"walking-lunge": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"wall-sit": {
+		"generated": "2026-12-30",
+		"promptVersions": [6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"wide-grip-barbell-bench-press": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
+	},
+	"wide-grip-pull-up": {
+		"generated": "2026-12-30",
+		"promptVersions": [6, 6],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8229088935"
 	},
 	"zercher-squat": {
 		"generated": "2026-12-29",
