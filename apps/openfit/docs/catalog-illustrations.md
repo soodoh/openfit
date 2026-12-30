@@ -21,10 +21,15 @@ Prompt versions 1–4 were used in the pilot, before the prompt was committed; v
 1. **Describe the pose** in `poses.json`. The image model takes words literally, so give visible facts: where each hand and foot is, which joints are straight, what carries the body. Choose a camera that shows both arms.
 2. **Draw the start image** from the style reference, with `bun scripts/illustrate.ts prompt <catalogKey> 1`. Use Antigravity (`agy`) on a personal Google sign-in, never an API key: unset `GEMINI_API_KEY`, `GOOGLE_API_KEY` and `GOOGLE_GEMINI_BASE_URL`, because `agy` uses that account when one is set. Don't copy sign-in tokens from another tool, which Antigravity's terms forbid.
 3. **Review it**, and only then **draw the end image** as an edit of the accepted start image. Where the end pose is taller, `poses.json` has a `startScale`: shrink the start image with `make-room` first, and use the shrunk one from then on. Where only a planted foot moved sideways, slide the end image back with `shift`.
+
+   These work better than drawing a difficult pose from nothing, and need a hand-written prompt:
+   - **Borrow:** when a related exercise has an approved picture with the right body position, edit that one and change only the equipment. Try this first.
+   - **End first:** draw the harder pose from the style reference, and make the other one an edit of it.
+   - **Continue:** when an end pose stops halfway, edit the halfway picture again instead of the start.
 4. **Finish** both with `bun scripts/illustrate.ts finish <catalogKey> <start> <end>`, and look closely at any image it reports. It also checks the size limits that CI enforces.
 5. **Show the maintainer** a contact sheet of about 40 exercises, without the reviewer's verdicts. Post the approval on [#551](https://github.com/soodoh/openfit/issues/551), and link it in `records.json` and the pull request.
 
-Each image gets three attempts, each from a clean source: a failed start is drawn again from the style reference, and a failed end is edited again from the accepted start. After three, the exercise goes on a "needs a person" list and keeps the placeholder.
+Each image gets three attempts, each from a clean source: a failed start is drawn again from the style reference, and a failed end is edited again from the accepted start, unless one of the ways in step 3 gives a better source. After three, the exercise goes on a "needs a person" list and keeps the placeholder.
 
 Commit only approved images, and replace them one at a time, because every version stays in the Git history. Until the app switches to this catalog, title the pull requests `chore(catalog): …` and add no changeset. After that, use `feat` or `fix` with one.
 
