@@ -63,7 +63,7 @@ describe("cutOut", () => {
 			),
 		);
 
-		const cable = Array.from({ length: 212 }, (_, i) =>
+		const cable = Array.from({ length: 216 }, (_, i) =>
 			alphaAt(image, 64 + i, 200),
 		);
 		expect(Math.min(...cable)).toBeGreaterThan(50);
