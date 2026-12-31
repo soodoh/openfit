@@ -3436,5 +3436,405 @@
 		"start": "standing upright on the straight leg nearest the viewer, its foot flat, the back and buttocks towards the column on the left; the other leg, farther from the viewer, is lifted in front with its thigh sloping forward and down to the right, its knee bent to a right angle, so that the shin slopes down and back to the left and the foot hangs clear of the floor just in front of the standing shin; the cuff is on this ankle, and the cable runs from it to the left, behind the standing leg, to the low pulley; both elbows bent, one empty hand on each hip",
 		"end": "standing on the same straight leg; the thigh of the lifted leg, farther from the viewer, has not moved, but its knee is now completely straight, so the whole leg is one straight line sloping forward and down to the right, its foot at about knee height, toes pointing up; the cable is longer and still runs in one straight line from the cuff on this ankle to the left, behind the standing leg, to the low pulley. The torso, both hands on the hips, the standing leg and the column have not moved",
 		"note": "The figure faces AWAY from the column. Exactly one cuff and one cable, on the ankle of the leg farther from the viewer in both pictures. The cable passes behind the standing leg, never through it."
+	},
+	{
+		"catalogKey": "cable-leg-curl",
+		"name": "Cable Leg Curl",
+		"illustrationPriority": 2,
+		"camera": "side view turned clearly to the front, the figure facing the right side of the picture, so both arms and both legs are visible",
+		"equipment": "one simple upright cable column at the right side of the picture, in front of the figure, as tall as the figure, with one pulley near its bottom at ankle height; one ankle cuff on the leg nearest the viewer; and one cable running in a straight line from the pulley to the cuff",
+		"start": "standing upright, facing the column on the right side of the picture; the leg farther from the viewer, on the right, stands straight with its foot flat at floor level; the leg nearest the viewer, on the left, hangs almost straight down beside it, its foot just clear of the floor, the cuff around its ankle; the cable runs from the front of the cuff to the right, in front of the standing ankle, to the low pulley; one hand rests on the hip, the other arm hangs straight down",
+		"end": "the same leg nearest the viewer, on the left, has curled up behind the body: its thigh still points straight down beside the standing thigh, its knee is bent to a right angle, its shin is level with the floor and points back to the left side of the picture, its foot in the air at knee height behind the body; the cuff is still around its ankle, and the longer cable runs in one straight line from the cuff down to the right, in front of the standing shin, to the low pulley. The torso, both arms, the standing leg on the right and the column have not moved",
+		"note": "The figure faces the column. Exactly one cuff and one cable, on the ankle of the leg nearest the viewer in both pictures. The cable passes in front of the standing leg, never through it."
+	},
+	{
+		"catalogKey": "jefferson-deadlift",
+		"name": "Jefferson Deadlift",
+		"illustrationPriority": 2,
+		"camera": "three-quarter front view, the chest turned slightly to the left side of the picture",
+		"equipment": "one straight barbell with one round plate on each end",
+		"start": "bottom of the lift, standing astride the barbell like a rider over a horse: a very wide stance with both feet flat and toes turned out, both knees deeply bent and pointing out above the feet, hips low, the back flat and leaning a little forward; the bar passes between the two legs at the height of the middle of the shins, BEHIND the shin on the right side of the picture, the leg nearest the viewer, and IN FRONT OF the shin on the left side; both arms are completely straight: the hand on the left side of the picture grips the bar in front of the body, between the legs, and the hand on the right side grips it behind the body, just outside and behind the leg on the right; both plates are at floor level",
+		"end": "standing fully upright astride the barbell with the same very wide stance, hips and knees completely straight, legs like an upside-down V; the bar is between the thighs just below the crotch, still BEHIND the thigh on the right side of the picture, the leg nearest the viewer, and IN FRONT OF the thigh on the left side; both arms are still completely straight, the hand on the left side gripping the bar in front of the body and the hand on the right side gripping it behind the body, just outside the leg on the right; both plates are high above floor level. Both feet have not moved",
+		"note": "The bar runs between the legs: one leg is in front of the bar and the other leg is behind it. One hand is in front of the body and the other hand behind it, in both pictures. This is not a sumo deadlift, where the bar is in front of both legs."
+	},
+	{
+		"catalogKey": "b-stance-hip-thrust",
+		"name": "B-Stance Hip Thrust",
+		"illustrationPriority": 2,
+		"camera": "view from slightly above, halfway between a side view and a view from the foot end, the head towards the left side of the picture and the feet towards the right, so that both arms and both legs are visible",
+		"equipment": "one straight barbell with one large round plate on each end and one thick foam pad around the middle of the bar, and one simple low flat bench, knee high, standing crosswise behind the figure's back",
+		"start": "sitting with the buttocks just above floor level in front of the bench, the shoulder blades leaning against the long edge of its pad, the torso sloping back; the leg nearest the viewer has its knee sharply bent and pointing up and its foot flat at floor level; the other leg, farther from the viewer, reaches further out to the right, its knee clearly less bent and its shin sloping down to the right, and only the back of its heel touches the floor, a whole shoe length further from the bench than the near foot, its toes pointing up; the padded middle of the bar lies across the hip crease with no gap, one hand gripping the bar from above on each side of the hips",
+		"end": "like a human bridge: the hips are lifted to the height of the top of the bench pad, with no fold between belly and thighs, and the torso and the thigh nearest the viewer form one straight line level with the floor; only the upper back rests on the bench; the leg nearest the viewer has its knee bent to a right angle, its shin vertical and its foot flat in the same place; the other leg, farther from the viewer, still reaches further out to the right, its knee clearly less bent and its shin sloping down to the right, only the back of its heel on the floor, a whole shoe length beyond the near foot, its toes pointing up; the padded bar still lies across the hip crease, both hands gripping it in the same places, both plates clear of the floor. The bench, the near foot and the far heel have not moved",
+		"note": "Staggered feet in both pictures: the foot nearest the viewer is flat and close to the body, and the far foot rests only on its heel, further away. Both feet touch the floor, and no leg is lifted into the air. The bar and its foam pad lie on top of the body, in full view above both thighs."
+	},
+	{
+		"catalogKey": "vertical-leg-press",
+		"name": "Vertical Leg Press",
+		"illustrationPriority": 2,
+		"camera": "side view from slightly above, the head at the left side of the picture, so both arms and both legs are visible",
+		"equipment": "one simple vertical leg press machine: one long flat back pad just above floor level on a low base frame, two short hand grips on the base beside the hips, one tall upright frame of two vertical rails standing at the right end of the pad just beyond the buttocks, and one wide flat foot plate, level with the floor, that sticks out from the rails to the left above the hips and slides straight up and down on them, with one round weight plate on its top",
+		"start": "lying flat on the back on the low pad, the head, shoulders, whole back and buttocks all down on it, the head at the left; both legs together stretched straight up towards the ceiling, at a right angle to the torso, the knees almost straight, the feet directly above the hips; both soles are flat against the UNDERSIDE of the foot plate, which is high up on the rails; both arms straight along the sides of the body, one hand holding each grip beside the hips",
+		"end": "still lying flat on the same low pad; the foot plate has slid straight down the rails to a little more than half its former height above the hips; both knees are bent to about a right angle and have come down towards the chest, so that the legs look like a sideways V whose point, the knees, points to the head: both thighs slope from the hips up to the left over the belly, both shins slope from the knees back up to the right, and both feet are still directly above the hips, both soles flat against the underside of the foot plate, with no gap. The head, shoulders, back, buttocks, both hands, the pad and the rails have not moved",
+		"note": "The rails are vertical, not slanted, and the figure lies flat on its back directly below the foot plate; there is no reclined seat. The feet push up from below and never stand on top of the plate. No rail, post or weight covers the legs or the feet."
+	},
+	{
+		"catalogKey": "seated-barbell-calf-raise",
+		"name": "Seated Barbell Calf Raise",
+		"illustrationPriority": 2,
+		"camera": "side view turned slightly to the front, the figure facing the right side of the picture, so both arms, both heels and the gap under them are visible",
+		"equipment": "one short flat bench without a backrest, and one straight barbell with one small round plate on each end and one thick foam pad around the middle of the bar",
+		"start": "sitting upright on the bench, facing the right side of the picture, hips and knees bent to right angles, both shins vertical, both whole shoes flat at floor level, heels and toes at the same height; the padded middle of the bar lies crosswise on top of both thighs, just behind the knees; both arms reach forward with the elbows slightly bent, one hand gripping the bar from above on each side of the pad, palms facing down",
+		"end": "still sitting upright on the bench: both heels are lifted as high as possible, much higher than the toes, so that both feet are almost vertical, with only the balls of the feet at floor level and a large open wedge-shaped gap under each heel; both knees have been pushed up and are clearly higher than the hips, the thighs sloping up towards the knees; the padded bar has risen with the thighs and still lies on top of them just behind the knees, both hands gripping it in the same places. The bench, buttocks, torso and the balls of both feet have not moved",
+		"note": "The bar rests on top of the thighs, never on the shoulders or under the legs. It is a free barbell, without a machine, posts or a lever arm. Neither plate covers a foot."
+	},
+	{
+		"catalogKey": "seated-dumbbell-calf-raise",
+		"name": "Seated Dumbbell Calf Raise",
+		"illustrationPriority": 2,
+		"camera": "side view turned slightly to the front, the figure facing the right side of the picture, so both arms, both heels and the gap under them are visible",
+		"equipment": "one short flat bench without a backrest, and two dumbbells, one standing upright on each thigh",
+		"start": "sitting upright on the bench, facing the right side of the picture, hips and knees bent to right angles, both shins vertical, both whole shoes flat at floor level, heels and toes at the same height; one dumbbell stands upright on top of each thigh just behind the knee, its lower end resting on the thigh with no gap; both elbows bent, one hand around the vertical handle of each dumbbell, palms facing each other",
+		"end": "still sitting upright on the bench: both heels are lifted as high as possible, much higher than the toes, so that both feet are almost vertical, with only the balls of the feet at floor level and a large open wedge-shaped gap under each heel; both knees have been pushed up and are clearly higher than the hips, the thighs sloping up towards the knees; both dumbbells have risen with the thighs and still stand on them just behind the knees, one hand around each handle. The bench, buttocks, torso and the balls of both feet have not moved",
+		"note": "Exactly two dumbbells. Both rest on top of the thighs and are never lifted off them; the hands only keep them upright."
+	},
+	{
+		"catalogKey": "step-down",
+		"name": "Step-Down",
+		"illustrationPriority": 2,
+		"camera": "side view turned slightly to the front, the figure facing the right side of the picture, so both arms and both legs are visible",
+		"equipment": "one plain solid cube-shaped box, knee high",
+		"start": "standing tall on one leg on top of the box, sideways at its edge nearest the viewer, facing the right side of the picture: the leg farther from the viewer is completely straight with its foot flat on the top of the box; the leg nearest the viewer is also straight and hangs down freely beside the box, in front of the side of the box that faces the viewer, its foot in the air just below the top edge of the box; torso upright, both arms hanging straight down at the sides, the hands empty",
+		"end": "lowered on the same leg, as in a one-legged squat on the box: the leg farther from the viewer still has its foot flat in the same place on top of the box, its knee is deeply bent and points to the right above the toes, the hips have sunk down and back to the left; the leg nearest the viewer is still completely straight and reaches down beside the box, in front of the side that faces the viewer, its heel just above floor level and its toes pulled up; the torso leans slightly forward; both arms are stretched straight out in front at shoulder height towards the right side of the picture, palms facing down, the hands empty. The box has not moved",
+		"note": "Only the foot of the leg farther from the viewer is on the box, and it carries the whole body in both pictures. The foot of the leg nearest the viewer never rests on the box and never stands on the floor."
+	},
+	{
+		"catalogKey": "poliquin-step-up",
+		"name": "Poliquin Step-Up",
+		"illustrationPriority": 2,
+		"camera": "side view turned slightly to the front, the figure facing the right side of the picture, so both arms and both legs are visible",
+		"equipment": "one low solid wedge-shaped step, only half as high as a shin, its top sloping down from a high edge on the left to a low edge on the right; the hands are empty",
+		"start": "standing upright, facing the right side of the picture: the foot of the leg farther from the viewer is on the sloping top of the step, the whole sole on the slope, so that its heel is clearly higher than its toes; the knee of this leg is bent and pushed forward to the right, just beyond its toes; the leg nearest the viewer is completely straight, its foot flat at floor level close to the left of the step, its toes almost touching the high edge; torso upright, both arms hanging straight down at the sides",
+		"end": "standing tall on the step on one leg: the body has moved up and a little to the right and is now upright directly above the step; the leg farther from the viewer is now completely straight, hip and knee straight, its foot in the same place on the sloping top with the heel higher than the toes; the leg nearest the viewer is also straight and hangs down beside the standing leg, its foot in the air at the height of the step, its toes pulled up, clear of the floor and of the step; torso upright, both arms still hanging straight down at the sides. The whole body is higher than in the start picture by the height of the step. The step has not moved",
+		"note": "The step is low and wedge-shaped, not a tall box. The working foot, that of the leg farther from the viewer, always points downhill, heel high and toes low. The foot nearest the viewer never stands on the step."
+	},
+	{
+		"catalogKey": "lateral-step-up",
+		"name": "Lateral Step-Up",
+		"illustrationPriority": 2,
+		"camera": "front view, the chest facing the viewer",
+		"equipment": "one plain solid cube-shaped box, knee high, beside the figure on the right side of the picture",
+		"start": "standing upright at floor level beside the box, chest facing the viewer, the box on the right side of the picture: the leg on the left side of the picture is completely straight with its foot flat at floor level just to the left of the box; the leg on the right side is lifted out to the side, its knee bent and at about hip height, its whole foot flat on top of the box; the toes of both shoes point towards the viewer; torso upright, one hand on each hip, both elbows pointing out to the sides",
+		"end": "standing fully upright on top of the box, chest still facing the viewer: the body has moved up and sideways to the right; both legs are completely straight, both feet side by side and flat on the top of the box, toes pointing towards the viewer; there is no foot at floor level, and the place to the left of the box is empty; torso upright, one hand on each hip. The box and the foot on the right side of the picture have not moved",
+		"note": "The box is BESIDE the figure, never in front of it or behind it, and the figure faces the viewer, not the box. The hands are empty and rest on the hips."
+	},
+	{
+		"catalogKey": "dumbbell-glute-bridge",
+		"name": "Dumbbell Glute Bridge",
+		"illustrationPriority": 2,
+		"camera": "side view from slightly above, the head at the left and the feet at the right, so both arms are visible",
+		"equipment": "exactly one dumbbell; there is no bench",
+		"start": "lying flat on the back at floor level, the head at the left: the back of the head, the shoulders, the whole back and the buttocks are all down; both knees bent and pointing up, both feet flat at floor level, hip-width apart, close to the buttocks; one dumbbell lies crosswise on top of the hip crease with no gap, its handle running from one hip to the other; both arms almost straight, one hand holding each end of the dumbbell",
+		"end": "the hips are lifted high: the body forms one straight sloping line from the shoulders up to the knees, with a wide empty gap under the buttocks and lower back; the head, shoulders and upper back are still down at floor level, both shins are almost vertical; the dumbbell still lies crosswise on top of the hip crease, lifted with the hips, one hand still holding each end of it. The head, shoulders and both feet have not moved",
+		"note": "The shoulders are at floor level in both pictures. There is only one short dumbbell, no longer than the hips are wide, and it lies on top of the body in full view, never under the thighs. It is not a barbell."
+	},
+	{
+		"catalogKey": "single-leg-lying-leg-curl",
+		"name": "Single-Leg Lying Leg Curl",
+		"illustrationPriority": 2,
+		"camera": "side view from slightly above, the head on the left side of the picture and the feet on the right, so both arms and both legs are visible",
+		"equipment": "one simple lying leg curl machine: a long flat padded bench on a low frame, two short hand grips below the head end of the bench, and one rigid lever arm hinged beside the knees at the right end of the bench, with one short padded roller, only as wide as one ankle, at its free end",
+		"start": "lying face down on the bench, head, chest, stomach, hips and thighs on the pad, the knees just past its right end; both legs almost completely straight, stretched out level to the right beyond the end of the bench; the short padded roller lies on top of the back of one ankle only, that of the leg nearest the viewer, just above the heel; the ankle of the other leg is bare; both elbows bent, each hand holding one grip below the head end",
+		"end": "still lying face down on the bench; the knee of the leg nearest the viewer is bent far past a right angle, its shin pointing up and leaning towards the buttocks, its heel above the back of the thigh; the lever arm has swung up around its hinge, and the short padded roller is still against the back of this ankle; the other leg, farther from the viewer, is still completely straight, stretched out level to the right beyond the end of the bench, its ankle bare, with nothing on it. The bench, head, torso, hips, both thighs, the straight leg and both hands have not moved",
+		"note": "Only the leg nearest the viewer works, and only its ankle touches the roller. Both thighs stay flat on the bench."
+	},
+	{
+		"catalogKey": "reverse-hack-squat",
+		"name": "Reverse Hack Squat",
+		"illustrationPriority": 2,
+		"camera": "side view turned slightly to the front, the figure facing the machine on the right side of the picture, so both arms and both legs are visible",
+		"equipment": "one simple reverse V-squat machine: one tall upright post at the right side of the picture, two straight parallel lever arms hinged to the post, with two shoulder pads at their free ends, one short flat chest pad fixed under the lever arms between the figure and the post, and one low flat foot platform joined to the foot of the post; it has no weight plates and no rails",
+		"start": "standing on the foot platform with the FACE, CHEST and toes towards the post on the right, and the back free, with nothing behind it; the front of the chest touches the chest pad and both shoulders are under the shoulder pads; hips and knees completely straight, both feet flat on the platform; both elbows bent, each hand gripping one lever arm in front of the shoulder",
+		"end": "bottom of a deep squat, still facing the post on the right: both knees bent, the hips have dropped far down and back to the left until the thighs are level with the floor, the buttocks sticking out to the left into empty space behind the heels; the torso leans slightly forward with a flat back, its chest still against the chest pad and both shoulders still under the shoulder pads; the lever arms have swung down on their hinges at the post together with the shoulders, so that they now slope up from the shoulder pads to the post; both hands still grip the lever arms in the same places. The post, both hinges, the platform and both flat feet have not moved",
+		"note": "The figure faces INTO the machine: the pad is in front of the chest, never behind the back. The back and buttocks are free and fully visible."
+	},
+	{
+		"catalogKey": "single-leg-barbell-hip-thrust",
+		"name": "Single-Leg Barbell Hip Thrust",
+		"illustrationPriority": 2,
+		"camera": "view from slightly above, halfway between a side view and a view from the foot end, the head towards the left side of the picture and the feet towards the right, so that both arms and both legs are visible",
+		"equipment": "one straight barbell with one large round plate on each end and one thick foam pad around the middle of the bar, and one simple low flat bench, knee high, standing crosswise behind the figure's back",
+		"start": "sitting with the buttocks just above floor level in front of the bench, the shoulder blades leaning against the long edge of its pad, the torso sloping back; the leg nearest the viewer has its knee bent and pointing up and its foot flat at floor level; the other leg, farther from the viewer, is completely straight and stretched out low to the right, its foot held in the air a little above floor level, toes pointing up; the padded middle of the bar lies across the hip crease with no gap, one plate beyond each hip; one hand grips the bar from above on each side of the hips",
+		"end": "like a human bridge: the hips are lifted to the height of the top of the bench pad, with no fold between belly and thighs, and the torso and both thighs form one straight line level with the floor; only the upper back rests on the bench; the leg nearest the viewer has its knee bent to a right angle, its shin vertical and its foot still flat in the same place; the other leg, farther from the viewer, is completely straight, stretched out in the air towards the right in line with the torso, its foot at about the height of its hip; the padded bar still lies across the hip crease, lifted with the hips, both hands gripping it in the same places, both plates clear of the floor. The bench and the foot nearest the viewer have not moved",
+		"note": "Exactly one foot is at floor level, that of the leg nearest the viewer, in both pictures. The bar and its foam pad lie ON TOP of the body, in full view above both thighs, and nothing passes underneath the thighs. The bench supports only the upper back."
+	},
+	{
+		"catalogKey": "trap-bar-deficit-deadlift",
+		"name": "Trap Bar Deficit Deadlift",
+		"illustrationPriority": 2,
+		"camera": "three-quarter front view from slightly above",
+		"equipment": "one trap bar: a flat hexagonal frame, open in the middle, that surrounds the figure, with two short parallel handles, one on the left side and one on the right side of the figure, pointing from front to back, and one short straight sleeve sticking out from each side of the frame with one large round plate on it; and one low flat solid platform, a hand's width high, under both feet, narrower than the gap between the two plates",
+		"start": "bottom of the lift: standing on top of the low platform inside the hexagonal frame, both feet flat on it, hip-width apart; the plates stand at floor level, one beyond each side of the platform, their lowest points level with the bottom of the platform and lower than the shoes; the frame is level and very low, around both ankles; knees deeply bent, hips bent and a little higher than the knees, back flat and leaning forward, head up; both arms completely straight down just outside the legs, each hand gripping one side handle, palms facing each other",
+		"end": "standing fully upright on top of the platform inside the hexagonal frame, hips and knees completely straight, both arms still completely straight and hanging down at the sides, each hand gripping the same side handle beside the thigh, palms facing the body; the frame is still level and surrounds the figure at thigh height, the plates high above floor level. The platform and both feet have not moved",
+		"note": "Only the feet are on the platform; the plates never rest on it. The figure stands inside the frame: one part of the hexagon passes in front of the legs and one part behind them. There is no straight bar across the legs, and there are exactly two plates."
+	},
+	{
+		"catalogKey": "band-pull-through",
+		"name": "Band Pull-Through",
+		"illustrationPriority": 2,
+		"camera": "side view turned slightly to the front, the post at the left side of the picture and the figure in the middle, facing the right edge, so that both arms are visible",
+		"equipment": "one plain upright post at the left side of the picture, and one long flat resistance band, looped around the post near the floor and running from there to both hands",
+		"start": "standing fully upright with the back to the post: the face, chest, knees and toes point to the right, the buttocks and heels point left, at the post behind the figure; feet a little wider than the hips and flat, hips straight, knees very slightly bent; the one band starts at the post just above the floor, runs to the right between the two lower legs and up to the hands in front of the body, stretched tight; both arms completely straight and hanging down, both fists close together in front of the tops of the thighs, holding the end of the band, palms facing each other",
+		"end": "bent deeply forward at the hips with a flat back, the torso almost level, the head in line with the back and pointing to the right, away from the post; the hips are pushed far back towards the post and stay high, the knees only slightly bent, the shins vertical; both arms still completely straight, reaching down and BACK between the thighs, so that both fists are between the knees, hidden in part by the near leg, still holding the end of the band; the band is shorter and runs in one straight line from the fists back to the post, just above the floor. The post has not moved and both feet are flat in the same place",
+		"note": "The figure faces away from the post. The one band passes between the legs, never around the outside of a leg and never through a limb. This is not a squat: the hips stay high, well above the knees."
+	},
+	{
+		"catalogKey": "dumbbell-leg-extension",
+		"name": "Dumbbell Leg Extension",
+		"illustrationPriority": 2,
+		"camera": "side view turned slightly to the front, the figure facing the right side of the picture, so both arms and both legs are visible",
+		"equipment": "one dumbbell, held between the two feet, and one simple padded bench seat with an almost upright backrest on a plain frame with legs, tall enough that the feet hang clear of the floor",
+		"start": "sitting on the bench, back and buttocks against the pads, thighs flat on the seat and level with the floor, the backs of the knees at the front edge of the seat; both knees bent to a right angle, both shins hanging straight down close together, both feet clear of the floor; one dumbbell hangs upright between the two shoes, its short handle clamped between the insteps, its upper round end resting on top of both shoes and its lower round end below the soles, clear of the floor; both arms down at the sides, each hand gripping the side edge of the seat",
+		"end": "still sitting with the back and buttocks against the pads and the thighs flat on the seat; both knees are now completely straight, both legs side by side straight out to the right, level with the seat, toes pointing up; the dumbbell has swung up with the feet and now lies level between the two shoes, its handle still clamped between the insteps, one round end above the ankles on the laces side of the shoes and the other round end beyond the soles, to the right. The bench, thighs, torso, head and both hands have not moved",
+		"note": "There is exactly one dumbbell, held only by the two feet, its handle always in line with the shins. The hands hold the seat, not a weight. The bench has no lever arm and no roller."
+	},
+	{
+		"catalogKey": "cable-lunge",
+		"name": "Cable Lunge",
+		"illustrationPriority": 2,
+		"camera": "side view turned slightly to the front, the figure facing the left side of the picture, so both arms and both legs are visible",
+		"equipment": "one simple upright cable column at the far left of the picture, as tall as the standing figure, with one pulley near its bottom at ankle height; one short straight handle held in both hands; and one cable running in a straight line from the pulley to the handle",
+		"start": "standing fully upright facing the cable column on the left, a long step away from it, hips and knees straight, both feet side by side and flat at floor level; both elbows sharply bent and close to the ribs, both hands closed together around the short handle in front of the top of the chest; the cable runs in one straight line from the handle down and to the left to the low pulley",
+		"end": "still facing the cable column on the left, bottom of a reverse lunge: the leg farthest from the viewer is in front, on the left side of the picture, its shoe flat at floor level in the same place and its thigh level with the floor; the leg nearest the viewer has taken one long step back, towards the right side of the picture, its knee just above floor level and only the ball of that foot down; both knees are bent to right angles; the head, torso and hips have moved back to the right and far down, midway between the two feet; torso upright, both hands still hold the short handle in front of the top of the chest, elbows still sharply bent; the cable still runs in one straight line from the handle down and to the left to the low pulley, passing above the front knee. The column has not moved",
+		"note": "Exactly one cable, in front of the figure on the left side, never touching the legs. The handle stays at the chest in both pictures; the arms do not pull it."
+	},
+	{
+		"catalogKey": "reverse-nordic-curl",
+		"name": "Reverse Nordic Curl",
+		"illustrationPriority": 2,
+		"camera": "side view turned slightly to the front, the figure facing the right side of the picture, so both arms and both legs are visible",
+		"equipment": "no equipment at all; the hands are empty",
+		"start": "kneeling upright at floor level, facing the right side of the picture: both knees down side by side, hip-width apart, both shins and the laces side of both shoes lying flat along the floor behind, towards the left; hips completely straight, so that the thighs, torso and head form one vertical line above the knees, the buttocks high above the heels; both arms stretched straight out in front of the chest at shoulder height, towards the right, palms facing down",
+		"end": "still kneeling on both knees, the whole body tipped BACKWARD around the knees by about 45 degrees, towards the left side of the picture, like a plank leaning back: the thighs, hips, torso and head form one single straight sloping line from the knees up to the left to the head, without any bend at the hips; the shoulders are above and beyond the heels, and the buttocks are in the air, clearly above the heels and not resting on them; both arms still stretched straight out towards the right at shoulder height, palms facing down. The knees, both shins and both shoes have not moved and still lie flat at floor level",
+		"note": "The figure kneels: both knees and both whole shins lie on the floor. The body never bends at the hips; only the knees bend."
+	},
+	{
+		"catalogKey": "stability-ball-leg-curl",
+		"name": "Stability Ball Leg Curl",
+		"illustrationPriority": 2,
+		"camera": "side view from slightly above, the head on the left side of the picture and the feet on the right, so both arms and both legs are visible",
+		"equipment": "one large round exercise ball, plain and smooth, about as high as two and a half heads of the figure",
+		"start": "lying face up, only the head, shoulders and upper back down at floor level; both legs completely straight and side by side, both heels resting on top of the ball at the right side of the picture, toes pointing up; the hips are lifted off the floor, so that the body forms one straight line sloping up from the shoulders to the heels, with a wide empty gap under the buttocks; both arms straight and resting at floor level along the sides of the body, palms down",
+		"end": "the head, shoulders and upper back are still down at floor level; both knees are now bent to a right angle and point up, and the ball has rolled along the floor to the left, much closer to the buttocks but not touching them, with the soles of both shoes on top of it, the shins sloping down to the right from the knees to the ball; the hips are lifted even higher, so that the shoulders, hips and knees form one straight steep line, with a wide empty gap under the buttocks and lower back; the ball still rests on the floor and is exactly as large as before. The head, shoulders and both arms have not moved",
+		"note": "Both feet are on the ball side by side, and the ball always rests on the floor at the same level as the shoulders and hands. The buttocks never touch the floor or the ball."
+	},
+	{
+		"catalogKey": "side-lying-leg-raise",
+		"name": "Side-Lying Leg Raise",
+		"illustrationPriority": 2,
+		"camera": "front view from slightly above of a body lying sideways, the chest and both legs facing the viewer, the head on the left side of the picture and the feet on the right",
+		"equipment": "no equipment at all",
+		"start": "lying on one side at floor level, the shoulders and hips stacked one above the other; the head rests on the bottom arm, which is stretched out along the floor beyond the head; the top arm is bent, its hand flat at floor level in front of the chest; both legs completely straight and in line with the torso, stretched out to the right, the top leg lying exactly on top of the bottom leg, one shoe on top of the other",
+		"end": "the top leg is lifted high from the hip, still completely straight, sloping up to the right at about 45 degrees, its shoe high in the air with the toes pointing towards the viewer, so that the two straight legs form a wide open V with a large empty gap between them; the whole bottom leg still lies completely straight at floor level. The head, both arms, shoulders, hips and bottom leg have not moved, and the hips have not rolled back",
+		"note": "Both knees are completely straight in both pictures. Both legs stay in line with the torso, not in front of it."
+	},
+	{
+		"catalogKey": "single-leg-calf-raise",
+		"name": "Single-Leg Calf Raise",
+		"illustrationPriority": 2,
+		"camera": "side view turned slightly to the front, the figure facing the right side of the picture, so both arms, the standing heel and the lifted foot are visible",
+		"equipment": "no equipment at all; both hands are empty",
+		"start": "standing fully upright, facing the right side of the picture, balanced on the leg nearest the viewer, which is completely straight with its whole shoe flat at floor level, heel and toes at the same height, with no gap under the heel; the other leg is bent at the knee, its foot lifted off the floor behind the standing leg, on the left side of the picture; both arms completely straight and hanging down at the sides, both hands open and empty beside the thighs, palms facing the body",
+		"end": "still facing the right side of the picture, standing as high as possible on tiptoe on the same leg, the one nearest the viewer: its heel is lifted high above the floor, clearly higher than the toes, with a large wedge-shaped gap under the heel, and only the ball of that foot is at floor level; the standing knee and the hips are still straight; the whole body and the head are higher than in the start picture; the other foot is still lifted behind with the same knee bend, and both arms still hang completely straight with open, empty hands. The ball of the standing foot has not moved",
+		"note": "Only the foot of the leg nearest the viewer touches the floor in both pictures. The elbows stay straight and the hands hold nothing."
+	},
+	{
+		"catalogKey": "copenhagen-plank",
+		"name": "Copenhagen Plank",
+		"illustrationPriority": 2,
+		"camera": "front view of a body lying sideways, the chest facing the viewer, the head on the left side of the picture and the feet on the right side",
+		"equipment": "one flat padded bench standing crosswise on the right side of the picture, seen from its short end, so that it looks like one small padded box on slim legs with an open space under the pad",
+		"start": "side plank with the upper foot on the bench and the hips raised high: the body forms one straight, almost level line from the head to the upper foot; the lower forearm is on the floor directly under the lower shoulder; the upper leg is completely straight, and the inner side of its ankle and foot rests on top of the bench pad; the lower leg is also straight and is lifted close under the upper leg, its foot in the air just below the underside of the pad, with a wide empty gap between this leg and the floor; the upper hand rests on the upper hip",
+		"end": null,
+		"note": "Exactly two arms: one supporting on its forearm, one with the hand on the hip. The pad of the bench is between the two feet: the upper foot on top of it, the lower foot under it."
+	},
+	{
+		"catalogKey": "curtsy-lunge",
+		"name": "Curtsy Lunge",
+		"illustrationPriority": 2,
+		"camera": "front view",
+		"equipment": "no equipment at all; both hands are empty",
+		"start": "standing fully upright facing the viewer, feet hip-width apart and flat at floor level, hips and knees straight; both arms completely straight and hanging down at the sides, hands open and empty beside the thighs, palms facing the body",
+		"end": "bottom of a curtsy lunge: one leg is in front, nearest the viewer, its knee bent and its foot flat at floor level a little to the right of the middle of the picture; the other leg has stepped back and across behind it, so that its darker shin passes behind the front leg and its foot, with only the ball of the foot down, comes out on the left side of the picture, well beyond the front leg; the knee of this back leg is bent and just above floor level behind the front shin; hips and chest still face the viewer, the torso is upright and lower than in the start picture, and both arms still hang straight down at the sides with open, empty hands",
+		"note": "The hands hold nothing."
+	},
+	{
+		"catalogKey": "eccentric-heel-drop",
+		"name": "Eccentric Heel Drop",
+		"illustrationPriority": 2,
+		"camera": "side view turned slightly to the front, the figure facing the right side of the picture, so both arms and both heels are visible",
+		"equipment": "one low flat solid block, about as high as a shoe; the hands are empty",
+		"start": "standing on the block on both feet, facing the right side of the picture, as high as possible on tiptoe: both heels are lifted high above the block, clearly higher than the toes, with an open gap under each heel and only the balls of both feet on top of the block, the feet side by side; hips and both knees straight; both hands rest on the hips, elbows bent and pointing out",
+		"end": "standing on the block on one leg only, still facing the right side of the picture: the leg nearest the viewer is completely straight and its heel has come all the way down, so that the whole sole of this shoe lies flat on top of the block, heel and toes at the same height, with no gap under the heel; the other leg is lifted, its knee bent and its foot in the air behind the standing leg, towards the left side of the picture, touching nothing; the whole body and the head are a little lower than in the start picture; both hands still rest on the hips, elbows bent and pointing out. The block has not moved",
+		"note": "The knee of the leg nearest the viewer stays straight."
+	},
+	{
+		"catalogKey": "hamstring-walkout",
+		"name": "Hamstring Walkout",
+		"illustrationPriority": 2,
+		"camera": "side view from slightly above, so both arms and both legs are visible, the head on the left side of the picture and the feet on the right side",
+		"equipment": "no equipment at all",
+		"start": "the top of a glute bridge: the hips are lifted high, the body forms one straight sloping line from the shoulders up to the knees, with a wide empty gap under the buttocks and lower back; both knees are bent, both shins almost vertical; only the two heels touch the floor, close to the body, and the toes of both shoes point up; the head, shoulders and upper back are down at floor level, and both arms rest straight at floor level along the sides of the body, palms down",
+		"end": "both feet have walked far out to the right side of the picture: both legs are now stretched out long and almost completely straight, with only a very slight bend at the knees, sloping down from the hips to the heels; only the two heels touch the floor, side by side, about two shoe lengths farther to the right than in the start picture, the toes of both shoes pointing up; the hips are lower than in the start but still held in the air, with a clearly visible empty gap under the buttocks, lower back and thighs, so that the body is one long, low, almost straight bridge between the shoulders and the heels; the head, shoulders, upper back and both arms have not moved",
+		"note": "The buttocks never touch the floor. Only the head, shoulders, upper back, arms and two heels are down."
+	},
+	{
+		"catalogKey": "hindu-squat",
+		"name": "Hindu Squat",
+		"illustrationPriority": 2,
+		"camera": "side view, the figure facing the right side of the picture, turned very slightly to the front so both arms and both legs are visible",
+		"equipment": "no equipment at all; both hands are empty",
+		"start": "standing fully upright on both feet, facing the right side of the picture, hips and knees straight, feet side by side and both whole shoes flat at floor level; both arms are completely straight out in front of the chest at shoulder height, parallel to each other, pointing to the right side of the picture, hands open, palms facing down",
+		"end": "bottom of a very deep squat on the balls of both feet: both knees are sharply bent and point forward to the right side of the picture, far beyond the toes, the buttocks are down close above the heels; both heels are lifted high off the floor, clearly higher than the toes, with a large open gap under each heel; the back is straight and leans only slightly forward; both arms are completely straight and have swung down and back past the hips, slanting from the shoulders down to the left side of the picture, so that the open hands are behind the lifted heels, the fingertips just above floor level, palms facing the body",
+		"note": "Both legs do the same thing and both feet stay side by side; no leg is stretched out in front."
+	},
+	{
+		"catalogKey": "archer-pull-up",
+		"name": "Archer Pull-Up",
+		"illustrationPriority": 2,
+		"camera": "rear view turned slightly to one side, so the whole back and both arms are visible",
+		"equipment": "one plain straight very long horizontal pull-up bar, with no frame, ropes or posts",
+		"start": "dead hang from the bar with the back to the viewer: both arms completely straight and slanting far outwards like a very wide letter V, the two hands very far apart, more than twice as far as the shoulders; the body hangs in the middle between the two hands, the whole head below the bar with clear space above it, knuckles on top, palms facing away from the viewer; the legs are together and straight and the feet hang free",
+		"end": "top of the pull-up, with the whole body pulled over to the hand on the left side of the picture: the arm on the left side is bent as tightly as possible, its elbow pointing down close beside the ribs and its hand beside the shoulder; the arm on the right side of the picture is completely straight from the shoulder to the hand, without any bend at the elbow, stretched out sideways along the bar, level with the floor like an archer's outstretched arm; the whole head and the chin are above the bar, close to the left hand, and the bar passes in front of the base of the neck, on the far side of the body; the legs are together and straight and hang straight down, the feet free in the air. The bar and both hands have not moved",
+		"note": "Both hands grip the bar in the same very wide places in both pictures, knuckles on top, palms facing away from the viewer, and the bar reaches a little past both hands."
+	},
+	{
+		"catalogKey": "typewriter-pull-up",
+		"name": "Typewriter Pull-Up",
+		"illustrationPriority": 2,
+		"camera": "rear view turned slightly to one side, so the whole back and both arms are visible",
+		"equipment": "one plain straight very long horizontal pull-up bar, with no frame, ropes or posts",
+		"start": "at the top of a pull-up with the back to the viewer, the whole body shifted over to the hand on the LEFT side of the picture: the arm on the left side is bent as tightly as possible, its elbow pointing down close beside the ribs and its hand beside the shoulder; the arm on the right side of the picture is completely straight, stretched out sideways along the bar, level with the floor; the whole head and the chin are above the bar, close to the left hand, and the bar passes in front of the base of the neck, on the far side of the body; the legs are together and straight and the feet hang free",
+		"end": "still at the top of the pull-up at exactly the same height, but the whole body has slid sideways along the bar to the hand on the RIGHT side of the picture, a mirror image of the start: the arm on the right side is now bent as tightly as possible, its elbow pointing down close beside the ribs and its hand beside the shoulder; the arm on the left side of the picture is now completely straight, stretched out sideways along the bar, level with the floor; the whole head and the chin are still above the bar, now close to the right hand; the legs are together and straight and the feet hang free, below the right hand. The bar and both hands have not moved: only the head, torso and legs have slid from the left end to the right end",
+		"note": "The head and chin are above the bar in both pictures. Both hands grip the bar in the same two places, very far apart, knuckles on top, palms facing away from the viewer, and the bar reaches a little past both hands."
+	},
+	{
+		"catalogKey": "single-arm-pull-up",
+		"name": "Single-Arm Pull-Up",
+		"illustrationPriority": 2,
+		"camera": "three-quarter front view, the figure facing slightly towards the left side of the picture, so the chest and both arms are visible",
+		"equipment": "one plain straight horizontal pull-up bar, with no frame, posts or plates",
+		"start": "dead hang from the bar by one hand only: the arm on the left side of the picture is completely straight and reaches up, its hand gripping the bar, the whole head below the bar with clear space above it; the other arm, on the right side of the picture, is not on the bar: it hangs completely straight down beside the body, its open empty hand beside the thigh; the legs are together and straight and the feet hang free with the toes pointing down",
+		"end": "top of the pull-up by the same one hand: the arm on the left side of the picture is fully bent, its elbow close beside the ribs and pointing down, its hand gripping the bar in the same place in front of the shoulder; the whole head and the chin are clearly above the bar, and the bar is level in front of the top of the chest; the other arm, on the right side of the picture, still hangs completely straight down beside the body, its open empty hand beside the thigh; the legs are together and straight and the feet hang free. The bar and the gripping hand have not moved; the whole body has risen",
+		"note": "Exactly one hand is on the bar, the one on the left side of the picture, in an underhand grip with its palm facing the figure. The hand on the right side of the picture never touches the bar. The figure hangs from the bar and never stands on the ground."
+	},
+	{
+		"catalogKey": "commando-pull-up",
+		"name": "Commando Pull-Up",
+		"illustrationPriority": 2,
+		"camera": "plain side view, turned very slightly to the front so both arms are visible; the figure faces the right side of the picture, and the bar runs straight across the picture from left to right, in the same direction as the figure faces",
+		"equipment": "one plain straight horizontal pull-up bar, with no frame, ropes or posts",
+		"start": "dead hang under the bar, the body seen from the side: both arms are completely straight and reach up together, both hands gripping the bar right above the head, one fist directly in front of the other and touching it; the whole head is below the bar with clear space between the top of the head and the bar; the body hangs straight down, the legs are together and straight and the feet hang free. The bar and both fists are in the same places as in the other picture",
+		"end": "top of the pull-up, the body seen from the side: the whole head and the chin are above the level of the bar, and the head is on the viewer's side of the bar, so that the bar passes behind the neck and comes out on the left behind the back and on the right in front of the throat; the shoulder is at the height of the bar; both elbows are bent as tightly as possible and point down in front of the ribs; both hands grip the bar just in front of the throat, on the right side of the neck, one fist directly in front of the other and touching it, like two hands on a baseball bat held level; the body hangs straight down, the legs are together and straight and the feet hang free in the air, and the figure is small enough for a whole arm's length of empty space under the feet",
+		"note": "The bar points the same way as the nose, never across the chest. The two fists hold the same bar close together, one behind the other, the palms facing opposite sides: the palm of the hand nearest the viewer faces away from the viewer, and the palm of the other hand faces the viewer. The bar is in the upper quarter of the canvas. The figure hangs from the bar and never stands on the ground."
+	},
+	{
+		"catalogKey": "towel-pull-up",
+		"name": "Towel Pull-Up",
+		"illustrationPriority": 2,
+		"camera": "rear view turned slightly to one side, so the whole back and both arms are visible",
+		"equipment": "one plain straight horizontal pull-up bar, with no frame, and two plain narrow towels folded over the bar side by side, a little wider apart than the shoulders, both halves of each towel hanging straight down together as one thick strip of cloth",
+		"start": "dead hang from the two towels, with the back to the viewer: each fist is closed tightly around one hanging towel well below the bar, both arms completely straight and reaching up, palms facing each other, the whole head below the hands; a short end of each towel sticks out below its fist; the legs are together and straight and the feet hang free",
+		"end": "top of the pull-up: both elbows are bent as tightly as possible and point straight down close beside the ribs, each fist still closed around the same towel in the same place, now beside the shoulders, palms facing each other; the whole head is above the level of the hands, between the two towels and below the bar; the legs are together and straight and the feet hang free. The bar, both towels and both hands have not moved; the whole body has risen",
+		"note": "The hands hold only the towels and never touch the bar: a long piece of each towel is visible between the bar and the fist."
+	},
+	{
+		"catalogKey": "jumping-pull-up",
+		"name": "Jumping Pull-Up",
+		"illustrationPriority": 2,
+		"camera": "three-quarter front view, the figure facing slightly towards the left side of the picture, so the chest and both arms are visible",
+		"equipment": "one plain straight horizontal pull-up bar, with no frame, ropes or posts, and one plain low wide solid box on the floor directly below the figure",
+		"start": "ready to jump: both feet stand flat on top of the box, hip-width apart, and carry the body; both knees are clearly bent and point forward over the toes, the hips have sunk back and down as in a half squat, the torso is upright; both arms are completely straight and reach up to the bar, the hands gripping it a little wider than the shoulders, palms facing away from the figure, and the whole head is below the bar. The bar, both hands and the box are in the same places as in the other picture",
+		"end": "the highest point right after the jump: both feet have left the box and hang in the air, with a wide empty gap between the shoes and the top of the box; both legs are together and straight; the whole head and the chin are above the bar, which is in front of the chest; both elbows are sharply bent and point down beside the ribs, both hands gripping the bar in the same places. The bar and the box have not moved; the whole body has risen",
+		"note": "The box is directly under the feet, in the middle of the picture, not beside the figure."
+	},
+	{
+		"catalogKey": "suspension-lunge",
+		"name": "Suspension Lunge",
+		"illustrationPriority": 2,
+		"camera": "side view turned slightly to the front, so both arms are visible",
+		"equipment": "one short plain straight horizontal bar high at the upper left of the picture, with no frame, and one long straight strap fixed to it, which hangs straight down and ends in one closed loop of strap that holds the rear foot; the hands are empty",
+		"start": "standing tall at the very top of the exercise, hips at full standing height, NOT squatting, facing the right side of the picture: the front leg, on the right side, is straight and nearly vertical, its foot flat at floor level; the back leg reaches down and back to the left, long and almost straight, its foot held in the air at knee height by the loop, which passes under the laces of the shoe; the strap runs straight and tight from the loop up to the high bar; torso upright, one hand on each side of the hips, both elbows bent and pointing out",
+		"end": "bottom of the lunge, the hips dropped straight down: the front knee, on the right side, is bent to a right angle with the front foot flat in exactly the same place; the back knee is sharply bent and hovers just above floor level, below and to the right of the loop, while the back foot is still held in the same loop at the same height; the strap still runs straight and tight up to the high bar; torso upright, both hands still on the hips, elbows still pointing out. The bar, the strap and the front foot have not moved",
+		"note": "The rear foot hangs in the loop with only empty green background under it: there is no bench, stool or box. The strap stays behind the figure on the left side and never touches the back, the arm or the head."
+	},
+	{
+		"catalogKey": "suspension-leg-curl",
+		"name": "Suspension Leg Curl",
+		"illustrationPriority": 2,
+		"camera": "side view from slightly above, so both arms are visible, the head towards the left side of the picture and the feet towards the right",
+		"equipment": "one short plain straight horizontal bar high at the upper right of the picture, with no frame, and two long straight straps of equal length fixed to it side by side, each ending in one closed loop of strap that holds one heel",
+		"start": "lying face up with only the head, the shoulders and both arms at floor level, and the hips lifted: both legs are completely straight and stretched out side by side to the right, so that the body forms one long straight line that rises slightly from the shoulders to the heels; each heel rests in one loop in the air, toes pointing up; both straps run straight and tight from the loops up to the high bar; both arms lie straight along the sides at floor level, palms down. There is empty green background under the hips, legs and feet",
+		"end": "both knees are bent to a right angle and point up, and both heels, still in their loops, have been pulled in towards the buttocks until they are below the knees; the hips are lifted high, so that the body forms one straight sloping line from the shoulders up to the knees; both feet are still in the air, clearly above floor level; both straps run straight and tight from the heels up and to the right to the high bar, clear of the knees. The head, the shoulders, both arms and the high bar have not moved",
+		"note": "Exactly two straps, one to each heel. The feet never touch the floor, and there is no bench, box or ball."
+	},
+	{
+		"catalogKey": "prone-hip-extension",
+		"name": "Prone Hip Extension",
+		"illustrationPriority": 2,
+		"camera": "side view from slightly above, so both arms and both legs are visible, the head towards the left side of the picture and the feet towards the right",
+		"equipment": "no equipment at all",
+		"start": "lying face down, flat and relaxed at floor level: the forehead rests on the backs of both hands, which lie on top of each other under the face, both elbows bent and pointing out to the sides; the chest, the belly, the hips, both thighs and both knees are down, both legs straight and slightly apart, the toes of both shoes at floor level",
+		"end": "the leg nearest the viewer is lifted high from the hip, completely straight, thigh and knee clear of the floor, its shoe in the air on the right side of the picture as high as the top of the head, with a wide empty gap under the whole leg; the other leg still lies straight and flat at floor level. The forehead still rests on both hands, and the head, both arms, the chest, the belly, the hips and the other leg have not moved",
+		"note": "The head, chest and arms stay down in both pictures. Both knees are straight. There is no mat, bench or other object."
+	},
+	{
+		"catalogKey": "side-lying-hip-adduction",
+		"name": "Side-Lying Hip Adduction",
+		"illustrationPriority": 2,
+		"camera": "front view from slightly above of a body lying sideways, the chest facing the viewer, the head towards the left side of the picture and the feet towards the right",
+		"equipment": "no equipment at all",
+		"start": "lying on one side at floor level, the shoulders and hips stacked one above the other; the head rests on the bottom arm, which is stretched out along the floor to the left; the top arm is bent, its hand flat at floor level in front of the chest; the top leg is bent, its knee pointing up, and its foot stands flat at floor level in front of the bottom thigh, on the hip side of the bottom knee, so that its shin crosses in front of the bottom thigh; the bottom leg is completely straight and stretched out to the right in line with the body, lying at floor level along its whole length",
+		"end": "the straight bottom leg is lifted a little off the floor from the hip: its thigh starts at the lower hip close to the floor, under the bent top leg, and the leg passes low behind the ankle of the top leg and slopes gently up to the right; its knee is completely straight and its shoe is in the air at the right, about one head height above the floor, clearly lower than the bent knee of the top leg. The head, both arms, the shoulders, the hips and the bent top leg with its foot flat on the floor have not moved",
+		"note": "The bent top leg stands in front of the bottom leg, nearer the viewer, and stays exactly the same in both pictures. The bottom leg is always straight."
+	},
+	{
+		"catalogKey": "reverse-clamshell",
+		"name": "Reverse Clamshell",
+		"illustrationPriority": 2,
+		"camera": "front view from slightly above of a body lying sideways, the chest and the knees facing the viewer, the head towards the left side of the picture and the feet towards the right",
+		"equipment": "no equipment at all",
+		"start": "lying on one side at floor level, the shoulders and hips stacked one above the other; the head rests on the bottom arm, which is stretched out along the floor beyond the head; the top arm is bent, its hand flat at floor level in front of the chest; both thighs are angled forward from the hips towards the viewer and both knees are bent to a right angle, both legs stacked exactly on top of each other, the top knee resting on the bottom knee, the top foot resting on the bottom foot",
+		"end": "the top foot is lifted high while the top knee still rests on the bottom knee: the top shin slopes diagonally up to the right from the closed knees, at about forty-five degrees, the top shoe is in the air a little higher than the hips, and a wide empty gap, open towards the right, separates the two shoes; the whole bottom leg still lies at floor level. The head, both arms, the shoulders, the hips, both thighs, both knees and the bottom foot have not moved",
+		"note": "Both knees touch each other in both pictures and the thighs stay closed."
+	},
+	{
+		"catalogKey": "sliding-leg-curl",
+		"name": "Sliding Leg Curl",
+		"illustrationPriority": 2,
+		"camera": "side view from slightly above, so both arms are visible, the head towards the left side of the picture and the feet towards the right",
+		"equipment": "two thin flat round sliding discs, each a little wider than a shoe is long, lying on the floor, one under each foot",
+		"start": "lying face up with only the head, the shoulders, both arms and both heels down, and the hips hovering just above the floor: both legs are stretched out completely straight side by side to the right, far away from the body, the back of each heel resting on one disc, toes pointing up; the whole body is long and low, with a narrow empty strip of green background under the buttocks and the thighs; both arms rest straight at floor level along the sides, palms down",
+		"end": "both discs have slid along the floor towards the body: both knees are bent and point up, both shins are vertical, and each foot stands on its disc close to the buttocks; the hips are lifted high, so that the body forms one straight sloping line from the shoulders up to the knees, with a wide empty gap under the buttocks. The head, the shoulders and both arms have not moved, and both discs are still flat on the floor under the feet",
+		"note": "Exactly two discs, one under each foot, thin like dinner plates and lying flat on the floor. There is no ball, box or strap."
+	},
+	{
+		"catalogKey": "pause-bench-press",
+		"name": "Pause Bench Press",
+		"illustrationPriority": 2,
+		"camera": "side view from slightly above, turned a little towards the feet so both hands are visible, the head towards the left side of the picture and the feet towards the right",
+		"equipment": "one straight barbell with one round plate on each end, and one simple flat bench with two legs",
+		"start": "lying face up on the flat bench, head, upper back and buttocks on the pad, knees bent and both feet flat at floor level; both arms completely straight and vertical, holding the bar directly above the shoulders, hands slightly wider than the shoulders, palms facing towards the feet",
+		"end": "still lying face up on the bench; both elbows bent, the bar lowered until it rests on the middle of the chest and touches it with no gap; forearms vertical, hands in the same places on the bar. The bench, head, torso, legs and feet have not moved",
+		"note": ""
+	},
+	{
+		"catalogKey": "tempo-squat",
+		"name": "Tempo Squat",
+		"illustrationPriority": 2,
+		"camera": "three-quarter front view",
+		"equipment": "one straight barbell with one round plate on each end",
+		"start": "standing fully upright, hips and knees straight, feet shoulder-width apart; the bar rests across the upper back behind the neck, both hands gripping it just outside the shoulders",
+		"end": "bottom of the squat: both knees bent, hips level with the knees, thighs level with the floor, both feet flat in the same place, torso leaning slightly forward with a flat back; the bar is still across the upper back behind the neck, both hands gripping it in the same places",
+		"note": ""
 	}
 ]
