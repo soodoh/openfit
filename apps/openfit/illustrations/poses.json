@@ -3836,5 +3836,135 @@
 		"start": "standing fully upright, hips and knees straight, feet shoulder-width apart; the bar rests across the upper back behind the neck, both hands gripping it just outside the shoulders",
 		"end": "bottom of the squat: both knees bent, hips level with the knees, thighs level with the floor, both feet flat in the same place, torso leaning slightly forward with a flat back; the bar is still across the upper back behind the neck, both hands gripping it in the same places",
 		"note": ""
+	},
+	{
+		"catalogKey": "cambered-bar-squat",
+		"name": "Cambered Bar Squat",
+		"illustrationPriority": 2,
+		"camera": "three-quarter front view",
+		"equipment": "one cambered squat bar, a single bent steel bar with one round plate on each end: its long straight middle part lies across the upper back, just outside each hand the bar bends down at a right angle and runs straight down for about the length of a forearm, and at the bottom it bends outwards again into a short straight end that carries the plate, so both plates hang much lower than the middle of the bar",
+		"start": "standing fully upright, chest turned slightly to the left side of the picture, hips and knees straight, feet shoulder-width apart; the straight middle part of the bar rests across the upper back behind the neck, both hands gripping it just outside the shoulders; beside each hand the bar drops straight down, and both plates hang beside the body with their centres level with the elbows and the lowest ribs",
+		"end": "bottom of the squat: knees bent, hips level with the knees, torso leaning slightly forward with a flat back; the straight middle part of the bar is still across the upper back behind the neck, both hands gripping it in the same places, and both plates still hang low on the two bent-down ends, level with the elbows and well above the floor. Both feet are flat in the same place",
+		"note": "The bar has the outline of a wide, shallow, upside-down U with its two ends turned outwards. The plates are never at shoulder height, and both sides of the bar drop by the same distance."
+	},
+	{
+		"catalogKey": "barbell-pin-press",
+		"name": "Barbell Pin Press",
+		"illustrationPriority": 2,
+		"camera": "side view from slightly above, turned a little towards the feet so both hands are visible, the head towards the left side of the picture and the feet towards the right",
+		"equipment": "one straight barbell with one round plate on each end, one simple flat bench with two legs, and one simple rack made of exactly two plain vertical posts, one on each side of the bench, each on its own flat foot, with exactly one short straight horizontal safety pin on each post, sticking out from it towards the feet of the figure at chest height",
+		"start": "lying face up on the flat bench, head, upper back and buttocks on the pad, knees bent and both feet flat at floor level; the bar lies on top of both safety pins, touching them with no gap, so that the pins carry it at the height of the top of the chest; both elbows are bent and low beside the body, both hands gripping the bar about shoulder-width apart, between the two posts, palms facing towards the feet",
+		"end": "still lying face up on the bench; both arms are now completely straight and vertical, elbows locked, and the bar has been pressed straight up, off the two safety pins, to a whole arm's length above the chest, hands in the same places on the bar, palms facing towards the feet. The two posts and the two safety pins have not moved: both pins are empty and still at chest height, with a large empty gap between them and the bar. The bench, head, torso, legs and feet have not moved",
+		"note": "The bar is a free barbell: it passes in front of both posts, is not joined to them, and there are no sliding blocks. The pins are under the bar itself, between each hand and its plate, never under the plates. No post or pin covers a hand, an elbow or the chest."
+	},
+	{
+		"catalogKey": "barbell-pin-squat",
+		"name": "Barbell Pin Squat",
+		"illustrationPriority": 2,
+		"camera": "three-quarter front view",
+		"equipment": "one straight barbell with one round plate on each end, and one simple squat rack made of two vertical posts, taller than the figure, one on each side of the figure, each on its own flat foot, with exactly one short straight horizontal safety pin on each post, sticking out forward from it at the height of the figure's elbows when the figure stands",
+		"start": "standing fully upright between the two posts, chest turned slightly to the left side of the picture, hips and knees straight, feet shoulder-width apart; the bar rests across the upper back behind the neck, both hands gripping it just outside the shoulders, and passes in front of both posts without touching them; the two safety pins are empty and clearly below the bar, level with the elbows",
+		"end": "bottom of the squat: knees bent, hips level with the knees, torso leaning slightly forward with a flat back; the bar has come straight down with the body and now rests on top of both safety pins, touching them with no gap, while it is still across the upper back behind the neck, both hands gripping it in the same places. The two posts and the two safety pins have not moved, and both feet are flat in the same place",
+		"note": "The bar is a free barbell: it is not joined to the posts and there are no sliding blocks. The pins are between the hands and the plates, never under the plates."
+	},
+	{
+		"catalogKey": "pause-front-squat",
+		"name": "Pause Front Squat",
+		"illustrationPriority": 2,
+		"camera": "three-quarter front view",
+		"equipment": "one straight barbell with one round plate on each end",
+		"start": "standing fully upright, chest turned slightly to the left side of the picture, hips and knees straight, feet shoulder-width apart; the bar rests across the FRONT of both shoulders, touching the base of the throat, in front of the neck; both forearms are crossed in front of the bar with the elbows lifted to shoulder height and pointing forward, each hand flat on top of the bar in front of the OPPOSITE shoulder, palm facing down",
+		"end": "held still at the bottom of a deep front squat: the hips are clearly lower than the knees, so that both thighs slope down from the knees to the hips, both knees are deeply bent and point the same way as the toes, the torso is almost upright; the bar has come down with the body and still lies level across the FRONT of both shoulders, touching the base of the throat; the forearms are still crossed in front of it, elbows at shoulder height, each hand flat on top of the bar in front of the OPPOSITE shoulder. Both feet are flat in the same place",
+		"note": "The bar is in front of the neck, never behind it. It is a free barbell, with no rack and no rails."
+	},
+	{
+		"catalogKey": "clean-deadlift",
+		"name": "Clean Deadlift",
+		"illustrationPriority": 2,
+		"camera": "three-quarter front view",
+		"equipment": "one straight barbell with one large round plate on each end",
+		"start": "bottom of the lift in the position of a weightlifter about to clean the bar: feet hip-width apart and flat, the plates at floor level, the bar in front of both shins and close to them; knees deeply bent, hips low, only a little higher than the knees, back flat and the chest lifted, so that the torso is much more upright than in an ordinary deadlift, both shoulders above the bar; both arms completely straight, just outside the knees, both hands gripping the bar about a hand's width outside the shins, palms facing the body",
+		"end": "standing fully upright, hips and knees completely straight; both arms still completely straight and hanging down, sloping only slightly outwards, both hands in the same places on the bar, about a hand's width outside the thighs, palms facing the body; the bar touches the front of the upper thighs, the plates clearly above floor level. Both feet have not moved",
+		"note": "The hands are a little wider apart than the shoulders, with a long empty piece of bar between each hand and its plate. Both hands grip the bar from above, with the backs of the hands to the front."
+	},
+	{
+		"catalogKey": "kettlebell-front-squat",
+		"name": "Kettlebell Front Squat",
+		"illustrationPriority": 2,
+		"camera": "three-quarter front view",
+		"equipment": "exactly two kettlebells, one in each hand",
+		"start": "standing fully upright, chest turned slightly to the left side of the picture, hips and knees straight, feet shoulder-width apart and flat; both kettlebells are held at the shoulders: both elbows sharply bent and pointing down close to the ribs, both forearms almost vertical, one closed fist in front of each shoulder just below chin height, palms facing each other, each hand holding one kettlebell by its handle, its round body resting against the outer side of that forearm, below the fist",
+		"end": "bottom of the squat: both knees bent and pointing the same way as the toes, hips straight down to the height of the knees, both thighs level with the floor, torso almost upright with a flat back; the head, both arms and both kettlebells have come down with the body and have not changed otherwise: both elbows still sharply bent and close to the ribs, above the thighs, one fist still in front of each shoulder, one kettlebell still resting against the outer side of each forearm. Both feet are flat in exactly the same places, side by side, and neither foot has stepped",
+		"note": "There are exactly two kettlebells, both at shoulder height and never hanging beside the legs. They do not cover the face."
+	},
+	{
+		"catalogKey": "kettlebell-floor-press",
+		"name": "Kettlebell Floor Press",
+		"illustrationPriority": 2,
+		"camera": "three-quarter view from the foot end, slightly above, the head towards the right side of the picture and the feet towards the lower left, so both arms are visible",
+		"equipment": "exactly one kettlebell",
+		"start": "lying face up directly on the ground, head, upper back and buttocks at floor level, knees bent and both feet flat at floor level; the arm nearest the viewer, on the right side of the picture, is completely straight and vertical, its closed fist directly above the shoulder, palm facing towards the feet, holding one kettlebell by its handle, the round body of the kettlebell resting against the back of that forearm, on the side towards the head; the other arm, farther from the viewer, is bent and at rest, its empty open hand lying flat on the belly",
+		"end": "still lying face up on the ground; the same arm, the one nearest the viewer, is now bent to a right angle: the back of its upper arm rests at floor level beside the body, its elbow touches the floor, its forearm is vertical, and its fist, still holding the one kettlebell by the handle, is directly above the elbow, palm facing towards the feet, the round body of the kettlebell still resting against the back of the forearm, on the side towards the head. The other hand still lies flat on the belly. The head, torso, legs and feet have not moved",
+		"note": "There is no bench: the back, the buttocks and the feet are all at the same floor level. The kettlebell is small, hangs below the fist beside the forearm, never stands upside down above the fist, and does not cover the face."
+	},
+	{
+		"catalogKey": "single-leg-kettlebell-romanian-deadlift",
+		"name": "Single-Leg Kettlebell Romanian Deadlift",
+		"illustrationPriority": 2,
+		"camera": "side view turned slightly to the front, the figure facing the right side of the picture, so both arms are visible",
+		"equipment": "exactly one kettlebell, held in one hand; the other hand is empty",
+		"start": "standing fully upright, facing the right side of the picture, balanced on the leg nearest the viewer, which is almost straight with its foot flat at floor level; the other foot is lifted off the ground behind it, towards the left side of the picture; both arms completely straight and hanging down; the arm on the right side of the picture, farther from the viewer, holds the one kettlebell by its handle beside the thigh, palm facing the thigh, the round body of the kettlebell hanging below the fist; the hand of the arm nearest the viewer, on the left side of the picture, is open and empty beside the other thigh",
+		"end": "bent forward at the hip like a seesaw, still balanced on the leg nearest the viewer, its knee only slightly bent and its foot flat in the same place; the other leg is stretched out straight behind, towards the left side of the picture, at hip height, in one line with the flat back, almost level with the floor; both arms completely straight and hanging vertically down from the shoulders; the same arm on the right side of the picture, farther from the viewer, holds the kettlebell by its handle, the round body hanging below the fist at the height of the shin, in the air, clearly above floor level; the hand of the arm nearest the viewer is open and empty just below knee height",
+		"note": "Only one foot, the one nearest the viewer, is at floor level in both pictures. There is exactly one kettlebell, always in the hand on the right side of the picture; the other hand is open and empty."
+	},
+	{
+		"catalogKey": "dumbbell-swing",
+		"name": "Dumbbell Swing",
+		"illustrationPriority": 2,
+		"camera": "side view turned slightly to the front, the figure facing the left side of the picture, so both arms are visible",
+		"equipment": "exactly one dumbbell with two round heads joined by a short handle, held by one end with both hands",
+		"start": "bottom of the swing: hinged at the hips with a flat back leaning well forward to the left, hips pushed far back to the right, knees only slightly bent, both feet flat; both arms straight and reaching back between the thighs, both hands together clasping one end of the dumbbell; the dumbbell points backwards and down, away from the hands, its handle and its other round head visible behind the knee nearest the viewer, on the right side of the picture, clearly above floor level",
+		"end": "top of the swing: standing fully upright, hips and knees straight, both feet flat in the same places; both arms completely straight out in front at shoulder height, pointing to the left side of the picture, both hands together clasping the same end of the dumbbell; the dumbbell is level and continues the line of the arms, its handle and its other round head sticking out to the left beyond the hands at chest height",
+		"note": "There is only one dumbbell, and both hands hold the same end of it. It is a dumbbell with two equal round heads, not a kettlebell."
+	},
+	{
+		"catalogKey": "overhead-dumbbell-squat",
+		"name": "Overhead Dumbbell Squat",
+		"illustrationPriority": 2,
+		"camera": "three-quarter front view, the chest turned slightly to the left side of the picture, so both arms and both legs are visible",
+		"equipment": "exactly one dumbbell, held in one hand; the other hand is empty",
+		"start": "standing fully upright, hips and knees straight, both feet flat at floor level and shoulder-width apart; the arm on the right side of the picture, nearest the viewer, is completely straight and vertical overhead, elbow locked out, its hand holding the one dumbbell above the shoulder, higher than the head, palm facing forward; the other arm, on the left side of the picture, is completely straight out to the side at shoulder height, pointing to the left edge of the picture, its hand open and empty, palm facing down",
+		"end": "bottom of a deep squat, like sitting on a low stool: both knees bent and pointing the same way as the toes, the hips have dropped back and down until they are level with the knees, the tops of both thighs level with the floor, torso almost upright with a flat back; the whole upper body is much lower than in the start picture, the head about where the chest was; the same arm on the right side of the picture is still completely straight and vertical overhead, elbow locked out, holding the dumbbell above the shoulder, higher than the head, so the dumbbell has come down together with the body; the other arm is still straight out to the left side at shoulder height, its hand open and empty. Both feet are flat in exactly the same places",
+		"note": "Exactly one dumbbell, always in the hand on the right side of the picture. That arm stays completely straight and keeps the same length in both pictures; the dumbbell never comes down to the shoulder."
+	},
+	{
+		"catalogKey": "sandbag-squat",
+		"name": "Sandbag Squat",
+		"illustrationPriority": 2,
+		"camera": "three-quarter front view, the chest turned slightly to the left side of the picture",
+		"equipment": "exactly one sandbag: a short, fat, soft closed cylinder, like a stuffed sports bag standing on its end, with one light seam round it near the top and one near the bottom, without straps, handles, bar or plates",
+		"start": "standing fully upright, hips and knees straight, feet a little wider than the shoulders, toes turned slightly out; one fat sandbag is hugged upright against the front of the torso, its top just below the collarbones and its bottom at the height of the navel; both arms are wrapped round the outside of the bag in a bear hug, elbows bent and out to the sides, both forearms lying across the front of the bag, one hand on top of the other in the middle of its front, palms facing the bag and the body",
+		"end": "bottom of the squat: knees bent, hips level with the knees, thighs level with the floor, torso almost upright; the same sandbag is still hugged upright against the chest, its top just below the collarbones and its bottom just above the thighs, in the gap between the two knees; both arms are still wrapped round the outside of the bag, both forearms across its front, one hand on top of the other, palms facing the bag. Both feet are flat in the same place",
+		"note": "There is only one sandbag, and it touches the chest with no gap. The arms go round the outside of the bag and hold it like a hug; the hands do not hold it from below. The hand of the arm on the right side of the picture is the outer one, covering the other hand. The head and the whole face are above the bag, in full view."
+	},
+	{
+		"catalogKey": "axle-deadlift",
+		"name": "Axle Deadlift",
+		"illustrationPriority": 2,
+		"camera": "three-quarter front view",
+		"equipment": "one axle bar with one large round plate on each end; the axle is a straight, smooth, very thick pipe, about as thick as the wrist of the figure and equally thick along its whole length",
+		"start": "bottom of the lift: feet hip-width apart and flat, the plates at floor level, the thick bar touching both shins, in front of both legs; knees bent, hips bent and higher than the knees, back flat and leaning forward; both arms completely straight down just outside the legs, both hands gripping the thick bar from above, palms facing the shins, the hands opened wide round the thick pipe",
+		"end": "standing fully upright, hips and knees completely straight, both arms still completely straight and hanging down, the thick bar touching the front of the thighs, both hands in the same places on the bar, palms facing the body, the plates clearly above floor level. Both feet have not moved",
+		"note": "The bar is a fat pipe, at least twice as thick as a normal barbell, and it has the same thickness between the hands, beside the hands and outside the plates."
+	},
+	{
+		"catalogKey": "kettlebell-bench-press",
+		"name": "Kettlebell Bench Press",
+		"illustrationPriority": 2,
+		"camera": "three-quarter view from the foot end, slightly above, so both arms are visible, the feet towards the lower left of the picture and the head towards the right",
+		"equipment": "exactly two kettlebells, one in each hand, and one simple flat bench with two legs",
+		"start": "lying face up on the flat bench, head, upper back and buttocks on the pad, knees bent and both feet flat at floor level; both arms completely straight and vertical, each fist directly above its shoulder and closed round the handle of one kettlebell, palms facing towards the feet; the round body of each kettlebell rests against the back of its forearm just below the fist, on the side towards the head, the right side of the picture",
+		"end": "still lying face up on the bench; both elbows bent and pointing out to the sides, slightly below the level of the bench pad, both forearms vertical, one fist on each side of the chest a little above chest height, each still closed round its kettlebell handle, palms facing towards the feet; the round body of each kettlebell still rests against the back of its forearm just below the fist, on the side towards the head. The bench, head, torso, legs and feet have not moved",
+		"note": "Exactly two kettlebells, each with one handle and one round body. The round bodies lie against the backs of the forearms, never above the fists and never on the chest. The wrists are straight."
 	}
 ]
