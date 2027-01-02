@@ -1,0 +1,31 @@
+{
+	"catalogKey": "plyometric-push-up",
+	"name": "Plyometric Push-Up",
+	"category": "plyometrics",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Clap Push-Up",
+			"importDefault": true
+		},
+		{
+			"alias": "Plyo Push-Up",
+			"importDefault": true
+		},
+		{
+			"alias": "Explosive Push-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["triceps", "shoulders"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

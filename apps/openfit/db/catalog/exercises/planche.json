@@ -1,0 +1,27 @@
+{
+	"catalogKey": "planche",
+	"name": "Planche",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Planche Hold",
+			"importDefault": true
+		},
+		{
+			"alias": "Full Planche",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["chest", "triceps", "abdominals", "lower-back"],
+	"level": "expert",
+	"force": "static",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,27 @@
+{
+	"catalogKey": "chest-dip",
+	"name": "Chest Dip",
+	"category": "strength",
+	"equipment": "dip-bars",
+	"aliases": [
+		{
+			"alias": "Weighted Chest Dip",
+			"importDefault": true
+		},
+		{
+			"alias": "Forward-Lean Dip",
+			"importDefault": true
+		}
+	],
+	"loadType": "bodyweight",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["triceps", "shoulders"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

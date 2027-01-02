@@ -1,0 +1,23 @@
+{
+	"catalogKey": "incline-push-up",
+	"name": "Incline Push-Up",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Elevated Push-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["triceps", "shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

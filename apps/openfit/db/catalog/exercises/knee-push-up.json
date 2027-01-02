@@ -1,0 +1,27 @@
+{
+	"catalogKey": "knee-push-up",
+	"name": "Knee Push-Up",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Modified Push-Up",
+			"importDefault": true
+		},
+		{
+			"alias": "Kneeling Push-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["triceps", "shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

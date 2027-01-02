@@ -1,0 +1,47 @@
+{
+	"catalogKey": "standing-dumbbell-shoulder-press",
+	"name": "Standing Dumbbell Shoulder Press",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Standing Dumbbell Press",
+			"importDefault": true
+		},
+		{
+			"alias": "OHP",
+			"importDefault": false
+		},
+		{
+			"alias": "Shoulder Press",
+			"importDefault": false
+		},
+		{
+			"alias": "Overhead Press",
+			"importDefault": false
+		},
+		{
+			"alias": "Standing Shoulder Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Dumbbell Shoulder Press",
+			"importDefault": false
+		},
+		{
+			"alias": "Dumbbell Overhead Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "traps"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

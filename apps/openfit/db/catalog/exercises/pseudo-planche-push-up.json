@@ -1,0 +1,23 @@
+{
+	"catalogKey": "pseudo-planche-push-up",
+	"name": "Pseudo Planche Push-Up",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "PPPU",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders", "chest"],
+	"secondaryMuscles": ["triceps"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

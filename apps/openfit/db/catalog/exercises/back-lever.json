@@ -1,0 +1,23 @@
+{
+	"catalogKey": "back-lever",
+	"name": "Back Lever",
+	"category": "strength",
+	"equipment": "pull-up-bar",
+	"aliases": [
+		{
+			"alias": "Back Lever Hold",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders", "chest"],
+	"secondaryMuscles": ["biceps", "lower-back", "glutes", "forearms"],
+	"level": "expert",
+	"force": "static",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

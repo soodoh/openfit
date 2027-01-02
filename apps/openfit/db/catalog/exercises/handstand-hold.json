@@ -1,0 +1,27 @@
+{
+	"catalogKey": "handstand-hold",
+	"name": "Handstand Hold",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Wall Handstand",
+			"importDefault": true
+		},
+		{
+			"alias": "Handstand",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "traps", "abdominals"],
+	"level": "intermediate",
+	"force": "static",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

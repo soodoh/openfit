@@ -1,0 +1,23 @@
+{
+	"catalogKey": "planche-lean",
+	"name": "Planche Lean",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Planche Lean Hold",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["chest", "triceps", "abdominals"],
+	"level": "intermediate",
+	"force": "static",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

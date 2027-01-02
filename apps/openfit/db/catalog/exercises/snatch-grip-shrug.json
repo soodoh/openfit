@@ -1,0 +1,27 @@
+{
+	"catalogKey": "snatch-grip-shrug",
+	"name": "Snatch-Grip Shrug",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Snatch Shrug",
+			"importDefault": true
+		},
+		{
+			"alias": "Wide-Grip Barbell Shrug",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["traps"],
+	"secondaryMuscles": ["upper-back", "forearms"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

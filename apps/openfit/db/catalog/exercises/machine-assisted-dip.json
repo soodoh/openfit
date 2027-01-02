@@ -1,0 +1,35 @@
+{
+	"catalogKey": "machine-assisted-dip",
+	"name": "Machine-Assisted Dip",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Assisted Dip",
+			"importDefault": true
+		},
+		{
+			"alias": "Assisted Dip Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Assisted Chest Dip",
+			"importDefault": true
+		},
+		{
+			"alias": "Assisted Triceps Dip",
+			"importDefault": true
+		}
+	],
+	"loadType": "assisted",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["triceps", "chest"],
+	"secondaryMuscles": ["shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": "dip"
+}

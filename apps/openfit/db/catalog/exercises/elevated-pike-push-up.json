@@ -1,0 +1,27 @@
+{
+	"catalogKey": "elevated-pike-push-up",
+	"name": "Elevated Pike Push-Up",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Feet-Elevated Pike Push-Up",
+			"importDefault": true
+		},
+		{
+			"alias": "Box Handstand Push-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "traps"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

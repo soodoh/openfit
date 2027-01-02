@@ -1,0 +1,23 @@
+{
+	"catalogKey": "arch-hang",
+	"name": "Arch Hang",
+	"category": "strength",
+	"equipment": "pull-up-bar",
+	"aliases": [
+		{
+			"alias": "Active Hang",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["upper-back"],
+	"secondaryMuscles": ["lats", "forearms", "lower-back"],
+	"level": "beginner",
+	"force": "static",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,18 @@
+{
+	"catalogKey": "elbow-lever",
+	"name": "Elbow Lever",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders", "lower-back"],
+	"secondaryMuscles": ["glutes", "triceps"],
+	"level": "intermediate",
+	"force": "static",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

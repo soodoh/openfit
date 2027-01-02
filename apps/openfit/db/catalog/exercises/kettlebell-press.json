@@ -1,0 +1,31 @@
+{
+	"catalogKey": "kettlebell-press",
+	"name": "Kettlebell Press",
+	"category": "strength",
+	"equipment": "kettlebell",
+	"aliases": [
+		{
+			"alias": "Kettlebell Overhead Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Kettlebell Military Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Kettlebell Shoulder Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "traps"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,31 @@
+{
+	"catalogKey": "log-press",
+	"name": "Log Press",
+	"category": "strongman",
+	"equipment": "other",
+	"aliases": [
+		{
+			"alias": "Log Clean and Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Log Lift",
+			"importDefault": true
+		},
+		{
+			"alias": "Strict Log Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "traps"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

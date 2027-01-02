@@ -1,0 +1,35 @@
+{
+	"catalogKey": "push-up",
+	"name": "Push-Up",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Press-Up",
+			"importDefault": true
+		},
+		{
+			"alias": "Weighted Push-Up",
+			"importDefault": true
+		},
+		{
+			"alias": "Wide Push-Up",
+			"importDefault": true
+		},
+		{
+			"alias": "Wide-Grip Push-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["triceps", "shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,27 @@
+{
+	"catalogKey": "band-shoulder-press",
+	"name": "Band Shoulder Press",
+	"category": "strength",
+	"equipment": "resistance-band",
+	"aliases": [
+		{
+			"alias": "Band Overhead Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Banded Shoulder Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "traps"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

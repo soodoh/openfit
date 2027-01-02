@@ -1,0 +1,18 @@
+{
+	"catalogKey": "ring-dip",
+	"name": "Ring Dip",
+	"category": "strength",
+	"equipment": "rings-suspension",
+	"aliases": [],
+	"loadType": "bodyweight",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["triceps", "chest"],
+	"secondaryMuscles": ["shoulders"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

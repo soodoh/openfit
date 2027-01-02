@@ -1,0 +1,27 @@
+{
+	"catalogKey": "behind-the-neck-barbell-press",
+	"name": "Behind-the-Neck Barbell Press",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Behind-the-Neck Press",
+			"importDefault": true
+		},
+		{
+			"alias": "BTN Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "traps"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

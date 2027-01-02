@@ -1,0 +1,27 @@
+{
+	"catalogKey": "floor-triceps-dip",
+	"name": "Floor Triceps Dip",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Floor Dip",
+			"importDefault": true
+		},
+		{
+			"alias": "Floor Tricep Dip",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["triceps"],
+	"secondaryMuscles": ["chest", "shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,27 @@
+{
+	"catalogKey": "barbell-shrug",
+	"name": "Barbell Shrug",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Trap Shrug",
+			"importDefault": true
+		},
+		{
+			"alias": "Shrug",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["traps"],
+	"secondaryMuscles": ["forearms", "upper-back"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

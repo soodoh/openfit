@@ -4,7 +4,7 @@ How to choose an exercise's muscles, level, force and mechanic, write its instru
 
 ## Metadata
 
-Judge the exercise by its main name and equipment, done in its most common form. An alias adds no muscles and doesn't raise the level. Work through a whole family together (all rows, all squats), so that similar exercises get matching answers and each difference has a reason. An assisted or lighter version keeps the same muscles, and an assisted one is a level lower. Help from the legs counts as assistance and adds no muscles, as in Jumping Pull-Up and Rack Chin. A lowering-only version, such as Negative Pull-Up, takes the full load, so it keeps the level.
+Judge the exercise by its main name and equipment, done in its most common form. An alias adds no muscles and doesn't raise the level. Work through a whole family together (all rows, all squats), so that similar exercises get matching answers and each difference has a reason. An assisted or lighter version keeps the same muscles, and an assisted one is a level lower. Legs that only lighten the load count as assistance and add no muscles, as in Jumping Pull-Up and Rack Chin; leg drive that is part of the lift, as in a push press, does count. A tucked lever or planche is a level lower too. A kip keeps the level. A lowering-only version, such as Negative Pull-Up, takes the full load, so it keeps the level.
 
 ### Muscles
 
@@ -27,8 +27,9 @@ Some muscles need a rule of their own:
 - `upper-back` is the rhomboids and the middle and lower trapezius. `traps` is the upper trapezius: list it where the shoulders are shrugged or the arms raised against a load, as in shrugs, upright rows and lateral raises, but not in ordinary rows and face pulls. See loads hanging from the arms, below.
 - `abdominals` includes the obliques and the deep core.
 - `forearms` counts where you hang from your hands or grip a heavy or fast-moving free weight, as in pull-ups, deadlifts, swings and carries.
-- **Loads hanging from the arms:** `forearms`, `traps` and `upper-back` all count where a bar or machine handles hang from the arms, as in barbell, trap bar and Smith machine deadlifts, Romanian deadlifts and Barbell Hack Squat, and in carries. None of them count where dumbbells, kettlebells, bands or cables are only held during a squat, lunge or deadlift. Rows follow their own rule, below.
+- **Loads hanging from the arms:** `forearms`, `traps` and `upper-back` all count where a bar or machine handles hang from the arms, as in barbell, trap bar and Smith machine deadlifts, Romanian deadlifts and Barbell Hack Squat, and in carries. None of them count where dumbbells, kettlebells, bands or cables are only held during a squat, lunge or deadlift. Rows and shrugs follow their own rules, below.
 - `lower-back` counts where it holds a loaded torso up, as in barbell squats and bent-over rows, but not where the torso is upright and lightly loaded, or supported.
+- The serratus anterior, which draws the shoulder blade forward, has no muscle of its own. List `chest` for it, as in Scapular Push-Up.
 - Hip flexors have no muscle of their own. Where they do much of the work or are stretched, list `quadriceps` for them, because one of the quadriceps flexes the hip: secondary in a hanging leg raise, primary in a hip flexor stretch.
 
 Leg exercises:
@@ -56,6 +57,20 @@ Chest and back exercises:
   - Add `forearms` with a barbell, a landmine or a Smith machine, or where you hang from your hands, but not with dumbbells, kettlebells, cables, bands or other machines.
 - **Squat rows** have `quadriceps`, `glutes` and `upper-back` as primary, then `lats`, `biceps`, `adductors` and `shoulders`.
 - **Pull-ups and pulldowns** have `lats` as primary, then `upper-back` and `biceps`, and no `shoulders`. An underhand grip puts `biceps` first. Pull-ups add `forearms`; pulldowns don't. Sternum Pull-Up adds `upper-back` as primary, and Towel Pull-Up `forearms`. In L-Sit Pull-Up, `abdominals` and `quadriceps` replace `forearms`, because the leg hold is the point of it.
+- **Push-ups** follow the chest presses. Raised feet count as an incline and raised hands as a decline, so Decline Push-Up puts `shoulders` first, as does Hindu Push-Up. Close-grip and diamond push-ups have `triceps` and `chest` as primary, and Pseudo Planche Push-Up `shoulders` and `chest`. Add `abdominals` where the trunk turns or a knee is drawn up, as in T Push-Up and Spiderman Push-Up.
+- **Dips** have `triceps` and `chest` as primary, then `shoulders`. Chest Dip has `chest` alone as primary; bench, floor and machine dips have `triceps` alone, because the torso stays upright.
+- **Muscle-ups** have `lats` and `triceps` as primary, one from each half, then `chest`, `upper-back`, `biceps` and `forearms`. With a kip, `abdominals` replace `forearms`.
+- **Rope climbs** have `lats` and `forearms` as primary, then `upper-back` and `biceps`.
+
+Shoulder exercises and straight-arm holds:
+
+- **Overhead presses**, and pike and handstand push-ups, have `shoulders` as primary, then `triceps` and `traps`. Landmine Press and Landmine Push Press have `chest` instead of `traps`, because they press forwards as well as up. Bottoms-Up Kettlebell Press adds `forearms`.
+- **Push presses** add `quadriceps` and `glutes` after `triceps`.
+- **Handstand holds and walks** follow the overhead presses and add `abdominals`.
+- **Shrugs** have `traps` as primary, then `forearms` and `upper-back`, also with dumbbells. Leave out `forearms` with cables and bands. Kelso Shrug has `upper-back` as primary, then `traps`.
+- **Support holds** have `triceps` and `shoulders` as primary, then `upper-back`, `chest` and `lats`.
+- **Levers and planches** have as primary the muscles that hold the shoulders: `lats` in a front lever, `shoulders` in a planche, `shoulders` and `chest` in a back lever. The trunk is secondary: `abdominals` face up, `lower-back` and then `glutes` face down with straight legs. Planches list `abdominals` first. Elbow Lever has `lower-back` as primary too, and Human Flag `abdominals`.
+- **Hangs:** a passive hang has `forearms` alone and is `isolation`. Where the shoulders stay engaged, add `upper-back` and `lats`.
 
 ### Values from the manifest
 
@@ -80,6 +95,10 @@ Bodyweight, dumbbell and kettlebell lunges, split squats and step-ups are `begin
 
 Barbell bench and floor presses are `intermediate`. Dumbbell, kettlebell, Smith machine, cable and machine ones are `beginner`, except Single-Arm Dumbbell Bench Press, where the one-sided load must be balanced on a bench. Free-weight rows with an unsupported torso are `intermediate`; supported, Smith machine, cable, band and machine rows are `beginner`. Pull-ups that put most of the load on one arm, such as Archer Pull-Up, are `expert`.
 
+Two-arm push-ups with steady hands are `beginner`, including close-grip, diamond, decline and deficit ones. Rings, a forward lean, a sideways shift, an added leg or trunk movement, a pike or a jump make them `intermediate`; one arm or a handstand makes them `expert`.
+
+Barbell and log overhead presses, and those behind the neck or with the kettlebell upside down, are `intermediate`; other overhead presses are `beginner`, also with one arm. Push presses are `intermediate`, even with a barbell, because the bar isn't caught in a dip or squat. Shrugs are `beginner`. Full levers and planches are `expert`.
+
 ### Force and mechanic
 
 Cardio, Mobility, Sports & Classes and loaded carries have neither. Everything else has both.
@@ -103,11 +122,13 @@ Awkward cases:
 | Clamshells, reverse clamshells                                             | `push`   | They follow hip abduction                                                                     |
 | Deadlifts that look like squats: sumo, trap bar, Jefferson                 | `pull`   | Every deadlift is `pull`; Barbell Hack Squat is a squat, so `push`                            |
 | Holds where the limbs move, such as Glute Bridge March                     | `static` | The listed muscles hold a position                                                            |
+| Handstand Walk                                                             | `static` | The body is held while the hands step                                                         |
 | Hip adduction                                                              | `pull`   | The leg is drawn inwards                                                                      |
 | Hip thrusts, glute bridges                                                 | `push`   | The hips press the load up; there is no hinge to pull out of                                  |
 | Kickbacks, pull-throughs, back extensions                                  | `pull`   | They are hinges, or the top half of one. A triceps kickback is a triceps extension, so `push` |
 | Snatches, cleans, high pulls, swings                                       | `pull`   | The pull from the floor or the hinge makes the lift                                           |
 | Jerks, push presses, thrusters                                             | `push`   | The drive overhead makes the lift                                                             |
+| Wall Walk                                                                  | `push`   | The arms push the body up the wall                                                            |
 | Lifts that pull and then press: Clean and Jerk, Clean and Press, Muscle-Up | `pull`   | The first part decides                                                                        |
 | Squat rows                                                                 | `pull`   | The row makes the lift; the squat adds to it                                                  |
 | Slams                                                                      | `pull`   | The ball is pulled down                                                                       |
@@ -118,7 +139,7 @@ Awkward cases:
 | Side bends, rollouts, neck flexion and extension, tibialis raises          | `pull`   | Like a crunch or a curl, they draw one part of the body towards another                       |
 | Pallof Press                                                               | `static` | The trunk resists turning; the arms only move the handle                                      |
 
-**Mechanic** is `compound` when two or more joints move under load, and `isolation` when one does. Count the spine as one joint. Hinges, back extensions and hip thrusts are `compound`, although the knees barely move; a glute kickback is `isolation`. The shoulder and shoulder blade count as one joint, so flys, pullovers and Scapular Pull-Up are `isolation`. In a hold, count the joints the listed muscles are holding: a plank held by the trunk alone is `isolation`.
+**Mechanic** is `compound` when two or more joints move under load, and `isolation` when one does. Count the spine as one joint. Hinges, back extensions and hip thrusts are `compound`, although the knees barely move; a glute kickback is `isolation`. The shoulder and shoulder blade count as one joint, so flys, pullovers and Scapular Pull-Up are `isolation`. In a lift that moves, count only the joints that move, so Front Lever Raise is `isolation`. In a hold, count the joints the listed muscles are holding: a plank held by the trunk alone is `isolation`.
 
 ## Instructions
 

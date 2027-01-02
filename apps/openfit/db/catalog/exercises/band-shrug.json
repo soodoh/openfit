@@ -1,0 +1,27 @@
+{
+	"catalogKey": "band-shrug",
+	"name": "Band Shrug",
+	"category": "strength",
+	"equipment": "resistance-band",
+	"aliases": [
+		{
+			"alias": "Banded Shrug",
+			"importDefault": true
+		},
+		{
+			"alias": "Shrug",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["traps"],
+	"secondaryMuscles": ["upper-back"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

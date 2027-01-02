@@ -1,0 +1,18 @@
+{
+	"catalogKey": "tuck-planche",
+	"name": "Tuck Planche",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["chest", "triceps", "abdominals"],
+	"level": "intermediate",
+	"force": "static",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

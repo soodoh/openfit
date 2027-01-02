@@ -1,0 +1,27 @@
+{
+	"catalogKey": "front-lever-row",
+	"name": "Front Lever Row",
+	"category": "strength",
+	"equipment": "pull-up-bar",
+	"aliases": [
+		{
+			"alias": "Tuck Front Lever Row",
+			"importDefault": true
+		},
+		{
+			"alias": "Front Lever Pull-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats", "upper-back"],
+	"secondaryMuscles": ["abdominals", "biceps", "shoulders", "forearms"],
+	"level": "expert",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

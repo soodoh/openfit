@@ -1,0 +1,27 @@
+{
+	"catalogKey": "crow-pose",
+	"name": "Crow Pose",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Frog Stand",
+			"importDefault": true
+		},
+		{
+			"alias": "Crane Pose",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "abdominals"],
+	"level": "intermediate",
+	"force": "static",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

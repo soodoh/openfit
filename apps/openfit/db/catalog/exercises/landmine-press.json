@@ -1,0 +1,31 @@
+{
+	"catalogKey": "landmine-press",
+	"name": "Landmine Press",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Half-Kneeling Landmine Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Single-Arm Landmine Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Angled Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "chest"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,23 @@
+{
+	"catalogKey": "front-lever-raise",
+	"name": "Front Lever Raise",
+	"category": "strength",
+	"equipment": "pull-up-bar",
+	"aliases": [
+		{
+			"alias": "Front Lever Pull",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats"],
+	"secondaryMuscles": ["abdominals", "upper-back", "triceps", "forearms"],
+	"level": "expert",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}
