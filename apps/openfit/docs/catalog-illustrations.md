@@ -37,7 +37,7 @@ Commit only approved images, and replace them one at a time, because every versi
 
 The reviewer is a model that did not draw the image. It describes what it sees before it decides, and rejects an image for any of these:
 
-- **Pose:** wrong for the exercise, or anatomically broken. Count arms, legs and hands, check that limbs keep their length between the two images, and check what carries the body. The start and the end must clearly differ.
+- **Pose:** wrong for the exercise, or anatomically broken. Count arms, legs and hands, check that limbs keep their length between the two images, and check what carries the body. The start and the end must clearly differ. Someone who isn't told the exercise's name must be able to recognise the movement from the two images alone. An arm that should point to the side must not seem to reach in front of or past the head, and arms that open together must open evenly.
 - **Equipment:** wrong, malformed, disconnected, or passing through the body. Trace every rope, cable, band and strap from end to end and count its strands. A stub on the wrong side of a fist reads as an extra rope.
 - **Colour:** any violet on the figure.
 - **Background:** a floor, a shadow or text.
