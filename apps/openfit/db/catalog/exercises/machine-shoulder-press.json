@@ -1,0 +1,47 @@
+{
+	"catalogKey": "machine-shoulder-press",
+	"name": "Machine Shoulder Press",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Shoulder Press Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Hammer Strength Shoulder Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Shoulder Press",
+			"importDefault": false
+		},
+		{
+			"alias": "Overhead Press",
+			"importDefault": false
+		},
+		{
+			"alias": "Machine Overhead Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Seated Shoulder Press",
+			"importDefault": false
+		},
+		{
+			"alias": "Plate-Loaded Shoulder Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "traps"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

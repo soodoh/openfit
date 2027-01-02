@@ -1,0 +1,23 @@
+{
+	"catalogKey": "dip-support-hold",
+	"name": "Dip Support Hold",
+	"category": "strength",
+	"equipment": "dip-bars",
+	"aliases": [
+		{
+			"alias": "Parallel Bar Support Hold",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["triceps", "shoulders"],
+	"secondaryMuscles": ["upper-back", "chest", "lats"],
+	"level": "beginner",
+	"force": "static",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

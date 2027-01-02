@@ -1,0 +1,23 @@
+{
+	"catalogKey": "negative-dip",
+	"name": "Negative Dip",
+	"category": "strength",
+	"equipment": "dip-bars",
+	"aliases": [
+		{
+			"alias": "Eccentric Dip",
+			"importDefault": true
+		}
+	],
+	"loadType": "bodyweight",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["triceps", "chest"],
+	"secondaryMuscles": ["shoulders"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

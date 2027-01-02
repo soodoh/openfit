@@ -1,0 +1,18 @@
+{
+	"catalogKey": "rope-climb",
+	"name": "Rope Climb",
+	"category": "strength",
+	"equipment": "other",
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats", "forearms"],
+	"secondaryMuscles": ["upper-back", "biceps"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,55 @@
+{
+	"catalogKey": "seated-dumbbell-shoulder-press",
+	"name": "Seated Dumbbell Shoulder Press",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Seated Dumbbell Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Shoulder Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Seated Shoulder Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Seated Dumbbell Overhead Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Overhead Press",
+			"importDefault": false
+		},
+		{
+			"alias": "Seated Overhead Press",
+			"importDefault": false
+		},
+		{
+			"alias": "Dumbbell Shoulder Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Dumbbell Overhead Press",
+			"importDefault": false
+		},
+		{
+			"alias": "DB Shoulder Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "traps"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

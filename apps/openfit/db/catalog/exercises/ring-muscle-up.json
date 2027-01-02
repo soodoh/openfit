@@ -1,0 +1,18 @@
+{
+	"catalogKey": "ring-muscle-up",
+	"name": "Ring Muscle-Up",
+	"category": "strength",
+	"equipment": "rings-suspension",
+	"aliases": [],
+	"loadType": "bodyweight",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats", "triceps"],
+	"secondaryMuscles": ["chest", "upper-back", "biceps", "forearms"],
+	"level": "expert",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

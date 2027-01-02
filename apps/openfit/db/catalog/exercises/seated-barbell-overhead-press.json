@@ -1,0 +1,47 @@
+{
+	"catalogKey": "seated-barbell-overhead-press",
+	"name": "Seated Barbell Overhead Press",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "Seated Military Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Seated Barbell Shoulder Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Military Press",
+			"importDefault": false
+		},
+		{
+			"alias": "OHP",
+			"importDefault": false
+		},
+		{
+			"alias": "Seated Overhead Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Seated Shoulder Press",
+			"importDefault": false
+		},
+		{
+			"alias": "Overhead Press",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "traps"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

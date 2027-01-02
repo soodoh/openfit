@@ -1,0 +1,23 @@
+{
+	"catalogKey": "trap-bar-shrug",
+	"name": "Trap Bar Shrug",
+	"category": "strength",
+	"equipment": "trap-bar",
+	"aliases": [
+		{
+			"alias": "Hex Bar Shrug",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["traps"],
+	"secondaryMuscles": ["forearms", "upper-back"],
+	"level": "beginner",
+	"force": "pull",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

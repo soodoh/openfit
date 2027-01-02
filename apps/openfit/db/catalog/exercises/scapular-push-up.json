@@ -1,0 +1,27 @@
+{
+	"catalogKey": "scapular-push-up",
+	"name": "Scapular Push-Up",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Push-Up Plus",
+			"importDefault": true
+		},
+		{
+			"alias": "Scap Push-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": [],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "isolation",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

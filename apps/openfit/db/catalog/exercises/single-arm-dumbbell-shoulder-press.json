@@ -1,0 +1,27 @@
+{
+	"catalogKey": "single-arm-dumbbell-shoulder-press",
+	"name": "Single-Arm Dumbbell Shoulder Press",
+	"category": "strength",
+	"equipment": "dumbbell",
+	"aliases": [
+		{
+			"alias": "Single-Arm Dumbbell Overhead Press",
+			"importDefault": true
+		},
+		{
+			"alias": "One-Arm Dumbbell Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "traps"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

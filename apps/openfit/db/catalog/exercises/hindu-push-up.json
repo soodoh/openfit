@@ -1,0 +1,23 @@
+{
+	"catalogKey": "hindu-push-up",
+	"name": "Hindu Push-Up",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Dive Bomber Push-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["shoulders", "triceps"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,18 @@
+{
+	"catalogKey": "pike-push-up",
+	"name": "Pike Push-Up",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "traps"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,18 @@
+{
+	"catalogKey": "skin-the-cat",
+	"name": "Skin the Cat",
+	"category": "strength",
+	"equipment": "rings-suspension",
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats", "shoulders"],
+	"secondaryMuscles": ["abdominals", "chest", "forearms"],
+	"level": "intermediate",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

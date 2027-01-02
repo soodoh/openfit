@@ -1,0 +1,59 @@
+{
+	"catalogKey": "barbell-overhead-press",
+	"name": "Barbell Overhead Press",
+	"category": "strength",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "OHP",
+			"importDefault": true
+		},
+		{
+			"alias": "Military Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Strict Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Standing Barbell Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Overhead Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Standing Overhead Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Standing Shoulder Press",
+			"importDefault": false
+		},
+		{
+			"alias": "Shoulder Press",
+			"importDefault": false
+		},
+		{
+			"alias": "Strict Military Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Standing Military Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "traps"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,18 @@
+{
+	"catalogKey": "straight-bar-dip",
+	"name": "Straight Bar Dip",
+	"category": "strength",
+	"equipment": "pull-up-bar",
+	"aliases": [],
+	"loadType": "bodyweight",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["triceps", "chest"],
+	"secondaryMuscles": ["shoulders"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

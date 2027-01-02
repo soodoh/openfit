@@ -1,0 +1,23 @@
+{
+	"catalogKey": "bottoms-up-kettlebell-press",
+	"name": "Bottoms-Up Kettlebell Press",
+	"category": "strength",
+	"equipment": "kettlebell",
+	"aliases": [
+		{
+			"alias": "Kettlebell Bottoms-Up Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "forearms", "traps"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

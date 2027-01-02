@@ -1,0 +1,23 @@
+{
+	"catalogKey": "band-assisted-dip",
+	"name": "Band-Assisted Dip",
+	"category": "strength",
+	"equipment": "resistance-band",
+	"aliases": [
+		{
+			"alias": "Banded Dip",
+			"importDefault": true
+		}
+	],
+	"loadType": "assisted",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["triceps", "chest"],
+	"secondaryMuscles": ["shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": "dip"
+}

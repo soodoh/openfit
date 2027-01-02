@@ -1,0 +1,39 @@
+{
+	"catalogKey": "dip",
+	"name": "Dip",
+	"category": "strength",
+	"equipment": "dip-bars",
+	"aliases": [
+		{
+			"alias": "Triceps Dip",
+			"importDefault": true
+		},
+		{
+			"alias": "Tricep Dip",
+			"importDefault": true
+		},
+		{
+			"alias": "Parallel Bar Dip",
+			"importDefault": true
+		},
+		{
+			"alias": "Weighted Dip",
+			"importDefault": true
+		},
+		{
+			"alias": "Weighted Triceps Dip",
+			"importDefault": true
+		}
+	],
+	"loadType": "bodyweight",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["triceps", "chest"],
+	"secondaryMuscles": ["shoulders"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,18 @@
+{
+	"catalogKey": "ring-support-hold",
+	"name": "Ring Support Hold",
+	"category": "strength",
+	"equipment": "rings-suspension",
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders", "triceps"],
+	"secondaryMuscles": ["chest", "upper-back", "lats"],
+	"level": "intermediate",
+	"force": "static",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

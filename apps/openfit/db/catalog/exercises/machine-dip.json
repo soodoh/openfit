@@ -1,0 +1,31 @@
+{
+	"catalogKey": "machine-dip",
+	"name": "Machine Dip",
+	"category": "strength",
+	"equipment": "machine",
+	"aliases": [
+		{
+			"alias": "Seated Dip Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Triceps Dip Machine",
+			"importDefault": true
+		},
+		{
+			"alias": "Seated Triceps Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["triceps"],
+	"secondaryMuscles": ["chest", "shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

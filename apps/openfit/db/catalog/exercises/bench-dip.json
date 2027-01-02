@@ -1,0 +1,31 @@
+{
+	"catalogKey": "bench-dip",
+	"name": "Bench Dip",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Triceps Bench Dip",
+			"importDefault": true
+		},
+		{
+			"alias": "Chair Dip",
+			"importDefault": true
+		},
+		{
+			"alias": "Tricep Bench Dip",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["triceps"],
+	"secondaryMuscles": ["chest", "shoulders"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,23 @@
+{
+	"catalogKey": "muscle-up",
+	"name": "Muscle-Up",
+	"category": "strength",
+	"equipment": "pull-up-bar",
+	"aliases": [
+		{
+			"alias": "Bar Muscle-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "bodyweight",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats", "triceps"],
+	"secondaryMuscles": ["chest", "upper-back", "biceps", "forearms"],
+	"level": "expert",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

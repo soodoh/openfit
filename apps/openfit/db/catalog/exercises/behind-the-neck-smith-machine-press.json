@@ -1,0 +1,23 @@
+{
+	"catalogKey": "behind-the-neck-smith-machine-press",
+	"name": "Behind-the-Neck Smith Machine Press",
+	"category": "strength",
+	"equipment": "smith-machine",
+	"aliases": [
+		{
+			"alias": "Smith Machine Behind-the-Neck Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "traps"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

@@ -1,0 +1,27 @@
+{
+	"catalogKey": "kettlebell-push-press",
+	"name": "Kettlebell Push Press",
+	"category": "strength",
+	"equipment": "kettlebell",
+	"aliases": [
+		{
+			"alias": "Single-Arm Kettlebell Push Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Double Kettlebell Push Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "quadriceps", "glutes", "traps"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

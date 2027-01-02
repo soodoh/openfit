@@ -1,0 +1,18 @@
+{
+	"catalogKey": "spiderman-push-up",
+	"name": "Spiderman Push-Up",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["chest"],
+	"secondaryMuscles": ["triceps", "shoulders", "abdominals"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

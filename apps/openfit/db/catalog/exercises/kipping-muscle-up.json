@@ -1,0 +1,23 @@
+{
+	"catalogKey": "kipping-muscle-up",
+	"name": "Kipping Muscle-Up",
+	"category": "strength",
+	"equipment": "pull-up-bar",
+	"aliases": [
+		{
+			"alias": "Kipping Bar Muscle-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "bodyweight",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["lats", "triceps"],
+	"secondaryMuscles": ["chest", "upper-back", "biceps", "abdominals"],
+	"level": "expert",
+	"force": "pull",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

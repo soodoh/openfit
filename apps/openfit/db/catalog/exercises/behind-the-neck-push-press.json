@@ -1,0 +1,23 @@
+{
+	"catalogKey": "behind-the-neck-push-press",
+	"name": "Behind-the-Neck Push Press",
+	"category": "olympic-weightlifting",
+	"equipment": "barbell",
+	"aliases": [
+		{
+			"alias": "BTN Push Press",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "quadriceps", "glutes", "traps"],
+	"level": "intermediate",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

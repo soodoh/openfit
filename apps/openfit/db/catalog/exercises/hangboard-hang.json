@@ -1,0 +1,31 @@
+{
+	"catalogKey": "hangboard-hang",
+	"name": "Hangboard Hang",
+	"category": "strength",
+	"equipment": "other",
+	"aliases": [
+		{
+			"alias": "Fingerboard Hang",
+			"importDefault": true
+		},
+		{
+			"alias": "Max Hang",
+			"importDefault": true
+		},
+		{
+			"alias": "Hangboarding",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["forearms"],
+	"secondaryMuscles": ["upper-back", "lats"],
+	"level": "intermediate",
+	"force": "static",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

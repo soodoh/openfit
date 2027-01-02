@@ -1,0 +1,27 @@
+{
+	"catalogKey": "smith-machine-shoulder-press",
+	"name": "Smith Machine Shoulder Press",
+	"category": "strength",
+	"equipment": "smith-machine",
+	"aliases": [
+		{
+			"alias": "Smith Machine Overhead Press",
+			"importDefault": true
+		},
+		{
+			"alias": "Shoulder Press",
+			"importDefault": false
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "traps"],
+	"level": "beginner",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

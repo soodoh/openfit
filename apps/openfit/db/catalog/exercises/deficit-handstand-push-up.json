@@ -1,0 +1,27 @@
+{
+	"catalogKey": "deficit-handstand-push-up",
+	"name": "Deficit Handstand Push-Up",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "Deficit HSPU",
+			"importDefault": true
+		},
+		{
+			"alias": "Parallette Handstand Push-Up",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "traps"],
+	"level": "expert",
+	"force": "push",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

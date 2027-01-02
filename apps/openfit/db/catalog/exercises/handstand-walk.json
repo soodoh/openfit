@@ -1,0 +1,23 @@
+{
+	"catalogKey": "handstand-walk",
+	"name": "Handstand Walk",
+	"category": "strength",
+	"equipment": null,
+	"aliases": [
+		{
+			"alias": "HSW",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders"],
+	"secondaryMuscles": ["triceps", "traps", "abdominals"],
+	"level": "expert",
+	"force": "static",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}

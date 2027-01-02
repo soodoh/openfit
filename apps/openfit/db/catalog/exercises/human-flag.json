@@ -1,0 +1,23 @@
+{
+	"catalogKey": "human-flag",
+	"name": "Human Flag",
+	"category": "strength",
+	"equipment": "other",
+	"aliases": [
+		{
+			"alias": "Flag Hold",
+			"importDefault": true
+		}
+	],
+	"loadType": "external",
+	"trainingTypeOf": null,
+	"watch": null,
+	"primaryMuscles": ["shoulders", "lats", "abdominals"],
+	"secondaryMuscles": ["upper-back", "triceps", "forearms"],
+	"level": "expert",
+	"force": "static",
+	"mechanic": "compound",
+	"instructions": [],
+	"noInstructionsReason": "missing",
+	"unassistedVersion": null
+}
