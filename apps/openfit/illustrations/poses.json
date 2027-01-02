@@ -2820,11 +2820,11 @@
 		"catalogKey": "seated-leg-press-calf-raise",
 		"name": "Seated Leg Press Calf Raise",
 		"illustrationPriority": 1,
-		"camera": "side view turned slightly to the front, the figure facing the right side of the picture, so both arms and both feet are visible",
-		"equipment": "one simple horizontal leg press machine: a low seat with an almost upright backrest and one short handle on each side of the seat, one long low horizontal rail running forward from the seat, and one short upright foot plate on a post that slides along the rail",
-		"start": "sitting in the seat, back and buttocks against the pads, both legs almost completely straight and level with the floor, straight out in front towards the right side of the picture; only the balls of both feet press on the lowest part of the foot plate; both feet are upright with the toes tipped back towards the shins, and both heels stick out below the lower edge of the plate, pushed forward to the right, underneath the plate, farther from the seat than the balls of the feet; both arms down at the sides, one hand gripping the handle on each side of the seat; the foot plate is half a shoe length nearer to the seat",
-		"end": "still sitting with the back and buttocks against the pads, both legs in the same place, almost completely straight and level; both ankles are now stretched out so that the feet point like a ballet dancer's towards the right side of the picture and slightly upwards, almost in one line with the shins; only the balls of both feet and the toes touch the lowest part of the foot plate, just above its lower edge, and both heels are far away from it, pulled back to the left, with a wide empty green gap between the heels and the plate; the foot plate has been pushed half a shoe length along the rail, away from the seat; both hands still on the same handles. The seat, backrest, torso, arms, knees and shins have not moved",
-		"note": "The knees stay almost straight in both pictures; only the ankles bend. The heels never touch the foot plate, and the plate stays joined to its post on the level rail."
+		"camera": "side view turned slightly to the front, the figure facing the right side of the picture, so both arms are visible",
+		"equipment": "one simple horizontal leg press machine: a low seat with an almost upright backrest and one short handle on each side of the seat, one long low horizontal rail running forward from the seat, and one short, wide foot plate, only about half a shoe high, on top of a tall post that slides along the rail",
+		"start": "sitting in the seat, back and buttocks against the pads, both legs almost completely straight and level, straight out in front towards the right side of the picture; both feet are upright, with the toes at the top and the ankles at about a right angle; only the toes and the balls of both feet press on the short foot plate; the arches and both heels are below its lower edge in the empty air; one hand grips the handle on each side of the seat; the foot plate and its post stand half a shoe length to the left of the right end of their travel, nearer to the seat, so that the plate still touches the balls of the upright feet",
+		"end": "still sitting with the back and buttocks against the pads, both legs almost completely straight and level; both ankles are stretched out, so that both feet point to the right side of the picture like a ballet dancer's, almost in one line with the shins; only the toes and the balls of both feet touch the short foot plate, and both heels are far from it, to the left, with a wide empty green gap between the heels and the plate; the foot plate and its post have been pushed half a shoe length along the rail, away from the seat. Both hands still hold the same handles. The seat, backrest, rail, torso, arms and knees have not moved",
+		"note": "The knees stay almost straight; only the ankles bend. The heels never touch the foot plate, and the plate stays joined to its post on the level rail."
 	},
 	{
 		"catalogKey": "single-leg-barbell-calf-raise",
@@ -2870,11 +2870,11 @@
 		"catalogKey": "ring-fly",
 		"name": "Ring Fly",
 		"illustrationPriority": 1,
-		"camera": "side view turned to the front, so both arms are visible, the head towards the right side of the picture",
-		"equipment": "one short plain straight horizontal bar high above the figure's shoulders, with no frame, and two long narrow straps fixed to it side by side, each running down to one round ring, one ring in each hand",
-		"start": "the top of a push-up with the hands on two hanging rings: face down, the body in one straight, gently sloping line from head to heels, legs straight, the balls of both feet at floor level on the left side of the picture; both arms straight and vertical under the shoulders, each hand closed around the bottom of one ring that hangs just above floor level, palms facing each other; one straight tight strap runs from each ring up to the bar above",
-		"end": "the bottom of a chest fly, with the arms spread like the wings of an aeroplane: the straight body has sunk until the chest is low, only a little above the height of the rings; both arms are stretched far out to the two sides, elbows only slightly bent, the arm nearest the viewer reaching out sideways towards the viewer and the lower left, the other arm reaching out sideways away from the viewer and to the right; each hand still holds its ring, far away from the chest, palms facing the floor and slightly towards each other; both straps are still straight and tight and now slant outwards from the bar down to the rings, wide apart. The legs and torso are still in one straight line, the balls of both feet and the bar above have not moved",
-		"note": "Exactly two straps, one from the bar to each ring, passing beside the body and never through it. The rings are the size of a hand and never touch the floor. The knees are straight and off the floor."
+		"camera": "view from the front and the side, the figure facing the left side of the picture and turned towards the viewer, the head at the upper left and the feet at the lower right",
+		"equipment": "one plain straight thin bar above the figure, slanting slightly in perspective, with no frame, and two long straight straps of equal length fixed to it, each running down to one round ring, one ring in each hand",
+		"start": "leaning forward to the left against the two rings, the body in one straight slanting line from head to heels, on the balls of both feet at the lower right; both arms are stretched out in front of the chest with a slight elbow bend, the two hands close together, each closed around the lowest part of one ring; both straps pass in front of the head without touching it",
+		"end": "leaning farther forward and lower, the body still in one straight line from head to heels; both arms are opened evenly out to the two sides like wings, hand, shoulders and hand almost in one line, elbows slightly bent, each fist still closed around the lowest part of its ring; both straps are straight and tight. The bar and the balls of both feet have not moved",
+		"note": "Exactly two straps, one from the bar to each ring, never crossing the face. Neither arm reaches forward past the head. The straps have the same length in both pictures. The hips never sag or bend."
 	},
 	{
 		"catalogKey": "kipping-pull-up",
@@ -3090,11 +3090,11 @@
 		"catalogKey": "archer-row",
 		"name": "Archer Row",
 		"illustrationPriority": 1,
-		"camera": "side view turned slightly to the front, so both arms are visible, the figure facing the left side of the picture, the feet at the lower left and the head towards the right",
-		"equipment": "one plain straight horizontal bar high at the upper left of the picture, above the feet, with no frame, and two long straight straps fixed to it side by side, each ending in one round ring",
-		"start": "leaning far back, the face and chest turned up towards the high bar at the upper left, the body in one straight line from head to heels, legs straight and together, both heels at floor level at the lower left, toes up; both arms completely straight, reaching from the shoulders towards the upper left, one ring in each hand; each strap runs straight and tight from the high bar to its ring",
-		"end": "the body has been pulled up towards the rings, still in one straight line from head to heels but clearly steeper, still leaning back; the two arms do different things, like an archer drawing a bow: the arm nearest the viewer, on the right side of the picture, is sharply bent, its elbow pulled back behind the back and its ring touching the side of the lower ribs; the other arm, on the left side of the picture, is completely straight and stretched far out to the side at shoulder height, pointing to the left side of the picture, its ring in the hand far away from the body; both straps are straight and tight. Both heels and the high bar have not moved",
-		"note": "Exactly two straps, one to each ring, never through the body. The hips stay in line with the shoulders and heels, never sagging or bent. The rings are the size of a hand."
+		"camera": "side view turned to the front, the figure facing the left side of the picture, the feet at the lower left and the head towards the upper right, so the chest and both arms are visible",
+		"equipment": "one short straight bar high at the upper left of the picture, with no frame, and two straight straps of equal length fixed to it side by side, each ending in one round ring the size of a hand",
+		"start": "leaning far back, the face and chest turned towards the bar, the body in one straight line from head to heels, legs straight, both heels at floor level at the lower left, toes up; both arms completely straight, reaching towards the bar, one ring in each hand; each strap runs straight and tight from the bar to its ring",
+		"end": "the body has been pulled up towards the rings, still in one straight line from head to heels but steeper, still leaning back; the arm nearest the viewer, on the right, has done the row: its elbow is bent and pulled back behind the body, and its fist holds the ring beside the ribs; the other arm is completely straight and stretched out to the side, to the left side of the picture, its fist closed around the other ring; both straps are straight and tight. Both heels and the bar have not moved",
+		"note": "Exactly two straps, one to each ring; the near strap may pass in front of the chest. The hips stay in line with the shoulders and heels, never sagging or bent."
 	},
 	{
 		"catalogKey": "larsen-press",
@@ -3670,11 +3670,11 @@
 		"catalogKey": "eccentric-heel-drop",
 		"name": "Eccentric Heel Drop",
 		"illustrationPriority": 2,
-		"camera": "side view turned slightly to the front, the figure facing the right side of the picture, so both arms and both heels are visible",
-		"equipment": "one low flat solid block, about as high as a shoe; the hands are empty",
-		"start": "standing on the block on both feet, facing the right side of the picture, as high as possible on tiptoe: both heels are lifted high above the block, clearly higher than the toes, with an open gap under each heel and only the balls of both feet on top of the block, the feet side by side; hips and both knees straight; both hands rest on the hips, elbows bent and pointing out",
-		"end": "standing on the block on one leg only, still facing the right side of the picture: the leg nearest the viewer is completely straight and its heel has come all the way down, so that the whole sole of this shoe lies flat on top of the block, heel and toes at the same height, with no gap under the heel; the other leg is lifted, its knee bent and its foot in the air behind the standing leg, towards the left side of the picture, touching nothing; the whole body and the head are a little lower than in the start picture; both hands still rest on the hips, elbows bent and pointing out. The block has not moved",
-		"note": "The knee of the leg nearest the viewer stays straight."
+		"camera": "side view turned slightly to the front, the figure facing the right side of the picture, so both arms and the heels are visible",
+		"equipment": "one low solid slate block, about as high as a shoe, seen from the side",
+		"start": "standing upright on the left edge of the block, high on tiptoe on both feet: only the balls and toes are on top of the block, both heels are lifted far above it, both legs straight and side by side, both arms hanging down beside the body",
+		"end": "standing on the leg nearest the viewer only, which is still straight: the ball and toes of its foot stay flat on the edge of the block and carry the weight, and its heel has sunk into the empty air to the left of the block, clearly lower than the top of the block; the other leg is bent at the knee, its foot lifted in the air behind the standing leg; the whole body is lower than in the start picture and both arms still hang beside the body. The block has not moved",
+		"note": "Up on both feet, down on one. The knee of the standing leg stays straight."
 	},
 	{
 		"catalogKey": "hamstring-walkout",

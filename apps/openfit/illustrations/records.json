@@ -4,6 +4,11 @@
 		"promptVersions": [7, 7],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8265300013"
 	},
+	"archer-row": {
+		"generated": "2027-01-01",
+		"promptVersions": [6, 7],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8300762874"
+	},
 	"assisted-pistol-squat": {
 		"generated": "2026-12-30",
 		"promptVersions": [7, 7],
@@ -639,6 +644,11 @@
 		"promptVersions": [6, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
 	},
+	"eccentric-heel-drop": {
+		"generated": "2027-01-01",
+		"promptVersions": [7, 7],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8300762874"
+	},
 	"ez-bar-skull-crusher": {
 		"generated": "2026-12-28",
 		"promptVersions": [4, 5],
@@ -1114,6 +1124,11 @@
 		"promptVersions": [7, 7],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8265300013"
 	},
+	"ring-fly": {
+		"generated": "2027-01-01",
+		"promptVersions": [7, 7],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8300762874"
+	},
 	"ring-pull-up": {
 		"generated": "2026-12-30",
 		"promptVersions": [7, 7],
@@ -1183,6 +1198,11 @@
 		"generated": "2026-12-29",
 		"promptVersions": [6, 6],
 		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8201310297"
+	},
+	"seated-leg-press-calf-raise": {
+		"generated": "2027-01-01",
+		"promptVersions": [7, 7],
+		"approval": "https://github.com/soodoh/openfit/issues/551#issuecomment-8300762874"
 	},
 	"seated-machine-back-extension": {
 		"generated": "2026-12-28",
